@@ -13,7 +13,11 @@ A binding over `effect/reactivity`, not a state manager of its own.
 Decisions live in atoms; the React glue is `@effect/atom-react`'s own
 `useAtomValue`, read through its `RegistryContext` (see AGENTS.md §13 and
 ADR-QD-014 for why this package depends on that library rather than a
-hand-rolled `useSyncExternalStore` call). One evaluation is shared by every
+hand-rolled `useSyncExternalStore` call). `QadiProvider` owns its registry for
+its whole life and never disposes it, so a subtree hidden in `<Activity>` reads
+it again on reveal; `@effect/atom-react`'s own `RegistryProvider` disposes its
+registry 500 ms after an effect cleanup, so do not wrap Qadi's atoms in one
+under `<Activity>` (ADR-QD-195). One evaluation is shared by every
 component asking the same question — the atom
 family keys **structurally**, so two separately built but equal policies share
 one atom.

@@ -22,8 +22,9 @@ import { EMPTY_AT_DEFAULT_BOUND, makeTimelineStore, runSource, type TimelineStor
 /**
  * What a feed reads and how much it keeps.
  *
- * The source is compared by identity when the feed is configured again, the capacity by
- * the bound it means: an omitted one is `DEFAULT_TIMELINE_CAPACITY`.
+ * The source is compared by identity when the feed is configured again, so a host memoises
+ * it (ADR-QD-192), the capacity by the bound it means: an omitted one is
+ * `DEFAULT_TIMELINE_CAPACITY`.
  */
 export interface TimelineFeedInputs {
   readonly capacity?: number | undefined;

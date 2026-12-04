@@ -47,7 +47,12 @@ import { makeSupersedingRun } from "./SupersedingRun.ts";
  */
 export const DEFAULT_QUESTIONS_INTERVAL_MILLIS = 2_000;
 
-/** What a host hands over: a registry to watch, and questions either as a list or as a thunk to read. */
+/**
+ * What a host hands over: a registry to watch, and questions either as a list or as a thunk to read.
+ *
+ * Each field is compared by identity, so a host that configures on every render memoises it
+ * (ADR-QD-192): a list or thunk rebuilt each render is a move each render.
+ */
 export interface GatesFeedInputs {
   readonly gates?: GateRegistryLike | undefined;
   readonly questions?: (() => ReadonlyArray<AskedQuestionLike>) | undefined;

@@ -101,8 +101,12 @@
  * deep refuses in about 2.4 s. A JSON-decoded value holds no `Set` or `Map`, so only
  * host code that builds them meets it. Apart from that, a refusal costs O(limit)
  * reads, allocations and time. One more cost stays O(the value's own size) and is the
- * accepted residual of ADR-QD-221: one own-key listing per visited object, which a
- * proxy that fabricates its keys can make abort the process. A bigint's text is not
+ * accepted residual of ADR-QD-221, closed as holding by design: one own-key listing per
+ * visited object, which a proxy that fabricates its keys can make abort the process.
+ * The walk allocates nothing a host value's claim chooses except inside a host trap or
+ * getter, which runs the host's own code: no runtime-neutral API detects a proxy or
+ * bounds a listing, and `structuredClone`, which refuses a proxy, copies every value it
+ * is handed and reads each getter again. A bigint's text is not
  * written when its size alone proves it too long for the room left ({@link decimalLongerThan}),
  * so a huge one costs one shift, and never the conversion that takes minutes.
  *

@@ -182,7 +182,8 @@ export const DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS = 2_000;
  * (`GatesFeedInputs.gates` and `GatesFeedInputs.questions`, `makeGatesFeed`), which reads them
  * (ADR-QD-162, ADR-QD-169).
  *
- * A field holding `undefined` reads as omitted.
+ * A field holding `undefined` reads as omitted. Each field is compared by identity, so a
+ * host that configures on every render memoises it (ADR-QD-192).
  */
 export interface DiagnosticsOptions {
   /**
