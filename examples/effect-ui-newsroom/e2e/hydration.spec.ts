@@ -169,6 +169,9 @@ test.describe("switching the subject", () => {
     await page.goBack();
     await expect(page.getByTestId("withheld")).toBeVisible();
     await settled(page);
+    // `settled` cannot wait for this: it passes at once on a same-document navigation, where the load state is already
+    // reached and the fetch count is already above zero, so the page's own re-ask is waited for by what it records.
+    await expect.poll(() => asked.length).toBeGreaterThan(afterSwitch);
     // The previous subject's publish button is gone, and everything asked since the switch was asked as the new one.
     await expect(page.getByTestId("publish-button")).toHaveCount(0);
     const since = asked.slice(afterSwitch);
@@ -209,6 +212,7 @@ test.describe("switching the subject", () => {
 
     await expect(page.getByTestId("withheld")).toBeVisible();
     await settled(page);
+    await expect.poll(() => asked.length).toBeGreaterThan(before);
     await expect(page.getByTestId("publish-button")).toHaveCount(0);
     const since = asked.slice(before);
     expect(since.length).toBeGreaterThan(0);
