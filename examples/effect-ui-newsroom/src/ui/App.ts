@@ -59,7 +59,8 @@ export const App = EffectHtml.Html.component({
   subscriptions: ({ model }) => [
     Router.subscription(routes, model.route, (route) => Message.ChangedRoute({ route })),
     EffectHtml.HtmlSubscription.onWindow("focus", Message.Woke()),
-    // `HtmlSubscription` has no `pageshow` or `visibilitychange`, so these two are streams of the event itself. The
+    // `HtmlSubscription` has no `pageshow`, and its `onVisibility` emits once at start, before any change, so these two
+    // are streams of the event itself, `visibilitychange` included. The
     // stream is built only when the subscription starts, which is in a browser: a server render has no `window`.
     Subscription.make("page/pageshow", Stream.suspend(() => Stream.fromEventListener(window, "pageshow").pipe(Stream.map(() => Message.Woke())))),
     Subscription.make("page/visibilitychange", Stream.suspend(() => Stream.fromEventListener(document, "visibilitychange").pipe(Stream.map(() => Message.Woke())))),
