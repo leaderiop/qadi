@@ -6,8 +6,13 @@
   "license": "MIT",
   "description": "The Effect UI newsroom: server render, hydration without a flash, and enforcement with @qadi/http",
   "scripts": {
+    "build": "vite build && vite build --ssr src/server/main.ts",
+    "start": "node dist/server/main.js",
+    "dev": "pnpm build && pnpm start",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "pnpm typecheck && pnpm test && pnpm build && playwright install --with-deps chromium && pnpm test:e2e"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",

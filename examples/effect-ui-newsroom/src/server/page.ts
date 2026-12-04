@@ -60,6 +60,8 @@ export interface PageOptions {
   readonly key: Mac.Key;
   /** Runs after the subject is known and before the render starts; for a test that must hold a render. */
   readonly beforeRender?: ((page: PageRequest) => Effect.Effect<void>) | undefined;
+  /** The path of the browser bundle's entry, loaded as a module after the state; none means a page without a script. */
+  readonly assetEntry?: string | undefined;
 }
 
 /** Every HTML response, and every answer that holds a subject's content, is private and varies on the session cookie. */
@@ -85,11 +87,12 @@ const environment = (
   );
 
 /** The document a page is answered as: the head the render collected, the markup and the state beside it. */
-const documentOf = (rendered: EffectHtml.HtmlServer.Rendered<unknown>): string =>
+const documentOf = (rendered: EffectHtml.HtmlServer.Rendered<unknown>, assetEntry: string | undefined): string =>
   `<!doctype html>\n<html lang="en"><head><meta charset="utf-8">` +
   `<meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles}</style>${rendered.head}</head><body>` +
   `<div id="app">${rendered.html}</div>` +
   `<script type="application/json" id="state">${EffectHtml.HtmlServer.serializeState(rendered.state)}</script>` +
+  (assetEntry === undefined ? "" : `<script type="module" src="${assetEntry}"></script>`) +
   `</body></html>`;
 
 /** The handler of `GET *`: renders the page for the request's session. */
@@ -114,7 +117,7 @@ export const pageHandler = (options: PageOptions) =>
       ),
       Effect.scoped,
     );
-    const page = Response.text(documentOf(rendered), {
+    const page = Response.text(documentOf(rendered, options.assetEntry), {
       status: notFound || missing ? 404 : 200,
       contentType: "text/html",
     });

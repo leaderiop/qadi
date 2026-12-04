@@ -1,0 +1,4 @@
+# Build output and what Playwright writes; never committed.
+dist/
+playwright-report/
+test-results/
