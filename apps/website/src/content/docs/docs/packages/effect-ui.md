@@ -465,6 +465,10 @@ export const start = (container: Element, stateText: string) =>
   });
 ```
 
+See it running: [`examples/effect-ui-newsroom`](https://github.com/leaderiop/qadi/tree/main/examples/effect-ui-newsroom)
+renders a desk of 200 rows per request on the server, hydrates it without a flash,
+and enforces every action with `@qadi/http`.
+
 ## What the binding does not do
 
 It does not enforce anything: a decisions allow is presentation, and every request
