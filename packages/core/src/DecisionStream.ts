@@ -34,7 +34,7 @@
  */
 import type * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
@@ -235,8 +235,9 @@ const DEFAULT_SYNC_TIMEOUT: Duration.Input = "2 seconds";
  * `capacity` frames, a reconnect's `synced` included until it is skipped, so a
  * reader more than `capacity` live frames behind loses the oldest it has not
  * pulled, silently, as `DecisionLog.live` does. A `capacity` that is not a
- * positive integer throws at the call, and the effect still never fails
- * (ADR-QD-220).
+ * positive integer throws at the call, and so does a `syncTimeout` that is not a
+ * finite, non-negative duration, since the prelude's frames are held unbounded while
+ * it waits; the effect still never fails (ADR-QD-220).
  *
  * **One fiber reads the frames**, forked into the read's scope, and nothing
  * interrupts it but that scope: `syncTimeout` ends only the wait. So no upstream
@@ -283,7 +284,22 @@ export const decodeDecisionStream = (
         "would silently stream nothing",
     );
   }
-  return readFrames(frames, options.decodeRecord, options.syncTimeout ?? DEFAULT_SYNC_TIMEOUT, capacity);
+  // `NaN` decodes to a zero duration, so the raw number is tested too. Zero stays valid: the
+  // prelude the frames already hold is still read.
+  const syncTimeout = options.syncTimeout ?? DEFAULT_SYNC_TIMEOUT;
+  const wait = Duration.fromInput(syncTimeout);
+  if (
+    Option.isNone(wait) ||
+    !Duration.isFinite(wait.value) ||
+    Duration.isNegative(wait.value) ||
+    (typeof syncTimeout === "number" && !Number.isFinite(syncTimeout))
+  ) {
+    throw new Error(
+      `decodeDecisionStream: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)} — ` +
+        "an infinite wait holds every backlog frame unbounded while a server never sends synced",
+    );
+  }
+  return readFrames(frames, options.decodeRecord, wait.value, capacity);
 };
 
 const isMessage = (frame: ReceivedFrame): boolean => frame.event === "message";

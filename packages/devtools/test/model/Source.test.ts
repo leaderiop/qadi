@@ -13,6 +13,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { afterEach, beforeEach, vi } from "vitest";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
@@ -344,6 +345,40 @@ describe("sourceFromEventSource", () => {
         assert.isFalse(opened);
       });
     }
+
+    for (const syncTimeout of [
+      Number.POSITIVE_INFINITY,
+      Number.NaN,
+      -1,
+      "Infinity",
+      "-1 millis",
+      Duration.infinity,
+    ] satisfies ReadonlyArray<Duration.Input>) {
+      it(`syncTimeout ${String(syncTimeout)} is refused at construction, before anything is opened`, () => {
+        let opened = false;
+        const options = {
+          url: "/__decisions",
+          open: () => {
+            opened = true;
+            return fakeEventSource().open();
+          },
+          syncTimeout,
+        };
+        assert.throws(
+          () => sourceFromEventSource(options),
+          `sourceFromEventSource: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)}`,
+          undefined,
+          "a bad syncTimeout was not refused at construction",
+        );
+        assert.isFalse(opened);
+      });
+    }
+
+    it("a zero syncTimeout is accepted at construction", () => {
+      assert.doesNotThrow(() =>
+        sourceFromEventSource({ url: "/__decisions", open: () => fakeEventSource().open(), syncTimeout: 0 }),
+      );
+    });
 
     it("a refused capacity says why zero is refused", () => {
       assert.throws(

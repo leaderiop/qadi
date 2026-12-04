@@ -16,9 +16,10 @@
  * a `Source` as it is, with no adapter; the SSE source is the second
  * implementation of the same seam, reading the same `read` over HTTP.
  */
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import type * as Filter from "effect/Filter";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
 import type * as Scope from "effect/Scope";
@@ -165,6 +166,23 @@ export const sourceFromEventSource = (options: {
         "would silently stream nothing",
     );
   }
+  // Checked here for the same reason; `NaN` decodes to a zero duration, so the raw number is
+  // tested too, and zero stays valid. Absent is core's default.
+  const syncTimeout = options.syncTimeout;
+  if (syncTimeout !== undefined) {
+    const wait = Duration.fromInput(syncTimeout);
+    if (
+      Option.isNone(wait) ||
+      !Duration.isFinite(wait.value) ||
+      Duration.isNegative(wait.value) ||
+      (typeof syncTimeout === "number" && !Number.isFinite(syncTimeout))
+    ) {
+      throw new Error(
+        `sourceFromEventSource: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)} — ` +
+          "an infinite wait holds every backlog frame unbounded while a server never sends synced",
+      );
+    }
+  }
   const open = options.open ?? openEventSource;
   const withCredentials = options.withCredentials ?? false;
   const decode = decodeFrame(options.onMalformed);
@@ -195,7 +213,7 @@ export const sourceFromEventSource = (options: {
         (source) => Effect.sync(() => source.close()),
       );
       return yield* decodeDecisionStream(Stream.fromQueue(frames), {
-        syncTimeout: options.syncTimeout,
+        syncTimeout,
         capacity,
         decodeRecord,
       });
