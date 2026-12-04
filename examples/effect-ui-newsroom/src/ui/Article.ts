@@ -51,6 +51,14 @@ const DETAILS_PANEL = "details-panel";
 /** What one arm of a gate renders: any child of this page. */
 type Shown = View.Input<typeof Message.Type>;
 
+/** What the content query says, as one closed union: the answer, or that there is none yet or it failed. */
+const contentOf = <A extends { readonly _tag: string }>(result: AsyncResult.AsyncResult<A, unknown>) =>
+  AsyncResult.match(result, {
+    onInitial: () => ({ _tag: "Loading" }) as const,
+    onFailure: () => ({ _tag: "Failed" }) as const,
+    onSuccess: ({ value }) => value,
+  });
+
 export const ArticlePage = EffectHtml.Html.component({
   name: "ArticlePage",
   props: Schema.Struct({ id: Schema.String }),
@@ -78,14 +86,13 @@ export const ArticlePage = EffectHtml.Html.component({
     RefusedPublish: ($) => $.evolve({ publish: "Refused" }),
     FailedPublish: ($) => $.evolve({ publish: "Failed" }),
   },
-  head: ($) => [Head.title(`Article ${$.props.id}`)],
+  // The title reads only the viewer's own answer: a withheld, loading or failed content is titled by the id alone.
+  head: ($) => {
+    const content = contentOf($.queries.content);
+    return [Head.title(content._tag === "Readable" ? content.fields.title : `Article ${$.props.id}`)];
+  },
   view: (h, model) => {
-    // What the content query says, as one closed union: the answer, or that there is none yet or it failed.
-    const content = AsyncResult.match(h.queries.content, {
-      onInitial: () => ({ _tag: "Loading" }) as const,
-      onFailure: () => ({ _tag: "Failed" }) as const,
-      onSuccess: ({ value }) => value,
-    });
+    const content = contentOf(h.queries.content);
     const fields = content._tag === "Readable" ? content.fields : undefined;
     // What a policy reads of the article is its listing metadata: the desk shows the same to everyone, and it holds no body.
     const row = listing.find((candidate) => candidate.id === h.props.id);
