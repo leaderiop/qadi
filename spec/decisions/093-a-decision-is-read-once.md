@@ -101,7 +101,7 @@ export const currentDecision: (result: DecisionResult) => ClientDecision | undef
   `DecisionOutcome.ts` alone, break 80, `ignoreStatic` ([ADR-QD-076](./076-mutation-runs-skip-static-mutants.md)).
   `@qadi/react` stays excluded from mutation testing as a binding plus render code;
   this file is neither, and the exclusion's own reason does not reach it — the
-  argument `stryker.devtools.mjs` makes for `src/model/`. It is step 22 of `pnpm check`
+  argument `stryker.devtools.mjs` makes for `src/model/`. It is step 23 of `pnpm check`
   ([ADR-QD-025](./025-mutation-testing.md) revision 1.3).
 - **(h) Names.** `DecisionOutcome` / `outcomeOf`: "outcome" was already the package's
   word (`components.tsx`'s private `GateOutcome`), and it is not gate-specific.

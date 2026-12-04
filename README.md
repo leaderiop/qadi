@@ -414,6 +414,9 @@ variants are declined and why.
 - [examples/nextjs-newsroom](./examples/nextjs-newsroom): a runnable Next.js
   demo covering client-only, SSR/hydration, separate-origin SSE and
   serverless/edge setups
+- [examples/effect-ui-newsroom](./examples/effect-ui-newsroom): a runnable
+  Effect UI newsroom, rendered by a per-request server handler and hydrated
+  in the browser, with `@qadi/http` enforcing every action
 
 ## Why Qadi
 
@@ -453,7 +456,7 @@ pnpm install
 pnpm typecheck     # tsc -b across project references
 pnpm test          # vitest
 pnpm lint          # oxlint + house-style checks
-pnpm check         # all twenty-eight gates, in order
+pnpm check         # all twenty-nine gates, in order
 ```
 
 `pnpm check` is the merge gate, and [CI](./.github/workflows/check.yml) runs

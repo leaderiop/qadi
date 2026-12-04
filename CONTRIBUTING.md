@@ -61,7 +61,8 @@ and these do not surface there:
   binary the whole gate depends on. Stock Windows (cmd.exe/PowerShell with no
   WSL or Git Bash on `PATH`) has no `bash`, so completing `pnpm check` locally
   on native Windows needs one of those installed.
-- `examples/nextjs-newsroom`'s own `check` (step 15) runs
+- `examples/nextjs-newsroom`'s own `check` (step 15) and
+  `examples/effect-ui-newsroom`'s (step 16) each run
   `playwright install --with-deps chromium`. `--with-deps` installs the
   browser's OS-level dependencies only on Linux (and needs passwordless
   `sudo`, which `ubuntu-latest` has and a local machine may not) — on macOS
@@ -84,6 +85,7 @@ and these do not surface there:
 | `@qadi/react` | `AGENTS.md` §13 — no React state for decisions, atoms only |
 | `@qadi/promise` | `AGENTS.md` §14 — the facade may never decide anything |
 | The Next.js example | `examples/nextjs-newsroom/README.md` — it consumes the packages as a stranger does, and is step 15 of `pnpm check` |
+| The Effect UI example | `examples/effect-ui-newsroom/README.md` — the same stranger's view of `@qadi/effect-ui` and `@qadi/http`, and step 16 of `pnpm check` |
 | A test | `AGENTS.md` §10; coverage thresholds are gated, not advisory |
 | Anything in `spec/` | `spec/README.md` is the index; `spec/process/definitions-of-done.md` explains the gates |
 | A public export | A line in the package root (a barrel line, or the export itself where the root is the implementation) and a row in `spec/overview.md` (`scripts/check-api-surface.mjs` fails without it). A value is also a line in the value list of that package's `test/surface.test.ts` where it has one (`@qadi/audit`, `@qadi/core`, `@qadi/devtools`, `@qadi/react`); a type is not, and gets a line in a type pin only where one names the package's types (`@qadi/devtools`' `test/surface.tst.ts`) — `AGENTS.md` §9 |
@@ -157,7 +159,7 @@ stays frozen at its own, unrelated version; it is not a publish-status signal
 for anything under `packages/`. `.changeset/` holds no pending changesets.
 `pnpm publish`, never `npm publish` — AGENTS.md §16 explains why the
 workspace-time `catalog:`/`workspace:*` protocols require it (the release workflow does this for you).
-`node scripts/check-publish-status.mjs` (merge gate 26) keeps this paragraph's
+`node scripts/check-publish-status.mjs` (merge gate 27) keeps this paragraph's
 version honest going forward — it fails if a version quoted here, in
 README.md, in spec/roadmap.md, or in apps/website/PRODUCT.md ever disagrees
 with what every `packages/*/package.json` agrees on (RC-01/DH-05: it used to

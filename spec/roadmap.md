@@ -47,14 +47,14 @@ and out of scope (DR-01, RC-01/DH-05) — see the release runbook in
 | Example application | type-checks, builds, 12 unit and 26 end-to-end assertions in a real browser |
 | Mutation score | Static mutants skipped (`ignoreStatic`, ADR-QD-076). Measured 2026-10-04: 91.79% on `packages/core`, 98.20% on the `@qadi/devtools` model, 98.01% on `@qadi/predicate-sql`, 95.14% on `@qadi/predicate-prisma`, 86.05% on `@qadi/audit`, 96.71% on `@qadi/http`, break threshold 80 — enforced. `@qadi/react`'s decision read (`stryker.react.mjs`, `DecisionOutcome.ts` only, ADR-QD-093) joined the run on 2026-10-05 and has no measured score in this row yet. Earlier revisions of this row counted static mutants and are not comparable |
 
-This table groups the **twenty-eight** numbered steps of
+This table groups the **twenty-nine** numbered steps of
 [the merge gate](./process/definitions-of-done.md#merge-gate) into families and
 is not a row-for-row image of it — it has no row of its own for the
-`apps/website` gates (steps 24–25, `node scripts/check-website-doc-examples.mjs` and
+`apps/website` gates (steps 25–26, `node scripts/check-website-doc-examples.mjs` and
 `node scripts/check-website-build.mjs`, CCR-QD-090/091), the publish-status
-document gate (CCR-QD-109), the bench analyzer's self-test (step 27,
+document gate (CCR-QD-109), the bench analyzer's self-test (step 28,
 `node scripts/bench/analyze.mjs --self-test`, CCR-QD-460) or the public-surface
-tool's self-test (step 28, `node scripts/surface-diff.mjs --self-test`, CCR-QD-483). `node
+tool's self-test (step 29, `node scripts/surface-diff.mjs --self-test`, CCR-QD-483). `node
 scripts/check-dod-table.mjs` checks that table against `pnpm check`; this one
 carries measured numbers and is maintained by hand, so it is the one to
 distrust first.
@@ -197,7 +197,7 @@ interactions, when the answer was to make them unreachable: share the fold, and 
 schedule cannot reach a decision rule at all.
 
 **Mutation testing is a gate rather than an aspiration**
-([ADR-QD-025](./decisions/025-mutation-testing.md)): `stryker run` is step 16 of
+([ADR-QD-025](./decisions/025-mutation-testing.md)): `stryker run` is step 17 of
 `pnpm check` and fails below 80%. It replaces five hand-run passes whose results
 were quoted into ADRs as prose — evidence nobody but its author could reproduce,
 which is the predecessor's failure mode in miniature. The first enforced run also

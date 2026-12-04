@@ -51,7 +51,7 @@
     "spec:gates": "node scripts/check-dod-table.mjs",
     "spec:claims": "node scripts/check-devtools-claims.mjs",
     "spec:publish": "node scripts/check-publish-status.mjs",
-    "example": "pnpm --filter @qadi/example-nextjs check"
+    "example": "pnpm --filter @qadi/example-nextjs check && pnpm --filter @qadi/example-effect-ui check"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

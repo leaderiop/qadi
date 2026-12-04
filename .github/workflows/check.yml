@@ -98,7 +98,7 @@ jobs:
           #
           # One step of `pnpm check` is runtime-scoped rather than identical
           # on both legs: the website build (`node scripts/check-website-build.mjs`,
-          # step 25 per spec/process/definitions-of-done.md) builds `apps/website`
+          # step 26 per spec/process/definitions-of-done.md) builds `apps/website`
           # on whichever leg satisfies Astro's own `engines.node` floor and
           # states the skip in one log line on the leg that does not. See
           # ADR-QD-059 — this does not change which steps run, only what one
@@ -154,7 +154,7 @@ jobs:
       # and they are the one thing `pnpm check` produces that a log cannot show.
       # Eight suites (`stryker run` plus `stryker.devtools.mjs`, `stryker.predicate-sql.mjs`,
       # `stryker.predicate-prisma.mjs`, `stryker.audit.mjs`, `stryker.http.mjs`,
-      # `stryker.react.mjs` and `stryker.effect-ui.mjs` — steps 16–23 per spec/process/definitions-of-done.md), eight
+      # `stryker.react.mjs` and `stryker.effect-ui.mjs` — steps 17–24 per spec/process/definitions-of-done.md), eight
       # sibling report directories — `upload-artifact`'s `path` does not glob sibling
       # directories from one entry, so each needs naming or one of the eight reports is produced in CI
       # and thrown away silently (found in review: only `reports/mutation/`,

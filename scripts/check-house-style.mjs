@@ -110,15 +110,17 @@
  *     escape hatch), and a violation there hides in acceptance tests the
  *     same way one hid in `packages/<pkg>/test` before CCR-QD-105.
  *   - `examples/*` and `apps/*` are deliberately **not** scanned. They are
- *     consumer-facing code — a Next.js app and an Astro site — that
+ *     consumer-facing code — a Next.js app, an Effect UI app and an Astro site — that
  *     legitimately uses idioms AGENTS.md bans everywhere else in this
  *     repository (`async`/`await` route handlers, `new Date()` in a blog
  *     frontmatter helper, framework-mandated `switch`es): a stranger
  *     consuming the published packages, not this library's own
- *     implementation. `examples/nextjs-newsroom` is exercised instead by
- *     `pnpm --filter @qadi/example-nextjs check` (step 15 of `pnpm check`)
- *     and `apps/website` by `node scripts/check-website-build.mjs` (step 25) —
- *     both hold it to its own toolchain's rules, not this library's.
+ *     implementation. `examples/nextjs-newsroom` and `examples/effect-ui-newsroom`
+ *     are exercised instead by `pnpm --filter @qadi/example-nextjs check`
+ *     (step 15 of `pnpm check`) and `pnpm --filter @qadi/example-effect-ui check`
+ *     (step 16), and `apps/website` by `node scripts/check-website-build.mjs`
+ *     (step 26) — each holds its code to its own toolchain's rules, not this
+ *     library's.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

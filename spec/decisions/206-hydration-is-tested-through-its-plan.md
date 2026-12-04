@@ -145,7 +145,7 @@ calls `emitHydrate`. Nothing public moves.
 
 `stryker.react.mjs` mutates `HydrationEngine.ts`, with its reason and its covering tests (`HydrationPlan.test.ts`,
 `HydrationConformance.test.ts`, `HydrationEngine.test.ts`, `HydrationPayload.test.ts`) in its header, and the Definition of
-Done's step 22 names the config's real list. The module-scope tables (`VERDICTS`, `PAYLOAD_PRODUCERS`, `PAYLOAD_REASONS`)
+Done's step 23 names the config's real list. The module-scope tables (`VERDICTS`, `PAYLOAD_PRODUCERS`, `PAYLOAD_REASONS`)
 and the `Match.type` and `Data.taggedEnum` constructions are hidden by `ignoreStatic` and are unmeasured. `SeededQuestion.ts`
 stays out: its survivors are in the seed precedence
 ([ADR-QD-155](./155-a-seeded-question-owns-its-computing-atom.md)), outside this change, and listing it would put known

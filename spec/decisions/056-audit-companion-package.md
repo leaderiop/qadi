@@ -288,7 +288,7 @@ Pipeline](../behaviors/33-audit-pipeline.md), and
 [INV-QD-051](../invariants.md#inv-qd-051-staging-presence-or-absence-never-changes-the-committed-audit-entries)
 through
 [INV-QD-055](../invariants.md#inv-qd-055-signatureobligationhandler-calls-capture-exactly-once-and-the-obligationrecord-matches).
-Mutation testing (`stryker.audit.mjs`, `pnpm check` gate 20) scores 92%,
+Mutation testing (`stryker.audit.mjs`, `pnpm check` gate 21) scores 92%,
 clearing both the 80% break and the 90% high threshold.
 
 ## Amendment (2026-10-05, CCR-QD-179)
