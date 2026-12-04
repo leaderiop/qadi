@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: "119.1"
 current_phase_name: "Address tech debt: v1.15 review items (INSERTED)"
 status: executing
-stopped_at: Completed 119.1-05-PLAN.md
-last_updated: "2026-12-04T04:32:05.302Z"
+stopped_at: Completed 119.1-08-PLAN.md
+last_updated: "2026-12-04T04:36:13.009Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase QD-119.1 execution started
-state_head: 65e15a14381835cff91154c9f98aa717a7cbd948
+state_head: 9886df6289495e23cb736490d1cf8701615c2b92
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 55
-  completed_plans: 51
+  completed_plans: 52
   percent: 83
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119.1 (Address tech debt: v1.15 review items (INSERTED)) — EXECUTING
-Plan: 8 of 11
+Plan: 9 of 11
 Status: Executing Phase QD-119.1
 Last activity: 2026-12-04 — Phase QD-119.1 execution started
 
@@ -1047,6 +1047,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119.1 P02 | 6 min | 2 tasks | 6 files |
 | Phase QD-119.1 P04 | 15 min | 3 tasks | 9 files |
 | Phase QD-119.1 P05 | 14 min | 2 tasks | 9 files |
+| Phase QD-119.1 P08 | 20min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1905,6 +1906,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119.1]: 119.1-02: the decisions route's defect line stays fixed text plus one qadi.thrown name annotation (core's thrownName); an empty body is null, a non-JSON body undefined, both Malformed
 - [Phase QD-119.1]: 119.1-04: the grouped resolver's key is the readonly (subject key, policy ref) pair compared by Equal, not an encoded string
 - [Phase QD-119.1]: 119.1-05: the e2e test handle is gated on import.meta.env.MODE === e2e (compiled out of production) rather than a URL flag, pinned both ways by test/Bundle.test.ts
+- [Phase QD-119.1]: 119.1-08 Task 2: owner chose a (2026-12-04): article document title is its readable title; a withheld article is titled by id only
 
 ### Pending Todos
 
@@ -2025,8 +2027,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T04:32:04.982Z
-Stopped at: Completed 119.1-05-PLAN.md
+Last session: 2026-12-04T04:36:12.644Z
+Stopped at: Completed 119.1-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
