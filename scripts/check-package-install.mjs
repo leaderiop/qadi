@@ -698,6 +698,7 @@ import {
   AuditDecisionSinkLive,
   AuditPortReply,
   AuditTrailPortTest,
+  InterruptedStaging,
   UnwrittenStaging,
   WrittenStaging,
 } from "@qadi/audit";
@@ -1340,6 +1341,7 @@ const writtenTag = Match.type<WrittenStaging>().pipe(
     Committed: () => "Committed",
     CommitFailed: () => "CommitFailed",
     CommitShed: () => "CommitShed",
+    CommitInterrupted: () => "CommitInterrupted",
   }),
 );
 const unwrittenTag = Match.type<UnwrittenStaging>().pipe(
@@ -1353,6 +1355,17 @@ const unwrittenTag = Match.type<UnwrittenStaging>().pipe(
 expect("written stage shed", writtenTag(WrittenStaging.StageShed()), "StageShed");
 expect("written commit shed", writtenTag(WrittenStaging.CommitShed()), "CommitShed");
 expect("unwritten stage shed", unwrittenTag(UnwrittenStaging.StageShed()), "StageShed");
+const interruptedTag = Match.type<InterruptedStaging>().pipe(
+  Match.tagsExhaustive({
+    NotWired: () => "NotWired",
+    Staged: () => "Staged",
+    StageFailed: () => "StageFailed",
+    StageShed: () => "StageShed",
+    StageUnanswered: () => "StageUnanswered",
+  }),
+);
+expect("written commit interrupted", writtenTag(WrittenStaging.CommitInterrupted()), "CommitInterrupted");
+expect("interrupted stage unanswered", interruptedTag(InterruptedStaging.StageUnanswered()), "StageUnanswered");
 
 // An exhaustive match over KeyRefusal compiles only while its four members are what the packed declaration says;
 // the port bound ships in the packed key, so a request past it is refused rather than keyed.
