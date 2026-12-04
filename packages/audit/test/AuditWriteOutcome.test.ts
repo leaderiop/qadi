@@ -5,7 +5,13 @@ import type { SinkRecordNotEncodable } from "@qadi/core";
 import { encodeAuditEntry } from "../src/AuditEntry.ts";
 import type { AuditEntry } from "../src/AuditEntry.ts";
 import { AuditStagingError } from "../src/AuditStagingPort.ts";
-import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "../src/AuditWriteOutcome.ts";
+import {
+  AuditWriteOutcome,
+  durabilityOf,
+  InterruptedStaging,
+  UnwrittenStaging,
+  WrittenStaging,
+} from "../src/AuditWriteOutcome.ts";
 import type { Durability } from "../src/AuditWriteOutcome.ts";
 import { describeAuditWriteOutcome, outcomePath } from "../src/AuditWriteReport.ts";
 import type { AuditWriteReport } from "../src/AuditWriteReport.ts";
@@ -28,7 +34,8 @@ interface Row {
 }
 
 /**
- * Every leaf of `AuditWriteOutcome` — the fifteen rows of BEH-QD-252's table.
+ * Every leaf of `AuditWriteOutcome` — the twenty-one rows of BEH-QD-252's table: fifteen
+ * a store's answers reach and six a caller's interruption reaches (BEH-QD-901).
  * The projection is exhaustive by construction, but each arm runs per call and
  * is mutated, so each is asserted exactly here (ADR-QD-076).
  */
@@ -224,12 +231,107 @@ const ROWS: ReadonlyArray<Row> = [
       },
     },
   },
+  {
+    name: "Written, commit interrupted",
+    outcome: AuditWriteOutcome.Written({ entry, staging: WrittenStaging.CommitInterrupted() }),
+    path: "Written.CommitInterrupted",
+    durability: "Trail",
+    report: {
+      writes: "written",
+      staging: ["staged", "commit_interrupted"],
+      lost: undefined,
+      log: {
+        level: "Warn",
+        message:
+          "audit staging commit interrupted: entry is durable in the trail, but its " +
+          "staged copy may remain marked uncommitted in the staging store",
+        cause: undefined,
+      },
+    },
+  },
+  {
+    name: "Interrupted, no staging",
+    outcome: AuditWriteOutcome.Interrupted({ entry, staging: InterruptedStaging.NotWired() }),
+    path: "Interrupted.NotWired",
+    durability: "Unknown",
+    report: {
+      writes: "interrupted",
+      staging: [],
+      lost: undefined,
+      log: {
+        level: "Warn",
+        message: "audit entry interrupted: the trail write was unanswered and no staging port wired, so it may be in neither store",
+        cause: undefined,
+      },
+    },
+  },
+  {
+    name: "Interrupted, staged",
+    outcome: AuditWriteOutcome.Interrupted({ entry, staging: InterruptedStaging.Staged() }),
+    path: "Interrupted.Staged",
+    durability: "StagingOnly",
+    report: {
+      writes: "interrupted",
+      staging: ["staged"],
+      lost: undefined,
+      log: { level: "Info", message: `audit entry interrupted: the trail write was unanswered; ${SUFFIX}`, cause: undefined },
+    },
+  },
+  {
+    name: "Interrupted, stage failed",
+    outcome: AuditWriteOutcome.Interrupted({ entry, staging: InterruptedStaging.StageFailed() }),
+    path: "Interrupted.StageFailed",
+    durability: "Unknown",
+    report: {
+      writes: "interrupted",
+      staging: ["failed"],
+      lost: undefined,
+      log: {
+        level: "Warn",
+        message: "audit entry interrupted: the trail write was unanswered and staging failed, so it may be in neither store",
+        cause: undefined,
+      },
+    },
+  },
+  {
+    name: "Interrupted, stage shed",
+    outcome: AuditWriteOutcome.Interrupted({ entry, staging: InterruptedStaging.StageShed() }),
+    path: "Interrupted.StageShed",
+    durability: "Unknown",
+    report: {
+      writes: "interrupted",
+      staging: ["stage_shed"],
+      lost: undefined,
+      log: {
+        level: "Warn",
+        message: "audit entry interrupted: the trail write was unanswered and stage breaker open, so it may be in neither store",
+        cause: undefined,
+      },
+    },
+  },
+  {
+    name: "Interrupted, stage unanswered",
+    outcome: AuditWriteOutcome.Interrupted({ entry, staging: InterruptedStaging.StageUnanswered() }),
+    path: "Interrupted.StageUnanswered",
+    durability: "Unknown",
+    report: {
+      writes: "interrupted",
+      staging: ["stage_interrupted"],
+      lost: undefined,
+      log: {
+        level: "Warn",
+        message:
+          "audit entry interrupted: staging was unanswered and the trail write never ran, so it may be in neither store",
+        cause: undefined,
+      },
+    },
+  },
 ];
 
-describe("AuditWriteOutcome — the fifteen leaves", () => {
-  it("covers exactly fifteen distinct leaves", () => {
-    assert.strictEqual(ROWS.length, 15);
-    assert.strictEqual(new Set(ROWS.map((r) => r.path)).size, 15);
+describe("AuditWriteOutcome — the twenty-one leaves", () => {
+  it("covers exactly twenty-one distinct leaves", () => {
+    assert.strictEqual(ROWS.length, 21);
+    assert.strictEqual(new Set(ROWS.map((r) => r.path)).size, 21);
   });
 
   for (const row of ROWS) {
@@ -252,13 +354,22 @@ describe("AuditWriteOutcome — the fifteen leaves", () => {
     }
   });
 
-  it("an entry not in the trail is witnessed by a log line, at warn when lost and info when staged", () => {
+  it("an entry not in the trail is witnessed by a log line, at warn when lost or unknown and info when staged", () => {
     for (const row of ROWS) {
       const durability = durabilityOf(row.outcome);
-      if (durability !== "Lost" && durability !== "StagingOnly") continue;
+      if (durability !== "Lost" && durability !== "StagingOnly" && durability !== "Unknown") continue;
       const log = describeAuditWriteOutcome(row.outcome).log;
       assert.notStrictEqual(log, undefined);
-      assert.strictEqual(log?.level, durability === "Lost" ? "Warn" : "Info");
+      assert.strictEqual(log?.level, durability === "StagingOnly" ? "Info" : "Warn");
+    }
+  });
+
+  it("an interrupted record is counted as interrupted and never as lost", () => {
+    for (const row of ROWS) {
+      if (row.outcome._tag !== "Interrupted") continue;
+      const report = describeAuditWriteOutcome(row.outcome);
+      assert.strictEqual(report.writes, "interrupted");
+      assert.strictEqual(report.lost, undefined);
     }
   });
 });

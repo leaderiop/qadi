@@ -52,6 +52,7 @@ export type {
 } from "./AuditTrailPortTest.ts";
 export {
   AuditWriteOutcome,
+  InterruptedStaging,
   UnwrittenStaging,
   WrittenStaging,
   durabilityOf,

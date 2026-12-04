@@ -8,6 +8,8 @@
  * answered (`outcomes`), how many times each breaker opened (`opened`) and how many calls each store
  * received (`calls`), and the tables are never edited: only the adapter below (the helpers) may
  * change. Every row runs under `isolatedMetrics`, so the three transitions metrics read only that row.
+ * The one owner-approved edit: a caller's interruption, which once reported nothing, now reports the
+ * record as the call it stopped (UF-1, BEH-QD-901, CCR-QD-523), so those rows gained that outcome.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Duration from "effect/Duration";
@@ -220,7 +222,7 @@ describe("what the sink answers for a trail write", () => {
       });
     }));
 
-  it.effect("a caller interrupting a write before its deadline counts nothing, and the next record is admitted", () =>
+  it.effect("a caller interrupting a write before its deadline counts nothing on a breaker, is reported, and the next record is admitted", () =>
     Effect.gen(function* () {
       const arrived = yield* Latch.make();
       const seen = yield* sceneOf(
@@ -228,7 +230,7 @@ describe("what the sink answers for a trail write", () => {
         callerInterrupts(arrived),
       );
       assert.deepStrictEqual(seen, {
-        outcomes: ["Written/Committed"],
+        outcomes: ["Interrupted/Staged", "Written/Committed"],
         opened: { trail: 0, stage: 0, commit: 0 },
         calls: { stage: 2, write: 2, commit: 1 },
       });
@@ -305,7 +307,7 @@ describe("what the sink answers for a staging stage", () => {
       });
     }));
 
-  it.effect("a caller interrupting a stage before its deadline counts nothing, and the next record is admitted", () =>
+  it.effect("a caller interrupting a stage before its deadline counts nothing on a breaker, is reported, and the next record is admitted", () =>
     Effect.gen(function* () {
       const arrived = yield* Latch.make();
       const seen = yield* sceneOf(
@@ -313,7 +315,7 @@ describe("what the sink answers for a staging stage", () => {
         callerInterrupts(arrived),
       );
       assert.deepStrictEqual(seen, {
-        outcomes: ["Written/Committed"],
+        outcomes: ["Interrupted/StageUnanswered", "Written/Committed"],
         opened: { trail: 0, stage: 0, commit: 0 },
         calls: { stage: 2, write: 1, commit: 1 },
       });
@@ -390,7 +392,7 @@ describe("what the sink answers for a staging commit", () => {
       });
     }));
 
-  it.effect("a caller interrupting a commit before its deadline counts nothing, and the next record is admitted", () =>
+  it.effect("a caller interrupting a commit before its deadline counts nothing on a breaker, is reported, and the next record is admitted", () =>
     Effect.gen(function* () {
       const arrived = yield* Latch.make();
       const seen = yield* sceneOf(
@@ -398,7 +400,7 @@ describe("what the sink answers for a staging commit", () => {
         callerInterrupts(arrived),
       );
       assert.deepStrictEqual(seen, {
-        outcomes: ["Written/Committed"],
+        outcomes: ["Written/CommitInterrupted", "Written/Committed"],
         opened: { trail: 0, stage: 0, commit: 0 },
         calls: { stage: 2, write: 2, commit: 2 },
       });
@@ -570,6 +572,7 @@ describe("the bound of a half-open probe, per store call", () => {
         "Skipped/NotWired",
         "Skipped/NotWired",
         "Written/NotWired",
+        "Interrupted/NotWired",
         "Written/NotWired",
       ]);
       assert.strictEqual(seen.calls.write, 4);
@@ -584,6 +587,7 @@ describe("the bound of a half-open probe, per store call", () => {
         "Written/StageShed",
         "Written/StageShed",
         "Written/Committed",
+        "Interrupted/StageUnanswered",
         "Written/Committed",
       ]);
       assert.strictEqual(seen.calls.stage, 4);
@@ -598,6 +602,7 @@ describe("the bound of a half-open probe, per store call", () => {
         "Written/CommitShed",
         "Written/CommitShed",
         "Written/Committed",
+        "Written/CommitInterrupted",
         "Written/Committed",
       ]);
       assert.strictEqual(seen.calls.commit, 4);
