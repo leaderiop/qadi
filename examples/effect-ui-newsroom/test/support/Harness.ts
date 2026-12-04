@@ -35,6 +35,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { MessageLog, Query, Router } from "effect/ui";
 import type { Persona } from "../../src/domain/users.ts";
+import { subjectCookieFromJar } from "../../src/client/SubjectCookie.ts";
 import { start, clientLayer } from "../../src/client/start.ts";
 import { appLayer } from "../../src/server/app.ts";
 import type { AppOptions } from "../../src/server/app.ts";
@@ -124,6 +125,21 @@ export interface Handle {
   readonly click: (selector: string) => Effect.Effect<void>;
   /** Lets the client settle. */
   readonly settle: Effect.Effect<void>;
+  /** Chooses `value` in the `<select>` matching `selector`, as a user does (a `change` event), and lets the client settle. */
+  readonly choose: (selector: string, value: string) => Effect.Effect<void>;
+  /** How many frames the page has had so far. */
+  readonly frameCount: Effect.Effect<number>;
+  /** The decisions calls of this hydration so far. */
+  readonly calls: Effect.Effect<ReadonlyArray<DecideCall>>;
+  /** The entries of the client's message log so far, as JSON text. */
+  readonly logText: Effect.Effect<string>;
+  /** Fires `type` on the window or the document, as the browser does, and lets the client settle. */
+  readonly fire: (target: "window" | "document", type: string) => Effect.Effect<void>;
+  /** The router the page runs on: a push, as a link makes, or the history's back; each lets the client settle. */
+  readonly router: {
+    readonly push: (href: string) => Effect.Effect<void>;
+    readonly back: Effect.Effect<void>;
+  };
 }
 
 /** The decision entries of a page's state, as far as a test needs them: each entry's args name its policy. */
@@ -257,6 +273,8 @@ export const makeHarness = (options: AppOptions = {}) =>
     let publishFault: number | undefined;
     /** While set, a publish request waits for it before it is sent. */
     let publishGate: Deferred.Deferred<void> | undefined;
+    /** While set, a sign-in or sign-out request waits for it before it is sent. */
+    let sessionGate: Deferred.Deferred<void> | undefined;
     /** The rows of every decisions call the app has answered, so the client can be waited for. */
     let answeredRows = 0;
     /** The decisions calls the app has been sent and not yet answered. */
@@ -307,6 +325,9 @@ export const makeHarness = (options: AppOptions = {}) =>
           inFlight--;
           answeredRows += rows;
           return answer;
+        }
+        if (request.method === "POST" && sessionGate !== undefined && new URL(request.url).pathname.startsWith("/session")) {
+          yield* Deferred.await(sessionGate);
         }
         if (new URL(request.url).pathname.endsWith("/publish")) {
           if (publishGate !== undefined) yield* Deferred.await(publishGate);
@@ -432,9 +453,11 @@ export const makeHarness = (options: AppOptions = {}) =>
         });
         const environment = clientLayer({ key: clientKey, router: Router.memory({ routes, url: served.path }) }).pipe(
           Layer.provide(clientHttp),
+          Layer.provide(subjectCookieFromJar(cookieHeader)),
         );
         // The client layer stays built until the re-check has settled: ending its scope interrupts its fetches.
         return yield* Effect.gen(function* () {
+          const router = yield* Router.Router;
           const root = yield* start(container, served.stateText).pipe(
             Effect.provideService(MessageLog.MessageLog, log),
             Effect.provideService(Query.Problems, (problem) => {
@@ -447,6 +470,26 @@ export const makeHarness = (options: AppOptions = {}) =>
           if (after !== undefined) {
             yield* after({
               settle,
+              choose: (selector, value) =>
+                Effect.gen(function* () {
+                  const element = container.querySelector(selector);
+                  if (!(element instanceof HTMLSelectElement)) return yield* Effect.die(`no select at ${selector}`);
+                  element.value = value;
+                  element.dispatchEvent(new Event("change", { bubbles: true }));
+                  yield* settle;
+                }),
+              frameCount: Effect.sync(() => frames.length),
+              calls: Effect.sync(() => seen.slice(since)),
+              logText: Effect.sync(() => JSON.stringify(log.entries())),
+              fire: (target, type) =>
+                Effect.gen(function* () {
+                  (target === "window" ? window : document).dispatchEvent(new Event(type));
+                  yield* settle;
+                }),
+              router: {
+                push: (href) => Effect.andThen(router.navigate(href), settle),
+                back: Effect.andThen(router.back, settle),
+              },
               element: (selector) => Effect.sync(() => container.querySelector(selector)),
               click: (selector) =>
                 Effect.gen(function* () {
@@ -508,6 +551,18 @@ export const makeHarness = (options: AppOptions = {}) =>
           Effect.andThen(
             Effect.sync(() => {
               publishGate = undefined;
+            }),
+          ),
+        );
+      }),
+      /** Holds every sign-in and sign-out request the client sends until the returned effect is run. */
+      holdSession: Effect.gen(function* () {
+        const gate = yield* Deferred.make<void>();
+        sessionGate = gate;
+        return Deferred.succeed(gate, undefined).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              sessionGate = undefined;
             }),
           ),
         );
