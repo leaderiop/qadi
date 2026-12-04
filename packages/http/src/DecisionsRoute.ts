@@ -19,6 +19,13 @@
  * policies and discloses no store data, so there is no permission to list, and the warning
  * a declared-unguarded route logs would say anyone can read it, which is untrue.
  *
+ * **The body must be declared `application/json`**, or the request is `Malformed` and its body is
+ * never read. A cross-site "simple" request (`text/plain`, a form post, a `no-cors` fetch) reaches
+ * the route with the session cookie and no preflight, and would evaluate and read ports as the
+ * visitor; JSON forces a preflight the route never grants. `Vary: Cookie` names the browser
+ * session the route is built for, while `Cache-Control: private, no-store` is what keeps every
+ * cache from storing an answer whichever header the host's extractor reads.
+ *
  * **A decisions allow is presentation, not enforcement.** It says what a UI may show.
  * Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-held
  * resources on every request.
@@ -90,6 +97,8 @@ const CACHE_HEADERS = { "cache-control": "private, no-store", vary: "Cookie" };
 
 const TOO_LARGE: Reply = { _tag: "Refused", reason: "TooLarge" };
 
+const MALFORMED: Reply = { _tag: "Refused", reason: "Malformed" };
+
 /** Whether a failed body read was refused for its size, and not because the text was not JSON. */
 const isBodyTooLarge = (error: HttpServerError.HttpServerError): boolean =>
   error.reason._tag === "RequestParseError" && error.reason.reason === "BodyTooLarge";
@@ -98,21 +107,33 @@ const isBodyTooLarge = (error: HttpServerError.HttpServerError): boolean =>
 type Mounted<R> = Layer.Layer<never, never, Layer.Services<ReturnType<typeof HttpRouter.add<never, R>>>>;
 
 /**
- * The body as a reply: a body over the cap is `TooLarge` and is neither parsed nor evaluated, an
- * empty body parses to `null` and a body that is not JSON fails the parse and reaches `answer` as
+ * Whether the request declares its body `application/json`: the media type before any `;`, in any case.
+ *
+ * A cross-site "simple" request (`text/plain`, a form post) carries the session cookie with no
+ * preflight, and JSON is the one type that forces one, which the route never grants.
+ */
+const isJsonBody = (request: HttpServerRequest.HttpServerRequest): boolean =>
+  request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase() === "application/json";
+
+/**
+ * The body as a reply: a body not declared `application/json` is `Malformed` and is neither read
+ * nor evaluated, a body over the cap is `TooLarge` and is neither parsed nor evaluated, an empty
+ * body parses to `null` and a body that is not JSON fails the parse and reaches `answer` as
  * `undefined`, `answerDecisions` refuses both `Malformed`, and a parsed body is `answer`'s.
  */
 const replyTo = <R>(
   request: HttpServerRequest.HttpServerRequest,
   answer: (body: unknown) => Effect.Effect<Reply, never, R>,
 ) =>
-  request.json.pipe(
-    Effect.flatMap(answer),
-    Effect.catchTag("HttpServerError", (error) =>
-      isBodyTooLarge(error) ? Effect.succeed(TOO_LARGE) : answer(undefined),
-    ),
-    Effect.map((reply) => HttpServerResponse.jsonUnsafe(reply, { status: statusOf(reply) })),
-  );
+  (isJsonBody(request)
+    ? request.json.pipe(
+        Effect.flatMap(answer),
+        Effect.catchTag("HttpServerError", (error) =>
+          isBodyTooLarge(error) ? Effect.succeed(TOO_LARGE) : answer(undefined),
+        ),
+      )
+    : Effect.succeed(MALFORMED)
+  ).pipe(Effect.map((reply) => HttpServerResponse.jsonUnsafe(reply, { status: statusOf(reply) })));
 
 const mount = <R>(
   path: `/${string}`,
@@ -146,7 +167,7 @@ const mount = <R>(
  * `DECISIONS_ROUTE_PATH`), with the subject keys compared unkeyed.
  *
  * `catalog` resolves each row's policy ref. The answer is the closed `DecisionsAnswer`, always:
- * `Answered` 200; `Malformed`, `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413;
+ * `Answered` 200; `Malformed` (a body not declared `application/json` included), `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413;
  * `SubjectMismatch` 403. A subject that cannot be extracted keeps the request-enforcement
  * module's 502 and tag-only body, and a defect is a 500 with an empty body and one fixed logged line that carries the defect's name
  * (`qadi.thrown`) and nothing of its text.
