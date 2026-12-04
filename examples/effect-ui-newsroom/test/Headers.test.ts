@@ -10,6 +10,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { isOwnPath } from "../src/server/page.ts";
 import { makeHarness } from "./support/Harness.ts";
 
 /** The text of the document's `<title>`, which the server marks with a `data-eui` attribute. */
@@ -56,6 +57,42 @@ describe("the cache headers of every HTML answer", () => {
         const location = answer.headers.get("location");
         assert.notInclude([301, 302], answer.status, path);
         assert.isTrue(location === null || /^\/(?![/\\])/.test(location), `${path} -> ${location}`);
+        assertPrivate(answer.headers, path);
+      }
+    }),
+  );
+
+  it.effect("the redirect guard accepts only a path with one leading slash and no control character or backslash", () =>
+    Effect.sync(() => {
+      for (const own of ["/", "/articles/a-001", "/%09/evil.com", "/%5Cevil.com"]) {
+        assert.isTrue(isOwnPath(own), JSON.stringify(own));
+      }
+      for (const foreign of [
+        "//evil.com",
+        "/\\evil.com",
+        "/\t/evil.com",
+        "/\n/evil.com",
+        "/\r/evil.com",
+        "/\u0000/evil.com",
+        "/\u007f/evil.com",
+        "/a\\b",
+        "",
+        "evil.com",
+        "https://evil.com",
+      ]) {
+        assert.isFalse(isOwnPath(foreign), JSON.stringify(foreign));
+      }
+    }),
+  );
+
+  it.effect("a redirect never carries a control character or a backslash: %09, %0a, %0d, %00 and %5C", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+
+      for (const path of ["/%09/evil.com/", "/%0a/evil.com/", "/%0d/evil.com/", "/%00/evil.com/", "/%5Cevil.com/"]) {
+        const answer = yield* harness.serve(path);
+        const location = answer.headers.get("location");
+        assert.isTrue(location === null || isOwnPath(location), `${path} -> ${location}`);
         assertPrivate(answer.headers, path);
       }
     }),
