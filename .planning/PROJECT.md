@@ -971,8 +971,9 @@ v1.16 Devtools Enhancement: requirements in `.planning/REQUIREMENTS.md` (defined
 - Open review findings, all warning or info: Phase 01 WR-02/WR-03/IN-03, Phase 02 IN-01..07,
   Phase 04 IN-01..03, Phase 05 WR-01/IN-01/IN-02, Phase 07 IN-01..03, Phase 09 IN-01
   (see each phase's `*-REVIEW-DISPOSITION.md` in the archive).
-- `pnpm example` needs sudo on the Fedora dev host (`playwright install --with-deps`); use CI or
-  the podman Ubuntu Playwright container route.
+- `pnpm example` has three Playwright host routes, in `CONTRIBUTING.md`'s platform notes: macOS
+  native `playwright install chromium`, Linux without passwordless sudo the container route, CI
+  `--with-deps`. The macOS native route passed on the current dev host (2026-12-05, exit 0).
 - Running vitest from inside a package directory fails at collection; run from the repo root
   with `--project`.
 

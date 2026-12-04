@@ -62,14 +62,20 @@ and these do not surface there:
   WSL or Git Bash on `PATH`) has no `bash`, so completing `pnpm check` locally
   on native Windows needs one of those installed.
 - `examples/nextjs-newsroom`'s own `check` (step 15) and
-  `examples/effect-ui-newsroom`'s (step 16) each run
-  `playwright install --with-deps chromium` (step 16's only on a Node that meets
-  `@effect/platform-node`'s `engines.node`, `>=22.19.0`; below it the run prints the skip). `--with-deps` installs the
-  browser's OS-level dependencies only on Linux (and needs passwordless
-  `sudo`, which `ubuntu-latest` has and a local machine may not) — on macOS
-  or Windows it installs the browser binary and silently skips that step. A
-  local Playwright run failing to launch Chromium on macOS/Windows likely
-  needs its OS dependencies installed by hand instead.
+  `examples/effect-ui-newsroom`'s (step 16) each drive Chromium through Playwright
+  (step 16's only on a Node that meets `@effect/platform-node`'s `engines.node`,
+  `>=22.19.0`; below it the run prints the skip). Playwright is pinned, and how to
+  get its browser depends on the host, in three routes:
+  - **macOS:** the native `playwright install chromium`, which fetches the browser
+    binary only. macOS needs no OS packages, so no `sudo` and no `--with-deps`.
+  - **Linux without passwordless `sudo`:** the container route. `--with-deps` installs
+    OS packages and needs root, so run the example checks inside the official Ubuntu
+    Playwright image for the pinned version, with podman or docker.
+  - **CI (`ubuntu-latest`):** `playwright install --with-deps chromium`, which the
+    examples' `check` scripts already run; the runner has passwordless `sudo`.
+
+  `--with-deps` installs OS-level dependencies only on Linux; on macOS or Windows
+  it installs the browser binary and silently skips that step.
 
 ## "I'm changing..."
 
