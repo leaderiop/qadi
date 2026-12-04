@@ -42,3 +42,23 @@ export class SignIn extends Command.Service<SignIn>()("newsroom/SignIn", {
   success: SubjectKey,
   error: SessionFailed,
 }) {}
+
+/**
+ * Signs out. The server clears both cookies and the browser then asks it for the key of the subject with
+ * no session (`anonymous`'s), which is the success: a signed-out visitor is a known subject, not a missing one.
+ */
+export class SignOut extends Command.Service<SignOut>()("newsroom/SignOut", {
+  args: {},
+  success: SubjectKey,
+  error: SessionFailed,
+}) {}
+
+/**
+ * Reads the key `qadi_subject` holds now, asking the server to set it first when the cookie is gone (another tab
+ * signed out). What a page does when it wakes up: the root compares the answer with the key it asks under.
+ */
+export class ReadSubjectKey extends Command.Service<ReadSubjectKey>()("newsroom/ReadSubjectKey", {
+  args: {},
+  success: SubjectKey,
+  error: SessionFailed,
+}) {}

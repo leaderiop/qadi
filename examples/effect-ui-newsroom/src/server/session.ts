@@ -60,7 +60,9 @@ const SignInBody = Schema.Struct({ user: Persona });
 /**
  * The three session routes' handlers: who the session is, signing in, and signing out.
  *
- * - `read` answers `{ user: Persona | null }` for the session cookie, for the browser's `Viewer`.
+ * - `read` answers `{ user: Persona | null }` for the session cookie, for the browser's `Viewer`, and sets
+ *   `qadi_subject` to the key of the subject it describes (`anonymous`'s when there is no session), so a
+ *   browser whose cookie was cleared (a sign-out, or another tab's) can learn the key from the cookie again.
  * - `signIn` decodes an untrusted JSON body against the closed `Persona` union: a body that does
  *   not decode answers 400 and sets no cookie, and a good one answers 204 and sets both cookies,
  *   `qadi_subject` to the persona's keyed key (the HMAC form the decisions route compares).
@@ -72,7 +74,10 @@ const SignInBody = Schema.Struct({ user: Persona });
  */
 export const sessionHandlers = (key: Mac.Key) => ({
   read: (request: HttpServerRequest.HttpServerRequest) =>
-    Effect.succeed(Response.jsonUnsafe({ user: personaOf(request.cookies) ?? null })),
+    Effect.gen(function* () {
+      const subjectKey = yield* subjectKeyOf(subjectOf(request.cookies), key);
+      return yield* withSubjectCookie(subjectKey)(Response.jsonUnsafe({ user: personaOf(request.cookies) ?? null }));
+    }),
   signIn: Effect.gen(function* () {
     const body = yield* HttpServerRequest.schemaBodyJson(SignInBody).pipe(Effect.option);
     if (Option.isNone(body)) return Response.empty({ status: 400 });

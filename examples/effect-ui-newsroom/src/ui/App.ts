@@ -13,27 +13,57 @@
  * sides, which is how the server and the browser agree without shipping it) and every later change
  * arrives as a message, so navigation is in the message log.
  */
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { Head, Router, UiSchema } from "effect/ui";
+import * as Stream from "effect/Stream";
+import { Command, Head, Router, Subscription, UiSchema } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
-import { RecheckOnAdoption } from "@qadi/effect-ui";
+import { SubjectKey } from "@qadi/core";
+import { RecheckOnAdoption, SetSubject, qadiReads } from "@qadi/effect-ui";
 import { listing } from "../domain/listing.ts";
 import { ArticlePage } from "./Article.ts";
+import { ReadSubjectKey } from "./Commands.ts";
 import { DeskPage } from "./Desk.ts";
 import { routes } from "./routes.ts";
 import { Toolbar } from "./Toolbar.ts";
 
-const Message = UiSchema.TaggedEnum({ ChangedRoute: { route: routes } });
+const Message = UiSchema.TaggedEnum({
+  ChangedRoute: { route: routes },
+  Woke: {},
+  ReadKey: { key: SubjectKey },
+  NoKey: {},
+});
 
 export const App = EffectHtml.Html.component({
   name: "App",
   props: Schema.Struct({ route: routes }),
   model: Schema.Struct({ route: routes }),
   message: Message,
+  reads: qadiReads,
 }).make({
   init: ($) => ({ route: $.props.route }),
-  update: (_, message) => Message.match(message, { ChangedRoute: ({ route }) => ({ route }) }),
-  subscriptions: ({ model }) => [Router.subscription(routes, model.route, (route) => Message.ChangedRoute({ route }))],
+  update: {
+    ChangedRoute: (_, { route }) => ({ route }),
+    // The page woke up (a back-forward restore, a tab shown, a window focused): the cookie is the truth, and it may have
+    // changed while this page was away. A key it already asks under changes nothing.
+    Woke: ($) =>
+      $.run(
+        ReadSubjectKey.make().pipe(
+          Command.match({ onSuccess: (key) => Message.ReadKey({ key }), onFailure: () => Message.NoKey() }),
+        ),
+      ),
+    ReadKey: ($, { key }) =>
+      $.reads.qadiSubject?.key === key ? $.model : $.run(SetSubject.make({ key, subject: Option.none() })),
+    NoKey: ($) => $.model,
+  },
+  subscriptions: ({ model }) => [
+    Router.subscription(routes, model.route, (route) => Message.ChangedRoute({ route })),
+    EffectHtml.HtmlSubscription.onWindow("focus", Message.Woke()),
+    // `HtmlSubscription` has no `pageshow` or `visibilitychange`, so these two are streams of the event itself. The
+    // stream is built only when the subscription starts, which is in a browser: a server render has no `window`.
+    Subscription.make("page/pageshow", Stream.suspend(() => Stream.fromEventListener(window, "pageshow").pipe(Stream.map(() => Message.Woke())))),
+    Subscription.make("page/visibilitychange", Stream.suspend(() => Stream.fromEventListener(document, "visibilitychange").pipe(Stream.map(() => Message.Woke())))),
+  ],
   // The whole title, not a template: a template wraps only a title set below the component that holds it.
   head: ($) => [
     Head.title(

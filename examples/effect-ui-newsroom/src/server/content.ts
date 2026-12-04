@@ -17,7 +17,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { policies } from "../domain/policies.ts";
 import { announceLayer } from "../ui/Live.ts";
-import { PublishArticle, SignIn } from "../ui/Commands.ts";
+import { PublishArticle, ReadSubjectKey, SignIn, SignOut } from "../ui/Commands.ts";
 import { ArticleAnswer, ArticleContent, ArticleFields, ArticleUnavailable } from "../ui/ArticleContent.ts";
 import { ArticleStore } from "./store.ts";
 import type { ArticleStoreShape } from "./store.ts";
@@ -68,5 +68,7 @@ export const articleServices = (subject: AuthSubject) =>
     ),
     PublishArticle.toLayer(() => Effect.interrupt),
     SignIn.toLayer(() => Effect.interrupt),
+    SignOut.toLayer(() => Effect.interrupt),
+    ReadSubjectKey.toLayer(() => Effect.interrupt),
     announceLayer,
   );

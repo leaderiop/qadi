@@ -27,7 +27,7 @@ import { catalog } from "../domain/policies.ts";
 import { Persona } from "../domain/users.ts";
 import { App } from "../ui/App.ts";
 import { ArticleAnswer, ArticleContent, ArticleFields, ArticleUnavailable } from "../ui/ArticleContent.ts";
-import { PublishArticle, PublishFailed, SessionFailed, SignIn } from "../ui/Commands.ts";
+import { PublishArticle, PublishFailed, ReadSubjectKey, SessionFailed, SignIn, SignOut } from "../ui/Commands.ts";
 import { announceLayer } from "../ui/Live.ts";
 import { routes } from "../ui/routes.ts";
 import { Viewer, ViewerUnavailable } from "../ui/Viewer.ts";
@@ -99,26 +99,56 @@ const PublishFromApi = PublishArticle.toLayer(
   }),
 );
 
-/** The key the server set, once its answer is a 204: read from the cookie and from nowhere else. */
-const keyAfter = (cookie: SubjectCookie["Service"]) => (response: HttpClientResponse.HttpClientResponse) =>
-  response.status === 204
+/** The key the server set, once its answer has the status it should: read from the cookie and from nowhere else. */
+const keyAfter = (cookie: SubjectCookie["Service"], status: number) => (response: HttpClientResponse.HttpClientResponse) =>
+  response.status === status
     ? Effect.flatMap(cookie.read, (key) => (key === undefined ? Effect.fail(new SessionFailed()) : Effect.succeed(key)))
     : Effect.fail(new SessionFailed());
 
 /**
- * Signing in, in a browser: `POST /session` with the persona, and then the key the server set in `qadi_subject`.
- * A failed or refused request, and a cookie with no readable key, are the same failure and change nothing.
+ * The session commands in a browser. Each answers with the key the server set in `qadi_subject`, read back from
+ * the cookie, and a failed or refused request, and a cookie with no readable key, are the same failure that
+ * changes nothing.
+ *
+ * - `SignIn` posts `/session` with the persona.
+ * - `SignOut` posts `/session/sign-out`, then asks `GET /session`, which sets `anonymous`'s key now that there is no session.
+ * - `ReadSubjectKey` reads the cookie, asking `GET /session` to set it first when it is gone.
  */
-const SignInFromApi = SignIn.toLayer(
-  Effect.gen(function* () {
-    const http = yield* HttpClient.HttpClient;
-    const cookie = yield* SubjectCookie;
-    return ({ user }) =>
-      http.execute(HttpClientRequest.post("/session").pipe(HttpClientRequest.bodyJsonUnsafe({ user }))).pipe(
-        Effect.flatMap(keyAfter(cookie)),
-        Effect.mapError(() => new SessionFailed()),
-      );
-  }),
+const SessionFromApi = Layer.mergeAll(
+  SignIn.toLayer(
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient;
+      const cookie = yield* SubjectCookie;
+      return ({ user }) =>
+        http.execute(HttpClientRequest.post("/session").pipe(HttpClientRequest.bodyJsonUnsafe({ user }))).pipe(
+          Effect.flatMap(keyAfter(cookie, 204)),
+          Effect.mapError(() => new SessionFailed()),
+        );
+    }),
+  ),
+  SignOut.toLayer(
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient;
+      const cookie = yield* SubjectCookie;
+      return () =>
+        Effect.gen(function* () {
+          const signedOut = yield* http.post("/session/sign-out");
+          if (signedOut.status !== 204) return yield* new SessionFailed();
+          return yield* keyAfter(cookie, 200)(yield* http.get("/session"));
+        }).pipe(Effect.mapError(() => new SessionFailed()));
+    }),
+  ),
+  ReadSubjectKey.toLayer(
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient;
+      const cookie = yield* SubjectCookie;
+      return () =>
+        Effect.gen(function* () {
+          const held = yield* cookie.read;
+          return held ?? (yield* keyAfter(cookie, 200)(yield* http.get("/session")));
+        }).pipe(Effect.mapError(() => new SessionFailed()));
+    }),
+  ),
 );
 
 /**
@@ -132,7 +162,7 @@ export const clientLayer = ({ key, router }: ClientOptions) =>
     ViewerFromSession,
     ArticleContentFromApi,
     PublishFromApi,
-    SignInFromApi,
+    SessionFromApi,
     announceLayer,
   ).pipe(
     Layer.provideMerge(
