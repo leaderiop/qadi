@@ -45,7 +45,6 @@ select { min-height: 32px; font: inherit; font-size: 13px; }
 [role="alert"] { color: var(--error); }
 .withheld { padding: var(--md); background: var(--wash); border: 1px solid var(--rule); }
 .withheld h2 { margin-top: 0; }
-.table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 caption { text-align: left; }
 th, td { padding: var(--sm); text-align: left; border-bottom: 1px solid var(--rule); }
@@ -57,6 +56,8 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--xs) var(-
 dt { color: var(--muted); }
 dd { margin: 0; }
 @media (max-width: 640px) {
+  /* Only here: a scrolling wrapper becomes the sticky header's scroll container, so a wide table would scroll it away. */
+  .table-wrap { overflow-x: auto; }
   .toolbar { flex-direction: column; align-items: stretch; }
 }
 @media (min-width: 641px) {

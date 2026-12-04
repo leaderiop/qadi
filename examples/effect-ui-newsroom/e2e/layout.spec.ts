@@ -81,3 +81,19 @@ test("the toolbar wraps and every control is inside the viewport", async ({ page
     expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(375);
   }
 });
+
+test.describe("at 1280px", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the desk's header row stays at the top while its 200 rows scroll", async ({ page }) => {
+    await signIn(page, "editor");
+    await page.goto("/");
+    await settled(page);
+
+    const header = page.locator("th").first();
+    await page.locator("tbody tr").nth(150).scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+    const box = await header.boundingBox();
+    expect(Math.abs(box?.y ?? -100)).toBeLessThanOrEqual(1);
+  });
+});
