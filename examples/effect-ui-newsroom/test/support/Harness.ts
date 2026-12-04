@@ -460,6 +460,11 @@ export const makeHarness = (options: AppOptions = {}) =>
             const quiet = before === mark() && inFlight === 0 && (answeredRows > answeredSince || asked() === 0);
             steady = quiet ? steady + 1 : 0;
           }
+          if (steady < 2) {
+            return yield* Effect.die(
+              `the client did not settle in ${SETTLE_PAUSES} pauses: ${mark()} (calls/answered rows/in flight/log entries)`,
+            );
+          }
         });
         const environment = clientLayer({ key: clientKey, router: Router.memory({ routes, url: served.path }) }).pipe(
           Layer.provide(clientHttp),

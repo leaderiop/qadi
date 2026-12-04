@@ -17,5 +17,7 @@ export default defineConfig({
     name: "example-effect-ui",
     environment: "happy-dom",
     include: ["test/**/*.test.ts"],
+    // A client's settle may take up to ~10 s of wall-clock pauses and a test settles several times; the default 5 s would end it with a timeout that names no cause.
+    testTimeout: 60_000,
   },
 });
