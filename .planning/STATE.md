@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 119
 current_phase_name: Example app
 status: executing
-stopped_at: Completed QD-119-06-PLAN.md
-last_updated: "2026-12-04T00:40:46.286Z"
+stopped_at: Completed QD-119-07-PLAN.md
+last_updated: "2026-12-04T00:59:45.935Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase QD-119 execution started
-state_head: 46f433044ddccb258ac68f42d8c1f94f9638b41f
+state_head: fee9d2befffb9fed8846eb840127586d14bcd056
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 44
-  completed_plans: 41
+  completed_plans: 42
   percent: 80
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119 (Example app) — EXECUTING
-Plan: 6 of 9 complete (QD-119-06); next 119-07
+Plan: 7 of 9 complete (QD-119-07); next 119-08
 Status: Executing Phase QD-119
-Last activity: 2026-12-04 — Completed 119-06 (switching: sign-in, sign-out, back and tab changes re-ask as the new subject, the previous allow in no frame; browser entry; a page state not ours renders once)
+Last activity: 2026-12-04 — Completed 119-07 (the production build served by node dist/server/main.js on 3221; 18 Chromium specs: window, two POSTs, hidden action, forged 403, back and pageshow, fresh branch, canary, 375px layout; the browser entry kept its client layer alive)
 
 Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
 
@@ -1036,6 +1036,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119 P04 | 75min | 2 tasks | 9 files |
 | Phase QD-119 P05 | 45min | 3 tasks | 17 files |
 | Phase QD-119 P06 | one session | 3 tasks | 12 files |
+| Phase QD-119 P07 | 25 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -1884,6 +1885,9 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119]: 119-05: a decisions allow is presentation; guarded routes load the article from the server store by path id, and ArticleContent answers a closed Readable | Withheld so a refusal is never a failure
 - [Phase QD-119]: Sign-out ends with SetSubject to anonymous's key (SetSubject cannot be undefined); GET /session sets qadi_subject so the key is read back from the cookie. Decided autonomously.
 - [Phase QD-119]: The toolbar's picker options render after adoption (client-only Ready), since pinned tests forbid another persona's name in a served page. Decided autonomously.
+- [Phase QD-119]: 119-07: the browser bundle's import graph reaches listing.ts only; articles.ts (bodies, canary) builds on it, proved by a dist/client search
+- [Phase QD-119]: 119-07: static files are a separate assetsLayer merged by main.ts; appLayer takes only assetEntry, because its HttpServer.layerServices FileSystem is a no-op
+- [Phase QD-119]: 119-07: browser entry parks Effect.never inside the client layer's scope; outside it the layer closed and no decisions fetch ran in a browser
 
 ### Pending Todos
 
@@ -2003,8 +2007,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T00:40:46.105Z
-Stopped at: Completed QD-119-06-PLAN.md
+Last session: 2026-12-04T00:59:45.746Z
+Stopped at: Completed QD-119-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
