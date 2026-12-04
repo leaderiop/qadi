@@ -1,5 +1,5 @@
 /**
- * Pins `guardApi`'s type: the compile-time half of the attachment refusal (ARCH-36, D-36-d), the
+ * Pins `guardApi`'s type: the compile-time half of the attachment refusal (ARCH-36), the
  * layer's requirements and error, and the genericity `AnnotatedEndpoint` documents — a plain,
  * options-less `HttpApi` is not assignable to `HttpApi.Top`, so a parameter typed against it would
  * silently reject the most ordinary caller.

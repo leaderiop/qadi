@@ -9,6 +9,7 @@
     { "path": "packages/devtools/tsconfig.src.json" },
     { "path": "packages/predicate-sql/tsconfig.src.json" },
     { "path": "packages/predicate-prisma/tsconfig.src.json" },
-    { "path": "packages/audit/tsconfig.src.json" }
+    { "path": "packages/audit/tsconfig.src.json" },
+    { "path": "packages/effect-ui/tsconfig.src.json" }
   ]
 }

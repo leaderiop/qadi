@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * A port route answers only about the session's own subject (ARCH-31 T2, D-31-b).
+ * A port route answers only about the session's own subject (ARCH-31 T2).
  *
  * A route that took the cookie's subject and answered under the asked subject's
  * name gave a confident answer to a question nobody asked: Nadia's relationship
@@ -22,7 +22,7 @@ const ask = (port: string, body: unknown, user: string) =>
     new Request(`http://newsroom.test/ports/${port}`, {
       method: "POST",
       body: JSON.stringify(body),
-      headers: { cookie: `${SESSION_COOKIE}=${user}` },
+      headers: { cookie: `${SESSION_COOKIE}=${user}`, "content-type": "application/json" },
     }),
   );
 

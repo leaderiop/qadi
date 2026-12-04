@@ -1,5 +1,5 @@
 /**
- * The `Source` seam's types (ARCH-11 D-11-c): a `DecisionLog` is a `Source` as
+ * The `Source` seam's types (ARCH-11): a `DecisionLog` is a `Source` as
  * it is, with no adapter, and the old two-field shape is not one — a consumer
  * that ran `backlog` and then `live` independently could lose what happened
  * between them.

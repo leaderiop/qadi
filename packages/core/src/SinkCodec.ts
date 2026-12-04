@@ -60,7 +60,7 @@ import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 import * as Struct from "effect/Struct";
 import type { DecisionDisagreement, Trace } from "./Decision.ts";
-import type { DecisionOutcome, SinkRecord } from "./DecisionRecord.ts";
+import type { EvaluationOutcome, SinkRecord } from "./DecisionRecord.ts";
 import { Decided, DecisionRecord, Failed, ObligationRecord, StoredRecord } from "./DecisionRecord.ts";
 import { DecisionWire, decodeDecision, encodeDecision } from "./DecisionWire.ts";
 import {
@@ -183,7 +183,7 @@ const SinkRecordWire = Schema.Union([
 type SinkRecordWire = typeof SinkRecordWire.Type;
 
 /** A record's outcome as the wire carries it. */
-const outcomeOf: (outcome: DecisionOutcome) => OutcomeWire = Match.type<DecisionOutcome>().pipe(
+const outcomeWireOf: (outcome: EvaluationOutcome) => OutcomeWire = Match.type<EvaluationOutcome>().pipe(
   Match.tagsExhaustive({
     Decided: (outcome) => ({ _tag: "Decided" as const, decision: encodeDecision(outcome.decision) }),
     Failed: (outcome) => ({ _tag: "Failed" as const, error: outcome.error }),
@@ -228,7 +228,7 @@ const project: (record: SinkRecord) => SinkRecordWire = Match.type<SinkRecord>()
   Match.tagsExhaustive({
     Obligations: (record) => omitUndefined({ ...record, version: WIRE_VERSION }),
     Decision: (record) =>
-      omitUndefined({ ...record, version: WIRE_VERSION, outcome: outcomeOf(record.outcome) }),
+      omitUndefined({ ...record, version: WIRE_VERSION, outcome: outcomeWireOf(record.outcome) }),
   }),
 );
 
@@ -251,17 +251,17 @@ interface RecordFacts {
  */
 const rebuildOutcome: (
   outcome: OutcomeWire,
-) => (facts: RecordFacts) => Result.Result<DecisionOutcome, DecisionDisagreement> =
+) => (facts: RecordFacts) => Result.Result<EvaluationOutcome, DecisionDisagreement> =
   Match.type<OutcomeWire>().pipe(
     Match.tagsExhaustive({
-      Decided: (outcome) => (facts: RecordFacts): Result.Result<DecisionOutcome, DecisionDisagreement> => {
+      Decided: (outcome) => (facts: RecordFacts): Result.Result<EvaluationOutcome, DecisionDisagreement> => {
         const wire = outcome.decision;
         if (wire.evaluationId !== facts.evaluationId) return Result.fail("EvaluationId");
         if (wire.subjectId !== facts.subjectId) return Result.fail("SubjectId");
         if (wire.trace.policyTag !== facts.policyTag) return Result.fail("PolicyTag");
         return Result.map(decodeDecision(wire), (decision) => new Decided({ decision }));
       },
-      Failed: (outcome) => (): Result.Result<DecisionOutcome, DecisionDisagreement> =>
+      Failed: (outcome) => (): Result.Result<EvaluationOutcome, DecisionDisagreement> =>
         Result.succeed(new Failed({ error: outcome.error })),
     }),
   );
@@ -551,7 +551,7 @@ export const decodeSinkRecordString = (text: string): Result.Result<SinkRecord, 
   Result.map(decoded(Result.mapError(sinkWire.decodeText(text), decodeRefusalOf)), ({ record }) => record);
 
 // ---------------------------------------------------------------------------
-// The stored-record envelope (ARCH-11 D-11-e)
+// The stored-record envelope (ARCH-11)
 // ---------------------------------------------------------------------------
 
 /**
@@ -604,7 +604,7 @@ const StoredEnvelopeWire = Schema.Struct({ environment: Schema.String, record: S
  *
  * `ignore` drops an undeclared top-level key by its name, so its value is
  * never read or walked and a newer server's additive metadata is ignored
- * however deep (ADR-QD-096 D-15-c, ADR-QD-170). `record` is `unwalked`: the
+ * however deep (ADR-QD-096, ADR-QD-170). `record` is `unwalked`: the
  * guard leaves it out, because {@link decodeSinkRecord} guards it from its own
  * root (INV-QD-306). `environment` is declared and walked, so one nested past
  * the bound is `TooDeep`.
@@ -636,19 +636,19 @@ const fromEnvelope = (
  * strictness inside the policy) is that function's. A top-level envelope key
  * this reader does not declare is ignored however deep, its value never read
  * or walked, as {@link decodeSinkRecord} ignores one on the record
- * (ADR-QD-096 D-15-c, ADR-QD-170): a newer server's additive metadata must not
+ * (ADR-QD-096, ADR-QD-170): a newer server's additive metadata must not
  * refuse every frame for the length of a rolling deploy.
  *
- * **A refusal carries the strict decoder's message** (ADR-QD-170 D-17): `Expected
+ * **A refusal carries the strict decoder's message** (ADR-QD-170): `Expected
  * object` for a non-object, `Missing key` at `environment` or `record`,
  * `Expected string` at `environment`. An `environment` nested past the bound is
- * `TooDeep`, because it is declared and so walked (D-18). The tags are unchanged.
+ * `TooDeep`, because it is declared and so walked. The tags are unchanged.
  *
  * **Only an envelope is read.** A bare record — what a server older than 0.10,
  * which predates the envelope, sends — is refused as `Malformed` for its missing
  * `environment`, so an older server is reported rather than silently
  * mislabelled. 0.10 accepted one under a deprecated `legacyEnvironment` label
- * for one minor (ARCH-11 D-11-e); 0.11.0 removed it (ADR-QD-097's 2026-10-06
+ * for one minor (ARCH-11); 0.11.0 removed it (ADR-QD-097's 2026-10-06
  * amendment), and with it the only reason this function took options.
  *
  * The record is rebuilt by {@link decodeSinkRecord} and the envelope's own

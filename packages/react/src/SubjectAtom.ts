@@ -90,7 +90,7 @@ const fold = (
  * so that an `undefined` subject equals only another.
  *
  * One definition for both readers of "the same subject": the subject atom's equality
- * and `subjectPending` (`DecisionOutcome.ts`, ADR-QD-218). A second copy that drifted
+ * and `subjectPending` (`SubjectPending.ts`, ADR-QD-218). A second copy that drifted
  * would read a change the atom ignores as pending forever, or one it accepts as not
  * pending.
  */

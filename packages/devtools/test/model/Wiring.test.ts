@@ -372,7 +372,7 @@ describe("portActivity", () => {
       }),
     ));
 
-  // D-10-i: every port can carry a deadline now, and a timeout is what tells a
+  // ADR-QD-094: every port can carry a deadline now, and a timeout is what tells a
   // slow store from a down one. Nothing read `qadi_port_timeouts_total` before.
   it.effect("a port that only ever timed out still appears, with its timeouts", () =>
     isolatedMetrics(

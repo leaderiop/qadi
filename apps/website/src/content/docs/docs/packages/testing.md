@@ -60,6 +60,8 @@ export const subjectWith: (config: {
   readonly permissions?: ReadonlyArray<`${string}:${string}`>;
   readonly attributes?: Readonly<Record<string, unknown>>;
 }) => AuthSubject;
+export const makeSeededAllow: (fields?: SeededAllowInput) => SeededAllow; // core's seed class, every field defaulted
+export const makeSeededDeny: (fields?: SeededDenyInput) => SeededDeny; // no key unless given, so it never covers a re-check
 ```
 
 Deliberately small and boring — these exist so a test can say what it is

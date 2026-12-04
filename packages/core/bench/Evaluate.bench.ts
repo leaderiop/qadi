@@ -348,8 +348,8 @@ const fieldHeavy = allOf(
  * The same eight field-restricted arms as `fieldHeavy`, folded by an `anyOf`
  * under `Union` — the only workload that reaches `mergeFields`'s single-pass `Union`
  * path with field sets to accumulate (`anyOfUnion` below carries no `fields`,
- * so its merge returns at the first unrestricted set). Added for ARCH-12's
- * D-12-b, which moves that path into `FieldLattice.ts`'s law table.
+ * so its merge returns at the first unrestricted set). Added for ARCH-12
+ * (ADR-QD-092), which moves that path into `FieldLattice.ts`'s law table.
  */
 const fieldHeavyUnion = anyOf(
   Array.from({ length: 8 }, (_, index) =>

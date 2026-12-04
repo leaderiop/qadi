@@ -36,7 +36,7 @@ question. `useQuestions` takes a policy and optionally a resource per entry
 `instrument`ed provider each entry is listed as its own guard in the devtools panel.
 
 `DecisionResult` is an `AsyncResult<ClientDecision, EvaluationError>`, and
-`outcomeOf` reads it into one of five cases, where a naive
+`outcomeOf` — `@qadi/core`'s, which `@qadi/react` does not re-export — reads it into one of five cases, where a naive
 `{ allowed, loading, error }` shape keeps two and a half:
 
 | State | Meaning | `outcomeOf` |
@@ -65,24 +65,28 @@ even inside a transition or under a boundary above the provider; a change to no
 subject leaves it suspended, as it is with no subject at mount.
 
 ```ts
-export type DecisionOutcome =
+// @qadi/core
+export type DecisionOutcome<E = EvaluationError> =
   | { readonly _tag: "Pending" }
   | { readonly _tag: "Rechecking" }
   | { readonly _tag: "Allowed"; readonly decision: Allow | SeededAllow }
   | { readonly _tag: "Denied"; readonly decision: Deny | SeededDeny }
-  | { readonly _tag: "Failed"; readonly cause: Cause<EvaluationError> };
-export const outcomeOf: (result: DecisionResult) => DecisionOutcome;
-export const currentDecision: (result: DecisionResult) => ClientDecision | undefined;
+  | { readonly _tag: "Failed"; readonly cause: Cause<E> };
+export const outcomeOf: <E = EvaluationError>(result: DecisionResult<E>, current?: SubjectKey) => DecisionOutcome<E>;
+export const currentDecision: <E = EvaluationError>(result: DecisionResult<E>, current?: SubjectKey) => ClientDecision | undefined;
 ```
 
-`useCan` returning `false` covers every case but `Allowed` — pending,
-rechecking, denied, and failed. That is safe for hiding a control and useless
+`useCan` returning `false` covers every case but a plain `Allowed` — pending,
+rechecking, denied, failed, and an allow that still owes a binding
+(non-advisory) obligation, which a component cannot discharge. An allow with only
+advisory obligations is `true`. `<Can>` follows the same rule: it renders its
+`fallback`, not its children, for an obligated allow. That is safe for hiding a control and useless
 for explaining why it is hidden; reach for `useDecision` and `outcomeOf` when
 the difference matters.
 
 ```tsx
-import { DecisionOutcome, outcomeOf, useCan, useDecision } from "@qadi/react";
-import { hasPermission, permission } from "@qadi/core";
+import { DecisionOutcome, hasPermission, outcomeOf, permission } from "@qadi/core";
+import { useCan, useDecision } from "@qadi/react";
 
 const canEditDoc = hasPermission(permission("doc", "write"));
 
@@ -105,7 +109,9 @@ export const EditPanel = () =>
 
 `useProjected` applies the same policy to decide both whether a record may be
 read and which of its fields come back — an absent field, not a blanked one.
-Pending and denied both project to `{}`.
+Pending and denied both project to `{}`, and so does an allow that
+still owes a binding (non-advisory) obligation, because the component cannot
+discharge the duty; an allow with only advisory obligations still projects.
 
 `useInvalidate` discards every decision in the provider's context and
 re-evaluates the mounted ones, without the subject object changing — the tool
@@ -165,8 +171,8 @@ seed stands in; the seed carries a reason and a trace only if the server
 disclosed them, so narrow with `isSeeded` before reading either.
 
 ```tsx
-import { Can, isSeeded } from "@qadi/react";
-import { hasPermission, permission } from "@qadi/core";
+import { Can } from "@qadi/react";
+import { hasPermission, isSeeded, permission } from "@qadi/core";
 
 const canPublish = hasPermission(permission("article", "publish"));
 const Spinner = () => <span>Loading…</span>;

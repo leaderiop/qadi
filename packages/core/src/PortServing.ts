@@ -8,8 +8,8 @@
  * `PortRemote.ts`, plus each wire's `asked`. Only two of those were
  * compile-checked. A {@link PortServingFacet} states it once, beside the port's
  * wire; `answerRemotely` admits through it and `servingFor` declares through it
- * (ADR-QD-114, which amends ADR-QD-094 and ADR-QD-107; the amendment was
- * approved at the D-01 checkpoint of 2026-11-08).
+ * (ADR-QD-114, which amends ADR-QD-094 and ADR-QD-107; the owner
+ * approved the amendment on 2026-11-08).
  *
  * Which policy leaf asks which port is not the facet's to say. It stated that
  * too, in a leaf map beside the description's `asks`, and a property test was

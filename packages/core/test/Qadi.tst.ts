@@ -18,22 +18,25 @@
  */
 import { expect, test } from "tstyche";
 import * as Effect from "effect/Effect";
+import type * as Result from "effect/Result";
 import type { Authorized } from "../src/Authorized.ts";
 import type { EvaluationServices } from "../src/EvaluationServices.ts";
 import { permission } from "../src/Permission.ts";
 import { hasPermission } from "../src/Policy.ts";
 import type { EnforcementError, EvaluationError, UndischargedObligation } from "../src/Errors.ts";
-import type { Allow } from "../src/Decision.ts";
+import type { Allow, Decision } from "../src/Decision.ts";
 import type { Obligation } from "../src/Obligation.ts";
 import type { Question } from "../src/Question.ts";
 import type { Resource } from "../src/Resource.ts";
 import type {
+  DecideEachOptions,
   EnforceOptions,
   HandoverOptions,
   ObligationDischarge,
   ObligationHandler,
 } from "../src/Qadi.ts";
 import {
+  decideEach,
   enforce,
   enforceLoaded,
   enforceProjected,
@@ -116,7 +119,7 @@ test("the loaded entry points refuse a second resource", () => {
     resource: { id: "x" },
   });
   expect(enforceLoaded).type.not.toBeCallableWith(hasPermission(read), { resource: { id: "x" } });
-  // D-39-c: the resource-free projected read refuses it too.
+  // ADR-QD-104: the resource-free projected read refuses it too.
   expect(enforceProjected).type.not.toBeCallableWith(hasPermission(read), {
     resource: { id: "x" },
   });
@@ -202,4 +205,23 @@ test("the collection entry points refuse a second resource in their options", ()
     readonly action: string;
   }>();
   expect<Parameters<typeof filterStream>[2]>().type.toBeAssignableFrom<undefined>();
+});
+
+test("decideEach answers one Result per resource, never fails, and refuses a shared resource and id", () => {
+  // `ReturnType` and `Parameters`, not a call: a bare call on an Effect is what `floatingEffect` flags.
+  expect<ReturnType<typeof decideEach>>().type.toBe<
+    Effect.Effect<ReadonlyArray<Result.Result<Decision, EvaluationError>>, never, EvaluationServices>
+  >();
+  expect<DecideEachOptions["resource"]>().type.toBe<undefined>();
+  expect<DecideEachOptions["evaluationId"]>().type.toBe<undefined>();
+  expect<Parameters<typeof decideEach>[2]>().type.not.toBeAssignableFrom<SecondResource>();
+
+  // Controls: a refusal of every options value would pass the lines above too.
+  expect<Parameters<typeof decideEach>[2]>().type.toBeAssignableFrom<{
+    readonly resourceConcurrency: number;
+  }>();
+  expect<Parameters<typeof decideEach>[2]>().type.toBeAssignableFrom<{ readonly action: string }>();
+  expect<Parameters<typeof decideEach>[1]>().type.toBeAssignableFrom<
+    ReadonlyArray<Resource | undefined>
+  >();
 });

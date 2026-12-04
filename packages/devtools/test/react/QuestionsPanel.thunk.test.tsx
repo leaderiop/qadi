@@ -70,7 +70,7 @@ const eventuallyFailed = () =>
 
 const status = () => screen.getByTestId("qadi-questions").getAttribute("data-diagnostics-status");
 
-describe("a questions thunk that throws (D-03)", () => {
+describe("a questions thunk that throws", () => {
   it("Q1 a thunk that throws is stated in the questions panel, and the poll keeps running", async () => {
     const guards = makeGateRegistryDouble([guardA]);
     const { state, thunk } = throwing("questions down");

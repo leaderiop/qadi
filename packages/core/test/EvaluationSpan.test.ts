@@ -8,6 +8,7 @@ import { attributeResolverPort } from "../src/AttributeResolver.ts";
 import {
   askedOf,
   batchAskedOf,
+  decideEachSpan,
   decideSubjectSpan,
   decideSubjectsSpan,
   decideSubjectsStreamSpan,
@@ -35,6 +36,7 @@ const spans = [
   decideSubjectsSpan,
   decideSubjectsStreamSpan,
   decideSubjectSpan,
+  decideEachSpan,
 ];
 
 const questions = [
@@ -43,6 +45,7 @@ const questions = [
   guardHealthCheckSpan.question,
   decideSubjectsSpan.question,
   decideSubjectsStreamSpan.question,
+  decideEachSpan.question,
 ];
 
 /** What a struct wrote, read back through the struct. */
@@ -162,6 +165,7 @@ describe("the declaration of the evaluate family", () => {
     const probed = { healthy: false, errorTag: "AttributeResolveError" };
     const batch = { subjectCount: 2, policyTag: "HasRole", action: "read" } as const;
     const streamed = { policyTag: "HasRole", action: "read" } as const;
+    const resources = { resourceCount: 3, policyTag: "HasRole", action: "read" } as const;
     const denial = {
       policyTag: "HasRole",
       subjectId: "u1",
@@ -175,6 +179,7 @@ describe("the declaration of the evaluate family", () => {
     assert.deepStrictEqual(back(guardHealthCheckSpan.answer, probed), probed);
     assert.deepStrictEqual(back(decideSubjectsSpan.question, batch), batch);
     assert.deepStrictEqual(back(decideSubjectsStreamSpan.question, streamed), streamed);
+    assert.deepStrictEqual(back(decideEachSpan.question, resources), resources);
     const logged = new Map(Object.entries(logAnnotations(denialEvent, denial)));
     assert.deepStrictEqual(decodeSpan(denialEvent, logged), denial);
   });
@@ -201,7 +206,7 @@ describe("the declaration of the evaluate family", () => {
 
   it("the batch spans write nothing after their question", () => {
     // Each subject's decision is its own qadi.evaluate span, so no batch span answers.
-    const batches = [decideSubjectsSpan, decideSubjectsStreamSpan, decideSubjectSpan];
+    const batches = [decideSubjectsSpan, decideSubjectsStreamSpan, decideSubjectSpan, decideEachSpan];
     // A span holding every answer key the evaluate span writes: a batch reads none back.
     const answered = new Map(
       Object.entries(
@@ -232,6 +237,7 @@ describe("the declaration of the evaluate family", () => {
         "qadi.decideSubjects",
         "qadi.decideSubjectsStream",
         "qadi.decideSubject",
+        "qadi.decideEach",
       ],
     );
   });

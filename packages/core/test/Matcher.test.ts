@@ -173,7 +173,7 @@ describe("matchers", () => {
   });
 
   it("size short-circuits on an unmeasurable value rather than running the child matcher against `undefined`", () => {
-    // No matcher is true on `undefined` any more (INV-QD-092, D-08-h — the
+    // No matcher is true on `undefined` any more (INV-QD-092, ADR-QD-091 — the
     // last one was `inArray([undefined])`), so the boolean cannot tell whether
     // `Size` handed its child the unmeasurable length. The verdict can: a value
     // with no length is `Incomparable`, where running the child against
@@ -416,7 +416,7 @@ describe("empty-collection boundaries", () => {
     assert.isFalse(run(M.someMatch(M.exists()), undefined));
   });
 
-  it("inArray never matches an absent value, even when its list holds undefined (D-08-h)", () => {
+  it("inArray never matches an absent value, even when its list holds undefined", () => {
     assert.isFalse(run(M.inArray([undefined]), undefined));
     assert.strictEqual(judge(M.inArray([undefined, "a"]), undefined), "ValueAbsent");
   });
@@ -439,7 +439,7 @@ describe("eq/neq against an unresolved reference (H2, CCR-QD-112)", () => {
   // `Matcher.ts`.
   it("eq denies against an unresolved reference — fails safe", () => {
     assert.isFalse(run(M.eq(M.subject("stae")), "eng"));
-    // And says why: the comparison never ran (ARCH-08 D-08-d).
+    // And says why: the comparison never ran (ARCH-08).
     assert.strictEqual(judge(M.eq(M.subject("stae")), "eng"), "ReferenceAbsent");
   });
 
@@ -1039,6 +1039,55 @@ describe("referencesResource", () => {
     for (const matcher of withoutResource) {
       assert.isFalse(M.referencesResource(matcher), matcher._tag);
     }
+  });
+});
+
+describe("resourcePathsOf", () => {
+  // The same walk as `referencesResource`, collecting each path instead of answering a boolean.
+  it("reads the path of a bare resource reference under every comparison", () => {
+    assert.deepStrictEqual(M.resourcePathsOf(M.eq(M.resource("owner"))), ["owner"]);
+    assert.deepStrictEqual(M.resourcePathsOf(M.neq(M.resource("a.b"))), ["a.b"]);
+    assert.deepStrictEqual(M.resourcePathsOf(M.dominates(M.resource("label"))), ["label"]);
+  });
+
+  it("reads every path nested at any depth, in walk order and with repeats", () => {
+    assert.deepStrictEqual(
+      M.resourcePathsOf(M.fieldMatch("a", M.someMatch(M.eq(M.resource("x"))))),
+      ["x"],
+    );
+    assert.deepStrictEqual(M.resourcePathsOf(M.everyMatch(M.neq(M.resource("y")))), ["y"]);
+    assert.deepStrictEqual(M.resourcePathsOf(M.size(M.eq(M.resource("")))), [""]);
+    assert.deepStrictEqual(
+      M.resourcePathsOf(M.fieldMatch("a", M.fieldMatch("b", M.size(M.eq(M.resource("z")))))),
+      ["z"],
+    );
+  });
+
+  it("is empty for a subject reference, a literal, an action and every matcher with no reference", () => {
+    const withoutResource: ReadonlyArray<M.Matcher> = [
+      M.eq(M.subjectId()),
+      M.neq(M.subject("tenantId")),
+      M.dominates(M.literal("l")),
+      M.eq(M.action()),
+      M.inArray([1]),
+      M.exists(),
+      M.gte(1),
+      M.lt(1),
+      M.contains("a"),
+      M.someMatch(M.eq(M.subject("s"))),
+    ];
+    for (const matcher of withoutResource) {
+      assert.deepStrictEqual(M.resourcePathsOf(matcher), [], matcher._tag);
+    }
+  });
+
+  it("agrees with referencesResource on whether there is a path at all", () => {
+    FastCheck.assert(
+      FastCheck.property(matcherArbitrary(4), (matcher) => {
+        assert.strictEqual(M.resourcePathsOf(matcher).length > 0, M.referencesResource(matcher));
+      }),
+      { numRuns: 200 },
+    );
   });
 });
 

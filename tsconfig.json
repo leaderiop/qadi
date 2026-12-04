@@ -29,6 +29,9 @@
       "path": "packages/audit"
     },
     {
+      "path": "packages/effect-ui"
+    },
+    {
       "path": "features"
     }
   ]

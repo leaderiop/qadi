@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-028                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-10-04                                     |
 > | Status         | Accepted                                       |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architectural Decision                         |
-> | Change History | 1.1 (2026-10-04): Amended by ADR-QD-078 (CCR-QD-156) — the rejected "Serializing the whole `Decision`" alternative is overtaken, the payload is versioned, and a withheld trace is a tagged `Withheld` rather than a reduced trace and the reason `"hydrated"`<br>1.0 (2026-07-26): Initial release (CCR-QD-029) |
+> | Change History | 1.2 (2026-12-03): amended by ADR-QD-228: the seed records are @qadi/core's (CCR-QD-509)<br>1.1 (2026-10-04): Amended by ADR-QD-078 (CCR-QD-156) — the rejected "Serializing the whole `Decision`" alternative is overtaken, the payload is versioned, and a withheld trace is a tagged `Withheld` rather than a reduced trace and the reason `"hydrated"`<br>1.0 (2026-07-26): Initial release (CCR-QD-029) |
 
 ---
 
@@ -147,6 +147,11 @@ obligations *are* shipped, because a UI that must discharge a duty needs to know
 about it, so redacting them would break the feature rather than protect it. That is
 documented rather than defended against, because Qadi cannot tell a sensitive
 attribute from an ordinary one.
+
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+The seed records this record introduces, `SeededAllow`, `SeededDeny` and the closed `ClientDecision`, are `@qadi/core`'s since [ADR-QD-228](./228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), with `permits` and `isSeeded`. A seed is still not a `Decision`, and `@qadi/react` no longer exports them.
 
 ---
 

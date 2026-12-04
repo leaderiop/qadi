@@ -22,7 +22,7 @@
  * ([INV-QD-043](../../../../spec/invariants.md) is the neighbouring property
  * for captures).
  */
-import type { DecisionOutcome, Policy } from "@qadi/core";
+import type { EvaluationOutcome, Policy } from "@qadi/core";
 import { describeTracePath, inspect, isTruncated } from "./Inspect.ts";
 import type { SimulationField } from "./SimulationFields.ts";
 import { FIELD_ORDER, SIMULATION_FIELDS, unseededReason } from "./SimulationFields.ts";
@@ -134,7 +134,7 @@ type Compared = Pick<Extract<Baseline, { _tag: "Checked" }>, "comparison" | "cav
  * logged one may be a reduced payload or a failure that produced no trace at
  * all.
  */
-export const baselineDiff = (entry: TimelineEntry, simulated: DecisionOutcome): Baseline => {
+export const baselineDiff = (entry: TimelineEntry, simulated: EvaluationOutcome): Baseline => {
   if (entry._tag !== "TimelineDecision") {
     return { _tag: "Unavailable", reason: "an orphan carries no decision to compare against" };
   }
@@ -147,7 +147,7 @@ export const baselineDiff = (entry: TimelineEntry, simulated: DecisionOutcome): 
   return { _tag: "Checked", evaluationId: entry.evaluationId, ...compared, reading: readBaseline(compared) };
 };
 
-const caveatOf = (policy: Policy, outcome: DecisionOutcome): BaselineCaveat | undefined => {
+const caveatOf = (policy: Policy, outcome: EvaluationOutcome): BaselineCaveat | undefined => {
   if (outcome._tag === "Failed") {
     return {
       _tag: "BaselineFailed",

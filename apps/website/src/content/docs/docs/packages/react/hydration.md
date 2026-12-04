@@ -182,8 +182,8 @@ from it is a `SeededAllow` or `SeededDeny`, not an `Allow` or `Deny`: a seed is 
 projection of the server's decision, carrying a `disclosure` that is `Withheld`
 unless the server shipped the trace, and no trace or reason is invented to make
 it look like an evaluation. Read its verdict with `permits`, which accepts every
-case of the closed `ClientDecision` union; `isAllowed` from `@qadi/core` does not
-accept one. Obligations
+case of the closed `ClientDecision` union; `isAllowed` does not accept one. Both,
+and `isSeeded` and the seed records themselves, are `@qadi/core`'s. Obligations
 are carried regardless, since a UI that has to discharge one needs to know
 about it; a caller who has put something sensitive in an obligation attribute
 should not hydrate that policy.

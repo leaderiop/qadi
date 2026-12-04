@@ -237,7 +237,7 @@ describe("field lattice", () => {
     }
   });
 
-  // Byte-level order independence (ARCH-12 C5, D-12-c(ii)). Two specs with the
+  // Byte-level order independence (ARCH-12 C5). Two specs with the
   // identical shape (`"a"` and `"a.**"`) meet as `"Equal"`, and the meet keeps
   // the lexicographically smaller text rather than whichever operand sits on
   // the right — so which representative survives no longer depends on argument

@@ -324,7 +324,7 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
       assert.deepStrictEqual(offered, frames.map((f) => f.data));
     }));
 
-  it.effect("synced's count is not read: a count that disagrees changes nothing (ARCH-28 D-28-e)", () =>
+  it.effect("synced's count is not read: a count that disagrees changes nothing (ARCH-28)", () =>
     Effect.gen(function* () {
       const got = yield* readAll([backlog("only"), synced(7), synced(-1)]);
       assert.deepStrictEqual(ids(got.backlog), ["only"]);
@@ -989,7 +989,7 @@ describe("the order, written and read back (ARCH-60)", () => {
               const prelude = yield* preludeOf(finite);
               const last = prelude.at(-1);
               // `synced`'s count is the backlog frames actually sent (the writer's law
-              // the reader does not check, D-54-d).
+              // the reader does not check, ADR-QD-097).
               assert.deepStrictEqual(last, { event: "synced", data: `{"backlog":${prelude.length - 1}}` });
               assert.strictEqual(prelude.length - 1, owed.length);
 

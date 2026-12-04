@@ -21,6 +21,7 @@ import * as Brand from "effect/Brand";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
+import * as Struct from "effect/Struct";
 import type { Authorized } from "./Authorized.ts";
 import type { Allow, Decision, Deny } from "./Decision.ts";
 import { isAllowed } from "./Decision.ts";
@@ -28,11 +29,13 @@ import { AccessDenied } from "./Errors.ts";
 import type { UndischargedObligation } from "./Errors.ts";
 import type { EnforcementError, EvaluationError } from "./Errors.ts";
 import { evaluate } from "./Evaluate.ts";
+import { batchAskedOf, decideEachSpan } from "./EvaluationSpan.ts";
 import type { EvaluationServices } from "./EvaluationServices.ts";
 import { RELEASE, decidedOn, handOver, isReleased, resourceFree, verdictOf } from "./Handover.ts";
 import type { EnforceOptions, HandoverOptions } from "./Handover.ts";
 import type { Permission } from "./Permission.ts";
 import type { Policy } from "./Policy.ts";
+import { annotateAsked } from "./PortSpanEncode.ts";
 import type { EvaluateOptions } from "./Question.ts";
 import type { Resource } from "./Resource.ts";
 
@@ -73,6 +76,62 @@ export const decide = (
   options?: EvaluateOptions,
 ): Effect.Effect<Decision, EvaluationError, EvaluationServices> =>
   evaluate(policy, options);
+
+/**
+ * What {@link decideEach} is asked with: the evaluation options, minus the two a batch cannot
+ * share, plus how many resources run at once.
+ *
+ * `resource` and `evaluationId` are refused (`never`): the resources are the call's own, and one
+ * evaluation id shared by many rows would make two log lines claim to be one event
+ * (BEH-QD-551's reason). An untyped caller's two are dropped at runtime.
+ */
+export type DecideEachOptions = Omit<EvaluateOptions, "resource" | "evaluationId"> & {
+  readonly resource?: never;
+  readonly evaluationId?: never;
+  /**
+   * How many resources are decided at once. Defaults to 1, sequential.
+   *
+   * A value that is not a positive integer reads as 1: it fails toward the sequential
+   * default and never toward fan-out. `concurrency` still governs each row's own children.
+   */
+  readonly resourceConcurrency?: number;
+};
+
+/**
+ * Evaluates one policy against many resources, keeping each row's own result.
+ *
+ * Reports rather than enforces, and is not `filter`: `filter` drops the rows a policy denies and
+ * fails on the first error, where this hands back every row, a denial as a `Decision` and a failure
+ * (a resolver outage, a missing resource) as that row's `Result.fail`. The call itself never fails,
+ * so one flaky lookup costs its own row and not the batch (INV-QD-006).
+ *
+ * The result has one row per resource, in input order and the same length: position is the join
+ * key, so a repeated resource is not deduplicated. An `undefined` element is a row asked with no
+ * resource, as `decide(policy)` would be. Every row mints its own evaluation id.
+ *
+ * Sequential unless `resourceConcurrency` says otherwise: a batch multiplies the load on the
+ * caller's resolvers by its own length, and an unbounded fan-out onto somebody else's store is not
+ * a default to choose for them (BEH-QD-108's reason). `options.concurrency` applies inside a row.
+ */
+export const decideEach = Effect.fn(decideEachSpan.name)(function* (
+  policy: Policy,
+  resources: ReadonlyArray<Resource | undefined>,
+  options?: DecideEachOptions,
+): Effect.fn.Return<ReadonlyArray<Result.Result<Decision, EvaluationError>>, never, EvaluationServices> {
+  yield* annotateAsked(decideEachSpan.question, {
+    resourceCount: resources.length,
+    ...batchAskedOf(policy, options),
+  });
+  const rest = Struct.omit(options ?? {}, ["resource", "evaluationId", "resourceConcurrency"]);
+  const bound = options?.resourceConcurrency;
+  const concurrency = bound !== undefined && Number.isInteger(bound) && bound >= 1 ? bound : 1;
+  return yield* Effect.forEach(
+    resources,
+    (resource) =>
+      Effect.result(evaluate(policy, resource === undefined ? rest : { ...rest, resource })),
+    { concurrency },
+  );
+});
 
 /**
  * Evaluates a policy down to a boolean.

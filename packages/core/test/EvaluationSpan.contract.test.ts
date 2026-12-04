@@ -15,6 +15,7 @@ import * as P from "../src/Policy.ts";
 import { PortReply } from "../src/PortDescription.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { toPredicate } from "../src/Predicate.ts";
+import { decideEach } from "../src/Qadi.ts";
 import { decideSubjects, decideSubjectsStream } from "../src/SubjectSet.ts";
 import {
   allAttributesOf,
@@ -32,7 +33,8 @@ import {
  *
  * `qadi.evaluate` is opened by `evaluate`, `qadi.toPredicate` by `toPredicate`,
  * `qadi.guardHealthCheck` by `createGuardHealthCheck`, and `qadi.decideSubjects` and
- * `qadi.decideSubjectsStream` by `decideSubjects` and `decideSubjectsStream`.
+ * `qadi.decideSubjectsStream` by `decideSubjects` and `decideSubjectsStream`, and
+ * `qadi.decideEach` by `decideEach`.
  *
  * Every key is written as a literal on purpose. The file reads no key through the
  * source's own declaration, so it pins the keys a tracer receives whatever the source
@@ -570,5 +572,20 @@ describe("the denial log line", () => {
         Effect.provide(logger),
       );
       assert.strictEqual(lines.length, 0);
+    }));
+});
+
+describe("qadi.decideEach", () => {
+  it.effect("a resource batch with an action carries exactly its count, policy tag and action", () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.Span> = [];
+      yield* decideEach(canRead, [{ id: "a" }, { id: "b" }], { action: "read" }).pipe(
+        Effect.provide(Layer.mergeAll(testLayer(reader("u1")), collectingTracer(spans))),
+      );
+      assert.deepStrictEqual(attributesOf(spans, "qadi.decideEach"), {
+        "qadi.resource_count": 2,
+        "qadi.policy_tag": "HasPermission",
+        "qadi.action": "read",
+      });
     }));
 });

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-143                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-11-12                                     |
 > | Status         | Accepted — amends ADR-QD-096, ADR-QD-107; amended 2026-11-19 (ADR-QD-170) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-11-19): amendment: a required unknownKeys policy, the stored envelope a seam, SinkCodec.ts counts 1 (ADR-QD-170, ARCH-104, CCR-QD-448)<br>1.3 (2026-11-14): amendment: the audit row reads one strict decode, recordJsonOf retired, SinkCodec.ts counts 2 (ADR-QD-153, CCR-QD-431)<br>1.2 (2026-11-12): the one package-private isPlainObject lives in JsonShape.ts, shared by the decoder family and FieldPath.ts (ARCH-78, CCR-QD-421)<br>1.1 (2026-11-12): Budget exceptions: PortSpanEncode.ts reason states the property that holds (named keys, SpanValue leaves); JSON.parse is counted, adding SinkCodec.ts and SimulationForm.ts rows.<br>1.0 (2026-11-12): Initial (ARCH-78, CCR-QD-421) |
+> | Change History | 1.6 (2026-12-03): DecisionsWire.ts: the request decoder and decodeDecisionsAnswer join the seams, with no counted token (ADR-QD-228, CCR-QD-509)<br>1.5 (2026-12-03): dated note: decodeClientDecision and decodeAuthSubject are untrusted seams (ADR-QD-228)<br>1.4 (2026-11-19): amendment: a required unknownKeys policy, the stored envelope a seam, SinkCodec.ts counts 1 (ADR-QD-170, ARCH-104, CCR-QD-448)<br>1.3 (2026-11-14): amendment: the audit row reads one strict decode, recordJsonOf retired, SinkCodec.ts counts 2 (ADR-QD-153, CCR-QD-431)<br>1.2 (2026-11-12): the one package-private isPlainObject lives in JsonShape.ts, shared by the decoder family and FieldPath.ts (ARCH-78, CCR-QD-421)<br>1.1 (2026-11-12): Budget exceptions: PortSpanEncode.ts reason states the property that holds (named keys, SpanValue leaves); JSON.parse is counted, adding SinkCodec.ts and SimulationForm.ts rows.<br>1.0 (2026-11-12): Initial (ARCH-78, CCR-QD-421) |
 
 ---
 
@@ -241,3 +241,11 @@ Audit's copy of the refusal mapping is gone too: the row's refusal is read from 
 ## Amendment (2026-11-19, ADR-QD-170, CCR-QD-448)
 
 `untrustedDecoder(schema, options)` takes a required `unknownKeys` policy (`"refuse" | "ignore"`), so the recipe is `JSON.parse` (text), the stated projection, the guard, `prepare`, the strict decode. The seam table's policies are: `decodeSinkRecord`, `decodeSinkRecordString` and the stored envelope `ignore`; `Policy.fromJson`, the port wires, the hydration payload, the archive envelope and the audit row `refuse`. The stored-record non-seam bullet retires: the envelope is a seam now, read by `untrustedDecoder(StoredEnvelopeWire, { unknownKeys: "ignore", unwalked: ["record"] })`. `SinkCodec.ts` counts 1 (`SinkRecordWithJson`'s `Schema.decodeTo`) and the total is 10. The leaf sentence now names `effect`, `DecodeDepthGuard.ts`, `EnvelopeKeys.ts` and `JsonShape.ts`. [ADR-QD-153](153-core-owns-describing-a-decode-refusal.md) is kept. The original text above stands as written. See [ADR-QD-170](170-an-envelope-states-its-unknown-key-policy-at-its-decoder.md).
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+Two seams join the table, both through `untrustedDecoder` with `unknownKeys: "refuse"`: `decodeClientDecision` (`ClientDecisionWire.ts`, which holds the two counted `Schema.decodeTo` tokens, one per seed arm, and refuses a disclosed trace that disagrees with the fields carried beside it) and `decodeAuthSubject` (`AuthSubjectWire.ts`, which holds none). `encodeResourceWire` reads no untrusted input and decodes nothing, so it is not a seam.
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+Two more seams go through `untrustedDecoder` with `unknownKeys: "refuse"`, both in `DecisionsWire.ts`: the request decoder inside `answerDecisions`, whose `prepare` refuses a `rows` array over `DECISIONS_MAX_ROWS` as `TooManyRows` before its rows are decoded, and `decodeDecisionsAnswer`, which reads the reply back. The module holds none of the counted tokens (it calls no `Schema.decode*`, `JSON.parse`, `onExcessProperty` or `exceedsJsonDepth` of its own), so `UNTRUSTED_DECODE_BUDGET` gains no row. The body `answerDecisions` takes is a value already parsed, so `NotJson` is not one of its refusals.

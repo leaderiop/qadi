@@ -187,7 +187,7 @@ describe("sourceFromRecords", () => {
 });
 
 /**
- * A `DecisionLog` is a `Source` as it is — no adapter (ARCH-11 D-11-c). Its
+ * A `DecisionLog` is a `Source` as it is — no adapter (ARCH-11). Its
  * environment label, prototype preservation and handoff are tested where they live, in
  * `@qadi/core`'s `DecisionLog.test.ts`; this pins only that the timeline gets
  * the backlog, then the live records, each exactly once.

@@ -35,8 +35,8 @@
  * every compile gate; `scripts/check-website-doc-examples.mjs` covers
  * `apps/website`'s docs content separately and is unaffected by this.
  *
- * **A compiled fence that imports `@qadi/react` must not read a decision
- * result raw (ARCH-14, ADR-QD-093).** The React guide's "read the whole
+ * **A compiled fence that imports `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`
+ * must not read a decision result raw (ARCH-14, ADR-QD-093, ADR-QD-228).** The React guide's "read the whole
  * decision" example compiled and rendered the editor during a re-check;
  * `refuseRawDecisionReads` (`scripts/lib/raw-decision-read.mjs`, shared with
  * the website checker) refuses `.waiting`, `.previousSuccess` and

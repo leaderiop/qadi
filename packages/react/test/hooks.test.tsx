@@ -12,6 +12,8 @@ import {
   decisionCacheLayer,
   makeSubject,
   makeSubjectId,
+  obligation,
+  obliged,
   permission,
   subjectId,
   portsLayer,
@@ -24,23 +26,24 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   Can,
-  DecisionOutcome,
+  Cannot,
   QadiProvider,
-  currentDecision,
   dehydrateDecisions,
   hydrateDecisions,
   makeQadiAtoms,
-  outcomeOf,
+  useCan,
   useDecision,
   useDecisionSuspense,
   useInvalidate,
   usePolicies,
   useProjected,
 } from "../src/index.ts";
+import { DecisionOutcome, currentDecision, outcomeOf } from "@qadi/core";
 
 const canRead = hasPermission(permission("doc", "read"));
 const isAdmin = hasRole("admin");
@@ -240,6 +243,35 @@ describe("useProjected", () => {
     await waitFor(() => expect(screen.getByText("fields=none")).toBeDefined());
   });
 
+  it("exposes nothing for an allow carrying a binding obligation", async () => {
+    const Owed = () => {
+      const visible = useProjected(obliged(obligation("audit"), titleOnly), RECORD);
+      return <span>{`fields=${Object.keys(visible).sort().join(",") || "none"}`}</span>;
+    };
+    render(
+      <QadiProvider atoms={working} subject={reader}>
+        <Owed />
+      </QadiProvider>,
+    );
+    await waitFor(() => expect(screen.getByText("fields=none")).toBeDefined());
+    // Settled, not pending: an allow that is not shown must not flip to its fields afterwards.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByText("fields=none")).toBeDefined();
+  });
+
+  it("still narrows to the fields for an allow carrying only an advisory obligation", async () => {
+    const Advised = () => {
+      const visible = useProjected(obliged(obligation("note", {}, { advisory: true }), titleOnly), RECORD);
+      return <span>{`fields=${Object.keys(visible).sort().join(",") || "none"}`}</span>;
+    };
+    render(
+      <QadiProvider atoms={working} subject={reader}>
+        <Advised />
+      </QadiProvider>,
+    );
+    await waitFor(() => expect(screen.getByText("fields=title")).toBeDefined());
+  });
+
   it("exposes nothing while the decision is still pending", () => {
     // No subject yet, so `useDecision` has nothing to resolve — `currentDecision`
     // reads `undefined` and `useProjected` must not call `project` on it.
@@ -249,6 +281,91 @@ describe("useProjected", () => {
       </QadiProvider>,
     );
     expect(screen.getByText("fields=none")).toBeDefined();
+  });
+});
+
+describe("an allow carrying an obligation, read by useCan, Can and Cannot", () => {
+  const owing = obliged(obligation("audit"), canRead);
+  const advisory = obliged(obligation("note", {}, { advisory: true }), canRead);
+
+  const Hook = ({ policy }: { readonly policy: typeof canRead }) => <span>{`can=${String(useCan(policy))}`}</span>;
+
+  const mount = (ui: ReactNode) =>
+    render(
+      <QadiProvider atoms={working} subject={reader}>
+        {ui}
+      </QadiProvider>,
+    );
+
+  /** The decision has settled once the plain policy reads allowed; the obligated one shares its evaluation cost. */
+  const settled = async () => {
+    await waitFor(() => expect(screen.getAllByText("can=true").length).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  };
+
+  it("useCan is false for a binding obligation and true for an advisory-only one", async () => {
+    mount(
+      <>
+        <Hook policy={canRead} />
+        <span data-testid="owing">
+          <Hook policy={owing} />
+        </span>
+        <span data-testid="advisory">
+          <Hook policy={advisory} />
+        </span>
+      </>,
+    );
+    await settled();
+    expect(screen.getByTestId("owing").textContent).toBe("can=false");
+    expect(screen.getByTestId("advisory").textContent).toBe("can=true");
+  });
+
+  it("Can renders its fallback and not its children for a binding obligation", async () => {
+    mount(
+      <>
+        <Hook policy={canRead} />
+        <Can policy={owing} fallback={<span>refused</span>}>
+          <span>shown</span>
+        </Can>
+        <Can policy={advisory} fallback={<span>refused-advisory</span>}>
+          <span>shown-advisory</span>
+        </Can>
+      </>,
+    );
+    await settled();
+    expect(screen.queryByText("shown")).toBeNull();
+    expect(screen.getByText("refused")).toBeDefined();
+    expect(screen.getByText("shown-advisory")).toBeDefined();
+  });
+
+  it("Can renders nothing for a binding obligation when its fallback asks for a denial", async () => {
+    mount(
+      <>
+        <Hook policy={canRead} />
+        <span data-testid="out">
+          <Can policy={owing} fallback={() => <span>denied-fn</span>}>
+            <span>shown</span>
+          </Can>
+        </span>
+      </>,
+    );
+    await settled();
+    expect(screen.getByTestId("out").textContent).toBe("");
+  });
+
+  it("Cannot renders nothing for an allow, a binding obligation included", async () => {
+    mount(
+      <>
+        <Hook policy={canRead} />
+        <span data-testid="out">
+          <Cannot policy={owing}>
+            <span>nope</span>
+          </Cannot>
+        </span>
+      </>,
+    );
+    await settled();
+    expect(screen.getByTestId("out").textContent).toBe("");
   });
 });
 

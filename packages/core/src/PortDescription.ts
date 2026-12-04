@@ -20,7 +20,7 @@
  * `evaluate(name, subject, resource, params)` are positional, the other three
  * take one request object — and `invoke`/`make` translate between a Shape and
  * a single `(...args: Args) => Effect<A, E>` call, which is all a generic
- * derivation needs (D-10-a).
+ * derivation needs (ARCH-10).
  */
 import type * as Cause from "effect/Cause";
 import type * as Context from "effect/Context";
@@ -312,7 +312,7 @@ export interface PortDescription<
    * `PortAccess.ts`'s `catchPortDefect` turns a defect into (ADR-QD-077).
    * Separate from `failure` because `CustomPredicateError` renders a defect
    * with `causeMessage` (`Cause.pretty` when it renders, else the squashed
-   * value's text), not as the squashed value alone (D-10-e). A port built with
+   * value's text), not as the squashed value alone (ARCH-10). A port built with
    * `makePortDescription` derives it as `failure(args, Cause.squash(cause))`
    * (ADR-QD-133); `CustomPredicate` states its own.
    */
@@ -368,7 +368,7 @@ export interface PortDescription<
 }
 
 /**
- * What a scripted port does with one request (D-10-l).
+ * What a scripted port does with one request (ARCH-10).
  *
  * Closed and tagged: `Answer` succeeds with a value; `Fail` fails with the
  * port's own error, built by the description's `failure` from `cause`; `Die`

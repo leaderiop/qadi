@@ -33,7 +33,7 @@ import {
   emitHydrate,
   emitRecheck,
 } from "../src/HydrationEvent.ts";
-import { SeededAllow } from "../src/SeededDecision.ts";
+import { SeededAllow } from "@qadi/core";
 
 const registry = Context.empty();
 

@@ -583,6 +583,7 @@ import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -662,6 +663,7 @@ import {
   WIRE_VERSION,
   WIRE_VERSIONS,
 } from "@qadi/core";
+import { SubjectState } from "@qadi/effect-ui";
 import { makeQadi } from "@qadi/promise";
 import { qadiTestLayer } from "@qadi/testing";
 import {
@@ -750,6 +752,7 @@ await qadi.dispose();
 // declaration file in any of them is a compile error here.
 expect("testing layer", typeof qadiTestLayer, "function");
 expect("react provider", typeof QadiProvider, "function");
+expect("effect-ui subject state not yet known", Schema.is(SubjectState)(undefined), true);
 
 // hydrateDecisions takes the atom set or any value with its hydrate capability, and refuses one without. The payload
 // crosses as the JSON text a page embeds, so both hydrations read the decoded payload, not the in-memory object.

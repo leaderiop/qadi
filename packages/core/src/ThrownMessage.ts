@@ -16,12 +16,12 @@ const UNDESCRIBABLE = "a value that could not be described";
  * thrown-value sibling of `valueText` (ADR-QD-154), and public because the packages
  * above core need it (ADR-QD-099, ADR-QD-182).
  *
- * Three reads stay outside it, each safe for its own stated reason: a `JSON.parse`
+ * Two reads stay outside it, each safe for its own stated reason: a `JSON.parse`
  * catch (`UntrustedDecode`, `SimulationForm`), because `JSON.parse` throws only its
- * own `SyntaxError`; a read of a thrown value's name alone (devtools' `Source`),
- * which is guarded on its own; and `String` of an Effect `Cause`, which Effect guards
+ * own `SyntaxError`; and `String` of an Effect `Cause`, which Effect guards
  * and which the core report sites that log a cause use. The devtools model
- * renders every run's cause with `causeMessage` and has no such call (ADR-QD-182).
+ * renders every run's cause with `causeMessage` and has no such call. A read of a
+ * thrown value's name alone is this module's `thrownName`, below (ADR-QD-182).
  */
 export const thrownMessage = (thrown: unknown): string => {
   try {
@@ -61,4 +61,31 @@ export const causeMessage = (cause: Cause.Cause<unknown>): string => {
     // The rendering read a member of the failed or died value that threw.
   }
   return thrownMessage(Cause.squash(cause));
+};
+
+/**
+ * A caught value's name or type, for a log line that must not carry its message. It never throws.
+ *
+ * An `Error` whose `name` is an identifier of at most 64 characters reads as that name,
+ * anything else as its `typeof`, and `unknown` where reading either throws (a revoked proxy,
+ * a `getPrototypeOf` trap or a `name` getter). A defect's or a host callback's message can
+ * hold a subject id, a key or store detail, so a log line names only the name
+ * (INV-QD-104, ADR-QD-182); and a `name` a host built from data (`` `StoreDown ${id}` ``),
+ * or a long or multi-line one, is not a class name, so it is not read either. Read by
+ * `@qadi/devtools`' `Source`, `@qadi/http`'s decisions route and `@qadi/effect-ui`'s
+ * `decisionLayer`, so none of them keeps a guarded reader of its own.
+ */
+const TYPE_NAME = /^[A-Za-z_$][\w$]{0,63}$/;
+
+export const thrownName = (thrown: unknown): string => {
+  try {
+    if (thrown instanceof Error) {
+      const name: unknown = thrown.name;
+      if (typeof name === "string" && TYPE_NAME.test(name)) return name;
+    }
+    return typeof thrown;
+  } catch {
+    // A revoked Proxy or a throwing `name` getter: a defect here would end the caller's stream.
+    return "unknown";
+  }
 };

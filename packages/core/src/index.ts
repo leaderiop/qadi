@@ -29,7 +29,13 @@ export {
   withAttributes,
 } from "./AuthSubject.ts";
 export type { AuthSubject } from "./AuthSubject.ts";
+export { AuthSubjectWire, decodeAuthSubject, encodeAuthSubject } from "./AuthSubjectWire.ts";
 export type { Authorized } from "./Authorized.ts";
+export {
+  ClientDecisionWire,
+  decodeClientDecision,
+  encodeClientDecision,
+} from "./ClientDecisionWire.ts";
 export {
   CurrentSubject,
   CurrentSubjectAnonymous,
@@ -103,6 +109,8 @@ export type {
   LogCursor,
   LogEntry,
 } from "./DecisionLog.ts";
+export { DecisionOutcome, currentDecision, outcomeOf } from "./DecisionOutcome.ts";
+export type { DecisionResult } from "./DecisionOutcome.ts";
 export {
   Decided,
   DecisionRecord,
@@ -112,7 +120,7 @@ export {
   sinkRecordOrder,
   storedRecordOrder,
 } from "./DecisionRecord.ts";
-export type { DecisionOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
+export type { EvaluationOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
 export { DecisionSink } from "./DecisionSink.ts";
 export type { DecisionSinkShape } from "./DecisionSink.ts";
 export { decisionSinkAll, decisionSinkForwarding } from "./DecisionSinkForwarding.ts";
@@ -138,6 +146,16 @@ export {
   decodeDecision,
   encodeDecision,
 } from "./DecisionWire.ts";
+export {
+  DECISIONS_MAX_ROWS,
+  DECISIONS_ROUTE_PATH,
+  DecisionsAnswer,
+  DecisionsRefusal,
+  DecisionsRequest,
+  answerDecisions,
+  decodeDecisionsAnswer,
+} from "./DecisionsWire.ts";
+export type { AnswerDecisionsOptions } from "./DecisionsWire.ts";
 export { reportEncodeRefusal } from "./EncodeRefusalReport.ts";
 export {
   AccessDenied,
@@ -146,6 +164,7 @@ export {
   CircularRoleInheritance,
   CustomPredicateError,
   DecisionHistoryUnavailable,
+  DecisionUnavailable,
   DuplicateRoleDefinition,
   ENFORCEMENT_DENIAL_TAGS,
   ENFORCEMENT_ERROR_CLASSES,
@@ -388,6 +407,8 @@ export type {
   RuleResult,
   SignatureOptions,
 } from "./Policy.ts";
+export { PolicyRefWire, definePolicies } from "./PolicyCatalog.ts";
+export type { PolicyCatalog, PolicyRefOf } from "./PolicyCatalog.ts";
 export {
   KeyRefusal,
   PortReply,
@@ -486,6 +507,7 @@ export {
   assert,
   check,
   decide,
+  decideEach,
   enforce,
   enforceLoaded,
   enforceProjected,
@@ -497,6 +519,7 @@ export {
   guard,
 } from "./Qadi.ts";
 export type {
+  DecideEachOptions,
   EnforceOptions,
   HandoverOptions,
   ObligationDischarge,
@@ -540,6 +563,8 @@ export type {
 } from "./RenderablePredicate.ts";
 export { resourceIdOf } from "./Resource.ts";
 export type { Resource } from "./Resource.ts";
+export { ResourceProjection, projectResource, resourceKeyProjection } from "./ResourceProjection.ts";
+export { ResourceWire, ResourceWireRefusal, encodeResourceWire } from "./ResourceWire.ts";
 export {
   RoleStep,
   flattenAll,
@@ -559,6 +584,23 @@ export {
   meet,
 } from "./SecurityLabel.ts";
 export type { LabelOrdering, SecurityLabel } from "./SecurityLabel.ts";
+export {
+  ALLOW_WITHHELD,
+  AllowDisclosure,
+  AllowSeedFields,
+  DENY_WITHHELD,
+  DenyDisclosure,
+  DenySeedFields,
+  SeedEntry,
+  SeededAllow,
+  SeededDeny,
+  isSeeded,
+  permits,
+  seedEntryAgrees,
+  seedEntryOf,
+  seededDecisionOf,
+} from "./SeededDecision.ts";
+export type { ClientDecision, SeededDecision } from "./SeededDecision.ts";
 export { SIGNATURE_MEANINGS, Signature } from "./Signature.ts";
 export type { SignatureMeaning } from "./Signature.ts";
 export {
@@ -601,6 +643,7 @@ export {
   describeDecodeRefusal,
 } from "./SinkWire.ts";
 export type { DecodeRefusalAnnotations, SinkRecordTag, WireVersion } from "./SinkWire.ts";
+export { SubjectKey, subjectKeyOf } from "./SubjectKey.ts";
 export {
   FilteredSubjectOutcome,
   SubjectOutcome,
@@ -617,7 +660,7 @@ export type {
   SubjectSetOutcome,
   SubjectSetServices,
 } from "./SubjectSet.ts";
-export { causeMessage, thrownMessage } from "./ThrownMessage.ts";
+export { causeMessage, thrownMessage, thrownName } from "./ThrownMessage.ts";
 export { diffTraces, flippedAt, tracePathKey } from "./TraceDiff.ts";
 export type {
   ChildCountChanged,

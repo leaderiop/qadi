@@ -44,6 +44,10 @@ import * as Schema from "effect/Schema";
 | `import { evaluate } from "./Evaluate.js"` | `import { evaluate } from "./Evaluate.ts"` |
 | `import { Policy } from "./Policy.ts"` (type-only) | `import type { Policy } from "./Policy.ts"` |
 
+`effect/ui` and `effect/ui/testing` are the exception, imported by name: `import { Query, Command, Component, UiAtom } from "effect/ui"`,
+the form the installed guide uses throughout. Every other `effect/*` import stays a namespace import, and §13a states which
+`effect/ui` paths `@qadi/effect-ui` may reach at all.
+
 The namespace rule is for `effect` submodules specifically, not for imports in
 general. Crossing a package boundary inside this monorepo is a named import
 from the dependency's root: `import { guard, CurrentSubject } from "@qadi/core"`
@@ -166,7 +170,7 @@ export class CircularRoleInheritance extends Data.TaggedError("CircularRoleInher
 }> {}
 ```
 
-**Twelve measured, budgeted exceptions** (ADR-QD-060, narrowed by ADR-QD-072) —
+**Thirteen measured, budgeted exceptions** (ADR-QD-060, narrowed by ADR-QD-072) —
 the same discipline §5's `UNTRACED_BUDGET` and §5a's `SWITCH_BUDGET` apply to
 their own exceptions: an error is `Schema.TaggedError` instead when it is
 *part of the codec*, not merely "an error that happens to leave the process."
@@ -176,12 +180,16 @@ Nine cross a process boundary as an element of a `SinkRecord`
 the same shape living beside it. `AccessDenied` and `UndischargedObligation`
 don't cross that wire but do cross a second, independent trust boundary —
 `@qadi/http`'s response body — and the class is the schema `httpApiStatus`
-annotates there, for the same reason. The twelfth, `AccessDeniedPublic`, is
-`AccessDenied`'s own no-trace projection: not a member of `EnforcementError`
-and never raised by evaluation, but a `Schema.TaggedError` for the identical
-reason `AccessDenied` is — it is the schema `httpApiStatus` annotates
+annotates there, for the same reason. `AccessDeniedPublic`, the twelfth by
+order, is `AccessDenied`'s own no-trace projection: not a member of
+`EnforcementError` and never raised by evaluation, but a `Schema.TaggedError` for
+the identical reason `AccessDenied` is — it is the schema `httpApiStatus` annotates
 (`AccessDeniedRefused` in `QadiHttpError.ts`) at the same response-body
-boundary, so the class staying the schema applies to it too.
+boundary, so the class staying the schema applies to it too. The thirteenth,
+`DecisionUnavailable`, is a row of a decisions answer (`DecisionsWire.ts`): it
+crosses the same response body inside that answer, is no member of
+`EvaluationError` or `QadiError`, has no `ERROR_CODES` row, and carries only its
+`reason`.
 
 | Class | Crosses |
 | ----- | ------- |
@@ -197,6 +205,7 @@ boundary, so the class staying the schema applies to it too.
 | `AccessDenied` | `@qadi/http` response body (ADR-QD-072) |
 | `UndischargedObligation` | `@qadi/http` response body (ADR-QD-072) |
 | `AccessDeniedPublic` | `@qadi/http` response body — `AccessDenied` redacted to drop `trace` |
+| `DecisionUnavailable` | `@qadi/http` response body, a decisions answer row (ADR-QD-228) |
 
 ```ts
 export class MissingResource extends Schema.TaggedError<MissingResource>()("MissingResource", {
@@ -223,7 +232,7 @@ dropping back by one. The table's class names are checked against the
 declared classes too (`[schema-error-table]`), so a row cannot name the wrong class.
 
 Handling — use the **array form**, never `catchTags({...})`. (The installed
-`effect@4.1.2` still ships `Effect.catchTags` with an object-form
+`effect@4.2.0` still ships `Effect.catchTags` with an object-form
 signature, so this is a house-style choice enforced by
 `scripts/check-house-style.mjs`'s `no-catchtags-object-form` rule, not
 something the API's absence makes moot — a stray call compiles cleanly.)
@@ -498,7 +507,7 @@ and a new row is a reviewed edit to both together.
 | Test file | Span-key literals | Why |
 | --------- | ----------------- | --- |
 | `packages/core/test/Evaluate.test.ts` | 12 | The port-span golden: it pins the shared subject id key of the port spans |
-| `packages/core/test/EvaluationSpan.contract.test.ts` | 96 | The tracer-facing golden: it writes every key literally on purpose |
+| `packages/core/test/EvaluationSpan.contract.test.ts` | 99 | The tracer-facing golden: it writes every key literally on purpose |
 | `packages/core/test/PortAccess.test.ts` | 3 | The port-span golden for the attribute read: the shared subject id key |
 | `packages/core/test/PortServe.test.ts` | 5 | The port-span golden for a served port: the shared subject id key |
 | `packages/core/test/PortSpan.test.ts` | 9 | The port-span golden for the span struct: the shared subject id key |
@@ -562,15 +571,22 @@ an API.
 | `packages/core/test/LeafReadUnion.tst.ts` | 2 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, for a leaf typed as a union one member of which admits no translator, and for one object type whose tag may be such a leaf's |
 | `packages/core/test/Matcher.tst.ts` | 2 | 0 | `foldMatcherCases`: plain return |
 | `packages/core/test/Policy.tst.ts` | 2 | 0 | `foldPolicyCases`: plain return |
+| `packages/core/test/PolicyCatalog.tst.ts` | 1 | 0 | `catalog.ref`: plain return |
 | `packages/core/test/PortAccess.tst.ts` | 9 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, and the three leaves that admit no translator |
 | `packages/core/test/PortDefault.tst.ts` | 1 | 0 | `isPortDefault`: plain return |
 | `packages/core/test/PortSpan.tst.ts` | 4 | 0 | `spanStruct`: plain return |
 | `packages/core/test/Ports.tst.ts` | 1 | 0 | `portsLayer`: plain return |
 | `packages/core/test/Qadi.tst.ts` | 4 | 0 | `enforceLoaded`, `enforceProjected`, `enforceProjectedLoaded`, `guard`: plain return |
+| `packages/core/test/SeededDecision.tst.ts` | 1 | 0 | `isAllowed` rejects a `ClientDecision`: plain return |
 | `packages/core/test/UntrustedDecode.tst.ts` | 9 | 0 | `untrustedDecoder`: plain return |
 | `packages/core/test/WalkEnvironment.tst.ts` | 2 | 0 | `admit`: plain return |
 | `packages/devtools/test/model/Diagnostics.tst.ts` | 3 | 0 | `runDiagnostics` returns an `Effect`: refused through `Params<…>` |
 | `packages/devtools/test/model/Gates.tst.ts` | 2 | 0 | `RegistryRead.Failed`, `joinQuestions`: plain return |
+| `packages/effect-ui/test/Asking.tst.ts` | 4 | 0 | `decision`, `decisions`, `Component.define` with their entries: plain return |
+| `packages/effect-ui/test/Gates.tst.ts` | 2 | 0 | `Can` requires `allowed`, `Cannot` requires `denied`: plain return |
+| `packages/effect-ui/test/Reading.tst.ts` | 1 | 0 | `gate` requires `allowed`: plain return |
+| `packages/effect-ui/test/Subject.tst.ts` | 1 | 0 | `SetSubject.make` refuses an unredacted subject: refused through `Params<…>` |
+| `packages/effect-ui/test/v4-ui-smoke.tst.ts` | 1 | 0 | `dropPrevious` is refused on a `queryMany` entry: plain return |
 | `packages/http/test/DecisionLogHttp.tst.ts` | 1 | 0 | `decisionBacklogRoute`: plain return |
 | `packages/http/test/DecisionStreamRoute.tst.ts` | 4 | 0 | `decisionStreamRoute`, `sseText`: plain return |
 | `packages/http/test/DevtoolsRouteAddress.tst.ts` | 6 | 0 | `devtoolsPath`, `devtoolsRoutes`, `decisionStreamRoute`: plain return |
@@ -579,7 +595,6 @@ an API.
 | `packages/http/test/RequirePermission.tst.ts` | 3 | 0 | `requiresPermission`, `annotate`: plain return |
 | `packages/promise/test/Facade.tst.ts` | 5 | 0 | The facade's methods return a `Promise`: plain return |
 | `packages/react/test/DevtoolsFeed.tst.ts` | 3 | 0 | `useDevtoolsFeed`: plain return |
-| `packages/react/test/Hydration.tst.ts` | 1 | 0 | `isAllowed`: plain return |
 
 Two more checks hold the rule. `[not-callable-control]` requires every negative
 pin to have a positive pin in its file with the same form, the same kind
@@ -764,6 +779,7 @@ makes of an input.
 | `packages/core/src/DecodeDepthGuard.ts` | 1 | The depth walk's declaration, package-private and reached only from the decoder. |
 | `packages/core/src/PortSpanEncode.ts` | 2 | `spanStruct` reads only its own named keys, and every leaf is a `SpanValue` primitive (INV-QD-044), so there is no nesting or excess key for a guard to bound; not an untrusted seam regardless of who supplies the map; the public `decodePortSpan` reads through the same per-field struct decode, with no counted token. |
 | `packages/core/src/SinkCodec.ts` | 1 | `SinkRecordWithJson`'s `Schema.decodeTo` is the transformation that gives `decodeSinkRecordWithJson` the record and its JSON form from one strict decode, run only through `untrustedDecoder` (ADR-QD-153); the stored envelope is read by `untrustedDecoder` itself (ADR-QD-170). |
+| `packages/core/src/ClientDecisionWire.ts` | 4 | Each seed arm's `Schema.decodeTo`, the keyed and the keyless arm of each verdict, is the transformation from the allow-listed wire to the seed class, run only through `untrustedDecoder`; the agreement rule runs inside it, and the keyless arms (a decisions reply's rows) refuse a key. |
 | `packages/devtools/src/model/SimulationForm.ts` | 1 | `parseJson` parses the simulation form's own typed text for the form's own validation; nothing crosses a trust boundary. |
 
 Enforced by `UNTRUSTED_DECODE_BUDGET` in `scripts/check-house-style.mjs`, checked
@@ -793,8 +809,9 @@ are only partly public names its exports per module (`export { … } from`, `exp
 type { … } from`): at most one value group and then at most one type group per
 module, no inline `type` inside a value group, the groups in module-path order and
 the names inside each group in name order, both case-sensitive ASCII, and nothing
-else in the file. `@qadi/core`, `@qadi/react`, `@qadi/audit` and `@qadi/devtools`
-(its two barrels) are those (ARCH-40, ADR-QD-047, ADR-QD-204). The `named-barrel`
+else in the file. `@qadi/core`, `@qadi/react`, `@qadi/audit`, `@qadi/effect-ui` and
+`@qadi/devtools` (its two barrels) are those (ARCH-40, ADR-QD-047, ADR-QD-204,
+ADR-QD-230). The `named-barrel`
 house-style rule reads each through TypeScript's parse and refuses there an `export
 *`, any statement that is not such a group (a declaration, an import, an `export { …
 }` with no `from`), a group whose module is outside the package's own `src/`, a
@@ -808,8 +825,8 @@ of `@qadi/promise` and the two predicate packages are their implementation, not 
 barrel. Adding a public name is a line in the package root (a barrel line, or the
 export itself where the root is the implementation) and a row in `spec/overview.md`,
 which gate 13 (`check-api-surface.mjs`) reads. A value name is a third edit in the
-four packages that have a `test/surface.test.ts` (`@qadi/audit`, `@qadi/core`,
-`@qadi/devtools`, `@qadi/react`): a line in its value list, which catches a value
+five packages that have a `test/surface.test.ts` (`@qadi/audit`, `@qadi/core`,
+`@qadi/devtools`, `@qadi/effect-ui`, `@qadi/react`): a line in its value list, which catches a value
 turned type-only. A type name has no line there, because a type is not a runtime
 key; it gets a line in a type pin only where one names the package's types
 (`@qadi/devtools`' `test/surface.tst.ts`). Shared scaffolding stays **out** of
@@ -854,6 +871,15 @@ forms included) in shipped source, a test, a test title or a BDD scenario is ref
 reserve the number with `scripts/next-id.mjs` before writing it. Change history in `spec/`
 that quotes an old placeholder is exempt (§15).
 
+A phase decision id (`D-` and a number, such as `D-04` or `D-11-g`) in a test title, a BDD
+scenario name, or a comment in `packages/*/{src,test,bench}`, an example or `features/` is refused
+by `scripts/check-house-style.mjs`'s `[no-planning-id]` rule (CCR-QD-515, widened to comments by
+CCR-QD-516): decision ids restart at D-01 in every phase's CONTEXT.md, so one names nothing a
+reader can find. A title says what it pins and a comment says what was decided, and either may
+cite an id that is stable across the project: `ARCH-NN`, a requirement id, or an `ADR-QD-`,
+`BEH-QD-`, `INV-QD-` or `CCR-QD-` id. The rule checks its own scanner on built-in samples every
+run (`[no-planning-id-self-check]`), and has no budget.
+
 ## 12. Specification code fences
 
 `spec/` uses three TypeScript fence languages, and the distinction is load-bearing:
@@ -887,22 +913,24 @@ state-management layer of its own. The rules that keep it that way:
   `@effect/atom-react` is a dependency of `@qadi/react` (ADR-QD-014, reversed in CCR-QD-150). `maxTrackedQuestions` is enforced by the atom set itself: the question book signals when it goes over the bound and the atom set forks one deferred, one-shot sweep per pressure episode (ADR-QD-148), chosen after the dispose-reread smoke, the eviction pins, the e2e, one sweeper per atom set, StrictMode and `<Activity>`, and no leaked fibers all held; `AtomRegistry`'s `scheduleTask`/`defaultIdleTTL` stay off limits, because they reroute dispatch and dropped a required render. The reversal's evidence: `spec/process/house-rules-evidence.md` §4.
 - **Submodule imports, as everywhere else:**
   `import * as Atom from "effect/reactivity/Atom"`.
-- **Read decisions through `outcomeOf`.** It is the single place the rule
+- **Read decisions through `outcomeOf`.** It is `@qadi/core`'s, the single place the rule
   "a decision being re-checked is not a decision" lives (ADR-QD-017, as amended
-  by ADR-QD-093): it reads a `DecisionResult` into one of five
+  by ADR-QD-093, moved to core by ADR-QD-228): it reads a `DecisionResult` into one of five
   `DecisionOutcome`s — `Pending`, `Rechecking`, `Allowed`, `Denied`, `Failed` —
   and only `Allowed` carries an allow. `currentDecision` is its projection for a
-  caller that wants only a settled decision. A new consumer that reads
+  caller that wants only a settled decision, and `@qadi/react` exports neither. A waiting seed reads as its
+  verdict only for its own subject key (`outcomeOf(result, current?)`, INV-QD-463) and as `Pending` otherwise, and
+  `awaitingSubject` drops a held seed to a first ask while a subject change is pending. A new consumer that reads
   `AsyncResult` state directly — `isSuccess`, `waiting`, or a failure's
   `previousSuccess` — will report stale allows. `DECISION_READ_BUDGET` in
   `scripts/check-house-style.mjs` refuses such a read in `packages/*/src`
-  outside its two budgeted files (`DecisionOutcome.ts`, and
-  `SeededQuestion.ts`'s seed precedence, which chooses what the atom holds
-  rather than reading it), checked in both directions; `DecisionOutcome.ts`'s
-  reads include `awaitingSubject`, which marks a result as a re-check while a
-  subject change is pending, so the marker sits beside the read it feeds; the two doc-fence gates
+  outside its three budgeted files (`@qadi/core`'s `DecisionOutcome.ts`;
+  `@qadi/react`'s `SeededQuestion.ts`, whose seed precedence chooses what the atom holds
+  rather than reading it; and `SubjectPending.ts`, whose `awaitingSubject` is the
+  write that marks a result as a re-check while a subject change is pending), checked in
+  both directions; the two doc-fence gates
   (`check-doc-examples.mjs`, `check-website-doc-examples.mjs`) refuse it in a
-  compiled fence that imports `@qadi/react`, unless the fence says why with a
+  compiled fence that imports `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`, unless the fence says why with a
   `// qadi:raw-decision-read — <reason>` line.
 - **The hydration seam has one caller per side.** The planners
   (`planDehydration`, `planHydration`) are exported from `HydrationEngine.ts`
@@ -978,6 +1006,34 @@ state-management layer of its own. The rules that keep it that way:
   reaches them. `QuestionsPanel.tsx` makes one `scrollIntoView` call, from a
   ref, to bring a picked row into view.
 - **The gate write side imports nothing from React.** `GateWriter.ts` is the React-free leaf below the atom set and imports nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140).
+
+## 13a. Effect UI
+
+**`@qadi/effect-ui` binds Qadi to `effect/ui`; a decision is a query, and a decisions allow is presentation, never enforcement.**
+Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-held resources on every request
+(ADR-QD-230, BEH-QD-889 to BEH-QD-897). The section is lettered like §5a and §7a, so no later section renumbers.
+
+- **Imports are a closed set, enforced.** In `packages/effect-ui/src`: `effect/<Module>` outside `effect/ui`, plus exactly `effect/ui`
+  and `effect/ui/testing`, imported by name (§1). Never `effect/ui/html*`, `effect/ui/kit*`, `effect/ui/internal*` or a deep
+  `effect/ui/<Module>` path, and never `runSync`. `packages/{core,http,react,testing}/src` import no `effect/ui*` at all. Tests import
+  the same set, with one allowance: tests in `packages/effect-ui/test/hydration/`, and only there, may import `effect/ui/html` and
+  `effect/ui/html/testing` (the one public way to drive a server-render adoption) and run under a DOM environment. The house-style
+  rule is `effect-ui-imports`.
+- **A decision is asked through `decision` and `decisions`, the only two entry constructors.** `restore: false` on both, no `persist`,
+  no `reactivityKeys` (no `effect/ui` host provides `Reactivity`; `invalidates` is the invalidation path), no `tags`. A hand-written
+  `QadiDecision` entry is outside the binding's guarantees.
+- **A reader makes one read: `outcomeOf`, with the current subject key.** `gate`, `isAllowed`, `decisionAt`, `visibleOf` and
+  `isVisible` take the subject state as their last parameter and never touch an `AsyncResult` field themselves, so
+  `DECISION_READ_BUDGET` has no effect-ui row.
+- **The server role never ships a failure.** It turns every failure into an interrupt, so a failed decision is never stored,
+  dehydrated or serialised. `readPageState` is the only parse of page state and refuses a payload whole.
+- **No `Schema.Redacted` in a Model or a query schema.** The subject's redaction lives in the shared value's schema and
+  `SetSubject`'s arguments only; whether the shared value may keep it depends on the Redacted-in-Model prototype's outcome,
+  recorded in `spec/behaviors/35-effect-ui.md`'s "Prototype outcomes" table.
+- **`Query.Service` and `Command.Service` are Effect UI's own constructors.** §2's `Context.Service` shape does not apply to them,
+  and their layers are top-level constants (§3), never `static layer`.
+- **Never run the suite under `NODE_ENV=production`.** `effect/ui`'s `#ui/dev` condition turns its development checks off, and the
+  suite's refusals depend on them.
 
 ## 14. `@qadi/promise`
 
@@ -1075,8 +1131,8 @@ which a consumer cannot reach.
 **`pnpm publish`, never `npm publish`.** Dependencies use pnpm's workspace-time
 protocols — `"effect": "catalog:"` in `devDependencies` and `"effect": "catalog:peer"` in
 `peerDependencies` (a range, never a pin: it expands verbatim at pack time), and `"@qadi/core": "workspace:^"`
-in every public package that depends on it (currently eight: `@qadi/http`,
-`promise`, `react`, `devtools`, `audit`, `testing`, `predicate-sql` and
+in every public package that depends on it (currently nine: `@qadi/http`,
+`promise`, `react`, `effect-ui`, `devtools`, `audit`, `testing`, `predicate-sql` and
 `predicate-prisma` — check each package's `package.json` for the current set
 rather than trusting this count to stay in sync). `workspace:^` publishes a
 caret range rather than `workspace:*`'s exact pin, so a consumer's own

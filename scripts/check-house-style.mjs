@@ -72,6 +72,18 @@
  * is built, and an audit store call bounded, only by the guarded store call, so no second
  * caller can choose its own probe bound (AGENTS.md section 6).
  *
+ * **`effect-ui-imports`** reads every module reach of `packages/{core,http,react,testing}/src`
+ * and of `packages/effect-ui/{src,test}` from the syntax tree (`scripts/lib/signature-leaf-scan.mjs`:
+ * an import, `import type`, `export … from`, `import()`, `require()`, an `import("…")` type and a
+ * triple-slash reference, whatever the line break). The four sibling packages may reach no
+ * `effect/ui*` module at all; `@qadi/effect-ui` may reach `effect/ui` and `effect/ui/testing` and no
+ * other `effect/ui` path, and no specifier that is not a string literal. One allowance:
+ * a file under `packages/effect-ui/test/hydration/` may also reach `effect/ui/html` and
+ * `effect/ui/html/testing`, because only the html testing module adopts a server render
+ * (ADR-QD-230, AGENTS.md section 13a). A specifier is compared whole: `effect/uikit` is not under
+ * `effect/ui`. The companion `effect-ui-no-run-sync` is a line rule scoped by `under`. Both
+ * carry planted self-tests.
+ *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
  * over the merged src+test file list — unlike the per-line rules above, none of
@@ -98,20 +110,23 @@
  *     escape hatch), and a violation there hides in acceptance tests the
  *     same way one hid in `packages/<pkg>/test` before CCR-QD-105.
  *   - `examples/*` and `apps/*` are deliberately **not** scanned. They are
- *     consumer-facing code — a Next.js app and an Astro site — that
+ *     consumer-facing code — a Next.js app, an Effect UI app and an Astro site — that
  *     legitimately uses idioms AGENTS.md bans everywhere else in this
  *     repository (`async`/`await` route handlers, `new Date()` in a blog
  *     frontmatter helper, framework-mandated `switch`es): a stranger
  *     consuming the published packages, not this library's own
- *     implementation. `examples/nextjs-newsroom` is exercised instead by
- *     `pnpm --filter @qadi/example-nextjs check` (step 15 of `pnpm check`)
- *     and `apps/website` by `node scripts/check-website-build.mjs` (step 24) —
- *     both hold it to its own toolchain's rules, not this library's.
+ *     implementation. `examples/nextjs-newsroom` and `examples/effect-ui-newsroom`
+ *     are exercised instead by `pnpm --filter @qadi/example-nextjs check`
+ *     (step 15 of `pnpm check`) and `pnpm --filter @qadi/example-effect-ui check`
+ *     (step 16), and `apps/website` by `node scripts/check-website-build.mjs`
+ *     (step 26) — each holds its code to its own toolchain's rules, not this
+ *     library's.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { planningIdComments, planningIdTitles } from "./lib/planning-id-scan.mjs";
 import { RAW_DECISION_READ } from "./lib/raw-decision-read.mjs";
 import { CHARACTERISATION, walkTypeTests } from "./lib/type-tests.mjs";
 import {
@@ -318,6 +333,19 @@ const RULES = [
     raw: true,
     skipLineComments: true,
     under: "packages/",
+  },
+  {
+    id: "effect-ui-no-run-sync",
+    // A component's work runs on the host's fiber, never synchronously on a fresh one, so
+    // `runSync` (`Effect.runSync`, `Runtime.runSync`, an import of the name) is refused in
+    // the binding's source. `under` scopes it; a token is enough, so it is a line rule and
+    // not part of `effect-ui-imports`' syntax-tree reading.
+    re: /\brunSync\b/,
+    message:
+      "@qadi/effect-ui never runs an Effect synchronously: a component's work runs on the host's fiber (BEH-QD-889, AGENTS.md section 13a).",
+    raw: true,
+    skipLineComments: true,
+    under: "packages/effect-ui/src/",
   },
   {
     id: "no-refusal-annotation-outside-core",
@@ -627,8 +655,8 @@ const ANY_TYPE = /\bany\b/g;
  * §4's default is `Data.TaggedError`; `Schema.TaggedError` is the measured,
  * named exception — an error earns it when it is part of a codec (a
  * `SinkRecord` `SinkCodec.ts` must decode/encode structurally, or an
- * `@qadi/http` response body `httpApiStatus` annotates), not merely because
- * it happens to leave the process. Every member lives in
+ * `@qadi/http` response body `httpApiStatus` annotates, a decisions answer
+ * row included), not merely because it happens to leave the process. Every member lives in
  * `packages/core/src/Errors.ts` — see that file's own header doc comment and
  * AGENTS.md §4's table for which crosses which boundary. Same discipline
  * `SWITCH_BUDGET`/`HAS_CUSTOM_BUDGET`/`UNTRACED_BUDGET`/`ANY_BUDGET` enforce
@@ -641,7 +669,7 @@ const ANY_TYPE = /\bany\b/g;
  * @type {Readonly<Record<string, number>>}
  */
 const SCHEMA_ERROR_BUDGET = {
-  "packages/core/src/Errors.ts": 12,
+  "packages/core/src/Errors.ts": 13,
 };
 
 const SCHEMA_TAGGED_ERROR = /\bextends\s+Schema\.TaggedError\b/;
@@ -650,8 +678,8 @@ const SCHEMA_TAGGED_ERROR = /\bextends\s+Schema\.TaggedError\b/;
  * Raw reads of a decision result's `AsyncResult` state in library source, by
  * file and exact count (ADR-QD-017 as amended by ARCH-14, AGENTS.md §13).
  *
- * `outcomeOf` (`packages/react/src/DecisionOutcome.ts`) is the one read of a
- * `DecisionResult`: every surface renders from the outcome it returns, and the
+ * `outcomeOf` (`packages/core/src/DecisionOutcome.ts`, `@qadi/core`'s since ADR-QD-228)
+ * is the one read of a `DecisionResult`: every surface renders from the outcome it returns, and the
  * outcome has no field through which a re-check's stale value or a failure's
  * `previousSuccess` can leak. Before it there were three hand-kept readers of
  * the same rule (`currentDecision`, `components.tsx`'s `classify`, `useGate.ts`'s
@@ -695,10 +723,8 @@ const MAX_DEPTH_DEFAULT = /maxDepth\b.*\?\?\s*DEFAULT_MAX_DEPTH/;
 const MAX_DEPTH_DEFAULT_HOME = "packages/core/src/Question.ts";
 
 const DECISION_READ_BUDGET = {
-  // `outcomeOf`'s `AsyncResult.isInitial(` and `result.waiting` — the read itself —
-  // and `awaitingSubject`'s one call that marks a result as a re-check, the write
-  // that read is fed by.
-  "packages/react/src/DecisionOutcome.ts": 3,
+  // `outcomeOf`'s `AsyncResult.isInitial(` and `result.waiting` — the read itself.
+  "packages/core/src/DecisionOutcome.ts": 2,
   // Seed precedence and mismatch reporting (`makeSeededQuestion`'s `read`):
   // one `isInitial` deciding whether the computed result replaces the seed, and
   // one `isSuccess` deciding whether it disagrees with it (the `Rechecked`
@@ -706,7 +732,27 @@ const DECISION_READ_BUDGET = {
   // Upstream of what a consumer reads — it chooses which result the atom holds
   // (ADR-QD-039) — so not a second reading of one.
   "packages/react/src/SeededQuestion.ts": 2,
+  // `awaitingSubject`'s one call that marks a result as a re-check, the write
+  // that `outcomeOf`'s read is fed by.
+  "packages/react/src/SubjectPending.ts": 1,
 };
+
+/**
+ * How many raw decision reads one source line holds where `DECISION_READ_BUDGET` applies: library
+ * source under `packages/`, never a test file, which reads raw results on purpose to pin what
+ * `outcomeOf` reads them as. Every read on the line counts: `AsyncResult.isSuccess(r) && !r.waiting`
+ * is two.
+ *
+ * A function and not inline in the scan so `[decision-read-budget-self-test]` can plant a line in
+ * any path and see what the scan would make of it.
+ *
+ * @param {string} rel
+ * @param {string} line
+ * @param {boolean} isTestFile
+ * @returns {number}
+ */
+const rawDecisionReadsIn = (rel, line, isTestFile) =>
+  !isTestFile && rel.startsWith("packages/") ? (line.match(RAW_DECISION_READ) ?? []).length : 0;
 
 /**
  * The function each `DECISION_READ_BUDGET` file's reads belong to, checked to
@@ -716,8 +762,9 @@ const DECISION_READ_BUDGET = {
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const DECISION_READ_BUDGET_NAMES = {
-  "packages/react/src/DecisionOutcome.ts": ["outcomeOf", "awaitingSubject"],
+  "packages/core/src/DecisionOutcome.ts": ["outcomeOf"],
   "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
+  "packages/react/src/SubjectPending.ts": ["awaitingSubject"],
 };
 
 /**
@@ -744,6 +791,8 @@ const UNTRUSTED_DECODE_BUDGET = {
   "packages/core/src/PortSpanEncode.ts": 2,
   // `SinkRecordWithJson`'s `Schema.decodeTo` is the transformation that gives `decodeSinkRecordWithJson` the record and its JSON form from one strict decode, run only through `untrustedDecoder` (ADR-QD-153); the stored envelope is read by `untrustedDecoder` itself (ADR-QD-170).
   "packages/core/src/SinkCodec.ts": 1,
+  // Each seed arm's `Schema.decodeTo` is the transformation from the allow-listed wire to the seed class, run only through `untrustedDecoder`; the agreement rule runs inside it.
+  "packages/core/src/ClientDecisionWire.ts": 4,
   // `parseJson` parses the simulation form's own typed text for the form's own validation; nothing crosses a trust boundary.
   "packages/devtools/src/model/SimulationForm.ts": 1,
 };
@@ -759,6 +808,7 @@ const UNTRUSTED_DECODE_BUDGET_NAMES = {
   "packages/core/src/DecodeDepthGuard.ts": ["exceedsJsonDepth"],
   "packages/core/src/PortSpanEncode.ts": ["spanStruct"],
   "packages/core/src/SinkCodec.ts": ["SinkRecordWithJson"],
+  "packages/core/src/ClientDecisionWire.ts": ["ClientDecisionWire"],
   "packages/devtools/src/model/SimulationForm.ts": ["parseJson"],
 };
 
@@ -1004,15 +1054,22 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/core/test/LeafReadUnion.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/Matcher.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/Policy.tst.ts": { callable: 2, constructable: 0 },
+  "packages/core/test/PolicyCatalog.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/PortAccess.tst.ts": { callable: 9, constructable: 0 },
   "packages/core/test/PortDefault.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/PortSpan.tst.ts": { callable: 4, constructable: 0 },
   "packages/core/test/Ports.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/Qadi.tst.ts": { callable: 4, constructable: 0 },
+  "packages/core/test/SeededDecision.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/UntrustedDecode.tst.ts": { callable: 9, constructable: 0 },
   "packages/core/test/WalkEnvironment.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/model/Diagnostics.tst.ts": { callable: 3, constructable: 0 },
   "packages/devtools/test/model/Gates.tst.ts": { callable: 2, constructable: 0 },
+  "packages/effect-ui/test/Asking.tst.ts": { callable: 4, constructable: 0 },
+  "packages/effect-ui/test/Gates.tst.ts": { callable: 2, constructable: 0 },
+  "packages/effect-ui/test/Reading.tst.ts": { callable: 1, constructable: 0 },
+  "packages/effect-ui/test/Subject.tst.ts": { callable: 1, constructable: 0 },
+  "packages/effect-ui/test/v4-ui-smoke.tst.ts": { callable: 1, constructable: 0 },
   "packages/http/test/DecisionLogHttp.tst.ts": { callable: 1, constructable: 0 },
   "packages/http/test/DecisionStreamRoute.tst.ts": { callable: 4, constructable: 0 },
   "packages/http/test/DevtoolsRouteAddress.tst.ts": { callable: 6, constructable: 0 },
@@ -1021,7 +1078,6 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/http/test/RequirePermission.tst.ts": { callable: 3, constructable: 0 },
   "packages/promise/test/Facade.tst.ts": { callable: 5, constructable: 0 },
   "packages/react/test/DevtoolsFeed.tst.ts": { callable: 3, constructable: 0 },
-  "packages/react/test/Hydration.tst.ts": { callable: 1, constructable: 0 },
 };
 
 /** A negative pin in code with comments and strings blanked: global, so two on a line count two. */
@@ -1553,11 +1609,11 @@ for (const file of sources) {
     // Library source only (`packages/*/src`): a test reads raw results on
     // purpose, to pin what `outcomeOf` reads them as. Every read on the line
     // counts — `AsyncResult.isSuccess(r) && !r.waiting` is two.
-    if (!isTestFile && rel.startsWith("packages/")) {
-      const matches = line.match(RAW_DECISION_READ) ?? [];
-      if (matches.length > 0) {
+    {
+      const reads = rawDecisionReadsIn(rel, line, isTestFile);
+      if (reads > 0) {
         const found = decisionReadLines.get(rel) ?? [];
-        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
+        for (let i = 0; i < reads; i += 1) found.push(index + 1);
         decisionReadLines.set(rel, found);
       }
     }
@@ -2589,18 +2645,53 @@ for (const file of sources) {
 // `import type { X } from "effect/Y"` stays exempt for the same reason as
 // before: "type " between `import` and `{` means `\s+\{` never matches right
 // after `import`.
+//
+// One more exemption, exactly two specifiers: a file under `packages/effect-ui/` may import
+// `effect/ui` and `effect/ui/testing` by name (D-07, AGENTS.md section 1, BEH-QD-889), the form
+// the installed guide uses. Anything else there, and either specifier anywhere else, is still
+// refused. Five planted self-tests keep both edges honest.
 // ---------------------------------------------------------------------------
 
-const NAMED_EFFECT_SUBMODULE_IMPORT = /^[ \t]*import\s+\{[^}]*\}\s+from\s+["']effect\/[^"']+["']/gm;
+const NAMED_EFFECT_SUBMODULE_IMPORT = /^[ \t]*import\s+\{[^}]*\}\s+from\s+["'](effect\/[^"']+)["']/gm;
+
+// The one exemption (D-07, AGENTS.md section 1, BEH-QD-889): `@qadi/effect-ui` imports `effect/ui` and
+// `effect/ui/testing`, and only those two specifiers, by name, as the installed guide does. Nothing
+// else is exempt: not `effect/ui/<anything>`, not a named `effect/<Module>` import in the same package,
+// and not either specifier in a sibling package, which `effect-ui-imports` refuses outright anyway.
+const NAMED_EFFECT_UI_SPECIFIERS = new Set(["effect/ui", "effect/ui/testing"]);
+
+/** The named `effect/*` imports of `text` this rule refuses, for a file at repo-relative path `rel`. */
+const namedEffectSubmoduleImportRefusals = (rel, text) =>
+  [...text.matchAll(NAMED_EFFECT_SUBMODULE_IMPORT)].filter(
+    (m) => !(rel.startsWith("packages/effect-ui/") && NAMED_EFFECT_UI_SPECIFIERS.has(m[1])),
+  );
 
 for (const file of sources) {
   const rel = relative(ROOT, file);
   const content = readFileSync(file, "utf8");
-  for (const m of content.matchAll(NAMED_EFFECT_SUBMODULE_IMPORT)) {
+  for (const m of namedEffectSubmoduleImportRefusals(rel, content)) {
     failures += 1;
     console.error(
       `${rel}  [no-named-effect-submodule-import] Namespace-import effect ` +
         `submodules: import * as X from "effect/X".\n    ${m[0].replace(/\s+/g, " ")}`,
+    );
+  }
+}
+
+// Planted self-test: the exemption is exactly the two specifiers in effect-ui, and the rule still bites elsewhere.
+for (const plant of [
+  { what: "a named `effect/ui` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: false },
+  { what: "a named `effect/ui/testing` import in effect-ui", rel: "packages/effect-ui/test/P.ts", text: 'import { TestQuery } from "effect/ui/testing";\n', refused: false },
+  { what: "a named `effect/Effect` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Effect } from "effect/Effect";\n', refused: true },
+  { what: "a named `effect/ui/Query` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Query } from "effect/ui/Query";\n', refused: true },
+  { what: "a named `effect/ui` import in packages/react/src", rel: "packages/react/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: true },
+]) {
+  const refused = namedEffectSubmoduleImportRefusals(plant.rel, plant.text).length > 0;
+  if (refused !== plant.refused) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(plant.text)}  [no-named-effect-submodule-import-self-test] the rule ` +
+        `${plant.refused ? "did not refuse" : "refused"} ${plant.what}.`,
     );
   }
 }
@@ -2788,6 +2879,7 @@ const NAMED_BARRELS = [
   "packages/core/src/index.ts",
   "packages/devtools/src/index.ts",
   "packages/devtools/src/react/index.ts",
+  "packages/effect-ui/src/index.ts",
   "packages/react/src/index.ts",
 ];
 
@@ -3077,7 +3169,7 @@ for (const file of srcSources) {
 
 // A reader that re-declares reads zero: nothing outside `packages/*/src` may declare a `qadi_*` metric.
 {
-  const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "lib", ".turbo"]);
+  const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "dist-e2e", "lib", ".turbo"]);
   const walk = (dir) => {
     /** @type {string[]} */
     const out = [];
@@ -3234,7 +3326,7 @@ const SPAN_KEY_LITERAL_BUDGET = {
   // The port-span golden: it pins the shared subject id key of the port spans.
   "packages/core/test/Evaluate.test.ts": 12,
   // The tracer-facing golden: it writes every key literally on purpose.
-  "packages/core/test/EvaluationSpan.contract.test.ts": 96,
+  "packages/core/test/EvaluationSpan.contract.test.ts": 99,
   // The port-span golden for the attribute read: the shared subject id key.
   "packages/core/test/PortAccess.test.ts": 3,
   // The port-span golden for a served port: the shared subject id key.
@@ -3512,6 +3604,115 @@ if (spanKeyRule) {
             `reserve a number with scripts/next-id.mjs and write that.`,
         );
       });
+  }
+}
+
+// `[no-planning-id]`: a test title, a BDD scenario name or a comment in shipped source, a test or an
+// example never carries a phase decision id (`D-04`, `D-11-g`). Decision ids restart at D-01 in every
+// phase's CONTEXT.md, so one names nothing a reader can find; the audit of v1.15 found 77 of them in
+// 40 test files' titles (CCR-QD-515), and its review 144 more in comments.
+// A title cites an id that is stable across the project (`ARCH-NN`, an ADR, BEH, INV or CCR id) or
+// says what it pins. No budget: the count it allows is zero, so there is no table to keep in step.
+// Titles and comments are read by `scripts/lib/planning-id-scan.mjs`, and every run first checks it on
+// built-in samples (`[no-planning-id-self-check]`), because one that silently stopped matching
+// would pass everything. Its own walk, like `[no-numbering-placeholder]`: `.tst.ts` titles and
+// `.feature` files are in scope, and so are the examples' tests.
+{
+  const FIXED_SAMPLES = [
+    { name: "it title", file: "a.ts", text: 'it("x (D-04)", f)', lines: [1] },
+    { name: "title on the next line", file: "a.ts", text: 'it.effect(\n  "D-08a: y",\n  f)', lines: [2] },
+    { name: "describe with a stable id beside it", file: "a.ts", text: 'describe("z (ARCH-02 D-02-e)", f)', lines: [1] },
+    { name: "it.each table", file: "a.ts", text: 'it.each([1, 2])("w (D-11-g) %s", f)', lines: [1] },
+    { name: "a paren in an each table string", file: "a.ts", text: 'it.each([")"])("v (D-03)", f)', lines: [1] },
+    { name: "it.layer title", file: "a.ts", text: 'it.layer(L)("t (D-05)", () => { it("ok", f); })', lines: [1] },
+    { name: "test.describe", file: "a.ts", text: 'test.describe("v (D-07)", f)', lines: [1] },
+    { name: "template title, id after an interpolation", file: "a.ts", text: "it(`${d.port}: x (D-07)`, f)", lines: [1] },
+    { name: "template title, id inside an interpolation", file: "a.ts", text: 'it(`${"D-07"}: x`, f)', lines: [1] },
+    { name: "title in a nested describe", file: "a.ts", text: 'describe("a", () => {\n  it("b (D-09)", f);\n})', lines: [2] },
+    { name: "it.for table", file: "a.ts", text: 'it.for([1])("a (D-04)", f)', lines: [1] },
+    { name: "it.skipIf", file: "a.ts", text: 'it.skipIf(c)("a (D-04)", f)', lines: [1] },
+    { name: "it.runIf", file: "a.ts", text: 'it.runIf(c)("a (D-04)", f)', lines: [1] },
+    { name: "it.fails", file: "a.ts", text: 'it.fails("a (D-04)", f)', lines: [1] },
+    { name: "describe.sequential", file: "a.ts", text: 'describe.sequential("a (D-04)", f)', lines: [1] },
+    { name: "it.effect.prop", file: "a.ts", text: 'it.effect.prop("a (D-04)", arbs, f)', lines: [1] },
+    { name: "tagged-template each table", file: "a.ts", text: 'it.each`a | b\n${1} | ${2}`("a (D-04)", f)', lines: [2] },
+    { name: "bench title", file: "a.ts", text: 'bench("a (D-04)", f)', lines: [1] },
+    { name: "suite title", file: "a.ts", text: 'suite("a (D-04)", f)', lines: [1] },
+    { name: "scenario line", file: "a.feature", text: "Feature: a\n  Scenario: u (D-02)\n    Given a step", lines: [2] },
+    { name: "line comment", file: "a.ts", text: "const a = 1;\n// as decided (D-07)", lines: [2] },
+    { name: "block comment, id on its second line", file: "a.ts", text: "/**\n * the D-05 rule\n */", lines: [2] },
+    { name: "comment after a string holding //", file: "a.ts", text: 'const u = "http://x"; // D-03', lines: [1] },
+    { name: "feature comment", file: "a.feature", text: "Feature: a\n  # D-02 says so", lines: [2] },
+    { name: "a // inside a string is not a comment", file: "a.ts", text: 'const u = "x // D-04";', lines: [] },
+    { name: "stable id in a comment", file: "a.ts", text: "// (ADR-QD-230)", lines: [] },
+    { name: "stable id in a title", file: "a.ts", text: 'it("x (ARCH-28)", f)', lines: [] },
+    { name: "template title without an id", file: "a.ts", text: "it(`${d.port}: x`, f)", lines: [] },
+    { name: "id in a variable", file: "a.ts", text: 'const id = "D-04"', lines: [] },
+    { name: "id in a method call", file: "a.ts", text: 'pattern.test("D-04")', lines: [] },
+    { name: "id in a step line", file: "a.feature", text: "Scenario: u\n    Given D-02", lines: [] },
+  ];
+  for (const sample of FIXED_SAMPLES) {
+    const got = [
+      ...new Set([
+        ...planningIdTitles(sample.file, sample.text).map((hit) => hit.line),
+        ...planningIdComments(sample.file, sample.text).map((hit) => hit.line),
+      ]),
+    ].sort((a, b) => a - b);
+    if (isDeepStrictEqual(got, sample.lines)) continue;
+    failures += 1;
+    console.error(
+      `scripts/lib/planning-id-scan.mjs  [no-planning-id-self-check] ${sample.name}: ` +
+        `expected lines [${sample.lines}], read [${got}].`,
+    );
+  }
+
+  /** @param {string} dir @returns {string[]} */
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir);
+    } catch {
+      return [];
+    }
+    return entries.flatMap((entry) => {
+      if (entry === "node_modules" || entry === "lib" || entry === "dist" || entry === "dist-e2e") return [];
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) return walk(full);
+      return /\.(?:tsx?|feature)$/.test(entry) ? [full] : [];
+    });
+  };
+  const examplesDir = join(ROOT, "examples");
+  const roots = [
+    ...readdirSync(packagesDir).flatMap((pkg) =>
+      ["src", "test", "bench"].map((d) => join(packagesDir, pkg, d))
+    ),
+    ...readdirSync(examplesDir).flatMap((example) =>
+      ["src", "app", "test", "e2e"].map((d) => join(examplesDir, example, d))
+    ),
+    join(ROOT, "features", "step-definitions"),
+    join(ROOT, "features", "features"),
+  ];
+  const files = roots.flatMap(walk);
+  if (files.length === 0) {
+    failures += 1;
+    console.error("scripts/check-house-style.mjs  [no-planning-id] found no test file to read; the roots moved.");
+  }
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    for (const { line, title } of planningIdTitles(file, text)) {
+      failures += 1;
+      console.error(
+        `${relative(ROOT, file)}:${line}  [no-planning-id] a phase decision id names nothing ` +
+          `outside its phase; say what the test pins.\n    ${title}`,
+      );
+    }
+    for (const { line, comment } of planningIdComments(file, text)) {
+      failures += 1;
+      console.error(
+        `${relative(ROOT, file)}:${line}  [no-planning-id] a phase decision id names nothing ` +
+          `outside its phase; cite a stable id (ARCH, ADR, BEH, INV, CCR) or say what was decided.\n    ${comment}`,
+      );
+    }
   }
 }
 
@@ -3810,6 +4011,67 @@ if (spanKeyRule) {
       failures += 1;
       console.error(
         `scripts/check-house-style.mjs  [no-node-builtin-import-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
+      );
+    }
+  }
+}
+
+// `DECISION_READ_BUDGET` plants: the scan's own function reads each planted line at its path, so a
+// raw read added to the Effect UI binding is proven refused, a test file and `outcomeOf` are proven
+// not counted, and a budgeted file is proven counted without being refused for being there.
+{
+  const rawLine = "if (AsyncResult.isSuccess(result) && !result.waiting) {";
+  const plants = [
+    { rel: "packages/effect-ui/src/Reading.ts", line: rawLine, isTestFile: false, counted: 2, refused: true },
+    { rel: "packages/effect-ui/test/Reading.test.ts", line: rawLine, isTestFile: true, counted: 0, refused: false },
+    {
+      rel: "packages/effect-ui/src/Reading.ts",
+      line: "const outcome = outcomeOf(result, subject?.key);",
+      isTestFile: false,
+      counted: 0,
+      refused: false,
+    },
+    {
+      rel: "packages/core/src/DecisionOutcome.ts",
+      line: "if (AsyncResult.isInitial(result)) {",
+      isTestFile: false,
+      counted: 1,
+      refused: false,
+    },
+  ];
+  for (const { rel, line, isTestFile, counted, refused } of plants) {
+    const reads = rawDecisionReadsIn(rel, line, isTestFile);
+    const wasRefused = reads > 0 && !(rel in DECISION_READ_BUDGET);
+    if (reads !== counted || wasRefused !== refused) {
+      failures += 1;
+      console.error(
+        `${rel}  [decision-read-budget-self-test] planted \`${line}\` counts ${reads} and is ${wasRefused ? "" : "not "}refused; ` +
+          `expected ${counted} and ${refused ? "" : "not "}refused.`,
+      );
+    }
+  }
+  if (!plants.some(({ rel }) => rel.startsWith("packages/effect-ui/"))) {
+    failures += 1;
+    console.error("[decision-read-budget-self-test] no plant is under packages/effect-ui/.");
+  }
+}
+
+// `effect-ui-no-run-sync` plants, read the way the `no-node-builtin-import` ones are.
+{
+  const rule = RULES.find((candidate) => candidate.id === "effect-ui-no-run-sync");
+  const plants = [
+    { raw: "Effect.runSync(program);", hit: true },
+    { raw: "const value = Runtime.runSync(runtime)(program);", hit: true },
+    { raw: 'import { runSync } from "effect/Effect";', hit: true },
+    { raw: "Effect.runPromise(program);", hit: false },
+    { raw: "// runSync is refused here", hit: false },
+  ];
+  for (const { raw, hit } of plants) {
+    const refused = rule !== undefined && !isCommentOnlyLine(raw) && rule.re.test(raw);
+    if (refused !== hit) {
+      failures += 1;
+      console.error(
+        `scripts/check-house-style.mjs  [effect-ui-no-run-sync-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
       );
     }
   }
@@ -4117,6 +4379,140 @@ const signatureLeafScanPlants = [
     console.error(
       `scripts/lib/signature-leaf-scan.mjs  [signature-row-leaf-scan] could not read the leaf with ` +
         `typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-230 / AGENTS.md section 13a — which `effect/ui*` modules each package may reach.
+// `@qadi/effect-ui` reaches `effect/ui` and `effect/ui/testing` and nothing else under
+// `effect/ui` (with the one `test/hydration/` allowance), and no sibling package reaches
+// `effect/ui*` at all. The reaches are read from the syntax tree, through the same scan the
+// signature leaf uses, so a specifier on the line after `from`, a type-only import and a
+// dynamic import are all seen.
+// ---------------------------------------------------------------------------
+const EFFECT_UI_PACKAGE_ROOTS = ["packages/effect-ui/src/", "packages/effect-ui/test/"];
+const EFFECT_UI_SIBLING_ROOTS = [
+  "packages/core/src/",
+  "packages/http/src/",
+  "packages/react/src/",
+  "packages/testing/src/",
+];
+const EFFECT_UI_HYDRATION_TESTS = "packages/effect-ui/test/hydration/";
+const EFFECT_UI_ALLOWED = new Set(["effect/ui", "effect/ui/testing"]);
+const EFFECT_UI_HYDRATION_ALLOWED = new Set(["effect/ui/html", "effect/ui/html/testing"]);
+/** Whether a specifier is `effect/ui` or a path under it, compared whole: `effect/uikit` is neither. */
+const underEffectUi = (specifier) => specifier === "effect/ui" || specifier.startsWith("effect/ui/");
+/** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
+const effectUiImportRefusal = (rel, reach) => {
+  const specifier = reach.specifier;
+  if (EFFECT_UI_PACKAGE_ROOTS.some((root) => rel.startsWith(root))) {
+    if (specifier === null) return `${reach.form} with a non-literal module specifier`;
+    if (!underEffectUi(specifier) || EFFECT_UI_ALLOWED.has(specifier)) return undefined;
+    if (rel.startsWith(EFFECT_UI_HYDRATION_TESTS) && EFFECT_UI_HYDRATION_ALLOWED.has(specifier)) return undefined;
+    return `${describeSignatureLeafReach(reach)}: only effect/ui and effect/ui/testing may be reached`;
+  }
+  if (EFFECT_UI_SIBLING_ROOTS.some((root) => rel.startsWith(root)) && specifier !== null && underEffectUi(specifier)) {
+    return `${describeSignatureLeafReach(reach)}: no effect/ui import outside @qadi/effect-ui`;
+  }
+  return undefined;
+};
+/** Each `.ts`, `.tsx` and `.tst.ts` file under `dir`, so a type test is read too. */
+const listEffectUiFiles = (dir) => {
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return [];
+  }
+  return entries.flatMap((entry) => {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) return entry === "node_modules" ? [] : listEffectUiFiles(full);
+    return /\.tsx?$/.test(entry) ? [full] : [];
+  });
+};
+const EFFECT_UI_PLANT_SRC = "packages/effect-ui/src/P.ts";
+const effectUiImportPlants = [
+  { what: "`effect/ui/html` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Html } from "effect/ui/html";\n', refused: true },
+  { what: "`effect/ui/html/testing` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Ssr } from "effect/ui/html/testing";\n', refused: true },
+  { what: "`effect/ui/kit` export-from in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'export { Button } from "effect/ui/kit";\n', refused: true },
+  { what: "type-only `effect/ui/internal` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import type { X } from "effect/ui/internal/x";\n', refused: true },
+  { what: "`effect/ui/Query` deep import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import * as Query from "effect/ui/Query";\n', refused: true },
+  { what: "dynamic import of a name in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: "const m = import(name);\n", refused: true },
+  { what: "`from` and a refused specifier on two lines in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query } from\n  "effect/ui/html";\n', refused: true },
+  { what: "`await import(` with a refused specifier on the next line in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'const m = await import(\n  "effect/ui/kit",\n);\n', refused: true },
+  { what: "`import(…)` type of `effect/ui/Query` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'type Q = import("effect/ui/Query").Query;\n', refused: true },
+  { what: "`require` of `effect/ui/kit` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'const m = require("effect/ui/kit");\n', refused: true },
+  { what: "`/// <reference types>` of `effect/ui/html` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: '/// <reference types="effect/ui/html" />\nexport const none = 1;\n', refused: true },
+  { what: "`effect/ui/html` import in an effect-ui test outside test/hydration", rel: "packages/effect-ui/test/Gate.test.ts", text: 'import { Html } from "effect/ui/html";\n', refused: true },
+  { what: "`effect/ui/html/testing` import in an effect-ui test outside test/hydration", rel: "packages/effect-ui/test/Other.test.ts", text: 'import { Ssr } from "effect/ui/html/testing";\n', refused: true },
+  { what: "`effect/ui` import in core src", rel: "packages/core/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui` import in http src", rel: "packages/http/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui` import in react src", rel: "packages/react/src/P.tsx", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui` import in testing src", rel: "packages/testing/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui`, `effect/ui/testing`, `effect/Effect` and `effect/http/HttpClient` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query, Command, Component, UiAtom } from "effect/ui";\nimport { TestQuery } from "effect/ui/testing";\nimport * as Effect from "effect/Effect";\nimport * as HttpClient from "effect/http/HttpClient";\n', refused: false },
+  { what: "`effect/ui` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query } from "effect/ui";\n', refused: false },
+  { what: "`effect/ui/testing` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { TestQuery } from "effect/ui/testing";\n', refused: false },
+  { what: "`effect/Effect` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import * as Effect from "effect/Effect";\n', refused: false },
+  { what: "`effect/http/HttpClient` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import * as HttpClient from "effect/http/HttpClient";\n', refused: false },
+  { what: "`@qadi/core` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { outcomeOf } from "@qadi/core";\n', refused: false },
+  { what: "`effect/ui/html/testing` import in effect-ui test/hydration", rel: "packages/effect-ui/test/hydration/Adopt.test.ts", text: 'import { Ssr } from "effect/ui/html/testing";\n', refused: false },
+  { what: "`effect/ui` import in effect-ui test", rel: "packages/effect-ui/test/Gate.test.ts", text: 'import { Query } from "effect/ui";\n', refused: false },
+  { what: "`effect/Effect` import in core src", rel: "packages/core/src/P.ts", text: 'import * as Effect from "effect/Effect";\n', refused: false },
+  { what: "`effect/uikit`, a different module not under `effect/ui`, in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { x } from "effect/uikit";\n', refused: false },
+  { what: "a comment and a string that name `effect/ui/html` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: '// import { Html } from "effect/ui/html";\nexport const word = "effect/ui/html";\n', refused: false },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "effect-ui-imports-"));
+  try {
+    const real = [...EFFECT_UI_PACKAGE_ROOTS, ...EFFECT_UI_SIBLING_ROOTS]
+      .flatMap((root) => listEffectUiFiles(join(ROOT, root)))
+      .map((file) => relative(ROOT, file));
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...effectUiImportPlants,
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const refusalsOf = (i) =>
+      parsed[i].flatMap((reach) => {
+        const reason = effectUiImportRefusal(judged[i].rel, reach);
+        return reason === undefined ? [] : [{ reach, reason }];
+      });
+    real.forEach((rel, i) => {
+      for (const { reach, reason } of refusalsOf(i)) {
+        failures += 1;
+        console.error(`${rel}:${reach.line}  [effect-ui-imports] ${reason} (BEH-QD-889, AGENTS.md section 13a).`);
+      }
+    });
+    effectUiImportPlants.forEach((plant, j) => {
+      const refused = refusalsOf(real.length + j).length > 0;
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [effect-ui-imports-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [effect-ui-imports-scan] could not read the effect-ui reaches ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
   } finally {

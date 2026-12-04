@@ -159,7 +159,7 @@ describe("Compare.ts: one owner of comparison semantics (BEH-QD-305)", () => {
     assert.strictEqual(memberVerdict(Number.NaN, [Number.NaN]), "Held");
   });
 
-  // D-08-h: membership follows the absent-operand rule every other comparison
+  // ADR-QD-091: membership follows the absent-operand rule every other comparison
   // does. Before it, `inArray([undefined])` was the one matcher true on an
   // absent value, because `Array.prototype.includes` finds `undefined`.
   it("memberVerdict: an absent value is not a member, even of a list holding undefined", () => {
@@ -238,7 +238,7 @@ describe("INV-QD-091: a primitive matcher and its predicate leaf agree on every 
 // INV-QD-092: an absent value never satisfies a matcher. Every matcher tag,
 // nested, judged against `undefined`, is something other than `Held` — the rule
 // `Exists`, `Eq`/`Neq` (CCR-QD-112), the ranges and every composite already
-// followed, made total by membership following it too (D-08-h).
+// followed, made total by membership following it too (ADR-QD-091).
 describe("INV-QD-092: an absent value never satisfies a matcher", () => {
   const ctx: M.MatcherContext = {
     subject: { team: "eng" },

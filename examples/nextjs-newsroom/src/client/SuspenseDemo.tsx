@@ -21,7 +21,8 @@
  * states separately instead of collapsing them into "not yet".
  */
 import { Suspense } from "react";
-import { permits, useDecisionSuspense } from "@qadi/react";
+import { permits } from "@qadi/core";
+import { useDecisionSuspense } from "@qadi/react";
 import { inGoodStanding, readSourceContact } from "../domain/policies.ts";
 import { GateState } from "./Guards.tsx";
 import { badge, card, colors, h2, mono, muted, note } from "../ui/theme.ts";

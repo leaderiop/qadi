@@ -195,11 +195,11 @@ describe("hydrateDecisions", () => {
 });
 
 /*
- * The per-policy matrix (KEYP-05, D-11): the hydration payload stays `refuse` (D-09), so each
+ * The per-policy matrix (KEYP-05): the hydration payload stays `refuse` (ADR-QD-170), so each
  * answer an unknown key or a non-object can draw holds before and after the policy is stated.
  * Nothing here is deeper than `OVER`: `hydrate` round-trips its payload through JSON.
  */
-describe("the hydration payload per policy: refuse (KEYP-05, D-11)", () => {
+describe("the hydration payload per policy: refuse (KEYP-05)", () => {
   it("H1 a shallow unknown envelope key -> MalformedPayload, nothing seeded", () => {
     expect(hydrate(payloadOf([entry], { addedLater: "x" }))).toEqual({ seeded: 0, reasons: ["MalformedPayload"] });
   });

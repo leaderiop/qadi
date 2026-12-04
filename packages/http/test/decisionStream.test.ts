@@ -1012,7 +1012,7 @@ describe("the backlog travels on the stream", () => {
 });
 
 /**
- * Resume on reconnect (ARCH-11 D-11-g): every record frame carries its cursor as
+ * Resume on reconnect (ARCH-11): every record frame carries its cursor as
  * its SSE `id`, and a reconnect that sends one back as `Last-Event-ID` is sent
  * only what it missed. Read through the route's own response, since the header
  * is the route's input.

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-206                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-27                                     |
 > | Status         | Accepted — amends ADR-QD-078, ADR-QD-052 and ADR-QD-183; keeps ADR-QD-099, ADR-QD-039 and ADR-QD-080 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-12-02): a dated note: the plan is free of side effects as well as of counts and reports, and the recording lookup of the hydrate side is superseded (OA-1, 2026-12-02); no planner module still stands (ADR-QD-225, CCR-QD-505)<br>1.0 (2026-11-27): new (ARCH-140, CCR-QD-485)   |
+> | Change History | 1.2 (2026-12-04): The react mutation run is step 23, after the Effect UI example became step 16 (CCR-QD-514)<br>1.1 (2026-12-02): a dated note: the plan is free of side effects as well as of counts and reports, and the recording lookup of the hydrate side is superseded (OA-1, 2026-12-02); no planner module still stands (ADR-QD-225, CCR-QD-505)<br>1.0 (2026-11-27): new (ARCH-140, CCR-QD-485)   |
 
 ---
 
@@ -145,7 +145,7 @@ calls `emitHydrate`. Nothing public moves.
 
 `stryker.react.mjs` mutates `HydrationEngine.ts`, with its reason and its covering tests (`HydrationPlan.test.ts`,
 `HydrationConformance.test.ts`, `HydrationEngine.test.ts`, `HydrationPayload.test.ts`) in its header, and the Definition of
-Done's step 22 names the config's real list. The module-scope tables (`VERDICTS`, `PAYLOAD_PRODUCERS`, `PAYLOAD_REASONS`)
+Done's step 23 names the config's real list. The module-scope tables (`VERDICTS`, `PAYLOAD_PRODUCERS`, `PAYLOAD_REASONS`)
 and the `Match.type` and `Data.taggedEnum` constructions are hidden by `ignoreStatic` and are unmeasured. `SeededQuestion.ts`
 stays out: its survivors are in the seed precedence
 ([ADR-QD-155](./155-a-seeded-question-owns-its-computing-atom.md)), outside this change, and listing it would put known

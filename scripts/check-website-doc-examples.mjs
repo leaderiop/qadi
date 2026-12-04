@@ -17,7 +17,7 @@
  * prove it compiles against the real published library types.
  *
  * It also refuses a raw read of a decision result in a fence that imports
- * `@qadi/react`, through the same `refuseRawDecisionReads` the spec checker
+ * `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`, through the same `refuseRawDecisionReads` the spec checker
  * runs (ARCH-14, ADR-QD-093): compiling cannot tell a stale allow from a
  * correct one.
  */

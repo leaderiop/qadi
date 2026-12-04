@@ -2228,7 +2228,7 @@ describe("decodeSinkRecord reads wire versions 2 and 3, and only them", () => {
   });
 });
 
-describe("the stored-record envelope (ARCH-11 D-11-e)", () => {
+describe("the stored-record envelope (ARCH-11)", () => {
   const decision = (environment: string) =>
     new StoredRecord({
       environment,
@@ -2320,7 +2320,7 @@ describe("the stored-record envelope (ARCH-11 D-11-e)", () => {
     );
   });
 
-  it("an unknown top-level envelope key is ignored, as on the record (ADR-QD-096 D-15-c)", () => {
+  it("an unknown top-level envelope key is ignored, as on the record (ADR-QD-096)", () => {
     const back = decodeStoredRecord({ environment: "Edge", record: JSON.parse(V2.V2_OBLIGATIONS), cursor: "x" });
     assert.isTrue(Result.isSuccess(back));
   });

@@ -32,7 +32,7 @@ import {
   attributeResolverPort,
   portsLayer,
 } from "@qadi/core";
-import type { DecisionOutcome } from "@qadi/core";
+import type { EvaluationOutcome } from "@qadi/core";
 import { collectingTracer } from "@qadi/testing";
 import { flattenTree, inspect } from "../../src/model/Inspect.ts";
 import { simulate } from "../../src/model/Simulation.ts";
@@ -68,7 +68,7 @@ const brokenPorts = portsLayer({
 });
 
 describe("compareOutcomes", () => {
-  const decided = (outcome: DecisionOutcome) => outcome;
+  const decided = (outcome: EvaluationOutcome) => outcome;
 
   it.effect("reports no difference for two identical runs — E4.1", () =>
     Effect.gen(function* () {
@@ -160,7 +160,7 @@ describe("whatIf", () => {
     }));
 
   /**
-   * The link a difference can follow (ARCH-22 C6, D-22-c): the node a flip names
+   * The link a difference can follow (ARCH-22 C6): the node a flip names
    * is the node of the inspected tree whose `path` is the flip's `tracePathKey`.
    */
   it.effect("a flipped node's path is the key of the node it names in the inspected tree", () =>

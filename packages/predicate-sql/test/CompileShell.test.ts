@@ -11,7 +11,7 @@ import { collectingTracer, isolatedMetrics } from "@qadi/testing";
 import { compiledTotal } from "../src/CompileMetrics.ts";
 import { compileSql, type CompileSqlOptions, type SqlDialect } from "../src/index.ts";
 
-// Characterisation of `compileSql`'s shell, written on the phase base (D-08): the
+// Characterisation of `compileSql`'s shell, written before the move (ADR-QD-165): the
 // defaults, the refusals, the outputs, the counter and the span tree. Every
 // expectation is a literal, never `toRenderable`'s answer, so it still means
 // something after the shell moves into core.

@@ -1,0 +1,99 @@
+/**
+ * The server as one runtime-neutral `HttpRouter` layer: the pages, and the decisions route.
+ *
+ * Nothing here knows a runtime. A Node entry serves this layer with the platform package's HTTP server, and
+ * tests drive it through `HttpRouter.toWebHandler`, so the code a request runs in a test is the
+ * code it runs in production.
+ *
+ * The Mac key is built once per layer build: `QADI_SUBJECT_SECRET` when set, otherwise a fresh random
+ * key per process. The page handler and `decisionsRoute` take the same key object, which is what
+ * makes the key a page's cookie carries the key the route compares with the session's own.
+ */
+import { EvaluationServicesNone } from "@qadi/core";
+import { PermissionRegistryLive, decisionsRoute } from "@qadi/http";
+import * as Config from "effect/Config";
+import * as Mac from "effect/crypto/Mac";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as HttpStaticServer from "effect/http/HttpStaticServer";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
+import { catalog } from "../domain/policies.ts";
+import { publishArticleRoute, readArticleRoute } from "./api.ts";
+import { pageRoute, withPrivateHeaders } from "./page.ts";
+import type { PageOptions } from "./page.ts";
+import { SubjectExtractorCookie, sessionHandlers } from "./session.ts";
+import { ArticleStoreLive } from "./store.ts";
+
+/** What the app layer is built with. */
+export interface AppOptions {
+  /** Runs before each page render; a test holds a render here to interleave requests. Nothing else reads it. */
+  readonly beforeRender?: PageOptions["beforeRender"];
+  /** Runs inside each page render, in the article content fetch; a test holds renders there to suspend two at once. Nothing else reads it. */
+  readonly insideRender?: PageOptions["insideRender"];
+  /**
+   * The path of the browser bundle's entry (`/assets/main-<hash>.js`), which every page loads as a module.
+   * Tests pass none, so a served page is the markup and its state only; the Node entry reads it from the
+   * client build's manifest and mounts `assetsLayer` beside the app.
+   */
+  readonly assetEntry?: string;
+}
+
+/**
+ * The client build's files, under `/assets`: `root` is the directory Vite wrote them to.
+ *
+ * Kept out of `appLayer` on purpose: it needs the platform's real `FileSystem`, and `appLayer` provides
+ * `HttpServer.layerServices`, whose `FileSystem` is a no-op that would shadow it. The router resolves
+ * paths under `root` and nothing above it, and the answers are outside `withPrivateHeaders`: a hashed
+ * asset is the same for everyone, so it keeps an ordinary, long-lived cache.
+ */
+export const assetsLayer = (root: string) =>
+  HttpStaticServer.layer({ root, prefix: "/assets", cacheControl: "public, max-age=31536000, immutable" });
+
+/** The HMAC key: the configured secret's bytes, or random bytes held for the life of the process. */
+const makeKey = Effect.gen(function* () {
+  const secret = yield* Config.option(Config.Redacted("QADI_SUBJECT_SECRET"));
+  const bytes = Option.isSome(secret)
+    ? new TextEncoder().encode(Redacted.value(secret.value))
+    : yield* SecureRandom.SecureRandom.use((random) => random.randomBytes(32));
+  return yield* Mac.key(Mac.hmacSha256, bytes);
+});
+
+/**
+ * The app: `GET *` renders a page, `POST /__decide` answers decisions, each for the session's own
+ * subject, `GET /api/articles/:id` and `POST /api/articles/:id/publish` are the guarded routes over the
+ * server-held articles, and `GET /session`, `POST /session` and `POST /session/sign-out` read, make and
+ * clear the session. Every page and session answer is `private, no-store` (`withPrivateHeaders`).
+ *
+ * Composed in the order the `@qadi/http` test stack uses: the routes, then the permission registry, the
+ * session's subject extractor, the standing evaluation services and the platform services.
+ */
+export const appLayer = (options: AppOptions = {}) =>
+  Layer.unwrap(
+    Effect.map(makeKey, (key) => {
+      const sessions = sessionHandlers(key);
+      return Layer.mergeAll(
+        HttpRouter.add("GET", "*", pageRoute({
+            key,
+            beforeRender: options.beforeRender,
+            insideRender: options.insideRender,
+            assetEntry: options.assetEntry,
+          })),
+        HttpRouter.add("GET", "/session", (request) => withPrivateHeaders(sessions.read(request))),
+        HttpRouter.add("POST", "/session", withPrivateHeaders(sessions.signIn)),
+        HttpRouter.add("POST", "/session/sign-out", withPrivateHeaders(sessions.signOut)),
+        decisionsRoute(catalog, { key }),
+        readArticleRoute,
+        publishArticleRoute,
+      ).pipe(
+        Layer.provideMerge(PermissionRegistryLive),
+        Layer.provideMerge(ArticleStoreLive),
+        Layer.provideMerge(SubjectExtractorCookie),
+        Layer.provideMerge(Layer.mergeAll(EvaluationServicesNone, Mac.layerWebCrypto)),
+        Layer.provideMerge(HttpServer.layerServices),
+      );
+    }),
+  ).pipe(Layer.provide(SecureRandom.layerWebCrypto));

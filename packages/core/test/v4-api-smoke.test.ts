@@ -11,10 +11,19 @@ import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Hash from "effect/Hash";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Metric from "effect/Metric";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Digest from "effect/crypto/Digest";
+import * as Mac from "effect/crypto/Mac";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as WebCrypto from "effect/crypto/WebCrypto";
+import * as Hex from "effect/encoding/Hex";
+import * as Cookies from "effect/http/Cookies";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 // ---------------------------------------------------------------------------
 // Services: Context.Service<Self, Shape>()("ns/Id") + standalone Layer const
@@ -107,6 +116,41 @@ const WIDGET_ID_TAG = "WidgetId" as const;
 type WidgetId = string & Brand.Brand<typeof WIDGET_ID_TAG>;
 const makeWidgetId = Brand.nominal<WidgetId>();
 const WidgetIdSchema = Schema.String.pipe(Schema.fromBrand(WIDGET_ID_TAG, makeWidgetId));
+
+// ---------------------------------------------------------------------------
+// Cookies — in effect 4.2 `Cookies.cookies` is a `ReadonlyArray<Cookie>` keyed by
+// name, domain and path; the lookup by name on a record is gone, and a cookie is read
+// through `Cookies.get` / `Cookies.getValue`. Source, `effect/src/http/Cookies.ts`
+// as installed at 4.2.0: the `Cookies` interface (line 62, `cookies` at 64),
+// `fromSetCookie` (243), `setCookie` (501, replaces a cookie with the same name,
+// domain and path), `get` (634, the one set last) and `getValue` (676). No @qadi
+// package reads `effect/http/Cookies` today; this pins the 4.2 shape ahead of the
+// Effect UI binding.
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// effect/crypto — the runtime-neutral digest and HMAC the subject key will be computed
+// with. Both layers run on the `WebCrypto` reference, which defaults to
+// `globalThis.crypto`, so no Node built-in is reached. Source, `effect/src/crypto/` as
+// installed at 4.2.0: `WebCrypto.WebCrypto` (WebCrypto.ts:37), `Digest.Digest` (Digest.ts:135),
+// `Digest.sha256` (:85), `Digest.layerWebCrypto` (:159), `Mac.Mac` (Mac.ts:152),
+// `Mac.hmacSha256` (:67), `Mac.key` (:295), `Mac.layerWebCrypto` (:279) and
+// `SecureRandom.layerWebCrypto` (SecureRandom.ts:282). The vectors are public: SHA-256 of
+// `abc` and of zero bytes, and RFC 4231 test case 2.
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// AsyncResult.success(_, { waiting: true }) — the waiting success `outcomeOf`
+// (`@qadi/core`'s DecisionOutcome.ts) reads as a re-check rather than a settled
+// decision. Source, `effect/src/reactivity/AsyncResult.ts` at 4.2.0: `success` (line 271),
+// `isSuccess` (262), `isWaiting` (159), `isInitial` (216).
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Hash.string — the synchronous hash the policy reference's `name#hash` will carry,
+// compared across server and client, so its values are pinned and not only its
+// determinism. Source, `effect/src/Hash.ts` at 4.2.0: `string` (line 449).
+// ---------------------------------------------------------------------------
 
 describe("effect v4 API canary", () => {
   it.effect("Context.Service + Layer.effect + Effect.fn", () =>
@@ -275,5 +319,85 @@ describe("effect v4 API canary", () => {
           assert.match(String(cause), /^Cause\(\[(Die|Fail)\(/);
         }
       }
+    }));
+
+  it.effect("Cookies holds a ReadonlyArray keyed by name, domain and path, read by name", () =>
+    Effect.sync(() => {
+      const jar = Cookies.fromSetCookie([
+        "session=one; Path=/",
+        "session=two; Path=/admin",
+        "theme=dark",
+      ]);
+      assert.isTrue(Array.isArray(jar.cookies));
+      // Same name on another path: both kept.
+      assert.strictEqual(jar.cookies.length, 3);
+      // `get` and `getValue` answer with the cookie set last.
+      assert.strictEqual(Option.getOrUndefined(Cookies.getValue(jar, "session")), "two");
+      assert.strictEqual(Option.getOrUndefined(Cookies.getValue(jar, "theme")), "dark");
+      assert.isTrue(Option.isSome(Cookies.get(jar, "theme")));
+      assert.isTrue(Option.isNone(Cookies.getValue(jar, "absent")));
+
+      // Same name and path: the later one replaces the earlier one.
+      const replaced = Cookies.fromSetCookie(["session=one; Path=/", "session=three; Path=/"]);
+      assert.strictEqual(replaced.cookies.length, 1);
+      assert.strictEqual(Option.getOrUndefined(Cookies.getValue(replaced, "session")), "three");
+    }));
+
+  it.effect("effect/crypto Digest runs on the default WebCrypto reference", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(yield* WebCrypto.WebCrypto, globalThis.crypto);
+      const digest = yield* Digest.Digest;
+      assert.strictEqual(
+        yield* digest.digestHex(Digest.sha256, new TextEncoder().encode("abc")),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      );
+      assert.strictEqual(
+        yield* digest.digestHex(Digest.sha256, new Uint8Array(0)),
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      );
+    }).pipe(Effect.provide(Digest.layerWebCrypto)));
+
+  it.effect(
+    "effect/crypto Mac signs and verifies an RFC 4231 HMAC-SHA-256 vector and refuses an empty key",
+    () =>
+      Effect.gen(function* () {
+        const key = yield* Mac.key(Mac.hmacSha256, new TextEncoder().encode("Jefe"));
+        const mac = yield* Mac.Mac;
+        const data = new TextEncoder().encode("what do ya want for nothing?");
+        const tag = yield* mac.sign(key, data);
+        assert.strictEqual(
+          Hex.encode(tag),
+          "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843",
+        );
+        assert.isTrue(yield* mac.verify(key, tag, data));
+        assert.isFalse(
+          yield* mac.verify(key, tag, new TextEncoder().encode("what do ya want for something?")),
+        );
+
+        const refused = yield* Effect.flip(Mac.key(Mac.hmacSha256, new Uint8Array(0)));
+        assert.strictEqual(refused._tag, "CryptoError");
+        assert.strictEqual(refused.reason._tag, "InvalidKey");
+      }).pipe(Effect.provide(Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))),
+  );
+
+  it.effect("AsyncResult.success with waiting: true is a waiting Success", () =>
+    Effect.sync(() => {
+      const waiting = AsyncResult.success(1, { waiting: true });
+      assert.isTrue(AsyncResult.isSuccess(waiting));
+      assert.isTrue(AsyncResult.isWaiting(waiting));
+      assert.isFalse(AsyncResult.isInitial(waiting));
+      assert.strictEqual(waiting.value, 1);
+      assert.isFalse(AsyncResult.isWaiting(AsyncResult.success(1)));
+    }));
+
+  it.effect("Hash.string is a synchronous code-unit hash with stable values", () =>
+    Effect.sync(() => {
+      assert.strictEqual(Hash.string("abc"), 193415941);
+      assert.strictEqual(Hash.string(""), 5381);
+      assert.notStrictEqual(Hash.string("abc"), Hash.string("abd"));
+      // The hash reads UTF-16 code units and does not normalise: a caller that wants one
+      // hash per text normalises first.
+      assert.strictEqual(Hash.string("\u00e9"), 177484);
+      assert.strictEqual(Hash.string("e\u0301"), 5868353);
     }));
 });

@@ -339,7 +339,7 @@ describe("Qadi.enforceProjectedLoaded", () => {
       assert.deepStrictEqual(out, { id: "d1", title: "T" });
     }));
 
-  it.effect("composed behind enforce(coarse), the loader never runs when the coarse gate denies (D-39-g)", () =>
+  it.effect("composed behind enforce(coarse), the loader never runs when the coarse gate denies", () =>
     Effect.gen(function* () {
       let runs = 0;
       const loader = Effect.sync(() => {

@@ -4,7 +4,7 @@ import { extractCodeFences } from "./extract-code-fences.mjs";
 
 /**
  * What counts as reading a decision result's `AsyncResult` state directly,
- * rather than through `@qadi/react`'s `outcomeOf` (ADR-QD-017, ARCH-14).
+ * rather than through `@qadi/core`'s `outcomeOf` (ADR-QD-017, ARCH-14; ADR-QD-228 moved it there).
  *
  * One pattern, shared by `check-house-style.mjs`'s `DECISION_READ_BUDGET`
  * (library source) and the two doc-fence gates (`check-doc-examples.mjs`,
@@ -27,8 +27,12 @@ import { extractCodeFences } from "./extract-code-fences.mjs";
 export const RAW_DECISION_READ =
   /\.waiting\b|\.previousSuccess\b|\bAsyncResult\.(?:isSuccess|isFailure|isInitial|isNotInitial|isWaiting|value|getOrElse|getOrThrow|match|matchWithError|matchWithWaiting|toExit)\(/g;
 
-/** A fence that imports `@qadi/react` is a fence about reading decisions. */
-const IMPORTS_QADI_REACT = /\bfrom\s+["']@qadi\/react["']/;
+/**
+ * A fence that imports a package that exports or wraps the decision readers is a fence
+ * about reading decisions: `@qadi/core` exports them, `@qadi/react` and `@qadi/effect-ui`
+ * wrap them.
+ */
+const IMPORTS_DECISION_READER = /\bfrom\s+["']@qadi\/(?:react|core|effect-ui)["']/;
 
 /**
  * The reviewed opt-out: a fence that reads raw on purpose says why. ADR-QD-017
@@ -50,14 +54,14 @@ const stripComments = (text) =>
  * The raw decision reads in one compiled fence's source, with 1-based line
  * numbers relative to the fence.
  *
- * Empty for a fence that does not import `@qadi/react` (a raw `AsyncResult`
+ * Empty for a fence that imports none of `@qadi/react`, `@qadi/core` and `@qadi/effect-ui` (a raw `AsyncResult`
  * read elsewhere is not a decision read), and for one carrying the opt-out.
  *
  * @param {string} fenceText
  * @returns {Array<{ readonly line: number; readonly match: string }>}
  */
 export const findRawDecisionReads = (fenceText) => {
-  if (!IMPORTS_QADI_REACT.test(fenceText) || OPT_OUT.test(fenceText)) return [];
+  if (!IMPORTS_DECISION_READER.test(fenceText) || OPT_OUT.test(fenceText)) return [];
   const hits = [];
   stripComments(fenceText)
     .split("\n")
@@ -98,7 +102,7 @@ export const refuseRawDecisionReads = ({ root, files, label }) => {
   }
   if (reports.length === 0) return;
   console.error(
-    `${label}: ${reports.length} raw read(s) of a decision result in fences that import @qadi/react:\n` +
+    `${label}: ${reports.length} raw read(s) of a decision result in fences that import @qadi/react, @qadi/core or @qadi/effect-ui:\n` +
       reports.map((report) => `  ${report}`).join("\n") +
       `\n\nRead the result with outcomeOf (or currentDecision): a result being re-checked still holds\n` +
       `the previous answer, and a failure keeps it as previousSuccess (ADR-QD-017, AGENTS.md §13).\n` +

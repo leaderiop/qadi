@@ -319,7 +319,7 @@ describe("project", () => {
 
   it("keeps an own key holding undefined and skips an inherited name", () => {
     // Own is present even when the value is `undefined`; a name only the
-    // prototype chain supplies is absent (D-12, pinned before `projectAt`
+    // prototype chain supplies is absent (INV-QD-352, pinned before `projectAt`
     // reads through `Operand.ts`).
     assert.deepStrictEqual(Object.keys(project({ a: undefined, b: 1 }, ["a"])), ["a"]);
     assert.deepStrictEqual(Object.keys(project({ b: 1 }, ["constructor", "b"])), ["b"]);

@@ -1,6 +1,6 @@
 /**
  * Type-level tests for `AuditPortReply`: the union is closed at eight modes, and
- * a script's request types come from the port it answers (ARCH-62, D-05).
+ * a script's request types come from the port it answers (ARCH-62).
  */
 import { expect, test } from "tstyche";
 import type * as Latch from "effect/Latch";

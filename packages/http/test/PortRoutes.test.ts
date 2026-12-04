@@ -163,13 +163,17 @@ const post = (
   body: string,
   token?: string,
   prefix = "/__ports",
+  contentType: string | null = "application/json",
 ) =>
   Effect.promise(() =>
     handler(
       new Request(`http://srv.test${prefix}/${port}`, {
         method: "POST",
         body,
-        headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
+        headers: {
+          ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+          ...(contentType === null ? {} : { "content-type": contentType }),
+        },
       }),
     ),
   );
@@ -472,6 +476,37 @@ describe("what is on the wire", () => {
   });
   const serving: PortServing = { AttributeResolver: { attributes: ["clearance"] } };
 
+  for (const mode of ["guarded", "unguarded"] as const) {
+    it.effect(`the ${mode} form refuses a body not declared application/json, unread (BEH-QD-898)`, () =>
+      Effect.acquireUseRelease(
+        Effect.sync(() => serve(store, serving, mode)),
+        ({ handler }) =>
+          Effect.gen(function* () {
+            // A cross-site simple request: a valid question, sent as text or a form, or with no declared type.
+            for (const contentType of ["text/plain", "application/x-www-form-urlencoded", null]) {
+              const refused = yield* post(handler, "AttributeResolver", question, "alice-token", undefined, contentType);
+              assert.strictEqual(refused.status, 400, `${contentType}`);
+              assert.strictEqual(refused.headers.get("cache-control"), "no-store");
+              assert.deepStrictEqual(yield* Effect.promise(() => refused.json()), {
+                _tag: "Refused",
+                reason: "Malformed",
+              });
+            }
+            // The media type is read before any parameter, trimmed, in any case.
+            const declared = yield* post(
+              handler,
+              "AttributeResolver",
+              question,
+              "alice-token",
+              undefined,
+              " Application/JSON ; charset=utf-8",
+            );
+            assert.strictEqual(declared.status, 200);
+          }),
+        ({ dispose }) => Effect.promise(dispose),
+      ));
+  }
+
   it.effect("every reply is JSON, never cached, with the status the table says", () =>
     Effect.acquireUseRelease(
       Effect.sync(() => serve(store, serving, "guarded")),
@@ -627,7 +662,7 @@ describe("the guarded form", () => {
               new Request("http://srv.test/ports/AttributeResolver", {
                 method: "POST",
                 body: JSON.stringify({ subjectId: "alice", attribute: "clearance" }),
-                headers: { authorization: "Bearer alice-token" },
+                headers: { authorization: "Bearer alice-token", "content-type": "application/json" },
               }),
             ),
           );

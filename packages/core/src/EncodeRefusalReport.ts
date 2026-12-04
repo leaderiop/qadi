@@ -2,7 +2,7 @@
  * Reports a refused record, the same way for every adapter that sends records
  * somewhere.
  *
- * Each adapter keeps its own message and its own hook (ADR-QD-095 D-09-e); this
+ * Each adapter keeps its own message and its own hook (ADR-QD-095); this
  * owns the rest: the annotations ({@link encodeRefusalAnnotations}), the choice
  * between the hook and the log, and the containment of a hook that throws. It
  * lives beside, not in, `JsonRefusal.ts` because that leaf stays free of `Effect`

@@ -106,7 +106,7 @@ describe("policyDepth", () => {
         P.rules([{ condition: P.not(P.hasPermission(read)), effect: "Permit" }], {
           combining: "DenyOverrides",
         }),
-        // Matcher nesting counts too (ARCH-02 D-02-f): the evaluator recurses
+        // Matcher nesting counts too (ARCH-02): the evaluator recurses
         // through it, so a matcher-bearing leaf is as deep as its matcher.
         P.hasAttribute("tags", M.someMatch(M.eq(M.literal(1)))),
         P.not(P.hasAttribute("tags", M.someMatch(M.fieldMatch("a", M.eq(M.literal(1)))))),
@@ -197,7 +197,7 @@ describe("policyDepth", () => {
     assert.strictEqual(depth, n);
   }, 60_000);
 
-  it("counts a matcher's nesting at a matcher-bearing leaf (ARCH-02 D-02-f)", () => {
+  it("counts a matcher's nesting at a matcher-bearing leaf (ARCH-02)", () => {
     const nested = P.hasAttribute("x", M.size(M.size(M.eq(M.literal(1)))));
     assert.strictEqual(P.policyDepth(nested), 2);
     assert.strictEqual(P.policyDepth(P.not(nested)), 3);
@@ -211,7 +211,7 @@ describe("policyDepth", () => {
   it("remembers the answer per policy object, because a policy is an immutable value", () => {
     // Deliberately mutates a policy, which no caller may do, to prove the answer
     // is remembered rather than re-walked: `evaluate` asks the depth before every
-    // uncached evaluation (ARCH-02 D-02-e), so a re-walk would be paid each time.
+    // uncached evaluation (ARCH-02), so a re-walk would be paid each time.
     const wrapper: { _tag: "Not"; policy: P.Policy } = { _tag: "Not", policy: P.hasRole("a") };
     assert.strictEqual(P.policyDepth(wrapper), 1);
     wrapper.policy = P.not(P.not(P.hasRole("a")));
@@ -590,7 +590,7 @@ describe("INV-QD-037: toPredicate checks the same bound evaluate does", () => {
   const leaf = FastCheck.oneof(
     FastCheck.constant<P.Policy>(P.hasRole("editor")),
     FastCheck.constant<P.Policy>(P.hasAttribute("x", M.gte(1))),
-    // Matcher nesting counts toward depth (ARCH-02 D-02-f).
+    // Matcher nesting counts toward depth (ARCH-02).
     FastCheck.constant<P.Policy>(
       P.hasAttribute("tags", M.someMatch(M.fieldMatch("a", M.eq(M.literal(1))))),
     ),

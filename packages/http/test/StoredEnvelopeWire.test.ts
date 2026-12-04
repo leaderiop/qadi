@@ -1,10 +1,10 @@
 /**
  * The http encoders write the stored envelope's bytes, pinned on the phase base.
  *
- * The routes' element type is what ADR-QD-171 changes (D-15), and the bytes they
+ * The routes' element type is what ADR-QD-171 changes, and the bytes they
  * write must not. Written before the change and green there, through public API
  * only (`makeDecisionLog`, `ingest`, `snapshot`, `jsonElements`, `recordData`), so
- * the change cannot edit it: no row reads a field of a stored record (D-06, D-07).
+ * the change cannot edit it: no row reads a field of a stored record.
  */
 import { assert, describe, it } from "@effect/vitest";
 import { decodeSinkRecordString, makeDecisionLog } from "@qadi/core";
@@ -56,7 +56,7 @@ const storedOf = (text: string, label: string) =>
     return first;
   });
 
-describe("the http encoders write the stored envelope's bytes (STOR-02, STOR-03, D-15)", () => {
+describe("the http encoders write the stored envelope's bytes (STOR-02, STOR-03)", () => {
   it.effect("W1 jsonElements yields one element equal to the parsed composed envelope", () =>
     Effect.gen(function* () {
       for (const { name, text, written, label } of CASES) {

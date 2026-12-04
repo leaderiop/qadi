@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-098                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-10-06                                     |
 > | Status         | Accepted — amends ADR-QD-025                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-08): `stryker.predicate-sql.mjs` caps the default worker count at 8 for memory (CCR-QD-384)<br>1.0 (2026-10-06): Initial (CCR-QD-184) |
+> | Change History | 1.2 (2026-12-04): The mutation steps are 17-24 of pnpm check, after the Effect UI example became step 16 (CCR-QD-514)<br>1.1 (2026-11-08): `stryker.predicate-sql.mjs` caps the default worker count at 8 for memory (CCR-QD-384)<br>1.0 (2026-10-06): Initial (CCR-QD-184) |
 
 ---
 
@@ -18,7 +18,7 @@
 
 `pnpm mutation` is seven Stryker configurations — `packages/core`, the `@qadi/devtools` model,
 `predicate-sql`, `predicate-prisma`, `audit`, `http` and `@qadi/react`'s decision read
-([ADR-QD-025](./025-mutation-testing.md), steps 16–22 of `pnpm check`), joined by `&&` in the
+([ADR-QD-025](./025-mutation-testing.md), steps 17–24 of `pnpm check`), joined by `&&` in the
 `mutation` script, each pinned to `concurrency: 4`. They share no state: each run copies the
 project into its own `.stryker-tmp/sandbox-*` and writes its own `reports/mutation-*`, so nothing
 but the `&&` made them sequential. `CONTRIBUTING.md` called that "a known, chosen cost … revisiting

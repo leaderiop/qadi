@@ -1,42 +1,43 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.14
-milestone_name: Arch Wave 18
+milestone: v1.15
 status: Awaiting next milestone
-stopped_at: Phase QD-114 complete — all phases complete
-last_updated: "2026-12-02T21:22:37.386Z"
-last_activity: 2026-12-02
-last_activity_desc: Milestone v1.14 completed and archived
-state_head: 724dbca8219bf4a21da09d1320646560e7a40d81
+stopped_at: Milestone v1.15 complete and archived
+last_updated: "2026-12-04T06:01:15.095Z"
+last_activity: 2026-12-04
+last_activity_desc: "Milestone v1.15 shipped as PR #175"
+state_head: 781891db3e739bfc2019b5c28694f2c941e0adb6
 progress:
   total_phases: 6
   completed_phases: 6
   total_plans: 55
   completed_plans: 55
   percent: 100
-current_phase: 114
+milestone_name: Effect UI Binding
+current_phase: "119.1"
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-02)
+See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning next milestone (v1.14 Arch Wave 18 complete 2026-12-02; next: /gsd-new-milestone)
+**Current focus:** Planning the next milestone (queued: the devtools enhancement, `.planning/MILESTONE-CONTEXT.devtools.md`). v1.15 closed 2026-12-04 as an override closeout (phases 115–119 stale-but-passed; 119.1 passed).
 
 ## Current Position
 
-Phase: Milestone v1.14 complete
+Phase: Milestone v1.15 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-02 — Milestone v1.14 completed and archived
+Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
+
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 946
+- Total plans completed: 1001
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -150,6 +151,12 @@ Last activity: 2026-12-02 — Milestone v1.14 completed and archived
 | QD-112 | 11 | - | - |
 | QD-113 | 6 | - | - |
 | QD-114 | 1 | - | - |
+| 115 | 2 | - | - |
+| QD-116 | 11 | - | - |
+| 117 | 3 | - | - |
+| 118 | 19 | - | - |
+| QD-119 | 9 | - | - |
+| QD-119.1 | 11 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -987,6 +994,61 @@ Last activity: 2026-12-02 — Milestone v1.14 completed and archived
 | Phase QD-113 P05 | ~20min | 3 tasks | 7 files |
 | Phase QD-113 P06 | 40min | 2 tasks | 3 files |
 | Phase QD-114 P01 | 50min | 3 tasks | 9 files |
+| Phase QD-115 P01 | 12 min | 3 tasks | 5 files |
+| Phase 115 P02 | 33min | 2 tasks | 0 files |
+| Phase QD-116 P01 | 20 min | 3 tasks | 36 files |
+| Phase QD-116 P02 | 20 min | 3 tasks | 47 files |
+| Phase QD-116 P03 | 75min | 3 tasks | 53 files |
+| Phase QD-116 P04 | 75 min | 2 tasks | 26 files |
+| Phase QD-116 P05 | 35min | 3 tasks | 19 files |
+| Phase QD-116 P06 | 20 min | 3 tasks | 12 files |
+| Phase QD-116 P07 | 15 min | 3 tasks | 10 files |
+| Phase QD-116 P08 | 12 min | 3 tasks | 11 files |
+| Phase QD-116 P09 | 15 min | 3 tasks | 17 files |
+| Phase QD-116 P10 | 30 min | 3 tasks | 17 files |
+| Phase QD-116 P11 | about 25min plus background gate | 3 tasks | 11 files |
+| Phase QD-117 P01 | 11 min | 3 tasks | 12 files |
+| Phase QD-117 P02 | 15 min | 3 tasks | 12 files |
+| Phase QD-117 P03 | 12 min | 3 tasks | 4 files |
+| Phase QD-118 P01 | 24 min | 3 tasks | 16 files |
+| Phase QD-118 P02 | 13 min | 3 tasks | 4 files |
+| Phase QD-118 P03 | 17 min | 3 tasks | 32 files |
+| Phase QD-118 P04 | 14 min | 3 tasks | 11 files |
+| Phase QD-118 P05 | 14 min | 3 tasks | 6 files |
+| Phase QD-118 P06 | 13 min | 3 tasks | 6 files |
+| Phase QD-118 P07 | 12 min | 3 tasks | 17 files |
+| Phase QD-118 P08 | 11min | 3 tasks | 9 files |
+| Phase QD-118 P09 | 17min | 3 tasks | 14 files |
+| Phase QD-118 P10 | 24min | 3 tasks | 17 files |
+| Phase QD-118 P11 | 16 min | 3 tasks | 17 files |
+| Phase QD-118 P12 | 17 min | 3 tasks | 13 files |
+| Phase QD-118 P13 | 25 min | 3 tasks | 11 files |
+| Phase QD-118 P14 | 25 min | 3 tasks | 13 files |
+| Phase QD-118 P15 | 75min | 3 tasks | 12 files |
+| Phase QD-118 P16 | 35 min | 3 tasks | 13 files |
+| Phase QD-118 P17 | 20 min | 3 tasks | 5 files |
+| Phase QD-118 P18 | 19 min | 3 tasks | 13 files |
+| Phase QD-118 P19 | 12 min | 3 tasks | 10 files |
+| Phase QD-119 P01 | 12 min | 2 tasks | 8 files |
+| Phase QD-119 P02 | 90min | 2 tasks | 10 files |
+| Phase QD-119 P03 | 20min | 3 tasks | 13 files |
+| Phase QD-119 P04 | 75min | 2 tasks | 9 files |
+| Phase QD-119 P05 | 45min | 3 tasks | 17 files |
+| Phase QD-119 P06 | one session | 3 tasks | 12 files |
+| Phase QD-119 P07 | 25 min | 3 tasks | 13 files |
+| Phase QD-119 P08 | 45 min | 2 tasks | 13 files |
+| Phase QD-119 P09 | 2h | 3 tasks | 7 files |
+| Phase 119.1 P01 | 12 min | 2 tasks | 10 files |
+| Phase QD-119.1 P06 | 12 min | 2 tasks | 2 files |
+| Phase QD-119.1 P07 | 8 min | 2 tasks | 5 files |
+| Phase QD-119.1 P09 | 20 min | 2 tasks | 41 files |
+| Phase QD-119.1 P02 | 6 min | 2 tasks | 6 files |
+| Phase QD-119.1 P04 | 15 min | 3 tasks | 9 files |
+| Phase QD-119.1 P05 | 14 min | 2 tasks | 9 files |
+| Phase QD-119.1 P08 | 20min | 3 tasks | 5 files |
+| Phase QD-119.1 P10 | 20 min | 2 tasks | 3 files |
+| Phase QD-119.1 P03 | 6 min | 2 tasks | 9 files |
+| Phase QD-119.1 P11 | 55min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1772,6 +1834,83 @@ Last activity: 2026-12-02 — Milestone v1.14 completed and archived
 - [Phase QD-113]: ADR-QD-226: the seed's standing and the registry's subject record stay two; no rule whose only per-question state is answered-yet reproduces the base
 - [Phase QD-113]: 113-close.mjs implements Branch N's close checks only; the probe chose N
 - [Phase QD-114]: ADR-QD-227: the resource-scoped read is not gathered into ScopedLeaf.ts; recorded rejection, no code change; reopen on a fourth scoped port
+- [Phase QD-115]: Effect 4.2.0 enters through a --no-save lockfile move; dev catalog stays latest, peer stays ^4.0.0, new peerUi tilde catalog (~4.2.0) for effect/ui (unstable); CCR-QD-508
+- [Phase 115]: 115: the full gate's two hour-long runs are started by the orchestrator with run_in_background (a subagent cannot wait on them); a failure goes to a fresh executor — Subagents cannot reliably wait on a 30-60 minute background command; the orchestrator is re-invoked on exit
+- [Phase 116]: the decision readers and seed records moved to core; a waiting seed reads its verdict only for its own `SubjectKey` (ADR-QD-228, INV-QD-463; owner-approved test amendments, 2026-12-03)
+- [Phase 116]: `subjectKeyOf` accepts HMAC-SHA-256 only and walks the subject under `requestKey`'s bound; `encodeResourceWire` refuses an array longer than 262,144 before allocating (`TooLarge`) — code review WR-01/03/04
+- [Phase QD-116]: The sink outcome type is EvaluationOutcome and SinkCodec private projection is outcomeWireOf (ADR-QD-228, CCR-QD-509)
+- [Phase QD-116]: Seed records move to core: SeedEntry, seedEntryOf, seededDecisionOf, seedEntryAgrees(entry, policyTag?) are public; the verdict table stays module-private (ADR-QD-228, BEH-QD-878)
+- [Phase QD-116]: Decision readers moved to @qadi/core generic in the error; DecisionOutcomeDefinition exported from the module, not the barrel; budget core 2 / SeededQuestion 2 / SubjectPending 1 (ADR-QD-228)
+- [Phase QD-116]: A waiting seed reads as its verdict only when its subjectKey and the current key are both present and equal; keyless or unkeyed reads Pending, and react drops a held seed to a first ask while a subject change is pending (ADR-QD-228, INV-QD-463)
+- [Phase QD-116]: encodeClientDecision answers a Result because Schema.encodeResult type admits SchemaError; ResourceWire is Schema.JsonObject; ResourceWireRefusal has seven arms
+- [Phase QD-116]: A disclosed seed built from an evaluated trace is compared by wire text after a round trip, because undefined-valued trace keys do not survive JSON
+- [Phase QD-116]: 116-06: resolve answers Option<Policy>; an unkeyable policy's ref is name#00000000 and is refused at resolve; PolicyRefWire is fromBrand over Brand.nominal
+- [Phase QD-116]: subjectKeyOf opens no span and logs nothing; the keyed form takes a caller-built Mac.Key and its memo is per key then per subject object, successes only
+- [Phase QD-116]: Resource projection: a scoped leaf adds id whatever its scope, a leaf reading no key is None, HasCustom and the empty ResourceRef path are Whole; projectResource is public so a caller builds the object the same-decision property proves
+- [Phase QD-116]: decideEach drops resource, evaluationId and resourceConcurrency from the options at runtime (Struct.omit) and reads a resourceConcurrency that is not a positive integer as 1, failing toward sequential
+- [Phase QD-116]: Decisions envelope: answerDecisions settles all five refusals before any port read, answers CurrentSubject only; an unkeyable session subject reads as SubjectMismatch; DecisionUnavailable is the thirteenth Schema.TaggedError (SCHEMA_ERROR_BUDGET 13)
+- [Phase QD-116]: 116-11: seed fixtures live in SeededFixtures.ts, not Fixtures.ts; default subject nobody.id and fixed evaluation ids so default seeds are Equal.equals; fixtures check no agreement and never throw
+- [Phase QD-117]: TooLarge is the sixth DecisionsRefusal reason, a transport's, never produced by answerDecisions; the unkeyed-subject warning logs { reason: tag } (ADR-QD-229, CCR-QD-510)
+- [Phase QD-117]: The decisions route's defect arm is Effect.catchDefect with one Error line through thrownMessage; maxBodyBytes becomes a ByteSize once at wiring, so a bad value throws there
+- [Phase QD-117]: No route source change in 117-03: every cap case passed against the route as built
+- [Phase QD-118]: Effect UI binding specified first: BEH-QD-889..897, ADR-QD-230, ADR-QD-231, INV-QD-464, INV-QD-465, CCR-QD-511 (ids as printed by next-id.mjs)
+- [Phase QD-118]: Both new invariants written; INV-QD-022/028/045 are react per-entry rules and do not state whole-payload refusal or the server role never shipping a failure
+- [Phase QD-118]: test/hydration allowance for effect/ui/html and effect/ui/html/testing stated in ADR-QD-230, BEH-QD-889 and AGENTS.md 13a (test scope, reversible)
+- [Phase QD-118]: effect-ui import rule reuses signature-leaf-scan and the engine's under prefix form; a specifier is compared whole; .tst.ts files are read too
+- [Phase QD-118]: 118-03: README written with the scaffold, because the package-install gate refuses a files entry the tarball lacks
+- [Phase QD-118]: 118-03: stryker.effect-ui.mjs is merge-gate step 23; the website, publish-status and self-test steps are 24 to 28
+- [Phase QD-118]: Prototype (a) resolver window: yes, 152 fetches in one render pass reach one 5 ms grouped resolver as two batches (100 and 52); the window stays 5 ms
+- [Phase QD-118]: Prototype (b) queryMany switch: as read; get(oldArgs) is None and each new key is Initial and waiting; restore false accepted; dropPrevious is a type error on queryMany
+- [Phase QD-118]: The namespace-import house-style rule exempts exactly effect/ui and effect/ui/testing under packages/effect-ui (decided autonomously by the orchestrator)
+- [Phase QD-118]: Prototype (c): the edge is public and invalidation holds; the client role invalidates QadiDecision by query once on an adopted init Command or a Subscription started on mount (never an element onMount, which runs inside the fetch-free window, and never by Tag); no first-watch listener is needed and Initial is never read. Decided by the prototype's observed branch.
+- [Phase QD-118]: Prototype (d): a reader of a Schema.Redacted shared value is not deferred; QadiSubject keeps the locked schema — Observed through Renderer.prerender under TestHost: only an instance whose own Model or query holds Schema.Redacted is deferred, and the shared value never reaches the state
+- [Phase QD-118]: Prototype (e): Effect skips undecodable hydrated entries and ignores the whole ~query for a malformed tuple; readPageState checks the envelope and the binding's entries only — No throw or defect was observed; a foreign malformed tuple costs availability (every entry cold), never safety
+- [Phase QD-118]: Headless invocation: parts read p.queries and p.reads, so Can and Cannot are headless define components — Pinned under TestHost: the consumer's view renders the query answer and the shared key; Story.parts throws on a shared read without a Scene record
+- [Phase QD-118]: The subject is a module-private kept-alive writable atom plus a read-only projection shared with UiAtom.share, so QadiSubject has no set and SetSubject (redacted args) is the only write
+- [Phase QD-118]: subjectState in @qadi/testing returns the defined member of SubjectState (NonNullable), holding the redacted AuthSubjectWire under a fixed key
+- [Phase QD-118]: 118-08: RESOURCE_WIRE_MAX_DEPTH lives in ResourceWire.ts (DecisionsWire.ts imports it, so beside DECISIONS_MAX_ROWS would close a cycle); decisions reply rows decode through ClientDecisionWireKeyless built by shared arm builders over a closed KeyField union, UNTRUSTED_DECODE_BUDGET stays 2
+- [Phase QD-118]: Remote evaluation: one grouped resolver per layer build (makeDecisionBatcher), 5 ms window, 100 rows a batch, string key subject|policy; a batch-wide subject mismatch adds one to subjectMismatchesTotal per batch, not per entry
+- [Phase QD-118]: The reply is read only through HttpClientResponse.json and decodeDecisionsAnswer, whatever the status; completion is total by construction: a hoisted Match over the reading plus one Effect.ensuring that completes any open entry with Evaluation (Entry.completeUnsafe ignores a second completion)
+- [Phase QD-118]: ProjectedResource<Ref> is the wire object branded ProjectedFor:<policy name> read from PolicyRefOf; an unresolvable ref projects {} (the layer fails it as UnknownPolicy) and a ref naming no policy takes no projection
+- [Phase QD-118]: PolicyRefOf and ProjectedResource are branded through a module-private overload, not Brand.nominal: Brand is invariant in its keys, so a nominal constructor cannot be generic over the name
+- [Phase QD-118]: 118-12: an unknown subject state reads Pending in every reader whatever the result holds (BEH-QD-893), by one module-private read; gate's denied arm receives DeniedOutcome, the closed union of the Denied, Failed and obligated Allowed outcomes it stands in for
+- [Phase QD-118]: 118-12: gate is a hoisted Match.tagsExhaustive of functions of the caller's arms (the foldMatcherCases shape), because Match.value and DecisionOutcome.$match return an unresolved Unify for a generic V
+- [Phase QD-118]: 118-13: decisionAt reads a decisions row by its recomputed args; an absent entry and an unknown subject read Pending, any other entry through the shared outcomeOf read (no subject-differs rule)
+- [Phase QD-118]: 118-13: the raw-read scan is the function rawDecisionReadsIn, called by the scan and by [decision-read-budget-self-test]; DECISION_READ_BUDGET unchanged
+- [Phase QD-118]: Cannot's render gives gate arms of nothing for both allowed and obligated, so an obligated allow cannot fall through to denied — gate sends an obligated allow with no obligated arm to the denied arm; Cannot would show its denied content for an allow (T-118-37)
+- [Phase QD-118]: Can and Cannot outcomes are driven through TestHost, the real decisionLayer and a scripted DecisionEvaluator, not Scene or Story steps — A headless Scene's query names type as never and Story.parts reads a headless component's query as Initial, so neither can load the gate's own query without a cast
+- [Phase QD-118]: owner decision D-13a: the startup re-check is RecheckOnAdoption, a root component the app places once, since a layer has no query cache at build; hydrated-only through a marker query the server answers
+- [Phase QD-118]: Re-check counters move after a successful client evaluation only, so a restarted or failed fetch is not counted
+- [Phase QD-118]: readPageState checks only the envelope and qadi/Decision entries (prototype (e) skips); entries is the decision list length once the envelope decoded; the app's fresh branch empties the container before mountEffect
+- [Phase QD-118]: Canary trace leaf is a policy label: a disclosed trace carries a label, a denial reason never carries an attribute value
+- [Phase QD-118]: 118-18: four effect-ui acceptance features (REQ-QD-035..038) run through the package root; features/tsconfig.json left unchanged; shared fixtures in features/features/effect-ui-support/Support.ts
+- [Phase QD-118]: 118-19: new type pins in the drift canary are positive only, so NOT_CALLABLE_PIN_BUDGET is unchanged; the other three changesets already named subjectState, the depth bound with keyless reply rows, and PolicyRefOf
+- [Phase 118]: the startup re-check is an app-placed root component `RecheckOnAdoption` (D-13a); forgetting it leaves seeds un-rechecked, accepted risk AR-118-01
+- [Phase 118]: an allow owing a binding obligation is not an allow to any reader: effect-ui `visibleOf`/`isVisible`, react `useProjected`/`useCan`/`Can` (D-13b, D-13c; `@qadi/react` minor changeset)
+- [Phase 118]: `UNTRUSTED_DECODE_BUDGET` `ClientDecisionWire.ts` 2 to 4 for the typed keyless reply rows (WR-02)
+- [Phase 118]: `PolicyRefOf`/`ProjectedResource` are branded by `Brand.nominal` plus a phantom field, no overload (WR-01)
+- [Phase QD-119]: Example catalog policies read an article only through attributesOf (authorId, desk, status), never its body, so the canary has no path into a decision input
+- [Phase QD-119]: 119-02: pages are rendered per request (one registry, decision layer and router per request); the client's key comes only from the qadi_subject cookie; the harness reads Set-Cookie at the HttpServerResponse because happy-dom's Response drops it.
+- [Phase QD-119]: 119-03: the Viewer label carries no data-state; the page title is one whole string set by the root — data-state marks a decision element and plan 02's tests pin that list; a title template wraps only a title set below its component
+- [Phase QD-119]: 119-04: editArticle gains a legal hold on four article ids (owner decision D-16a) so each desk row is its own question and the re-check is exactly two POSTs of 100
+- [Phase QD-119]: 119-04: attributesOf carries the article id so the desk and the article page's Show details ask editArticle the same question
+- [Phase QD-119]: 119-05: a decisions allow is presentation; guarded routes load the article from the server store by path id, and ArticleContent answers a closed Readable | Withheld so a refusal is never a failure
+- [Phase QD-119]: Sign-out ends with SetSubject to anonymous's key (SetSubject cannot be undefined); GET /session sets qadi_subject so the key is read back from the cookie. Decided autonomously.
+- [Phase QD-119]: The toolbar's picker options render after adoption (client-only Ready), since pinned tests forbid another persona's name in a served page. Decided autonomously.
+- [Phase QD-119]: 119-07: the browser bundle's import graph reaches listing.ts only; articles.ts (bodies, canary) builds on it, proved by a dist/client search
+- [Phase QD-119]: 119-07: static files are a separate assetsLayer merged by main.ts; appLayer takes only assetEntry, because its HttpServer.layerServices FileSystem is a no-op
+- [Phase QD-119]: 119-07: browser entry parks Effect.never inside the client layer's scope; outside it the layer closed and no decisions fetch ran in a browser
+- [Phase QD-119]: 119-08: CCR-QD-514 reserved once for the Effect UI example's step 16; plan 09 extends its row. Present-tense step references renumbered by one; history left as written.
+- [Phase QD-119]: Plan 09 did not reserve an id: the CCR row of plan 08 (CCR-QD-514) grew in place; the core-imports search found no moved name imported from @qadi/react under examples/; the full gate is green after two e2e specs waited for the page's own re-ask.
+- [Phase 119.1]: thrownName stays a separate core export from thrownMessage: it returns an Error's name or typeof and never a message (ADR-QD-182, CCR-QD-515)
+- [Phase QD-119.1]: 119.1-07: isOwnPath keeps the exact U+0000-U+001F, U+007F and backslash classes with a scoped no-control-regex disable; insideRender test keeps all 50 pairs
+- [Phase QD-119.1]: 119.1-02: the decisions route's defect line stays fixed text plus one qadi.thrown name annotation (core's thrownName); an empty body is null, a non-JSON body undefined, both Malformed
+- [Phase QD-119.1]: 119.1-04: the grouped resolver's key is the readonly (subject key, policy ref) pair compared by Equal, not an encoded string
+- [Phase QD-119.1]: 119.1-05: the e2e test handle is gated on import.meta.env.MODE === e2e (compiled out of production) rather than a URL flag, pinned both ways by test/Bundle.test.ts
+- [Phase QD-119.1]: 119.1-08 Task 2: owner chose a (2026-12-04): article document title is its readable title; a withheld article is titled by id only
+- [Phase QD-119.1]: [no-planning-id] scanner tests the whole first-argument expression of a title call (template literals through interpolations, concatenations), and reads .each(table)(title) and .layer(layer)(title); no budget
+- [Phase QD-119.1]: 119.1-03: a body not declared application/json is Malformed (400) before it is read, not a seventh DecisionsRefusal reason; Vary: Cookie stays by design
+- [Phase QD-119.1]: 119.1-11: the port routes' missing content-type check is recorded as an open owner observation in STATE.md, not as a review-ledger row (ledgers stay open: 0)
 
 ### Pending Todos
 
@@ -1790,11 +1929,18 @@ Last activity: 2026-12-02 — Milestone v1.14 completed and archived
 
 ### Blockers/Concerns
 
+- ~~[Phase 116] Review info (116-REVIEW-DISPOSITION.md): IN-01 and IN-04 fixed in Phase 117 (header count; the unkeyed-subject warning names its refusal tag on `qadi.key_refusal`). IN-02 (resource depth bound) and IN-03 (reply row accepting a `subjectKey`) closed in Phase 118 plan 08 (`RESOURCE_WIRE_MAX_DEPTH`; `ClientDecisionWireKeyless` refuses a keyed row).~~ closed: ledger reconciled by 119.1-11 (116 IN-01..04 fixed in `3a5bb260`, `02b74b10`, `b9e59af6`)
+- [Phase 116] The full `pnpm check` (mutation) ran on 2ab4e821, before the five review-fix commits; `check:pr` is green after them. Mutation re-ran green in Phase 117's full gate (b6cccb8f).
+- [Phase 117] `@qadi/http`'s `decisionsRoute(catalog, options?)` at `POST /__decide`: session subject only (`enforceSubject`), `private, no-store` + `Vary: Cookie` on every status, 256 KiB `MaxBodySize` cap → typed `TooLarge` (core's sixth `DecisionsRefusal`). Review: 2 iterations, WR-01..03 fixed (fixed 500 log line, `qadi.key_refusal` annotation, narrowed log wording) plus a `durationMillis` test flake (54e74378); IN-01 (empty body arrives `null`), IN-02 (no Content-Type check, hard-coded `Vary`), IN-03 (500 log names no failing part) open. Full `pnpm check` green on b6cccb8f (mutation 98.68/98.71); security 13/13; validation compliant; verification 4/4. ADR-QD-229, CCR-QD-510, BEH-QD-888.
+- ~~[Phase 117] Owner item open: `packages/http/test/RequestEnforcement.test.ts`'s pinned caller table does not list `decisionsRoute`; adding it changes a pre-existing expectation, so it waits for the owner.~~ closed by `64d2c64f` before the v1.15 audit
+- ~~[Phase 118] Review info open (118-REVIEW.md, none a defect, all fail closed): IN-03 the grouped-resolver key `subject|policy` is ambiguous if either holds `|` and completion compares the reply with the first entry's subject only; IN-05 stale Stryker header in `stryker.effect-ui.mjs` (batcher cites BEH-QD-892, is 891); IN-06 a throwing `onSeedSuperseded` is swallowed with no log line. IN-01/02/04 documented or accepted; AR-118-01 (`RecheckOnAdoption` must be placed) accepted.~~ IN-03, IN-05 and IN-06 fixed by 119.1-04; AR-118-01 stays accepted (D-13a)
 - [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner decided 2026-11-28 to add it to v1.13 as Phase 108.
 - [Phase 102] The snapshot key's cost was not re-measured after plan 10's encoder restructure; the owner accepted Run 3's measured cost (ADR-QD-216 Rev 1.1).
-- [Phase 104] Pre-existing: a test title outside the phase still carries a planning id, `(D-04)` in `packages/react/test/GateWriter.useGates.test.tsx:146` (added 2026-11-09); for the milestone audit.
+- ~~[Phase 104] Pre-existing: a test title outside the phase still carries a planning id, `(D-04)` in `packages/react/test/GateWriter.useGates.test.tsx:146` (added 2026-11-09); for the milestone audit.~~ fixed by 119.1-09 with 76 more titles; gated by `[no-planning-id]` (119.1-10)
 - [Phase 102] Review (102-REVIEW-DISPOSITION.md): 0 critical; WR-01/WR-02 documented (d561c028, 5cc0e8ff); IN-01..04 fixed (0e9f3a8b, 4ecc7b25, f91ca918, c413f992); IN-05 skipped.
-- [CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.
+- ~~[CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.~~ stale: `9137a76a` set 240 minutes on 2026-11-13
+- [Phase 119.1] Observation for the owner, not an audit item: the port routes (`/__ports/...`) parse a request body with no content-type check, so they are open to the same cross-site "simple request" that 117 IN-02 closed on the decisions route (seen in 119.1-03; open, not fixed in 119.1).
+- ~~[Phase 119.1] Code review (119.1-REVIEW-DISPOSITION.md, advisory, all open): WR-01 the `[no-planning-id]` scanner reads no title for `it.for`, `.skipIf/.runIf`, `.fails`, `describe.sequential`, `it.effect.prop`, tagged-template `each`, `bench(`/`suite(` (none used today); WR-02 the example's `build:e2e` writes the same `dist/client` as `build`, so `pnpm start` after `pnpm check` serves the e2e handle (fix: a separate e2e `outDir`); IN-01..04 open. UI review 21/24: publish success has no visible text, disabled-button contrast ~3:1, a Failed gate renders nothing (carried from 119).~~ closed: all six fixed (b4cf0182, 6eb89904, 02c9e78b, bcf41c25, 56e66815; CCR-QD-516)
 - [Host] `pnpm example` needs sudo on this Fedora host (`playwright install --with-deps`). Route that works: the literal `pnpm check:pr` in a rootless podman Ubuntu Playwright container (`mcr.microsoft.com/playwright:v1.65.0-noble`), or CI.
 - [Host] Run vitest from the repo root with `--project <pkg>`; running inside a package dir fails at collection.
 - `.planning/` is tracked (no `.gitignore` line). `.planning/architecture/` was archived under `.planning/milestones/archive-pre-gsd/` (tracked) by Phase 10 on 2026-11-10.
@@ -1867,6 +2013,7 @@ Last activity: 2026-12-02 — Milestone v1.14 completed and archived
 - v1.12 roadmap created 2026-11-27: Phases 92-99, one per review candidate (ARCH-139 to ARCH-146), strictly serial (decision D3); 47 of 47 requirements mapped (40 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); Phase 97 Breaking (`@qadi/core`); research flags on 92, 93, 95 and 97 (characterisation first) and 98 (benchmark spike first; a recorded rejection is an acceptable outcome); 94 and 96 standard patterns
 - v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
 - v1.14 roadmap created 2026-12-01: Phases 109-114, one per review candidate (ARCH-147 to ARCH-152), strictly serial (decision D3); 30 of 30 requirements mapped (23 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research skipped (owner); Phase 109 is a live defect with an owner-approved characterisation change (D5), Phase 113 may close as a recorded decision (D7) and Phase 114 as a recorded rejection (D6)
+- Phase 119.1 inserted after Phase 119: Address tech debt: v1.15 review items (the 21 items in .planning/v1.15-MILESTONE-AUDIT.md) (URGENT)
 
 ## Deferred Items
 
@@ -1886,11 +2033,12 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T21:03:28.297Z
-Stopped at: Phase QD-114 complete — all phases complete
+Last session: 2026-12-04T05:18:27.000Z
+Stopped at: Phase QD-119.1 complete — milestone v1.15 ready to audit and complete
 Resume file: None
 
 ## Operator Next Steps
+
 
 
 

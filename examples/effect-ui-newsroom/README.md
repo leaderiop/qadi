@@ -1,0 +1,159 @@
+# Qadi in an Effect UI app
+
+A newsroom whose pages are rendered by a per-request server handler, hydrated in the
+browser without a flash of the wrong state, and enforced by `@qadi/http`. It is the
+runnable evidence for [`@qadi/effect-ui`](../../apps/website/src/content/docs/docs/packages/effect-ui.md):
+a decision is a query, a decisions allow is presentation, and enforcement is the
+server's.
+
+```bash
+pnpm build                                          # the packages this consumes
+pnpm --filter @qadi/example-effect-ui dev           # http://localhost:3221
+pnpm --filter @qadi/example-effect-ui check         # step 16 of `pnpm check`
+```
+
+`dev` is a production build followed by the server (`PORT` overrides 3221; the
+Next.js newsroom uses 3211). The example consumes `@qadi/*` through their `exports`
+maps against the emitted `lib/`, as any other consumer does, so `pnpm build` comes
+first.
+
+The session cookies are `Secure`, so the app needs a secure context: `http://localhost`
+in Chromium (what `dev` serves), or HTTPS. A browser that does not treat the address as
+secure never stores them, and every gate reads `Pending`.
+
+---
+
+## What it shows
+
+- **Four policies** (`src/domain/policies.ts`): `readArticle`, `editArticle`,
+  `publishArticle` and `publishWithSignOff`, the last an obligated allow for the
+  editor. `editArticle` reads the article's id for a legal hold on four articles, so
+  every row of the desk is a distinct question.
+- **A desk of 200 rows**, each with its own gate. After the adoption window the desk
+  re-checks all of them in two `/__decide` requests of 100 for `editArticle`, and
+  again after a switch of user.
+- **An article page whose publish action is hidden.** A reporter and a reader get
+  HTML with no publish button, served and hydrated; an editor gets one. The sign-off
+  chip renders the `obligated` arm, never the `allowed` one.
+- **A late details gate** on the article page that asks `/__decide` on its own after
+  adoption.
+- **A fresh branch.** A page state that does not read as ours (another subject's
+  entry, a missing or tampered payload) is refused whole and the app renders once
+  from an emptied container.
+- **Switching user and going back.** Sign-out, sign-in and the browser's back button
+  never show the previous subject's allow in any frame.
+
+## The session is an unsigned demo selector
+
+`qadi_session` holds a persona name (`editor`, `reporter` or `reader`). It is
+**unsigned**: authentication is outside Qadi, and a real application puts its own
+session, a signed cookie or a token, behind `SubjectExtractor` instead. Copying this
+cookie into production would let any visitor name themselves an editor. A missing,
+empty or unknown value is core's `anonymous`.
+
+`POST /session` and `POST /session/sign-out` carry no cross-site protection (no CSRF
+token, no origin check). That is acceptable for an unsigned demo selector and not for a
+real session.
+
+There are two cookies, both `Secure` and `SameSite=Lax` on `/`:
+
+| Cookie | `HttpOnly` | Who writes it | What it is |
+| ------ | ---------- | ------------- | ---------- |
+| `qadi_session` | yes | `POST /session`, cleared by sign-out | The persona. Read by the page render and by `/__decide`, never from a header. |
+| `qadi_subject` | no | the server, on every render and on `GET /session` | The key of the subject the page was rendered for. The browser's only source of its own key. |
+
+The key is an HMAC of the subject id, so it reveals nothing about who is asking. The
+secret is `QADI_SUBJECT_SECRET` when set, and otherwise random bytes held for the life
+of the process (so keys do not survive a restart, which is fine for a demo and wrong
+for a deployment with more than one instance).
+
+## Where enforcement lives
+
+`src/server/api.ts` mounts two guarded routes with `addGuardedRoute`
+(`GET /api/articles/:id` and `POST /api/articles/:id/publish`). Each evaluates the
+policy against the article **the server holds**, on every request.
+
+`/__decide` answers for the resource a client *describes*, because that is what a
+decisions answer is: a question about what to show. A forged projection can make it
+say `Allow`, and the same caller is still refused `403` by both guarded routes. A
+decisions allow is presentation, never enforcement (see the page's "What the binding
+does not do").
+
+Nothing secret rides in page state. The canary is a sentinel string, `CANARY` in
+`src/domain/articles.ts`, in the body of a draft the reader may not read; the tests
+look for it in every place a browser could receive it.
+
+---
+
+## What building it found
+
+- **A `decisions` entry is keyed on the projection, not on the row.** The desk's policy first read two
+  low-cardinality attributes (five authors, three desks), so 200 rows were 15 distinct questions and one
+  request, not two of 100. The binding is right: equal projections are one question. The catalog was
+  what could not show a 200-row table, so `editArticle` gained a real rule that reads the article id (a
+  legal hold on four articles), and every row is now its own question.
+- **A layer lives as long as the effect it is provided to.** A browser entry that provided the client
+  layer to `start(...)` and then waited outside the provide closed the decisions layer as soon as
+  hydration returned: every re-check was logged as started and none was ever sent. The in-process tests
+  keep the layer alive until the re-check settles, so only Chromium could see it. The entry now waits
+  inside the provide.
+- **A render holds a 500 ms budget for its fetches.** Building the evaluation services per fetch, or per
+  request, spent it, and a render under load dropped its state entries. The article content takes the
+  app's standing services once, from where the app provides them.
+- **Logged out is `anonymous`'s key, not no key.** `SetSubject` requires a key, so sign-out sets
+  `anonymous`'s, read from the cookie the server sets on `GET /session`.
+- **A page that lists every persona leaks them.** A picker served in the HTML put other subjects' names in
+  one subject's page, so its options render after a client-only message and a served page names only the
+  persona it was rendered for.
+- **A title template does not wrap the title of its own component.** The root sets one whole title.
+- **A trailing-slash redirect must stay on this origin.** The router prints a request path that begins
+  with `//` as `//host`, which a browser follows to another origin, so a redirect target that is not a path
+  starting with one `/` is answered `404` instead.
+
+---
+
+## What is where
+
+| Path | What it is |
+| ---- | ---------- |
+| `src/server/app.ts` | The app as one layer: the pages, the session routes, `/__decide`, the two guarded routes. Runtime-neutral; tests drive it through `HttpRouter.toWebHandler`. |
+| `src/server/main.ts` | The Node entry: the server, the signal handling and the build's files. The only Node file. |
+| `src/server/page.ts` | One render per request: the markup, the embedded page state and the cache headers (`private, no-store`, `Vary: Cookie`). |
+| `src/server/session.ts` | The two cookies, the demo subject extractor and the session routes. |
+| `src/client/start.ts` | `readPageState`, then `Adopt` hydrates and `Fresh` empties the container and mounts. |
+| `src/ui/` | The components: `Desk`, `Article`, `Toolbar`, and `App`, whose subscriptions re-read the cookie on `pageshow`, `visibilitychange` and `focus`. |
+| `src/domain/` | The catalog, the 200 deterministic articles and the three demo users. |
+
+---
+
+## Testing
+
+Three layers, each claim tested where it can be observed deterministically. Titles
+are the claims; run `pnpm --filter @qadi/example-effect-ui test` for the first two
+and `test:e2e` for the third. The e2e server runs on `@effect/platform-node`, which needs
+Node `>=22.19.0`; `check` runs the browser suite through `scripts/e2e.mjs`, which skips it,
+saying so, on an older Node.
+
+1. **Server render**, node, no socket (`Catalog`, `Session`, `Headers`,
+   `Concurrency`, `Enforcement`). The real app layer through
+   `HttpRouter.toWebHandler`. `a forged projection that /__decide allows is still
+   refused 403 by both guarded routes`; `50 interleaved renders for two subjects
+   each hold only their own subject's decisions`; every HTML status carries
+   `private, no-store` and `Vary: Cookie`.
+2. **In-process client** (`Hydration`, `Adoption.ssr`, `Fresh`, `Desk`, `Article`,
+   `Canary`, `Switch.play`), happy-dom. The server half renders through the same
+   handler; the client half hydrates the served HTML through a `fetch` that is that
+   handler, with every `/__decide` call counted. `Ssr adopts every instance of the
+   desk and the article page with no stored fetch inside the window`; `a page state
+   that does not read as ours renders the app once from an emptied container`;
+   `signing out shows Allowed in no frame and asks nothing as the previous subject`.
+3. **Chromium against the e2e build** (`e2e/`), the production build plus the test
+   handle (`window.newsroomE2e`, compiled out of production; `test/Bundle.test.ts`
+   builds both and pins each): what only a real browser
+   shows. The cookie attributes as stored, the requests by URL and time (nothing
+   before the window closes, then the desk's two), a back-forward restore with its
+   `pageshow`, and the hidden publish button served with JavaScript off.
+
+`pnpm check` runs all of it as one step, named by command:
+`pnpm --filter @qadi/example-effect-ui check` (typecheck, the vitest suite with the bundle test, the
+e2e build, then Playwright on port 3221).

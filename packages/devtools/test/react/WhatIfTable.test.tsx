@@ -30,7 +30,7 @@ import {
   attributeResolverPort,
   portsLayer,
 } from "@qadi/core";
-import type { DecisionOutcome, Policy } from "@qadi/core";
+import type { EvaluationOutcome, Policy } from "@qadi/core";
 import { live } from "../../src/model/SimulationSource.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { compareOutcomes, whatIf } from "../../src/model/WhatIf.ts";
@@ -49,7 +49,7 @@ const sweep = (
 ): Promise<WhatIfReport> => Effect.runPromise(whatIf(policy, input, options));
 
 /** One synthetic row, for a comparison a fixture-backed sweep cannot produce. */
-const rowWith = (label: string, comparison: Comparison, outcome: DecisionOutcome): WhatIfRow => ({
+const rowWith = (label: string, comparison: Comparison, outcome: EvaluationOutcome): WhatIfRow => ({
   edit: { kind: "DropRole", direction: "Weaken", label, apply: (self) => self },
   input: { subject: { id: "alice" } },
   outcome,

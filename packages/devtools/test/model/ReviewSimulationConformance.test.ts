@@ -19,7 +19,7 @@ import {
   hasRelationship,
   hasSignature,
 } from "@qadi/core";
-import type { Decision, DecisionOutcome, Policy } from "@qadi/core";
+import type { Decision, EvaluationOutcome, Policy } from "@qadi/core";
 import { qadiReviewLayer } from "@qadi/testing";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -32,7 +32,7 @@ import {
   type SimulationInput,
 } from "../../src/model/SimulationInput.ts";
 
-const decisionOf = (outcome: DecisionOutcome): Decision => {
+const decisionOf = (outcome: EvaluationOutcome): Decision => {
   assert.strictEqual(outcome._tag, "Decided");
   if (outcome._tag !== "Decided") throw new Error("expected a decision");
   return outcome.decision;

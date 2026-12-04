@@ -24,7 +24,7 @@ import * as Effect from "effect/Effect";
 import type { DecisionEntry, HydrationDrop } from "../src/HydrationEvent.ts";
 import { dehydrateDecisions, hydrateDecisions, planHydration } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
-import { SeededAllow, SeededDeny } from "../src/SeededDecision.ts";
+import { SeededAllow, SeededDeny } from "@qadi/core";
 import { serverAllow } from "./support/hydrationPlan.ts";
 import { saying } from "./support/saying.ts";
 

@@ -137,7 +137,7 @@ export class RelationshipResolver extends Context.Service<
  *
  * What `HasRelationship` asks at a site with no usable resource id, and what the
  * span's `pose` accepts so that a read can state its question before it fails
- * (D-07). Every real `RelationshipCheck` is assignable to it.
+ * (ADR-QD-077). Every real `RelationshipCheck` is assignable to it.
  */
 type PendingRelationshipCheck = Omit<RelationshipCheck, "resourceId"> & {
   readonly resourceId: ResourceId | undefined;
@@ -164,7 +164,7 @@ const relationshipSpan = portSpan({
   ),
   answer: spanStruct({ answer: Schema.optionalKey(RelatedResult) }, { answer: "qadi.answer" }),
   // Takes a `resourceId` that may be absent so a read can state its question
-  // before the id is validated (D-07); every real request is assignable to it.
+  // before the id is validated (ADR-QD-077); every real request is assignable to it.
   pose: ([request]: [request: PendingRelationshipCheck]) => ({
     subjectId: request.subjectId,
     relation: request.relation,

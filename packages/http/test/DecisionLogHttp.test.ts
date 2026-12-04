@@ -4,8 +4,9 @@
  * hook that throws neither ends the feed nor empties the response.
  *
  * ARCH-50 gave both routes one module (`DecisionLogHttp.ts`) in place of two
- * hand-kept copies of an encode-or-report loop, and D-06 asks for one table over
- * framings × scenarios rather than a copy of each refusal test per route. The
+ * hand-kept copies of an encode-or-report loop, and this file pins BEH-QD-337 with
+ * one table over framings × scenarios rather than a copy of each refusal test per
+ * route (CCR-QD-389). The
  * expectation lives on the scenario, not on the framing, so a framing that kept,
  * dropped or reported differently from the others fails its own cells. That is
  * the "one encoder, one refusal policy" property; only the words and the span

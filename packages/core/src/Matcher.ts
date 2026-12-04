@@ -574,7 +574,7 @@ const isTrue = (value: boolean): boolean => value;
  * Counted the way {@link evaluateMatcher} recurses — one level per
  * `FieldMatch`/`SomeMatch`/`EveryMatch`/`Size` — so the number bounds the
  * evaluator's native recursion over the matcher. `policyDepth` adds it for a
- * matcher-bearing leaf (ARCH-02 D-02-f).
+ * matcher-bearing leaf (ARCH-02).
  */
 export const matcherDepth = (self: Matcher): number =>
   foldMatcher<number>(self, (_node, children) => {
@@ -622,13 +622,27 @@ export const referencesAction: (self: Matcher) => boolean = referencesRef("Actio
  */
 export const referencesResource: (self: Matcher) => boolean = referencesRef("ResourceRef");
 
+/**
+ * Every resource path a matcher reads, in walk order and with repeats.
+ *
+ * The same walk as {@link referencesResource}, collecting each `ResourceRef`'s `path`
+ * instead of answering a boolean. Package-private: `ResourceProjection.ts` reads it
+ * to say which keys of a resource a policy can see, and a path is not a public
+ * vocabulary.
+ */
+export const resourcePathsOf = (self: Matcher): ReadonlyArray<string> =>
+  foldMatcher<ReadonlyArray<string>>(self, (node, children) => {
+    const ref = refOf(node);
+    return ref?._tag === "ResourceRef" ? [ref.path, ...children.flat()] : children.flat();
+  });
+
 /*
  * Module-local bindings of `Compare.ts`'s verdicts and `Operand.ts`'s reads, read
  * once at load. The matcher switch runs once per node per evaluation, and under a module runner
  * that turns each imported binding into a getter (vitest's, which `pnpm bench`
  * uses) a direct call paid that getter on every node: `Compare.bench.ts`
  * measured `judgeMatcher` at ~2.4x the old `evaluateMatcher` per leaf until these
- * were added (ARCH-08 T8, D-08-c). They are the same function objects, so the
+ * were added (ARCH-08 T8). They are the same function objects, so the
  * rules still have one definition.
  */
 const equalsLocal = equalsVerdict;

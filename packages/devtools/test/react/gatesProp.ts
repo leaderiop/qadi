@@ -6,7 +6,7 @@
  * `subscribe` has nothing to announce. `QuestionsPanel.characterisation.test.tsx`
  * passes every `gates` it renders through here and nothing else, so its cells' inputs
  * and expected markup stayed as written when the registry became a dock-model store
- * (ARCH-96, D-13, Pitfall 8).
+ * (ARCH-96, Pitfall 8).
  */
 import type { GateInstanceLike, GateRegistryLike } from "../../src/model/Gates.ts";
 

@@ -13,8 +13,10 @@
  * is excluded for a different reason: it is a thin binding over
  * `effect/reactivity` plus render code, neither of which a mutant here
  * would be scoring against a test double (CCR-QD-119) — with one scoped
- * exception, `stryker.react.mjs`, for the single file in it that is decision
- * logic rather than binding or render code (`DecisionOutcome.ts`, ADR-QD-093) — see
+ * exception, `stryker.react.mjs`, for the files in it that are decision
+ * logic rather than binding or render code (the decision read itself,
+ * `DecisionOutcome.ts`, is `@qadi/core`'s since ADR-QD-228 and so is covered by this
+ * configuration's glob) — see
  * `spec/decisions/032-promise-facade.md` for `@qadi/promise`'s own reason, a
  * third and different one again.
  *

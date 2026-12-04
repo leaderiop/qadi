@@ -290,7 +290,7 @@ export const signatureHistoryPort: PortDescription<
      *
      * The answer is the **full `Signature` records** — more than the signature
      * read (`LEAF_READS.HasSignature`) uses (`meaning`, `signerRole`) — because redacting them would fabricate a
-     * `signerId` and `signedAt` the client would then read as real (D-31-e). The
+     * `signerId` and `signedAt` the client would then read as real. The
      * query is scoped to the asking subject, so these are the subject's own
      * records; a host opts in to serving them (`signatureServing`, below).
      *

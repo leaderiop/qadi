@@ -6,11 +6,12 @@
  *
  * `stryker.config.mjs` keeps `@qadi/react` out of the core run because the
  * package is "a thin binding over `effect/reactivity` plus render code" — and
- * that is still true of every file but one. `DecisionOutcome.ts` is neither: it
- * is pure decision logic, the one place a `DecisionResult` becomes something a
- * guard renders, and a surviving mutant there is an authorization defect — a
- * re-check that reads as its old allow (ADR-QD-017), a failure that reads as a
- * denial (INV-QD-006), a seed that reads as pending (BEH-QD-149). The same
+ * that is still true of every file but one. `SubjectPending.ts` is neither: it
+ * is pure decision logic, the one place a result is marked as a re-check while a
+ * subject change is pending, and a surviving mutant there is an authorization
+ * defect — a re-check that reads as its old allow (ADR-QD-218). The read that
+ * turns a result into something a guard renders, `outcomeOf`, is `@qadi/core`'s
+ * (ADR-QD-228) and is mutated by `stryker.config.mjs`'s glob over `packages/core/src`. The same
  * argument `stryker.devtools.mjs` makes for scoping to `src/model/`: mutate what
  * decides, not what renders (ADR-QD-093). `HydrationEvent.ts` is the one place a
  * hydration outcome becomes a count and a report, so a surviving mutant there is a
@@ -35,7 +36,7 @@
  * A separate configuration for the `vitest.dir` reason every per-package config
  * here gives: `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a
  * mutant in this package would have no covering test there. The covering tests
- * are `packages/react/test/DecisionOutcome.test.ts`, `QuestionBook.test.ts`,
+ * are `packages/react/test/SubjectPending.test.ts`, `DecisionOutcome.test.ts`, `QuestionBook.test.ts`,
  * `HydrationEvent.test.ts`, `HydrationPlan.test.ts`, `HydrationPlanHasNoEffect.test.ts`,
  * `HydrationConformance.test.ts`, `HydrationEngine.test.ts`, `HydrationPayload.test.ts`, `SweepScheduler.test.ts`,
  * `RegistryLease.test.ts`, `RegistryOwner.test.ts` and `SeedStanding.test.ts` (no rendering, fast),
@@ -69,7 +70,7 @@ export default {
   ignoreStatic: true,
 
   mutate: [
-    "packages/react/src/DecisionOutcome.ts",
+    "packages/react/src/SubjectPending.ts",
     "packages/react/src/QuestionBook.ts",
     "packages/react/src/HydrationEvent.ts",
     "packages/react/src/HydrationEngine.ts",

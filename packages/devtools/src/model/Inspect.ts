@@ -31,7 +31,7 @@ import * as Schema from "effect/Schema";
 import { Combining, explain, FieldStrategy, foldAligned, tracePathKey } from "@qadi/core";
 import type {
   Allow,
-  DecisionOutcome,
+  EvaluationOutcome,
   EvaluationError,
   Explanation,
   Obligation,
@@ -137,7 +137,7 @@ export const inspect = (policy: Policy, trace: Trace | undefined): InspectNode =
  * The display form of a `TracePath`: `"the root"` for `[]`, otherwise core's
  * `tracePathKey`, which is the `path` of the node it names.
  *
- * The one place a path is worded for a screen (ARCH-22 D-22-c). The key itself
+ * The one place a path is worded for a screen (ARCH-22). The key itself
  * is core's; this adds only the sentence for the root, which `"$"` does not read
  * as.
  */
@@ -164,7 +164,7 @@ export const inspectEntry = (entry: TimelineEntry): InspectNode | undefined => {
  * or reported with the gate's outcome.
  *
  * A closed union rather than the nested ternary each screen used to write over
- * "is there a report, and were there duties?" (ARCH-67, D-03). A report wins
+ * "is there a report, and were there duties?" (ARCH-67). A report wins
  * over the duty count: an outcome that arrived is shown whatever the decision
  * listed.
  */
@@ -181,7 +181,7 @@ export const ObligationState = Data.taggedEnum<ObligationState>();
  * allow with its tree, fields and duties, each with its obligation state.
  *
  * The Inspector and the Simulator each re-derived this from the outcome, and two
- * readings of one record are two places that can disagree (ARCH-67, D-03). A
+ * readings of one record are two places that can disagree (ARCH-67). A
  * failure carries no tree, because an empty one would read as "allowed"
  * (INV-QD-006); an allow's `fields` of `undefined` means every field
  * (INV-QD-004).
@@ -219,7 +219,7 @@ const obligationState = (
  */
 export const readOutcome = (
   policy: Policy,
-  outcome: DecisionOutcome,
+  outcome: EvaluationOutcome,
   reported: ObligationRecord | undefined,
 ): RecordOutcome =>
   Match.value(outcome).pipe(

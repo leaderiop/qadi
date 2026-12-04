@@ -229,11 +229,11 @@ describe("decodeSinkRecord", () => {
     assert.isUndefined(refusal?._tag === "UnsupportedVersion" ? refusal.version : "?");
   });
 
-  it("a shallow unknown top-level envelope key -> success (ADR-QD-096 D-15-c)", () => {
+  it("a shallow unknown top-level envelope key -> success (ADR-QD-096)", () => {
     assert.isTrue(Result.isSuccess(decodeSinkRecord(recordWith({ addedLater: "x" }))));
   });
 
-  it("an unknown envelope key whose value is nested past the bound -> success, not walked (D-01)", () => {
+  it("an unknown envelope key whose value is nested past the bound -> success, not walked", () => {
     assert.isTrue(Result.isSuccess(decodeSinkRecord(recordWith({ addedLater: nested(OVER) }))));
   });
 
@@ -297,7 +297,7 @@ describe("decodeStoredRecord", () => {
   });
 });
 
-describe("the record wire per policy: ignore (KEYP-05, D-11)", () => {
+describe("the record wire per policy: ignore (KEYP-05)", () => {
   it("R1 a valid version-2 record -> success on all three entry points", () => {
     for (const refusal of wireRefusals(validRecord(), JSON.stringify(validRecord()))) assert.isUndefined(refusal);
   });
@@ -307,7 +307,7 @@ describe("the record wire per policy: ignore (KEYP-05, D-11)", () => {
     for (const refusal of wireRefusals(recordWith({ addedLater: "x" }), text)) assert.isUndefined(refusal);
   });
 
-  it("R6 a declared resource nested past the bound and version 4 -> TooDeep naming 256 (the guard before the version, D-04)", () => {
+  it("R6 a declared resource nested past the bound and version 4 -> TooDeep naming 256 (the guard before the version)", () => {
     const value = recordWith({ version: 4, resource: nested(OVER) });
     const text = JSON.stringify(value);
     for (const refusal of wireRefusals(value, text)) {
@@ -369,12 +369,12 @@ describe("the record wire per policy: ignore (KEYP-05, D-11)", () => {
     }
   });
 
-  it("R3 an unknown top-level key 266 deep -> success on all three entry points (D-01)", () => {
+  it("R3 an unknown top-level key 266 deep -> success on all three entry points", () => {
     const text = recordText(`"addedLater":${deepText(OVER)}`);
     for (const refusal of wireRefusals(recordWith({ addedLater: nested(OVER) }), text)) assert.isUndefined(refusal);
   });
 
-  it("R4 an unknown top-level key 60,000 deep -> success, no throw (D-01)", () => {
+  it("R4 an unknown top-level key 60,000 deep -> success, no throw", () => {
     const text = recordText(`"addedLater":${deepText(60_000)}`);
     let refusals: ReadonlyArray<DecodeRefusal | undefined> = [];
     assert.doesNotThrow(() => {
@@ -384,7 +384,7 @@ describe("the record wire per policy: ignore (KEYP-05, D-11)", () => {
     for (const refusal of refusals) assert.isUndefined(refusal);
   });
 
-  it("R5 a deep unknown key and version 4 -> UnsupportedVersion carrying 4 (D-01)", () => {
+  it("R5 a deep unknown key and version 4 -> UnsupportedVersion carrying 4", () => {
     const text = recordText(`"version":4,"addedLater":${deepText(OVER)}`);
     for (const refusal of wireRefusals(recordWith({ version: 4, addedLater: nested(OVER) }), text)) {
       assert.strictEqual(refusal?._tag, "UnsupportedVersion");
@@ -392,13 +392,13 @@ describe("the record wire per policy: ignore (KEYP-05, D-11)", () => {
     }
   });
 
-  it("R14 an own __proto__ key holding a value 266 deep -> success (D-01)", () => {
+  it("R14 an own __proto__ key holding a value 266 deep -> success", () => {
     const text = recordText(`"__proto__":${deepText(OVER)}`);
     for (const refusal of wireRefusals(JSON.parse(text), text)) assert.isUndefined(refusal);
   });
 });
 
-describe("the stored envelope per policy: ignore (KEYP-05, D-11)", () => {
+describe("the stored envelope per policy: ignore (KEYP-05)", () => {
   const stored = (extra: object = {}) => ({ environment: "prod", record: validRecord(), ...extra });
 
   it("S1 a valid envelope -> success", () => {
@@ -472,13 +472,13 @@ describe("the stored envelope per policy: ignore (KEYP-05, D-11)", () => {
     assert.strictEqual(refusalIn(decodeStoredRecordString("{not json"))?._tag, "NotJson");
   });
 
-  it("S10 5, null, [] and a string -> Malformed, expected object (D-17)", () => {
+  it("S10 5, null, [] and a string -> Malformed, expected object", () => {
     for (const text of ["5", "null", "[]", '"text"']) {
       for (const refusal of storedRefusals(JSON.parse(text), text)) assert.strictEqual(messageOf(refusal), "Expected object");
     }
   });
 
-  it("S11 {}, { cursor } and a bare record -> Malformed, missing environment (D-17)", () => {
+  it("S11 {}, { cursor } and a bare record -> Malformed, missing environment", () => {
     for (const text of ["{}", '{"cursor":"x"}', JSON.stringify(validRecord())]) {
       for (const refusal of storedRefusals(JSON.parse(text), text)) {
         assert.strictEqual(messageOf(refusal), "Missing key\n  at [\"environment\"]");
@@ -486,14 +486,14 @@ describe("the stored envelope per policy: ignore (KEYP-05, D-11)", () => {
     }
   });
 
-  it("S12 { environment } with no record -> Malformed, missing record (D-17)", () => {
+  it("S12 { environment } with no record -> Malformed, missing record", () => {
     const text = '{"environment":"E"}';
     for (const refusal of storedRefusals(JSON.parse(text), text)) {
       assert.strictEqual(messageOf(refusal), "Missing key\n  at [\"record\"]");
     }
   });
 
-  it("S13 { record } and an inherited environment -> Malformed, missing environment (D-17)", () => {
+  it("S13 { record } and an inherited environment -> Malformed, missing environment", () => {
     const record = validRecord();
     const text = JSON.stringify({ record });
     for (const refusal of storedRefusals(JSON.parse(text), text)) {
@@ -505,14 +505,14 @@ describe("the stored envelope per policy: ignore (KEYP-05, D-11)", () => {
     }
   });
 
-  it("S14 { environment: 1, record } -> Malformed, environment not a string (D-17)", () => {
+  it("S14 { environment: 1, record } -> Malformed, environment not a string", () => {
     const value = { environment: 1, record: validRecord() };
     for (const refusal of storedRefusals(value, JSON.stringify(value))) {
       assert.strictEqual(messageOf(refusal), "Expected string\n  at [\"environment\"]");
     }
   });
 
-  it("S15 an environment nested past the bound -> TooDeep naming 256 (D-18)", () => {
+  it("S15 an environment nested past the bound -> TooDeep naming 256", () => {
     const value = { environment: nested(OVER), record: validRecord() };
     for (const refusal of storedRefusals(value, JSON.stringify(value))) {
       assert.deepStrictEqual(refusal, { _tag: "TooDeep", maxDepth: 256 });

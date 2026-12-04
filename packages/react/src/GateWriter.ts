@@ -94,9 +94,10 @@ export const KIND_FACTS: Readonly<Record<GateKind, KindFacts>> = {
  * a decision being re-checked is not a decision.
  *
  * Core's {@link GateState}, stated once there for this package and
- * `@qadi/devtools` to read (ADR-QD-162). `DecisionOutcome.tst.ts` ties it to
- * `DecisionOutcome["_tag"]` both ways, so a guard reports exactly the outcome it
- * rendered from and a sixth outcome is a compile error rather than a drifted word.
+ * `@qadi/devtools` to read (ADR-QD-162). Core's `DecisionOutcome.tst.ts` pins the outcome
+ * and react's keeps the pin of this alias to it, both ways with `DecisionOutcome["_tag"]`,
+ * so a guard reports exactly the outcome it rendered from and a sixth outcome is a
+ * compile error rather than a drifted word.
  */
 export type GateRenderState = GateState;
 

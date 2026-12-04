@@ -14,7 +14,7 @@ import type { HydrationPlan } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import { makeQuestionBook } from "../src/QuestionBook.ts";
 import type { AskedQuestion, QuestionBook } from "../src/QuestionBook.ts";
-import type { SeededDecision } from "../src/SeededDecision.ts";
+import type { SeededDecision } from "@qadi/core";
 import type { HydrationSeedLookup, SeedSlot } from "../src/SeededQuestion.ts";
 import { alice, envelope, good, malformed } from "./support/hydrationPlan.ts";
 

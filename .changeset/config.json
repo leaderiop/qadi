@@ -8,6 +8,7 @@
       "@qadi/testing",
       "@qadi/promise",
       "@qadi/react",
+      "@qadi/effect-ui",
       "@qadi/http",
       "@qadi/devtools",
       "@qadi/audit",

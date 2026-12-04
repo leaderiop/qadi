@@ -120,7 +120,7 @@ describe("TraceSchema refuses the undetermined mark on an allowing node (ADR-QD-
   });
 });
 
-describe("foldTrace (ARCH-22 D-22-a)", () => {
+describe("foldTrace (ARCH-22)", () => {
   const node = (policyTag: Trace["policyTag"], children: ReadonlyArray<Trace> = []): Trace => ({
     policyTag,
     allowed: true,

@@ -58,6 +58,7 @@ export const PACKAGE_PATHS = {
   "@qadi/core": ["../packages/core/src/index.ts"],
   "@qadi/testing": ["../packages/testing/src/index.ts"],
   "@qadi/react": ["../packages/react/src/index.ts"],
+  "@qadi/effect-ui": ["../packages/effect-ui/src/index.ts"],
   "@qadi/promise": ["../packages/promise/src/index.ts"],
   "@qadi/http": ["../packages/http/src/index.ts"],
   "@qadi/devtools": ["../packages/devtools/src/index.ts"],

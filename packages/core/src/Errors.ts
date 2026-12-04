@@ -25,6 +25,11 @@
  * `EvaluationError`/`QadiError`/`ERROR_CODES`: evaluation never raises it, so
  * it is not a failure this library "produces" in the sense those unions track.
  *
+ * **`DecisionUnavailable` is the thirteenth, and the same kind of exception** — a
+ * row of a decisions answer (`DecisionsWire.ts`), a `Schema.TaggedError` because it
+ * is the schema that answer is built from at the `@qadi/http` response-body
+ * boundary. It is not an `EvaluationError` either, and has no code.
+ *
  * **`ENFORCEMENT_ERROR_CLASSES` is the second tag-keyed map beside
  * `ERROR_CODES`**, for the same ADR-QD-008 reason: which of denial, outage or
  * wiring mistake an `EnforcementError` tag is (INV-QD-006) is decided once,
@@ -296,6 +301,26 @@ export class CustomPredicateError extends Schema.TaggedError<CustomPredicateErro
     reason: Schema.String,
   },
 ) {}
+
+/**
+ * A decisions reply row that has no decision.
+ *
+ * It crosses `@qadi/http`'s response body inside a decisions answer
+ * (`DecisionsWire.ts`), so the class is the schema the answer is built from, the
+ * reason ADR-QD-072 gives for `AccessDenied`. It carries only its `reason`: the
+ * `EvaluationError` a failed row raised, and the name of a policy a catalog did
+ * not hold, stay on the server, so no port error detail reaches a browser.
+ *
+ * Not a member of `EvaluationError`, `EnforcementError` or `QadiError`, and it has
+ * no `ERROR_CODES` row: evaluation never raises it, and a decisions answer is
+ * presentation, never enforcement (ADR-QD-228).
+ *
+ * - `Evaluation`: the row's evaluation failed, or its answer had no wire form.
+ * - `UnknownPolicy`: the catalog does not hold the policy the row's ref names.
+ */
+export class DecisionUnavailable extends Schema.TaggedError<DecisionUnavailable>()("DecisionUnavailable", {
+  reason: Schema.Literals(["Evaluation", "UnknownPolicy"]),
+}) {}
 
 /**
  * A policy could not be translated into a row predicate.

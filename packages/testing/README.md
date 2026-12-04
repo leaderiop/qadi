@@ -47,6 +47,13 @@ Each is built by `@qadi/core`'s fixture table, so it is the same fixture
 `@qadi/devtools` uses. A predicate that reads the subject or the resource is
 not data: give it as `{ layer: customPredicateFromRecord({ ... }) }`.
 
+## Seeded decisions
+
+`makeSeededAllow(fields?)` and `makeSeededDeny(fields?)` build `@qadi/core`'s
+`SeededAllow` and `SeededDeny` from partial fields. A default seed has a fixed
+evaluation id, `nobody.id`, a `Withheld` disclosure and no `subjectKey`, so it
+never covers a re-check; neither fixture checks that its seed agrees with itself.
+
 ## Observing what ran
 
 Three helpers capture what a test needs to see. Each replaces what is ambient

@@ -30,7 +30,7 @@ import { test } from "vitest";
 import { Allow } from "../src/Decision.ts";
 import type { AllowingTrace } from "../src/Decision.ts";
 import { Decided, DecisionRecord, Failed, ObligationRecord } from "../src/DecisionRecord.ts";
-import type { DecisionOutcome } from "../src/DecisionRecord.ts";
+import type { EvaluationOutcome } from "../src/DecisionRecord.ts";
 import { makeResourceId, makeSubjectId, ResourceIdSchema, SubjectIdSchema } from "../src/Identity.ts";
 import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
@@ -67,14 +67,14 @@ const obligationFields = Schema.Struct({
 });
 
 class DecisionA extends Data.TaggedClass("Decision")<
-  typeof decisionFields.Type & { readonly outcome: DecisionOutcome }
+  typeof decisionFields.Type & { readonly outcome: EvaluationOutcome }
 > {}
 
 class ObligationA extends Data.TaggedClass("Obligations")<typeof obligationFields.Type> {}
 
 class DecisionB extends Schema.TaggedClass<DecisionB>()("Decision", {
   ...decisionFields.fields,
-  outcome: Schema.declare((u: unknown): u is DecisionOutcome => u instanceof IsDecided || u instanceof IsFailed),
+  outcome: Schema.declare((u: unknown): u is EvaluationOutcome => u instanceof IsDecided || u instanceof IsFailed),
 }) {}
 
 class ObligationB extends Schema.TaggedClass<ObligationB>()("Obligations", obligationFields.fields) {}

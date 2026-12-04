@@ -7,7 +7,7 @@
  * Out of the barrel (AGENTS.md §9): the kind is not a caller's to choose, and a
  * consumer able to pass one could register a `<Can>` that does not exist.
  * {@link GateScopeContext} is internal, so the writer never reaches the public
- * `QadiContextValue` (ADR-QD-111 D-49-a).
+ * `QadiContextValue` (ADR-QD-111).
  *
  * `useGate` is the one-question door into {@link useGates}: every single-question
  * surface (`Can`, `Cannot`, `useCan`, `useDecision`, `useDecisionSuspense`,
@@ -23,20 +23,32 @@
  * the registry records and what the surface renders from, so the panel and the
  * guard cannot disagree about what is on screen.
  */
-import type { AuthSubject, Policy, Resource } from "@qadi/core";
+import type { AuthSubject, DecisionOutcome, DecisionResult, Policy, Resource } from "@qadi/core";
+import { bindingObligations, outcomeOf } from "@qadi/core";
 import { useAtomValue } from "@effect/atom-react/Hooks";
 import * as Record from "effect/Record";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
 import type { RefObject } from "react";
-import type { DecisionOutcome, DecisionResult } from "./DecisionOutcome.ts";
-import { awaitingSubject, outcomeOf, subjectPending } from "./DecisionOutcome.ts";
+import { awaitingSubject, subjectPending } from "./SubjectPending.ts";
 import { KIND_FACTS, reconcile } from "./GateWriter.ts";
 import type { GateKind, GateWanted, GateWriter, Registered } from "./GateWriter.ts";
 import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
+
+/**
+ * Whether an outcome is an allow with no binding (non-advisory) obligation left to discharge.
+ *
+ * The one reading of "allowed" that `useCan`, `Can` and `useProjected` share (BEH-QD-068,
+ * BEH-QD-893): a guard cannot discharge a duty, so an obligated allow is never shown as a
+ * plain one, as `@qadi/effect-ui`'s `gate` reads it. An advisory-only allow is still an allow.
+ */
+export const isUnencumberedAllow = (
+  outcome: DecisionOutcome,
+): outcome is Extract<DecisionOutcome, { readonly _tag: "Allowed" }> =>
+  outcome._tag === "Allowed" && bindingObligations(outcome.decision.obligations).length === 0;
 
 /**
  * Registers a guard's wanted registrations with `writer` while it is mounted.
@@ -101,7 +113,7 @@ export type GateAtoms = Pick<QadiAtoms, "decision" | "decisions" | "subject">;
  *
  * `writer` is `undefined` whenever the provider is not instrumented, or when its
  * registry was not built by `makeGateRegistry`; either way nothing registers and
- * no marker renders (D-01, D-06).
+ * no marker renders (ADR-QD-111, AGENTS.md §13).
  */
 export interface GateScope {
   readonly atoms: GateAtoms;

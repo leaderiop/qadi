@@ -40,12 +40,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Can,
   QadiProvider,
-  currentDecision,
   dehydrateDecisions,
   hydrateDecisions,
   makeGateRegistry,
   makeQadiAtoms,
 } from "../src/index.ts";
+import { currentDecision } from "@qadi/core";
 import type {
   DehydratedDecisions,
   DehydratedEntry,

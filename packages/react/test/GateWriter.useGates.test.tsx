@@ -8,7 +8,7 @@
  * marker; a gate outside a provider fails loudly, naming itself; and a
  * one-question gate hands back the very result its decision atom holds.
  *
- * New behaviour (D-04), which the pre-move code would fail: `useDecisionSuspense`
+ * New behaviour (ADR-QD-111), which the pre-move code would fail: `useDecisionSuspense`
  * opens its decision atom once rather than twice, pinned both where a sibling
  * has already settled it and where the probe suspends cold.
  */
@@ -32,8 +32,8 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Can } from "../src/components.tsx";
-import type { DecisionResult } from "../src/DecisionOutcome.ts";
-import { outcomeOf } from "../src/DecisionOutcome.ts";
+import type { DecisionResult } from "@qadi/core";
+import { outcomeOf } from "@qadi/core";
 import { useDecision, useDecisionSuspense } from "../src/hooks.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import type { QadiAtoms } from "../src/QadiAtoms.ts";
@@ -114,7 +114,7 @@ describe("useGates: one hook over the provider's writer (ARCH-49)", () => {
     expect(seen.result).toBe(seen.held);
   });
 
-  it("useDecisionSuspense opens its decision atom once (D-04)", async () => {
+  it("useDecisionSuspense opens its decision atom once", async () => {
     const real = makeQadiAtoms(EvaluationServicesNone);
     let opened = 0;
     const counting: QadiAtoms = {
@@ -143,7 +143,7 @@ describe("useGates: one hook over the provider's writer (ARCH-49)", () => {
     expect(opened - before).toBe(1);
   });
 
-  it("a cold useDecisionSuspense opens its decision atom at most once per render attempt, across suspend and retry (D-04)", async () => {
+  it("a cold useDecisionSuspense opens its decision atom at most once per render attempt, across suspend and retry", async () => {
     // The probe is the first and only asker, and its answer is held, so the atom
     // is pending when the probe first renders: it suspends, React discards its
     // render-local state, and every retry runs the lookup again. That re-run is

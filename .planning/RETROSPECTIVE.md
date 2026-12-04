@@ -585,6 +585,43 @@
 - Sessions: one long autonomous run across several context compactions.
 - Notable: 295 commits over two days. Outside `.planning`, 115 files changed (+7,628 / −2,258). 4 changesets, one `@qadi/devtools` minor.
 
+## Milestone: v1.15 — Effect UI Binding
+
+**Shipped:** 2026-12-04 (completed; not merged, not released; branch `effect-ui` off `main` at `9c85c380`)
+**Phases:** 6 (115–119, 119.1 inserted) | **Plans:** 55 | **Sessions:** several interactive sessions, phase by phase
+
+### What Was Built
+- 115: the workspace on `effect@4.2.0`, a `peerUi: ~4.2.0` catalog and five new API pins, green with no fix.
+- 116 (core): the decision readers and seed records moved in from `@qadi/react`, read by subject key; policy references, subject keys, resource projection, wire codecs, `decideEach` and the decisions envelope.
+- 117 (http): `decisionsRoute`, `POST /__decide` for the session's own subject, `no-store` on every status.
+- 118: `@qadi/effect-ui`, spec first, five prototypes before any binding code, a closed `effect/ui` import set as a house-style rule.
+- 119: the Effect UI newsroom example in `pnpm check`, with 18 Chromium specs.
+- 119.1: all 21 of the audit's tech_debt rows closed with a commit or a recorded disposition, and a new `[no-planning-id]` gate.
+
+### What Worked
+- The settled design (API draft 2 and the F1–F24 resolutions) was the owner's before any phase began, so strictly serial phases never re-opened scope.
+- Prototypes ran as committed tests before the binding was built, and each took the branch the spec recorded, so the `effect/ui` behaviours the binding leans on are pinned by a drift canary rather than assumed.
+- Inserting a tech-debt phase after the audit (119.1) instead of carrying 21 info items forward left every review ledger at `open: 0`.
+
+### What Was Inefficient
+- The audit ran before 119.1, so it is `tech_debt` on paper while every row is closed; the close needs the 119.1 disposition table to read it.
+- 119.1's fixes edited files that phases 115–119 covered, so all five read stale at the close and the owner chose an override rather than five re-verifications.
+- Several plan SUMMARYs (117, 118-08, 118-15, 119-02, most of 119.1) have no extractable one-liner, so the milestone entry's accomplishments were curated by hand.
+
+### Patterns Established
+- A binding over an `@stability unstable` upstream pins its peer with a tilde range and a drift canary over every upstream behaviour its source uses.
+- A presentation-only allow (the decisions route, `isAllowed`) is stated as presentation in the spec, and enforcement stays on server-held resources.
+- A phase-local decision id (`D-NN`) never goes in a test title; the gate refuses it.
+
+### Key Lessons
+1. Run the milestone audit after any inserted tech-debt phase, or re-run it, so the archived audit matches the close.
+2. A tech-debt phase that touches files earlier phases covered should budget their re-verification in its last plan, or the close becomes an override.
+
+### Cost Observations
+- Model mix: opus for the orchestrator; sonnet for executors, reviewers, auditors and verifiers.
+- Sessions: several interactive sessions over three days.
+- Notable: 370 commits (2026-12-02 → 2026-12-04). Outside `.planning`, 345 files changed (+23,894 / −1,402). One new package; 18 changesets.
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -605,6 +642,7 @@
 | v1.12 | 1 (autonomous) | 8 | A pre-registered benchmark decides a structural phase; review rounds up to three; `Pick` parameters held by guarded call sites; six stale phases re-verified in parallel at the audit |
 | v1.13 | 1 (autonomous) | 10 | Audit findings, each RED on base; review capped at 3 with a mutation re-close each round; differential equivalence runs; an override for a guarantee the runtime-agnostic rule forbids |
 | v1.14 | 1 (autonomous) | 6 | Speculative phases open with a probe or ledger at the phase base and may close as a recorded decision; the audit fixes its own small findings |
+| v1.15 | several (interactive) | 6 | A feature milestone from an owner-settled design; prototypes as committed tests before the binding; a tech-debt phase inserted after the audit; closed as an override |
 
 ### Cumulative Quality
 
@@ -624,9 +662,10 @@
 | v1.12 | vitest core 3246, react 739, devtools 2150, http 312, audit 751 (at audit); tstyche 1098 | core 99.89 / react 99.5 / devtools 99.83 lines; no touched file's mutation score fell after review | 0 |
 | v1.13 | vitest 314 files / 8,056 tests, BDD 570 (`check:pr` at `b1a9272c`) | 99.71% statements / 98.86% branches; no touched file's mutation score fell, 108's six files at 100 | 0 |
 | v1.14 | vitest 337 files / 8,694 tests (post-merge gate after Phase 114) | core ≥95%, others ≥90% (enforced); no touched file's mutation score fell, every added-line mutant killed | 0 |
+| v1.15 | vitest plus 18 Chromium newsroom specs and `@qadi/effect-ui`'s suite (`check:pr` green on the final tree) | core ≥95%, others ≥90% (enforced), `@qadi/effect-ui` at 90%; full `pnpm check` with mutation green in Phases 115–119 | 0 |
 
 ### Top Lessons (Verified Across Milestones)
 
-1. Re-verify at close: a later phase that touches shared files makes earlier verification stale (v1.0: 4 phases; v1.2: 3 phases; v1.3: 6 phases; v1.4: 3 phases; v1.5: 5 phases). v1.6 relied on each phase's own verifier plus the milestone integration check (2649 core and 1647 devtools tests at the audit head) instead of per-phase re-verification. v1.7 made it mechanical: a staleness script names the stale phases and a driver re-verifies them (63, 67, 68 and 68.1 after the final fixes). v1.8: six of eight phases went stale at the close (69–72, 74, 75), and re-verification found one real break, a phase's record check failing because a later phase edited a shared test helper. v1.9: two of four went stale (78, 79), only through line moves; no break, because each phase close re-ran the earlier phases' record scripts. v1.10: two of four went stale (81, 83), through later phases' real edits to shared files; no break, and every earlier-script report traced to a later phase's record. v1.11: four of seven went stale (86, 87, 89, 90); re-verified in parallel at the audit, no break. v1.12: six of eight went stale (92, 93, 95, 96, 97, 98); re-verified in parallel at the audit, no break.
+1. Re-verify at close: a later phase that touches shared files makes earlier verification stale (v1.0: 4 phases; v1.2: 3 phases; v1.3: 6 phases; v1.4: 3 phases; v1.5: 5 phases). v1.6 relied on each phase's own verifier plus the milestone integration check (2649 core and 1647 devtools tests at the audit head) instead of per-phase re-verification. v1.7 made it mechanical: a staleness script names the stale phases and a driver re-verifies them (63, 67, 68 and 68.1 after the final fixes). v1.8: six of eight phases went stale at the close (69–72, 74, 75), and re-verification found one real break, a phase's record check failing because a later phase edited a shared test helper. v1.9: two of four went stale (78, 79), only through line moves; no break, because each phase close re-ran the earlier phases' record scripts. v1.10: two of four went stale (81, 83), through later phases' real edits to shared files; no break, and every earlier-script report traced to a later phase's record. v1.11: four of seven went stale (86, 87, 89, 90); re-verified in parallel at the audit, no break. v1.12: six of eight went stale (92, 93, 95, 96, 97, 98); re-verified in parallel at the audit, no break. v1.15: five of six went stale (115–119), all through the inserted tech-debt phase 119.1's edits; not re-verified, closed as an owner-chosen override.
 2. Run review → fix after verification passes: it found warnings verification missed in every milestone.
 3. Shape tooling inputs so tools can read them: v1.0's requirement ranges and v1.2's grouped traceability rows both forced hand edits.

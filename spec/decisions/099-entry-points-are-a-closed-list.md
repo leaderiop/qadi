@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-099                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-10-07                                     |
-> | Status         | Accepted — amends ADR-QD-033, ADR-QD-090, ADR-QD-091; amended 2026-10-08 (a barrel may name its exports); amended 2026-11-19 (the devtools root's named list carries the feeds); amended 2026-11-26 (the named-barrel form covers core, react and audit, ADR-QD-204) |
+> | Status         | Accepted — amends ADR-QD-033, ADR-QD-090, ADR-QD-091; amended 2026-10-08 (a barrel may name its exports); amended 2026-11-19 (the devtools root's named list carries the feeds); amended 2026-11-26 (the named-barrel form covers core, react and audit, ADR-QD-204); amended 2026-12-03 (a new package with one root entry point, ADR-QD-230) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-26): amendment: the named-barrel form covers core, react and audit, and a part-public module's other names are package-private (ADR-QD-204, CCR-QD-483)<br>1.2 (2026-11-19): amendment — the devtools root's named list carries the feeds (ARCH-107, ADR-QD-173, CCR-QD-451)<br>1.1 (2026-10-08): amendment — a barrel may name its exports when a package's interface is narrower than its modules (ARCH-40, CCR-QD-321)<br>1.0 (2026-10-07): Initial (CCR-QD-188) |
+> | Change History | 1.4 (2026-12-03): amendment: a new package with one root entry point (ADR-QD-230, CCR-QD-511)<br>1.3 (2026-11-26): amendment: the named-barrel form covers core, react and audit, and a part-public module's other names are package-private (ADR-QD-204, CCR-QD-483)<br>1.2 (2026-11-19): amendment — the devtools root's named list carries the feeds (ARCH-107, ADR-QD-173, CCR-QD-451)<br>1.1 (2026-10-08): amendment — a barrel may name its exports when a package's interface is narrower than its modules (ARCH-40, CCR-QD-321)<br>1.0 (2026-10-07): Initial (CCR-QD-188) |
 
 ---
 
@@ -102,6 +102,13 @@ points" table and the `exports` map are unchanged: the only non-root entry point
 (`scripts/check-api-surface.mjs`) checks the overview's rows against the named list, and gate 14
 (`scripts/check-package-install.mjs`) builds a feed from the packed root
 ([ADR-QD-173](./173-the-devtools-headless-interface-is-its-feeds.md)).
+
+## Amendment (2026-12-03, ADR-QD-230, CCR-QD-511): a new package with one root entry point
+
+`@qadi/effect-ui` is a new public package with one entry point, its root, a named barrel, and no `./*` wildcard. It adds no
+row to the "Entry points" table, whose one non-root entry stays `@qadi/devtools/react`. The package binds to `effect/ui`, which
+the package imports by name, and refuses the deep paths that only the wildcard could reach
+([ADR-QD-230](./230-the-effect-ui-binding-asks-for-decisions-as-queries.md)). Every other word stands.
 
 ## Alternatives considered
 

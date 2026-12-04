@@ -1,5 +1,6 @@
 /**
- * The one table of `thrownMessage`'s rules, and the one of `causeMessage`'s.
+ * The one table of `thrownMessage`'s rules, the one of `causeMessage`'s, and the
+ * one of `thrownName`'s.
  *
  * The sites (core's encode, key and custom predicate refusals, and the packages
  * above core) pin only that they read through these two functions, so a rule
@@ -7,7 +8,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
-import { causeMessage, thrownMessage } from "../src/ThrownMessage.ts";
+import { causeMessage, thrownMessage, thrownName } from "../src/ThrownMessage.ts";
 import { hostile, hostileError } from "./helpers.ts";
 
 const PLACEHOLDER = "a value that could not be described";
@@ -125,4 +126,50 @@ describe("causeMessage", () => {
       assert.strictEqual(causeMessage(cause), text);
     });
   }
+});
+
+/** An `Error` whose `name` getter throws. */
+const nameThrows = Object.defineProperty(new Error("unread"), "name", {
+  get(): string {
+    throw new Error("name threw");
+  },
+});
+
+class StoreDown extends Error {
+  override name = "StoreDown";
+}
+
+const nameRows: ReadonlyArray<readonly [title: string, value: unknown, name: string]> = [
+  ["a RangeError is its name", new RangeError("secret"), "RangeError"],
+  ["an Error is its name", new Error("x"), "Error"],
+  ["an Error whose name was set is that name", new StoreDown("x"), "StoreDown"],
+  [
+    "an Error whose name is not a string is its typeof",
+    Object.defineProperty(new Error("x"), "name", { value: 42 }),
+    "object",
+  ],
+  ["an Error whose name holds a space is its typeof", Object.assign(new Error("x"), { name: "StoreDown u-1" }), "object"],
+  ["an Error whose name holds a line break is its typeof", Object.assign(new Error("x"), { name: "Down\nid" }), "object"],
+  ["an Error whose name is 64 characters is that name", Object.assign(new Error("x"), { name: "N".repeat(64) }), "N".repeat(64)],
+  ["an Error whose name is 65 characters is its typeof", Object.assign(new Error("x"), { name: "N".repeat(65) }), "object"],
+  ["an Error whose name is empty is its typeof", Object.assign(new Error("x"), { name: "" }), "object"],
+  ["a string is its typeof", "boom", "string"],
+  ["undefined is its typeof", undefined, "undefined"],
+  ["a plain object is its typeof", {}, "object"],
+  ["an Error whose name getter throws is unknown", nameThrows, "unknown"],
+  ["a proxy whose traps throw is unknown", throwingProxy, "unknown"],
+  ["a revoked proxy is unknown", revoked.proxy, "unknown"],
+];
+
+describe("thrownName", () => {
+  for (const [title, value, name] of nameRows) {
+    it(title, () => {
+      assert.strictEqual(thrownName(value), name);
+    });
+  }
+
+  it("never carries the message", () => {
+    assert.notInclude(thrownName(new Error("secret")), "secret");
+    assert.notInclude(thrownName(Object.assign(new Error("secret"), { name: "Down" })), "secret");
+  });
 });

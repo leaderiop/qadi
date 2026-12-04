@@ -30,7 +30,7 @@ import type {
   PortWireReply,
 } from "@qadi/core";
 import { answerRemotely, CurrentSubject, PORT_NAMES, tabulatePorts } from "@qadi/core";
-import { answerWithResponse, enforceSubject } from "./AuthorizeRequest.ts";
+import { answerWithResponse, enforceSubject, isJsonBody } from "./AuthorizeRequest.ts";
 import { addGuardedRoute } from "./GuardRoute.ts";
 import { portPath } from "./PortRouteAddress.ts";
 import { unguardedRoutes } from "./UnguardedRoute.ts";
@@ -78,9 +78,14 @@ const respond = (reply: PortWireReply): HttpServerResponse.HttpServerResponse =>
     headers: { "cache-control": "no-store" },
   });
 
-/** The request's JSON body, or `undefined` when it has none to read — a malformed question. */
+/**
+ * The request's JSON body, or `undefined` — a malformed question — when it has none to read or does
+ * not declare `application/json`, in which case it is not read at all (BEH-QD-898): a cross-site
+ * simple request would otherwise ask a port as the session's subject with no preflight.
+ */
 const questionOf = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
+  if (!isJsonBody(request)) return undefined;
   return yield* request.json.pipe(Effect.orElseSucceed((): unknown => undefined));
 });
 

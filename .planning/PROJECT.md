@@ -1,10 +1,11 @@
-# Qadi — Architecture Waves (latest: v1.14 Arch Wave 18, completed 2026-12-02)
+# Qadi — Architecture Waves (last shipped: v1.15 Effect UI Binding; next: planning)
 
 ## What This Is
 
 Qadi is an Effect v4-native authorization library: a pnpm monorepo of `@qadi/core`,
 `@qadi/http`, `@qadi/react`, `@qadi/audit`, `@qadi/promise`, `@qadi/testing`,
-`@qadi/devtools`, `@qadi/predicate-sql` and `@qadi/predicate-prisma`. Milestone v1.0
+`@qadi/devtools`, `@qadi/predicate-sql`, `@qadi/predicate-prisma` and (since v1.15) `@qadi/effect-ui`, the
+binding to Effect UI (`effect/ui`, `effect@4.2.0`). Milestone v1.0
 (shipped 2026-11-09) was the fifth architecture-deepening wave. It resolved the nine findings
 from the 2026-11-08 architecture review: one live logging defect and eight places where
 knowledge about one concept was spread across several modules (poor locality) or where a
@@ -13,7 +14,35 @@ module was a shallow pass-through.
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
 
-## Previous Milestone: v1.14 Arch Wave 18 (completed 2026-12-02; not merged, not released)
+## Previous Milestone: v1.15 Effect UI Binding (completed 2026-12-04; branch `effect-ui`; not merged, not released)
+
+**Outcome:** 6 phases (115–119, 119.1 inserted), 55 plans, 38/38 requirements. `@qadi/effect-ui` ships beside `@qadi/react`, core owns the decision readers and the decisions wire, `@qadi/http` serves `POST /__decide`, and the Effect UI newsroom example runs in `pnpm check`. The audit's 21 tech_debt rows were closed by Phase 119.1. Closeout: override (phases 115–119 read stale only because 119.1 edited files they covered; 119.1 passed). Archive: `.planning/milestones/v1.15-ROADMAP.md`.
+
+
+**Goal:** Qadi supports Effect UI (`effect/ui`, shipped in `effect@4.2.0`) with a first-class `@qadi/effect-ui` binding
+beside `@qadi/react`: a decision is an Effect UI `Query`, server-rendered without its trace, re-checked by the browser at
+once, and never shown as an allow while being re-checked.
+
+**Target features (Phases 115–119, strictly serial):**
+- 115: Effect 4.2 — the dev catalog at `effect@4.2.0` for every package, a named `peerUi: ~4.2.0` catalog, `v4-api-smoke`
+  and `pnpm check` green
+- 116: Core — `DecisionResult`, `DecisionOutcome`, `outcomeOf<E>` (with the covered re-check), `currentDecision`,
+  `ClientDecision`, `SeededAllow`/`SeededDeny`, `permits` and `isSeeded` move from `@qadi/react` (Breaking);
+  `definePolicies` (typed `name#hash` policy references), `subjectKeyOf`, `resourceKeyProjection`, `decideEach`, and the
+  `ResourceWire`/`AuthSubjectWire`/`ClientDecisionWire` codecs
+- 117: HTTP — `decisionsRoute(catalog)`, a batched `POST /qadi/decisions` evaluated with the session's own subject
+- 118: Binding — `@qadi/effect-ui` (spec first; opens with two prototypes: one `RequestResolver` window per page,
+  `decisionAt`'s Pending rule for `queryMany`): `QadiSubject`/`SetSubject`, the `QadiDecision` query, one
+  `decisionLayer` with a required role and remote evaluation by default, `decision`/`decisions`, `gate`/`decisionAt`,
+  headless `Can`/`Cannot`, `RecheckDecisions`, `readPageState`; fixtures in `@qadi/testing`
+- 119: Example app — server render around `renderToHtml`, the `qadi_subject` cookie, `no-store`, hydration without a
+  flash, a hidden denied action, a route guarded by `@qadi/http`, a 200-row table; Play and SSR tests
+
+**Source:** `.planning/milestones/v1.15-CONTEXT.md` (the settled design: API draft 2 and the F1–F24 resolutions, all the
+owner's, 2026-12-02). Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No release without the
+owner's request. Research chosen by the owner on 2026-12-02.
+
+## Previous Milestone: v1.14 Arch Wave 18 (completed 2026-12-02; merged to `main` in #174; not released)
 
 **Outcome:** all six review candidates resolved — four by a change (109 devtools, 110 audit, 111 core, 112 react) and two by a recorded decision (113: the two seed records stay two, ADR-QD-226; 114: the scoped read stays where it is, ADR-QD-227). Audit passed: 30/30 requirements, 6/6 phases, integration 6/6, flows 2/2, no tech debt carried. Archive: `.planning/milestones/v1.14-ROADMAP.md`.
 
@@ -693,10 +722,16 @@ logged, counted or spanned.
 - ✓ HSEED The hydration planner returns seeds; it doesn't plant them (HSEED-01..04): `planHydration(payload, subject)` takes no lookup and returns the verified seeds as `[question, seed]` pairs beside its events, opening no question and holding no seed; `hydrateWith` plans, then opens each planned question and holds its seed through `seedFor(question).hold(seed)` in plan order before any count moves or reporter runs, then emits; `HydrationSeedLookup` takes the question and `QadiAtoms.hydrate` is `(question) => book.open(question).seed`. No planner module (ADR-QD-206 stands); `HYDRATION_SEAM_BUDGET` unchanged at 8/3/2. A RED test written on the base (planning twice opened and held) is green; the conformance, engine and seed-field tests read seeds from the plan through a real atom set (OA-1, OA-2) and the golden's resource row was retitled (OA-3); `recordingLookup`/`SeedCall` deleted. Mutation HydrationEngine 100, QadiAtoms 100, SeededQuestion 88.16 (all equal to base); coverage counts equal; surface equal (954); review 2 iterations, 1 warning and 3 info fixed (spec wording and one test helper); security 19/19 closed; validation compliant; verification passed 4/4; `check:pr` green. ADR-QD-225 (Rev 1.2), ADR-QD-039/078/149/206/212 amended, CCR-QD-505, BEH-QD-863..867, INV-QD-457/458. Patch `@qadi/react`. — v1.14, Phase 112 (2026-12-02)
 - ✓ SADM One seed-admission rule, not two state machines (SADM-01..04): a probe on the unchanged source (`SeedRecordAgreement.test.ts`, 38 tests) found the registry's subject record and the per-question standing NOT redundant — they part on two reads after an `AtomRegistry.reset` with no subject written (a question read with its seed while its own subject was held spends it; one not so read serves it), and two input tuples get two answers, so no rule whose only per-question state is `Open | Spent` reproduces the base. ADR-QD-226 records that the two records stay two, ADR-QD-217 rev 1.8 points to it, BEH-QD-845 and INV-QD-022 cite the probe, and CCR-QD-506 names BEH-QD-868..872 and INV-QD-459/460 unused; no source, no changeset; SADM-02/03 superseded — v1.14, Phase 113 (2026-12-02)
 - ✓ SCOPE The resource-scoped read stays where it is (SCOPE-01..03): re-checked at the phase base, three of the four facts the review named already had one home (`isResourceScoped`, `scopedResourceIdOf`/`requireResourceId` in `ScopedLeaf.ts`, one `readScoped` in `PortAccess.ts`); a gather would delete only a few span lines, would either close an import cycle `pnpm circular` refuses (`LeafNeeds.ts` → `DecisionHistory.ts` → `ScopedLeaf.ts`) or export the module-private lookups ADR-QD-189 keeps private, and would delete no agreement test, and no new scoped port is planned. ADR-QD-227 records the rejection with six rejected alternatives and the reopening condition (a fourth scoped port); ADR-QD-203 item 6, ADR-QD-211 and ADR-QD-189 noted as standing; CCR-QD-507 names BEH-QD-873..877 and INV-QD-461/462 unused; no code, no changeset; SCOPE-02 superseded — v1.14, Phase 114 (2026-12-02)
+- ✓ EF42 Effect 4.2 (EF42-01..03): the workspace develops against `effect@4.2.0` (with `@effect/vitest`, `@effect/atom-react`, `@effect/platform-node`) through a `pnpm update -r --no-save` lockfile move; the dev catalog stays `latest`, the `peer` catalog `^4.0.0` is unchanged (no published range moves) and a named `peerUi: { effect: ~4.2.0 }` catalog waits for `@qadi/effect-ui`. `v4-api-smoke` gains five behavioural pins (Cookies array shape, `effect/crypto` Digest and Mac with RFC 4231, waiting `AsyncResult.success`, `Hash.string`): 16 tests. Full `pnpm check` (mutation included) green on 4.2.0 with no fix (Stryker 92.44–100); review 2 iterations, 1 warning fixed (a comment), 2 info skipped with reasons; security 9/9 closed; validation compliant; verification passed 8/8. AGENTS.md §4 names 4.2.0; CCR-QD-508. No changeset. — v1.15, Phase 115 (2026-12-03)
+- ✓ CMOV/CWIRE Core owns what an Effect UI binding needs (CMOV-01..05, CWIRE-01..09): the sink's `DecisionOutcome` is renamed `EvaluationOutcome` (`outcomeWireOf`); the seed records (`SeededAllow`/`SeededDeny`, `ClientDecision`, `permits`, `isSeeded`, `seedEntryOf`) and the decision readers (`outcomeOf`, `currentDecision`, `DecisionOutcome<E>`, `DecisionResult<E>`) move from `@qadi/react` to `@qadi/core`, with the covered re-check: a waiting seed reads its verdict only for its own `SubjectKey` and `Pending` otherwise, and react's `awaitingSubject` drops a held seed while a subject change is pending (owner-approved test amendments). New in core: `definePolicies` (`name#hash` refs, fail-closed `resolve`), `subjectKeyOf` (SHA-256 or HMAC-SHA-256 only, bounded walk), `resourceKeyProjection`/`projectResource`, the `ResourceWire`/`AuthSubjectWire`/`ClientDecisionWire` codecs, `decideEach` (`qadi.decideEach` span), the decisions envelope (`answerDecisions`, `decodeDecisionsAnswer`, `DECISIONS_ROUTE_PATH`, 100-row cap, `DecisionUnavailable` the 13th `Schema.TaggedError`); `@qadi/testing` gains `makeSeededAllow`/`makeSeededDeny`. Full `pnpm check` green (Stryker core 97.20, react 98.97); review 2 iterations, 4 warnings fixed (HMAC algorithm, keyed overload, array bound, subject-key bound), 4 info open; security 38/38 closed; validation compliant; verification passed 5/5. ADR-QD-228, CCR-QD-509, BEH-QD-878..887, INV-QD-463. **Breaking:** `@qadi/core` and `@qadi/react` (unreleased 0.13); `@qadi/testing` minor. — v1.15, Phase 116 (2026-12-03)
+- ✓ DROUTE The decisions route (DROUTE-01..04): `@qadi/http`'s `decisionsRoute(catalog, options?)` serves `POST /__decide`, evaluating only the session's subject (`enforceSubject`; another subject's key is 403 before any port read), registered directly with no permission and no unguarded warning; every status (200/400/403/413/502/500) carries `Cache-Control: private, no-store` and `Vary: Cookie`; the body is read under `MaxBodySize` (`DECISIONS_MAX_BODY_BYTES` 262,144), an oversize body is the typed `TooLarge`, core's sixth `DecisionsRefusal` (owner-approved pin edit); deep and over-row bodies are `TooDeep`/`TooManyRows`. A decisions allow is presentation, not enforcement. Full `pnpm check` green (mutation 98.68/98.71); review 2 iterations, 3 warnings fixed, 3 info open; security 13/13; validation compliant; verification 4/4. ADR-QD-229, CCR-QD-510, BEH-QD-888. `@qadi/http` minor, `@qadi/core` (unreleased changeset extended). — v1.15, Phase 117 (2026-12-03)
+- ✓ EUI The Effect UI binding (EUI-01..13): `@qadi/effect-ui` (spec `spec/behaviors/35-effect-ui.md`, five prototypes first, a closed `effect/ui` import set enforced by `effect-ui-imports`): `QadiSubject`/`SetSubject`, the `QadiDecision` query, `decisionLayer(catalog, { role, evaluate, disclose? })` with a required role and remote evaluation by default, `decision`/`decisions` as the only entry constructors, `gate`/`isAllowed`/`decisionAt`/`visibleOf`/`isVisible` reading through `outcomeOf`, headless `Can`/`Cannot`, `RecheckDecisions`, `readPageState` through `untrustedDecoder`, a canary that a sentinel attribute and a trace never reach page state; `@qadi/testing`'s `subjectState`; `@qadi/react`'s `useProjected`/`useCan`/`Can` refuse an allow owing a binding obligation (minor changeset) — v1.15, Phase 118
+- ✓ EXAPP The Effect UI example app (EXAPP-01..04): `examples/effect-ui-newsroom` renders on the server around `renderToHtml` with the `qadi_subject` cookie and `private, no-store` + `Vary: Cookie` on every HTML answer; hydration shows no flash; the desk asks 200 rows in two `/__decide` requests and never renders `Edit` but for `Allowed`; the guarded routes load the server-held article, so a forged projection is still 403; switch, sign-out, back and tab change re-ask as the new subject; 18 Chromium specs; step 16 of `pnpm check` — v1.15, Phase 119 (2026-12-04)
+- ✓ The v1.15 audit's 21 tech_debt rows, each fixed with a commit or a recorded disposition: a decisions body not declared `application/json` is `Malformed`, core's `thrownName` names a thrown value in every log line, the grouped resolver keys on the pair under `Equal`, the e2e hook is compiled out of the production bundle, the newsroom's sticky header, hover and spacing, its readable document title, and `[no-planning-id]` refuses a `D-NN` id in a test title (77 titles fixed) — v1.15, Phase 119.1 (2026-12-04)
 
 ### Active
 
-No milestone is active. Next: `/gsd-new-milestone`. Queued: the Effect UI binding (`.planning/MILESTONE-CONTEXT.md`), then the devtools enhancement (`.planning/MILESTONE-CONTEXT.devtools.md`).
+None. Next: the devtools enhancement milestone (`.planning/MILESTONE-CONTEXT.devtools.md`, recommendations pending the owner's approval); `/gsd-new-milestone` defines its requirements.
 
 ### Out of Scope
 
@@ -752,6 +787,14 @@ No milestone is active. Next: `/gsd-new-milestone`. Queued: the Effect UI bindin
 - **Hot spots** (churn over the last 15 commits): react `QadiAtoms`/`Hydration`/`hooks`; http
   `RequirePermission`/`DecisionStreamRoute`; core `SinkCodec`/`Evaluate`/`PortAccess`.
 
+### Known Issues (carried forward from v1.15)
+
+- The v1.15 audit (`.planning/milestones/v1.15-MILESTONE-AUDIT.md`) is `tech_debt`; Phase 119.1 closed all 21 rows (disposition table in `119.1-11-SUMMARY.md`). The close is an override closeout: phases 115–119's verifications read stale because 119.1 edited files they covered, and were not re-run.
+- Open owner observation: the port routes (`/__ports/...`) parse a request body with no content-type check, the cross-site "simple request" that 117 IN-02 closed on the decisions route.
+- Accepted risk AR-118-01: a host must place `RecheckOnAdoption` once under the root, or hydrated seeds are not re-checked.
+- `@qadi/effect-ui` depends on `effect/ui`, whose exports are all `@stability unstable`; the peer range is pinned at `~4.2.0` and the drift canary pins every behaviour the binding uses.
+- Not merged, not released: branch `effect-ui`; changesets (core and react Breaking, http and testing minor, effect-ui new) wait for the owner's release request.
+
 ### Known Issues (carried forward from v1.14)
 
 - The v1.14 audit (`.planning/milestones/v1.14-MILESTONE-AUDIT.md`) passed with no tech debt; the one open review note (the `Predicate.ts` comment) and the two stale ADR notes were fixed during the audit.
@@ -764,7 +807,7 @@ No milestone is active. Next: `/gsd-new-milestone`. Queued: the Effect UI bindin
 - Phase 108: a proxy's fabricated `ownKeys` list is not bounded (AR-108-02, a verification override). Detecting it needs a Node built-in. Also accepted: Set/Map nesting costs O(limit × depth), about 2.4 s at 65k deep. Open: IN-13 (long or control-character keys in refusal sentences), `readRows` (deferred), security UF-3 (a RegExp subclass's string cost), three vacuous `Question.test.ts` spy rows, and an unused `FILES` in `108-mutation.mjs`.
 - Phase 107 UF-2: `syncTimeout` is not validated.
 - Phase 106 UF-1: an interrupted `record()` reports no outcome.
-- `packages/react/test/GateWriter.useGates.test.tsx:146` carries a "(D-04)" title (AX-08).
+- ~~`packages/react/test/GateWriter.useGates.test.tsx:146` carries a "(D-04)" title (AX-08).~~ Fixed by 119.1-09 and gated by 119.1-10 (`[no-planning-id]`).
 - The 0.13 changelog heading is the owner's call. The runtime half of the gate-14 probe is open.
 ### Known Issues (carried forward from v1.12)
 
@@ -1032,6 +1075,17 @@ No milestone is active. Next: `/gsd-new-milestone`. Queued: the Effect UI bindin
 | `planHydration` takes no lookup and returns `[question, seed]` values; `hydrateWith` alone opens, holds and emits | Planning had an effect (it opened atoms); a planner that returns values is testable as a value and cannot plant a seed (RED test first) | ✓ Good — Phase 112 (ADR-QD-225) |
 | The registry's subject record and the per-question seed standing stay two | A probe on the unchanged source found the records disagree after a reset, so merging them would change who a seed is served to (decided autonomously; SADM-02/03 superseded) | ✓ Good — Phase 113 (ADR-QD-226) |
 | The resource-scoped read stays where it is | Three of four facts already had one home; gathering would delete a few span lines and close an import cycle madge refuses, or export ADR-QD-189's private lookups (decided autonomously; SCOPE-02 superseded) | ✓ Good — Phase 114 (ADR-QD-227) |
+| The workspace moves to `effect@4.2.0` by lockfile alone; `peerUi` is a tilde catalog (`~4.2.0`) | `effect/ui` ships only in 4.2.0 and every export is `@stability unstable`, so its peer range must not float a minor; the dev catalog keeps `latest` and no published range moves | ✓ Good — Phase 115 (CCR-QD-508) |
+| The decision readers and seed records are core's, and a waiting seed is read by its subject key | an Effect UI binding and `@qadi/react` must share one reading of a re-check; a seed with no key, or another subject's, reads `Pending`, so a stale or foreign allow is never shown | ✓ Good — Phase 116 (ADR-QD-228) |
+| The decisions route is mounted directly, unguarded and unregistered, and only the session's subject is evaluated | it answers the requester about itself over host-catalogued policies and discloses no store data; a guard or registry entry would add a permission nobody needs and the unguarded warning would be untrue | ✓ Good — Phase 117 (ADR-QD-229) |
+| The startup re-check is an app-placed root component, `RecheckOnAdoption` (D-13a) | A layer cannot re-check a hydrated seed (its build has no query cache and runs before adoption); forgetting the component leaves seeds un-rechecked, an accepted risk (AR-118-01) the docs and example state | ✓ Good — Phase 118 (ADR-QD-230) |
+| An allow owing a binding obligation is not an allow to any reader (D-13b, D-13c) | `gate`/`isAllowed` already refused it; `visibleOf`/`isVisible` (effect-ui) and `useProjected`/`useCan`/`Can` (react) now do too, so no consumer shows what the server owes a condition on; a `@qadi/react` minor changeset | ✓ Good — Phase 118 (ADR-QD-230) |
+| `UNTRUSTED_DECODE_BUDGET` `ClientDecisionWire.ts` rises 2 → 4 (WR-02) | A decisions reply row decodes through typed keyless arms (`ClientDecisionWireKeyless`), so a keyed row is `Malformed` and a fetched answer is never read as a covering seed; the two extra `Schema.decodeTo` are the keyless arms | ✓ Good — Phase 118 |
+| `PolicyRefOf` and `ProjectedResource` are branded by `Brand.nominal` plus a phantom field, with no overload (WR-01) | An overload let a plain value satisfy the type; the brand makes a reference or a projection something only the catalog or `projectFor` can make | ✓ Good — Phase 118 |
+| A request to the decisions route not declared `application/json` is `Malformed` (400) before its body is read | A cross-site "simple request" then needs a preflight the route never grants; `Malformed`, not a seventh `DecisionsRefusal` reason, keeps one client schema | ✓ Good — Phase 119.1 (ADR-QD-229 item 12) |
+| One `thrownName` in core names a thrown value for every log line (http's 500, effect-ui's `onSeedSuperseded` warning, devtools' `Source`) | An `Error`'s `name` or the `typeof`, never its `message`, so a defect line carries no subject data | ✓ Good — Phase 119.1 (ADR-QD-182) |
+| A phase decision id (`D-NN`) in a test title is refused by house style, with no budget | Decision ids restart in every phase's CONTEXT.md, so one names nothing a reader can find (CCR-QD-515) | ✓ Good — Phase 119.1 (`[no-planning-id]`) |
+| The example's article document title is its readable title; a withheld article is titled by id (owner, option a) | A title is part of what the viewer may read, so it follows the same decision the body does | ✓ Good — Phase 119.1 |
 
 ## Evolution
 
@@ -1051,4 +1105,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-02 after v1.14 milestone*
+*Last updated: 2026-12-04 after v1.15 milestone*

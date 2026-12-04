@@ -325,7 +325,7 @@ describe("a read is one body, locally and served (ARCH-47)", () => {
 });
 
 /**
- * The per-port table (ARCH-47, D-08): for every port, a local read and a served
+ * The per-port table (ARCH-47): for every port, a local read and a served
  * read of the same request leave equal spans apart from `qadi.interpreter`,
  * answer or fail, die or throw, and count in their own metric only. `ROWS` is a
  * mapped type over `PortName`, so a sixth port without a row is a compile
@@ -560,13 +560,13 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
 });
 
 /**
- * "Annotate the question, then validate" (D-07, ADR-QD-077): a resource-scoped
+ * "Annotate the question, then validate" (ADR-QD-077): a resource-scoped
  * read with no usable resource id still leaves a span saying what it was asked,
  * fails with `MissingResourceId`, never reaches the port and counts no call.
  * A missing id leaves only the port span (ADR-QD-134): no nested helper span
  * joins it, on any of the three scoped ports.
  */
-describe("a missing resource id still leaves its question on the span (D-07)", () => {
+describe("a missing resource id still leaves its question on the span", () => {
   const alice = makeSubject({ id: "alice", roles: [], permissions: [], attributes: {} });
 
   /** The ports whose reads are resource-scoped; a fourth is a compile error in `MISSING`. */
@@ -736,7 +736,7 @@ describe("a scoped read reaches its port only with the id its leaf's scope calls
  * Whether an attribute is the subject's own decides whether the resolver is
  * asked at all (INV-QD-091). An own key holding `undefined` is present; a
  * missing key and a name only the prototype chain supplies are absent. Pinned
- * before the reader moves to `Operand.ts` and kept through it (D-12).
+ * before the reader moves to `Operand.ts` and kept through it (ADR-QD-166).
  */
 describe("readAttribute consults the resolver only for a key the subject does not own", () => {
   const read = (attributes: Readonly<Record<string, unknown>>, name: string) =>

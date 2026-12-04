@@ -8,8 +8,8 @@
  * elements are the same, who an element names, what dropping it is called. When
  * `signatures` gained its form field, five of the six were told and the
  * weakening sweep was not, so a `hasSignature` allow swept to a table that never
- * asked "was it the signature?" (ARCH-61, porting lost ARCH-48 `950977f`;
- * decision D-48-a, one closed table).
+ * asked "was it the signature?" (ARCH-61, porting lost ARCH-48 `950977f`,
+ * which made the fields one closed table).
  *
  * `SIMULATION_FIELDS` is the description: one row per field, closed over
  * {@link SimulationField}, so a field without a row, or a row without a column,

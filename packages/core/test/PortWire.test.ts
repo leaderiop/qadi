@@ -158,7 +158,7 @@ describe("the reply union", () => {
 });
 
 /**
- * The exact JSON each port's question puts on a wire (ARCH-69, D-01): pinned so
+ * The exact JSON each port's question puts on a wire (ARCH-69): pinned so
  * that making `toQuestion` state every member changes no byte. An absent
  * optional member is absent from the JSON, never an `undefined` key.
  */

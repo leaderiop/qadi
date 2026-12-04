@@ -561,7 +561,7 @@ describe("diffTraces — agrees with the recursive implementation it replaced (A
   });
 });
 
-describe("tracePathKey (ARCH-22 D-22-c)", () => {
+describe("tracePathKey (ARCH-22)", () => {
   it("addresses the root as `$` and a node by its indices", () => {
     assert.strictEqual(tracePathKey([]), "$");
     assert.strictEqual(tracePathKey([0]), "$.0");

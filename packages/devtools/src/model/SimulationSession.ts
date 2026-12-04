@@ -36,7 +36,7 @@
  * or a superseding command interrupts the run in flight, and closing the scope
  * interrupts it too.
  * A host ends a session by closing its scope; nothing is reaped or disposed
- * (ADR-QD-137, which overrides ARCH-20 D-20-b, "the hook forks; model code
+ * (ADR-QD-137, which overrides ARCH-20's rule "the hook forks; model code
  * never does").
  */
 import * as Effect from "effect/Effect";
@@ -44,7 +44,7 @@ import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
-import type { DecisionOutcome, EvaluationClock, Policy } from "@qadi/core";
+import type { EvaluationOutcome, EvaluationClock, Policy } from "@qadi/core";
 import { makeExternalStore } from "./ExternalStore.ts";
 import type { CapturedAnswers } from "./Capture.ts";
 import type { PolicySighting } from "./Catalogue.ts";
@@ -96,7 +96,7 @@ export type RunState =
   | {
       readonly _tag: "Ran";
       readonly question: SimulationQuestion;
-      readonly outcome: DecisionOutcome;
+      readonly outcome: EvaluationOutcome;
       /**
        * The outcome, read once when the run lands: the failure, denial or allow a
        * view shows, with its fields and duties. A simulation discharges nothing, so
@@ -204,7 +204,7 @@ export interface SimulationSession {
    * Replaying is an act the reviewer takes (E8.1), so pressing it again on the
    * same row after choosing another policy or editing the form re-seeds. `seed`
    * keeps its same-entry guard for the host's effect re-run; the two are told
-   * apart by which command is called, never by comparing entries (ARCH-63, D-03).
+   * apart by which command is called, never by comparing entries (ARCH-63).
    */
   readonly replay: (entry: TimelineEntry) => void;
   /** The host's resolvers. A different layer drops the capture taken from the old one. */
@@ -217,7 +217,7 @@ export interface SimulationSession {
    * Commits typed text to one field, by that field's codec.
    *
    * Answers the refusal rather than holding it: the uncommitted text is the
-   * view's only state (ARCH-20 D-20-f), so the reason goes back to the buffer
+   * view's only state (ARCH-20), so the reason goes back to the buffer
    * that owns the text. A refused chip moves nothing and notifies no one. An
    * element naming a subject is attributed to the form's current one.
    */

@@ -33,8 +33,7 @@ import { describe, expect, it } from "vitest";
 import type { HydrationDrop } from "../src/HydrationEvent.ts";
 import type { HydrateOptions } from "../src/HydrationEngine.ts";
 import type { DecisionEntry } from "../src/HydrationEvent.ts";
-import { isSeeded, permits } from "../src/SeededDecision.ts";
-import { currentDecision } from "../src/DecisionOutcome.ts";
+import { currentDecision, isSeeded, permits } from "@qadi/core";
 import { PAYLOAD_PRODUCERS, dehydrateDecisions, hydrateDecisions } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 
@@ -446,7 +445,7 @@ describe("a Disclosed seed that contradicts its own trace is dropped (ARCH-32)",
 
 // ARCH-51 moves the dehydrate direction into `HydrationEngine.ts`, and these
 // bytes must not move with it. The literals below were taken from the code as it
-// stood before that change (D-04); hand-built decisions keep them deterministic,
+// stood before that change (CCR-QD-390); hand-built decisions keep them deterministic,
 // where `evaluate` would vary the evaluation ids and durations from run to run.
 describe("dehydrateDecisions' output is pinned byte for byte (ARCH-51)", () => {
   const pinnedAllow = (subjectId: string, evaluationId: string, durationMillis: number): Allow =>

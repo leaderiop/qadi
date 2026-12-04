@@ -97,3 +97,7 @@ decode, whether `Policy.fromJson`, `Policy.fromJsonValue` or a policy embedded i
 goes through that decoder. The stance above is unchanged: cross-version decode fails closed,
 and readers of persisted policies upgrade before writers. Where the paragraphs above name
 `UNTRUSTED_DECODE_OPTIONS`, read them as these private options.
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+A seed's wire form, `ClientDecisionWire` in `packages/core/src/ClientDecisionWire.ts`, is derived from `DecisionWireAllow`'s and `DecisionWireDeny`'s own fields by an allow-list, so the schema and the type are one definition here too and no field list is written twice. The decision stands unchanged.

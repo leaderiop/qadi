@@ -49,7 +49,7 @@ import {
   mergePorts,
   tabulatePorts,
 } from "@qadi/core";
-import type { Decision, DecisionOutcome, KeyRefusal, Policy, PortName } from "@qadi/core";
+import type { Decision, EvaluationOutcome, KeyRefusal, Policy, PortName } from "@qadi/core";
 import {
   answerCount,
   capturing,
@@ -68,7 +68,7 @@ const keyText = (key: Result.Result<string, KeyRefusal>): string => {
   return key.success;
 };
 
-const decisionOf = (outcome: DecisionOutcome): Decision => {
+const decisionOf = (outcome: EvaluationOutcome): Decision => {
   if (outcome._tag !== "Decided") throw new Error("expected a decision");
   return outcome.decision;
 };
@@ -191,7 +191,7 @@ describe("capture fidelity — INV-QD-043", () => {
 });
 
 describe("capture fidelity — a key covers every argument the port received (ARCH-45 I1)", () => {
-  const tagOf = (outcome: DecisionOutcome): string =>
+  const tagOf = (outcome: EvaluationOutcome): string =>
     outcome._tag === "Decided" ? outcome.decision._tag : outcome._tag;
 
   it.effect("a policy asking one relation at two depths replays as it ran", () =>
@@ -233,7 +233,7 @@ describe("capture fidelity — a key covers every argument the port received (AR
       const liveRun = yield* simulate(policy, other, { source: live(ports) });
       const replayed = yield* simulate(policy, other, { source: snapshot(answers) });
       assert.strictEqual(tagOf(liveRun), "Deny");
-      // Not doc-1's allow: a question the capture never saw is an outage (D-04).
+      // Not doc-1's allow: a question the capture never saw is an outage (ADR-QD-129).
       assert.strictEqual(tagOf(replayed), "Failed");
     }));
 
@@ -337,7 +337,7 @@ describe("what a capture records", () => {
     }).pipe(Effect.scoped));
 
   // The name parse makes this pass on the base; after ARCH-94 only `decoratePorts`' carry does.
-  it.effect("a captured port reads defaulted exactly when what it captured is the default (D-17)", () =>
+  it.effect("a captured port reads defaulted exactly when what it captured is the default", () =>
     Effect.gen(function* () {
       const defaultedOf = Effect.map(wiringReport, (report) =>
         report.ports.slice(0, 5).map((p) => [p.port, p.defaulted]),
@@ -627,9 +627,9 @@ describe("replaying outside the captured set", () => {
   /**
    * E2.2 — a what-if that wanders past what was captured is an outage, with the
    * port's own error: the port's `none` would deny the leaf and so grant
-   * `not(leaf)`, an allow the capture cannot back (D-04, INV-QD-007).
+   * `not(leaf)`, an allow the capture cannot back (INV-QD-007).
    */
-  const failedWith = (outcome: DecisionOutcome): string =>
+  const failedWith = (outcome: EvaluationOutcome): string =>
     outcome._tag === "Failed" ? outcome.error._tag : `decided ${decisionOf(outcome)._tag}`;
 
   it.effect("an unseen attribute is an outage, as an unwired port is not", () =>
@@ -946,7 +946,7 @@ describe("replaying a signature request the capture never saw (code review WR-04
 
   it.effect("another port's unseen request is an outage too, never its own default", () =>
     Effect.gen(function* () {
-      // None decides: every port's miss is an outage, as SignatureHistory's is (D-04).
+      // None decides: every port's miss is an outage, as SignatureHistory's is (ADR-QD-129).
       for (const policy of [
         hasAttribute("clearance", gte(1)),
         hasRelationship("owner"),
@@ -959,7 +959,7 @@ describe("replaying a signature request the capture never saw (code review WR-04
     }));
 });
 
-describe("a replay miss follows one policy per port (ARCH-65, D-04)", () => {
+describe("a replay miss follows one policy per port (ARCH-65)", () => {
   /**
    * One row per port, typed over `PortName`, so a port added to the registry is a
    * compile error here until it has a row. Every row is an outage with the port's

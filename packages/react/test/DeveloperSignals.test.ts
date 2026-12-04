@@ -19,7 +19,7 @@ import {
   reporterFor,
   SIGNALS,
 } from "../src/DeveloperSignals.ts";
-import { SeededAllow } from "../src/SeededDecision.ts";
+import { SeededAllow } from "@qadi/core";
 import { environments, inEnvironment, said } from "./support/environment.ts";
 import type { Environment } from "./support/environment.ts";
 import { hostile, hostileError } from "./support/hostile.ts";

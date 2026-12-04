@@ -1,0 +1,5 @@
+---
+"@qadi/core": minor
+---
+
+`@qadi/core` now exports `decideEach(policy, resources, options?)` and its options type `DecideEachOptions`. It evaluates one policy against many resources and returns one `Result<Decision, EvaluationError>` per resource, in input order and of the same length: a denial is a `Decision` in its row, and a failure, such as a resolver outage or a missing resource, is that row's `Result.fail` and changes no other row. The call itself never fails, which is what separates it from `filter`: `filter` drops denied rows and fails on the first error, and `decideEach` reports every row and enforces nothing. Rows run one at a time unless `resourceConcurrency` is a positive integer, which bounds how many run at once; any other value reads as 1, and `concurrency` still governs each row's own children. `resource` and `evaluationId` are refused in its options, so every row mints its own evaluation id, and an `undefined` element is a row asked with no resource. The call runs under a `qadi.decideEach` span that carries `qadi.resource_count`, `qadi.policy_tag` and, when supplied, `qadi.action`.

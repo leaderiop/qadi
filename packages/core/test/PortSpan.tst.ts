@@ -67,7 +67,7 @@ test("the attribute port's row cannot carry a value", () => {
   >();
 });
 
-test("a narrowed field reads as its union (D-21-i)", () => {
+test("a narrowed field reads as its union", () => {
   expect<PortSpanRowOf<DescriptionOf<"DecisionHistory">>["scope"]>().type.toBe<
     "Any" | "Resource" | undefined
   >();

@@ -32,7 +32,7 @@ type GetOrCompute = Params<DecisionCacheShape["getOrCompute"]>;
 
 declare const question: Question;
 declare const compute: Effect.Effect<Trace, EvaluationError, PortServices>;
-/** The options `decideQuestion` holds, passed through unchanged (D-11, D-14). */
+/** The options `decideQuestion` holds, passed through unchanged (ADR-QD-174). */
 declare const asked: Omit<EvaluateOptions, keyof QuestionOptions> | undefined;
 
 test("the cache is asked the question, and how the walk runs", () => {

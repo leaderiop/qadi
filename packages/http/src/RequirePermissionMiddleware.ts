@@ -79,7 +79,7 @@ export const makeRequirePermission = Effect.fn("qadi.http.makeRequirePermission"
     // Only an endpoint value of the API this middleware was planned from was registered, checked
     // for misplaced declarations, found to carry the middleware and to declare its access. Anything
     // else was never vetted by `guardApi`, so serving it would reopen the omission `guardApi`
-    // exists to close (ARCH-36, D-36-e); that includes an API value reusing the planned names.
+    // exists to close (ARCH-36); that includes an API value reusing the planned names.
     const access = plan.accessOf(group, endpoint);
     if (access === undefined) {
       return refuse(

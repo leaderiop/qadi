@@ -221,3 +221,11 @@ non-rendering modules grow past what `v4-reactivity-smoke.test.ts` and
 > **Note (2026-11-26, ADR-QD-204, CCR-QD-483).** The guard-existence registry is
 > declared in `GateWriter.ts` and the hydration entry points in `HydrationEngine.ts`, so where this
 > record says `GateRegistry.ts`, read `GateWriter.ts` ([ADR-QD-204](./204-named-barrels-and-visibility-only-files-folded-away.md)).
+
+## Amendment (2026-12-03, ADR-QD-231, CCR-QD-511)
+
+The Effect UI binding keys its decisions by a policy reference, not by the policy, because its query keys cross a wire and a
+tree in a key costs 737 bytes and about 56 microseconds against 114 bytes and about 0.6 microseconds for a reference
+([ADR-QD-231](./231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md)). `@qadi/react` keeps the structural keys this
+record describes, because its atoms never cross a wire and its question book shares equal policies in memory. Every other word
+stands.

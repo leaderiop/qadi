@@ -4,11 +4,11 @@
  * Written before ADR-QD-171 and green there, and read the same way after it, so the
  * change cannot edit it: merged order is read through the encoder (a stored record's
  * evaluation id, never a field of the in-memory shape) and the timeline through its
- * display rows, which the change leaves as they are (D-04, D-07).
+ * display rows, which the change leaves as they are.
  *
  * An orphan obligation record beside decisions of differing `at` is what compares
  * both arms of the timeline's row-to-record step, which a decision-only table would
- * not (D-13).
+ * not (ADR-QD-171).
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -43,7 +43,7 @@ const mergedIds = (...sources: ReadonlyArray<ReadonlyArray<StoredRecord>>) =>
 
 const rows = (records: ReadonlyArray<StoredRecord>) => ingestAll(emptyTimeline(), records).entries;
 
-describe("one order across merged sources and the timeline (STOR-03, INV-QD-039, D-13)", () => {
+describe("one order across merged sources and the timeline (STOR-03, INV-QD-039)", () => {
   it.effect("M1 an unknown time sorts after every known one, unknowns in flattened arrival order", () =>
     Effect.gen(function* () {
       const ids = yield* mergedIds(
@@ -102,7 +102,7 @@ describe("one order across merged sources and the timeline (STOR-03, INV-QD-039,
     );
   });
 
-  it("T3 the entry key is its tag, environment, id and time, unchanged by the stored shape (D-04)", () => {
+  it("T3 the entry key is its tag, environment, id and time, unchanged by the stored shape", () => {
     assert.deepStrictEqual(t1().map(entryKey), [
       "TimelineDecision|Server|d1|1000",
       "TimelineOrphan|Server|o1|1500",

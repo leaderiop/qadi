@@ -1,5 +1,5 @@
 /**
- * Pins what `usePolicies` does across equal re-renders (ARCH-49, D-07, GATE-04).
+ * Pins what `usePolicies` does across equal re-renders (ARCH-49, GATE-04).
  *
  * `usePolicies` builds a fresh `questions` record on every render. ARCH-49 asked
  * whether that re-creates its group atom or its registrations. The atom keying
@@ -32,8 +32,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { DecisionResult } from "../src/DecisionOutcome.ts";
-import { outcomeOf } from "../src/DecisionOutcome.ts";
+import type { DecisionResult } from "@qadi/core";
+import { outcomeOf } from "@qadi/core";
 import { usePolicies } from "../src/hooks.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import type { QadiAtoms } from "../src/QadiAtoms.ts";
@@ -87,7 +87,7 @@ const Consumer = ({ tick }: { readonly tick: number }) => {
   );
 };
 
-describe("usePolicies across equal re-renders (D-07)", () => {
+describe("usePolicies across equal re-renders", () => {
   it("instrumented: no second group atom, no further decision lookup, no registry notification", async () => {
     const { real, copy, groups, calls } = counting();
     const told = notificationsOf(real.gates);

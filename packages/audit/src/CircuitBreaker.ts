@@ -289,7 +289,7 @@ const successState: (state: State) => Move = Match.type<State>().pipe(
 );
 
 // A no-op while `Open`: a write admitted before the trip and settling after it
-// is not evidence about the store since (ARCH-07 C5, D-07-c).
+// is not evidence about the store since (ARCH-07 C5).
 const failureState: (state: State) => (rules: Rules) => Move = Match.type<State>().pipe(
   Match.tagsExhaustive({
     Open: (open): ((rules: Rules) => Move) => () => open,
@@ -536,7 +536,7 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
   const status: Effect.Effect<CircuitBreakerStatus> = Effect.map(observe, ([current]) => current);
 
   // Each outcome applies only while `generation` is still the one its permit
-  // was admitted under (D-07-d); otherwise it is left unchanged.
+  // was admitted under (ARCH-07, CCR-QD-154); otherwise it is left unchanged.
   const recordSuccess = (generation: number): Effect.Effect<void> =>
     run(new Success({ generation })).pipe(Effect.asVoid);
 

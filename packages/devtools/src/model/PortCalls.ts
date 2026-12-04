@@ -249,7 +249,7 @@ const baseOf = (span: Tracer.Span): PortCallBase => ({
  * One port's row builder, from its description.
  *
  * Monomorphic per call site, so every entry of `ROWS` is checked against
- * `PortCallOf<K>` with no widened implementation type (ARCH-94, D-18). A
+ * `PortCallOf<K>` with no widened implementation type (ARCH-94). A
  * registry-wide builder cannot be typed without one: `PortCallOf<K>` for a
  * generic `K` holds a deferred conditional no generic expression is assignable to.
  */

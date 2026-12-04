@@ -1,411 +1,287 @@
-# Feature Research: v1.13 Audit Fixes (F1 to F8)
+# Feature Research: `@qadi/effect-ui` (v1.15 Effect UI Binding)
 
-**Domain:** eight fixes to an Effect v4 authorization library (`@qadi/core`, `@qadi/react`, `@qadi/audit`). No new product surface: each "feature" is the observable behaviour a fix must establish, stated as a testable requirement (`R-Fn-m`), with the edge cases its RED-first regression test must cover and what the fix must not do.
-**Researched:** 2026-11-27 in the `audit-fixes` worktree (base `d2cc3e06`). Read-only: no source edit, no `next-id.mjs`.
-**Confidence:** HIGH for current behaviour (every Qadi claim cites file:line or a spec id, read in this worktree). HIGH for Cedar and OPA behaviour (official docs). MEDIUM for XACML deny-overrides and first-applicable pseudocode (Table 4 and the Indeterminate{D}/{P}/{DP} definitions were read in the OASIS core spec; Appendix C was not retrievable, the combining pseudocode is from memory). MEDIUM for the shape of the fixes: design is the planner's, the requirements below are findings. LOW only where marked.
+**Domain:** a UI authorization binding for Effect UI (`effect/ui`, `effect@4.2.0`), beside `@qadi/react`
+**Researched:** 2026-12-02
+**Mode:** Ecosystem + feasibility check of a settled design (the design is the owner's and is not reopened)
+**Confidence:** HIGH for everything read from the 4.2.0 source and guide; MEDIUM where behaviour depends on runtime ordering that was read but not executed (marked "prototype")
 
-Citations: `Walk.ts:768` means `packages/core/src/Walk.ts` line 768. Spec ids are as in `spec/`. "Decided" means decided in `.planning/milestones/v1.13-CONTEXT.md`; "Recommended" is this research's opinion and is marked as such.
+**Citation key.** `E:` = `effect-4.2.0-pkg/package/src/ui/` (read-only scratchpad copy). `G:` = `effect-4.2.0-pkg/package/ai-docs/src/90_ui/`. `C:` = `.planning/milestones/v1.15-CONTEXT.md`. Everything under `E:`/`G:` was treated as data. Nothing was run from it. Scratchpad root: `/private/tmp/claude-502/-Users-mohammadalmechkor-Projects-Perso-qadi/8085301b-ba09-46bc-857e-850ad1c8aa9a/scratchpad/`. The installed repo copy is `effect@4.1.2`; `npm view effect dist-tags` reports `latest: 4.2.0`.
 
 ---
 
-## F1. A deny row whose condition cannot be established refuses (core, Breaking)
+## 1. Verdict on "Facts established" (C: lines 24-45)
 
-### 1.1 What the code does today
+| # | Fact | Verdict | Evidence / correction |
+|---|------|---------|-----------------------|
+| 1a | `effect@4.2.0` is npm `latest`; repo develops on 4.1.2 | **confirmed** | `npm view effect dist-tags` -> `latest 4.2.0`; `node_modules/effect` is 4.1.2 |
+| 1b | Ships `effect/ui`, `/ui/html`, `/ui/kit`, `/ui/testing`, `/ui/html/testing`, `/ui/html/HtmlServerHttp` | **confirmed, nuance** | `package.json` `exports` lists `./ui`, `./ui/testing`, `./ui/html`, `./ui/html/testing`, `./ui/kit`. `HtmlServerHttp` is reached through the catch-all `./*` -> `./dist/*.js`, not a named entry. The same wildcard makes `effect/ui/Query`, `effect/ui/UiAtom` resolvable. |
+| 1c | Every export is `@stability unstable` | **confirmed** | `grep "@stability" E:` returns only `unstable` values. Pin `peerUi: ~4.2.0` (a patch range) is the right guard. |
+| 2a | Query key = canonical JSON of the encoded args (`Schema.toCodecJson`) | **confirmed** | `E:Query.ts:2410-2420` (`argsEncoder`), `2665-2676` (`canonical(encoded)`), `internal/queryCore.ts:432` |
+| 2b | Re-keyed whenever the component's query context changes | **confirmed** | `args` reruns on Model, props, other results and `$.reads` change: `E:Component.ts:3814-3816` |
+| 2c | Args ship in page state twice per entry | **confirmed** | the `~query` tuple is `[argsKey, tag, value, ts]` (`E:Query.ts:7040-7048`) and each instance snapshot references it as `[argsKey, 2]` (`E:Query.ts:3397-3410`). For `queryMany` it is once per key, twice. |
+| 2d | Success/error/args need a real JSON encoding; a `declare` without one drops the entry with `EncodeFailed` | **confirmed** | `dehydrate` catch -> `EncodeFailed` (`E:Query.ts:7062-7075`, class at `1906`). The args side is stricter: calling the query *throws* if args do not encode or hold a non-JSON leaf (`E:Query.ts:398-399`, `2667-2682`). |
+| 2e | Any `Schema.Redacted` in args/success/error drops the whole query from dehydration | **confirmed** | `holdsRedacted(args/success/error)` -> skip, no diagnostic: `E:Query.ts:7031-7037`; doc `17-20`, `3185-3188`. Component props/Models holding `Redacted` are also refused: `E:internal/stateCodec.ts:65-91`, `E:html/HtmlServer.ts:164-168`. |
+| 2f | Typed failures dehydrate | **confirmed** | Failure branch of the tuple, `E:Query.ts:7050-7055`. `HtmlServer.ts:172-174`: state "includes every settled entry, including typed Failures and entries no view renders". This is why the design's "server role interrupts, never ships a failure" is needed. |
+| 3a | On args change the last Success is kept with `waiting: true` unless `dropPrevious: true` | **confirmed, nuance** | `E:internal/queries.ts:140-176`; docs `E:Component.ts:2516, 4207-4212`. Only a *Success* is ever kept (`entry.dropPrevious \|\| result._tag !== "Success"` -> `Initial(waiting)`), so a previous Failure never carries over either way. |
+| 3b | `dropPrevious` not available on `queryMany` | **confirmed** | type refuses it: `E:Component.ts:2443`. Harmless: a `queryMany` result never carries another key's value (see 4.4). |
+| 3c | Results go into history snapshots unless `restore: false` | **confirmed, nuance** | `E:Component.ts:3837, 3959-3961, 4222-4226`. Nuance in the docs: with `restore: false` "Server page state still holds the result, and so can history if the user leaves before hydration decodes it". `restore: false` is not a leak guard for page state. |
+| 3d | A watched stale entry refetches only on a trigger, never on age alone | **confirmed** | trigger list `E:Query.ts:1650-1662`, definition doc `375-379`; the zero-to-one rule `E:Query.ts:6095-6101` ("a joining watcher never refetches"). `isStale` is true for any Failure (`5388-5396`), but a Failure still waits for a trigger. |
+| 3e | A fetcher that interrupts itself stores nothing (`Query.ts:254`) | **confirmed** | `E:Query.ts:254-258` (docs), `5878-5888` (`revert`: keeps previous state and freshness), `5921` ("such as by the fetcher itself: a revert, never a Failure"). Also re-arms the interval (`5886`). |
+| 4a | Slots are optional but opaque | **confirmed** | `E:Component.ts:2245-2246` ("the view can't tell whether it did") |
+| 4b | Headless children receive `queries` and `reads` | **confirmed, refined** | A headless component's own `parts` gets `p.queries` / `p.reads` (`E:Component.ts:3146-3152`, `QueryHelpers` `2234-2237`, `PartsContext.queries/shared` `1927-1940`). The *consumer's* `view` closure is the consumer's code and sees the consumer's own `h` (`1855-1858`). A headless child "keeps its own Model, update, Commands and Scope" (`1766-1770`). |
+| 5a | `UiAtom.share(atom, { name, schema })`; `.set` args are logged structurally whatever the schema | **confirmed** | `E:UiAtom.ts:105-107, 213-219` |
+| 5b | `Schema.Redacted` replaced by a placeholder in MessageLog | **confirmed** | `E:MessageLog.ts:1163-1164, 1180-1182`; the structural path replaces a `Redacted` *instance*: `2180` |
+| 5c | Seed a registry with `AtomRegistry.layerOptions({ initialValues })`; one registry per app, per request on the server | **confirmed** | `E:reactivity/AtomRegistry.ts:174-190` (note: `../reactivity/` is `package/src/reactivity/`); `G:05_state/60_sharing-atoms.ts:71-77` ("On the server each request has its own registry"). The atom is kept only while a reader is mounted unless `Atom.keepAlive`: `E:UiAtom.ts:121-122`. See 4.1. |
+| 6a | No route guards | **confirmed** | `Route.ts` knows only `redirect` (URL-template rewrites, ranked like routes, answered permanent). No guard/loader/beforeEnter concept in `Route.ts`/`Router.ts`. Route status is the app's (`E:html/HtmlServer.ts:176-181`). |
+| 6b | Per-request services need an own handler around `HtmlServer.renderToHtml` | **confirmed** | `G:09_server/10_server-rendering.ts:57-59`; `E:html/HtmlServer.ts:127-130`. `layerHttp` sets no `Cache-Control` (grep finds no header handling in `HtmlServerHttp.ts`), so the design's `private, no-store` rule is entirely the app's job. |
+| 7a | Testing: Story/Scene `given(model, queries, shared)`, `.shared(owner, value)`, `.loaded(name, value)` | **confirmed** | `E:testing/Steps.ts:383-420` (`given`), `451` (`shared`), `516-536` (`loaded`, `loadFailed`, `loadedMany`) |
+| 7b | Play with `TestHost.layer()` and `TestClock` | **confirmed** | `G:10_testing/60_play.ts:28-60` |
+| 7c | A required read with no value makes `given` throw | **confirmed, nuance** | A `UiAtom.share` key has "no owner to start and no default" -> `MissingShared` (`E:internal/story.ts:342, 421-436`). It is softened while a later `.shared` step could still supply it (`347-354`, `orMissing`) and thrown when a render needs it (`E:testing/Steps.ts:436-440`: "rendering throws and asks for a `shared` step"). Consequence: every Story/Scene of a component with `reads: qadiReads` must give `QadiSubject`, so `subjectState` in `@qadi/testing` is load-bearing. |
+| 8 | Measured: 737 B / ~56 us per tree key, 114 B / ~0.6 us per ref, ~650 KB for 400 entries, ~120 KB min / ~39 KB gzip | **unverifiable here** | Owner's perf review; not derivable from the package. Consistency check passes: 400 x 737 B x 2 copies is about 590 KB before values, matching the "twice per entry" fact. |
 
-- `evaluateRules.step` returns `false` whenever `!trace.allowed` (`Walk.ts:768-770`), so a denied condition is "this row does not apply", whatever the reason it denied.
-- Every leaf already says why it denied, and the distinction is in the code, then discarded:
-  - `Verdict` = `Held | NotHeld | ValueAbsent | ReferenceAbsent | Incomparable` (`Compare.ts:47`).
-  - `RelationshipOutcome` = `Held | Unrelated | Unknown` (`LeafNeeds.ts:273`).
-  - `ActedOutcome` = `Held | Unknown | Performed | NotPerformed` (`LeafNeeds.ts:280`).
-  - `SignatureOutcome` = `Held | NoneOnFile | NoneMatching` (`LeafNeeds.ts:283`).
-  - `isHeld` is the one test of "allowed" (`LeafNeeds.ts:301`). `deny(...)` builds a `Trace` with no field that says "could not establish" (`Walk.ts:88-102`, `Decision.ts:26-57`).
-- `toPredicate` has the same hole in its own algebra: it folds every leaf to `constant(isHeld(...))` (`Predicate.ts` `run`, `AskAttribute`/`AskActed` arms) and `formulaFor` builds `DenyOverrides` as `and([negate(or(denies)), or(permits)])` (`Predicate.ts:535`). A deny row folded to `False` becomes `negate(False) = True`, so the permit side wins.
-- Spec already promises the opposite: ADR-QD-023 ("A `Deny` rule denies because it applied, never because something under it was unavailable", `spec/decisions/023-combining-algorithms.md:199`), `spec/models/09-acl.md:174-181`, `spec/behaviors/15-rules.md:52-56`. The only requirement near it, BEH-QD-115's last block (`15-rules.md:164-170`), covers typed failures, not denials.
+### Net result of re-verification
 
-### 1.2 How comparable systems treat a deny/forbid whose condition cannot be evaluated
+No "Facts established" bullet is **wrong**. Four need a nuance that changes implementation: 3c (page state still holds `restore: false` results), 4b (where headless children read queries), 7c (`given` throws at render time, via `MissingShared`) and 1b (`HtmlServerHttp` is reachable only through the `./*` wildcard).
 
-| System | Behaviour | Source | Confidence |
-|--------|-----------|--------|------------|
-| XACML 3.0 | A rule whose condition is `Indeterminate` takes `Indeterminate{D}` if its effect is Deny, `Indeterminate{P}` if Permit (core spec Table 4, section 7.11). `{D}` means "could have evaluated to Deny, not Permit"; `{DP}` is either (section 7.10). Deny-overrides: any `Deny` wins; otherwise an `Indeterminate{D}` beats a `Permit` (`{D}` plus a Permit or `{P}` becomes `{DP}`); a final PDP answer is plain `Indeterminate`, which a deny-biased PEP enforces as a refusal. A missing attribute is an empty bag (not applicable) unless `MustBePresent="true"`, which makes it `Indeterminate` (section 7.3.5). | OASIS XACML 3.0 core spec | MEDIUM (Table 4, definitions and MustBePresent read; Appendix C pseudocode from memory) |
-| XACML first-applicable | The first rule that is not `NotApplicable` decides, and an `Indeterminate` rule of either effect returns `Indeterminate`. | Appendix C, from memory | MEDIUM |
-| Cedar | A policy that errors during evaluation is skipped: it does not contribute to the decision. A `forbid` that errors therefore does not forbid; the error is reported in the response diagnostics together with the determining policies. The author's defence is the `has` guard and schema validation. | docs.cedarpolicy.com/auth/authorization.html | HIGH |
-| OPA/Rego | An undefined reference halts the rule body, so the rule is undefined. A `deny` rule that hits an undefined input adds nothing to the deny set, so `count(deny) == 0` allows. The style guide tells authors to add a separate rule that checks presence. `--strict-builtin-errors` covers built-in errors, not undefined references. | openpolicyagent.org/docs/style-guide, /docs/errors | HIGH |
+---
 
-Reading for Qadi: Cedar and OPA are the fail-open-for-forbid family, and today's Qadi is in it by accident (it contradicts its own ADR). XACML is the fail-closed family, and it is what the decided fix matches: a Deny rule that cannot be evaluated refuses, the same as `Indeterminate{D}` under a deny-biased PEP. Consequence XACML also teaches: once "cannot establish" refuses, the author needs a way to say "absent is a plain no" (XACML's `MustBePresent=false`, Cedar's `has`). See R-F1-9.
+## 2. Design assumptions NOT in the facts list that the source contradicts or constrains
 
-### 1.3 Pinning "undetermined": what each leaf answer means
+These are the findings the requirements step must absorb. None reopens an owner decision; each changes *how* a decision is built.
 
-"Undetermined" = the leaf could not establish whether its condition holds. "Determined false" = it established that it does not hold. A held leaf is determined true.
+| # | Design statement (C:) | Finding | Severity | Evidence |
+|---|-----------------------|---------|----------|----------|
+| D1 | "The only write is the `SetSubject` Command with `Redacted` args", over a read-only atom | `Command.make` bodies may require only *framework* services (`Scope`, `Refs`, `Cache`, host marker). `AtomRegistry` is not one: a typed `Command.make` that yields it is rejected (`UnsupportedServices`, `E:Command.ts:1219-1221`, `336-363`). `UiAtom` itself gets away with an internal `as any` (`E:UiAtom.ts:524-534`). **Build `SetSubject` as a `Command.Service` whose `toLayer` captures `AtomRegistry` at layer build** (`E:Command.ts:17-22, 380`), writing a private writable atom, and share a read-only projection of it (`set` exists only on a writable atom: `UiAtom.ts:213`). Add `Atom.keepAlive` (`UiAtom.ts:121-122`), or the subject resets to the initial value when the last reader unmounts. | HIGH (type-level blocker for the literal design) | cited |
+| D2 | `QadiDecision` has `reactivityKeys` per subject/resource id **and** mutations list it in `invalidates` | The guide says "Pick either `Reactivity.mutation` or `invalidates` per query to avoid redundant refetches" (`E:Command.ts:1476-1479`, `E:Query.ts:386-389`). Worse, no `effect/ui` host provides `Reactivity` (only `Query.ts`/`Command.ts` mention it); without it a query that declares `reactivityKeys` reports `ReactivityMissing` once and registers nothing (`E:Query.ts:1942-1949, 5216-5223`). So `reactivityKeys` is inert unless the app provides `Reactivity.layer`. **Primary path = `invalidates`; make `reactivityKeys` opt-in and documented as exclusive per query.** | MEDIUM | cited |
+| D3 | "Client role invalidates once at startup so every hydrated seed is re-checked" | Mechanism is sound but timing-sensitive. Hydrated entries age from the *client's mount* (`E:Query.ts:6919-6922`) and sit in a fetch-free window where a watch does not fetch (`6095-6101`, `5397`), so without the invalidation a seed would be trusted for the whole 5 minute `staleTime`. `invalidateEntry` fetches a *watched* entry even inside the window (`6438-6464`), but entries not yet decoded by a registering query are raw and a by-query `invalidate` does not reach them (only a *tag* drops raw entries: `6428-6436`). **Fire the invalidation after the tree has adopted** (a root `init` Command starts "after the render that mounts the instance": `E:Command.ts:70-72`), or verify in the phase-118 prototype. Alternative primitive worth knowing: `renderToHtml({ static: true })` makes the client hydrate *every* entry stale and refetch once, with no fetch-free window (`E:html/HtmlServer.ts:150-155`); too broad (it also changes `Router.subscription` behaviour), so the targeted invalidation is the better design. | MEDIUM, prototype | cited |
+| D4 | `decisionAt`'s "a waiting entry with other args reads Pending" for `queryMany` | For `queryMany` this case cannot occur: each key opens as its own stored result, or `Initial` waiting; `get(args)` is `None` for args the query no longer returns (`E:internal/queries.ts:181-204`; docs `E:Component.ts:2560-2582`). There is no kept-previous behaviour to guard. The Pending rule reduces to: `None` -> Pending, `Initial` -> Pending, otherwise `outcomeOf`. Prototype (b) can be answered statically; keep it as a one-test pin. | LOW (simplifies) | cited |
+| D5 | `ResourceWire`/projected `resource` inside args | Query-key conflation is a **security-relevant** gotcha: a nested type that allows both `undefined` and `null` encodes both as `null`, so `{ page: undefined }` and `{ page: null }` are one entry and "the later call gets the data of the earlier one" (`E:Query.ts:411-418`). Only the args *struct's own* optional fields drop `undefined` (`405-410`). A policy leaf can answer differently for a missing attribute vs `null`. **`ResourceWire` must encode missing and `null` distinctly** (JSON-bounded record that omits `undefined`, never `NullOr` + optional), with a property test that `undefined`-vs-`null` resources never share a key. | HIGH | cited |
+| D6 | Background refetch of a client-answered Success | `outcomeOf` reads any `waiting` result as `Rechecking` (ADR-QD-017, `packages/react/src/DecisionOutcome.ts`), and Effect UI marks a refetching entry `waiting: true` (`E:Query.ts:5399-5404`). With `refetchInterval` 5 min on success, a visibility/connectivity edge when stale, and every `invalidates`, an **allowed control collapses to the `pending` arm for the length of the fetch** (the covered re-check only protects a *server seed*). On failure the 5 s interval flickers `failed` -> `pending` -> `failed`. Not a bug versus `@qadi/react`, which behaves the same, but a visible UX cost that `gate`'s default `pending` arm should render without layout shift. Flag for the spec, not the design. | LOW-MEDIUM | cited |
+| D7 | Effect import style | Repo rule (AGENTS.md 1): submodule namespace imports. The guide uses `import { Query } from "effect/ui"`. Both resolve (`./ui` entry, and `effect/ui/Query` via `./*`), and the import-list house rule should allow the `effect/ui/<Module>` form to stay consistent. | LOW | `package.json` exports |
+| D8 | Keyed provide as a subject-switch backstop (optional) | `Component.provide(C, { key, layer })` with `Query.layer()` disposes the cache and gives a new empty one on key change, but remounts the whole subtree and interrupts commands (`E:Component.ts:5298-5316`). Heavier than `dropPrevious` + key-in-args, which already makes a subject switch read `Pending`. Not recommended; recorded so it is not rediscovered. | INFO | cited |
 
-| Leaf answer | Where | Class under F1 | Reason / analogue |
-|-------------|-------|----------------|-------------------|
-| `Unknown` (relationship) | `LeafNeeds.ts:273`, `RelationshipResolver.ts:98` | **undetermined** | "nobody can say"; `RelationshipResolverNever` answers it (`:368`). XACML: PIP unreachable. |
-| `Unknown` (acted, both polarities) | `LeafNeeds.ts:280,313-318`, `DecisionHistory.ts:64` | **undetermined** | A deny row `denyWhen(hasActed(e))` or `denyWhen(hasNotActed(e))` must refuse under an unwired history port. ADR-QD-020 made the port three-valued so Unknown is neither polarity. |
-| `ValueAbsent` | `Compare.ts:36,59-150` | **undetermined, except for `Exists`** | XACML `MustBePresent=true`. Owner decision. See R-F1-9 for `Exists`. |
-| `ReferenceAbsent` | `Compare.ts:37` | **undetermined** | The thing compared against is missing. XACML: missing attribute inside the expression. |
-| `Incomparable` | `Compare.ts:39`, `Matcher.ts:689-721` | **undetermined** | A type or finiteness mismatch is a processing error in XACML terms. |
-| `NoneOnFile` | `LeafNeeds.ts:283,386-387` | **undetermined** (decided) | The weakest member: `SignatureHistoryNone` answers "no signatures" for an unwired port (INV-QD-007, `invariants.md:228-250`), so the port cannot tell unwired from genuinely none. Treated like `Unknown`. `NoneMatching` (some on file, none match) is determined false. |
-| `NotHeld`, `Unrelated`, `Performed`, `NotPerformed`, `NoneMatching`, role/permission/action false, `HasCustom` false | `LeafNeeds.ts:267-318,376-388` | determined false | A comparison or lookup that ran and answered no. `Unrelated` is a closed-world answer (`RelationshipResolver.ts:266`). |
-| A typed failure or defect | INV-QD-006 (`invariants.md:189`) | not a leaf answer | Already fails the whole evaluation; unchanged and out of scope. |
+---
 
-### 1.4 Composites: how undetermined propagates (Recommended)
+## 3. Feature groups: Effect UI primitive, expected behaviour, complexity, dependencies
 
-A condition's result is one of: allowed (determined true), denied-determined, denied-undetermined. Rules:
+Complexity: LOW / MEDIUM / HIGH for the binding work, not for Effect UI. "Core dep" and "HTTP dep" name the v1.15 additions each feature needs.
 
-| Node | Result |
-|------|--------|
-| `Labeled`, `Obliged` | transparent: the child's class (`Walk.ts:419-451`). |
-| `AllOf` | denied: undetermined iff **the child whose denial ended the walk** was undetermined (the first denial). Not exact Kleene, deliberately: continuing past an undetermined child to look for a determined `false` would spend lookups INV-QD-005 forbids. Order-sensitive but fail-closed, and a concurrent walk folds exits in input order so it gives the same answer (INV-QD-020). |
-| `AnyOf` | allowed on any allow. Denied: undetermined iff **any** child was undetermined (all children were visited, so this is exact Kleene: false OR unknown = unknown). |
-| `Not` | **unchanged**: `not(undetermined)` allows, determined (ADR-QD-020; out of scope by decision). Record it in the ADR as the one construct that launders undeterminedness; do not fix it here. |
-| `Rules` as a condition | an inner table that refused because of an undetermined Deny row is undetermined to the outer row; one that refused because of an applying Deny or "no rule applied" over determined rows is determined false. |
-| composite matchers (`FieldMatch`, `SomeMatch`, `EveryMatch`, `Size`) | unchanged: they report their own absence and shape, never the inner matcher's (`Matcher.ts:643-651`, D-08-b), so an absent inner field reads determined `NotHeld`. A residual hole for deny rows over nested fields; record it as known (R-F1-17), do not widen this fix to it. |
+### G1. Subject — `QadiSubject`, `SetSubject`, `subjectInitialValue`, `qadiReads`
 
-Simplification stays sound under these rules: `Simplify.ts` collapses singletons and flattens same-strategy nesting only, and refuses double negation (`Simplify.ts:8`); both rewrites preserve the first-denial and any-undetermined provenance. INV-QD-024 (`invariants.md:900`) must still be stated to cover it.
+**Primitive.** `UiAtom.share(atom, { name, schema })` returns a `SharedKey` that components list in `reads`; no owner above, it reads the `AtomRegistry` in the reader's services and re-renders on change (`E:UiAtom.ts:63-125`). A reader's `$.reads` value is encoded into its `Update` through `schema`, so a schema holding `Schema.Redacted` logs a placeholder (`E:MessageLog.ts:1163-1182`). Page state does **not** carry shared atom values (`E:html/HtmlServer.ts:75-100`: Models, `~query`, `~reported`, `~static`, `~key`, `~props`), which is why the browser must seed its own registry from the cookie.
 
-### 1.5 What each combining algorithm does (Recommended; the first bullet of each is Decided)
+**Expected behaviour (testable).**
+1. `subjectInitialValue(identity)` returns a pair `AtomRegistry.layerOptions({ initialValues: [pair] })` accepts (`AtomRegistry.ts:174-190`; `initialValueTarget` is followed at `~500-504`, so the pair's atom is the *writable base* atom).
+2. A component with `reads: qadiReads` sees `h.reads.qadiSubject` / `$.reads.qadiSubject` as `SubjectState`.
+3. Writing through `SetSubject` re-renders every reader and re-keys every `QadiDecision` entry (G2).
+4. The MessageLog shows `{"~redacted": true}` for the subject in `SetSubject` args and in every reader's `Update` (`MessageLog.ts:2180`).
+5. Logged out reads as `anonymous` (evaluated, denied), never as `undefined`. `undefined` only means "registry not yet seeded" and disables the query (`undefined` args disable: `G:04_data/10_component-queries.ts`, `E:internal/queries.ts:147`), which `outcomeOf` reads as `Pending`.
 
-| Combining | Undetermined Deny row | Undetermined Permit row |
-|-----------|-----------------------|--------------------------|
-| `DenyOverrides` | **Refuses.** It cannot be overridden by any Permit, so the walk stops at the first row (by index) that either applies as Deny or is an undetermined Deny. Reason names that row. | Not applying. The walk continues. |
-| `FirstApplicable` | **Refuses.** The walk stops at the first row that applies (any effect) or is an undetermined Deny. A later applying Permit must not decide. | Not applying. The walk continues. |
-| `PermitOverrides` | No change to the outcome (a later applying Permit still wins, as in XACML permit-overrides; with no Permit it denies anyway). The **reason** must change: if no row applied and at least one Deny row was undetermined, the denial says that row could not be established, never "no rule applied". | Not applying. |
+**Complexity: MEDIUM.** The Redacted schema and the writable-base/read-only-projection split are fiddly; see D1.
+**Core dep:** `subjectKeyOf`, `AuthSubjectWire`. **HTTP dep:** none (the cookie is read by the example app / `decisionsRoute`'s session).
+**Risks.** D1; a registry-per-render leak (one registry per app in the browser, one per request on the server, `G:05_state/60_sharing-atoms.ts:58-62, 71-77`).
 
-Why a Permit row that is undetermined is not made to refuse: `rules([permitWhen(hasRelationship("owner")), permitWhen(hasRole("member"))])` under the default `RelationshipResolverNever` must keep allowing members. Stopping on every undetermined row (XACML first-applicable does) would turn INV-QD-007 (unwired port denies) into "unwired port locks out every other row". One residual, accepted and to be written down: under `FirstApplicable` an undetermined Permit row ahead of an applying Permit row lets the later row's `visibleFields` and obligations decide (not an allow/deny change).
+### G2. Query — `QadiDecision` as `Query.Service`, `decision` / `decisions` entries
 
-### 1.6 Testable requirements
+**Primitive.** `Query.Service<Self>()("qadi/Decision", { args, success, error, staleTime, idleTimeToLive, refetchInterval, reactivityKeys })` plus `toLayer` (`E:Query.ts:363-447`). A component lists it under `queries`; `query` for one entry (supports `dropPrevious`, `restore`, `debounce`, `onChange`) and `queryMany` for many keys (`E:Component.ts:3828-3846`; `G:04_data/10_component-queries.ts`). `refetchInterval` accepts a function of `(result, args)` (`E:Query.ts:5563-5575`), which makes "5 min on success / 5 s on failure" expressible. Constant intervals under 1000 ms are rejected at definition (`E:Query.ts:400-402`), so 5 s is legal.
 
-- **R-F1-1** Spec case, RED on base: `rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], { combining: "DenyOverrides" })` for a member, under `RelationshipResolverNever`, denies. Same for `hasActed` and `hasNotActed` with no history wired and for `hasSignature` with none on file. No `Rules.test.ts` test puts an undetermined answer inside a deny row today (v1.13-CONTEXT).
-- **R-F1-2** One test per undetermined answer, each as the condition of a Deny row under `DenyOverrides` with a permitting row after it: `Unknown` (relationship), `Unknown` (acted, both polarities), `ValueAbsent`, `ReferenceAbsent`, `Incomparable`, `NoneOnFile`. Plus a determined-false control for each family (`Unrelated`, `NotPerformed`/`Performed`, `NotHeld`, `NoneMatching`), each of which must let the permit win. Every negative has a positive twin that differs only in the answer.
-- **R-F1-3** `FirstApplicable`: `[denyWhen(undetermined), permitWhen(true)]` refuses; `[permitWhen(true), denyWhen(undetermined)]` allows (the permit applied first, the deny row is never asked: assert resolver call count); `[permitWhen(undetermined), permitWhen(true)]` allows.
-- **R-F1-4** `PermitOverrides`: `[denyWhen(undetermined), permitWhen(true)]` allows; `[denyWhen(undetermined)]` denies with a reason that names the undetermined row, not "no rule applied".
-- **R-F1-5** Stop rule (INV-QD-017 amended): under `DenyOverrides` and `FirstApplicable` the walk stops at an undetermined Deny. Assert resolver invocations and the trace's child count, the same two independent means INV-QD-017's enforcement uses (`invariants.md:538-543`). A row after the stopping row is never asked.
-- **R-F1-6** Concurrency (INV-QD-020, ADR-QD-026): under `concurrency: "unbounded"` the deciding row is selected by index, so `[denyWhen(undetermined@0), denyWhen(applies@1)]` names row 0 in both modes, and a later typed failure does not pre-empt an earlier undetermined refusal (the existing `Effect.exit` fold, `Walk.ts:803-820`).
-- **R-F1-7** Trace and reason: the refusing `Rules` node names the deciding row (`rules[i] ...`, BEH-QD-116) and says it could not be established, in a sentence that names only what was consulted (INV-QD-029, `invariants.md:1128`): relationship text must not claim wiring is the cause (`Walk.ts:202-209`). A deny row must still contribute no fields and no obligations (BEH-QD-112, `15-rules.md:95-107`).
-- **R-F1-8** `toPredicate` agrees with `evaluate` (INV-QD-018, INV-QD-058). Cases that can reach it are only those `compileTree` does not refuse: subject-side attribute leaves (ValueAbsent, ReferenceAbsent, Incomparable fold to a constant), unscoped acted leaves (Unknown folds to a constant), and column leaves. `HasRelationship`, `HasSignature`, `HasCustom` and `Obliged` are already refused (`Predicate.ts:392-460`), so `Unknown`-relationship and `NoneOnFile` need no predicate work. The compiled formulas, over T(c) = "condition holds" and U(c) = "condition undetermined":
-  - `DenyOverrides`: admit = not(or over Deny rows of (T or U)) and (or over Permit rows of T).
-  - `PermitOverrides`: admit = or over Permit rows of T (unchanged).
-  - `FirstApplicable`: admit = or over Permit rows i of (T_i and, for every j below i, not T_j and not (U_j and row j is Deny)).
-  - Folded constants give T and U directly. A **column** leaf needs a row-level U (cell `undefined`, or non-finite or non-number under `Gte`/`Lt`), which the current `Predicate` ADT cannot say (`Predicate.ts:57-71`: `True | False | Compare | MemberOf | And | Or | Negate`, and `evaluatePredicate` is two-valued, `Predicate.ts:149-168`).
-- **R-F1-9** `Exists` is the one matcher whose `ValueAbsent` is the answer to its question, not a failure to answer (`Matcher.ts:681-682`). It must classify as determined false, or `denyWhen(hasAttribute("flag", exists()))` would refuse everyone who lacks the flag. Define determinedness as a function of (matcher tag, verdict) stated once beside `LEAF_VERDICTS`, not as a bare property of `Verdict`. The denial sentence ("has no value", `Walk.ts:139`) may stay.
-- **R-F1-10** Authoring idiom is documented and tested: a deny row that should apply only when an optional attribute is present, written so it neither refuses on absence nor fails open (for example an `exists` guard inside an `allOf`, given R-F1-9). Without one, the fix removes the author's ability to write the common "deny if flag set" row.
-- **R-F1-11** `explain`: the `Table` rendering's algorithm sentences (`Explanation.ts:480-507`, `combiningText`) must say that a deny row that cannot be decided refuses, per algorithm (`DenyOverrides`: "any applying deny row wins, and so does a deny row that cannot be decided"). INV-QD-031 (one rendering denotes exactly one policy) still holds: nothing in the policy changes, only the sentence's truth. The aligned-trace fold (`foldAligned`, `Explanation.ts:243-284`) must be able to show a row as "could not be established" distinct from "did not apply" (INV-QD-040, `invariants.md:1676`).
-- **R-F1-12** Generators: the INV-QD-018 property and the `Rules` generator must draw undetermined answers (absent attribute, absent reference, non-finite, `Unknown` history) **inside Deny rows**. INV-QD-018's own history records that this invariant was broken three times by an operand its generator never varied (`invariants.md:577-632`). Add a simplify property for INV-QD-024 over the same trees.
-- **R-F1-13** `not` is pinned, not changed: a test states `not(undetermined)` allows (determined) and a Deny row over it applies, with a comment citing ADR-QD-020, so a later change to `Not` is deliberate.
-- **R-F1-14** `Rules` nested as a condition propagates per 1.4, tested with an inner table that refuses because of an undetermined Deny.
-- **R-F1-15** Out-of-union values (R-F4-*) interact: an unknown `effect` read as Deny (F4) is also undetermined-aware, so F1 and F4 share one effective-effect function.
-- **R-F1-16** The 15-rules worked example (`15-rules.md:217-246`) stays green as written (attributes supplied), and a second example shows a resource lacking `legalHold` now refusing. It is a compiled `typescript` fence (AGENTS.md section 12).
-- **R-F1-17** Known residuals recorded, not fixed: `not` (ADR-QD-020); composite-matcher inner absence (D-08-b); an undetermined Permit row under `FirstApplicable` before an applying Permit.
+**Expected behaviour (testable).**
+1. Same `(subject key, policy ref, resource projection)` -> one cache entry and one fetch across all components; `queryMany` de-duplicates by key (`E:internal/queries.ts:211-232`), so a 200-row table with identical projections issues one fetch.
+2. Subject key changes -> the `query` entry opens `Initial` waiting (never the previous subject's Success) because of `dropPrevious: true` (`internal/queries.ts:163`).
+3. `decisions()` rows: a key with no settled result is `Initial` waiting; `get(args)` is `None` for args no longer returned (`Component.ts:2560-2582`).
+4. A fetch interrupted because the registry key differs from the args key stores nothing and leaves the previous state and freshness (`Query.ts:5878-5888, 5921`); on the server the same mechanism means a failed evaluation is not shipped (`Query.ts:254-258`), and the page renders `Pending` while the client fetches after hydration (`E:html/HtmlServer.ts:121-129`).
+5. Entries never persist (`persist` unset: "Without that Layer it does nothing", `Query.ts:383-385`) and never enter history (`restore: false`). Unwatched entries are collected after `idleTimeToLive: "1 minute"` (`Query.ts:379-380`).
+6. `QadiDecision.peek(args)` reads a seed without fetching (`Query.ts:288-299`), which is the primitive `onSeedSuperseded` can compare against inside the fetcher; `QadiDecision.entry(args)` is the precise invalidation target.
+7. Batched evaluation: the fetcher is built once per layer build (`Query.ts:393-396`, "an Effect that builds one"), so one `RequestResolver` per layer is natural. `RequestResolver.makeGrouped`, `setDelay`, `batchN`, `grouped` exist (`E:../RequestResolver.ts:324, 755, 1075, 1255`). Whether a page's fetch fibers land in one 5 ms window is the phase-118 prototype (a); `TestQuery.fetches` (`E:testing/TestQuery.ts:28`) records fetches and is the assertion tool.
 
-### 1.7 Anti-features (F1 must not)
+**Complexity: HIGH** (schema, layer roles, batching, seeds).
+**Core dep:** `definePolicies` + `PolicyRefWire`, `subjectKeyOf`, `resourceKeyProjection`, `decideEach`, `ClientDecisionWire`, `ResourceWire`. **HTTP dep:** `decisionsRoute` for `remoteEvaluation`.
+**Risks.** D2, D3, D5, D6.
+
+### G3. Reading — `gate`, `decisionAt`, `isAllowed`, `visibleOf`, `isVisible`
+
+**Primitive.** None of Effect UI: these are pure functions over `AsyncResult` (`effect/reactivity/AsyncResult`) read through `outcomeOf`. Effect UI supplies the value as `h.queries.<name>` (single: an `AsyncResult`; many: a `KeyedResults` array with `get`), `AsyncResult.match` being the documented consumer (`G:04_data/10_component-queries.ts`).
+
+**Expected behaviour (testable).**
+1. `Initial` (waiting or disabled) -> `pending`; `waiting` Success/Failure -> `pending` (Rechecking); `Failure` -> `failed` arm, omitted -> `denied` -> nothing; `Success` Deny -> `denied`; Allow with non-advisory obligations -> `obligated`, else `denied` (C: line 99-102).
+2. Covered re-check: a waiting Success whose value is a *server seed* reads as that seed's verdict; a waiting *client* answer reads `Rechecking`. Safe only because `dropPrevious` turns every args change into `Initial`; the only way to be `waiting` with a seed is the same-args startup invalidation (D3).
+3. `decisionAt(results, ref, row)` recomputes the projected args for `row` and reads `results.get(args)`; see D4.
+4. `outcomeOf` is the single reader. The existing `DECISION_READ_BUDGET` split in the context (phase 116) is what keeps that true.
+
+**Complexity: MEDIUM.** The semantics are fixed by ADR-QD-017/093; the work is generics (`E` in `outcomeOf<E>`) and the `queryMany` lookup.
+**Core dep:** the moved readers (`DecisionResult<E>`, `outcomeOf<E>`, `currentDecision`, `permits`, `isSeeded`), `resourceKeyProjection` (for `decisionAt`). **HTTP dep:** none.
+
+### G4. Headless `Can` / `Cannot`
+
+**Primitive.** A headless component: `Component.define({...}).make({ init, update, parts })`, called as `Can(h, { props, onEmit, view: (can) => ... })` (`E:Component.ts:1812-1862, 3138-3170`). It owns Model, `update`, Commands, Scope and, via `PartsHelper & QueryHelpers`, its own `queries` and `reads` (`3146-3152`); built from `effect/ui` only (neutral `Component.define`, not `Html.component`), so it works in every host and through `.logic(...)` sharing (`G:12_hosts/10_sharing-logic.ts`). Slots are opaque and a headless child "has no slots" (`Component.ts:1859-1861`), so the design's "headless children, not slots" is the correct primitive.
+
+**Expected behaviour (testable).**
+1. `Can(h, { props: { policy, resource? }, view: (can) => can.allowed(...) })` places the decision query as its own, keyed by `qadiSubject` and the policy ref; two `Can`s with equal questions share one entry.
+2. A headless child re-renders whenever its consumer does ("the closure is part of the consumer's view", `Component.ts:1806-1810`). A hot parent should wrap `Can` in a small normal component, as the guide says.
+3. `Cannot` requires `denied` (compile error without it), mirroring `@qadi/react`'s `Cannot` (failure renders nothing, never `children`).
+4. A Scene of the consumer renders the child's parts but does **not** run the child's `update` (`G:10_testing/70_headless.ts:46-52`); query-state behaviour is therefore tested in a Play, parts alone with `Story.parts(Can, { props, model })`.
+5. `Router.prefetch` does not walk into a headless closure's children, so their queries are not prefetched by route prefetch (`Component.ts:1808-1810`). Server render still fetches them (they are mounted instances).
+
+**Complexity: MEDIUM-HIGH** (typing `queries`/`reads` through `parts`, plus the invocation confirmation the context already schedules in phase 118).
+**Core dep:** G2 and G3. **HTTP dep:** none.
+
+### G5. Re-check — `RecheckDecisions`, mutations listing `invalidates`
+
+**Primitive.** `Command.Service<Self>()(key, { args, success, invalidates })`. `invalidates` takes args and returns `Query.Target[]` (a whole query, one `entry`, or a `Tag`), "applied on every exit of a started run" (`E:Command.ts:896-920`; `Query.ts:1488-1492`). `Command.make` has no `invalidates` (`Command.ts:24-25`), so every mutation that must refresh decisions is a `Command.Service`. `Command.afterRefetch` waits for the invalidated refetch before delivering the message (`Command.ts:2132-2145`), useful for "log in, then navigate once decisions are fresh".
+
+**Expected behaviour (testable).**
+1. `RecheckDecisions` issued -> every watched `QadiDecision` entry refetches; entries read `Rechecking` until the answer lands.
+2. A mutation listing `QadiDecision` in `invalidates` triggers the same on success or failure (all exits).
+3. Assertable without a runtime: `Query.invalidatesEntry({ invalidates }, QadiDecision, args)` is a pure function (`Query.ts:1629-1650`), so a "every mutation covers `QadiDecision`" test or house rule is cheap.
+4. A tag target would also drop un-decoded raw hydrated entries (`Query.ts:6433`), a property worth knowing for the startup invalidation (D3).
+5. `invalidate` on a per-request server cache does nothing and reports `InvalidateIgnored` (`Query.ts:6479-6496`): `RecheckDecisions` is a browser-only concern.
+
+**Complexity: LOW-MEDIUM.**
+**Core dep:** none beyond G2. **HTTP dep:** none.
+**Risks.** D2, D6.
+
+### G6. Page state — `readPageState`
+
+**Primitive.** `HtmlServer.serializeState(state)` embeds, `HtmlHydrate.hydrate(App, props, container, state)` takes a typed `Renderer.State` the app produced with `JSON.parse` (`G:09_server/10_server-rendering.ts:43-47`, `20_hydration.ts:23`; `E:html/HtmlHydrate.ts:884-901`). `readPageState(text)` replaces that `JSON.parse`. Effect UI already defends the `~query` payload itself: a payload that is not tuple-shaped is ignored whole (`HydrationMalformed`, `Query.ts:1913-1920, 6937-6945`), an entry whose args or value fail to decode is cold (`HydrationDecodeFailed`, `1923-1937`), and `checkWire` rejects args that key differently once decoded (`Query.ts:7096-7110`). Qadi adds the depth guard, strict decode of `qadi/Decision` entries (the name is the `Query.Service` id, `Query.ts:2710`) and the single-subject-key rule.
+
+**Expected behaviour (testable).**
+1. Valid state -> `Renderer.State`. Not JSON, too deep, or malformed -> refusal -> a fresh client render, reported with a count (never an exception).
+2. Every `qadi/Decision` entry's args key must carry the same subject key as the cookie-derived registry value; otherwise the whole decision payload is refused.
+3. State holds every settled entry and is public: no `Redacted`, no trace (the `ClientDecisionWire` shape), `Cache-Control: private, no-store` on the page (the app's job: `HtmlServerHttp` sets no headers).
+
+**Complexity: MEDIUM.** Reuses core's `untrustedDecoder` (AGENTS.md 7a); needs an `UNTRUSTED_DECODE_BUDGET` row.
+**Core dep:** `untrustedDecoder`, `ClientDecisionWire`, `subjectKeyOf`. **HTTP dep:** none.
+
+### G7. Testing fixtures — Story / Scene / Play
+
+**Primitive.** `Story.make(C, props)` and `HtmlScene.make` run no effects: Commands wait on `resolve`, queries on `loaded`; `given(model, queries, shared)` replaces `init`'s state; `shared(owner, value)` supplies a shared key (`E:testing/Steps.ts:383-451, 516-536`). `Story.parts(Component, { props, model })` builds headless parts with no runtime (`G:10_testing/70_headless.ts:27-42`). A Play uses `TestHost.layer()` under the test layers with `Layer.provideMerge`, and `TestClock` (`G:10_testing/60_play.ts:34-60`). `QadiDecision.toLayer(fn)` fakes the query (`Query.ts:8-9`), `TestQuery` records fetches and controls host signals (`E:testing/TestQuery.ts`).
+
+**Expected behaviour (testable).**
+1. Every Story/Scene must supply `QadiSubject` (`MissingShared` otherwise, finding 7c): `subjectState(...)` in `@qadi/testing` returns the `SubjectState` for `.shared(QadiSubject, ...)` / `given(model, queries, [[QadiSubject, state]])`.
+2. `makeSeededAllow` / `makeSeededDeny` build the `loaded("decision", ...)` values; `.loaded` writes at the args the query returns for the current Model and `reads`, so a policy ref change is followed automatically (`Steps.ts` `given` doc).
+3. A `Rechecking` state needs a loaded-then-waiting entry: `keepPending` (`Steps.ts:613`) plus `loaded`; `Pending` is simply "not loaded".
+4. SSR tests: `renderToHtml` per request with a per-request `AtomRegistry.layerOptions({ initialValues })`; hydration without a flash is a Play over `TestHost` with the server state fed to `readPageState`.
+
+**Complexity: MEDIUM.**
+**Core dep:** `makeSeeded*` build core's `SeededAllow`/`SeededDeny` (moved in 116). **HTTP dep:** none for unit levels; `decisionsRoute` for the example app's Play.
+
+---
+
+## 4. Feature Landscape for a UI authorization binding (versus `@qadi/react`)
+
+`@qadi/react` surface (`packages/react/src/index.ts`): `makeQadiAtoms`, `QadiProvider`, `Can`/`Cannot`, hooks `useCan`/`useDecision`/`useDecisionSuspense`/`useQuestions`/`usePolicies`/`useProjected`/`useSubject`/`useInvalidate`/`useGateInstances`, `DecisionOutcome`/`outcomeOf`/`currentDecision`, `dehydrateDecisions`/`hydrateDecisions`, `SeededAllow`/`SeededDeny`/`isSeeded`/`permits`, `makeGateRegistry` and `useDevtoolsFeed`.
+
+### Table stakes (a binding without these is not usable)
+
+| Feature | Why expected | Complexity | Notes |
+|---------|--------------|------------|-------|
+| Subject as app-level shared state (`QadiSubject`, `SetSubject`) | `QadiProvider`'s `subject` prop equivalent | MEDIUM | D1 (Command.Service, keepAlive) |
+| Decision as a keyed, shared, cached query | React's atom per question | HIGH | G2 |
+| `gate` (declarative) over the five outcomes | React's `Can`/`Cannot` arms; "a re-check is not a decision" | MEDIUM | G3 |
+| Headless `Can`/`Cannot` | React's declarative guards; Effect UI has no components-as-markup | MEDIUM-HIGH | G4 |
+| Fail-closed everywhere (failure is not a denial, pending/rechecking never allow) | INV-QD-006, ADR-QD-017 | MEDIUM | `outcomeOf<E>` in core |
+| Server render with the trace withheld, browser re-check at mount | React's `dehydrateDecisions`/`hydrateDecisions` | HIGH | D3, G6, `ClientDecisionWire` |
+| Re-check on authority change | React's `useInvalidate` | LOW-MEDIUM | G5 |
+| Test fixtures | `@qadi/testing` parity | MEDIUM | G7 |
+
+### Differentiators (beyond `@qadi/react`)
+
+| Feature | Value | Complexity | Notes |
+|---------|-------|------------|-------|
+| Policy references (`name#hash`) in query keys | 114 B / ~0.6 us vs 737 B / ~56 us per key; page state stays small | MEDIUM | owner's perf review (unverifiable here); fail-closed on unknown name or hash |
+| Remote evaluation by default (`decisionsRoute`) | No ~39 KB gzip evaluator in the browser, no subject attributes shipped | MEDIUM | `localEvaluation` opt-in, requires the whole subject else fails closed |
+| `decisions()` over a `queryMany` with `decideEach` + 5 ms/100-row batching | A 200-row table is one request, per-row errors never fail the batch | HIGH | prototype (a) |
+| Resource projection (`resourceKeyProjection`) in keys | Equal projections share an entry; unneeded attributes never ship | MEDIUM | D5 is the safety property |
+| Subject key `id#digest` (HMAC when keyed) | Page state carries no subject attributes; entries must agree on one key | MEDIUM | `subjectKeyOf` |
+| Redacted subject in logs (`Schema.Redacted` + `SetSubject`) | MessageLog/devtools never see attributes | MEDIUM | G1 |
+| Host-neutral headless `Can`/`Cannot` | Works in Html and non-DOM hosts; testable as parts | MEDIUM | only `effect/ui` imported |
+| Covered re-check (a seed reads as its own verdict while the browser re-checks) | No flash at hydration, still never trusts a stale allow | MEDIUM | needs `dropPrevious`; D3 |
+| `obligated` arm | Allow with non-advisory obligations does not render as a plain allow | LOW | no React equivalent |
+| Query-level observability for free (spans, `Problems`, `TestQuery.fetches`) | Devtools milestone can read decisions from the query layer | LOW | next milestone |
+
+### Anti-features (do not build)
 
 | Anti-feature | Why requested | Why problematic | Instead |
 |--------------|---------------|-----------------|---------|
-| Correct the ADR and spec to say deny rows share `not`'s weakness | Smallest diff | Rejected by decision; documents the hole | Fix the code to match ADR-QD-023 |
-| A new decision class (`Indeterminate`) or a new public error | XACML parity | `Rules` has no decision of its own (ADR-QD-023 "What is not added"); `NotApplicable` is collapsed into `Deny` on purpose (BEH-QD-113) | The refusal is a `Deny` whose trace says why |
-| Turning an undetermined answer into a typed failure | Seems "more honest" | INV-QD-006: a failure fails the evaluation (fault path); this is a refusal on the decision path, and a failure would break `check`'s clean deny for callers | `Deny` with a reason |
-| Evaluating past an undetermined `AllOf` child to find a determined false | Exact Kleene | Breaks INV-QD-005 lookup counts | First-denial provenance (1.4) |
-| Making undetermined Permit rows refuse | XACML parity under first-applicable | Locks members out when an owner lookup is unwired | Not applying (1.5) |
-| Changing `not` | Closing the last launder | Out of scope by decision; ADR-QD-020 owns it | Record, pin with a test |
-| Changing `Exists`/composite verdict wording to hide the absence | Avoids touching the matcher | Loses the "has no value" reason that BEH-QD-045 and INV-QD-029 require | Keep the verdict; classify determinedness beside it |
+| Route guards in the binding | "Protect pages" | Effect UI has no guard concept (`Route.ts` redirects only); a client guard is presentation, not enforcement | `@qadi/http` `addGuardedRoute`/`guardApi` around `renderToHtml`; `decisionsRoute` is presentation only |
+| `persist` for decisions | Faster reload | A persisted Success can outlive a revocation; stored authz is cache poisoning | `persist` unset, `restore: false`, `idleTimeToLive: "1 minute"` |
+| Structural policies/resources in query args | Simplicity | 737 B + 56 us per key, args shipped twice, 650 KB per 400 entries | policy references + resource projection |
+| `Schema.Redacted` in `QadiDecision` args/success/error | "Hide the subject" | Drops the whole query from dehydration (`Query.ts:7033-7036`), silently | `SubjectKey` in args; `Redacted` only in the shared atom and `SetSubject` |
+| Letting the browser derive its own subject key from page state/props | Fewer cookies | Page state is public and author-controlled; keys must come from the session cookie | `qadi_subject` cookie; `readPageState` refuses disagreeing entries |
+| A second reader of `AsyncResult` state | Convenience helpers | Re-introduces stale allows (`previousSuccess`, `waiting`) | everything through `outcomeOf` |
+| `reactivityKeys` as the main invalidation path | Looks declarative | Inert without `Reactivity` (D2), redundant with `invalidates` | `invalidates` primary |
+| Importing `effect/ui/html` or `/kit` into `@qadi/effect-ui` | DOM conveniences | Couples the binding to one host; breaks `.logic` sharing | headless components; import-list house rule |
+| Hooks-style `useCan` equivalents | React parity | Effect UI is Elm-architecture; the read is `h.queries` in `view`, not a hook | `gate`/`decisionAt` on the query result |
 
-### 1.8 Complexity and shape
+### Parity gaps (React has it, the design omits it) - confirm intent
 
-**HIGH, the largest item.** Sub-parts, separable for planning: (a) the walk plus trace bit plus reasons (MEDIUM); (b) `explain` wording and aligned-trace state (LOW to MEDIUM); (c) `toPredicate` constants (MEDIUM); (d) column-leaf U for `toPredicate` and the renderers (HIGH).
-
-Open design question for (d), the research flag of this milestone. The `Predicate` ADT is two-valued and public. Options: **(C, recommended given the owner's "most complete design wins")** add the row-level undetermined form to the `Predicate` ADT and `evaluatePredicate`, and have `RenderablePredicate`, `@qadi/predicate-sql` and `@qadi/predicate-prisma` either render or refuse it (INV-QD-047, INV-QD-048, INV-QD-091 follow); **(R)** refuse a Deny row whose condition contains a column leaf that can be undetermined with a new `PolicyNotTranslatable` reason, ship (a) to (c) and lift later. R is cheap but removes row-level deny rows over resource columns, the main use. A SQL NULL arrives as `null`, which `Compare.ts` treats as present (`equalsVerdict(null, x)` is `NotHeld`, not `ValueAbsent`), so for a SQL target only `undefined` (missing key) and non-finite or non-number cells are undetermined; the renderer cost is therefore smaller than it looks, but the generator and the differential tests must cover it.
-
-How the undetermined bit travels is a second decision: a field on `Trace` (it crosses `TraceWire`, `SinkCodec`, the hydration payload and devtools, so INV-QD-003's coordinated edits apply and `DecisionWire` changes) versus a walk-internal result type. Recommended: first-class on `Trace`, because INV-QD-040 requires the inspector to show "could not establish" and a trace that cannot say it would force devtools to parse the `reason` string.
-
-### 1.9 Spec, invariants and behaviour ids to update (same change, AGENTS.md section 11)
-
-- `spec/behaviors/15-rules.md`: BEH-QD-111 (requirement: applicability vs undetermined), BEH-QD-112 table, BEH-QD-115 (stop rule, and its failure requirement now has a sibling), BEH-QD-116 (trace names an undetermined row), BEH-QD-117 example; a new BEH (reserve with `scripts/next-id.mjs`).
-- `spec/decisions/023-combining-algorithms.md`: an amendment recording the three-way table (1.5), the `Exists` rule and the residuals; the sentence at line 199 becomes true.
-- `spec/decisions/020-decision-history-port.md`: a note that `not` is unchanged and now the one launder.
-- `spec/models/09-acl.md:174-181` and `spec/models/25-rubac.md` / `26-xacml.md` (Indeterminate mapping).
-- `spec/invariants.md`: INV-QD-017 (stopping condition), INV-QD-005 (names INV-QD-017), INV-QD-018 (+ generators), INV-QD-020, INV-QD-024, INV-QD-029, INV-QD-031, INV-QD-040, INV-QD-058; a new INV for the deny-row property.
-- `spec/behaviors/16-predicates.md` (BEH-QD-123/127) and `31-predicate-compilation.md`; `spec/behaviors/18-explanation.md`.
-- `spec/traceability.md`; a `features/features/rules` scenario tagged `@REQ-QD-015`.
-- `@qadi/core` minor plus an upgrade-guide entry listing the behavioural change: a deny row over an optional attribute that is absent now refuses.
+- `usePolicies`/`useQuestions` (grouped asks): covered by several `decision` entries, or one `queries` record; no gap.
+- `useProjected` (field visibility): `visibleOf`/`isVisible` cover it.
+- `useGateInstances`/`makeGateRegistry` (instrumentation): deliberately deferred to the devtools milestone (`C:` phase 6).
+- `useDecisionSuspense`: no Effect UI equivalent; not needed.
 
 ---
 
-## F2. The decision cache returns an old answer after an object is changed in place (core)
-
-**Today:** `Question` holds `resource` and `subject` by reference (`Question.ts:180-190`); `decisionCacheLayer` keys a `HashMap<Question, Trace>` with it (`DecisionCache.ts:235`) and `SharedComputation` keys its in-flight claims on the same live object (`SharedComputation.ts:159`). Effect caches an object's hash by identity, so a mutated `doc` hashes to its old bucket and compares equal to itself. INV-QD-030 (`invariants.md:1192`) and ADR-QD-042 currently state that `Equal`/`Hash` over the live question is the key.
-
-### Testable requirements
-
-- **R-F2-1** RED: cache an Allow for `doc = {id:"d1", ownerId:"alice"}` and a policy keyed on `ownerId`; set `doc.ownerId = "bob"`; the same call with the same `doc` re-evaluates (count resolver or evaluation calls) and returns the new verdict.
-- **R-F2-2** Same for an `AuthSubject` whose `attributes` is mutated in place, and for a mutated nested resource object and a mutated array/`Set` member (the key reads whole content, PortKey's walk).
-- **R-F2-3** Key = `canonicalKey(question)` snapshot string (`PortKey.ts:144`), computed **once at ask time** and used for lookup, claim, settle and eviction. Structural behaviour is preserved: two structurally equal resources with different property order still hit (INV-QD-030's second consequence, BEH-QD-168 "two structurally equal subjects MUST still hit"); a `Date` and its ISO string still do not collide (INV-QD-030's original defect; `canonicalKey` writes `D...;` vs `s"..."`, `PortKey.ts:174-179`).
-- **R-F2-4** `canonicalKey` refuses (circular, a class instance other than `Date`/`RegExp`/`Set`/`Map`, a symbol, a function: `PortKey.ts:170-188`): the ask is **not cached and not coalesced** (there is no key to join on), the walk still runs, and the answer is correct. It is not an error.
-- **R-F2-5** Single-flight uses the same snapshot: with a walk in flight for `doc`, mutating `doc` and asking again must not join the old walk. `SharedComputation` is generic over its key (`SharedComputation.ts:12,159`); instantiate it at `string`.
-- **R-F2-6** Hash flooding: many questions whose resource fields hash alike each look up in constant time. A regression test asserts time or step growth is not O(N) per lookup (a bench or a count, not a wall-clock threshold).
-- **R-F2-7** Existing guarantees hold: INV-QD-379 (a bounded cache holds at most `capacity` and evicts oldest first, `invariants.md:4421`), BEH-QD-166 capacity validation, INV-QD-307/BEH-QD-491 (a `clear` supersedes in-flight claims), `concurrency` not in the key (BEH-QD-643).
-- **R-F2-8** Metrics: every ask is still counted once in `qadi_decision_cache_lookups_total` (`EvaluationMetrics.ts:186`). A refused key is counted `miss` (Recommended; no new word, so no edit to the `spec/behaviors/25-inspection.md:906` row), or a new word with that row edited.
-- **R-F2-9** Cost is measured: `canonicalKey` walks the whole policy, subject and resource per ask where `Hash` was cached per identity. Re-run `pnpm bench` (`Evaluate.bench.ts`) and record the delta; a policy-only cheap path (cache the policy's key by identity, a policy being immutable) is allowed only if measured as needed.
-
-### Edge cases the tests must cover
-
-Mutation during an in-flight walk (the walk reads live objects; the entry is stored under the snapshot taken at ask time, which may then hold a verdict about the newer state. This is a known residual of rejecting the clone; document it, and optionally recompute the key after the walk and decline to cache on a mismatch); a resource that is a frozen object (no regression); `undefined` resource; very deep resource (the walk is stack-safe, `PortKey.ts`); a resource with a getter that throws (refusal `Unreadable`, `PortKey.ts:225-228`, must not throw out of `getOrCompute`); a host-written cache (BEH-QD-641 to 645) that is handed the `Question`: it keeps receiving the `Question`, and its doc warns that keying on it by reference has the same defect.
-
-### Anti-features
-
-| Anti-feature | Why problematic | Instead |
-|--------------|-----------------|---------|
-| Deep-freeze or `structuredClone` in `questionOf` | Costs on every question and changes caller objects (rejected by decision) | Snapshot a string |
-| `JSON.stringify` as the key | The exact defect INV-QD-030 fixed (Date vs string, dropped `undefined`) | `canonicalKey` |
-| Failing the ask when the key cannot be built | A cache must never change an answer (INV-QD-025) | Compute uncached |
-| Changing `DecisionCacheShape` | Host caches implement it (BEH-QD-641 to 645) | Key derivation stays inside `decisionCacheLayer` |
-| Fixing `@qadi/react`'s question book and the subject atom's equality in the same change | Same class (identity-cached hash over a live object: `QuestionBook.ts` `MutableHashMap`, `subjectEquivalence = Equal.equals`, `AuthSubject.ts:144`), different package, different bounds | List as adjacent risk, separate follow-up |
-
-**Complexity:** MEDIUM. **Spec:** BEH-QD-161 to 168, 439, 491, 641 to 645 (`spec/behaviors/21-decision-cache.md`); INV-QD-025, INV-QD-030 (restated: the key is a snapshot string, not the live question), INV-QD-033, INV-QD-307, INV-QD-379; ADR-QD-031, ADR-QD-042, ADR-QD-043 amended (or a new ADR); the sentences that say `DecisionCache`'s key is `Equal`-based in `09-react.md` BEH-QD-067 and BEH-QD-168 (`subjectEquivalence` is described as "the rule `DecisionCache`'s key uses").
-
----
-
-## F3. In React, a server seed is shown to the wrong subject (react)
-
-**Today:** `read` serves the seed while the computed result is `Initial` and never compares `seeded.subjectId` with the current subject (`SeededQuestion.ts:201-250`). With the subject `undefined` the computation is `Effect.never` (`:177-182`), so the result stays `Initial` for good and the seed with it. `hydrateWith` checks the payload against the subject passed to `hydrate` only (`HydrationEngine.ts:706-718`), and `hydrate` is a pure function that never sees the provider.
-
-### Testable requirements
-
-- **R-F3-1** RED: seed for X, provider subject changes to Y before X's first browser check settles; Y's read is not X's allow. Result is `Pending` (not `Allowed`), then Y's own answer.
-- **R-F3-2** RED: seed for X, subject goes from defined to `undefined` (logout) while still `Initial`: the seed is spent and is not served, ever again for this registry, including when the subject later becomes X again (BEH-QD-151 "MUST NOT be read again", INV-QD-028).
-- **R-F3-3** Unchanged (must stay green): the subject is `undefined` from the start (initial load, no subject yet): the seed **is** served. INV-QD-028's enforcement names this case (`invariants.md:1119-1122`); the decided rule spends a seed only on a defined-to-`undefined` change or a defined mismatch.
-- **R-F3-4** Seeded for X, current subject X (structurally equal, `subjectEquivalence`): served as today. Equality is the subject atom's (`QadiAtoms.ts:196-211`), not identity, so a subject rebuilt each render does not spend the seed.
-- **R-F3-5** The seed is spent per registry and per question, and stays spent when the decision atom is rebuilt (a remounted gate: BEH-QD-151's third requirement, the `announced` guard).
-- **R-F3-6** `hydrate` against a provider subject that differs from the payload's is refused. Because `hydrateWith` cannot see the provider (BEH-QD-145: two pure functions), the refusal belongs where both meet: `makeRegistryOwner` / `QadiProvider` seeding (`RegistryOwner.ts:61-64`). It is reported as a drop, not thrown (INV-QD-022 "fails closed by dropping").
-- **R-F3-7** A refusal is a counted drop like every other (BEH-QD-231, 686 to 690): a new refusal reason needs its one stated producer (BEH-QD-688), its bucket and its event order (BEH-QD-689). Adding one without those rows fails the table-checking tests.
-- **R-F3-8** Spending a seed emits the existing "seed superseded" announcement at most once (BEH-QD-152) and never reports a mismatch against a decision for another subject.
-- **R-F3-9** StrictMode double effects, `<Activity>` hide and show (BEH-QD-746), and eviction past `maxTrackedQuestions` (BEH-QD-517 / ADR-QD-103) do not resurrect a spent seed or spend one early.
-
-### Edge cases
-
-Subject X to Y to X before any settle (seed spent at Y, stays spent); `initialValues` supplying a seed for X while the provider's first subject is Y (never served, so no flash of X's allow at mount); seed for a policy the subject changed away from; two providers sharing one atom set (the grant is per registry, BEH-QD-518).
-
-### Anti-features
-
-| Anti-feature | Why problematic | Instead |
-|--------------|-----------------|---------|
-| Spending the seed when the subject is `undefined` from the start | Shows every control forbidden for the first frame after load, and breaks BEH-QD-151 and the INV-QD-028 test | Only a defined-to-`undefined` change spends it |
-| Serving the seed because the result is `Initial` and the subject "looks right" | The very defect | Compare `subjectId` in `read` |
-| A render-phase write or React state to hold the decision | AGENTS.md section 13; ticket 34 reverted a render-phase write | Keep it in the atom graph |
-| Throwing from `hydrate` | INV-QD-022: degrade to pre-hydration behaviour | Drop and count |
-
-**Complexity:** MEDIUM (the `read` change is small; the provider-side refusal and its counted reason are the larger part). **Spec:** BEH-QD-146, 151, 517, 518, 152, 688 to 690 (`spec/behaviors/19-hydration.md`); BEH-QD-067 and 516 (`09-react.md`); INV-QD-022, INV-QD-028, INV-QD-317/318; ADR-QD-039, ADR-QD-149.
-
----
-
-## F4. A rule `effect` or leaf `scope` outside the allowed values fails open (core)
-
-**Today:** any `effect` that is not `"Deny"` is a Permit (`Walk.ts:831`); any `scope` that is not `"Resource"` is `Any` (`ScopedLeaf.ts:37`). The other two readers disagree: `isAnyActedLeaf` is `scope === "Any"` (`PortAccess.ts:484`, so an odd scope there is resource-scoped and refuses), `Explanation.ts:395,402,418` reads `p.scope === "Any" ? ... : "this resource"`, and `formulaFor` filters on `effect === "Permit"` and `"Deny"` only, so an odd effect is in neither list and is ignored (`Predicate.ts:520-540`); `Explanation.ts:691` calls `row.effect.toLowerCase()`, which throws on a non-string. Unknown `combining` and `fieldStrategy` already fail closed and are the pattern to copy (`ShortCircuit.ts:60-93`, `FieldLattice.ts:353`).
-
-### Testable requirements
-
-- **R-F4-1** `effect` other than `"Permit"` denies in `evaluate`: a row `{condition: allows, effect: X}` is read as a Deny row (and, with F1, an undetermined condition under it refuses).
-- **R-F4-2** `scope` other than `"Any"` is read as `"Resource"` by all three readers.
-- **R-F4-3** One shared predicate each, not three copies: an `effectiveEffect` beside `effectiveCombining` (`ShortCircuit.ts:93`) read by the walk's decisive-effect comparison, its deciding-row check (`Walk.ts:775,831`), `formulaFor`, and `explain`; `isResourceScoped = scope !== "Any"` in `ScopedLeaf.ts` with `isAnyActedLeaf` defined as its negation. A divergence is then a compile or test failure in one place.
-- **R-F4-4** The decisive-effect comparison must use the effective effect too, or under `DenyOverrides` an odd-effect row would be read as Deny at the decision but would not stop the walk.
-- **R-F4-5** `toPredicate` agrees with `evaluate` row for row (INV-QD-018) on an odd effect and an odd scope, including that a `scope` that is odd on a history leaf is now refused (`Predicate.ts:385`) exactly where `evaluate` now reads a resource id.
-- **R-F4-6** `explain` renders an odd effect and scope in words naming the value and what it is read as, as `combiningText` does (`Explanation.ts:500-507`), and never throws: not on a non-string, not on a prototype key.
-- **R-F4-7** One test per value, per the decision, built without `as` (AGENTS.md section 6) the way the existing tests do (`JSON.parse(JSON.stringify(raw))`, `Explanation.test.ts:657-675`): strings `"Xor"`/`"deny"`/`""`, prototype keys `"toString"`, `"constructor"`, `"__proto__"`, `"hasOwnProperty"`, and non-strings `42`, `true`, `{}`; for `effect` and for `scope` separately, over `HasActed`, `HasNotActed` and `HasSignature` (the three scoped leaves; `Policy.ts:241-260,337-356`).
-- **R-F4-8** Decode still rejects these values (ADR-QD-006), so only in-process policies reach here. A decode test stays green and unchanged.
-- **R-F4-9** Scoped reads: an odd-scope leaf with no resource id fails with `MissingResourceId` like a `"Resource"` one (INV-QD-288, `requireResourceId`, `ScopedLeaf.ts:60-72`), never an `Any` read of the subject's whole history.
-
-### Anti-features
-
-Do not add a runtime validator that throws on construction (the smart constructors do not validate, and a throw would turn a fail-closed reader into a crash, BEH-QD-141); do not widen the closed unions; do not map an odd scope to `Any` "for compatibility" (the broader reading is the fail-open one).
-
-**Complexity:** LOW to MEDIUM. Shares `Walk.ts` with F1, so one phase with F1 is reasonable, but F4's tests are independent. **Spec:** BEH-QD-112 (add to the out-of-union requirement, `15-rules.md:67-76`, which today names only `combining`), BEH-QD-092 (Scope), BEH-QD-093 and BEH-QD-607 in `spec/behaviors/12-history.md`, `spec/behaviors/18-explanation.md`, INV-QD-018, INV-QD-288, INV-QD-007; ADR-QD-092 amendment (its sentence "the one fallback that cannot permit").
-
----
-
-## F5. The audit circuit breaker can stay open forever while the store is healthy (audit)
-
-**Today:** `observeState` ages out a `HalfOpen` window after `resetTimeoutMillis` from `halfOpenAt` and ignores `probeClaimed` (`CircuitBreaker.ts:225-227`). A probe holds its claim through stage plus write, each up to `storeCallTimeout`, so up to 2x (`AuditDecisionSinkLive.ts:198-210,225-235`, default `5s`, `:70-90`). When the age-out lands first the breaker bumps its generation and `Success(oldGeneration)` is dropped by `admittedUnder` (`CircuitBreaker.ts:317-322`).
-
-### Testable requirements
-
-- **R-F5-1** RED (TestClock, `CircuitBreakerTransition` rows plus a sink test): `resetTimeoutMs: 5000`, store answers in about 3s per stage and per write. A probe started when the window opens settles at about 6s as `Success`, the breaker closes, and the next record is `Written`, not `Skipped`. Repeats over several windows without ever staying open.
-- **R-F5-2** The transition function itself is correct: the same scenario as a pure `step` sequence (`Claim` at t, `Observe` at t + reset + 1, then `Success(gen)`), asserting the claimed window is not abandoned. The fix lives in `step`/`observeState`, and refusing `resetTimeoutMs < 2 x storeCallTimeout` at build is rejected by decision.
-- **R-F5-3** An unclaimed `HalfOpen` still ages out as today (a window nobody probes does not wedge). Ticket #38/H4's guarantee, "none of these can wedge the breaker `HalfOpen` forever" (`CircuitBreaker.ts:44-48`), still holds for a probe that truly never settles: it ages out at the probe's own bound, not at `resetTimeoutMs`.
-- **R-F5-4** The probe's bound is an input to the rules (`Rules` carries only `failureThreshold` and `resetTimeoutMillis`, `CircuitBreaker.ts:179-182`): the sink derives it from what runs under the permit (with `storeCallTimeout` 5s: stage 5s plus write 5s). Recommended: age-out of a claimed probe at `max(resetTimeoutMillis, probeBoundMillis)` measured from the claim, so the generation rule stays one `step`.
-- **R-F5-5** `storeCallTimeout: Duration.infinity` (the opt-out, `AuditDecisionSinkLive.ts:68-70`): the probe bound is infinite, a claimed probe never ages out, and it is still released on every non-success exit by `withPermit`'s finalizer. State and test it; it is the user's opt-in, not a regression.
-- **R-F5-6** Existing breaker behaviour holds (INV-QD-052, INV-QD-335, BEH-QD-251): one probe per window, the lost-claim re-read, release on interruption, stale generations ignored, `announced` exactly when the status changes, a failure while `Open` neither counts nor restarts the window. The model-based property and the 21 transition rows stay green; add rows for "claimed and past `resetTimeoutMillis` but inside its bound" and "claimed and past its bound".
-- **R-F5-7** A late `Success` for a probe that was abandoned past its bound is still ignored (generation guard), so a genuinely dead probe cannot close a newer window.
-
-### Anti-features
-
-Do not refuse the option combination at layer build as the fix (rejected; it leaves the state machine wrong); do not add an ambient timer (the breaker deliberately has none, `CircuitBreaker.ts:101-107`); do not let the breaker read the clock inside `step` (`step` takes `now`, `:301-304`); do not trust a late success of an old generation.
-
-**Complexity:** LOW to MEDIUM. **Dependency:** F6 changes what a probe contains (R-F6-9), so the bound must be computed from the final shape; do F5 and F6 as one phase or F5 first with the bound as a parameter. **Spec:** BEH-QD-251 (add the requirement), BEH-QD-379, BEH-QD-561 (option checks, if the bound becomes an option); INV-QD-052, INV-QD-335 (the generation law is unchanged); ADR-QD-158 (one transition function), ADR-QD-126.
-
----
-
-## F6. A hung staging store adds seconds to every decision (audit)
-
-**Today:** `stageEntry` runs inside the trail breaker's permit scope before the permit is read, with no breaker of its own (`AuditDecisionSinkLive.ts:198-225`); `commit` is awaited after the write (`:128-136,235`); `evaluate` awaits `DecisionSink.record`. A hung staging store costs `storeCallTimeout` on stage and again on commit for every record, and an open trail breaker sheds none of it. BEH-QD-251 requires "While open, `record()` MUST still call `stage()`" because staging is the recovery path then (`33-audit-pipeline.md:276-278`).
-
-### Testable requirements
-
-- **R-F6-1** RED (TestClock): staging hangs, trail healthy. The first `failureThreshold` records each pay up to `storeCallTimeout` of stage; after the staging breaker opens, further records add no staging delay (assert the clock does not advance for the staging step) and are `Written` with a staging outcome that says staging was shed.
-- **R-F6-2** Staging gets **its own breaker instance** built by the same `makeCircuitBreaker` (the same transition function, ADR-QD-158), with its own state, generation and probe claim. A stage failure does not trip the trail breaker, and a trail failure does not trip the staging breaker (BEH-QD-251's "MUST NOT trip on `AuditStagingError`" stands for the trail breaker).
-- **R-F6-3** Commit is a staging-store call too: a hung `commit` is counted on the staging breaker and shed once it opens. Recommended: commit is its own attempt (its own `withPermit`), not a second call on the stage's permit, because a permit records only its first outcome (`CircuitBreaker.ts:91-93`) and a probe claim must not span the trail write.
-- **R-F6-4** **A record is never silently dropped.** The cases, each a leaf of `AuditWriteOutcome` with its row, report and `onOutcome` call:
-  - trail written, staging shed: `Written` (durable in the trail);
-  - trail open or failed, staging healthy: staged only, as today;
-  - **trail open or failed and staging shed**: the entry is in neither; it is `Lost`, warns, increments `qadi_audit_entries_lost_total`, and `onOutcome` receives the encoded entry so the caller can dead-letter it (BEH-QD-252, BEH-QD-578/579);
-  - encode refusal: unchanged.
-  `qadi_audit_writes_total` still counts every record exactly once (BEH-QD-251).
-- **R-F6-5** The shed state is a new variant on `WrittenStaging` and `UnwrittenStaging`, with one `UnwrittenRow` (Lost, with its own word) so `durabilityOf`, the lost label and the line's level agree by construction (BEH-QD-578, INV-QD-341). `AuditLostAgreement.test.ts` (nineteen rows today) and the "eleven leaves" prose (`AuditWriteOutcome.ts:19`, BEH-QD-252's table) grow with it; a variant missed is a compile error at the row's reader (BEH-QD-580).
-- **R-F6-6** The staging breaker's recovery works: after `resetTimeoutMs` one staging probe is admitted, success closes it, failure reopens it; concurrent records get one probe (the INV-QD-052 property for the second instance).
-- **R-F6-7** Metrics: `qadi_audit_circuit_breaker_transitions_total` is one frequency whose words are the status entered (`CircuitBreaker.ts:380-383`, `spec/behaviors/25-inspection.md:921`). Two breakers need a way to tell them apart. Recommended: a `breaker` attribute (`trail` / `staging`) on that one metric, declared once, with the `25-inspection.md` row updated (house rule `[metric-table]`, `[metric-declaration]`); a second metric declaration is the alternative. `qadi_audit_staging_total` gets the new outcome word for a shed stage and a shed commit, preregistered.
-- **R-F6-8** Staging stays non-observable when healthy (INV-QD-051): committed audit entries are identical with and without staging wired, and a record's trail outcome does not depend on the staging breaker's state.
-- **R-F6-9** Probe bound (ties to F5): with staging shed or moved out of the trail permit's scope, the trail probe's bound is one `storeCallTimeout`, not two; the sink passes the bound it actually has to the trail breaker.
-- **R-F6-10** `onOutcome`, metrics and log are reported once per record and a throwing hook still never fails the record (INV-QD-035).
-
-### Anti-features
-
-| Anti-feature | Why requested | Why problematic | Instead |
-|--------------|---------------|-----------------|---------|
-| Skip `stage` while the trail breaker is open | Cheapest shed | Staging is the recovery path in exactly that case, so the record is lost (rejected by decision) | Separate breaker |
-| Share one breaker between trail and staging | Reuses an instance | A staging outage would stop trail writes, and the reverse | Two instances, one function |
-| Drop a record when both are unavailable without reporting | No consumer to tell | INV-QD-036, BEH-QD-252, ADR-QD-056: the library writes no gap marker, so the report is the only record | `Lost` outcome with the entry |
-| Fail `record` when staging is shed | Visibility | BEH-QD-252: staging never blocks or fails `record()` | Report through the outcome |
-| Call `discard` on the staging port | Cleanup | The port has none; an uncommitted staged copy is left for reconciliation (BEH-QD-252) | Leave it |
-| Reading the clock or adding a timer for the staging breaker | Probe pacing | Same function, `now` passed in (AGENTS.md section 6) | Reuse `step` |
-
-**Complexity:** MEDIUM to HIGH (a second breaker is easy; the outcome union, report table, metrics, the commit permit and the doc tables are the work). **Spec:** BEH-QD-251 (amend: stage is skipped only when the staging breaker is open; the "not trip on `AuditStagingError`" clause is about the trail breaker), BEH-QD-252 (the outcomes table and "eleven"), BEH-QD-578/579/580, BEH-QD-379; INV-QD-051, INV-QD-052, INV-QD-335, INV-QD-341; ADR-QD-056, 126, 158, 161 (an amendment or a new ADR); `spec/behaviors/25-inspection.md:918-921`.
-
----
-
-## F7. After a subject change, child effects can act on the old subject's allow (react)
-
-**Today:** the provider writes a changed `subject` to the registry in a `useEffect` (`QadiProvider.tsx:273`); child effects run before parent effects, so a child mounted in the same commit reads `useCan(adminPolicy) === true` from the previous subject. BEH-QD-067 states this as an "accepted cost... a one-frame window" (`09-react.md:279-287`), and a render-phase write was reverted (ticket 34, `QadiProvider.tsx:253-272`). `GateScope` carries only `atoms` and `writer` (`useGate.ts:157-160`, `QadiProvider.tsx:316`).
-
-### Testable requirements
-
-- **R-F7-1** RED: render with subject X (allowed, settled), re-render with Y and a child that is new in that commit and records the outcome in its own `useEffect`. The recorded outcome is `Rechecking`, never `Allowed` from X. The existing tests cannot see it because the child effect runs before the provider's.
-- **R-F7-2** The provider's `subject` prop goes into `GateScopeContext`. `useGates` maps an outcome to `Rechecking` when the prop and the registry's subject differ. A render-phase **read** only: no render-phase write (ticket 34).
-- **R-F7-3** "Differ" is `subjectEquivalence` through the subject atom's own equality (`QadiAtoms.ts:196-211`), not identity. A provider re-rendered with a structurally equal subject built inline (`<QadiProvider subject={makeSubject(...)}>`, the pattern that comment names) must not downgrade `Allowed` to `Rechecking`: assert no flicker over many re-renders.
-- **R-F7-4** The mapping is built once, beside `outcomeOf` (`DecisionOutcome.ts`), not per surface, because that module is the single reader of decision state (ADR-QD-017, `DECISION_READ_BUDGET`). `Rechecking` has no field to leak the previous allow (`DecisionOutcome.ts:69-80`); `Denied` and `Failed` for the old subject are also not valid for the new one, so Recommended: every non-`Pending` outcome maps to `Rechecking` while the subject is pending.
-- **R-F7-5** Every public surface agrees: `Can`, `Cannot`, `useCan`, `useProjected`, the grouped `useCans` and `useQuestions`, `useDecision` (raw result, an ADR-QD-017 opt-in, `useGate.ts:168-174`) and `useDecisionSuspense` (suspends on the atom, so it must also suspend while pending), and the gate registry state the devtools panel reads (`state: outcome._tag`, `useGate.ts:241`). Test each.
-- **R-F7-6** After the effect commits the new subject, the registry subject equals the prop, the mapping stops, and the decision is the new subject's own (a re-check, then `Allowed` or `Denied`). The mapping must not outlive the pending window.
-- **R-F7-7** The initial render is unaffected (the registry is seeded with the first subject, BEH-QD-067 first requirement) and `subject: undefined` still means "loading" (`Pending`).
-- **R-F7-8** Instrumentation stays opt-in: with `instrument` off, no marker and no registration (BEH-QD-740); the rest of the React suite passes untouched (AGENTS.md section 13).
-- **R-F7-9** No new React state for decisions (AGENTS.md section 13). The prop travels by context value, memoised so the guarded subtree does not re-render on every provider render (`QadiProvider.tsx:312-316` already memoises `gateScope`; the prop must join its dependencies without defeating that).
-
-### Anti-features
-
-Do not write the subject during render (ticket 34 hung an in-flight re-check); do not hold a decision in `useState`; do not compare by reference; do not add a public hook or export for it (the writer and scope are deliberately internal, ADR-QD-080, ADR-QD-099, `useGate.ts:134-143`); do not make the first-frame flash for a genuine initial load worse.
-
-**Complexity:** MEDIUM. **Spec:** BEH-QD-067 (replace the "accepted one-frame window" requirement, `09-react.md:279-287`), BEH-QD-066, BEH-QD-068, BEH-QD-516, BEH-QD-749 (a recycle's first frame); INV-QD-094 (a re-check never reads as a verdict: extend to a pending subject), INV-QD-046; ADR-QD-017's Consequences paragraph and the React integration guide section 8 that BEH-QD-067 cites.
-
----
-
-## F8. `decodeDecisionStream` buffers without limit (core)
-
-**Today:** `Stream.toQueue(frames, { capacity: "unbounded" })` (`DecisionStream.ts:255`), and a second unbounded buffer, the `early` array of frames taken while waiting for the prelude (`:258-270`). The server side is `PubSub.sliding` with one `capacity` that also bounds the backlog (`DecisionLog.ts:207`, `DEFAULT_LOG_CAPACITY = 500`, `:51`, BEH-QD-201). `Stream.toQueue` accepts `{ capacity: number, strategy: "sliding" }` in the installed `effect@4.1.2`.
-
-### Testable requirements
-
-- **R-F8-1** RED: a producer far faster than the reader leaves the buffer bounded: at most `capacity` unread frames are held, the oldest unread are dropped and the newest kept, as the server's `PubSub.sliding` does ("a reader slower than `capacity` records loses the oldest it has not pulled, never the newest", `DecisionLog.ts:67-68`).
-- **R-F8-2** The **prelude must survive a burst**. A sliding queue evicts the oldest frames, which before `synced` are the backlog. A burst of `backlog (at most capacity) + synced + live` offered before the reader's first `take` must not lose backlog frames. Test: a backlog of exactly the server capacity, `synced`, then more live frames than the queue holds, all in one chunk; the backlog is complete and ordered (`storedRecordOrder`). Recommended: the decoder's capacity is a validated positive-integer option defaulting to a value at least `DEFAULT_LOG_CAPACITY + 1` plus headroom, or the bound applies only to the live half after the prelude, with the pre-prelude phase bounded separately.
-- **R-F8-3** `early` is bounded too, or the bound is a lie: frames taken while waiting for `synced` (default wait two seconds, `DEFAULT_SYNC_TIMEOUT`, `:224`) are capped, with the same oldest-dropped rule for live `message` frames, and no `backlog` frame is dropped while a prelude can still arrive.
-- **R-F8-4** `Never fails` and `absent versus empty` are unchanged: no prelude in time gives an absent `backlog` and a live half holding what arrived; an empty server gives an empty array (BEH-QD-203). A frame that `decodeRecord` answers `None` for is still left out.
-- **R-F8-5** The capacity option is validated like `makeDecisionLog`'s: a positive integer, a thrown message naming the value (`DecisionLog.ts:195-200`), because a zero-capacity sliding queue would accept nothing. This is a defect at the call site, as there.
-- **R-F8-6** Resume semantics hold: a resumed stream loses and repeats nothing across a reconnect (BEH-QD-349, BEH-QD-316): a `synced` on the live half is still skipped, and `Last-Event-ID` cursors are unaffected.
-- **R-F8-7** Scope end and `TestClock` behaviour unchanged: consumption ends with the caller's scope; the wait is on `Effect.sleep` (ADR-QD-012).
-
-### Anti-features
-
-Do not switch to `"dropping"` (it keeps the stale head and refuses the newest, the inversion BEH-QD-201 explains for `publishUnsafe`); do not use `"suspend"` (back-pressure would block the transport reader the server already protects itself from); do not add a gap event, a new error or a drop counter (the server drops silently by design and parity is the decision); do not read `synced`'s count (ARCH-28 D-28-e, `DecisionStream.ts:236-238`).
-
-**Complexity:** LOW. **Spec:** BEH-QD-201, 314, 349 (`spec/behaviors/26-decision-stream.md`), BEH-QD-203; the `decodeDecisionStream` signature in `spec/overview.md` if an option is added (gate 13); INV-QD-100 only if the read guarantee wording changes.
-
----
-
-## Feature Dependencies
+## 5. Feature dependencies
 
 ```
-F4 (effective effect / scope) ──shares one effective-effect function with──> F1
-F1 (undetermined) ──amends──> INV-QD-017, INV-QD-018, ADR-QD-023
-F1 (toPredicate part) ──needs decision on Predicate ADT──> predicate-sql, predicate-prisma, RenderablePredicate
-
-F5 (probe never abandoned) ──bound depends on what runs under the permit──> F6 (staging breaker)
-F6 ──adds a leaf to──> AuditWriteOutcome (BEH-QD-252 table, INV-QD-341, AuditLostAgreement)
-
-F2 (cache key) ··adjacent, not required·· F7 / @qadi/react question book (same identity-hash root cause)
-F3 (seed spent) ··independent of·· F7, but both edit QadiProvider and the registry owner; F3 first
-F8 ── independent
+Phase 115 Effect 4.2 + peerUi ───────────────────────────► everything below
+Core moves (outcomeOf<E>, seeds) ──► G3 gate/decisionAt ──► G4 Can/Cannot
+definePolicies ──► PolicyRefWire ──► G2 QadiDecision args ──► decision()/decisions()
+subjectKeyOf ──► SubjectState ──► G1 QadiSubject ──► G2 (key in args) ──► G7 subjectState
+resourceKeyProjection ──► G2 args, G3 decisionAt            (D5 is its safety property)
+decideEach ──► decisionsRoute (HTTP) ──► remoteEvaluation ──► decisionLayer(client)
+ClientDecisionWire ──► G2 success, G6 readPageState
+untrustedDecoder (core) ──► G6 readPageState
+G1 SetSubject (Command.Service, D1) ──► G5 RecheckDecisions (same Command family)
+G2 + G6 ──► Example app (SSR, cookie, no-store, guarded route, 200-row table)
+G7 fixtures depend on makeSeeded* in core and on G1/G2 names
 ```
 
-### Dependency notes
+- **`decisionsRoute` before the binding's remote path (phases 117 -> 118).** `localEvaluation` can be built and tested first; `remoteEvaluation` needs the endpoint.
+- **`decideEach` before batching.** The grouped resolver's contract is per-row `Result`, so the batch shape is defined in core.
+- **`ClientDecisionWire` before `QadiDecision`.** The success schema must exist, with a real JSON encoding, or dehydration drops the entry (fact 2d).
+- **No feature depends on `@qadi/audit`/`devtools`** this milestone.
 
-- **F1 and F4 both change `Walk.ts:768-831`.** One phase for both is reasonable (the context allows it). F4's `effectiveEffect` must exist before F1 reads an effect, or F1 writes the comparison twice.
-- **F5 and F6 both change the audit breaker wiring.** F6 decides what a probe contains, F5 needs the probe's bound; one phase, F5's test first.
-- **F3 before F7.** Both touch the provider's subject handling; F3's spent-seed rule is simpler and F7's `Rechecking` mapping must not re-serve a seed during the pending window.
-- **F2 does not block anything**, and nothing blocks it. Its snapshot string will also be the right key for any later question-book fix.
-- **Existing behaviour all eight rest on:** INV-QD-007 (defaults fail closed), INV-QD-006 (failure is not denial), INV-QD-018 (two interpreters agree), INV-QD-020 (concurrency changes lookups, never decisions), INV-QD-025 (a cache hit differs only in speed), INV-QD-028 (seed never outlives the client's answer), INV-QD-052 (breaker atomicity), ADR-QD-017 (stale decisions are not decisions).
+---
 
-## MVP Definition (per fix)
+## 6. MVP definition
 
-### Launch with (each is one regression test RED on the phase base, then green)
+### Launch with (v1.15, as scoped)
 
-- [ ] F1 evaluate and explain (R-F1-1 to R-F1-7, R-F1-9 to R-F1-14): the live fail-open, Breaking
-- [ ] F1 `toPredicate` for folded constants (R-F1-8, subject-side part)
-- [ ] F4 effect and scope (R-F4-1 to R-F4-9)
-- [ ] F2 snapshot key (R-F2-1 to R-F2-5, R-F2-8)
-- [ ] F3 seed spent on subject change (R-F3-1 to R-F3-5)
-- [ ] F5 probe never abandoned (R-F5-1 to R-F5-4, R-F5-6)
-- [ ] F6 staging breaker and shed outcome (R-F6-1 to R-F6-6)
-- [ ] F7 `Rechecking` while the subject is pending (R-F7-1 to R-F7-6)
-- [ ] F8 bounded sliding capacity (R-F8-1 to R-F8-3)
+- [ ] G1 Subject (D1 resolved as `Command.Service`)
+- [ ] G2 `QadiDecision` + `decisionLayer` (server and client roles, remote default)
+- [ ] G3 `gate`/`decisionAt`/`isAllowed`/`visibleOf`/`isVisible`
+- [ ] G4 headless `Can`/`Cannot`
+- [ ] G5 `RecheckDecisions` + `invalidates` convention
+- [ ] G6 `readPageState`
+- [ ] G7 `@qadi/testing` fixtures
+- [ ] Example app (server render, cookie, no-store, guarded route, 200-row table, Play + SSR tests)
 
-### Add in the same milestone, after the above are green
+### Add after validation
 
-- [ ] F1 column-leaf undetermined in `toPredicate` and the renderers (R-F1-8, column part, decision C or R)
-- [ ] F3 provider-side refusal and its counted drop reason (R-F3-6, R-F3-7)
-- [ ] F2 performance bench and the hash-flood test (R-F2-6, R-F2-9)
-- [ ] F5 `Duration.infinity` rule (R-F5-5); F8 capacity option and validation (R-F8-5)
+- [ ] `reactivityKeys` documented opt-in path (D2), once a consumer provides `Reactivity`
+- [ ] `localEvaluation` hardening (whole-subject requirement), once remote is proven
+- [ ] Devtools for Effect UI (queued milestone)
 
-### Future consideration
+### Defer
 
-- [ ] `not` over undetermined (ADR-QD-020), composite-matcher inner absence (D-08-b), `@qadi/react`'s question book and `subjectEquivalence` identity-hash risk, the O(N^3) obligation merge, `subject(...)` refs ignoring `AttributeResolver` (the last two were excluded by the audit).
+- Per-row `onSeedSuperseded` UI surfacing beyond the reporter; non-Html hosts beyond what `effect/ui` neutrality gives for free.
 
-## Feature Prioritization Matrix
+---
 
-| Fix | User value | Implementation cost | Priority | Why |
-|-----|------------|---------------------|----------|-----|
-| F1 deny row undetermined | HIGH (an authorization fail-open) | HIGH | P1 | Most severe; Breaking; contradicts its own ADR |
-| F4 odd effect/scope | HIGH (fail-open for in-process policies) | LOW | P1 | Cheap, same file as F1, three-reader agreement |
-| F2 cache key | HIGH (stale allow, DoS) | MEDIUM | P1 | A cache that serves a wrong allow is a breach |
-| F3 seed to wrong subject | HIGH (breaks INV-QD-022) | MEDIUM | P1 | Cross-user leak shape |
-| F7 child effects on old allow | MEDIUM to HIGH | MEDIUM | P2 | One-frame window, but effects can act |
-| F5 breaker stuck open | MEDIUM (records lost, config-dependent) | LOW to MEDIUM | P2 | Silent loss of audit records |
-| F6 staging stalls decisions | MEDIUM (latency, and loss when combined) | MEDIUM to HIGH | P2 | Availability |
-| F8 unbounded buffer | LOW to MEDIUM (client memory) | LOW | P3 | Devtools client; parity with the server |
+## 7. Where a requirements/roadmap step should put extra proof
 
-**Priority key:** P1 must fix, P2 should fix, P3 fix in the milestone, lowest risk.
-
-## Competitor Feature Analysis
-
-| Concern | XACML 3.0 | Cedar | OPA/Rego | Our approach |
-|---------|-----------|-------|----------|--------------|
-| Deny/forbid whose condition cannot be evaluated | `Indeterminate{D}`; deny-overrides returns Indeterminate (refused by a deny-biased PEP) | Skipped; reported in diagnostics; forbid does not forbid | Undefined; deny set stays empty | Refuse, as XACML (F1) |
-| Missing attribute | `MustBePresent` chooses empty bag or Indeterminate | Error; `has` guard | Undefined; explicit presence rule | Undetermined, with `exists` as the determined guard (R-F1-9, R-F1-10) |
-| Surfacing the cause | Extended Indeterminate, status code | Diagnostics errors list | Evaluation trace | Trace row says "could not be established" (R-F1-7, R-F1-11) |
-| Unknown combining / effect value | Schema-rejected | Parse error | n/a | Fail closed, one shared reader (F4; `combining` already) |
-| Cache of decisions | PDP/PEP cache is the integrator's | Integrator's | Integrator's | Key is a snapshot, never the live object (F2) |
+1. **D1** as a phase-118 spec decision (`Command.Service` + captured registry + `keepAlive`), with a tstyche pin that a `Command.make` over `AtomRegistry` is refused.
+2. **D3** as prototype (c) beside the two scheduled prototypes: when does the startup invalidation run relative to adoption, asserted with `TestQuery.fetches` in a Play.
+3. **D5** as a property test: encode `undefined` vs `null` resources through `ResourceWire` and assert distinct query keys.
+4. **D2** as a doc rule plus a one-line check that `QadiDecision` is not given both paths.
+5. **D6** as a spec note on `gate`'s `pending` arm (no layout shift); no design change.
 
 ## Sources
 
-- OASIS XACML 3.0 core specification (Table 4 rule values, section 7.10 Indeterminate{D}/{P}/{DP}, section 7.3.5 MustBePresent, Appendix C combining algorithms): https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-os-en.html (MEDIUM; Appendix C pseudocode not retrieved)
-- Cedar authorization and diagnostics: https://docs.cedarpolicy.com/auth/authorization.html, validation: https://docs.cedarpolicy.com/policies/validation.html (HIGH)
-- OPA policy language, style guide and errors: https://openpolicyagent.org/docs/policy-language, https://openpolicyagent.org/docs/style-guide, https://www.openpolicyagent.org/docs/errors (HIGH)
-- Qadi: `.planning/milestones/v1.13-CONTEXT.md`; `spec/behaviors/15-rules.md`, `19-hydration.md`, `21-decision-cache.md`, `26-decision-stream.md`, `33-audit-pipeline.md`, `09-react.md`; `spec/decisions/017`, `020`, `023`, `031`, `039`, `042`, `056`, `092`, `126`, `158`, `161`; `spec/invariants.md` (cited ids); `spec/models/09-acl.md`; the source files cited inline.
-
----
-*Feature research for: v1.13 Audit Fixes (Qadi)*
-*Researched: 2026-11-27*
+- `E:` = `effect-4.2.0-pkg/package/src/ui/{Query,Command,Component,UiAtom,MessageLog,Route}.ts`, `internal/{queries,story,stateCodec,queryCore}.ts`, `html/{HtmlServer,HtmlHydrate,HtmlServerHttp}.ts`, `testing/{Steps,TestQuery}.ts`, `../reactivity/AtomRegistry.ts`, `../RequestResolver.ts`, `package.json` (HIGH: primary source, read directly)
+- `G:` = `ai-docs/src/90_ui/{03_headless,04_data,05_state,09_server,10_testing,12_hosts}/**` (HIGH)
+- `npm view effect dist-tags` (HIGH, 2026-12-02)
+- `.planning/milestones/v1.15-CONTEXT.md`, `.planning/PROJECT.md`, `packages/react/src/{index,DecisionOutcome,hooks,components}.ts*` (HIGH: the repo)
+- Not verified by running: runtime ordering (D3), resolver batching windows (prototype a), the measured byte/us figures (fact 8).

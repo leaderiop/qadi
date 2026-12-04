@@ -1,5 +1,5 @@
 /**
- * Pins the type contract of `untrustedDecoder` (ADR-QD-143, D-16): the unknown-key
+ * Pins the type contract of `untrustedDecoder` (ADR-QD-143): the unknown-key
  * policy every decoder states, the error channel of each entry point, which keys
  * `unwalked` accepts, and that a `prepare` refusal may not reuse one of the module's
  * own tags. Contains no deliberate compile error,
@@ -80,7 +80,7 @@ test("MAX_DECODE_DEPTH is a number", () => {
   expect(MAX_DECODE_DEPTH).type.toBe<number>();
 });
 
-test("the policy is a required, closed option (D-16)", () => {
+test("the policy is a required, closed option", () => {
   expect(untrustedDecoder).type.not.toBeCallableWith(Plain);
   expect(untrustedDecoder).type.not.toBeCallableWith(Plain, {});
   expect(untrustedDecoder).type.not.toBeCallableWith(Plain, { unknownKeys: "drop" });

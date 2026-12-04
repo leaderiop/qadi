@@ -57,6 +57,17 @@ export interface AuthorizedRequest<P extends Permission, A extends Resource> {
 export type EnforcementProjection<B, E, R> = (error: HttpEnforcementFailure) => Effect.Effect<B, E, R>;
 
 /** The bare-route projection: the failure's `toResponse`, shared by `addGuardedRoute` and both port-route forms. */
+/**
+ * Whether a request declares its body `application/json`: the media type before any `;`, trimmed, in any case.
+ *
+ * A cross-site "simple" request (`text/plain`, a form post) carries the session cookie with no
+ * preflight, and JSON is the one type that forces one, which no Qadi route grants. So a route that
+ * reads a body as the session's subject reads it only when this holds: the decisions route
+ * (ADR-QD-229 item 12) and the port routes (BEH-QD-898).
+ */
+export const isJsonBody = (request: HttpServerRequest.HttpServerRequest): boolean =>
+  request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase() === "application/json";
+
 export const answerWithResponse: EnforcementProjection<HttpServerResponse.HttpServerResponse, never, never> = (
   error,
 ) => Effect.succeed(toResponse(error));
@@ -64,7 +75,7 @@ export const answerWithResponse: EnforcementProjection<HttpServerResponse.HttpSe
 /**
  * The `HttpApi` projection: fails in-channel with the failure's redacted wire value.
  *
- * The second of the two projections in use today (D-02, ADR-QD-108), the first being
+ * The second of the two projections in use today (ADR-QD-108), the first being
  * `answerWithResponse`. `RequirePermission`'s middleware cannot answer with a response: its
  * declared error schemas are what `HttpApiMiddleware`'s encoder builds the response from, via each
  * schema's `httpApiStatus`. So the projection fails, with `projectHttpEnforcementFailure`'s value,
@@ -203,8 +214,8 @@ function enforced<S extends { readonly subject: AuthSubject }, RE, H, R, B, EP, 
  * provides `CurrentSubject` and runs `handler`, applying no policy.
  *
  * The handler never runs when extraction fails, so a broken credential store
- * fails closed. `portRoutesUnguarded` is its one caller; it routes here so an
- * unguarded route logs an extraction failure exactly as a guarded one does
+ * fails closed. Its callers are `portRoutesUnguarded` and `decisionsRoute`; each routes
+ * here so a route with no policy logs an extraction failure exactly as a guarded one does
  * (ARCH-46, ENF-03).
  */
 export function enforceSubject<H, R, B, EP, RP>(

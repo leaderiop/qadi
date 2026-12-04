@@ -21,14 +21,14 @@ import {
   hasPermission,
   portsLayer,
 } from "@qadi/core";
-import type { Decision, DecisionOutcome } from "@qadi/core";
+import type { Decision, EvaluationOutcome } from "@qadi/core";
 import { emptyAnswers } from "../../src/model/Capture.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { causesIO, fixtures, live, portsOf, snapshot } from "../../src/model/SimulationSource.ts";
 import { read } from "../helpers.ts";
 
-const decisionOf = (outcome: DecisionOutcome): Decision => {
+const decisionOf = (outcome: EvaluationOutcome): Decision => {
   if (outcome._tag !== "Decided") throw new Error("expected a decision");
   return outcome.decision;
 };
@@ -100,7 +100,7 @@ describe("portsOf", () => {
       );
 
       // The fixture would have allowed; an empty capture never saw the
-      // question, so the replay fails with the port's own error (D-04).
+      // question, so the replay fails with the port's own error (ADR-QD-129).
       assert.strictEqual(outcome._tag === "Failed" ? outcome.error._tag : outcome._tag, "AttributeResolveError");
     }));
 

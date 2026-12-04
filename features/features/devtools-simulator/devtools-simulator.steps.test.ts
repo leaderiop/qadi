@@ -49,7 +49,7 @@ import {
   decisionHistoryPort,
   signatureHistoryPort,
 } from "@qadi/core";
-import type { AllowingTrace, DecisionLog, DecisionOutcome, Policy } from "@qadi/core";
+import type { AllowingTrace, DecisionLog, EvaluationOutcome, Policy } from "@qadi/core";
 import {
   catalogueOf,
   emptyTimeline,
@@ -173,7 +173,7 @@ const reproduces = (baseline: Baseline | undefined): boolean =>
   baseline.comparison._tag === "Compared" &&
   baseline.comparison.differences.length === 0;
 
-const decided = (self: DecisionOutcome | undefined) => {
+const decided = (self: EvaluationOutcome | undefined) => {
   if (self?._tag !== "Decided") throw new Error("expected a decision");
   return self.decision;
 };
@@ -210,11 +210,11 @@ interface DevtoolsSimulatorWorldState {
   readonly input: SimulationInput;
   readonly ports: EvaluationPortsLayer | undefined;
   readonly ring: DecisionLog | undefined;
-  readonly outcome: DecisionOutcome | undefined;
-  readonly secondOutcome: DecisionOutcome | undefined;
+  readonly outcome: EvaluationOutcome | undefined;
+  readonly secondOutcome: EvaluationOutcome | undefined;
   readonly report: WhatIfReport | undefined;
   readonly entry: TimelineEntry | undefined;
-  readonly replayed: DecisionOutcome | undefined;
+  readonly replayed: EvaluationOutcome | undefined;
   readonly session: SimulationSession | undefined;
   readonly timeline: Timeline;
 }

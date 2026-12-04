@@ -1,9 +1,9 @@
 /**
- * The characterisation of every leaf's absences (ARCH-97, ADR-QD-163; D-14).
+ * The characterisation of every leaf's absences (ARCH-97, ADR-QD-163).
  *
  * Every leaf fixture is evaluated with the action absent and present and with a
  * resource none, without an `id`, and with an `id`, and each cell must give exactly
- * what `oracle` names. The oracle is the hand-written D-05 rule: a leaf's own input
+ * what `oracle` names. The oracle is INV-QD-346's rule, written by hand: a leaf's own input
  * first, then what its matcher references (action before resource), then a
  * resource-scoped port read's resource id, else the fixture's settled decision.
  * It reads no table of what a leaf needs, so it stays green through the change that
@@ -29,7 +29,7 @@ const ROWS = Object.entries(FIXTURES).flatMap(([tag, fixtures]) =>
 );
 const ALL = ROWS.map((row) => row.f);
 
-describe("every leaf's absences, INV-QD-011 and D-05", () => {
+describe("every leaf's absences, INV-QD-011", () => {
   it("has fixtures for exactly the leaf tags, and for every one of them", () => {
     const tags = Object.keys(P.leafCases(() => 0)).sort();
     assert.deepStrictEqual(Object.keys(FIXTURES).sort(), tags);

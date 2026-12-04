@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-19                                    |
-> | Revision       | 1.46                                           |
+> | Revision       | 1.61                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.46 (2026-12-02): BEH-QD-845's second residual: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.45 (2026-12-02): BEH-QD-845: the second residual and the probe in its Tests (ADR-QD-226, CCR-QD-506)<br>1.44 (2026-12-02): BEH-QD-865 says what its tests observe and what rests on review<br>1.43 (2026-12-02): BEH-QD-865 says the seam gate reads the planner and emitter calls only, and the hold rule is pinned by tests (code review finding IN-01, CCR-QD-505)<br>1.42 (2026-12-02): BEH-QD-864 says what its test holds and what stops a lookup returning (code review finding WR-01, CCR-QD-505)<br>1.41 (2026-12-02): BEH-QD-863 to BEH-QD-867 new: planHydration returns its verified seeds as values, planning has no effect, hydrateWith is the one place hydration opens a question and holds a seed, the lookup takes the question, and a seed's content is asserted on the plan; BEH-QD-803 and BEH-QD-832 restated (ARCH-150, ADR-QD-225, CCR-QD-505)<br>1.40 (2026-11-30): BEH-QD-832 new: the hydration vocabulary is declared in HydrationEvent.ts and the root names it there; BEH-QD-695 restated and retitled, and BEH-QD-792's requirement restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.39 (2026-11-27): BEH-QD-801 to BEH-QD-804 new: each side's events, its reporter slot, the plan and the one dehydrate entry point; BEH-QD-146, 231, 686 and 690 restated (ARCH-140, ADR-QD-206, CCR-QD-485)<br>1.38 (2026-11-28): BEH-QD-845: the record of the subjects held is the registry's, shared by every atom set in it (CCR-QD-496)<br>1.37 (2026-11-28): BEH-QD-845: an atom-set swap keeps the rule; every commit writes every carried atom set (ADR-QD-217, CCR-QD-496)<br>1.36 (2026-11-28): BEH-QD-845: the record's writers include update and modify, a node given two initial values records at its first write, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (ADR-QD-217, CCR-QD-496)<br>1.35 (2026-11-28): BEH-QD-845, BEH-QD-517: the literal rule again; a registry's record of the subjects it has held spends the seed whether or not its question was read (ADR-QD-217, CCR-QD-496)<br>1.34 (2026-11-28): BEH-QD-845, BEH-QD-517: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (ADR-QD-217, CCR-QD-496)<br>1.33 (2026-11-28): BEH-QD-845 new: a seed is spent when its registry's subject is another, or leaves; BEH-QD-151, BEH-QD-517 and BEH-QD-152 restated (ADR-QD-217, CCR-QD-496)<br>1.32 (2026-11-27): BEH-QD-268: the hydration payload is version 3, read alone (ADR-QD-214, CCR-QD-493)<br>1.31 (2026-11-26): BEH-QD-792 new: the hydration entry points live in the hydration engine, and hydrateDecisions takes any value with the hydrate capability (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.30 (2026-11-25): BEH-QD-231 points to BEH-QD-761 (CCR-QD-477)<br>1.29 (2026-11-22): BEH-QD-695: the table comparison detects a row changed without review (ARCH-118, CCR-QD-463)<br>1.28 (2026-11-22): BEH-QD-695: each reporter is resolved when its row says; the resolver sentence names the one resolver (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.27 (2026-11-22): BEH-QD-686 and BEH-QD-690's prose is rewrapped to the file's width<br>1.26 (2026-11-22): BEH-QD-686: no type checks that code collects an entry under a reason (ADR-QD-183, CCR-QD-462)<br>1.25 (2026-11-22): BEH-QD-688 and BEH-QD-690: the compiler cannot check that a call site raises a producer, and the characterisation's rows are unchanged, not unedited (ADR-QD-183, CCR-QD-462)<br>1.24 (2026-11-22): BEH-QD-686 to BEH-QD-690: each side's drop events come from one record of buckets, every whole-payload reason has a stated producer, the order is declared once per side and every bucketed entry is counted once (ADR-QD-183, CCR-QD-462)<br>1.23 (2026-11-22): BEH-QD-230 amended: a reporter's thrown value is named through thrownMessage, once, so the containment holds whatever was thrown (ADR-QD-182, CCR-QD-461)<br>1.22 (2026-11-15): BEH-QD-556 added; BEH-QD-148 amended: a seed's fields are the wire's (ADR-QD-157, CCR-QD-435)<br>1.21 (2026-11-14): BEH-QD-151 amended: the announced guard is in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.20 (2026-11-14): BEH-QD-517 and BEH-QD-518: Source names SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.19 (2026-11-14): BEH-QD-230 and BEH-QD-231 amended: each drop reason is a row with its kind; four payload-level reasons (ADR-QD-152, CCR-QD-430)<br>1.18 (2026-11-12): BEH-QD-517 and BEH-QD-518 new; BEH-QD-149, BEH-QD-151 and BEH-QD-152 restated: a seed is held by its question (ADR-QD-149, CCR-QD-427); BEH-QD-151's second requirement reads "a re-check" as the Success(previous, waiting) result of an invalidation, a seed still covering any Initial result until this client answers<br>1.17 (2026-11-12): BEH-QD-230 and BEH-QD-269 decode through untrustedDecoder; BEH-QD-259 restated (exceedsJsonDepth is no longer barrel-reachable); the ninth reason PayloadTooDeep; BEH-QD-488 new (ARCH-78, CCR-QD-421)<br>1.16 (2026-11-10): BEH-QD-146 — dehydrateDecisions never throws: an unencodable policy is left out as UnencodablePolicy; DehydrateOptions.onDropped takes the one HydrationDrop shape; BEH-QD-152 — a throwing onHydrationMismatch is contained; BEH-QD-230 — HydrationDrop gains its reason parameter, eight reasons, a supplied reporter cannot change the outcome (ReporterThrew, every environment); BEH-QD-231 — a refused payload is counted at least once, including with no entries (ARCH-60, CCR-QD-398)<br>1.15 (2026-11-08): BEH-QD-146 — the subject filter, its count, its report and the envelope are one engine function, dehydrateWith, which dehydrateDecisions delegates to; the payload builders are reachable by no other path (ARCH-51, ADR-QD-078 amendment, CCR-QD-390)<br>1.14 (2026-10-08): BEH-QD-151 — a re-check's ports may be remote; links behaviour 34 (ARCH-31, CCR-QD-382)<br>1.13 (2026-10-08): BEH-QD-148 — a `Disclosed` seed that contradicts its own trace (verdict, `visibleFields`, `obligations` or a denial's `reason`) is dropped as `MalformedEntry`, by `@qadi/core's` `decisionDisagreement` (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.12 (2026-10-08): BEH-QD-231 — hydration counts are written to and read from the default registry, by construction (ARCH-45, CCR-QD-269)<br>1.11 (2026-10-08): BEH-QD-230 — a refusal of the whole payload is announced as a refusal (`HydrationDrop.wholePayload`), the "two whole-payload refusals" count is corrected to the three it names, and each reason's meaning is `hydrationDropMeaning(reason)`; BEH-QD-231/232 name the panel's sentence as its `summary` (ADR-QD-041 amendment, CCR-QD-203)<br>1.10 (2026-10-06): BEH-QD-268 — the version-1 payload reader is removed as scheduled: only `version: 2` is read, and a payload with no `version` is dropped whole as `UnsupportedPayloadVersion`; `DehydratedDecisionsV1`, `DehydratedEntryV1` and `DehydratedPayload` removed, so BEH-QD-145's `hydrateDecisions` takes `DehydratedDecisions` (ADR-QD-078 amendment, CCR-QD-182)<br>1.9 (2026-10-05): references to `SinkCodec.ts`'s retired `decodeRecordWire`/`decodeSinkRecordWireUnknown` now name `decodeSinkRecord` (ADR-QD-095, CCR-QD-179)<br>1.8 (2026-10-04): ARCH-05 — hydration is one module. BEH-QD-147: withholding is a tagged `Withheld` disclosure on the wire, not a reduced trace and a stand-in "hydrated" reason. BEH-QD-148/149: a hydrated decision is a `SeededAllow`/`SeededDeny`, a type of its own, and a seed reads as a non-`waiting` success holding a `SeededDecision`. BEH-QD-152: `HydrationMismatch.seeded` is a `SeededDecision`; the "stand-in naming nothing" reason for naming the policy from `decided.trace` was wrong (a default payload named the real root) and is replaced by the true one. BEH-QD-230: `UnregisteredAtoms` removed (the atom set owns the capability, so the situation cannot arise), `UnsupportedPayloadVersion` and `MalformedPayload` added, and `hydrateDecisions` never throws. New BEH-QD-268 (the payload is versioned) and BEH-QD-269 (a malformed envelope is dropped, never thrown on). `BEH-QD-145`'s `hydrateDecisions` takes `DehydratedPayload` (CCR-QD-156)<br>1.7 (2026-09-09): BEH-QD-230 gains an explicit requirement that `decodeEntryFields`/`decodePolicy` reject an excess property in an entry or its embedded `Policy` — both called `Schema.decodeUnknownOption` with no `ParseOptions` at all, unlike every one of `Policy.ts`'s own untrusted entry points and `SinkCodec.ts`'s `decodeSinkRecordWireUnknown` (CCR-QD-139); an excess-carrying entry now decodes with `UNTRUSTED_DECODE_OPTIONS` and is refused rather than silently accepted with the extra key dropped (issue #105, CCR-QD-144)<br>1.6 (2026-09-08): BEH-QD-259 — a fifth hydrate-side drop reason, `EntryTooDeep`: `hydrateDecisions` now runs `exceedsJsonDepth` ahead of any recursive `Schema` decode, closing the one recursive decode boundary left unguarded; the total across both ends is six, not five (issue #78, CCR-QD-139)<br>1.5 (2026-09-08): BEH-QD-230 corrected — a fourth hydrate-side silent exit, `MalformedEntry` (a field other than `policy` failing `DehydratedEntry`'s shape check, before `decodePolicy` runs), was missing from the enumeration and the "three" count; the total across both ends is five, not four (CCR-QD-129)<br>1.4 (2026-08-24): BEH-QD-230–232 — hydration's three remaining silent exits announced and every entry counted; INV-QD-045, ADR-QD-052. BEH-QD-146's claim to have closed "the last quiet failure" corrected (CCR-QD-072)<br>1.3 (2026-08-23): BEH-QD-146 — `dehydrateDecisions` reports what it dropped (ADR-QD-041 shape, CCR-QD-057)<br>1.2 (2026-08-23): BEH-QD-152 added — a superseded seed is announced (ADR-QD-041, CCR-QD-056)<br>1.1 (2026-08-23): BEH-QD-151 added — a seed is superseded by this client's own answer; BEH-QD-148 scoped and BEH-QD-149 restated (ADR-QD-039, INV-QD-028, CCR-QD-052)<br>1.0 (2026-07-26): Initial release (CCR-QD-029) |
+> | Change History | 1.61 (2026-12-03): BEH-QD-882: a ref's name is an invariant phantom field, so the brand is made by a generic Brand.nominal with no overload (CCR-QD-511)<br>1.60 (2026-12-03): BEH-QD-886: a reply row's static type carries no subjectKey; the keyless arms are their own arms (CCR-QD-511)<br>1.59 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.58 (2026-12-03): BEH-QD-880, BEH-QD-881 and BEH-QD-886: a resource's envelope depth bound and keyless decisions reply rows (ADR-QD-230, CCR-QD-511)<br>1.57 (2026-12-03): Effect UI page state is the renderer's own State, read only by readPageState (BEH-QD-896, CCR-QD-511)<br>1.56 (2026-12-03): BEH-QD-886: the unkeyed-subject warning's refusal tag is its qadi.key_refusal log annotation (code review WR-02, CCR-QD-510)<br>1.55 (2026-12-03): BEH-QD-886: TooLarge is the sixth refusal reason, a transport's, and the unkeyed-subject warning names the refusal's tag (ADR-QD-229, CCR-QD-510)<br>1.54 (2026-12-03): BEH-QD-887 new: a test builds a seed from partial fields (CCR-QD-509)<br>1.53 (2026-12-03): BEH-QD-886 new: a decisions request is answered for the session own subject, or refused before any evaluation (ADR-QD-228, CCR-QD-509)<br>1.52 (2026-12-03): BEH-QD-884 new: a decision is keyed by the part of the resource its policy reads (ADR-QD-228, CCR-QD-509)<br>1.51 (2026-12-03): BEH-QD-883: the subject key (subjectKeyOf) digests the id and grants through effect/crypto (CCR-QD-509)<br>1.50 (2026-12-03): BEH-QD-882 new: a policy is sent by reference, and a reference resolves only to the same policy (ADR-QD-228, CCR-QD-509)<br>1.49 (2026-12-03): BEH-QD-880 and BEH-QD-881: the seed's allow-listed wire form and the canonical resource and subject wire forms (ADR-QD-228, CCR-QD-509)<br>1.48 (2026-12-03): BEH-QD-879 new: a waiting seed is read as its verdict only for its own subject key (ADR-QD-228, INV-QD-463, CCR-QD-509)<br>1.47 (2026-12-03): BEH-QD-878: the seed records, the verdict table and the agreement rule are core's, stated once (ADR-QD-228)<br>1.46 (2026-12-02): BEH-QD-845's second residual: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.45 (2026-12-02): BEH-QD-845: the second residual and the probe in its Tests (ADR-QD-226, CCR-QD-506)<br>1.44 (2026-12-02): BEH-QD-865 says what its tests observe and what rests on review<br>1.43 (2026-12-02): BEH-QD-865 says the seam gate reads the planner and emitter calls only, and the hold rule is pinned by tests (code review finding IN-01, CCR-QD-505)<br>1.42 (2026-12-02): BEH-QD-864 says what its test holds and what stops a lookup returning (code review finding WR-01, CCR-QD-505)<br>1.41 (2026-12-02): BEH-QD-863 to BEH-QD-867 new: planHydration returns its verified seeds as values, planning has no effect, hydrateWith is the one place hydration opens a question and holds a seed, the lookup takes the question, and a seed's content is asserted on the plan; BEH-QD-803 and BEH-QD-832 restated (ARCH-150, ADR-QD-225, CCR-QD-505)<br>1.40 (2026-11-30): BEH-QD-832 new: the hydration vocabulary is declared in HydrationEvent.ts and the root names it there; BEH-QD-695 restated and retitled, and BEH-QD-792's requirement restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.39 (2026-11-27): BEH-QD-801 to BEH-QD-804 new: each side's events, its reporter slot, the plan and the one dehydrate entry point; BEH-QD-146, 231, 686 and 690 restated (ARCH-140, ADR-QD-206, CCR-QD-485)<br>1.38 (2026-11-28): BEH-QD-845: the record of the subjects held is the registry's, shared by every atom set in it (CCR-QD-496)<br>1.37 (2026-11-28): BEH-QD-845: an atom-set swap keeps the rule; every commit writes every carried atom set (ADR-QD-217, CCR-QD-496)<br>1.36 (2026-11-28): BEH-QD-845: the record's writers include update and modify, a node given two initial values records at its first write, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (ADR-QD-217, CCR-QD-496)<br>1.35 (2026-11-28): BEH-QD-845, BEH-QD-517: the literal rule again; a registry's record of the subjects it has held spends the seed whether or not its question was read (ADR-QD-217, CCR-QD-496)<br>1.34 (2026-11-28): BEH-QD-845, BEH-QD-517: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (ADR-QD-217, CCR-QD-496)<br>1.33 (2026-11-28): BEH-QD-845 new: a seed is spent when its registry's subject is another, or leaves; BEH-QD-151, BEH-QD-517 and BEH-QD-152 restated (ADR-QD-217, CCR-QD-496)<br>1.32 (2026-11-27): BEH-QD-268: the hydration payload is version 3, read alone (ADR-QD-214, CCR-QD-493)<br>1.31 (2026-11-26): BEH-QD-792 new: the hydration entry points live in the hydration engine, and hydrateDecisions takes any value with the hydrate capability (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.30 (2026-11-25): BEH-QD-231 points to BEH-QD-761 (CCR-QD-477)<br>1.29 (2026-11-22): BEH-QD-695: the table comparison detects a row changed without review (ARCH-118, CCR-QD-463)<br>1.28 (2026-11-22): BEH-QD-695: each reporter is resolved when its row says; the resolver sentence names the one resolver (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.27 (2026-11-22): BEH-QD-686 and BEH-QD-690's prose is rewrapped to the file's width<br>1.26 (2026-11-22): BEH-QD-686: no type checks that code collects an entry under a reason (ADR-QD-183, CCR-QD-462)<br>1.25 (2026-11-22): BEH-QD-688 and BEH-QD-690: the compiler cannot check that a call site raises a producer, and the characterisation's rows are unchanged, not unedited (ADR-QD-183, CCR-QD-462)<br>1.24 (2026-11-22): BEH-QD-686 to BEH-QD-690: each side's drop events come from one record of buckets, every whole-payload reason has a stated producer, the order is declared once per side and every bucketed entry is counted once (ADR-QD-183, CCR-QD-462)<br>1.23 (2026-11-22): BEH-QD-230 amended: a reporter's thrown value is named through thrownMessage, once, so the containment holds whatever was thrown (ADR-QD-182, CCR-QD-461)<br>1.22 (2026-11-15): BEH-QD-556 added; BEH-QD-148 amended: a seed's fields are the wire's (ADR-QD-157, CCR-QD-435)<br>1.21 (2026-11-14): BEH-QD-151 amended: the announced guard is in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.20 (2026-11-14): BEH-QD-517 and BEH-QD-518: Source names SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.19 (2026-11-14): BEH-QD-230 and BEH-QD-231 amended: each drop reason is a row with its kind; four payload-level reasons (ADR-QD-152, CCR-QD-430)<br>1.18 (2026-11-12): BEH-QD-517 and BEH-QD-518 new; BEH-QD-149, BEH-QD-151 and BEH-QD-152 restated: a seed is held by its question (ADR-QD-149, CCR-QD-427); BEH-QD-151's second requirement reads "a re-check" as the Success(previous, waiting) result of an invalidation, a seed still covering any Initial result until this client answers<br>1.17 (2026-11-12): BEH-QD-230 and BEH-QD-269 decode through untrustedDecoder; BEH-QD-259 restated (exceedsJsonDepth is no longer barrel-reachable); the ninth reason PayloadTooDeep; BEH-QD-488 new (ARCH-78, CCR-QD-421)<br>1.16 (2026-11-10): BEH-QD-146 — dehydrateDecisions never throws: an unencodable policy is left out as UnencodablePolicy; DehydrateOptions.onDropped takes the one HydrationDrop shape; BEH-QD-152 — a throwing onHydrationMismatch is contained; BEH-QD-230 — HydrationDrop gains its reason parameter, eight reasons, a supplied reporter cannot change the outcome (ReporterThrew, every environment); BEH-QD-231 — a refused payload is counted at least once, including with no entries (ARCH-60, CCR-QD-398)<br>1.15 (2026-11-08): BEH-QD-146 — the subject filter, its count, its report and the envelope are one engine function, dehydrateWith, which dehydrateDecisions delegates to; the payload builders are reachable by no other path (ARCH-51, ADR-QD-078 amendment, CCR-QD-390)<br>1.14 (2026-10-08): BEH-QD-151 — a re-check's ports may be remote; links behaviour 34 (ARCH-31, CCR-QD-382)<br>1.13 (2026-10-08): BEH-QD-148 — a `Disclosed` seed that contradicts its own trace (verdict, `visibleFields`, `obligations` or a denial's `reason`) is dropped as `MalformedEntry`, by `@qadi/core's` `decisionDisagreement` (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.12 (2026-10-08): BEH-QD-231 — hydration counts are written to and read from the default registry, by construction (ARCH-45, CCR-QD-269)<br>1.11 (2026-10-08): BEH-QD-230 — a refusal of the whole payload is announced as a refusal (`HydrationDrop.wholePayload`), the "two whole-payload refusals" count is corrected to the three it names, and each reason's meaning is `hydrationDropMeaning(reason)`; BEH-QD-231/232 name the panel's sentence as its `summary` (ADR-QD-041 amendment, CCR-QD-203)<br>1.10 (2026-10-06): BEH-QD-268 — the version-1 payload reader is removed as scheduled: only `version: 2` is read, and a payload with no `version` is dropped whole as `UnsupportedPayloadVersion`; `DehydratedDecisionsV1`, `DehydratedEntryV1` and `DehydratedPayload` removed, so BEH-QD-145's `hydrateDecisions` takes `DehydratedDecisions` (ADR-QD-078 amendment, CCR-QD-182)<br>1.9 (2026-10-05): references to `SinkCodec.ts`'s retired `decodeRecordWire`/`decodeSinkRecordWireUnknown` now name `decodeSinkRecord` (ADR-QD-095, CCR-QD-179)<br>1.8 (2026-10-04): ARCH-05 — hydration is one module. BEH-QD-147: withholding is a tagged `Withheld` disclosure on the wire, not a reduced trace and a stand-in "hydrated" reason. BEH-QD-148/149: a hydrated decision is a `SeededAllow`/`SeededDeny`, a type of its own, and a seed reads as a non-`waiting` success holding a `SeededDecision`. BEH-QD-152: `HydrationMismatch.seeded` is a `SeededDecision`; the "stand-in naming nothing" reason for naming the policy from `decided.trace` was wrong (a default payload named the real root) and is replaced by the true one. BEH-QD-230: `UnregisteredAtoms` removed (the atom set owns the capability, so the situation cannot arise), `UnsupportedPayloadVersion` and `MalformedPayload` added, and `hydrateDecisions` never throws. New BEH-QD-268 (the payload is versioned) and BEH-QD-269 (a malformed envelope is dropped, never thrown on). `BEH-QD-145`'s `hydrateDecisions` takes `DehydratedPayload` (CCR-QD-156)<br>1.7 (2026-09-09): BEH-QD-230 gains an explicit requirement that `decodeEntryFields`/`decodePolicy` reject an excess property in an entry or its embedded `Policy` — both called `Schema.decodeUnknownOption` with no `ParseOptions` at all, unlike every one of `Policy.ts`'s own untrusted entry points and `SinkCodec.ts`'s `decodeSinkRecordWireUnknown` (CCR-QD-139); an excess-carrying entry now decodes with `UNTRUSTED_DECODE_OPTIONS` and is refused rather than silently accepted with the extra key dropped (issue #105, CCR-QD-144)<br>1.6 (2026-09-08): BEH-QD-259 — a fifth hydrate-side drop reason, `EntryTooDeep`: `hydrateDecisions` now runs `exceedsJsonDepth` ahead of any recursive `Schema` decode, closing the one recursive decode boundary left unguarded; the total across both ends is six, not five (issue #78, CCR-QD-139)<br>1.5 (2026-09-08): BEH-QD-230 corrected — a fourth hydrate-side silent exit, `MalformedEntry` (a field other than `policy` failing `DehydratedEntry`'s shape check, before `decodePolicy` runs), was missing from the enumeration and the "three" count; the total across both ends is five, not four (CCR-QD-129)<br>1.4 (2026-08-24): BEH-QD-230–232 — hydration's three remaining silent exits announced and every entry counted; INV-QD-045, ADR-QD-052. BEH-QD-146's claim to have closed "the last quiet failure" corrected (CCR-QD-072)<br>1.3 (2026-08-23): BEH-QD-146 — `dehydrateDecisions` reports what it dropped (ADR-QD-041 shape, CCR-QD-057)<br>1.2 (2026-08-23): BEH-QD-152 added — a superseded seed is announced (ADR-QD-041, CCR-QD-056)<br>1.1 (2026-08-23): BEH-QD-151 added — a seed is superseded by this client's own answer; BEH-QD-148 scoped and BEH-QD-149 restated (ADR-QD-039, INV-QD-028, CCR-QD-052)<br>1.0 (2026-07-26): Initial release (CCR-QD-029) |
 
 _Previous: [18 — Policy Explanation](./18-explanation.md)_
 
@@ -45,6 +45,11 @@ point: a value written after mount shows the pending state for a frame, which is
 the problem being solved. `hydrateDecisions` reads only the `hydrate` capability of
 its first argument
 ([BEH-QD-792](#beh-qd-792-the-hydration-entry-points-live-in-the-hydration-engine-and-hydratedecisions-takes-any-value-with-the-hydrate-capability)).
+
+Effect UI's page state is not this payload. It is the renderer's own `State`, serialised by Effect UI and read only by
+`readPageState`, which refuses the whole payload on any disagreement and leaves the client to render fresh
+([BEH-QD-896](./35-effect-ui.md#beh-qd-896-page-state-is-read-once-whole-or-not-at-all),
+[INV-QD-465](../invariants.md#inv-qd-465-page-state-is-adopted-whole-or-not-at-all)). `dehydrateDecisions` and `hydrateDecisions` are not used there.
 
 ## BEH-QD-146: A payload is bound to one subject, and fails closed
 
@@ -1767,6 +1772,370 @@ have. The owner approved moving the characterisation and the engine tests to the
 `seedsOf`. No expected literal moved.
 
 Pinned by `packages/react/test/HydrationConformance.test.ts` (the `hydrateWith` table), `packages/react/test/HydrationEngine.test.ts` ("keeps the first subject's entries, counts and reports the rest, and round-trips", "discloses only when the engine is told to include the trace", and the version 3 tests of "a disclosed trace keeps the undetermined mark") and `packages/react/test/HydrationSeedFields.test.ts` ("PROPERTY: every wire field the payload discloses reaches the seed", and the payload-byte tests, which read the seeds through `seedsOf`).
+
+## BEH-QD-878: The seed records, the verdict table and the agreement rule are core's, stated once
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), [ADR-QD-157](../decisions/157-a-seeds-fields-are-the-wires-stated-once.md)
+> **Invariant:** [INV-QD-170](../invariants.md)
+
+```
+REQUIREMENT: `@qadi/core` MUST export `seedEntryOf`, `seededDecisionOf` and `seedEntryAgrees`
+             as the only path from a wire decision to a payload entry, from an entry to
+             the seed a client holds, and from an entry to its agreement verdict.
+             `@qadi/react`'s hydration engine MUST call them and MUST hold no Allow/Deny
+             branch of its own. The verdict table behind them MUST be closed, so a verdict
+             without a row does not compile, and MUST NOT be exported. An entry's keys
+             MUST be `encodeDecision`'s, in its order, minus the withheld ones, then
+             `disclosure`, so the payload's bytes do not change.
+             `seedEntryAgrees` MUST be true for a withheld entry, MUST refuse a disclosed
+             trace of another policy only when a policy tag is given, and MUST refuse a
+             disclosed trace that `decisionDisagreement` rejects, with or without a tag.
+```
+
+The seed records (`SeededAllow`, `SeededDeny`, `SeededDecision`, `ClientDecision`), their field structs, `SeedEntry` and `permits` and
+`isSeeded` are `@qadi/core`'s. `@qadi/react` exports none of them and keeps no re-export, so a second client binding builds and reads
+seeds without depending on React. The tag check is optional because a caller with no policy to name, a wire codec, has nothing to
+compare it with; the engine always passes its policy's tag.
+
+Pinned by `packages/core/test/SeededDecision.test.ts` (the key-order and agreement property, the empty and withheld entries, the equality of two seeds from one entry, and the two refusals), `packages/core/test/SeededDecision.tst.ts` (the closed union, the `isAllowed` negative pin with its twin, the seed constructor's input) and `packages/react/test/SeedRecordAgreement.test.ts`.
+
+## BEH-QD-879: A waiting seed is read as its verdict only for its own subject key
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), [ADR-QD-017](../decisions/017-stale-decisions-are-not-decisions.md)
+> **Invariant:** [INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for)
+
+```
+REQUIREMENT: `@qadi/core` MUST export `SubjectKey`, and `SeededAllow` and `SeededDeny`
+             MUST carry an optional `subjectKey` on the class and MUST NOT carry it in
+             `AllowSeedFields`, `DenySeedFields` or the payload entry.
+
+REQUIREMENT: `outcomeOf(result, current?)` MUST read `Initial`, waiting or not, as
+             `Pending`; a waiting success of a seed as that seed's verdict only when the
+             seed's `subjectKey` and `current` are both present and equal, and as
+             `Pending` otherwise; a waiting success of an evaluated decision as
+             `Rechecking`; a waiting failure as `Rechecking`; a settled failure as
+             `Failed` with its cause only; a settled success as its verdict. It MUST
+             NOT read a failure's `previousSuccess`. `currentDecision(result, current?)`
+             MUST be its projection.
+
+REQUIREMENT: A seed rebuilt from a remote answer carries no key, so a waiting one MUST
+             read `Pending`; a binding that holds no current key passes none, and every
+             waiting seed in it MUST read `Pending`.
+```
+
+The rule fails closed: a missing key on either side is no match, never a match. `@qadi/react` passes no current key, so a waiting
+seed there reads `Pending`, and `awaitingSubject` turns a settled seed into a first ask while a subject change is pending
+([BEH-QD-846](./09-react.md#beh-qd-846-while-a-subject-change-is-pending-every-surface-reads-rechecking)).
+
+Pinned by `packages/core/test/DecisionOutcome.test.ts` ("outcomeOf, the covered re-check": the rule table over result, waiting and
+current key equal, different or absent), `packages/core/test/SubjectKey.test.ts` (the schema), `packages/core/test/SeededDecision.tst.ts`
+(the optional key) and `packages/react/test/SubjectPending.test.ts` ("reads Pending for a first ask or a held seed", "never reads a
+previous subject's settled seed as an answer while pending").
+
+## BEH-QD-880: A seed crosses the wire by allow-list and is decoded only through the untrusted decoder
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), [ADR-QD-157](../decisions/157-a-seeds-fields-are-the-wires-stated-once.md), [ADR-QD-143](../decisions/143-untrusted-json-is-decoded-through-one-module.md)
+> **Invariant:** [INV-QD-170](../invariants.md), [INV-QD-305](../invariants.md#inv-qd-305-every-untrusted-json-seam-is-guarded-by-construction), [INV-QD-333](../invariants.md#inv-qd-333-a-seeds-fields-are-the-wires)
+
+```
+REQUIREMENT: `@qadi/core` MUST export `ClientDecisionWire`, `encodeClientDecision` and
+             `decodeClientDecision`. `ClientDecisionWire`'s arms MUST carry the verdict's
+             own `Allow` or `Deny` tag, MUST be built from `DecisionWireAllow`'s and
+             `DecisionWireDeny`'s fields by an allow-list and never by omitting fields, and
+             MUST carry a trace, and a denial's reason, only inside `disclosure`. A
+             `DecisionWire` field that is in neither the carried list nor the withheld list
+             MUST fail a test. `subjectKey` MUST be an optional key of the seed arm.
+
+REQUIREMENT: `decodeClientDecision` MUST be `untrustedDecoder` over the schema with
+             `unknownKeys: "refuse"`, MUST refuse a disclosed trace that disagrees with the
+             fields carried beside it as `Malformed`, and MUST NOT merge an `Allow` wire and
+             a `Deny` wire with identical common fields. Every verdict shape, withheld and
+             disclosed, keyed and keyless, MUST encode to plain JSON and decode to a seed
+             equal to the original, and two equal seeds MUST encode to identical text.
+```
+
+`encodeClientDecision` answers a `Result` because the schema's own encoder is typed to admit a schema failure; for a seed the classes
+accept it is always a success, and it never throws. An evaluated trace holds `label: undefined` and `visibleFields: undefined` as own
+keys that JSON cannot carry, so a disclosed seed built from one is equal to its decoded form by its wire text, and a withheld seed,
+which has no trace, by `Equal`. The schema holds the only two counted tokens of `UNTRUSTED_DECODE_BUDGET` for this file, one
+`Schema.decodeTo` per verdict, held by the arm builders the keyed arms and the keyless arms share. The keyless arms are the same arms with the
+key refused (`ClientDecisionWireKeyless`, kept out of the barrel): a row of a decisions answer decodes through them (BEH-QD-886).
+
+Pinned by `packages/core/test/ClientDecisionWire.test.ts` (the field classification, the round trip over every shape and over drawn
+policies and worlds, the adjacency, empty and precision edges, the refusals, and the depth boundary on either side) and
+`packages/core/test/surface.test.ts`.
+
+## BEH-QD-881: A resource and a subject have one canonical, bounded wire form
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), [ADR-QD-143](../decisions/143-untrusted-json-is-decoded-through-one-module.md)
+> **Invariant:** [INV-QD-305](../invariants.md#inv-qd-305-every-untrusted-json-seam-is-guarded-by-construction)
+
+```
+REQUIREMENT: `encodeResourceWire` MUST return a `Result` and never throw. A success MUST be
+             an object whose keys are in UTF-16 code-unit order, with an `undefined`
+             property omitted and `-0` written as `0` at any depth, so a missing key and a
+             `null` key never encode to the same text. A failure MUST be a
+             `ResourceWireRefusal`: `Date` for a `Date`, `Instance` (with its brand) for a
+             non-plain object, `Unrepresentable` for a function, a symbol, a bigint or an
+             `undefined` array element, `NonFinite` for `NaN` and `Infinity`, `Circular` for
+             a cycle, `TooDeep` past `RESOURCE_WIRE_MAX_DEPTH` (`MAX_DECODE_DEPTH` minus 3) with the path to the level and that bound as `maxDepth`,
+             `TooLarge` past 262144 values in all, or at once for an array claiming more
+             elements than that and without allocating it, and `Unreadable` for a value whose inspection throws. A `__proto__` key MUST stay an
+             own data property and never change a prototype.
+
+REQUIREMENT: `encodeAuthSubject` MUST write `roles` and `permissions` sorted by code unit, so
+             two subjects with the same grants encode to identical text, and its attributes
+             through `encodeResourceWire`. `decodeAuthSubject` MUST be `untrustedDecoder`
+             over the struct with `unknownKeys: "refuse"`, and MUST refuse an undeclared key
+             and a permission that is not `resource:action`.
+```
+
+A resource's bound is its room inside a decisions request: it sits three levels in (`rows`, the row, `resource`) and the answering side's decoder
+guards the whole envelope at `MAX_DECODE_DEPTH`, so a resource that encoded deeper than `RESOURCE_WIRE_MAX_DEPTH` would be refused `TooDeep` there and
+refuse the whole batch for one row. The constant lives in `ResourceWire.ts`, not beside `DECISIONS_MAX_ROWS`, because `DecisionsWire.ts` imports that
+module, and it is not in the barrel; the refusal's `maxDepth` reports it ([ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)).
+
+The walk is its own: the port wire's hazard walk accepts a valid `Date` and keeps `-0`, and widening `EncodeRefusal` would make every
+reader of the sink's refusal match arms it never raises. Neither module holds a counted token of `UNTRUSTED_DECODE_BUDGET`. Depth is
+counted from the resource, or from the subject's attributes, which sit one level inside the subject's wire. Attributes nested exactly to the
+bound therefore encode and are then refused `TooDeep` by `decodeAuthSubject`, whose guard counts the subject's own level: a known limit,
+and a caller that needs the round trip keeps its attributes one level shallower.
+
+Pinned by `packages/core/test/ResourceWire.test.ts` (each refusal, the canonical form, the `__proto__` key, the two properties, the
+depth boundary at `RESOURCE_WIRE_MAX_DEPTH` and the size boundary), `packages/core/test/DecisionsWire.test.ts` ("a resource's depth bound is its room
+inside a decisions request": a request at the bound is answered, one level deeper is refused `TooDeep` as a whole) and `packages/core/test/AuthSubjectWire.test.ts` (the sorted arrays, the empty and precision edges, the refusals, the
+`__proto__` attribute and the depth boundary).
+
+## BEH-QD-882: A policy is sent by reference, and a reference resolves only to the same policy
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md)
+
+```
+REQUIREMENT: `definePolicies(record)` MUST be total and synchronous and MUST return a plain
+             value, a `PolicyCatalog`, not a `Context.Service`, an `Effect` or a `Result`.
+             `catalog.ref(name)` MUST accept only a key of the record at compile time, and
+             MUST return `name#hash`: the hash is `Hash.string` of the policy's
+             `canonicalKey` text rendered unsigned as exactly eight lowercase hex digits,
+             and is computed once per policy object. The ref's type MUST also name its
+             policy, `PolicyRefOf<N>`, a `PolicyRefWire` carrying the `NamedPolicyRef`
+             brand and the name `N` in an optional, invariant phantom field (no brand key
+             holds `N`, so the brand's constructor is generic and needs no cast), so a value
+             made for one policy cannot be given where another is asked and a plain
+             `PolicyRefWire` is not one; every place that takes a `PolicyRefWire` takes it unchanged.
+
+REQUIREMENT: `catalog.resolve(ref)` MUST parse at the last `#`, look the name up with
+             `Object.hasOwn`, recompute the hash and answer `Option.some(policy)` only when
+             the name exists and the hash matches. A tampered hash, an unknown name, an
+             inherited key (`constructor`, `__proto__`, `toString`), a ref with no `#` and
+             a hash of seven or nine digits or with an uppercase digit MUST each answer
+             `Option.none()`. Names compare by UTF-16 code unit with no normalisation, and
+             the empty name is a name.
+
+REQUIREMENT: The hash MUST detect drift between a client's catalog and a server's and MUST
+             NOT be described as, or relied on as, a security boundary: anyone holding the
+             policy computes it, and the server evaluates the policy it holds, never one
+             the ref names by its own hash.
+
+REQUIREMENT: A policy `canonicalKey` refuses MUST still get a ref from a total
+             `definePolicies`, ending `#00000000`, and `resolve` MUST refuse that ref
+             always. The refusal's text MUST NOT be hashed.
+```
+
+The hash is drift detection and is not a security boundary. An unkeyable policy fails closed at `resolve`, not at `definePolicies`, so one such entry does not make the catalog unbuildable and a client
+that names it gets the same answer as for an unknown policy. `PolicyRefWire` is the schema of the text and the envelope's `policy` field; `ref`'s result is `PolicyRefOf<N>`, the same text
+with the policy's name in its type. The name is a type and not a check: the brand is made by one module-private generic `Brand.nominal` constructor
+(no overload, no assertion) and no value carries it at run time, so a ref decoded from text is a plain `PolicyRefWire` and names no policy. It exists so that a
+projection of a resource (BEH-QD-892) is tied at compile time to the policy it was cut for.
+
+Pinned by `packages/core/test/PolicyCatalog.test.ts` (the round trip, a tampered hash, an unknown and an inherited name, the width and case of the hash,
+the empty and the composed and decomposed names, a name holding `#`, an unkeyable entry, the memo, the unsigned rendering and a property over
+generated policies) and `packages/core/test/PolicyCatalog.tst.ts` (a ref names only the record's keys, with its positive twin, and a ref's type names its policy; a ref for one policy is not one for another and a plain `PolicyRefWire` names none).
+
+## BEH-QD-883: A subject's key digests its identity and grants
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md)
+> **Invariant:** [INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for)
+
+```
+REQUIREMENT: `subjectKeyOf(subject)` MUST succeed with the `SubjectKey` `${id}#${digest}`,
+             where `digest` is the SHA-256 of the UTF-8 bytes of `requestKey` (`canonicalKey` under `PORT_KEY_BOUND`) over
+             `{ id, roles, permissions, attributes }`, rendered as unpadded base64url
+             (43 characters, never truncated, never hex). `subjectKeyOf(subject, key)`
+             MUST do the same with HMAC-SHA-256 under the given `Mac.Key`. The digest
+             MUST come from `effect/crypto`'s `Digest` and `Mac` services and the module
+             MUST NOT import a Node built-in or read the global `crypto`.
+
+REQUIREMENT: The key MUST NOT depend on the insertion order of `roles`, `permissions` or
+             `attributes`, and MUST change when one attribute, role or permission is
+             changed, added or removed, including a number that differs in its last bit.
+             The unkeyed and the keyed key of one subject MUST differ, and so MUST the
+             keyed keys of two different HMAC keys.
+
+REQUIREMENT: An attribute `requestKey` refuses (a function, a class instance, a cycle), or
+             a subject whose text passes `PORT_KEY_BOUND` (`TooLarge`), MUST fail
+             `subjectKeyOf` with that `KeyRefusal`, as a typed failure and not a
+             defect, and no key MUST be remembered for it. The unkeyed form needs
+             `Digest.Digest`; the keyed form needs `Mac.Mac` and can also fail with a
+             `CryptoError`. A `Mac.Key` of any algorithm but HMAC-SHA-256 MUST fail the
+             keyed form with an `InvalidKey` `CryptoError`, because its digest is not 43
+             characters and the key would fail `SubjectKey`'s own schema.
+
+REQUIREMENT: The result MUST be remembered per subject object, and per `Mac.Key` and then
+             subject object for the keyed form, so a second call for the same subject
+             (and key) does not call `Digest` or `Mac` again. `subjectKeyOf` MUST open no
+             span and log nothing, and MUST NOT take a raw secret: the caller builds the
+             `Mac.Key` once.
+```
+
+An unkeyed key is a SHA-256 of grants an attacker can guess, so grants can be inferred from it offline; a deployment that cannot accept
+that passes a key. An empty secret is refused by `Mac.key` before `subjectKeyOf` is reached.
+
+Pinned by `packages/core/test/SubjectKey.test.ts` ("subjectKeyOf", "subjectKeyOf properties", "subjectKeyOf edges", "subjectKeyOf memo": order
+independence, sensitivity, keyed against unkeyed, the refusals, a subject past the bound, a key of another HMAC algorithm, the digest width, adjacency, the empty subjects, precision, and a counting
+`Digest` and `Mac` that see one call per subject object) and `packages/core/test/SubjectKey.tst.ts` (each overload's requirement and error).
+
+## BEH-QD-884: A decision is keyed by the part of the resource its policy reads
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md)
+
+```
+REQUIREMENT: `resourceKeyProjection(policy)` MUST return a `ResourceProjection`: `None` when
+             the policy reads nothing of the resource, `Paths` of the top-level keys it
+             reads, or `Whole`. A `HasResourceAttribute` MUST contribute its `attribute`, a
+             matcher MUST contribute the text before the first `.` of each `ResourceRef`
+             path it holds, and a leaf that asks a port about one resource (`LEAF_NEEDS`'
+             `resourceId` is `Always` or `ByScope`) MUST contribute `id`, whatever its
+             scope. `Paths.keys` MUST be unique and in UTF-16 code-unit order, and a nested
+             path (`owner.id`) MUST project its whole top-level key (`owner`).
+
+REQUIREMENT: A `HasCustom` MUST project `Whole`, and so MUST a `ResourceRef` with the empty
+             path, which reads the whole resource. A composite MUST combine its children's
+             projections: `Whole` absorbs, `Paths` unions, `None` is the identity. When the
+             projection cannot be bounded it MUST be `Whole`, never narrower than what a
+             leaf reads.
+
+REQUIREMENT: `projectResource(None, r)` MUST be `undefined` and `projectResource(Whole, r)`
+             MUST be `r`. `projectResource(Paths(keys), r)` MUST hold only the keys `r`
+             owns, so a present resource that owns none of them MUST be `{}` and never
+             `undefined`, and `projectResource(Paths(keys), undefined)` MUST be `undefined`:
+             an absent resource is a different input from an empty one.
+
+REQUIREMENT: For every policy and every resource, evaluating with
+             `projectResource(resourceKeyProjection(policy), resource)` MUST give the same
+             `Exit` as evaluating with the whole resource, under the same ports, clock and
+             evaluation id.
+```
+
+The projection is derived from `LEAF_NEEDS` and the matchers' paths and not listed, so a new leaf cannot be forgotten, and a projection
+that dropped a key a policy reads would serve one resource's cached answer for another. `resourcePathsOf`, which collects the paths, is
+package-private to `Matcher.ts`.
+
+Pinned by `packages/core/test/ResourceProjection.test.ts` ("resourceKeyProjection leaves every decision unchanged": the same-decision
+property, 400 runs over drawn policies and worlds for each of the two leaf draws; "resourceKeyProjection, one case per leaf",
+"resourceKeyProjection, composites" and "projectResource") and `packages/core/test/Matcher.test.ts` ("resourcePathsOf").
+
+## BEH-QD-886: A decisions request is answered for the session's own subject, or refused before any evaluation
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), [ADR-QD-229](../decisions/229-the-decisions-route-answers-only-the-sessions-own-decisions.md)
+> **Invariant:** [INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for)
+
+```
+REQUIREMENT: A decisions request MUST be `{ subject: SubjectKey, rows: [{ id: string,
+             policy: PolicyRefWire, resource?: ResourceWire }] }` with at most
+             `DECISIONS_MAX_ROWS` (100) rows, and a reply MUST be `DecisionsAnswer`:
+             `Answered { subject, rows: [{ id, answer }] }`, where `answer` is a
+             `ClientDecisionWire` or a `DecisionUnavailable`, or `Refused { reason }`, where
+             `reason` is one of `TooDeep`, `Malformed`, `TooManyRows`, `DuplicateId`,
+             `SubjectMismatch` and `TooLarge` and no other. `DECISIONS_ROUTE_PATH` MUST be
+             `"/__decide"`.
+
+REQUIREMENT: `TooLarge` MUST be answered only by a transport, for a body over its byte cap
+             and before the body is parsed, and `answerDecisions` MUST NOT produce it.
+
+REQUIREMENT: `answerDecisions(catalog, options?)(body)` MUST never fail, whatever the body,
+             the catalog or the stores do, and MUST decode `body` only through
+             `untrustedDecoder` with `unknownKeys: "refuse"`. In order, and before any port
+             is asked or anything is evaluated: a body that does not decode (a non-object, a
+             missing field, an undeclared key at any level, a ref that does not end in `#`
+             and eight lowercase hex digits, a subject key that is not one) MUST be
+             `Refused: Malformed`, and one nested past the decode bound MUST be
+             `Refused: TooDeep`, never a `RangeError`; more than `DECISIONS_MAX_ROWS` rows
+             MUST be `Refused: TooManyRows`, decided before the rows are decoded; a row id
+             that appears twice MUST be `Refused: DuplicateId`; and a request subject key that
+             is not `===` the key `subjectKeyOf` derives from `CurrentSubject` MUST be
+             `Refused: SubjectMismatch`.
+
+REQUIREMENT: The evaluated subject MUST be `CurrentSubject`, never a subject read from the
+             body. With `options.key` (a `Mac.Key`), the session key MUST be the keyed one,
+             and the unkeyed key sent to such a server MUST be `SubjectMismatch`. A session
+             subject that cannot be keyed MUST be `SubjectMismatch` with no evaluation and one
+             warning whose only detail is the refusal's tag, the value of its `qadi.key_refusal`
+             log annotation (a `KeyRefusal`'s `_tag`, or a `CryptoError`'s `reason._tag`),
+             never the subject, a key, a path, a message or the cause.
+
+REQUIREMENT: An `Answered` reply MUST carry the session's subject key once, and one row per
+             request row in request order with the request's id. A row whose ref
+             `catalog.resolve` refuses (an unknown name, a tampered hash, an unkeyable policy)
+             MUST be `DecisionUnavailable("UnknownPolicy")` with no evaluation; a row whose
+             evaluation fails (a failed port, a missing resource) MUST be
+             `DecisionUnavailable("Evaluation")`. A `DecisionUnavailable` MUST carry only its
+             `reason`: no `EvaluationError`, cause or policy name. Every other row MUST be a
+             keyless `ClientDecisionWire` with its trace withheld. A refused row MUST NOT fail
+             its neighbours.
+
+REQUIREMENT: Rows that resolve to one ref MUST be evaluated through one `decideEach` call with
+             `options.resourceConcurrency` (default 1), so at most that many rows are in flight
+             at once, and the reply MUST be in request order. Two requests answered at once for
+             two sessions MUST each reply with their own subject key and their own decisions.
+
+REQUIREMENT: `decodeDecisionsAnswer(json)` MUST decode only through `untrustedDecoder` and MUST
+             give back the `Answered` or `Refused` value the server built, refusing an answer
+             with an undeclared key or an unknown reason.
+
+REQUIREMENT: A reply row's decision MUST be decoded through the keyless arms,
+             `ClientDecisionWireKeyless`, so a row whose decision carries a `subjectKey` MUST be
+             refused `Malformed` by `decodeDecisionsAnswer` on every reading side, and a keyless
+             row MUST still decode. The keyless arms are arms of their own, not the keyed ones with
+             a refused key, so a reply row's static `Encoded` type has no `subjectKey` and a row built
+             with one does not compile; encoding a seed that carries a key as a reply row fails. A
+             remote answer is therefore never read as a covering seed (INV-QD-463).
+```
+
+A decisions allow is presentation, what a UI shows; enforcement stays `guard` and `enforce` on the server, which re-evaluate on every
+request. `DecisionUnavailable` is the thirteenth `Schema.TaggedError` (AGENTS.md section 4): it is the schema the answer is built from at the
+response-body boundary, it is no member of `EvaluationError` or `QadiError`, and it has no `ERROR_CODES` row. The request's byte cap is the
+transport's, not core's: a transport answers a body over it `TooLarge` ([ADR-QD-229](../decisions/229-the-decisions-route-answers-only-the-sessions-own-decisions.md)). `NotJson` is not a reason: `answerDecisions` takes a value already parsed, as `answerRemotely` does.
+
+Pinned by `packages/core/test/DecisionsWire.test.ts` ("answerDecisions", "answerDecisions refuses before anything is evaluated": each refusal
+with a store that counts its reads and a tracer that sees every evaluation; "answerDecisions answers each row it can"; "answerDecisions under
+concurrency"; "answerDecisions with a keyed subject key"; "decodeDecisionsAnswer", including a keyed reply row refused `Malformed`, a keyless row still decoding and the answered rows carrying no key; "a resource's depth bound is its room inside a decisions request") and `packages/core/test/DecisionsWire.tst.ts` (each call's
+requirement and error channel, and the six refusal reasons) and `packages/core/test/ClientDecisionWire.tst.ts` (a keyless row's key slot admits no key, a keyed seed's does)
+and `packages/core/test/ClientDecisionWire.test.ts` ("ClientDecisionWireKeyless encode": a keyless seed encodes as its keyed form does, a keyed seed is refused).
+
+## BEH-QD-887: A test builds a seed from partial fields
+
+> **Decision:** [ADR-QD-228](../decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md)
+
+```
+REQUIREMENT: `@qadi/testing` MUST export `makeSeededAllow(fields?)` and `makeSeededDeny(fields?)`,
+             each returning `@qadi/core`'s own `SeededAllow` or `SeededDeny` built with the
+             class constructor, and the input types `SeededAllowInput` and `SeededDenyInput`,
+             each every field of its class but the tag, optional. Every field MUST be
+             overridable.
+
+REQUIREMENT: With no fields, a seed MUST carry a fixed evaluation id, `nobody.id` as its subject,
+             `durationMillis` 0, a `Withheld` disclosure and, for an allow, no obligations.
+             Two default seeds of one kind MUST be `Equal.equals`. A `visibleFields` or
+             `subjectKey` not given MUST be absent from the seed (`"subjectKey" in seed` is
+             false), so a default seed never covers a re-check (INV-QD-463).
+
+REQUIREMENT: A fixture MUST NOT check that its seed agrees with itself, so a test can build a
+             disagreeing seed on purpose, and MUST NOT throw or take a default from a random
+             source or a clock.
+```
+
+Pinned by `packages/testing/test/SeededFixtures.test.ts` (the defaults, the reader, the codec round trip, every override, the absent keys and a
+waiting seed read for its own key) and `packages/testing/test/SeededFixtures.tst.ts` (the return types and the denial's input keys).
 
 ---
 

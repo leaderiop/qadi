@@ -52,7 +52,7 @@ import * as Layer from "effect/Layer";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Record from "effect/Record";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { currentDecision, outcomeOf } from "../src/DecisionOutcome.ts";
+import { currentDecision, outcomeOf } from "@qadi/core";
 import type { DecisionEntry, HydrationDrop, HydrationMismatch } from "../src/HydrationEvent.ts";
 import {
   dehydrateDecisions,

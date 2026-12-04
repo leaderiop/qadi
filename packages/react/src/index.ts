@@ -15,8 +15,6 @@
  * related exports (the declarative guards; the atom-reading hooks) that share one
  * doc comment and no independent lifecycle worth a file each.
  */
-export { DecisionOutcome, currentDecision, outcomeOf } from "./DecisionOutcome.ts";
-export type { DecisionResult } from "./DecisionOutcome.ts";
 export { runtimeLayer, useDevtoolsFeed } from "./DevtoolsFeed.ts";
 export type { DevtoolsDiagnosticsFeed, DevtoolsFeed } from "./DevtoolsFeed.ts";
 export { makeGateRegistry } from "./GateWriter.ts";
@@ -56,13 +54,6 @@ export type {
   QadiContextValue,
   QadiProviderProps,
 } from "./QadiProvider.tsx";
-export { SeededAllow, SeededDeny, isSeeded, permits } from "./SeededDecision.ts";
-export type {
-  AllowDisclosure,
-  ClientDecision,
-  DenyDisclosure,
-  SeededDecision,
-} from "./SeededDecision.ts";
 export { Can, Cannot } from "./components.tsx";
 export type { CanProps, CannotProps, DeniedNode } from "./components.tsx";
 export {

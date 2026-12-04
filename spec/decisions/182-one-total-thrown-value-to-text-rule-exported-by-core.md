@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-182                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-22                                     |
-> | Status         | Accepted — reads ADR-QD-154, ADR-QD-099; amended 2026-11-25 (ADR-QD-200: decision 10 extends to the simulation session and decision 11's list of String sites is amended) |
+> | Status         | Accepted — reads ADR-QD-154, ADR-QD-099; amended 2026-11-25 (ADR-QD-200: decision 10 extends to the simulation session and decision 11's list of String sites is amended); amended 2026-12-04 (CCR-QD-515: the name read is core's thrownName) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-25): decision 10 extends to the simulation session and decision 11's sentence is amended by ADR-QD-200 (CCR-QD-479)<br>1.1 (2026-11-22): A `null` cause is captured as `null`, a field being absent only when `undefined`; the reads outside the rule are named (code review WR-03, IN-02, CCR-QD-461)<br>1.0 (2026-11-22): Initial release (ARCH-116, CCR-QD-461) |
+> | Change History | 1.4 (2026-12-04): decision 12: thrownName reads only an identifier-shaped name (CCR-QD-516)<br>1.3 (2026-12-04): the thrown value's name is read through core's thrownName (CCR-QD-515)<br>1.2 (2026-11-25): decision 10 extends to the simulation session and decision 11's sentence is amended by ADR-QD-200 (CCR-QD-479)<br>1.1 (2026-11-22): A `null` cause is captured as `null`, a field being absent only when `undefined`; the reads outside the rule are named (code review WR-03, IN-02, CCR-QD-461)<br>1.0 (2026-11-22): Initial release (ARCH-116, CCR-QD-461) |
 
 ---
 
@@ -73,7 +73,13 @@ the predicate's name, so a replay carried a name where the port had reported a r
     > left as it is, a follow-up. The three core sites named above and the `v4-api-smoke` canary stand.
 12. Two more reads stay outside the rule, and each is safe for its own reason: the `JSON.parse` catches in
     `UntrustedDecode.decodeText` and `SimulationForm.parseJson`, because `JSON.parse` throws only its own
-    `SyntaxError`, and devtools' `Source.thrownName`, which reads a thrown value's name alone, inside its own guard.
+    `SyntaxError`. A thrown value's name alone is not a text read: core's `thrownName`, exported from the same module as
+    `thrownMessage`, returns an `Error`'s `name` when it is an identifier of at most 64 characters (so a `name` a host built
+    from data is not read), otherwise its `typeof`, and `unknown` where either read throws, inside its own guard
+    (CCR-QD-515). It is read by devtools' `Source` (the `onMalformed` warning),
+    `@qadi/http`'s decisions route (the defect's 500 line) and `@qadi/effect-ui`'s `decisionLayer` (the
+    `onSeedSuperseded` warning), so a log line names a failing part and never its message, and none of them keeps a
+    guarded reader of its own.
 
 This rule and its public surface were decided autonomously on 2026-11-22 under the owner's instruction to take the most
 complete, clean option: the cause renderer as a second public export (decision 4), the devtools feeds in scope

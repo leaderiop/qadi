@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-135                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-11                                     |
 > | Status         | Accepted — amends ADR-QD-095; reads ADR-QD-002, ADR-QD-060, ADR-QD-096, ADR-QD-100, ADR-QD-106; amended 2026-11-19 (ADR-QD-171) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-19): amended: Alternative B's StoredDecisionRecord is gone; its other reasons stand (ADR-QD-171, CCR-QD-449)<br>1.0 (2026-11-11): Initial (ARCH-71, CCR-QD-413) |
+> | Change History | 1.2 (2026-12-03): amended by ADR-QD-228: the sink type it names DecisionOutcome is EvaluationOutcome (CCR-QD-509)<br>1.1 (2026-11-19): amended: Alternative B's StoredDecisionRecord is gone; its other reasons stand (ADR-QD-171, CCR-QD-449)<br>1.0 (2026-11-11): Initial (ARCH-71, CCR-QD-413) |
 
 ---
 
@@ -231,3 +231,7 @@ Alternative B's `StoredDecisionRecord` no longer exists
 ([ADR-QD-171](./171-a-stored-record-is-its-envelope-in-memory-too.md)): a stored record holds its `DecisionRecord` by
 reference, in `StoredRecord`'s `record` field, instead of extending the record's constructor parameter type. B's other
 reasons, the cost per record on the evaluation path and a constructor that can throw there, stand.
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+The sink type this record names `DecisionOutcome` is `EvaluationOutcome` since [ADR-QD-228](./228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), which gave the name `DecisionOutcome` to the decision reader moving into `@qadi/core`. The type is still `Decided | Failed`; its wire, its tags and every byte a record encodes are unchanged. The text above keeps the name it was written with.

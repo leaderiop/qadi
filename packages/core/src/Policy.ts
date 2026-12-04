@@ -1293,7 +1293,7 @@ export const foldPolicyCases = <R>(self: Policy, cases: PolicyCases<R>): R =>
  * The third per-tag structural fact beside {@link childrenOf} and
  * {@link fieldsOf}. A matcher nests (`someMatch`, `fieldMatch`, …) and the
  * evaluator recurses through it natively, so its nesting counts toward
- * {@link policyDepth} (ARCH-02 D-02-f).
+ * {@link policyDepth} (ARCH-02).
  */
 const matcherOf: (self: Policy) => Matcher | undefined = Match.type<Policy>().pipe(
   Match.tagsExhaustive({
@@ -1376,7 +1376,7 @@ export const policyDepth = (self: Policy): number => {
  * `policyDepth`'s answer per policy object.
  *
  * A policy is an immutable value, and `evaluate` asks its depth before every
- * uncached evaluation (ARCH-02 D-02-e), so the answer is remembered per object
+ * uncached evaluation (ARCH-02), so the answer is remembered per object
  * rather than re-walked. Weakly held: a policy nothing references is collected
  * with its entry. Only the root a caller passed is remembered; subtrees fold
  * within one call.

@@ -59,7 +59,7 @@ test("a sink that can fail is unrepresentable without a type escape", () => {
 });
 
 test("a sink may name itself, and need not", () => {
-  // The name is a label a report carries, never an input to a decision (D-05):
+  // The name is a label a report carries, never an input to a decision (ADR-QD-159):
   // optional, so a sink written before it existed still compiles.
   expect<DecisionSinkShape["name"]>().type.toBe<string | undefined>();
   expect<{ readonly record: () => Effect.Effect<void> }>().type.toBeAssignableTo<
@@ -68,7 +68,7 @@ test("a sink may name itself, and need not", () => {
 });
 
 test("StoredRecord is importable from @qadi/core and narrows on record._tag", () => {
-  // Moved from `DecisionSinkRing.ts` to `DecisionRecord.ts` (ARCH-11 D-11-h);
+  // Moved from `DecisionSinkRing.ts` to `DecisionRecord.ts` (ARCH-11);
   // the package's public name for it must not move with it.
   const narrow = (stored: StoredRecord) =>
     stored.record._tag === "Decision" ? stored.record.policy : stored.record.obligationIds;

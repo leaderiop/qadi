@@ -31,6 +31,7 @@ import {
   DecisionStreamEvent,
   decodeStoredRecordString,
   storedRecordOrder,
+  thrownName,
 } from "@qadi/core";
 
 /** What one `read` of a source hands its reader. */
@@ -261,16 +262,6 @@ const decodeFrame = (
     onSuccess: (record) => Effect.succeed(Result.succeed(record)),
     onFailure: (error) => malformed(frame, error.refusal, onMalformed),
   });
-
-/** The thrown value's name or type for the log, never its message; it must not throw itself (INV-QD-104). */
-const thrownName = (thrown: unknown): string => {
-  try {
-    return thrown instanceof Error && typeof thrown.name === "string" ? thrown.name : typeof thrown;
-  } catch {
-    // A revoked Proxy or a throwing `name` getter: a defect here would end the stream.
-    return "unknown";
-  }
-};
 
 /**
  * Reports the drop, then filters the frame out.

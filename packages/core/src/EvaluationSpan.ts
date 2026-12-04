@@ -218,6 +218,22 @@ export const decideSubjectsSpan = declareSpan({
 });
 
 /**
+ * The `qadi.decideEach` span: one per batch of resources decided for one policy.
+ *
+ * The question is the batch's: how many resources, the policy's tag and the action
+ * when there is one, annotated before the first resource runs. Each resource's
+ * decision is its own `qadi.evaluate` span.
+ */
+export const decideEachSpan = declareSpan({
+  name: "qadi.decideEach",
+  question: spanStruct(
+    { resourceCount: Schema.optionalKey(Schema.Number), ...batchAskedFields },
+    { resourceCount: "qadi.resource_count", ...batchAskedKeys },
+  ),
+  answer: answersNothing,
+});
+
+/**
  * The `qadi.decideSubjectsStream` span: one per batch held as a stream.
  *
  * The question is the policy's tag and the action when there is one, the facts known

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-07                                    |
-> | Revision       | 1.14                                           |
+> | Revision       | 1.16                                           |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.14 (2026-11-15): BEH-QD-551 new: an entry point that hands over a value refuses a second resource; BEH-QD-050, 051, 055 and 324 show HandoverOptions (ARCH-90, ADR-QD-156, CCR-QD-434)<br>1.13 (2026-11-15): INV-QD-108 anchor corrected to the restated heading (ARCH-90, CCR-QD-434)<br>1.12 (2026-10-08): BEH-QD-054 names the `RequirePermission` middleware rather than the removed `RequirePermissionLive` (ARCH-36, CCR-QD-311)<br>1.11 (2026-10-08): BEH-QD-324 — a projected value is the evaluated resource (`enforceLoaded`, `enforceProjectedLoaded`, `LoadedEnforceOptions`); `enforceProjected` is resource-free and refuses `options.resource` (**breaking**); BEH-QD-050 gains `filterProjected`/`filterStreamProjected` and states that `filter` does not project; BEH-QD-051's signature corrected (ADR-QD-104, INV-QD-108, CCR-QD-207)<br>1.10 (2026-10-05): the reference to `SinkCodec.ts`'s retired `isJsonSafe` now names the record walk that replaced it (ADR-QD-095, CCR-QD-179)<br>1.9 (2026-10-04): BEH-QD-270 — every enforcement failure has exactly one class (`denied`, `outage`, `wiringMistake`), decided once in `@qadi/core`'s `Errors.ts` and derived by every adapter; `EnforcementError` moved from `Qadi.ts` to `Errors.ts` (ADR-QD-081, CCR-QD-155)<br>1.8 (2026-09-19): BEH-QD-056 gains a fifth requirement stating explicitly that `*`/`**` are grammar only at a field spec's terminal segment — a mid-path wildcard is treated as a literal, silently matching nothing, rather than rejected at decode time. The leniency was already real (`FieldPath.ts`'s `shapeOf` only ever inspects the last segment, and `FieldPath.test.ts` already pinned the observable behavior) but unstated here, so a policy author reading only this document could not have known it (100-persona audit finding EK-02)<br>1.7 (2026-09-09): BEH-QD-054's example replaced `error._tag === "AccessDenied"` narrowing with `Effect.catchTag`, per AGENTS.md §4's array-form-only rule (issue 110, CCR-QD-147)<br>1.6 (2026-09-08): BEH-QD-056 gains a fourth requirement — projecting a record never exhausts the call stack; `FieldPath.ts`'s `projectAt` walked recursively over a `fields` spec's uncapped segment count and raised a raw `RangeError` out of the enforcement path, and now uses the explicit array-backed stack `DecodeDepthGuard.ts` and `SinkCodec.ts` already use (issue 66, INV-QD-004, CCR-QD-115)<br>1.5 (2026-09-07): Brought current against `EnforceOptions`/`filterStream`, which the document predated — BEH-QD-049's `enforce`, BEH-QD-050's `assert`/`filter`, and BEH-QD-055's `guard` corrected to their real `EnforceOptions<EO, RO>`-generic signatures; `filterStream` added to BEH-QD-050 as `filter`'s streamed sibling (CCR-QD-110)<br>1.4 (2026-08-25): BEH-QD-056 — a field spec may be a dot-path, `*` reaches exactly one level, `**` and a literal terminal are containment-equivalent; BEH-QD-051 revised to match (INV-QD-004, CCR-QD-078)<br>1.3 (2026-08-23): BEH-QD-055 — a guarded resource is the evaluated resource; the first requirement `guard` has carried (ADR-QD-043, INV-QD-032, CCR-QD-058)<br>1.2 (2026-08-23): BEH-QD-054 — a denial carries the trace, not only the sentence (ADR-QD-039, CCR-QD-053)<br>1.1 (2026-07-26): Enforcing entry points take `EnforceOptions` and refuse an undischarged obligation (CCR-QD-015)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.16 (2026-12-03): BEH-QD-050/BEH-QD-891: a decision read through the Effect UI binding is presentation and MUST NOT admit a request (ADR-QD-230, CCR-QD-511)<br>1.15 (2026-12-03): BEH-QD-885 new: one policy over many resources keeps each row's own result (CCR-QD-509)<br>1.14 (2026-11-15): BEH-QD-551 new: an entry point that hands over a value refuses a second resource; BEH-QD-050, 051, 055 and 324 show HandoverOptions (ARCH-90, ADR-QD-156, CCR-QD-434)<br>1.13 (2026-11-15): INV-QD-108 anchor corrected to the restated heading (ARCH-90, CCR-QD-434)<br>1.12 (2026-10-08): BEH-QD-054 names the `RequirePermission` middleware rather than the removed `RequirePermissionLive` (ARCH-36, CCR-QD-311)<br>1.11 (2026-10-08): BEH-QD-324 — a projected value is the evaluated resource (`enforceLoaded`, `enforceProjectedLoaded`, `LoadedEnforceOptions`); `enforceProjected` is resource-free and refuses `options.resource` (**breaking**); BEH-QD-050 gains `filterProjected`/`filterStreamProjected` and states that `filter` does not project; BEH-QD-051's signature corrected (ADR-QD-104, INV-QD-108, CCR-QD-207)<br>1.10 (2026-10-05): the reference to `SinkCodec.ts`'s retired `isJsonSafe` now names the record walk that replaced it (ADR-QD-095, CCR-QD-179)<br>1.9 (2026-10-04): BEH-QD-270 — every enforcement failure has exactly one class (`denied`, `outage`, `wiringMistake`), decided once in `@qadi/core`'s `Errors.ts` and derived by every adapter; `EnforcementError` moved from `Qadi.ts` to `Errors.ts` (ADR-QD-081, CCR-QD-155)<br>1.8 (2026-09-19): BEH-QD-056 gains a fifth requirement stating explicitly that `*`/`**` are grammar only at a field spec's terminal segment — a mid-path wildcard is treated as a literal, silently matching nothing, rather than rejected at decode time. The leniency was already real (`FieldPath.ts`'s `shapeOf` only ever inspects the last segment, and `FieldPath.test.ts` already pinned the observable behavior) but unstated here, so a policy author reading only this document could not have known it (100-persona audit finding EK-02)<br>1.7 (2026-09-09): BEH-QD-054's example replaced `error._tag === "AccessDenied"` narrowing with `Effect.catchTag`, per AGENTS.md §4's array-form-only rule (issue 110, CCR-QD-147)<br>1.6 (2026-09-08): BEH-QD-056 gains a fourth requirement — projecting a record never exhausts the call stack; `FieldPath.ts`'s `projectAt` walked recursively over a `fields` spec's uncapped segment count and raised a raw `RangeError` out of the enforcement path, and now uses the explicit array-backed stack `DecodeDepthGuard.ts` and `SinkCodec.ts` already use (issue 66, INV-QD-004, CCR-QD-115)<br>1.5 (2026-09-07): Brought current against `EnforceOptions`/`filterStream`, which the document predated — BEH-QD-049's `enforce`, BEH-QD-050's `assert`/`filter`, and BEH-QD-055's `guard` corrected to their real `EnforceOptions<EO, RO>`-generic signatures; `filterStream` added to BEH-QD-050 as `filter`'s streamed sibling (CCR-QD-110)<br>1.4 (2026-08-25): BEH-QD-056 — a field spec may be a dot-path, `*` reaches exactly one level, `**` and a literal terminal are containment-equivalent; BEH-QD-051 revised to match (INV-QD-004, CCR-QD-078)<br>1.3 (2026-08-23): BEH-QD-055 — a guarded resource is the evaluated resource; the first requirement `guard` has carried (ADR-QD-043, INV-QD-032, CCR-QD-058)<br>1.2 (2026-08-23): BEH-QD-054 — a denial carries the trace, not only the sentence (ADR-QD-039, CCR-QD-053)<br>1.1 (2026-07-26): Enforcing entry points take `EnforceOptions` and refuse an undischarged obligation (CCR-QD-015)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -111,6 +111,14 @@ admitted item is usable — paginated rows from a database, say. It shares
 `filter`'s per-item step, so the two can never disagree about who
 passes, and it is additive: `filter` is unchanged and stays the default entry
 point for a collection already in hand.
+
+A decision an Effect UI component reads through `@qadi/effect-ui` is presentation: it says what a page may show, and enforcement stays `guard`, `addGuardedRoute` and `guardApi`, which re-evaluate on server-held resources on every request
+([BEH-QD-891](./35-effect-ui.md#beh-qd-891-a-decision-is-one-query-served-by-one-layer-and-an-allow-it-answers-is-a-seed)).
+
+```
+REQUIREMENT: A decision read through `@qadi/effect-ui` MUST NOT be used to admit a request or to
+             hand a value over; a handler that must refuse a caller MUST evaluate for itself.
+```
 
 ## BEH-QD-051: Field-level projection
 
@@ -562,6 +570,69 @@ exhaustive map. It is transport-neutral: which of the three a tag is belongs to
 `PolicyTooDeep` is a `wiringMistake`, not a client error: no path in `@qadi/http`
 lets a request supply a policy, so the "malformed or hostile input" a 400 would
 assert cannot reach it.
+
+## BEH-QD-885: One policy over many resources keeps each row's own result
+
+> **See:** [BEH-QD-108](./08-serialization.md), [INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial)
+
+```ts
+export type DecideEachOptions = Omit<EvaluateOptions, "resource" | "evaluationId"> & {
+  readonly resource?: never;
+  readonly evaluationId?: never;
+  readonly resourceConcurrency?: number;
+};
+export const decideEach: (
+  policy: Policy,
+  resources: ReadonlyArray<Resource | undefined>,
+  options?: DecideEachOptions,
+) => Effect.Effect<
+  ReadonlyArray<Result.Result<Decision, EvaluationError>>,
+  never,
+  EvaluationServices
+>;
+```
+
+```
+REQUIREMENT: `decideEach` MUST return one row per resource, in input order and of the same
+             length, each the `Result` the row's own evaluation ended in: a `Decision`
+             (an allow or a denial) as `Result.succeed`, an `EvaluationError` as
+             `Result.fail`. A repeated resource MUST be a repeated row, never a merged one.
+
+REQUIREMENT: One row's failure (an attribute or relationship outage, `MissingResource`,
+             `MissingAction`) MUST be that row's `Result.fail` and MUST NOT change any other
+             row. The call itself MUST NOT fail, MUST NOT turn a failure into a defect, and
+             MUST NOT read a failure as a denial or an allow.
+
+REQUIREMENT: `resourceConcurrency` MUST bound how many rows are evaluated at once, MUST
+             default to 1, and a value that is not a positive integer MUST read as 1.
+             `options.concurrency` MUST still govern each row's own children. Rows MUST come
+             back in input order whatever the bound.
+
+REQUIREMENT: `options.resource` and `options.evaluationId` MUST be refused by the type, and
+             an untyped caller's two MUST be dropped. Every row MUST mint its own evaluation
+             id. An `undefined` element MUST be a row asked with no resource, as
+             `decide(policy)` would be.
+
+REQUIREMENT: The call MUST run under one `qadi.decideEach` span whose question names the
+             number of resources, the policy's tag and the action when there is one, before
+             the first row runs; an empty batch MUST be `[]` with a count of 0 (BEH-QD-714).
+```
+
+It reports and does not enforce, and it is not `filter`: `filter` drops the rows a policy denies
+and fails on the first error, which is right for handing data over and wrong for answering a batch
+of questions, where a flaky lookup should cost its own row and not the other rows' decisions. Like
+`decideSubjects`, it is sequential by default, because a batch multiplies the load on the caller's
+resolvers by its own length and an unbounded fan-out onto somebody else's store is not a default to
+choose for them (BEH-QD-108). One evaluation id shared by many rows would make two log lines claim
+to be one event, which is `HandoverOptions`' reason for refusing a second resource (BEH-QD-551).
+
+Pinned by `packages/core/test/DecideEach.test.ts` ("keeps each row's own result in input order, and
+a failed row fails only itself", "an empty batch is an empty result, and its span counts zero
+resources", "one resource gives the row decide would", "an undefined element is a row asked with no
+resource, and fails only itself", "every row mints its own evaluation id" and "decideEach's
+concurrency"), `packages/core/test/Qadi.tst.ts` ("decideEach answers one Result per resource, never
+fails, and refuses a shared resource and id") and `packages/core/test/EvaluationSpan.contract.test.ts`
+("qadi.decideEach").
 
 ---
 

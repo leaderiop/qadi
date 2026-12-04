@@ -41,7 +41,6 @@ import {
   dehydrateDecisions,
   hydrateDecisions,
   makeQadiAtoms,
-  outcomeOf,
   useCan,
   useDecision,
   useDecisionSuspense,
@@ -49,7 +48,9 @@ import {
   useProjected,
   useQuestions,
 } from "../src/index.ts";
-import type { DecisionResult, QadiAtoms } from "../src/index.ts";
+import type { QadiAtoms } from "../src/index.ts";
+import type { DecisionResult } from "@qadi/core";
+import { outcomeOf } from "@qadi/core";
 import { settle } from "./support/settle.ts";
 
 const canRead = hasPermission(permission("doc", "read"));

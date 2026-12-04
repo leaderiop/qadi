@@ -1,0 +1,36 @@
+{
+  // Deliberately standalone — it does NOT extend `tsconfig.base.json`.
+  //
+  // That file maps `@qadi/*` to `packages/*/src/*.ts`, which is right for the
+  // library's own graph and wrong here. This example consumes the packages the
+  // way anybody else does: through their `exports` maps, against the emitted
+  // `lib/`. If a declaration is missing or an entry point is unreachable, this
+  // project is where that shows up rather than being papered over by a path
+  // alias.
+  //
+  // It is also not a project reference of the root `tsconfig.json`: Vite compiles
+  // the browser bundle and the runnable server itself, so nothing here is emitted
+  // by `tsc`, and the library graph must not inherit this project's settings.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node", "vite/client"],
+    "noEmit": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noErrorTruncation": true
+  },
+  "include": ["src", "test", "e2e", "*.config.ts"],
+  "exclude": ["node_modules", "dist", "dist-e2e"]
+}

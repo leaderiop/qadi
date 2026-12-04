@@ -3,7 +3,7 @@
  *
  * Characterisation tests: they state what the Inspector renders for each kind
  * of record, written before its outcome reading moved into `readOutcome`
- * (ARCH-67, D-03), and they must pass unchanged on both sides of that move.
+ * (ARCH-67), and they must pass unchanged on both sides of that move.
  * Records come from the shared builders, folded through the real timeline, so
  * the entry the Inspector receives is the one the dock would hand it.
  */

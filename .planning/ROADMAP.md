@@ -16,7 +16,8 @@
 - ✅ **v1.11 Arch Wave 16** — Phases 85-91 (completed 2026-11-27; not released) — [archive](milestones/v1.11-ROADMAP.md)
 - ✅ **v1.12 Arch Wave 17** — Phases 92-99 (completed 2026-11-30; not released) — [archive](milestones/v1.12-ROADMAP.md)
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
-- ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; not merged, not released) — [archive](milestones/v1.14-ROADMAP.md)
+- ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; merged to `main` in #174; not released) — [archive](milestones/v1.14-ROADMAP.md)
+- ✅ **v1.15 Effect UI Binding** — Phases 115-119, plus inserted 119.1 (completed 2026-12-04; branch `effect-ui` off `main` at `9c85c380`; not merged, not released) — [archive](milestones/v1.15-ROADMAP.md)
 
 ## Phases
 
@@ -507,5 +508,21 @@ Full details: [milestones/v1.13-ROADMAP.md](milestones/v1.13-ROADMAP.md) · requ
 Full details: [milestones/v1.14-ROADMAP.md](milestones/v1.14-ROADMAP.md) · requirements:
 [milestones/v1.14-REQUIREMENTS.md](milestones/v1.14-REQUIREMENTS.md) · audit:
 [milestones/v1.14-MILESTONE-AUDIT.md](milestones/v1.14-MILESTONE-AUDIT.md)
+
+</details>
+
+<details>
+<summary>✅ v1.15 Effect UI Binding (Phases 115-119, plus 119.1) — COMPLETED 2026-12-04 (not released)</summary>
+
+- [x] Phase 115: Effect 4.2 (2/2 plans) — completed 2026-12-03
+- [x] Phase 116: Core (11/11 plans) — completed 2026-12-03
+- [x] Phase 117: HTTP (3/3 plans) — completed 2026-12-03
+- [x] Phase 118: Binding (19/19 plans) — completed 2026-12-03
+- [x] Phase 119: Example app (9/9 plans) — completed 2026-12-04
+- [x] Phase 119.1: Address tech debt: v1.15 review items (INSERTED) (11/11 plans) — completed 2026-12-04
+
+Full details: [milestones/v1.15-ROADMAP.md](milestones/v1.15-ROADMAP.md) · requirements:
+[milestones/v1.15-REQUIREMENTS.md](milestones/v1.15-REQUIREMENTS.md) · audit:
+[milestones/v1.15-MILESTONE-AUDIT.md](milestones/v1.15-MILESTONE-AUDIT.md)
 
 </details>

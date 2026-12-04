@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.8 (2026-12-02): dated note: (c)'s split re-checked and kept (CCR-QD-506)<br>1.7 (2026-11-28): dated note: the record of the subjects held is the registry's, shared by every atom set in it (CCR-QD-496)<br>1.6 (2026-11-28): dated note amended: an atom-set swap keeps the rule; every commit writes every carried atom set (CCR-QD-496)<br>1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.9 (2026-12-03): note: the seed's subject key is a second, per-seed guard; the per-registry rule is unchanged (ADR-QD-228, CCR-QD-509)<br>1.8 (2026-12-02): dated note: (c)'s split re-checked and kept (CCR-QD-506)<br>1.7 (2026-11-28): dated note: the record of the subjects held is the registry's, shared by every atom set in it (CCR-QD-496)<br>1.6 (2026-11-28): dated note amended: an atom-set swap keeps the rule; every commit writes every carried atom set (CCR-QD-496)<br>1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -333,6 +333,8 @@ constant and not per policy node.
 > **Amended 2026-12-02 (ADR-QD-226, CCR-QD-506).** (c)'s split re-checked against the record in
 > [ADR-QD-226](./226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md) and kept; the residual of note 1.5 is now pinned
 > by the probe.
+
+> **Amended (2026-12-03, [ADR-QD-228](./228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), CCR-QD-509.** The per-registry standing rule is unchanged. The seed's `subjectKey` is a second, per-seed guard in `outcomeOf`: a waiting seed reads as its verdict only for the key it carries.
 
 ---
 

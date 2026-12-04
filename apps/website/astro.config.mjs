@@ -52,6 +52,7 @@ export default defineConfig({
                 { label: "Server-render hydration", slug: "docs/packages/react/hydration" },
               ],
             },
+            { label: "@qadi/effect-ui", slug: "docs/packages/effect-ui" },
             { label: "@qadi/http", slug: "docs/packages/http" },
             { label: "@qadi/devtools", slug: "docs/packages/devtools" },
             { label: "@qadi/testing", slug: "docs/packages/testing" },

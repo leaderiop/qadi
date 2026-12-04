@@ -5,12 +5,12 @@
 > | Property       | Value                                           |
 > | -------------- | ------------------------------------------------ |
 > | Document ID    | QADI-ADR-060                                      |
-> | Revision       | 1.3                                               |
+> | Revision       | 1.4                                               |
 > | Effective Date | 2026-10-05                                        |
 > | Status         | Accepted                                          |
 > | Author         | Qadi Engineering                                  |
 > | Classification | Architecture Decision Record                      |
-> | Change History | 1.3 (2026-10-06): the version-1 reader, and with it the `failed.code` tolerance, is removed in 0.11.0 (ADR-QD-096 amendment) (CCR-QD-182)<br>1.2 (2026-10-05): dropping `code` was an unversioned wire change; the v1 reader tolerates it (ADR-QD-096) (CCR-QD-180)<br>1.1 (2026-10-05): `Schema.Defect()` governs `cause` on every outbound path; `EvaluationErrorSchema` is private (ADR-QD-095) (CCR-QD-179)<br>1.0 (2026-09-08): Initial release (CCR-QD-140)    |
+> | Change History | 1.4 (2026-12-03): DecisionUnavailable is the thirteenth Schema.TaggedError, a decisions answer row (ADR-QD-228, CCR-QD-509)<br>1.3 (2026-10-06): the version-1 reader, and with it the `failed.code` tolerance, is removed in 0.11.0 (ADR-QD-096 amendment) (CCR-QD-182)<br>1.2 (2026-10-05): dropping `code` was an unversioned wire change; the v1 reader tolerates it (ADR-QD-096) (CCR-QD-180)<br>1.1 (2026-10-05): `Schema.Defect()` governs `cause` on every outbound path; `EvaluationErrorSchema` is private (ADR-QD-095) (CCR-QD-179)<br>1.0 (2026-09-08): Initial release (CCR-QD-140)    |
 
 ---
 
@@ -190,3 +190,7 @@ The "permanent" version-1 reader above is removed in 0.11.0
 0.4.x row is a version-1 row, refused as `UnsupportedVersion` like any other.
 0.10.x still reads it, code and all, and re-encodes it as version 2 — which
 carries no `code` — so the documented migration covers these rows too.
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+`DecisionUnavailable` is the thirteenth `Schema.TaggedError` (`SCHEMA_ERROR_BUDGET` 13). It does not cross a `SinkRecord`: it is a row of a decisions answer (`DecisionsWire.ts`), crossing `@qadi/http`'s response body for the reason [ADR-QD-072](072-schema-taggederror-for-accessdenied-and-undischargedobligation.md) gives, so this record's nine stand as written. It carries only its `reason` (`Evaluation` or `UnknownPolicy`) and is no member of `EvaluationError`, `EnforcementError` or `QadiError`.

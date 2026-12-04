@@ -7,7 +7,7 @@
  * checked over a closed grid that includes the values a `Clock` never produces
  * but a hand-built or hostile record can carry: `NaN`, both infinities and `-0`.
  * The grid is built on real `ObligationRecord`s, the order's own subject, and
- * `storedRecordOrder` is checked to agree with it through the envelope (D-03).
+ * `storedRecordOrder` is checked to agree with it through the envelope (ADR-QD-171).
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Order from "effect/Order";

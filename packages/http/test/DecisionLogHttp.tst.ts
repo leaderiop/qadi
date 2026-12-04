@@ -1,6 +1,6 @@
 /**
  * The public options shapes did not change when the decision log's HTTP wire
- * moved into one module (ARCH-50, D-04): every caller that passed a hook, a
+ * moved into one module (ARCH-50): every caller that passed a hook, a
  * declared `Pick<DecisionStreamOptions, "onRefused">` or a declared
  * `DecisionStreamOptions` still compiles, and a hook of the wrong shape still
  * does not.

@@ -2,7 +2,7 @@
  * Properties that the archive reader accepts what the writer writes, and
  * refuses every tampering of it.
  *
- * Written before `ArchiveFacts.ts` existed (ARCH-48, D-06), so the refactor that
+ * Written before `ArchiveFacts.ts` existed (ARCH-48), so the refactor that
  * moved the writer's ({@link archiveAuditTrail}) and the reader's
  * ({@link readAuditArchive}) order, claim rule and sequence-break check into it
  * had to leave every behavior here unchanged; the file imports only the public

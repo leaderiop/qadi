@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-218                                                       |
-> | Revision       | 1.5                                                                |
+> | Revision       | 1.6                                                                |
 > | Effective Date | 2026-11-28                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-093 and ADR-QD-195           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.5 (2026-11-28): SubjectAtom.ts is named as changed only by exporting its subject equality; the no-subject read is one atom per atom set<br>1.4 (2026-11-28): the close re-measured after the review fixes: 41 added lines on DecisionOutcome.ts, same scores<br>1.3 (2026-11-28): one subject equality shared with the subject atom, and one never-settling read for no subject (code review)<br>1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
+> | Change History | 1.6 (2026-12-03): note: a held seed reads Pending while a subject change is pending (ADR-QD-228, CCR-QD-509)<br>1.5 (2026-11-28): SubjectAtom.ts is named as changed only by exporting its subject equality; the no-subject read is one atom per atom set<br>1.4 (2026-11-28): the close re-measured after the review fixes: 41 added lines on DecisionOutcome.ts, same scores<br>1.3 (2026-11-28): one subject equality shared with the subject atom, and one never-settling read for no subject (code review)<br>1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
 
 ---
 
@@ -185,5 +185,7 @@ The installed `effect` (4.1.2) and `@effect/atom-react` were read for a module t
   `asked-subject-evaluation`; its code (`SeededQuestion.ts`, `useGate.ts`, `QadiProvider.tsx`, `hooks.ts`) is in no file
   `stryker.react.mjs` mutates, so the close measures `DecisionOutcome.ts` alone, and the reader is held by the rows of
   revision 1.1's table.
+
+> **Amended (2026-12-03, [ADR-QD-228](./228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), CCR-QD-509.** While a subject change is pending a held seed reads `Pending`, not `Rechecking`: `awaitingSubject` turns it into a first ask, because it was decided for the previous subject. Every other settled result still reads `Rechecking`.
 
 _Related: [ADR-QD-017](./017-stale-decisions-are-not-decisions.md) · [ADR-QD-093](./093-a-decision-is-read-once.md) · [ADR-QD-195](./195-a-providers-registry-has-one-owner-for-its-lifetime.md) · [ADR-QD-217](./217-a-seed-is-read-only-by-its-own-subject.md) · [BEH-QD-067](../behaviors/09-react.md#beh-qd-067-provider) · [BEH-QD-068](../behaviors/09-react.md#beh-qd-068-hooks-and-components) · [INV-QD-094](../invariants.md#inv-qd-094-a-decision-being-re-checked-or-that-failed-never-reads-as-a-verdict) · [INV-QD-046](../invariants.md#inv-qd-046-instrumentation-never-changes-what-a-guard-renders) · [INV-QD-028](../invariants.md#inv-qd-028-a-seed-never-outlives-the-clients-own-answer)_

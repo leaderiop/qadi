@@ -33,7 +33,7 @@ export type TracePath = ReadonlyArray<number>;
  * line prints. `"$"` for the root (`[]`), `"$.0.2"` for the third child of the first.
  *
  * `TracePath` stays the array a difference reports; this is its one text form, so
- * the node a difference names is the node whose key it formats to (ARCH-22 D-22-c).
+ * the node a difference names is the node whose key it formats to (ARCH-22).
  */
 export { tracePathKey } from "./TraceKey.ts";
 

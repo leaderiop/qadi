@@ -5,12 +5,12 @@
 > | Property       | Value                                           |
 > | -------------- | ------------------------------------------------ |
 > | Document ID    | QADI-ADR-072                                      |
-> | Revision       | 1.1                                               |
+> | Revision       | 1.2                                               |
 > | Effective Date | 2026-09-08                                        |
 > | Status         | Accepted — narrows ADR-QD-060                     |
 > | Author         | Qadi Engineering                                  |
 > | Classification | Architecture Decision Record                      |
-> | Change History | 1.1 (2026-10-04): Amended by ADR-QD-081 — the hand-conversion of the three disclosure-sensitive tags is replaced by one in-channel projection for all twelve (CCR-QD-155)<br>1.0 (2026-09-08): Initial release (CCR-QD-141)    |
+> | Change History | 1.2 (2026-12-03): DecisionUnavailable crosses the response body inside a decisions answer, the thirteenth Schema.TaggedError (ADR-QD-228, CCR-QD-509)<br>1.1 (2026-10-04): Amended by ADR-QD-081 — the hand-conversion of the three disclosure-sensitive tags is replaced by one in-channel projection for all twelve (CCR-QD-155)<br>1.0 (2026-09-08): Initial release (CCR-QD-141)    |
 
 ---
 
@@ -194,3 +194,7 @@ before this fix, not by code review.
 `packages/core/src/SinkCodec.ts`, `packages/http/src/QadiHttpError.ts`,
 `packages/http/src/RequirePermission.ts`, `packages/http/test/http.test.ts`,
 `spec/behaviors/23-http.md` (BEH-QD-260).
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+`DecisionUnavailable` joins `AccessDenied`, `UndischargedObligation` and `AccessDeniedPublic` as an error that crosses `@qadi/http`'s response body, and is the thirteenth `Schema.TaggedError` (`SCHEMA_ERROR_BUDGET` 13, AGENTS.md section 4's table). The reason is this record's: it is a row of a decisions answer (`DecisionsWire.ts`), and the class is the schema the answer is built from rather than a second, hand-written description of the same shape. Like `AccessDeniedPublic` it is no member of `EvaluationError` or `QadiError` and has no `ERROR_CODES` row, because evaluation never raises it; unlike it, it is not a projection of another error but a reply that has no decision, and it carries only its `reason`, so no port error detail reaches a browser.

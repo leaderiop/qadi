@@ -8,7 +8,7 @@
  * arrive and then hang — was a hand-written `Layer.succeed(AuditTrailPort, …)`
  * in the test that needed it (eleven of them in `packages/audit/test`), and
  * `driveExit.ts` kept its own ok/fail/die mode table beside them. A script
- * answering each call with one of these replies covers all of those (D-05),
+ * answering each call with one of these replies covers all of those (ADR-QD-126),
  * in the style of `@qadi/core`'s `scriptedPort`.
  *
  * The audit ports deliberately stay out of core's closed five-port registry

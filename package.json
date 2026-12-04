@@ -27,7 +27,7 @@
     "bench": "vitest bench --run",
     "bench:self-test": "node scripts/bench/analyze.mjs --self-test",
     "surface:self-test": "node scripts/surface-diff.mjs --self-test",
-    "mutation": "stryker run && stryker run stryker.devtools.mjs && stryker run stryker.predicate-sql.mjs && stryker run stryker.predicate-prisma.mjs && stryker run stryker.audit.mjs && stryker run stryker.http.mjs && stryker run stryker.react.mjs",
+    "mutation": "stryker run && stryker run stryker.devtools.mjs && stryker run stryker.predicate-sql.mjs && stryker run stryker.predicate-prisma.mjs && stryker run stryker.audit.mjs && stryker run stryker.http.mjs && stryker run stryker.react.mjs && stryker run stryker.effect-ui.mjs",
     "test:bdd": "pnpm --filter @qadi/features test",
     "circular": "madge --circular --extensions ts,tsx packages/*/src",
     "lint": "oxlint && node scripts/check-house-style.mjs",
@@ -51,7 +51,7 @@
     "spec:gates": "node scripts/check-dod-table.mjs",
     "spec:claims": "node scripts/check-devtools-claims.mjs",
     "spec:publish": "node scripts/check-publish-status.mjs",
-    "example": "pnpm --filter @qadi/example-nextjs check"
+    "example": "pnpm --filter @qadi/example-nextjs check && pnpm --filter @qadi/example-effect-ui check"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

@@ -29,7 +29,7 @@ import {
   QadiProvider,
   useDecision,
 } from "@qadi/react";
-import { currentDecision } from "@qadi/react";
+import { currentDecision } from "@qadi/core";
 import { inGoodStanding } from "../src/domain/policies.ts";
 import { users } from "../src/domain/subjects.ts";
 

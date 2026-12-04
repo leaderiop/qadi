@@ -146,8 +146,10 @@ policy (and lists the paths in `/__permissions`); `portRoutesUnguarded(reason, s
 options?)` serves the extracted subject's own questions with no policy and says so once in
 the logs. Both answer **only about the request's subject** (a question naming anyone else is a
 403), serve only the ports and names `serving` declares (`servingFor(policies)` derives it),
-and reply with a closed JSON union and `Cache-Control: no-store`. The default prefix is
-`/__ports`.
+and reply with a closed JSON union and `Cache-Control: no-store`. A question whose body is not
+declared `content-type: application/json` is refused `Malformed` (400) unread, so a cross-site
+form post cannot ask about the signed-in user; `remotePortsLayer` always sends it. The default
+prefix is `/__ports`.
 
 ```ts
 portRoutesUnguarded("answers only about the session's own subject", servingFor(policies), {
@@ -164,6 +166,29 @@ each the port's own typed error (never `"Unknown"`), so an outage fails the eval
 instead of denying or granting. For cookies, provide
 `Layer.succeed(FetchHttpClient.RequestInit, { credentials: "same-origin" })`. See
 [ADR-QD-107](../../spec/decisions/107-a-port-is-answered-remotely-through-its-description.md).
+
+## Answering decisions for a browser
+
+A browser that shows what a policy allows asks the server for a batch of decisions.
+`decisionsRoute(catalog, options?)` serves `POST /__decide` through `@qadi/core`'s
+`answerDecisions`, for the session's own subject only (a request carrying another subject's
+key is a 403 and evaluates nothing). It registers no permission, sends
+`Cache-Control: private, no-store` and `Vary: Cookie` on every response, and reads the body
+under `maxBodyBytes` (256 KiB by default), refusing a larger one as `TooLarge`. The reply is
+always a `DecisionsAnswer`, whatever the status. A request must carry
+`content-type: application/json` (`@qadi/effect-ui`'s `remoteEvaluation` already sends it), or it is
+`Malformed` and its body is never read: a cross-site form post carries the session cookie with no
+preflight, and JSON is the type that forces one.
+
+```ts
+decisionsRoute(catalog);
+decisionsRoute(catalog, { key, path: "/api/decide" }); // HMAC-keyed subject keys, another path
+```
+
+A decisions allow is presentation, not enforcement: it says what a UI may show. A handler
+that acts still goes through `addGuardedRoute` or `guardApi`, which re-evaluate on server-held
+resources on every request. See
+[ADR-QD-229](../../spec/decisions/229-the-decisions-route-answers-only-the-sessions-own-decisions.md).
 
 ## License
 

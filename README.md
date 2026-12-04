@@ -394,6 +394,7 @@ variants are declined and why.
 | `@qadi/core` | Tokens, policy ADT, evaluator, enforcement |
 | `@qadi/testing` | Fixtures, deterministic layers, recording resolvers |
 | `@qadi/react` | `QadiProvider`, hooks, `Can`/`Cannot`, server-render hydration |
+| `@qadi/effect-ui` | Effect UI binding: decisions as queries, headless `Can`/`Cannot`, a guarded page-state reader |
 | `@qadi/promise` | A Promise facade for callers who do not use Effect |
 | `@qadi/http` | `effect/http`/`httpapi` bindings: enforcement middleware, subject extraction, permission registry |
 | `@qadi/audit` | Audit trail, staging, circuit breaker, retention/archival, e-signature capture, composed onto `DecisionSink` |
@@ -413,6 +414,9 @@ variants are declined and why.
 - [examples/nextjs-newsroom](./examples/nextjs-newsroom): a runnable Next.js
   demo covering client-only, SSR/hydration, separate-origin SSE and
   serverless/edge setups
+- [examples/effect-ui-newsroom](./examples/effect-ui-newsroom): a runnable
+  Effect UI newsroom, rendered by a per-request server handler and hydrated
+  in the browser, with `@qadi/http` enforcing every action
 
 ## Why Qadi
 
@@ -452,7 +456,7 @@ pnpm install
 pnpm typecheck     # tsc -b across project references
 pnpm test          # vitest
 pnpm lint          # oxlint + house-style checks
-pnpm check         # all twenty-seven gates, in order
+pnpm check         # all twenty-nine gates, in order
 ```
 
 `pnpm check` is the merge gate, and [CI](./.github/workflows/check.yml) runs

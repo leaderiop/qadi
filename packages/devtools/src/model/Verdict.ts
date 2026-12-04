@@ -8,7 +8,7 @@
  * as `DENY` concludes their policy is working when in fact it never ran.
  *
  * The predecessor collapsed the two, which is why `Failed` exists as its own
- * variant of `DecisionOutcome` rather than as a `Deny` with a reason.
+ * variant of `EvaluationOutcome` rather than as a `Deny` with a reason.
  *
  * A leaf/vocabulary module without its own `Verdict.test.ts` — `verdictOf` and
  * `countsOf` are exercised across `Filters.test.ts`, `Pairing.test.ts`,
@@ -17,7 +17,7 @@
  */
 import * as Match from "effect/Match";
 import { isAllowed } from "@qadi/core";
-import type { DecisionOutcome } from "@qadi/core";
+import type { EvaluationOutcome } from "@qadi/core";
 import type { NodeStatus } from "./Inspect.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 
@@ -79,8 +79,8 @@ export const displayOfNodeStatus = (status: NodeStatus): DisplayState => NODE_DI
  * rather than the arm that widened. The same shape `SinkCodec`'s `encodeError`
  * uses.
  */
-export const verdictOfOutcome: (outcome: DecisionOutcome) => Verdict = Match.type<
-  DecisionOutcome
+export const verdictOfOutcome: (outcome: EvaluationOutcome) => Verdict = Match.type<
+  EvaluationOutcome
 >().pipe(
   Match.tagsExhaustive({
     Decided: (o) => (isAllowed(o.decision) ? ("Allow" as const) : ("Deny" as const)),

@@ -23,7 +23,7 @@
  */
 import { useState, type CSSProperties, type FC, type ReactNode } from "react";
 import * as Match from "effect/Match";
-import type { DecisionOutcome, EvaluationClock, EvaluationError } from "@qadi/core";
+import type { EvaluationOutcome, EvaluationClock, EvaluationError } from "@qadi/core";
 import type { RecordOutcome } from "../model/Inspect.ts";
 import type { Baseline, UnseededField } from "../model/Replay.ts";
 import type { FieldView, SimulationField } from "../model/SimulationFields.ts";
@@ -457,7 +457,7 @@ const SimulatedFailure: FC<{ readonly error: EvaluationError }> = ({ error }) =>
  * it is labelled rather than inferred.
  */
 const Duration: FC<{
-  readonly outcome: DecisionOutcome;
+  readonly outcome: EvaluationOutcome;
   readonly clock: EvaluationClock;
 }> = ({ outcome, clock }) => {
   if (outcome._tag !== "Decided") return null;
