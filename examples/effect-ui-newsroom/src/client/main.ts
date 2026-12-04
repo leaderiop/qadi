@@ -31,7 +31,7 @@ export interface NewsroomE2e {
 
 declare global {
   interface Window {
-    /** Installed by `main.ts`; read by `e2e/hydration.spec.ts`. */
+    /** Installed by `main.ts` in the e2e build only; read by the specs under `e2e/`. */
     readonly newsroomE2e?: NewsroomE2e;
   }
 }
@@ -47,17 +47,24 @@ export class MissingContainer extends Data.TaggedError("MissingContainer")<{}> {
 const log = MessageLog.makeMemory({ size: 10_000 });
 
 /**
- * The read-only handle on `window`. It answers `inWindow` and `trigger` for each decisions fetch, and the log as the
- * client already holds it; it carries no key, no arguments and no body beyond what the log has.
+ * The read-only handle on `window`, installed only in the e2e build (`vite build --mode e2e`). It answers `inWindow` and
+ * `trigger` for each decisions fetch, and the log as the client already holds it; it carries no key, no arguments and no
+ * body beyond what the log has.
+ *
+ * A test seam must not ship to visitors, and what the log holds includes an allowed reader's article body. Vite replaces
+ * `import.meta.env.MODE` with a literal, so in any other mode the comparison folds and the minifier drops the branch,
+ * handle object included. `test/Bundle.test.ts` pins its absence from the production bundle and its presence in this one.
  */
-const e2e: NewsroomE2e = {
-  decisionFetches: () =>
-    log.entries().flatMap((entry) =>
-      entry._tag === "FetchStarted" && entry.query === "qadi/Decision" ? [{ inWindow: entry.inWindow, trigger: entry.trigger }] : [],
-    ),
-  logText: () => JSON.stringify(log.entries()),
-};
-Object.defineProperty(window, "newsroomE2e", { value: e2e });
+if (import.meta.env.MODE === "e2e") {
+  const e2e: NewsroomE2e = {
+    decisionFetches: () =>
+      log.entries().flatMap((entry) =>
+        entry._tag === "FetchStarted" && entry.query === "qadi/Decision" ? [{ inWindow: entry.inWindow, trigger: entry.trigger }] : [],
+      ),
+    logText: () => JSON.stringify(log.entries()),
+  };
+  Object.defineProperty(window, "newsroomE2e", { value: e2e });
+}
 
 const program = Effect.gen(function* () {
   const container = document.getElementById("app");
