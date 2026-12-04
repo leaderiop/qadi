@@ -75,6 +75,8 @@ export interface Frame {
   readonly testIds: ReadonlyArray<string>;
   /** The `aria-busy` of each element that has one, in document order. */
   readonly busy: ReadonlyArray<string>;
+  /** What the polite live region says, or `""`. */
+  readonly live: string;
 }
 
 /** One request the client sent to the decisions route. */
@@ -205,6 +207,7 @@ const frameOf = (container: Element): Frame => ({
   states: Array.from(container.querySelectorAll("[data-state]"), (element) => element.getAttribute("data-state") ?? ""),
   testIds: Array.from(container.querySelectorAll("[data-state][data-testid]"), (element) => element.getAttribute("data-testid") ?? ""),
   busy: Array.from(container.querySelectorAll("[aria-busy]"), (element) => element.getAttribute("aria-busy") ?? ""),
+  live: container.querySelector('[role="status"]')?.textContent ?? "",
 });
 
 /**
@@ -275,6 +278,8 @@ export const makeHarness = (options: AppOptions = {}) =>
     let publishGate: Deferred.Deferred<void> | undefined;
     /** While set, a sign-in or sign-out request waits for it before it is sent. */
     let sessionGate: Deferred.Deferred<void> | undefined;
+    /** The status every sign-in and sign-out request is answered with instead of the route's own, or `undefined` for the route's. */
+    let sessionFault: number | undefined;
     /** The rows of every decisions call the app has answered, so the client can be waited for. */
     let answeredRows = 0;
     /** The decisions calls the app has been sent and not yet answered. */
@@ -328,6 +333,9 @@ export const makeHarness = (options: AppOptions = {}) =>
         }
         if (request.method === "POST" && sessionGate !== undefined && new URL(request.url).pathname.startsWith("/session")) {
           yield* Deferred.await(sessionGate);
+        }
+        if (request.method === "POST" && sessionFault !== undefined && new URL(request.url).pathname.startsWith("/session")) {
+          return new Response(null, { status: sessionFault });
         }
         if (new URL(request.url).pathname.endsWith("/publish")) {
           if (publishGate !== undefined) yield* Deferred.await(publishGate);
@@ -555,6 +563,10 @@ export const makeHarness = (options: AppOptions = {}) =>
           ),
         );
       }),
+      /** Makes every sign-in and sign-out request the client sends answer `status` instead of the route's answer; `undefined` restores it. */
+      failSession: (status: number | undefined) => {
+        sessionFault = status;
+      },
       /** Holds every sign-in and sign-out request the client sends until the returned effect is run. */
       holdSession: Effect.gen(function* () {
         const gate = yield* Deferred.make<void>();

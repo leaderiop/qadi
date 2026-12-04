@@ -10,8 +10,10 @@
 import { anonymous } from "@qadi/core";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { SUBJECT_COOKIE_NAME } from "../src/client/SubjectCookie.ts";
 import type { Persona } from "../src/domain/users.ts";
 import { userOf } from "../src/domain/users.ts";
+import { SUBJECT_COOKIE } from "../src/server/session.ts";
 import { makeHarness, stateEntries } from "./support/Harness.ts";
 
 const ARTICLE = "/articles/a-017";
@@ -150,6 +152,56 @@ describe("the session cookies", () => {
       }
       assert.include(after.html, "Not signed in");
       assert.isTrue(stateEntries(after).every((entry) => entry.subject === undefined || entry.subject === anonymousKey));
+    }),
+  );
+
+  it.effect("a page revisited after a switch is rendered for the new subject", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const editorKey = yield* harness.keyOf(userOf("editor").subject);
+      const reporterKey = yield* harness.keyOf(userOf("reporter").subject);
+
+      yield* harness.signIn("editor");
+      const before = yield* harness.serve(ARTICLE);
+      assert.include(before.html, "Publish article");
+      yield* harness.signIn("reporter");
+      const after = yield* harness.serve(ARTICLE);
+
+      assert.strictEqual(valueOf(after.setCookies, "qadi_subject"), reporterKey);
+      assert.notInclude(after.html, "Publish article");
+      // Its page state seeds only the reporter's decisions, and the editor's key appears nowhere in the answer.
+      const entries = stateEntries(after).filter((entry) => entry.subject !== undefined);
+      assert.isAbove(entries.length, 0);
+      assert.isTrue(entries.every((entry) => entry.subject === reporterKey));
+      const everything = [after.document, after.stateText, JSON.stringify(Array.from(after.headers.entries())), after.setCookies.join("\n")].join("\n");
+      for (const trace of [editorKey, "omar", "Omar", "Editor", "Needs sign-off"]) {
+        assert.notInclude(everything, trace, trace);
+      }
+    }),
+  );
+
+  it.effect("GET /session sets qadi_subject for the session it describes: anonymous's key once there is none", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      yield* harness.signIn("reporter");
+      yield* harness.signOut();
+      const answer = yield* harness.session();
+
+      assert.deepStrictEqual(JSON.parse(answer.body), { user: null });
+      assert.strictEqual(valueOf(answer.setCookies, "qadi_subject"), yield* harness.keyOf(anonymous));
+      assert.notInclude(attributesOf(answer.setCookies, "qadi_subject"), "HttpOnly");
+      for (const attribute of ["Secure", "SameSite=Lax", "Path=/"]) {
+        assert.include(attributesOf(answer.setCookies, "qadi_subject"), attribute);
+      }
+      assert.isUndefined(valueOf(answer.setCookies, "qadi_session"));
+      // The jar learned it, so the browser's one source of its key holds the key a render would set.
+      assert.strictEqual(harness.subjectKey(), yield* harness.keyOf(anonymous));
+    }),
+  );
+
+  it.effect("the client reads the cookie the server sets: the two names are the same", () =>
+    Effect.sync(() => {
+      assert.strictEqual(SUBJECT_COOKIE_NAME, SUBJECT_COOKIE);
     }),
   );
 
