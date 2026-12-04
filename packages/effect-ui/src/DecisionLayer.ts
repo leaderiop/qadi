@@ -25,6 +25,7 @@ import {
   hydrationRechecksTotal,
   isSeeded,
   permits,
+  thrownName,
 } from "@qadi/core";
 import type { DecisionResult } from "@qadi/core";
 import type { Policy, PolicyCatalog, PolicyRefWire, ResourceWire, SeededDecision, SubjectKey } from "@qadi/core";
@@ -111,8 +112,8 @@ const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecisio
  * The client role also reports a re-check of a hydrated seed: it reads the seed the entry holds
  * before evaluating, and once its own answer is in it counts `hydrationRechecksTotal`, and when the
  * verdict differs counts `hydrationMismatchesTotal` and calls `onSeedSuperseded`, whose throw is
- * contained: the entry keeps the decision it evaluated. What causes the
- * re-check is `RecheckOnAdoption`, which the app places (BEH-QD-895).
+ * contained and logged as one warning naming the thrown value: the entry keeps the decision it
+ * evaluated. What causes the re-check is `RecheckOnAdoption`, which the app places (BEH-QD-895).
  */
 export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>, R>(
   catalog: PolicyCatalog<Policies>,
@@ -142,9 +143,19 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
             if (verdictOf(AsyncResult.success(held.value), args.subject) !== verdictOf(AsyncResult.success(seed))) {
               yield* Metric.update(hydrationMismatchesTotal, 1);
               // A host's callback that throws must not turn the evaluation it reports into a defect.
-              yield* Effect.try(() =>
-                options.onSeedSuperseded?.({ policy: args.policy, resource: args.resource, seeded: held.value, decided: seed }),
-              ).pipe(Effect.ignore);
+              // Only the thrown value's name or type is logged: its message may carry the host's own
+              // data (INV-QD-104, ADR-QD-182).
+              yield* Effect.try({
+                try: () =>
+                  options.onSeedSuperseded?.({ policy: args.policy, resource: args.resource, seeded: held.value, decided: seed }),
+                catch: thrownName,
+              }).pipe(
+                Effect.catch((thrown) =>
+                  Effect.logWarning("qadi/effect-ui: onSeedSuperseded threw").pipe(
+                    Effect.annotateLogs({ "qadi.thrown": thrown }),
+                  ),
+                ),
+              );
             }
           }
           return server ? keyedFor(seed, args.subject) : seed;
