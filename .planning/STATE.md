@@ -2,19 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.15
 milestone_name: Effect UI Binding
-current_phase: 119
-status: completed
+current_phase: "119.1"
+current_phase_name: "Address tech debt: v1.15 review items"
+status: Inserted — ready to discuss/plan (/gsd-plan-phase 119.1)
 stopped_at: Phase QD-119 complete — all phases complete
-last_updated: "2026-12-04T02:43:10.594Z"
+last_updated: "2026-12-04T03:36:17.469Z"
 last_activity: 2026-12-04
-last_activity_desc: Phase QD-119 complete
-state_head: 8105054a8b0ac638c7d7872e472237e7516b97fa
+last_activity_desc: Phase 119.1 inserted for the v1.15 audit tech debt
+state_head: 9f08cd2089a5606ef0469576e9610d88010137ba
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 5
-  total_plans: 44
+  total_plans: 55
   completed_plans: 44
-  percent: 100
+  percent: 80
 ---
 
 # Project State
@@ -28,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: QD-119
+Phase: 119.1 (Address tech debt: v1.15 review items) — READY TO EXECUTE
 Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-04 — Phase QD-119 complete
+Status: Inserted — ready to discuss/plan (/gsd-plan-phase 119.1)
+Last activity: 2026-12-04 — Phase 119.1 inserted for the v1.15 audit tech debt
 
-Progress: [████████████████████] 35/35 plans ([██████████] 100%)
+Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
 
 
 ## Performance Metrics
@@ -1992,6 +1993,7 @@ Progress: [████████████████████] 35/35 p
 - v1.12 roadmap created 2026-11-27: Phases 92-99, one per review candidate (ARCH-139 to ARCH-146), strictly serial (decision D3); 47 of 47 requirements mapped (40 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); Phase 97 Breaking (`@qadi/core`); research flags on 92, 93, 95 and 97 (characterisation first) and 98 (benchmark spike first; a recorded rejection is an acceptable outcome); 94 and 96 standard patterns
 - v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
 - v1.14 roadmap created 2026-12-01: Phases 109-114, one per review candidate (ARCH-147 to ARCH-152), strictly serial (decision D3); 30 of 30 requirements mapped (23 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research skipped (owner); Phase 109 is a live defect with an owner-approved characterisation change (D5), Phase 113 may close as a recorded decision (D7) and Phase 114 as a recorded rejection (D6)
+- Phase 119.1 inserted after Phase 119: Address tech debt: v1.15 review items (the 21 items in .planning/v1.15-MILESTONE-AUDIT.md) (URGENT)
 
 ## Deferred Items
 
