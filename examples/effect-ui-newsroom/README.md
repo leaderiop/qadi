@@ -77,6 +77,33 @@ look for it in every place a browser could receive it.
 
 ---
 
+## What building it found
+
+- **A `decisions` entry is keyed on the projection, not on the row.** The desk's policy first read two
+  low-cardinality attributes (five authors, three desks), so 200 rows were 15 distinct questions and one
+  request, not two of 100. The binding is right: equal projections are one question. The catalog was
+  what could not show a 200-row table, so `editArticle` gained a real rule that reads the article id (a
+  legal hold on four articles), and every row is now its own question.
+- **A layer lives as long as the effect it is provided to.** A browser entry that provided the client
+  layer to `start(...)` and then waited outside the provide closed the decisions layer as soon as
+  hydration returned: every re-check was logged as started and none was ever sent. The in-process tests
+  keep the layer alive until the re-check settles, so only Chromium could see it. The entry now waits
+  inside the provide.
+- **A render holds a 500 ms budget for its fetches.** Building the evaluation services per fetch, or per
+  request, spent it, and a render under load dropped its state entries. The article content takes the
+  app's standing services once, from where the app provides them.
+- **Logged out is `anonymous`'s key, not no key.** `SetSubject` requires a key, so sign-out sets
+  `anonymous`'s, read from the cookie the server sets on `GET /session`.
+- **A page that lists every persona leaks them.** A picker served in the HTML put other subjects' names in
+  one subject's page, so its options render after a client-only message and a served page names only the
+  persona it was rendered for.
+- **A title template does not wrap the title of its own component.** The root sets one whole title.
+- **A trailing-slash redirect must stay on this origin.** The router prints a request path that begins
+  with `//` as `//host`, which a browser follows to another origin, so a redirect target that is not a path
+  starting with one `/` is answered `404` instead.
+
+---
+
 ## What is where
 
 | Path | What it is |
