@@ -660,7 +660,7 @@ export type {
   SubjectSetOutcome,
   SubjectSetServices,
 } from "./SubjectSet.ts";
-export { causeMessage, thrownMessage } from "./ThrownMessage.ts";
+export { causeMessage, thrownMessage, thrownName } from "./ThrownMessage.ts";
 export { diffTraces, flippedAt, tracePathKey } from "./TraceDiff.ts";
 export type {
   ChildCountChanged,

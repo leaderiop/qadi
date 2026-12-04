@@ -391,6 +391,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "subjectKeyOf",
   "tabulatePorts",
   "thrownMessage",
+  "thrownName",
   "toAccessDeniedPublic",
   "toJson",
   "toJsonValue",
