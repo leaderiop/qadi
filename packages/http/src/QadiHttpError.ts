@@ -39,6 +39,7 @@
  * change.
  */
 import * as Effect from "effect/Effect";
+import * as Logger from "effect/Logger";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
@@ -461,4 +462,10 @@ export const logDenial = (error: EnforcementDenial): Effect.Effect<void> =>
       ? `qadi/http: request denied (${errorCode(error)}) — subject "${error.subjectId}": ${error.reason}`
       : `qadi/http: request denied (${errorCode(error)}) — subject "${error.subjectId}": ` +
           `undischarged obligation(s) ${error.obligationIds.join(", ")}`,
+  ).pipe(
+    // Not effect's default `tracerLogger`: it copies the line onto the current span — the
+    // request's — as an event an OTel exporter ships, reason and subject included.
+    Effect.updateService(Logger.CurrentLoggers, (loggers) =>
+      new Set([...loggers].filter((logger) => logger !== Logger.tracerLogger)),
+    ),
   );

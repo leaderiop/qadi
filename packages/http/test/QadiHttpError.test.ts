@@ -32,9 +32,10 @@ import {
   signatureHistoryPort,
   toAccessDeniedPublic,
 } from "@qadi/core";
-import { collectingLogger, qadiTestLayer, subjectWith } from "@qadi/testing";
+import { collectingLogger, collectingTracer, qadiTestLayer, subjectWith } from "@qadi/testing";
 import * as Effect from "effect/Effect";
 import * as References from "effect/References";
+import * as Tracer from "effect/Tracer";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 import {
@@ -185,6 +186,43 @@ describe("logDenial", () => {
     expect(logs).toEqual([
       [`qadi/http: request denied (ACL010) — subject "alice": undischarged obligation(s) log-delete, notify-owner`],
     ]);
+  });
+});
+
+describe("logDenial and span events", () => {
+  // effect's default `tracerLogger` copies a log line onto the current span as an event,
+  // which an OTel exporter ships; a request span is current when a denial is logged.
+  const eventsWhileLogging = (error: AccessDenied | UndischargedObligation) => {
+    const spans: Array<Tracer.Span> = [];
+    Effect.runSync(
+      logDenial(error).pipe(
+        Effect.withSpan("request"),
+        Effect.provide(collectingTracer(spans)),
+        Effect.provideService(References.MinimumLogLevel, "Debug"),
+      ),
+    );
+    return spans.flatMap((s) => (s instanceof Tracer.NativeSpan ? s.events : []));
+  };
+
+  it("puts no AccessDenied reason on the request span under the default loggers", () => {
+    const reason = "subject lacks permission 'document:read'";
+    const error = new AccessDenied({
+      subjectId: makeSubjectId("bob"),
+      policyTag: "HasPermission",
+      reason,
+      trace: { policyTag: "HasPermission", allowed: false, reason, children: [], obligations: [] },
+    });
+
+    expect(eventsWhileLogging(error)).toEqual([]);
+  });
+
+  it("puts no UndischargedObligation line on the request span under the default loggers", () => {
+    const error = new UndischargedObligation({
+      subjectId: makeSubjectId("alice"),
+      obligationIds: ["log-delete"],
+    });
+
+    expect(eventsWhileLogging(error)).toEqual([]);
   });
 });
 
