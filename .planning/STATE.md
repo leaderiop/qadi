@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: "119.1"
 current_phase_name: "Address tech debt: v1.15 review items (INSERTED)"
 status: executing
-stopped_at: Completed 119.1-09-PLAN.md
-last_updated: "2026-12-04T04:02:54.429Z"
+stopped_at: Completed 119.1-02-PLAN.md
+last_updated: "2026-12-04T04:12:10.400Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase QD-119.1 execution started
-state_head: ce521ad95fc98b43d74978806c12ab7f0bc4ec9c
+state_head: cf66dbdd8afcb6f7ae2f3de5e0314c71316f3775
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 55
-  completed_plans: 48
+  completed_plans: 49
   percent: 83
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119.1 (Address tech debt: v1.15 review items (INSERTED)) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 Status: Executing Phase QD-119.1
 Last activity: 2026-12-04 — Phase QD-119.1 execution started
 
@@ -1044,6 +1044,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119.1 P06 | 12 min | 2 tasks | 2 files |
 | Phase QD-119.1 P07 | 8 min | 2 tasks | 5 files |
 | Phase QD-119.1 P09 | 20 min | 2 tasks | 41 files |
+| Phase QD-119.1 P02 | 6 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1899,6 +1900,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119]: Plan 09 did not reserve an id: the CCR row of plan 08 (CCR-QD-514) grew in place; the core-imports search found no moved name imported from @qadi/react under examples/; the full gate is green after two e2e specs waited for the page's own re-ask.
 - [Phase 119.1]: thrownName stays a separate core export from thrownMessage: it returns an Error's name or typeof and never a message (ADR-QD-182, CCR-QD-515)
 - [Phase QD-119.1]: 119.1-07: isOwnPath keeps the exact U+0000-U+001F, U+007F and backslash classes with a scoped no-control-regex disable; insideRender test keeps all 50 pairs
+- [Phase QD-119.1]: 119.1-02: the decisions route's defect line stays fixed text plus one qadi.thrown name annotation (core's thrownName); an empty body is null, a non-JSON body undefined, both Malformed
 
 ### Pending Todos
 
@@ -2019,8 +2021,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T04:02:54.093Z
-Stopped at: Completed 119.1-09-PLAN.md
+Last session: 2026-12-04T04:12:10.082Z
+Stopped at: Completed 119.1-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
