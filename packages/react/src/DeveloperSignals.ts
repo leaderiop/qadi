@@ -75,6 +75,8 @@ type DeveloperSignal = Data.TaggedEnum<{
    */
   SeedSuperseded: { readonly mismatch: HydrationMismatch };
   GateIdCollision: { readonly id: string };
+  /** A listener of a gate registry threw; every other listener still ran, and the write stands. */
+  GateListenerThrew: { readonly error: unknown };
   /** `dehydrateDecisions` left entries out of a payload, for one reason. */
   DehydrationDropped: { readonly reason: DehydrationDropReason; readonly count: number };
   HydrationDropped: {
@@ -161,6 +163,11 @@ const describeSignal: (signal: DeveloperSignal) => string = Match.type<Developer
       `Both guards are kept, the second under a disambiguated panel id. Give each ` +
       `root a distinct \`identifierPrefix\` in its hydrateRoot/createRoot options ` +
       `to fix the cause.`,
+    GateListenerThrew: ({ error }) =>
+      `[qadi] a listener of a gate registry threw (${errorLine(error)}). Every other ` +
+      `listener was still told and the guard's registration stands; a registry says ` +
+      `this once. A gate registry's listeners are usually @qadi/devtools' feeds: fix ` +
+      `the listener.`,
     DehydrationDropped: ({ reason, count }) =>
       `[qadi] dehydrateDecisions dropped ${count} decision(s): ` +
       `${hydrationDropMeaning(reason).remedy}.`,
@@ -355,6 +362,15 @@ export const SIGNALS = {
     entries: {
       makeQadiAtoms: { option: "onGateIdCollision" },
       makeGateRegistry: { option: "onIdCollision" },
+    },
+  },
+  GateListenerThrew: {
+    speaks: "Development",
+    often: "PerEvent",
+    says: (error: unknown) => say(DeveloperSignal.GateListenerThrew({ error })),
+    entries: {
+      makeQadiAtoms: { option: "onGateListenerThrew" },
+      makeGateRegistry: { option: "onListenerThrew" },
     },
   },
   DehydrationDropped: {

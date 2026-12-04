@@ -10,7 +10,7 @@ import * as FastCheck from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { makeGateRegistry } from "../src/GateWriter.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
-import type { GateInstance, GateRenderState } from "../src/GateWriter.ts";
+import type { GateInstance, GateRegistry, GateRenderState } from "../src/GateWriter.ts";
 import { gateWriterFor } from "../src/GateWriter.ts";
 import { inEnvironment, said } from "./support/environment.ts";
 import type { Environment } from "./support/environment.ts";
@@ -85,7 +85,7 @@ describe("subscribing", () => {
   });
 
   it("a listener that throws makes none of register, update or unregister throw", () => {
-    const registry = makeGateRegistry();
+    const registry = makeGateRegistry({ onListenerThrew: () => undefined });
     registry.subscribe(() => {
       throw new Error("subscriber bug");
     });
@@ -102,6 +102,122 @@ describe("subscribing", () => {
     // The subscriber after the throwing one still heard each of the three.
     expect(heard).toEqual([1, 1, 0]);
   });
+});
+
+describe("a listener that throws is reported, once per registry (ADR-QD-177's exception)", () => {
+  /** Three changes, with two listeners that throw `first` and `second` on each. */
+  const threeThrowingChanges = (gates: GateRegistry, first: unknown, second: unknown): void => {
+    gates.subscribe(() => {
+      throw first;
+    });
+    gates.subscribe(() => {
+      throw second;
+    });
+    const handle = writerOf(gates).register(instance("a", "Pending"));
+    handle.update("Allowed");
+    handle.unregister();
+  };
+
+  it("onListenerThrew is told the first value thrown, once, however many listeners and changes throw", () => {
+    const told: Array<unknown> = [];
+    const first = new Error("first");
+    threeThrowingChanges(makeGateRegistry({ onListenerThrew: (error) => told.push(error) }), first, "second");
+    expect(told).toEqual([first]);
+    expect(told[0]).toBe(first);
+  });
+
+  it("a value that is not an Error, even undefined, is what onListenerThrew is told", () => {
+    const told: Array<unknown> = [];
+    threeThrowingChanges(makeGateRegistry({ onListenerThrew: (error) => told.push(error) }), undefined, null);
+    expect(told).toEqual([undefined]);
+  });
+
+  it("two registries each report their own first throw", () => {
+    const told: Array<unknown> = [];
+    const onListenerThrew = (error: unknown): void => {
+      told.push(error);
+    };
+    threeThrowingChanges(makeGateRegistry({ onListenerThrew }), "one", "x");
+    threeThrowingChanges(makeGateRegistry({ onListenerThrew }), "two", "y");
+    expect(told).toEqual(["one", "two"]);
+  });
+
+  it("a registry whose listeners do not throw reports nothing", () => {
+    const told: Array<unknown> = [];
+    const gates = makeGateRegistry({ onListenerThrew: (error) => told.push(error) });
+    gates.subscribe(() => undefined);
+    writerOf(gates).register(instance("a", "Pending")).unregister();
+    expect(told).toEqual([]);
+  });
+
+  it("with no reporter, warns once in development, in the exact words", () => {
+    const lines = inEnvironment("development", () =>
+      said(() => threeThrowingChanges(makeGateRegistry(), new TypeError("feed boom"), "second")),
+    );
+    expect(lines).toEqual([
+      "[qadi] a listener of a gate registry threw (TypeError: feed boom). Every other " +
+        "listener was still told and the guard's registration stands; a registry says " +
+        "this once. A gate registry's listeners are usually @qadi/devtools' feeds: fix " +
+        "the listener.",
+    ]);
+  });
+
+  it("with no reporter, says nothing in production", () => {
+    const lines = inEnvironment("production", () =>
+      said(() => threeThrowingChanges(makeGateRegistry(), new Error("boom"), "second")),
+    );
+    expect(lines).toEqual([]);
+  });
+
+  it("an atom set's registry reports through onGateListenerThrew", () => {
+    const told: Array<unknown> = [];
+    const gates = makeQadiAtoms(EvaluationServicesNone, {
+      onGateListenerThrew: (error) => told.push(error),
+    }).gates;
+    threeThrowingChanges(gates, "atoms", "x");
+    expect(told).toEqual(["atoms"]);
+  });
+
+  for (const environment of ["development", "production"] satisfies ReadonlyArray<Environment>) {
+    it(`a throwing onListenerThrew is named onListenerThrew in ${environment}, and the writes stand`, () => {
+      const heard: Array<number> = [];
+      const lines = inEnvironment(environment, () =>
+        said(() => {
+          const gates = makeGateRegistry({
+            onListenerThrew: () => {
+              throw new Error("boom");
+            },
+          });
+          gates.subscribe(() => {
+            throw new Error("listener");
+          });
+          gates.subscribe(() => {
+            heard.push(gates.instances().length);
+          });
+          writerOf(gates).register(instance("a", "Pending"));
+        }),
+      );
+      expect(lines).toEqual([threw("onListenerThrew", "Error: boom")]);
+      expect(heard).toEqual([1]);
+    });
+
+    it(`a throwing onGateListenerThrew on makeQadiAtoms is named onGateListenerThrew in ${environment}`, () => {
+      const lines = inEnvironment(environment, () =>
+        said(() => {
+          const gates = makeQadiAtoms(EvaluationServicesNone, {
+            onGateListenerThrew: () => {
+              throw new Error("boom");
+            },
+          }).gates;
+          gates.subscribe(() => {
+            throw new Error("listener");
+          });
+          writerOf(gates).register(instance("a", "Pending"));
+        }),
+      );
+      expect(lines).toEqual([threw("onGateListenerThrew", "Error: boom")]);
+    });
+  }
 });
 
 describe("interleaving: applied in firing order, eventually consistent", () => {

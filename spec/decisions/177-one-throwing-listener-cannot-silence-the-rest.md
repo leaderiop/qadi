@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-177                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-20                                     |
-> | Status         | Accepted — amends ADR-QD-173; amended 2026-11-21 (a capacity change's publish stops no read); amended 2026-11-24 (ADR-QD-194: the rule is written once as callAll, and the window between a status and its fork is closed) |
+> | Status         | Accepted — amends ADR-QD-173; amended 2026-11-21 (a capacity change's publish stops no read); amended 2026-11-24 (ADR-QD-194: the rule is written once as callAll, and the window between a status and its fork is closed); amended 2026-12-04 (CCR-QD-522: `@qadi/react`'s gate registry reports instead of rethrowing) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-24): amended by ADR-QD-194 (CCR-QD-473)<br>1.1 (2026-11-21): amendment: a capacity change's publish stops no read; decision 5 says what the code holds (ARCH-115, CCR-QD-459)<br>1.0 (2026-11-20): Initial release (ARCH-111, CCR-QD-455) |
+> | Change History | 1.3 (2026-12-04): amendment: @qadi/react's gate registry reports a listener's throw once instead of rethrowing (CCR-QD-522)<br>1.2 (2026-11-24): amended by ADR-QD-194 (CCR-QD-473)<br>1.1 (2026-11-21): amendment: a capacity change's publish stops no read; decision 5 says what the code holds (ARCH-115, CCR-QD-459)<br>1.0 (2026-11-20): Initial release (ARCH-111, CCR-QD-455) |
 
 ---
 
@@ -69,7 +69,21 @@ updating.
 - [BEH-QD-656](../behaviors/28-devtools-screens.md#beh-qd-656-a-throwing-listener-does-not-silence-the-others) and
   [INV-QD-373](../invariants.md#inv-qd-373-every-listener-is-called-and-what-one-throws-is-never-swallowed) state the
   contract; BEH-QD-638's rule for the feed's own `subscribe` and ADR-QD-173 are amended.
-- `@qadi/react`'s own gate registry, which swallows a listener's throw, is not changed.
+- `@qadi/react`'s own gate registry, which swallows a listener's throw, is not changed. *(Superseded by the 2026-12-04
+  amendment below: it reports instead.)*
+
+## Amendment (2026-12-04, CCR-QD-522): the gate registry reports a throw instead of rethrowing it
+
+`@qadi/react`'s gate registry is the one store this rule does not reach, and it no longer swallows. Its writes come from
+a guard's effect, so a rethrow there would carry a devtools listener's bug into the host's React tree and its error
+boundary, from instrumentation the host only opted into; and `reconcile` applies a guard's steps on the `GateWriter`
+contract that none of them throws. So the registry keeps that contract and every listener is still called, each in its
+own `try`, and the first value one throws is reported once per registry through `DeveloperSignals.ts`'s
+`GateListenerThrew` row: a development-mode warning by default, or the host's `onListenerThrew` (`makeGateRegistry`) or
+`onGateListenerThrew` (`makeQadiAtoms`), which replaces it and runs in production too. Once per registry, because a
+broken listener throws on every change. A throw is then never silent, which is what this decision exists for, and
+nothing a listener throws reaches the guard. Stated by
+[BEH-QD-900](../behaviors/09-react.md#beh-qd-900-a-gate-registry-reports-a-listener-that-throws-once-and-never-throws-into-a-guard).
 
 ## Amendment (2026-11-21, ARCH-115, CCR-QD-459): a capacity change's publish stops no read
 

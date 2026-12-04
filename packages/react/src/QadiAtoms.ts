@@ -181,6 +181,15 @@ export interface QadiAtomsOptions {
    */
   readonly onGateIdCollision?: (id: string) => void;
   /**
+   * Called once, with what was thrown, the first time a listener of this atom set's
+   * gate registry throws.
+   *
+   * Every other listener is still told and the guard's registration stands.
+   * Supplying this replaces the development-mode console warning, and runs in
+   * production too.
+   */
+  readonly onGateListenerThrew?: (error: unknown) => void;
+  /**
    * The most distinct questions this atom set keeps in `asked()` and its own
    * question book at once.
    *
@@ -217,6 +226,7 @@ export const makeQadiAtoms = (
   );
   const gates = buildGateRegistry(
     reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", options?.onGateIdCollision),
+    reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", options?.onGateListenerThrew),
   );
 
   // One pending sweep per atom set; the book signals it and the sweep reads the book.
