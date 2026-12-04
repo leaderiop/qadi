@@ -24,7 +24,7 @@ import * as Match from "effect/Match";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { Command, UiSchema } from "effect/ui";
+import { Command, Head, UiSchema } from "effect/ui";
 import type { View } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
 import { Can, projectFor, qadiReads } from "@qadi/effect-ui";
@@ -78,6 +78,7 @@ export const ArticlePage = EffectHtml.Html.component({
     RefusedPublish: ($) => $.evolve({ publish: "Refused" }),
     FailedPublish: ($) => $.evolve({ publish: "Failed" }),
   },
+  head: ($) => [Head.title(`Article ${$.props.id}`)],
   view: (h, model) => {
     // What the content query says, as one closed union: the answer, or that there is none yet or it failed.
     const content = AsyncResult.match(h.queries.content, {

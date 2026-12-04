@@ -24,6 +24,7 @@ import { listing } from "../domain/listing.ts";
 import { ArticlePage } from "./Article.ts";
 import { ReadSubjectKey } from "./Commands.ts";
 import { DeskPage } from "./Desk.ts";
+import { NotFoundPage } from "./NotFound.ts";
 import { routes } from "./routes.ts";
 import { Toolbar } from "./Toolbar.ts";
 
@@ -65,16 +66,9 @@ export const App = EffectHtml.Html.component({
     Subscription.make("page/pageshow", Stream.suspend(() => Stream.fromEventListener(window, "pageshow").pipe(Stream.map(() => Message.Woke())))),
     Subscription.make("page/visibilitychange", Stream.suspend(() => Stream.fromEventListener(document, "visibilitychange").pipe(Stream.map(() => Message.Woke())))),
   ],
-  // The whole title, not a template: a template wraps only a title set below the component that holds it.
-  head: ($) => [
-    Head.title(
-      `${routes.match($.model.route, {
-        Desk: () => "Desk",
-        Article: (article) => `Article ${article.params.id}`,
-        NotFound: () => "Not found",
-      })} — Qadi newsroom (Effect UI)`,
-    ),
-  ],
+  // One template, and each page sets its own title below it: a template wraps only a title set below the component that
+  // holds it, and a page is where its title can be read from what it shows.
+  head: () => [Head.titleTemplate((title) => `${title} — Qadi newsroom (Effect UI)`)],
   view: (h, { route }) =>
     h.div.class("page").children(
       RecheckOnAdoption(h, { props: {} }),
@@ -100,13 +94,7 @@ export const App = EffectHtml.Html.component({
           routes.match(route, {
             Desk: () => DeskPage(h, { props: { rows: listing } }),
             Article: (article) => ArticlePage(h, { key: routes.printPath(article), props: { id: article.params.id } }),
-            NotFound: () =>
-              h
-                .el("section")
-                .children(
-                  h.el("h1").children("Page not found"),
-                  h.p.children("There is nothing at this address. ", h.a.attr("href", routes.Desk.href()).children("Back to the desk"), "."),
-                ),
+            NotFound: () => NotFoundPage(h, { props: {} }),
           }),
         ),
     ),

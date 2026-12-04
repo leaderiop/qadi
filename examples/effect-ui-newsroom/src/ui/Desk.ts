@@ -12,6 +12,7 @@
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import { Head } from "effect/ui";
 import type { View } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
 import { DecisionOutcome } from "@qadi/core";
@@ -152,6 +153,7 @@ export const DeskPage = EffectHtml.Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
+  head: () => [Head.title("Desk")],
   view: (h) =>
     h.div.children(
       h.el("h1").children("The desk"),
