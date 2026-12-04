@@ -214,7 +214,7 @@ describe("compileSql — refusal parity with toRenderable", () => {
 // throws "SQLite3 can only bind numbers, strings, bigints, buffers, and null" for
 // one. SQLite stores a boolean as 1/0, so `sealed = 1` is the faithful rendering;
 // it is a dialect syntax-table entry, the same kind as `quote`/`placeholder`.
-describe("compileSql — sqlite binds booleans as 1/0 (D-03-h)", () => {
+describe("compileSql — sqlite binds booleans as 1/0", () => {
   const sealed = (value: boolean): Predicate => ({
     _tag: "Compare",
     column: "sealed",

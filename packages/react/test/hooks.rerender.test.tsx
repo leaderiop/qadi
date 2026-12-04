@@ -87,7 +87,7 @@ const Consumer = ({ tick }: { readonly tick: number }) => {
   );
 };
 
-describe("usePolicies across equal re-renders (D-07)", () => {
+describe("usePolicies across equal re-renders", () => {
   it("instrumented: no second group atom, no further decision lookup, no registry notification", async () => {
     const { real, copy, groups, calls } = counting();
     const told = notificationsOf(real.gates);

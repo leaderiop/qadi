@@ -227,7 +227,7 @@ describe("visibility", () => {
     assert.isUndefined(visibleOf(rechecking(allowFor(undefined, ["title"])), stateB));
   });
 
-  it("an obligated allow is not visible: visibleOf is undefined and isVisible false (D-13b)", () => {
+  it("an obligated allow is not visible: visibleOf is undefined and isVisible false", () => {
     const owed = settled(allowFor([obligation("audit")], ["title"]));
     assert.isUndefined(visibleOf(owed, stateA));
     assert.isFalse(isVisible(owed, "title", stateA));
@@ -237,7 +237,7 @@ describe("visibility", () => {
     assert.isFalse(isVisible(mixed, "title", stateA));
   });
 
-  it("an allow with only advisory obligations still shows its fields (D-13b)", () => {
+  it("an allow with only advisory obligations still shows its fields", () => {
     const advisory = settled(allowFor([obligation("note", {}, { advisory: true })], ["title"]));
     assert.deepStrictEqual(visibleOf(advisory, stateA), ["title"]);
     assert.isTrue(isVisible(advisory, "title", stateA));

@@ -56,7 +56,7 @@ const storedOf = (text: string, label: string) =>
     return first;
   });
 
-describe("the http encoders write the stored envelope's bytes (STOR-02, STOR-03, D-15)", () => {
+describe("the http encoders write the stored envelope's bytes (STOR-02, STOR-03)", () => {
   it.effect("W1 jsonElements yields one element equal to the parsed composed envelope", () =>
     Effect.gen(function* () {
       for (const { name, text, written, label } of CASES) {

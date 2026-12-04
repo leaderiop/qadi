@@ -38,7 +38,7 @@ test("dehydrateDecisions' signature and options are pinned (ARCH-51)", () => {
   >();
 });
 
-test("one HydrationDrop shape for both ends' onDropped (ARCH-60, D-53-b option-a)", () => {
+test("one HydrationDrop shape for both ends' onDropped (ARCH-60)", () => {
   // The hydrate side's spelling is unchanged: one type argument still means the
   // client's reasons.
   expect<HydrationDrop<unknown>>().type.toBe<HydrationDrop<unknown, ClientHydrationDropReason>>();

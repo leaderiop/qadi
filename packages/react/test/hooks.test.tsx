@@ -243,7 +243,7 @@ describe("useProjected", () => {
     await waitFor(() => expect(screen.getByText("fields=none")).toBeDefined());
   });
 
-  it("exposes nothing for an allow carrying a binding obligation (D-13b)", async () => {
+  it("exposes nothing for an allow carrying a binding obligation", async () => {
     const Owed = () => {
       const visible = useProjected(obliged(obligation("audit"), titleOnly), RECORD);
       return <span>{`fields=${Object.keys(visible).sort().join(",") || "none"}`}</span>;
@@ -284,7 +284,7 @@ describe("useProjected", () => {
   });
 });
 
-describe("an allow carrying an obligation, read by useCan, Can and Cannot (D-13c)", () => {
+describe("an allow carrying an obligation, read by useCan, Can and Cannot", () => {
   const owing = obliged(obligation("audit"), canRead);
   const advisory = obliged(obligation("note", {}, { advisory: true }), canRead);
 
