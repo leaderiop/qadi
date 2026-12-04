@@ -737,7 +737,7 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
   5. The 21-row disposition table is filled with evidence; the 116, 117 and 119 review ledgers have no open row; STATE.md's stale and closed Blockers lines are struck with what closed them; CCR-QD-515 names the files the phase changed.
   6. `pnpm check:pr < /dev/null` is green on the phase's final tree, and nothing is released.
 **Depends on:** Phase 119
-**Plans:** 3/11 plans executed
+**Plans:** 4/11 plans executed
 
 Plans:
 - [x] 119.1-01-PLAN.md
@@ -748,7 +748,7 @@ Plans:
 - [x] 119.1-06-PLAN.md
 - [x] 119.1-07-PLAN.md
 - [ ] 119.1-08-PLAN.md
-- [ ] 119.1-09-PLAN.md
+- [x] 119.1-09-PLAN.md
 - [ ] 119.1-10-PLAN.md
 - [ ] 119.1-11-PLAN.md
 - [ ] TBD (run /gsd-plan-phase 119.1 to break down)
