@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-229                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-228                                       |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-03): item 10: the refusal tag is the qadi.key_refusal log annotation (code review WR-02, CCR-QD-510)<br>1.2 (2026-12-03): item 5: a defect's one error log line is fixed and carries no part of the defect (code review WR-01, CCR-QD-510)<br>1.1 (2026-12-03): the route landed (BEH-QD-888, CCR-QD-510)<br>1.0 (2026-12-03): accepted (CCR-QD-510)                            |
+> | Change History | 1.4 (2026-12-04): item 5: the defect's line names the thrown value (qadi.thrown); Context and item 9: an empty body arrives as null (code review IN-01, IN-03, CCR-QD-515)<br>1.3 (2026-12-03): item 10: the refusal tag is the qadi.key_refusal log annotation (code review WR-02, CCR-QD-510)<br>1.2 (2026-12-03): item 5: a defect's one error log line is fixed and carries no part of the defect (code review WR-01, CCR-QD-510)<br>1.1 (2026-12-03): the route landed (BEH-QD-888, CCR-QD-510)<br>1.0 (2026-12-03): accepted (CCR-QD-510)                            |
 
 ---
 
@@ -25,8 +25,8 @@ the port routes the same way ([ADR-QD-036](036-qadi-http-package-shape.md), [ADR
 Three facts about the machinery the route sits on were checked before this record, and two of them differ from what had been assumed:
 
 - `answerDecisions` decodes a value already parsed, and BEH-QD-886 says `NotJson` is not a reason. So a non-JSON body is not read as text by
-  core: the transport parses it with `effect`'s `request.json`, as the port routes read a question, and a body that is not JSON reaches
-  `answerDecisions` as `undefined`, which it refuses `Malformed`. The outcome is the one wanted: never a `RangeError` and never a 500;
+  core: the transport parses it with `effect`'s `request.json`, as the port routes read a question. An empty body parses to `null` and a
+  body that is not JSON fails the parse and reaches `answerDecisions` as `undefined`; it refuses both `Malformed`. The outcome is the one wanted: never a `RangeError` and never a 500;
   a deeply nested body is `TooDeep` by the decoder's depth guard.
 - A subject-extraction failure is answered by the request-enforcement module as 502 with a tag-only body (`QadiHttpError.ts`), not 401 or 403.
 - `effect`'s `HttpIncomingMessage.MaxBodySize` defaults to no limit, so a route that wants a cap must provide one.
@@ -50,8 +50,8 @@ discloses no store data, unlike the port routes, which return attribute values.
 **5. An answer or a refusal is always a `DecisionsAnswer` body.** The status comes from a table closed over `DecisionsRefusal`:
 `Answered` 200; `Malformed`, `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413; `SubjectMismatch` 403. A new reason is a
 compile error in the table. A subject-extraction failure keeps the request-enforcement module's 502 and tag-only body. A defect is a 500
-with an empty body and one fixed error log line, which carries no part of the defect: a defect's text can hold a subject id, a key or
-store detail (code review finding WR-01).
+with an empty body and one fixed error log line, annotated `qadi.thrown` with the thrown value's name read through core's `thrownName` and
+never its message or cause: a defect's text can hold a subject id, a key or store detail (code review findings WR-01 and IN-03).
 
 **6. `Cache-Control: private, no-store` and `Vary: Cookie` are set once, around the whole handler,** so every response carries them,
 whatever its status.
@@ -63,8 +63,8 @@ parses it.
 **8. An oversize body is answered `TooLarge`,** a sixth reason in core's closed `DecisionsRefusal` union. Only a transport produces it;
 `answerDecisions` never does, because it takes a value already parsed and measures nothing.
 
-**9. The transport parses with `effect`'s `request.json`.** A body that is not JSON reaches `answerDecisions` as `undefined` and is
-refused `Malformed`.
+**9. The transport parses with `effect`'s `request.json`.** An empty body reaches `answerDecisions` as `null` and a body that is not JSON
+as `undefined`; both are refused `Malformed` (code review finding IN-01).
 
 **10. A session subject that cannot be keyed is still `SubjectMismatch`,** and its one warning names the refusal's tag and nothing else:
 a `KeyRefusal`'s `_tag`, or a `CryptoError`'s reason tag such as `InvalidKey`, so a deployment keyed with a key that is not

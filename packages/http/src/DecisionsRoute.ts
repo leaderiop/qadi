@@ -98,9 +98,9 @@ const isBodyTooLarge = (error: HttpServerError.HttpServerError): boolean =>
 type Mounted<R> = Layer.Layer<never, never, Layer.Services<ReturnType<typeof HttpRouter.add<never, R>>>>;
 
 /**
- * The body as a reply: a body over the cap is `TooLarge` and is neither parsed nor evaluated, a
- * body that is not JSON (an empty one included) reaches `answer` as `undefined`, which refuses it
- * `Malformed`, and a parsed body is `answer`'s.
+ * The body as a reply: a body over the cap is `TooLarge` and is neither parsed nor evaluated, an
+ * empty body parses to `null` and a body that is not JSON fails the parse and reaches `answer` as
+ * `undefined`, `answerDecisions` refuses both `Malformed`, and a parsed body is `answer`'s.
  */
 const replyTo = <R>(
   request: HttpServerRequest.HttpServerRequest,

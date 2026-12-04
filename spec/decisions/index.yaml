@@ -745,7 +745,7 @@ entries:
   - id: "ADR-QD-229"
     file: "229-the-decisions-route-answers-only-the-sessions-own-decisions.md"
     title: "The decisions route answers only the session's own decisions, and an oversize body is TooLarge"
-    status: "Accepted — amends ADR-QD-228"
+    status: "Accepted — amends ADR-QD-228; amended 2026-12-04 (CCR-QD-515: the defect's name on its 500 line; an empty body is null)"
   - id: "ADR-QD-230"
     file: "230-the-effect-ui-binding-asks-for-decisions-as-queries.md"
     title: "The Effect UI binding asks for decisions as queries and reads them through core"
