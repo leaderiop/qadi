@@ -543,6 +543,7 @@ Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No push, me
 - [x] **Phase 117: HTTP** - `decisionsRoute(catalog)` serves batched decisions evaluated with the session's own subject, with `no-store` on every response (completed 2026-12-03)
 - [x] **Phase 118: Binding** - `@qadi/effect-ui`: subject state, the decision query and layer, `decision`/`decisions`, readers, headless `Can`/`Cannot`, re-check and `readPageState`, built spec first (completed 2026-12-03)
 - [x] **Phase 119: Example app** - An Effect UI app with server render, the subject cookie, hydration without a flash, a hidden denied action, a guarded route and a 200-row table (completed 2026-12-04)
+- [ ] **Phase 119.1: Address tech debt: v1.15 review items**
 
 ### Phase Details
 
@@ -723,3 +724,20 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 | 117. HTTP | 3/3 | Complete    | 2026-12-03 |
 | 118. Binding | 19/19 | Complete    | 2026-12-03 |
 | 119. Example app | 9/9 | Complete    | 2026-12-04 |
+
+### Phase 119.1: Address tech debt: v1.15 review items (INSERTED)
+
+**Goal:** Every entry the v1.15 audit left in its `tech_debt` list is fixed or carries a recorded disposition: the decisions route names a defect's thrown value on its 500 line and reads only a body declared JSON; the effect-ui batcher groups by the pair of subject key and policy and a throwing `onSeedSuperseded` leaves a warning, both through one `thrownName` in core; the example ships no test hook, pins its redirect guard and two renders suspended at once, and meets its UI contract at every width; no test title carries a phase decision id, and a house-style rule keeps it so; the review ledgers and STATE.md say what was done.
+**Requirements**: none. The scope is the v1.15 audit's `tech_debt` list (`.planning/v1.15-MILESTONE-AUDIT.md`), 21 rows in 119.1-11's disposition table.
+**Success Criteria** (what must be TRUE):
+  1. `@qadi/http`'s decisions route logs a defect as its one fixed line annotated `qadi.thrown` with core's `thrownName` and nothing of the message; refuses a request whose content type is not `application/json` as `Malformed` before reading the body; and ADR-QD-229 and BEH-QD-888 say that an empty body arrives as `null` and that `Vary: Cookie` is by design (117 IN-01, IN-02, IN-03).
+  2. `@qadi/effect-ui`'s batcher groups by the pair (subject key, policy reference) under `Equal`, so a `|` in either cannot merge two subjects' batches; a throwing `onSeedSuperseded` logs one warning naming the thrown value; the Stryker header is current (118 IN-03, IN-05, IN-06). AR-118-01 stays the owner's accepted risk.
+  3. The example's production bundle carries no `newsroomE2e` handle (pinned both ways); its redirect guard refuses control characters and backslashes itself; a test holds two renders suspended at once; its README and Playwright comment are accurate; its desk header sticks at 375px, cells have 8px padding, buttons answer hover; and the article's document title is its readable title, or, if the owner declines at the checkpoint, the UI-SPEC records the id-only title (119 IN-01..05, the UI review, the sticky header).
+  4. No test title in the repository carries a `D-NN` phase decision id, and `scripts/check-house-style.mjs`'s `[no-planning-id]` rule, documented in AGENTS.md §11, refuses one (the milestone's D-04 item).
+  5. The 21-row disposition table is filled with evidence; the 116, 117 and 119 review ledgers have no open row; STATE.md's stale and closed Blockers lines are struck with what closed them; CCR-QD-515 names the files the phase changed.
+  6. `pnpm check:pr < /dev/null` is green on the phase's final tree, and nothing is released.
+**Depends on:** Phase 119
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 119.1 to break down)
