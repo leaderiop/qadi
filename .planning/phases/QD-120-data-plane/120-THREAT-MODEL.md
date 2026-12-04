@@ -65,3 +65,28 @@ closes each row with evidence: a test, a file:line, or an accepted-risk entry.
 | The policy body travels whole to every sink | T-120-02 | Policy-public by design (ADR-QD-135, the `SinkRecordFields.ts` comment). Redacting it breaks explain and replay. The spec states it, and `erased` never claims otherwise |
 | Reauth sees a revocation only through a live `SubjectExtractor` | T-120-12 | A self-contained token that is still valid is valid. The docs state the limit, and Phase 123's preset can require a live extractor |
 | Spans to the host's own tracer are not projected | T-120-04 | The host's pipeline and audience (ADR-QD-051). INV-QD-044 keeps values off port spans, and metric labels are closed sets |
+
+## Plan Register Rows That Refine a Phase Row
+
+The execute gate (#4683) requires a threat id to belong to one plan register. Where a later plan mitigates a phase row at its own exit, its register row has its own id and names the phase row it refines. The secure step closes a phase row only when every row refining it is closed too.
+
+| Plan row | Refines | Plan | Exit or component |
+| -------- | ------- | ---- | ----------------- |
+| T-120-27 | T-120-10 | 120-04 | `SinkWire.ts` version |
+| T-120-28 | T-120-07 | 120-07 | `erased.paths` |
+| T-120-29 | T-120-09 | 120-07 | projection failure |
+| T-120-30 | T-120-02 | 120-08 | delivery (`deliverRecord`) |
+| T-120-31 | T-120-09 | 120-08 | projection failure at delivery |
+| T-120-32 | T-120-20 | 120-09 | dropped records (`DecisionLog.ts`, `DecisionStream.ts`) |
+| T-120-33 | T-120-05 | 120-10 | SSE and backlog bodies |
+| T-120-34 | T-120-13 | 120-11 | reauth refusal on the client |
+| T-120-35 | T-120-17 | 120-11 | SSE frames |
+| T-120-36 | T-120-20 | 120-11 | dropped records across reconnects |
+| T-120-37 | T-120-12 | 120-13 | open decision stream |
+| T-120-38 | T-120-17 | 120-13 | SSE frames |
+| T-120-39 | T-120-16 | 120-14 | tokens in docs |
+| T-120-40 | T-120-04 | 120-16 | port-call rows on the wire |
+| T-120-41 | T-120-05 | 120-16 | diagnostics body |
+| T-120-42 | T-120-21 | 120-16 | diagnostics route |
+| T-120-43 | T-120-03 | 120-17 | wire v4 rollout |
+| T-120-44 | T-120-12 | 120-17 | reauth default |
