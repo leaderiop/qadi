@@ -12,7 +12,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Data plane (DVDATA)
 
-- [ ] **DVDATA-01**: A denial reason never reaches a span event: core's denial line and `@qadi/http`'s `logDenial` emit without `Logger.tracerLogger`, pinned by a collecting-tracer test at `MinimumLogLevel` Debug under the default loggers, with a `v4-api-smoke` canary on `tracerLogger`'s behaviour.
+- [x] **DVDATA-01**: A denial reason never reaches a span event: core's denial line and `@qadi/http`'s `logDenial` emit without `Logger.tracerLogger`, pinned by a collecting-tracer test at `MinimumLogLevel` Debug under the default loggers, with a `v4-api-smoke` canary on `tracerLogger`'s behaviour.
 - [ ] **DVDATA-02**: Every decision record carries its decision id, trace id, the evaluate span id and the policy's `name#hash` ref, as additive optional keys in `SinkRecordFields.ts`; whether `WIRE_VERSION` moves is answered once against ADR-QD-096 and ARCH-85 and recorded.
 - [ ] **DVDATA-03**: A host declares redaction once per sink (resource `whole | id | paths` as an allowlist, subject attributes kept or dropped), applied in `SinkEmit` before any sink sees the record, while the evaluator and the decision cache still see the real question.
 - [ ] **DVDATA-04**: A redacted record states what it erased (classes and counts; path names only where declared policy-public), and one projection covers every exit: the record, reason and failure text, port spans, the HTTP body and every devtools export. A generative test finds no erased value anywhere in an encoded record.
@@ -131,7 +131,7 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DVDATA-01 | Phase 120 | Pending |
+| DVDATA-01 | Phase 120 | Complete |
 | DVDATA-02 | Phase 120 | Pending |
 | DVDATA-03 | Phase 120 | Pending |
 | DVDATA-04 | Phase 120 | Pending |

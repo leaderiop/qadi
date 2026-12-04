@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: v1.16 roadmap created (Phases 120-128); Phase 120 ready to plan
-last_updated: "2026-12-04T23:25:40.658Z"
-last_activity: 2026-12-04
-last_activity_desc: v1.16 roadmap created (9 phases, 63/63 requirements mapped)
-state_head: 5f9532090935b94c542b022e15ba7c6e2cda20a8
+stopped_at: Completed QD-120-01-PLAN.md
+last_updated: "2026-12-04T23:32:32.619Z"
+last_activity: 2026-12-05
+last_activity_desc: Phase QD-120 execution started
+state_head: fc24fa1ed96a6c21296965b0323e0a3dd066d912
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 120: Data plane (v1.16 Devtools Enhancement, Phases 120–128). v1.15 closed 2026-12-04 as an override closeout (phases 115–119 stale-but-passed; 119.1 passed).
+**Current focus:** Phase QD-120 — Data plane
 
 ## Current Position
 
-Phase: QD-120 (Data plane) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-04 — v1.16 roadmap created (9 phases, 63/63 requirements mapped)
+Phase: QD-120 (Data plane) — EXECUTING
+Plan: 2 of 17
+Status: Executing Phase QD-120
+Last activity: 2026-12-05 — Phase QD-120 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -1052,6 +1052,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-119.1 P10 | 20 min | 2 tasks | 3 files |
 | Phase QD-119.1 P03 | 6 min | 2 tasks | 9 files |
 | Phase QD-119.1 P11 | 55min | 3 tasks | 6 files |
+| Phase QD-120 P01 | 3 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1914,6 +1915,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-119.1]: [no-planning-id] scanner tests the whole first-argument expression of a title call (template literals through interpolations, concatenations), and reads .each(table)(title) and .layer(layer)(title); no budget
 - [Phase QD-119.1]: 119.1-03: a body not declared application/json is Malformed (400) before it is read, not a seventh DecisionsRefusal reason; Vary: Cookie stays by design
 - [Phase QD-119.1]: 119.1-11: the port routes' missing content-type check is recorded as an open owner observation in STATE.md, not as a review-ledger row (ledgers stay open: 0)
+- [Phase QD-120]: DVDATA-01 confirmed on branch (ed48882c ancestor, pins green under Debug); no pin added, no PR
 
 ### Pending Todos
 
@@ -2037,8 +2039,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T22:00:00.000Z
-Stopped at: v1.16 roadmap created (Phases 120-128); Phase 120 ready to plan
+Last session: 2026-12-04T23:32:32.461Z
+Stopped at: Completed QD-120-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
