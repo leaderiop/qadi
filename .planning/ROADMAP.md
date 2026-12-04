@@ -543,7 +543,7 @@ Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No push, me
 - [x] **Phase 117: HTTP** - `decisionsRoute(catalog)` serves batched decisions evaluated with the session's own subject, with `no-store` on every response (completed 2026-12-03)
 - [x] **Phase 118: Binding** - `@qadi/effect-ui`: subject state, the decision query and layer, `decision`/`decisions`, readers, headless `Can`/`Cannot`, re-check and `readPageState`, built spec first (completed 2026-12-03)
 - [x] **Phase 119: Example app** - An Effect UI app with server render, the subject cookie, hydration without a flash, a hidden denied action, a guarded route and a 200-row table (completed 2026-12-04)
-- [ ] **Phase 119.1: Address tech debt: v1.15 review items**
+- [x] **Phase 119.1: Address tech debt: v1.15 review items** (completed 2026-12-04)
 
 ### Phase Details
 
@@ -737,7 +737,7 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
   5. The 21-row disposition table is filled with evidence; the 116, 117 and 119 review ledgers have no open row; STATE.md's stale and closed Blockers lines are struck with what closed them; CCR-QD-515 names the files the phase changed.
   6. `pnpm check:pr < /dev/null` is green on the phase's final tree, and nothing is released.
 **Depends on:** Phase 119
-**Plans:** 11/11 plans executed
+**Plans:** 11/11 plans complete
 
 Plans:
 - [x] 119.1-01-PLAN.md
