@@ -2,11 +2,14 @@
 /**
  * Two subjects rendered at the same instant never see each other (EXAPP-01).
  *
- * The interleaving is forced, not hoped for: the editor's render of each pair is held inside
- * `beforeRender` on a `Deferred`, after its subject and key are known, until the reporter's whole
- * response for that pair has come back, and only then released. So for every pair the two renders
- * overlap in time by construction, and fifty such pairs run at once in one process, through the
- * app's own web handler.
+ * The interleaving is forced, not hoped for: the editor's request of each pair is held inside
+ * `beforeRender` on a `Deferred`, after its subject and key are known and its registry and decision
+ * layer are built, but before its render starts, until the reporter's whole response for that pair
+ * has come back, and only then released. So for every pair the two requests overlap in time by
+ * construction, the editor's scope live while the reporter's render runs to the end, and fifty such
+ * pairs run at once in one process, through the app's own web handler. The hold is not inside a
+ * render: two renders suspended at once is not forced, only the overlap of one request's scope with
+ * another's whole render, and across pairs a released editor render with another pair's reporter.
  *
  * Each page is checked from outside: its status and headers, the key its cookie carries (computed
  * here, not read back from the app), what `readPageState` says of its state, which subject key every
@@ -90,7 +93,7 @@ describe("two subjects rendered at the same instant", () => {
           const gate = gates[index];
           if (gate === undefined) return yield* Effect.die(`no gate for pair ${index}`);
           const editor = yield* Effect.forkChild(harness.serveAs(ARTICLE, "editor", { [HOLD]: String(index) }));
-          // The editor's render is now in flight and held; the reporter's runs to completion alongside it.
+          // The editor's request is now in flight and held, its registry built; the reporter's render runs to completion alongside it.
           yield* Deferred.await(gate.started);
           const reporter = yield* harness.serveAs(ARTICLE, "reporter");
           order.push(`reporter ${index}`);
@@ -107,7 +110,7 @@ describe("two subjects rendered at the same instant", () => {
       );
 
       assert.strictEqual(pairs.length, PAIRS);
-      // The editor of every pair finished only after its reporter did: the renders overlapped.
+      // The editor of every pair finished only after its reporter did: the requests overlapped.
       for (const { index } of pairs) {
         assert.isBelow(order.indexOf(`reporter ${index}`), order.indexOf(`editor ${index}`), `pair ${index}`);
       }

@@ -58,7 +58,7 @@ export interface PageRequest {
 export interface PageOptions {
   /** The HMAC key the subject key is made with; the decisions route compares the same one. */
   readonly key: Mac.Key;
-  /** Runs after the subject is known and before the render starts; for a test that must hold a render. */
+  /** Runs after the subject is known, once the request's registry and decision layer are built, and before the render starts; for a test that must hold a request there. */
   readonly beforeRender?: ((page: PageRequest) => Effect.Effect<void>) | undefined;
   /** The path of the browser bundle's entry, loaded as a module after the state; none means a page without a script. */
   readonly assetEntry?: string | undefined;
@@ -113,8 +113,11 @@ export const pageHandler = (options: PageOptions) =>
     const missing = route._tag === "Article" && (yield* store.find(route.params.id)) === undefined;
     const key = yield* subjectKeyOf(subject, options.key);
     const wire = yield* Effect.fromResult(encodeAuthSubject(subject));
-    if (options.beforeRender !== undefined) yield* options.beforeRender({ subject, url: request.url, headers: request.headers });
-    const rendered = yield* EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes)).pipe(
+    const hold = options.beforeRender === undefined
+      ? Effect.void
+      : options.beforeRender({ subject, url: request.url, headers: request.headers });
+    // The hold runs inside the request's scope, so a held request already owns its registry and decision layer.
+    const rendered = yield* Effect.andThen(hold, EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes))).pipe(
       Effect.provide(
         environment({ key, subject: Option.some(Redacted.make(wire)) }, request.url, personaOf(request.cookies), subject),
       ),
