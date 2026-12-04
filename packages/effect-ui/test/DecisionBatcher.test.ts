@@ -8,7 +8,7 @@
  * never by position.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { DecisionUnavailable, SubjectKey } from "@qadi/core";
+import { DecisionUnavailable, PolicyRefWire, SubjectKey } from "@qadi/core";
 import type { DecisionsRefusal, DecisionsRequest, SeededDecision } from "@qadi/core";
 import { makeSeededAllow, makeSeededDeny } from "@qadi/testing";
 import * as Cause from "effect/Cause";
@@ -124,6 +124,30 @@ describe("how many requests a page's rows cost", () => {
       const { seen: outcomes, posts } = yield* run(script, [...entriesFor(composed, 1), ...entriesFor(decomposed, 1)]);
       assert.sameMembers(posts.map((post) => post.subject), [composed, decomposed]);
       assert.deepStrictEqual(outcomes, ["Allow", "Allow"]);
+    }),
+  );
+});
+
+describe("a separator inside a key", () => {
+  it.effect("a subject key and a policy name that would collide joined with a pipe are two batches, each sent under its own subject", () =>
+    Effect.gen(function* () {
+      const digest = "A".repeat(43);
+      const other = "B".repeat(43);
+      const policy = "p#0123abcd";
+      // `s#A…|x#B…|p#0123abcd` is both subject `s#A…|x#B…` with policy `p#…` and subject `s#A…` with policy `x#B…|p#…`.
+      const joined = Schema.decodeUnknownSync(SubjectKey)(`s#${digest}|x#${other}`);
+      const plain = Schema.decodeUnknownSync(SubjectKey)(`s#${digest}`);
+      const asked: ReadonlyArray<DecisionArgs> = [
+        { subject: joined, policy: Schema.decodeUnknownSync(PolicyRefWire)(policy), resource: { i: 0 } },
+        { subject: plain, policy: Schema.decodeUnknownSync(PolicyRefWire)(`x#${other}|${policy}`), resource: { i: 1 } },
+      ];
+      const script: Script = (post) => answered(post.subject, post.rows.map((row) => ({ id: row.id, answer: indexOf(row) === 0 ? allow : deny })));
+      const { seen: outcomes, posts } = yield* run(script, asked);
+      assert.lengthOf(posts, 2);
+      assert.sameMembers(posts.map((post) => post.subject), [joined, plain]);
+      assert.deepStrictEqual(posts.map((post) => post.rows.length), [1, 1]);
+      // Each entry is completed from its own POST's reply, not the other's.
+      assert.deepStrictEqual(outcomes, ["Allow", "Deny"]);
     }),
   );
 });
