@@ -16,7 +16,7 @@ import {
   permits,
 } from "@qadi/core";
 import type { SeededDecision } from "@qadi/core";
-import { makeSeededAllow, makeSeededDeny } from "@qadi/testing";
+import { collectingLogger, makeSeededAllow, makeSeededDeny } from "@qadi/testing";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
@@ -138,6 +138,8 @@ interface Run {
   readonly override?: SeededDecision | undefined;
   /** Makes the host's `onSeedSuperseded` throw, as a host's logging bug would. */
   readonly throwing?: boolean | undefined;
+  /** What that callback throws instead of the default error, when a test needs to name it. */
+  readonly thrown?: Error | undefined;
   /** Runs after the page adopted and its re-check settled; `send` is the root's. */
   readonly after?: ((send: (message: typeof Message.Type) => void) => Effect.Effect<void>) | undefined;
 }
@@ -167,6 +169,7 @@ const hydrated = (run: Run) =>
     });
     const clientEnv = yield* environment("client", disagreeingOn(asked, run.override), (report) => {
       reports.push(report);
+      if (run.thrown !== undefined) throw run.thrown;
       if (run.throwing === true) throw new Error("the host's callback threw");
     });
     const rechecks = yield* count(hydrationRechecksTotal);
@@ -232,6 +235,24 @@ describe("a hydrated page placing RecheckOnAdoption", () => {
       assert.strictEqual(seen.reports.length, 1);
       assert.strictEqual(seen.mismatched, 1);
       assert.strictEqual(seen.text, "a:allowedb:deniedc:denied");
+    }),
+  );
+
+  it.live("a callback that throws is logged once, by the thrown value's name and nothing of its message", () =>
+    Effect.gen(function* () {
+      const { lines, layer } = collectingLogger();
+      const seen = yield* hydrated({
+        server: "none",
+        client: "none",
+        override: makeSeededDeny(),
+        thrown: new RangeError("alice-secret"),
+      }).pipe(Effect.provide(layer));
+      assert.strictEqual(seen.text, "a:allowedb:deniedc:denied");
+      const threw = lines.filter((line) => String(line.message) === "qadi/effect-ui: onSeedSuperseded threw");
+      assert.lengthOf(threw, 1);
+      assert.strictEqual(threw[0]?.level, "Warn");
+      assert.deepStrictEqual(Object.entries(Object(threw[0]?.annotations)), [["qadi.thrown", "RangeError"]]);
+      assert.isFalse(JSON.stringify(lines).includes("alice-secret"));
     }),
   );
 
