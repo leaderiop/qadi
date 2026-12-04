@@ -1484,13 +1484,6 @@ describe("decodeSinkRecord — the inbound operation (ARCH-09)", () => {
   });
 
   describe("properties", () => {
-    const leaf: FastCheck.Arbitrary<P.Policy> = FastCheck.oneof(
-      FastCheck.constant(P.hasPermission(read)),
-      FastCheck.constantFrom("editor", "admin").map((r) => P.hasRole(r)),
-      FastCheck.integer({ min: 0, max: 5 }).map((n) => P.hasAttribute("clearance", M.gte(n))),
-      FastCheck.constant(P.hasAction("read")),
-    );
-
     /** What a caller might put in `resource`, `params` or `cause`: JSON, and what JSON cannot carry. */
     const loose: FastCheck.Arbitrary<unknown> = FastCheck.oneof(
       FastCheck.jsonValue({ maxDepth: 3 }),
@@ -1509,17 +1502,44 @@ describe("decodeSinkRecord — the inbound operation (ARCH-09)", () => {
       ),
     );
 
+    /**
+     * One generator per `Policy` tag, keyed by tag so a new tag is a compile error here,
+     * as `policyBuilders` in `helpers.ts` is. `HasCustom` carries the hostile `params`.
+     */
+    const builders = (
+      node: FastCheck.Arbitrary<P.Policy>,
+      params: FastCheck.Arbitrary<unknown>,
+    ): Record<P.Policy["_tag"], FastCheck.Arbitrary<P.Policy>> => ({
+      HasPermission: FastCheck.constant(P.hasPermission(read)),
+      HasRole: FastCheck.constantFrom("editor", "admin").map((r) => P.hasRole(r)),
+      HasAttribute: FastCheck.integer({ min: 0, max: 5 }).map((n) =>
+        P.hasAttribute("clearance", M.gte(n)),
+      ),
+      HasResourceAttribute: FastCheck.constant(
+        P.hasResourceAttribute("ownerId", M.eq(M.subjectId())),
+      ),
+      HasRelationship: FastCheck.constant(P.hasRelationship("owner")),
+      HasAction: FastCheck.constant(P.hasAction("read")),
+      HasActed: FastCheck.constant(P.hasActed("raised")),
+      HasNotActed: FastCheck.constant(P.hasNotActed("approved", { scope: "Any" })),
+      HasCustom: params.map((p) => P.hasCustom("custom", p)),
+      HasSignature: FastCheck.constant(P.hasSignature("approved")),
+      AllOf: FastCheck.array(node, { minLength: 1, maxLength: 3 }).map((ps) => P.allOf(ps)),
+      AnyOf: FastCheck.array(node, { minLength: 1, maxLength: 3 }).map((ps) => P.anyOf(ps)),
+      Rules: FastCheck.array(
+        FastCheck.tuple(node, FastCheck.boolean()).map(([c, permits]) =>
+          permits ? P.permitWhen(c) : P.denyWhen(c),
+        ),
+        { minLength: 1, maxLength: 3 },
+      ).map((rs) => P.rules(rs)),
+      Not: node.map((p) => P.not(p)),
+      Obliged: node.map((p) => P.obliged(obligation("audit.log"), p)),
+      Labeled: node.map((p) => P.labeled("audit", p)),
+    });
+
     const tree = (params: FastCheck.Arbitrary<unknown>): FastCheck.Arbitrary<P.Policy> =>
       FastCheck.letrec<{ node: P.Policy }>((tie) => ({
-        node: FastCheck.oneof(
-          { maxDepth: 3 },
-          leaf,
-          params.map((p) => P.hasCustom("custom", p)),
-          FastCheck.array(tie("node"), { minLength: 1, maxLength: 3 }).map((ps) => P.allOf(ps)),
-          tie("node").map((p) => P.not(p)),
-          tie("node").map((p) => P.obliged(obligation("audit.log"), p)),
-          tie("node").map((p) => P.labeled("audit", p)),
-        ),
+        node: FastCheck.oneof({ maxDepth: 3 }, ...Object.values(builders(tie("node"), params))),
       })).node;
 
     /**

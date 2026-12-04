@@ -1,4 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
+import * as Arbitrary from "effect/Arbitrary";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as FastCheck from "fast-check";
@@ -8,6 +10,9 @@ import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
 import { MAX_DECODE_DEPTH } from "../src/UntrustedDecode.ts";
 import { policyArbitrary, sharedPolicyArbitrary } from "./helpers.ts";
+
+/** A policy that came back from its JSON round trip different, with the assertion that said so. */
+class RoundTripMismatch extends Data.TaggedError("RoundTripMismatch")<{ readonly cause: unknown }> {}
 
 describe("Policy combinators", () => {
   it("allOf defaults to Intersection — least privilege for a conjunction", () => {
@@ -698,152 +703,35 @@ describe("Policy serialization", () => {
       assert.deepStrictEqual(yield* P.fromJsonValue(value), policy);
     }));
 
-  it.effect("PROPERTY: any generated policy survives a round trip", () =>
+  it.effect("PROPERTY: any policy the schema admits survives a round trip", () =>
     Effect.gen(function* () {
-      // Generates arbitrary trees rather than the shapes we happened to think
-      // of. This is the standing guard against codec drift.
-      //
-      // `segment` matches Policy.ts's own `SEGMENT_PATTERN` (via Permission.ts):
-      // non-empty, no `:`. `role`/`event`/`relation`/`action`/`label` are now
-      // branded and validated against exactly that pattern, so a generator
-      // feeding one of them an arbitrary, unconstrained string would fail the
-      // round trip on the shape the brand is *supposed* to reject — same
-      // sanitization `permission`'s own generator below already needed.
-      const segment = (s: string) => s.replace(/:/g, "") || "x";
-
-      const leaf: FastCheck.Arbitrary<P.Policy> = FastCheck.oneof(
-        FastCheck.record({ r: FastCheck.string(), a: FastCheck.string() }).map(({ r, a }) =>
-          P.hasPermission(permission(segment(r), segment(a))),
-        ),
-        FastCheck.string().map((s) => P.hasRole(segment(s))),
-        // A dot-path/wildcard field spec is still just a `string` to the
-        // codec (`FieldPath.ts` interprets it, `Fields` doesn't validate
-        // it) — this leaf exists so the round-trip property says something
-        // about that shape too, not only about flat field names.
-        FastCheck.record({
-          r: FastCheck.string(),
-          a: FastCheck.string(),
-          field: FastCheck.constantFrom("id", "address.street", "contact.*", "contact.**"),
-        }).map(({ r, a, field }) =>
-          P.hasPermission(permission(segment(r), segment(a)), { fields: [field] }),
-        ),
-        FastCheck.integer().map((n) => P.hasAttribute("lvl", M.gte(n))),
-        // `HasResourceAttribute` was the one remaining leaf tag exercised only
-        // by the single hand-written "round-trips a deeply nested tree" test,
-        // never by this property (issue #67).
-        FastCheck.integer().map((n) => P.hasResourceAttribute("lvl", M.gte(n))),
-        FastCheck.string().map((s) => P.hasAction(segment(s))),
-        // A matcher carrying an ActionRef: the variant lives in ValueRef rather
-        // than in Policy, so a leaf that never nests one would leave it out of
-        // the round-trip property entirely.
-        FastCheck.constant(P.hasAttribute("op", M.eq(M.action()))),
-        FastCheck.string().map((path) =>
-          P.hasAttribute("clearance", M.dominates(M.resource(path))),
-        ),
-        // `Obligation` is a struct with a `Record(String, Unknown)` inside it,
-        // so the generator has to reach nested arbitrary JSON for the property
-        // to say anything about the obligation codec.
-        FastCheck.tuple(FastCheck.string(), FastCheck.boolean()).map(([id, advisory]) =>
-          P.obliged(
-            obligation(id, { n: 1, deep: { s: "x" } }, { advisory }),
-            P.hasRole(segment(id)),
+      // The generator is derived from `P.Policy` itself, so every tag at every level
+      // (Policy, Matcher, ValueRef) is drawn, and a new one is drawn without editing
+      // this test. The hand-written list it replaces lost `HasResourceAttribute`
+      // (issue #67), `HasSignature` and `Labeled` in turn, and drew 3 of 12 matchers.
+      const result = yield* Arbitrary.checkEffect(
+        Arbitrary.schema(P.Policy),
+        (policy) =>
+          Effect.flatMap(P.toJson(policy), P.fromJson).pipe(
+            // The schema admits an optional key present with the value `undefined`
+            // (`fields`, `depth`, `signerRole`, `params`), which JSON drops, so the
+            // restored policy is compared with the original as JSON carries it.
+            // `Schema.toEquivalence(P.Policy)` is not used: it compares `Unknown` by
+            // reference and refuses two structurally equal policies.
+            Effect.flatMap((restored) =>
+              Effect.try({
+                try: () => {
+                  assert.deepStrictEqual(restored, JSON.parse(JSON.stringify(policy)));
+                  return true;
+                },
+                catch: (cause) => new RoundTripMismatch({ cause }),
+              }),
+            ),
           ),
-        ),
-        FastCheck.tuple(
-          FastCheck.string(),
-          FastCheck.constantFrom("Resource" as const, "Any" as const),
-          FastCheck.boolean(),
-        ).map(([event, scope, negated]) =>
-          negated
-            ? P.hasNotActed(segment(event), { scope })
-            : P.hasActed(segment(event), { scope }),
-        ),
-        // `depthKey`'s omission is the same shape of invariant as
-        // `fieldsKey`'s: generating both "no depth given" and "depth given"
-        // sends the property through both branches of the ternary.
-        //
-        // `depth` is now bounded to `[0, DEFAULT_MAX_DEPTH]` at decode
-        // (BL-05, GB-02, MO-02, NW-02), the same `segment()` sanitization
-        // reasoning every branded field above already needs: this is a
-        // round-trip property, not a decode-rejection one, so it generates
-        // only depths `fromJson` will actually accept.
-        FastCheck.tuple(
-          FastCheck.string(),
-          FastCheck.option(FastCheck.integer({ min: 0, max: P.DEFAULT_MAX_DEPTH })),
-        ).map(([relation, depth]) =>
-          P.hasRelationship(segment(relation), depth === null ? undefined : { depth }),
-        ),
-        // `params` is `Schema.Unknown`, so both branches of its own omission
-        // ternary need a generator turn — the same reasoning `depth`'s
-        // `FastCheck.option` above already needed.
-        FastCheck.tuple(FastCheck.string(), FastCheck.option(FastCheck.string())).map(
-          ([name, params]) => P.hasCustom(segment(name), params === null ? undefined : params),
-        ),
-        // `HasSignature` had zero codec round-trip coverage anywhere in this
-        // suite before this case. `signerRole`'s omission is the same shape of
-        // invariant as `depth`'s and `params`'s above — both branches of the
-        // ternary need a generator turn — and `meaning` is deliberately left
-        // an unconstrained `Schema.String` at the wire level (see `Policy.ts`'s
-        // `HasSignature` comment), so it gets no `segment()` sanitization.
-        FastCheck.tuple(
-          FastCheck.string(),
-          FastCheck.constantFrom("Resource" as const, "Any" as const),
-          FastCheck.option(FastCheck.string()),
-        ).map(([meaning, scope, signerRole]) =>
-          P.hasSignature(meaning, signerRole === null ? { scope } : { scope, signerRole }),
-        ),
+        { runs: 1000, seed: 1002 },
       );
-
-      const tree: FastCheck.Arbitrary<P.Policy> = FastCheck.letrec<{ node: P.Policy }>((tie) => ({
-        node: FastCheck.oneof(
-          { maxDepth: 4, withCrossShrink: true },
-          leaf,
-          FastCheck.tuple(
-            FastCheck.array(tie("node"), {
-              minLength: 1,
-              maxLength: 3,
-            }),
-            FastCheck.constantFrom("Intersection" as const, "Union" as const, "First" as const),
-          ).map(([ps, strategy]) => P.allOf(ps, { fieldStrategy: strategy })),
-          FastCheck.tuple(
-            FastCheck.array(tie("node"), {
-              minLength: 1,
-              maxLength: 3,
-            }),
-            FastCheck.constantFrom("Intersection" as const, "Union" as const, "First" as const),
-          ).map(([ps, strategy]) => P.anyOf(ps, { fieldStrategy: strategy })),
-          // A rule's condition is a full policy tree, and `Rule` is the only
-          // untagged struct in the codec — INV-QD-003 is what makes this branch
-          // mandatory in the same change that added the variant.
-          FastCheck.tuple(
-            FastCheck.array(
-              FastCheck.tuple(tie("node"), FastCheck.boolean()).map(([condition, permits]) =>
-                permits ? P.permitWhen(condition) : P.denyWhen(condition),
-              ),
-              { minLength: 1, maxLength: 3 },
-            ),
-            FastCheck.constantFrom(
-              "FirstApplicable" as const,
-              "DenyOverrides" as const,
-              "PermitOverrides" as const,
-            ),
-          ).map(([rs, combining]) => P.rules(rs, { combining })),
-          tie("node").map(P.not),
-          // `Labeled` was reached only by the hand-written "round-trips a
-          // deeply nested tree" test above, never by this generator — the
-          // same standing-guard gap `HasSignature` had, just one level up
-          // the tree rather than at a leaf.
-          FastCheck.tuple(FastCheck.string(), tie("node")).map(([label, node]) =>
-            P.labeled(segment(label), node),
-          ),
-        ),
-      })).node;
-
-      const samples = FastCheck.sample(tree, { numRuns: 60, seed: 1002 });
-      for (const policy of samples) {
-        const restored = yield* Effect.flatMap(P.toJson(policy), P.fromJson);
-        assert.deepStrictEqual(restored, policy);
-      }
+      assert.strictEqual(Arbitrary.formatCheckFailure(result), undefined);
+      assert.strictEqual(result._tag, "Passed");
     }));
 
   // GC-01: `Schema.Codec<Policy, PolicyEncoded>` only proves the schema never
