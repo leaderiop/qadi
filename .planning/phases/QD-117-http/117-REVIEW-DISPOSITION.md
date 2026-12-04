@@ -5,15 +5,15 @@ titles: json
 findings:
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "an empty body reaches `answer` as `null`, not `undefined` (carried over, unfixed)"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "no `Content-Type` check, and `Vary` names only `Cookie` (carried over, unfixed)"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "a 500 now leaves no operator-visible trace of what failed"
   - id: WR-01
     severity: warning
@@ -27,7 +27,7 @@ findings:
     severity: warning
     disposition: fixed
     title: "BEH-QD-888 and the overview say the route logs nothing, but it can log a warning and always logs on 502 and 500"
-open: 3
+open: 0
 total: 6
 recorded: 2026-12-03T07:29:39.882Z
 ---
@@ -36,9 +36,9 @@ recorded: 2026-12-03T07:29:39.882Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
+| IN-01 | info | fixed | 119.1-02 (`2fe95280`) |
+| IN-02 | info | fixed | 119.1-03 (`6b478292`, `952f8ea8`) |
+| IN-03 | info | fixed | 119.1-02 (`56299d2a`) |
 | WR-01 | warning | fixed | 117-REVIEW-FIX.md (not in the current review) |
 | WR-02 | warning | fixed | 117-REVIEW-FIX.md (not in the current review) |
 | WR-03 | warning | fixed | 117-REVIEW-FIX.md (not in the current review) |

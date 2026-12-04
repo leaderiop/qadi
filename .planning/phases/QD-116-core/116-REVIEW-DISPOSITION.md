@@ -5,19 +5,19 @@ titles: json
 findings:
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`DecisionOutcome.ts` module comment says \"Three rules\" and lists four"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`ResourceWire`'s depth bound is not the bound the request's decode applies to a resource"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`decodeDecisionsAnswer` accepts a `subjectKey` on a reply row, though remote answers are specified as keyless"
   - id: IN-04
     severity: info
-    disposition: open
+    disposition: fixed
     title: "A misconfigured keyed deployment is reported as `SubjectMismatch` with a log line that no longer names the cause"
   - id: WR-01
     severity: warning
@@ -35,7 +35,7 @@ findings:
     severity: warning
     disposition: fixed
     title: "`encodeResourceWire` allocates `length` entries for an array before it can refuse one"
-open: 4
+open: 0
 total: 8
 recorded: 2026-12-03T05:46:07.387Z
 ---
@@ -44,10 +44,10 @@ recorded: 2026-12-03T05:46:07.387Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
+| IN-01 | info | fixed | fixed in Phase 117, `3a5bb260` |
+| IN-02 | info | fixed | fixed in Phase 118 plan 08, `02b74b10` |
+| IN-03 | info | fixed | fixed in Phase 118 plan 08, `b9e59af6`; reconciled by 119.1-11 |
+| IN-04 | info | fixed | fixed in Phase 117, `3a5bb260` |
 | WR-01 | warning | fixed | 116-REVIEW-FIX.iter2.md (not in the current review) |
 | WR-04 | warning | fixed | 116-REVIEW-FIX.iter2.md (not in the current review) |
 | WR-02 | warning | fixed | 116-REVIEW-FIX.iter2.md (not in the current review) |
