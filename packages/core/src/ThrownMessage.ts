@@ -66,16 +66,24 @@ export const causeMessage = (cause: Cause.Cause<unknown>): string => {
 /**
  * A caught value's name or type, for a log line that must not carry its message. It never throws.
  *
- * An `Error` whose `name` is a string reads as that name, anything else as its `typeof`,
- * and `unknown` where reading either throws (a revoked proxy, a `getPrototypeOf` trap or a
- * `name` getter). A defect's or a host callback's message can hold a subject id, a key or
- * store detail, so a log line names only the name (INV-QD-104, ADR-QD-182). Read by
+ * An `Error` whose `name` is an identifier of at most 64 characters reads as that name,
+ * anything else as its `typeof`, and `unknown` where reading either throws (a revoked proxy,
+ * a `getPrototypeOf` trap or a `name` getter). A defect's or a host callback's message can
+ * hold a subject id, a key or store detail, so a log line names only the name
+ * (INV-QD-104, ADR-QD-182); and a `name` a host built from data (`` `StoreDown ${id}` ``),
+ * or a long or multi-line one, is not a class name, so it is not read either. Read by
  * `@qadi/devtools`' `Source`, `@qadi/http`'s decisions route and `@qadi/effect-ui`'s
  * `decisionLayer`, so none of them keeps a guarded reader of its own.
  */
+const TYPE_NAME = /^[A-Za-z_$][\w$]{0,63}$/;
+
 export const thrownName = (thrown: unknown): string => {
   try {
-    return thrown instanceof Error && typeof thrown.name === "string" ? thrown.name : typeof thrown;
+    if (thrown instanceof Error) {
+      const name: unknown = thrown.name;
+      if (typeof name === "string" && TYPE_NAME.test(name)) return name;
+    }
+    return typeof thrown;
   } catch {
     // A revoked Proxy or a throwing `name` getter: a defect here would end the caller's stream.
     return "unknown";

@@ -74,8 +74,9 @@ the predicate's name, so a replay carried a name where the port had reported a r
 12. Two more reads stay outside the rule, and each is safe for its own reason: the `JSON.parse` catches in
     `UntrustedDecode.decodeText` and `SimulationForm.parseJson`, because `JSON.parse` throws only its own
     `SyntaxError`. A thrown value's name alone is not a text read: core's `thrownName`, exported from the same module as
-    `thrownMessage`, returns an `Error`'s `name` when it is a string, otherwise its `typeof`, and `unknown` where either
-    read throws, inside its own guard (CCR-QD-515). It is read by devtools' `Source` (the `onMalformed` warning),
+    `thrownMessage`, returns an `Error`'s `name` when it is an identifier of at most 64 characters (so a `name` a host built
+    from data is not read), otherwise its `typeof`, and `unknown` where either read throws, inside its own guard
+    (CCR-QD-515). It is read by devtools' `Source` (the `onMalformed` warning),
     `@qadi/http`'s decisions route (the defect's 500 line) and `@qadi/effect-ui`'s `decisionLayer` (the
     `onSeedSuperseded` warning), so a log line names a failing part and never its message, and none of them keeps a
     guarded reader of its own.
