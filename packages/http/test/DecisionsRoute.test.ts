@@ -338,6 +338,50 @@ describe("decisionsRoute answers every status with both cache headers", () => {
   }
 });
 
+/** Reads one log annotation without an `as`. */
+const annotationOf = (annotations: unknown, key: string): unknown =>
+  typeof annotations === "object" && annotations !== null && key in annotations
+    ? Object.entries(annotations).find(([k]) => k === key)?.[1]
+    : undefined;
+
+describe("decisionsRoute's defect line", () => {
+  const defects: ReadonlyArray<readonly [defect: unknown, name: string]> = [
+    [new Error("boom: alice-secret"), "Error"],
+    ["boom: alice-secret", "string"],
+  ];
+  for (const [defect, name] of defects) {
+    it.effect(
+      `logs a defect's 500 as the one fixed line, annotated with the thrown value's name and nothing of its message (${name})`,
+      () =>
+        Effect.gen(function* () {
+          const store = countingStore();
+          const { lines, layer: logger } = collectingLogger();
+          const key = yield* keyOf(alice);
+          yield* serve(
+            decisionsRoute(catalog),
+            subjectExtractorBearer(() => Effect.die(defect)),
+            store,
+            (handler) =>
+              Effect.gen(function* () {
+                const response = yield* post(handler, bodyFor(key), "alice-token");
+                assert.strictEqual(response.status, 500);
+                expectNoStore(response);
+                assert.strictEqual(yield* Effect.promise(() => response.text()), "");
+              }),
+            logger,
+          );
+          const errors = lines.filter((line) => line.level === "Error");
+          assert.strictEqual(errors.length, 1);
+          assert.strictEqual(String(errors[0]?.message), "qadi/http: the decisions route failed");
+          assert.strictEqual(annotationOf(errors[0]?.annotations, "qadi.thrown"), name);
+          const logged = JSON.stringify(lines.map((line) => [line.message, line.annotations]));
+          assert.isFalse(logged.includes("alice-secret"));
+          assert.isFalse(logged.includes("boom"));
+        }),
+    );
+  }
+});
+
 describe("decisionsRoute keeps one request apart from another", () => {
   it.effect("answers alice, bob and an over-cap request sent at once, each by its own subject and cap", () =>
     Effect.gen(function* () {
