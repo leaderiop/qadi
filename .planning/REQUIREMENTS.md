@@ -68,7 +68,7 @@
 - [x] **EXAPP-01**: An Effect UI example app renders on the server through its own per-request handler around `renderToHtml`, with a per-request registry, the `qadi_subject` cookie (`Secure`, `SameSite=Lax`, cleared on sign-out), and `private, no-store` plus `Vary: Cookie` on seeded pages. A concurrent test shows two subjects' pages each hold only their own decisions.
 - [x] **EXAPP-02**: Hydration shows no flash: a seeded decision causes no client fetch inside the window and its first frame matches the seed; a page for A loaded with B's cookie adopts no seed and starts `Pending`; a gate mounted later fetches.
 - [x] **EXAPP-03**: The app has a hidden denied action, a 200-row table served in two requests, and a route guarded by `@qadi/http`, where a forged projection allowed by the decisions endpoint still gets 403. A canary in a denied body never reaches page state.
-- [ ] **EXAPP-04**: Play and server-render tests cover sign-out (no `Allowed` frame) and back-after-switch (re-fetched as B); the newsroom example uses the core imports; `pnpm example` runs both examples inside `pnpm check`.
+- [x] **EXAPP-04**: Play and server-render tests cover sign-out (no `Allowed` frame) and back-after-switch (re-fetched as B); the newsroom example uses the core imports; `pnpm example` runs both examples inside `pnpm check`.
 
 ## Future Requirements
 
@@ -130,7 +130,7 @@
 | EXAPP-01 | Phase 119 | Complete |
 | EXAPP-02 | Phase 119 | Complete |
 | EXAPP-03 | Phase 119 | Complete |
-| EXAPP-04 | Phase 119 | Pending |
+| EXAPP-04 | Phase 119 | Complete |
 
 **Coverage:**
 - v1.15 requirements: 38 total

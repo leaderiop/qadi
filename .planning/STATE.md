@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 119
 current_phase_name: Example app
 status: executing
-stopped_at: Completed QD-119-08-PLAN.md
-last_updated: "2026-12-04T01:10:44.229Z"
+stopped_at: Completed QD-119-09-PLAN.md
+last_updated: "2026-12-04T02:11:06.089Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase QD-119 execution started
-state_head: b83e44757575727bf7a958448baa9694eb2d3013
+state_head: 5c03ac46142aefa82a3ff0f86420b06921d934e7
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 44
-  completed_plans: 43
+  completed_plans: 44
   percent: 80
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119 (Example app) — EXECUTING
-Plan: 8 of 9 complete (QD-119-08); next 119-09
-Status: Executing Phase QD-119
-Last activity: 2026-12-04 — Completed 119-08 (pnpm check runs the Effect UI example as step 16; Definitions of Done step 16 and steps 17 to 29, every present-tense step reference renumbered, README twenty-nine gates, CCR-QD-514; check:pr exit 0)
+Plan: 9 of 9 complete (QD-119-09); phase ready for verification
+Status: Phase QD-119 plans complete; awaiting verification
+Last activity: 2026-12-04 — Completed 119-09 (the example's README and website link, test file map and evidence lines, CCR-QD-514 grown in place, core-imports hits=0; check:pr and the full pnpm check exit 0)
 
 Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
 
@@ -1038,6 +1038,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119 P06 | one session | 3 tasks | 12 files |
 | Phase QD-119 P07 | 25 min | 3 tasks | 13 files |
 | Phase QD-119 P08 | 45 min | 2 tasks | 13 files |
+| Phase QD-119 P09 | 2h | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1890,6 +1891,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119]: 119-07: static files are a separate assetsLayer merged by main.ts; appLayer takes only assetEntry, because its HttpServer.layerServices FileSystem is a no-op
 - [Phase QD-119]: 119-07: browser entry parks Effect.never inside the client layer's scope; outside it the layer closed and no decisions fetch ran in a browser
 - [Phase QD-119]: 119-08: CCR-QD-514 reserved once for the Effect UI example's step 16; plan 09 extends its row. Present-tense step references renumbered by one; history left as written.
+- [Phase QD-119]: Plan 09 did not reserve an id: the CCR row of plan 08 (CCR-QD-514) grew in place; the core-imports search found no moved name imported from @qadi/react under examples/; the full gate is green after two e2e specs waited for the page's own re-ask.
 
 ### Pending Todos
 
@@ -2009,8 +2011,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T01:10:43.765Z
-Stopped at: Completed QD-119-08-PLAN.md
+Last session: 2026-12-04T02:11:05.820Z
+Stopped at: Completed QD-119-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
