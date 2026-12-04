@@ -13,10 +13,13 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
 import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as Match from "effect/Match";
 import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
+import * as References from "effect/References";
 import * as Schema from "effect/Schema";
+import * as Tracer from "effect/Tracer";
 import * as Digest from "effect/crypto/Digest";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -319,6 +322,34 @@ describe("effect v4 API canary", () => {
           assert.match(String(cause), /^Cause\(\[(Die|Fail)\(/);
         }
       }
+    }));
+
+  // BEH-QD-902 removes tracerLogger at each denial line; this goes red if the default
+  // loggers stop copying a line onto the span, or tracerLogger stops being among them.
+  it.effect("the default loggers copy a log line onto the current span as an event", () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.Span> = [];
+      const tracer = Tracer.make({
+        span: (options) => {
+          const span = new Tracer.NativeSpan(options);
+          spans.push(span);
+          return span;
+        },
+      });
+      const loggers = yield* Logger.CurrentLoggers;
+      assert.isTrue(loggers.has(Logger.tracerLogger));
+
+      yield* Effect.logDebug("line").pipe(
+        Effect.annotateLogs({ note: "why" }),
+        Effect.withSpan("s"),
+        Effect.provideService(Tracer.Tracer, tracer),
+        Effect.provideService(References.MinimumLogLevel, "Debug"),
+      );
+
+      const events = spans.flatMap((s) => (s instanceof Tracer.NativeSpan ? s.events : []));
+      assert.strictEqual(events.length, 1);
+      assert.strictEqual(events[0]?.[0], "line");
+      assert.strictEqual(events[0]?.[2]["note"], "why");
     }));
 
   it.effect("Cookies holds a ReadonlyArray keyed by name, domain and path, read by name", () =>

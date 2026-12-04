@@ -2502,6 +2502,25 @@ describe("observability", () => {
       });
     }));
 
+  it.effect("a denial's reason never reaches a span event, even at Debug under the default loggers", () =>
+    Effect.gen(function* () {
+      // effect's default `tracerLogger` copies a log line's message and annotations onto
+      // the current span as an event, which an OTel exporter ships; the denial line runs
+      // inside qadi.evaluate, so only the minimum log level used to keep it off.
+      const spans: Array<Tracer.Span> = [];
+
+      const decision = yield* evaluate(P.hasPermission(write)).pipe(
+        Effect.provide(
+          Layer.mergeAll(testLayer(subjectWith({ id: "u2" })), collectingTracer(spans)),
+        ),
+        Effect.provideService(References.MinimumLogLevel, "Debug"),
+      );
+
+      assert.strictEqual(decision._tag, "Deny");
+      const events = spans.flatMap((s) => (s instanceof Tracer.NativeSpan ? s.events : []));
+      assert.deepStrictEqual(events, []);
+    }));
+
   it.effect(
     "a failed evaluation annotates qadi.evaluate with its question and error tag",
     () =>

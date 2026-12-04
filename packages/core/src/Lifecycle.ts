@@ -19,6 +19,7 @@
  */
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
+import * as Logger from "effect/Logger";
 import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
 import { CurrentSubject } from "./CurrentSubject.ts";
@@ -179,6 +180,11 @@ export const decideQuestion = Effect.fn(evaluateSpan.name)(function* (
           subjectId: asked.subjectId,
           reason: decision.reason,
         }),
+      ),
+      // Not effect's default `tracerLogger`: it copies a line's message and annotations
+      // onto the current span — here qadi.evaluate — as an event an OTel exporter ships.
+      Effect.updateService(Logger.CurrentLoggers, (loggers) =>
+        new Set([...loggers].filter((logger) => logger !== Logger.tracerLogger)),
       ),
     );
   }
