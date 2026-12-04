@@ -36,7 +36,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import type * as HttpServerError from "effect/http/HttpServerError";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { answerDecisions, DECISIONS_ROUTE_PATH } from "@qadi/core";
+import { answerDecisions, DECISIONS_ROUTE_PATH, thrownName } from "@qadi/core";
 import type {
   AnswerDecisionsOptions,
   DecisionsAnswer,
@@ -128,9 +128,12 @@ const mount = <R>(
       },
       Effect.provideService(HttpServerRequest.MaxBodySize, limit),
       // A defect is the one failure left here: every read and enforcement failure is already answered.
-      // The line is fixed: a defect's text can carry a subject id, a key or store detail.
-      Effect.catchDefect(() =>
+      // The line's text is fixed: a defect's message can carry a subject id, a key or store detail,
+      // so it names only the thrown value's name (core's `thrownName`, ADR-QD-182), never its
+      // message or cause.
+      Effect.catchDefect((defect) =>
         Effect.logError("qadi/http: the decisions route failed").pipe(
+          Effect.annotateLogs({ "qadi.thrown": thrownName(defect) }),
           Effect.as(HttpServerResponse.empty({ status: 500 })),
         ),
       ),
@@ -145,7 +148,8 @@ const mount = <R>(
  * `catalog` resolves each row's policy ref. The answer is the closed `DecisionsAnswer`, always:
  * `Answered` 200; `Malformed`, `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413;
  * `SubjectMismatch` 403. A subject that cannot be extracted keeps the request-enforcement
- * module's 502 and tag-only body, and a defect is a 500 with an empty body and one fixed logged line that carries no part of the defect.
+ * module's 502 and tag-only body, and a defect is a 500 with an empty body and one fixed logged line that carries the defect's name
+ * (`qadi.thrown`) and nothing of its text.
  * The body is read under `options.maxBodyBytes`, counted in bytes.
  *
  * **Throws synchronously** when `options.maxBodyBytes` is not a non-negative safe integer, at
