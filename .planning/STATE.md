@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 119
 current_phase_name: Example app
 status: executing
-stopped_at: Completed QD-119-04-PLAN.md
-last_updated: "2026-12-03T23:48:43.174Z"
+stopped_at: Completed QD-119-05-PLAN.md
+last_updated: "2026-12-04T00:21:24.116Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase QD-119 execution started
-state_head: f0641546be4293ae1f1223625ab77700d6d5d03e
+state_head: 12f31b7b5226792744776cd199c5c8ccdad1b2a3
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 44
-  completed_plans: 39
+  completed_plans: 40
   percent: 80
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119 (Example app) — EXECUTING
-Plan: 4 of 9 complete (QD-119-04); next 119-05
+Plan: 5 of 9 complete (QD-119-05); next 119-06
 Status: Executing Phase QD-119
-Last activity: 2026-12-04 — Completed 119-04 (the 200-row desk: two /__decide POSTs of 100 for editArticle, legal-hold rule per D-16a)
+Last activity: 2026-12-04 — Completed 119-05 (enforcement: content decided on the server, forged projection refused 403 by both guarded routes, publish flow, canary reaches nothing the browser receives)
 
 Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
 
@@ -1034,6 +1034,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119 P02 | 90min | 2 tasks | 10 files |
 | Phase QD-119 P03 | 20min | 3 tasks | 13 files |
 | Phase QD-119 P04 | 75min | 2 tasks | 9 files |
+| Phase QD-119 P05 | 45min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -1879,6 +1880,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119]: 119-03: the Viewer label carries no data-state; the page title is one whole string set by the root — data-state marks a decision element and plan 02's tests pin that list; a title template wraps only a title set below its component
 - [Phase QD-119]: 119-04: editArticle gains a legal hold on four article ids (owner decision D-16a) so each desk row is its own question and the re-check is exactly two POSTs of 100
 - [Phase QD-119]: 119-04: attributesOf carries the article id so the desk and the article page's Show details ask editArticle the same question
+- [Phase QD-119]: 119-05: a decisions allow is presentation; guarded routes load the article from the server store by path id, and ArticleContent answers a closed Readable | Withheld so a refusal is never a failure
 
 ### Pending Todos
 
@@ -1998,8 +2000,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T23:48:41.551Z
-Stopped at: Completed QD-119-04-PLAN.md
+Last session: 2026-12-04T00:21:23.925Z
+Stopped at: Completed QD-119-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

@@ -698,12 +698,12 @@ Plans:
   3. A denied action is hidden and a 200-row table is served in two requests. On the route guarded by `@qadi/http`, a forged projection that the decisions endpoint allows still gets 403, and a canary in a denied article body never reaches page state (EXAPP-03).
   4. Play and server-render tests cover sign-out (no `Allowed` frame) and back-after-switch (re-fetched as B). The newsroom example uses the core imports, and `pnpm example` runs both examples inside `pnpm check` (EXAPP-04).
 
-**Plans**: 4/9 plans executed
+**Plans**: 5/9 plans executed
 - [x] 119-01-PLAN.md
 - [x] 119-02-PLAN.md
 - [x] 119-03-PLAN.md
 - [x] 119-04-PLAN.md
-- [ ] 119-05-PLAN.md
+- [x] 119-05-PLAN.md
 - [ ] 119-06-PLAN.md
 - [ ] 119-07-PLAN.md
 - [ ] 119-08-PLAN.md
@@ -722,4 +722,4 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 | 116. Core | 11/11 | Complete    | 2026-12-03 |
 | 117. HTTP | 3/3 | Complete    | 2026-12-03 |
 | 118. Binding | 19/19 | Complete    | 2026-12-03 |
-| 119. Example app | 4/9 | In Progress | - |
+| 119. Example app | 5/9 | In Progress | - |
