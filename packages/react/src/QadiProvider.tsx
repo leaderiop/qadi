@@ -47,8 +47,12 @@ import {
   type ReactNode,
 } from "react";
 import type { GateRegistry } from "./GateWriter.ts";
-import { gateWriterFor } from "./GateWriter.ts";
 import type { InitialValues } from "./HydrationEngine.ts";
+import {
+  instrumentedWriter,
+  tellsInstrumentedInProduction,
+  tellsUnwritableGateRegistry,
+} from "./InstrumentationPlan.ts";
 import {
   holdsHere,
   providerSignalReporter,
@@ -223,10 +227,7 @@ export const QadiProvider = ({
   // slot is unchanged). `undefined` when instrumentation is off, or when `gates`
   // is a registry this package did not build: either way nothing registers and no
   // marker renders.
-  const writer = useMemo(
-    () => (instrument ? gateWriterFor(gates) : undefined),
-    [instrument, gates],
-  );
+  const writer = useMemo(() => instrumentedWriter(instrument, gates), [instrument, gates]);
   // Read through a ref, never a dependency: a reporter written inline changes
   // identity every render, and none of the effects below should re-run for it.
   const signalRef = useRef(onDeveloperSignal);
@@ -282,9 +283,11 @@ export const QadiProvider = ({
   const reportedInstrumented = useRef(false);
   useEffect(() => {
     if (
-      instrument &&
-      holdsHere(SIGNALS.InstrumentedInProduction) &&
-      !reportedInstrumented.current
+      tellsInstrumentedInProduction(
+        instrument,
+        holdsHere(SIGNALS.InstrumentedInProduction),
+        reportedInstrumented.current,
+      )
     ) {
       reportedInstrumented.current = true;
       report(providerSignals.instrumentedInProduction());
@@ -292,7 +295,7 @@ export const QadiProvider = ({
   }, [instrument]);
 
   useEffect(() => {
-    if (instrument && writer === undefined) {
+    if (tellsUnwritableGateRegistry(instrument, writer)) {
       report(providerSignals.unwritableGateRegistry());
     }
   }, [instrument, gates]);
