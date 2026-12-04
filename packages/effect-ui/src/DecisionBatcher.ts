@@ -4,7 +4,9 @@
  *
  * This is the only place the resolver is built (BEH-QD-891): once per layer build, by
  * {@link makeDecisionBatcher}, never per call, so entries asked in different ticks of a render pass
- * meet in one window. Entries are grouped by the subject key and the policy reference, so one
+ * meet in one window. Entries are grouped by the pair of subject key and policy reference,
+ * compared by `Equal` (`makeGrouped` matches pending batches in a `MutableHashMap`), so no separator
+ * can make two keys one and a batch never holds two subjects: its subject is its group key's. One
  * batch is one `DecisionsRequest` for one subject and one policy. A window of 5 milliseconds
  * collects them, and `DECISIONS_MAX_ROWS` caps a batch at the route's own row limit, so a page of
  * 200 rows is two requests.
@@ -38,7 +40,7 @@ import * as Request from "effect/Request";
 import * as RequestResolver from "effect/RequestResolver";
 import * as Result from "effect/Result";
 import { DECISIONS_MAX_ROWS, DecisionUnavailable, DecisionsRequest, decodeDecisionsAnswer } from "@qadi/core";
-import type { DecisionsAnswer, SeededDecision } from "@qadi/core";
+import type { DecisionsAnswer, PolicyRefWire, SeededDecision, SubjectKey } from "@qadi/core";
 import { subjectMismatchesTotal } from "./BindingMetrics.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 
@@ -116,8 +118,7 @@ export const makeDecisionBatcher = Effect.fn("qadi.effect_ui.decision_batcher")(
   const client = yield* HttpClient.HttpClient;
 
   /** One batch: one POST, read, then each entry completed from it. */
-  const runBatch = (entries: Entries): Effect.Effect<void> => {
-    const subject = entries[0].request.args.subject;
+  const runBatch = (entries: Entries, subject: SubjectKey): Effect.Effect<void> => {
     const body: DecisionsRequest = {
       subject,
       rows: entries.map((entry, index) => ({
@@ -141,9 +142,11 @@ export const makeDecisionBatcher = Effect.fn("qadi.effect_ui.decision_batcher")(
     );
   };
 
-  const resolver = RequestResolver.makeGrouped<Ask, string>({
-    key: (entry) => `${entry.request.args.subject}|${entry.request.args.policy}`,
-    resolver: (entries) => runBatch(entries),
+  // The group key is the pair itself: `makeGrouped` matches pending batches by `Equal`, which compares
+  // a plain array element by element, so no separator can make two pairs one.
+  const resolver = RequestResolver.makeGrouped<Ask, readonly [subject: SubjectKey, policy: PolicyRefWire]>({
+    key: (entry) => [entry.request.args.subject, entry.request.args.policy],
+    resolver: (entries, [subject]) => runBatch(entries, subject),
   }).pipe(RequestResolver.setDelay("5 millis"), RequestResolver.batchN(DECISIONS_MAX_ROWS));
 
   return (args: DecisionArgs) => Effect.request(new Ask({ args }), resolver);
