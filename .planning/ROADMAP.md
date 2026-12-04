@@ -586,7 +586,26 @@ Shared rules for every phase (project conventions, not extra requirements):
   - Verify two LOW items from research: `HttpMiddleware.cors` option names at 4.2.0, and whether `decisionCacheLayer`'s coalesced compute inherits the leader's span on every path.
   - Internal order: reason-leak pins, then ids with `policyRef` and `erased` and `Redaction` in `SinkEmit`, then core's dropped count from cursor `seq` gaps, then `@qadi/http` (reauth, CORS, diagnostics route), then the devtools source, port-call join and diagnostics client. The viewer-facing drop ledger (DVDATA-07) is Phase 121.
   - Research suggests settling the Playwright host route here: it has no requirement of its own and Phase 122's spike and Phase 128 both need it.
-**Plans**: TBD
+**Plans**: 17 plans
+
+Plans:
+- [ ] 120-01 (W1): Confirm DVDATA-01's reason-leak pins under Debug, run `pnpm example` on macOS, record the three Playwright routes and correct PROJECT.md's Fedora line.
+- [ ] 120-02 (W1): Reserve every phase id by role and write the four ADRs (wire version 4, redaction, devtools routes, source), amending the ADRs they touch.
+- [ ] 120-03 (W2): Write the BEH and INV text across the http, sink, inspection, stream, timeline and port-call behavior docs.
+- [ ] 120-04 (W3): Move the wire to version 4 with the optional id, `policyRef` and `erased` fields, and add the version-4 goldens.
+- [ ] 120-05 (W4): Stamp span ids from a host tracer and `policyRef` from declared catalogs (`DeclaredPolicies`, `policyHashOf`).
+- [ ] 120-06 (W5): Add the `Withheld` record outcome and the devtools readings of it.
+- [ ] 120-07 (W6): Build `Redaction.ts`: the closed redaction value, `redactRecord`, `redactPortRow` and the minimal record, judged by a generative test.
+- [ ] 120-08 (W7): Route every sink delivery through one function that applies the sink's redaction, with a house rule holding it there.
+- [ ] 120-09 (W8): Count dropped records once in core from cursor `seq` gaps, with `Unknown` after an unrecoverable gap.
+- [ ] 120-10 (W9): Turn stream reauthorization on by default and serve the diagnostics route, with redacted HTTP bodies.
+- [ ] 120-11 (W9): Build `sourceFromStream` with closed connection states, capped backoff and `Last-Event-ID` resume.
+- [ ] 120-12 (W10): Answer devtools routes with an exact-origin CORS allowlist ahead of the guard.
+- [ ] 120-13 (W10): Drive the decision-log scenarios through the new source, port the EventSource tests and remove `sourceFromEventSource`.
+- [ ] 120-14 (W11): Move the newsroom example, gate 14's probe, the READMEs and the website to `sourceFromStream`.
+- [ ] 120-15 (W11): Join port calls to their decision by parent span; "not retained" is a reason, never an empty list.
+- [ ] 120-16 (W12): Put the diagnostics reading on a closed wire, redacted per audience and decoded through `untrustedDecoder`.
+- [ ] 120-17 (W13): Overview rows, gate-14 probes, changesets with the three Breaking upgrade notes, traceability, and a green `pnpm check:pr`.
 
 ### Phase 121: Model
 
