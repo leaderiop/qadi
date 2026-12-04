@@ -17,7 +17,8 @@ hand-rolled `useSyncExternalStore` call). `QadiProvider` owns its registry for
 its whole life and never disposes it, so a subtree hidden in `<Activity>` reads
 it again on reveal; `@effect/atom-react`'s own `RegistryProvider` disposes its
 registry 500 ms after an effect cleanup, so do not wrap Qadi's atoms in one
-under `<Activity>` (ADR-QD-195). One evaluation is shared by every
+under `<Activity>` (ADR-QD-195; reported upstream as
+[Effect-TS/effect#11515](https://github.com/Effect-TS/effect/issues/11515)). One evaluation is shared by every
 component asking the same question — the atom
 family keys **structurally**, so two separately built but equal policies share
 one atom.
