@@ -459,7 +459,7 @@ describe("untranslatable fails loudly and never widens", () => {
       assert.strictEqual(r.failure.expected, "publish");
     }));
 
-  it.effect("D-08a: an action absence that names no action carries no expected key, in both interpreters", () =>
+  it.effect("an action absence that names no action carries no expected key, in both interpreters", () =>
     Effect.gen(function* () {
       // The three cells where toPredicate built `expected: undefined` and evaluate
       // omitted the key: a matcher that references the action, with no action given.
@@ -542,7 +542,7 @@ describe("untranslatable fails loudly and never widens", () => {
   );
 });
 
-describe("toPredicate is stack-safe for any maxDepth the caller sets (ARCH-02 D-02-g)", () => {
+describe("toPredicate is stack-safe for any maxDepth the caller sets (ARCH-02)", () => {
   const deepTranslate = (policy: P.Policy) =>
     Effect.result(toPredicate(policy, { maxDepth: 200_000 })).pipe(Effect.provide(layer));
 

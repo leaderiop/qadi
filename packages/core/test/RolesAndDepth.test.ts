@@ -197,7 +197,7 @@ describe("policyDepth", () => {
     assert.strictEqual(depth, n);
   }, 60_000);
 
-  it("counts a matcher's nesting at a matcher-bearing leaf (ARCH-02 D-02-f)", () => {
+  it("counts a matcher's nesting at a matcher-bearing leaf (ARCH-02)", () => {
     const nested = P.hasAttribute("x", M.size(M.size(M.eq(M.literal(1)))));
     assert.strictEqual(P.policyDepth(nested), 2);
     assert.strictEqual(P.policyDepth(P.not(nested)), 3);

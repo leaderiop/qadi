@@ -11,7 +11,7 @@
 import { expect, test } from "tstyche";
 import type { SinkRecord, StoredRecord } from "../src/index.ts";
 
-test("a stored record is the envelope (STOR-01, D-01)", () => {
+test("a stored record is the envelope (STOR-01)", () => {
   expect<
     StoredRecord extends { readonly environment: string; readonly record: SinkRecord } ? true : false
   >().type.toBe<true>();

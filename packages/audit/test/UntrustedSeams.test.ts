@@ -183,7 +183,7 @@ describe("decodeAuditEntry", () => {
  */
 const EXCESS = "Expected no excess property\n  at [\"sneaky\"]";
 
-describe("the audit row per policy: refuse (KEYP-05, D-11)", () => {
+describe("the audit row per policy: refuse (KEYP-05)", () => {
   it("A1 a valid row and a row without sequenceNumber -> success", () => {
     assert.isTrue(Result.isSuccess(decodeAuditEntry(row(0))));
     const { sequenceNumber: _dropped, ...withoutNumber } = row(0);
@@ -243,25 +243,25 @@ describe("the audit row per policy: refuse (KEYP-05, D-11)", () => {
     }
   });
 
-  it("A6 an unknown key 266 deep inside the row record -> success (D-20)", () => {
+  it("A6 an unknown key 266 deep inside the row record -> success", () => {
     assert.isTrue(Result.isSuccess(decodeAuditEntry(rowWithRecord(recordWith({ traceparent: nested(OVER) })))));
   });
 
-  it("A7 an unknown key 60,000 deep inside the row record -> success, no throw (D-20)", () => {
+  it("A7 an unknown key 60,000 deep inside the row record -> success, no throw", () => {
     const input = rowWithRecord(recordWith({ traceparent: nested(60_000) }));
     assert.doesNotThrow(() => {
       assert.isTrue(Result.isSuccess(decodeAuditEntry(input)));
     });
   });
 
-  it("A8 a deep unknown key and version 4 inside the row record -> UnsupportedVersion carrying 4 (D-20)", () => {
+  it("A8 a deep unknown key and version 4 inside the row record -> UnsupportedVersion carrying 4", () => {
     const refusal = rowRefusalOf(rowWithRecord(recordWith({ traceparent: nested(OVER), version: 4 })));
     assert.strictEqual(refusal?._tag, "UnsupportedVersion");
     assert.strictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.version : undefined, 4);
   });
 });
 
-describe("the audit archive per policy: refuse (KEYP-05, D-11)", () => {
+describe("the audit archive per policy: refuse (KEYP-05)", () => {
   it("V1 a valid archive -> success", () => {
     assert.isTrue(Result.isSuccess(readAuditArchive(archive())));
   });
@@ -319,7 +319,7 @@ describe("the audit archive per policy: refuse (KEYP-05, D-11)", () => {
     );
   });
 
-  it("V8 entry 0 whose record holds an unknown key 266 deep -> success (D-20)", () => {
+  it("V8 entry 0 whose record holds an unknown key 266 deep -> success", () => {
     const entries = [rowWithRecord(recordWith({ traceparent: nested(OVER) })), row(1), row(2)];
     assert.isTrue(Result.isSuccess(readAuditArchive({ ...archive(), entries })));
   });

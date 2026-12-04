@@ -260,7 +260,7 @@ describe("every port's description round-trips its span (ARCH-21)", () => {
     }
   });
 
-  it("an out-of-union answer reads as absent through a description (D-21-i)", () => {
+  it("an out-of-union answer reads as absent through a description", () => {
     const row = decodePortSpan(
       decisionHistoryPort,
       attributesOf({ "qadi.scope": "Elsewhere", "qadi.answer": "Maybe", "qadi.event": "raised" }),

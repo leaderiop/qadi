@@ -80,7 +80,7 @@ test("MAX_DECODE_DEPTH is a number", () => {
   expect(MAX_DECODE_DEPTH).type.toBe<number>();
 });
 
-test("the policy is a required, closed option (D-16)", () => {
+test("the policy is a required, closed option", () => {
   expect(untrustedDecoder).type.not.toBeCallableWith(Plain);
   expect(untrustedDecoder).type.not.toBeCallableWith(Plain, {});
   expect(untrustedDecoder).type.not.toBeCallableWith(Plain, { unknownKeys: "drop" });

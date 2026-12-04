@@ -218,7 +218,7 @@ describe("renderTrace — agrees with the recursive implementation it replaced (
   });
 });
 
-describe("renderTrace — indentLimit (ARCH-22 D-22-b, N3)", () => {
+describe("renderTrace — indentLimit (ARCH-22, N3)", () => {
   /** A chain of `n` `Not`s over a `HasRole`; the node at depth d allows exactly when d is even. */
   const deepTrace = (n: number): Trace => {
     let t: Trace = { policyTag: "HasRole", allowed: n % 2 === 0, children: [], obligations: [] };

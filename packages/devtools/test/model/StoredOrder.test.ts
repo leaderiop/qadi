@@ -43,7 +43,7 @@ const mergedIds = (...sources: ReadonlyArray<ReadonlyArray<StoredRecord>>) =>
 
 const rows = (records: ReadonlyArray<StoredRecord>) => ingestAll(emptyTimeline(), records).entries;
 
-describe("one order across merged sources and the timeline (STOR-03, INV-QD-039, D-13)", () => {
+describe("one order across merged sources and the timeline (STOR-03, INV-QD-039)", () => {
   it.effect("M1 an unknown time sorts after every known one, unknowns in flattened arrival order", () =>
     Effect.gen(function* () {
       const ids = yield* mergedIds(
@@ -102,7 +102,7 @@ describe("one order across merged sources and the timeline (STOR-03, INV-QD-039,
     );
   });
 
-  it("T3 the entry key is its tag, environment, id and time, unchanged by the stored shape (D-04)", () => {
+  it("T3 the entry key is its tag, environment, id and time, unchanged by the stored shape", () => {
     assert.deepStrictEqual(t1().map(entryKey), [
       "TimelineDecision|Server|d1|1000",
       "TimelineOrphan|Server|o1|1500",

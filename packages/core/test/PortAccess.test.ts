@@ -566,7 +566,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
  * A missing id leaves only the port span (ADR-QD-134): no nested helper span
  * joins it, on any of the three scoped ports.
  */
-describe("a missing resource id still leaves its question on the span (D-07)", () => {
+describe("a missing resource id still leaves its question on the span", () => {
   const alice = makeSubject({ id: "alice", roles: [], permissions: [], attributes: {} });
 
   /** The ports whose reads are resource-scoped; a fourth is a compile error in `MISSING`. */

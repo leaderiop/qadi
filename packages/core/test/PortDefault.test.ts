@@ -48,7 +48,7 @@ const attributeShapeOf = <E>(layer: Layer.Layer<AttributeResolver, E>) =>
     return Context.get(context, AttributeResolver);
   });
 
-describe("a port's fail-closed default is a fact the service carries (PFCT-01, D-01 to D-03)", () => {
+describe("a port's fail-closed default is a fact the service carries (PFCT-01)", () => {
   forEveryPort((d) =>
     it.effect(`${d.port}: its fail-closed default is its default`, () =>
       Effect.gen(function* () {
@@ -83,7 +83,7 @@ describe("a port's fail-closed default is a fact the service carries (PFCT-01, D
     }),
   );
 
-  it.effect("M4: a fresh object is not a default (D-04)", () =>
+  it.effect("M4: a fresh object is not a default", () =>
     Effect.gen(function* () {
       const none = yield* defaultOf(attributeResolverPort);
 
@@ -102,7 +102,7 @@ describe("a port's fail-closed default is a fact the service carries (PFCT-01, D
     }),
   );
 
-  it.effect("M6: a default under another port is not that port's default (D-02)", () =>
+  it.effect("M6: a default under another port is not that port's default", () =>
     Effect.gen(function* () {
       const context = yield* Layer.build(portsLayer());
       const defaults = forEveryPort((d) => ({ port: d.port, shape: Context.get(context, d.service) }));
@@ -175,7 +175,7 @@ describe("a port's fail-closed default is a fact the service carries (PFCT-01, D
   });
 
   forEveryPort((d) =>
-    it.effect(`${d.port}: a hand-written spread of its default reads defaulted (D-04)`, () =>
+    it.effect(`${d.port}: a hand-written spread of its default reads defaulted`, () =>
       Effect.gen(function* () {
         const none = yield* defaultOf(d);
 
@@ -281,7 +281,7 @@ const readsAs = <E>(layer: Layer.Layer<AttributeResolver, E>, name: string, defa
     assert.strictEqual(isPortDefault(attributeResolverPort, shape), defaulted);
   });
 
-describe("a derived wrapper is its port's default exactly when what it wraps is (PFCT-01, D-17)", () => {
+describe("a derived wrapper is its port's default exactly when what it wraps is (PFCT-01)", () => {
   it.effect("W1: retrying around the default", () =>
     readsAs(retrying(AttributeResolverNone), "AttributeResolverNone (retrying)", true),
   );
@@ -341,7 +341,7 @@ describe("a derived wrapper is its port's default exactly when what it wraps is 
     }),
   );
 
-  it.effect("W11: decoratePorts marks by the slot, so a replaced default still reads defaulted (IN-02, D-17)", () =>
+  it.effect("W11: decoratePorts marks by the slot, so a replaced default still reads defaulted (IN-02)", () =>
     Effect.gen(function* () {
       const context = yield* Layer.build(
         decoratePorts(portsLayer(), (d, inner) => d.make("replaced", d.invoke(inner))),

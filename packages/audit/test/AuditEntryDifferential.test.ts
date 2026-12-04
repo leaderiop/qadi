@@ -114,7 +114,7 @@ describe("decodeAuditEntry's output, written out over existing fixtures", () => 
       assert.include(JSON.stringify(entry.record), '"durationMillis":2.5');
     }));
 
-  it.effect("a record nested 60,000 deep is TooDeep, and a value that deep under an unknown envelope key is ignored (D-20)", () =>
+  it.effect("a record nested 60,000 deep is TooDeep, and a value that deep under an unknown envelope key is ignored", () =>
     Effect.gen(function* () {
       let policy: unknown = { _tag: "HasPermission", permission: { resource: "doc", action: "read" } };
       for (let i = 0; i < 60_000; i++) policy = { _tag: "Not", policy };

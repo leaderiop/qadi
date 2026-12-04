@@ -30,7 +30,7 @@ const audited = <K extends PortName>(d: DescriptionOf<K>): Layer.Layer<ServiceOf
     }),
   );
 
-describe("a hand-written wrapper around a fail-closed default (PFCT-02, D-09)", () => {
+describe("a hand-written wrapper around a fail-closed default (PFCT-02)", () => {
   forEveryPort((d) =>
     it.effect(`${d.port}: a spreading wrapper named audited ${d.port} reads defaulted`, () =>
       Effect.gen(function* () {
@@ -64,7 +64,7 @@ describe("a hand-written wrapper around a fail-closed default (PFCT-02, D-09)", 
       ),
     ));
 
-  it.effect("R7: a fresh object named after the default reads as a real adapter (D-04)", () =>
+  it.effect("R7: a fresh object named after the default reads as a real adapter", () =>
     Effect.gen(function* () {
       const row = (yield* wiringReport).ports.find((p) => p.port === "AttributeResolver");
 

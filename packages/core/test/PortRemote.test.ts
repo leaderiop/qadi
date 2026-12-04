@@ -474,7 +474,7 @@ describe("a malformed signature answer from a store is never a defect (WR-01)", 
     }));
 });
 
-describe("the signature question carries the asker's requirement (D-03)", () => {
+describe("the signature question carries the asker's requirement", () => {
   const d = PORTS.SignatureHistory;
   const roundTrip = (query: { subjectId: typeof aliceId; resourceId: typeof doc | undefined; meaning?: string; signerRole?: string }) => {
     const encoded = Result.getOrThrow(d.wire.encodeQuestion([query]));

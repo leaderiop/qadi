@@ -444,7 +444,7 @@ describe("makeDecisionLog — a sink cannot change a decision (INV-QD-035)", () 
     }).pipe(Effect.provide(testLayer(allowed))));
 });
 
-describe("makeDecisionLog — cursors and resume (D-11-g)", () => {
+describe("makeDecisionLog — cursors and resume", () => {
   const seqs = (entries: ReadonlyArray<{ readonly cursor: { readonly seq: number } }>) =>
     entries.map((entry) => entry.cursor.seq);
 

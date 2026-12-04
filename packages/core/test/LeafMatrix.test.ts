@@ -29,7 +29,7 @@ const ROWS = Object.entries(FIXTURES).flatMap(([tag, fixtures]) =>
 );
 const ALL = ROWS.map((row) => row.f);
 
-describe("every leaf's absences, INV-QD-011 and D-05", () => {
+describe("every leaf's absences, INV-QD-011", () => {
   it("has fixtures for exactly the leaf tags, and for every one of them", () => {
     const tags = Object.keys(P.leafCases(() => 0)).sort();
     assert.deepStrictEqual(Object.keys(FIXTURES).sort(), tags);

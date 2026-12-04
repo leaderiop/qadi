@@ -4287,7 +4287,7 @@ describe("port defects become typed errors", () => {
   );
 });
 
-describe("nesting depth is a property of the policy (ARCH-02 D-02-e, D-02-g)", () => {
+describe("nesting depth is a property of the policy (ARCH-02)", () => {
   it.effect("PolicyTooDeep is reported identically for subjects with different roles", () =>
     Effect.gen(function* () {
       // `anyOf([allowing, deep])` used to succeed for the subject the first child
@@ -4306,7 +4306,7 @@ describe("nesting depth is a property of the policy (ARCH-02 D-02-e, D-02-g)", (
     }),
   );
 
-  it.effect("a 100k-deep matcher fails with PolicyTooDeep, not a defect (ARCH-02 D-02-f)", () =>
+  it.effect("a 100k-deep matcher fails with PolicyTooDeep, not a defect (ARCH-02)", () =>
     Effect.gen(function* () {
       // `evaluateMatcher` recurses natively through the matcher; matcher nesting
       // now counts toward `maxDepth`, so the root check refuses it first.

@@ -416,7 +416,7 @@ describe("empty-collection boundaries", () => {
     assert.isFalse(run(M.someMatch(M.exists()), undefined));
   });
 
-  it("inArray never matches an absent value, even when its list holds undefined (D-08-h)", () => {
+  it("inArray never matches an absent value, even when its list holds undefined", () => {
     assert.isFalse(run(M.inArray([undefined]), undefined));
     assert.strictEqual(judge(M.inArray([undefined, "a"]), undefined), "ValueAbsent");
   });

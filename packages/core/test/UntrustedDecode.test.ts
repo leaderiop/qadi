@@ -305,7 +305,7 @@ const successOf = <A, E>(result: Result.Result<A, E>): A => {
 
 // Every decoder here is built inside its test: a decoder built at module scope is static to Stryker, which would hide
 // the key derivation's mutants.
-describe("unknownKeys (KEYP-02, D-16)", () => {
+describe("unknownKeys (KEYP-02)", () => {
   const deep = (): unknown => nest(null, MAX_DECODE_DEPTH + 1, []);
 
   it("U1 a shallow unknown key: refuse is Malformed, ignore decodes the declared key", () => {

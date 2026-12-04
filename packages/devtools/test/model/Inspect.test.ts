@@ -436,7 +436,7 @@ describe("inspectEntry", () => {
   });
 });
 
-describe("readOutcome (ARCH-67, D-03)", () => {
+describe("readOutcome (ARCH-67)", () => {
   const report = (outcome: ObligationOutcome) =>
     new ObligationRecord({ evaluationId: "a", at: 2, outcome, obligationIds: ["audit"] });
   const error = new MissingResource({ attribute: "doc.owner" });
@@ -606,7 +606,7 @@ const fail = (): never => {
   throw new Error("expected a timeline entry");
 };
 
-describe("describeTracePath (ARCH-22 D-22-c)", () => {
+describe("describeTracePath (ARCH-22)", () => {
   it("words the root as a place and every other path as the node key", () => {
     assert.strictEqual(describeTracePath([]), "the root");
     assert.strictEqual(describeTracePath([1, 0]), "$.1.0");

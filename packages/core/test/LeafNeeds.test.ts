@@ -253,7 +253,7 @@ describe("the port-free judgements", () => {
   });
 });
 
-describe("evaluate and toPredicate agree where both apply (D-11)", () => {
+describe("evaluate and toPredicate agree where both apply", () => {
   const TRUE = 'PRED {"_tag":"True"}';
   const FALSE = 'PRED {"_tag":"False"}';
 

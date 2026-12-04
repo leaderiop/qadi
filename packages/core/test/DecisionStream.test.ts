@@ -324,7 +324,7 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
       assert.deepStrictEqual(offered, frames.map((f) => f.data));
     }));
 
-  it.effect("synced's count is not read: a count that disagrees changes nothing (ARCH-28 D-28-e)", () =>
+  it.effect("synced's count is not read: a count that disagrees changes nothing (ARCH-28)", () =>
     Effect.gen(function* () {
       const got = yield* readAll([backlog("only"), synced(7), synced(-1)]);
       assert.deepStrictEqual(ids(got.backlog), ["only"]);

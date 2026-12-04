@@ -130,7 +130,7 @@ describe("one failure, one report, before and after (EMIT-03)", () => {
     }).pipe(Effect.provide(testLayer(allowed))));
 });
 
-describe("every shipped sink names itself (EMIT-03, D-06)", () => {
+describe("every shipped sink names itself (EMIT-03)", () => {
   it.effect("N1: decisionSinkForwarding names itself", () =>
     Effect.gen(function* () {
       assert.propertyVal(yield* DecisionSink, "name", "decisionSinkForwarding");
@@ -211,7 +211,7 @@ const dyingMember = (text: string) =>
 
 const billing = { name: "billing-audit", record: () => Effect.die(new Error("billing down")) };
 
-describe("a fan-out names the member that failed and keeps going (EMIT-03, D-10)", () => {
+describe("a fan-out names the member that failed and keeps going (EMIT-03)", () => {
   it.effect("A1: an unnamed member that dies is reported once as unnamed, and the next member still records", () =>
     Effect.gen(function* () {
       const logs = collectingLogger();
@@ -326,7 +326,7 @@ describe("a fan-out and an interruption (EMIT-03)", () => {
     }).pipe(Effect.provide(testLayer(allowed))));
 });
 
-describe("a forwarder's own failures (EMIT-03, D-09)", () => {
+describe("a forwarder's own failures (EMIT-03)", () => {
   it.effect("F1: a send that throws before returning an effect reaches onFailure as the thrown error, and nothing is logged", () =>
     Effect.gen(function* () {
       const seen: Array<unknown> = [];

@@ -250,7 +250,7 @@ const assertRow = (o: LeafObservation, row: LeafRow): void => {
   if (error instanceof AuditStagingError) assert.strictEqual(error.cause, "commit offline");
 };
 
-describe("what audit emits for each outcome leaf, written on the phase base (ARCH-95, D-11)", () => {
+describe("what audit emits for each outcome leaf, written on the phase base (ARCH-95)", () => {
   for (const row of ROWS) {
     it.effect(`${row.leaf}: ${row.emits}`, () =>
       Effect.gen(function* () {

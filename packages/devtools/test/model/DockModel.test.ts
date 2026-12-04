@@ -544,7 +544,7 @@ describe("the model's scope ends what the model started (M13, M15, M16)", () => 
       assert.notStrictEqual(model.simulation.getSnapshot().run._tag, "Ran");
     }));
 
-  it.effect("M15 (D-14): a new source releases the previous read and feeds the timeline from the new one", () =>
+  it.effect("M15: a new source releases the previous read and feeds the timeline from the new one", () =>
     Effect.gen(function* () {
       const a = watched([], Stream.never);
       const b = watched([decided("from-b", 100, readPolicy, "read")], Stream.never);
@@ -564,7 +564,7 @@ describe("the model's scope ends what the model started (M13, M15, M16)", () => 
       );
     }));
 
-  it.effect("M16 (D-14): closing the model's scope releases the source, and nothing it offers afterwards lands", () =>
+  it.effect("M16: closing the model's scope releases the source, and nothing it offers afterwards lands", () =>
     Effect.gen(function* () {
       const queue = yield* Queue.unbounded<StoredRecord>();
       const a = watched([], Stream.fromQueue(queue));

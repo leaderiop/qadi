@@ -337,7 +337,7 @@ describe("what a capture records", () => {
     }).pipe(Effect.scoped));
 
   // The name parse makes this pass on the base; after ARCH-94 only `decoratePorts`' carry does.
-  it.effect("a captured port reads defaulted exactly when what it captured is the default (D-17)", () =>
+  it.effect("a captured port reads defaulted exactly when what it captured is the default", () =>
     Effect.gen(function* () {
       const defaultedOf = Effect.map(wiringReport, (report) =>
         report.ports.slice(0, 5).map((p) => [p.port, p.defaulted]),
@@ -959,7 +959,7 @@ describe("replaying a signature request the capture never saw (code review WR-04
     }));
 });
 
-describe("a replay miss follows one policy per port (ARCH-65, D-04)", () => {
+describe("a replay miss follows one policy per port (ARCH-65)", () => {
   /**
    * One row per port, typed over `PortName`, so a port added to the registry is a
    * compile error here until it has a row. Every row is an outage with the port's
