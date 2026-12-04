@@ -18,6 +18,7 @@
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
 - ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; merged to `main` in #174; not released) — [archive](milestones/v1.14-ROADMAP.md)
 - ✅ **v1.15 Effect UI Binding** — Phases 115-119, plus inserted 119.1 (completed 2026-12-04; branch `effect-ui` off `main` at `9c85c380`; not merged, not released) — [archive](milestones/v1.15-ROADMAP.md)
+- 🚧 **v1.16 Devtools Enhancement** — Phases 120-128 (in progress; roadmap created 2026-12-04; branch `devtools`; no release without the owner's request)
 
 ## Phases
 
@@ -526,3 +527,216 @@ Full details: [milestones/v1.15-ROADMAP.md](milestones/v1.15-ROADMAP.md) · requ
 [milestones/v1.15-MILESTONE-AUDIT.md](milestones/v1.15-MILESTONE-AUDIT.md)
 
 </details>
+
+## v1.16 Devtools Enhancement (Phases 120-128)
+
+### Overview
+
+Qadi's devtools go from "seven screens that work once fifteen things are wired correctly" to a tool a team adopts in two
+lines, trusts in production-like environments, uses from any host (React, Effect UI, a plain page, a terminal, an agent),
+and that answers the questions policy authors ask: why not, who can, what changes if I ship this draft, and what is not
+tested. It adds no evaluator: every feature evaluates through `evaluate` in the sealed environment (ADR-QD-004).
+
+The order is safety first. The denial-reason leak is closed (shipped first as its own PR off `main`), records become
+self-describing and redactable at the one place they reach a sink, and losses are counted (120). The model goes public,
+incremental and bounded, and the gate registry contract moves to core (121). The dock becomes an island in a shadow root
+(122), gets its two-call presets and a production-safe default (123), and then gains features that are pure models first
+and views second: explaining (124), policy work (125), exploring (126). A second shell, `@qadi/cli`, hosts a read-only MCP
+server over the same models (127). Verification closes the milestone (128).
+
+Phases run in numeric order (owner-approved, 2026-12-04). The per-phase "Depends on" lines name the content reasons, so a
+planner can see what may move: 123's server half (DVPRE-01) needs only 120 and 121.
+
+Shared rules for every phase (project conventions, not extra requirements):
+- A phase ends with `pnpm check:pr` green, its spec records (ADR, BEH, INV, CCR, `spec/overview.md` rows, changesets) written
+  in its last plan, and a re-verify of any earlier phase whose files it edited. Ids are reserved with `scripts/next-id.mjs`.
+- A changed RED or characterisation expectation needs the owner's approval first (standing rule, even in autonomous mode).
+- Every new public name gets a named-barrel line, an overview row (gate 13), a `surface.test.ts` value line and a packed probe
+  in gate 14; a new decode site, `Schema.TaggedError`, `let`, `any` or `Effect.fnUntraced` is a reviewed edit to its budget.
+- Write against the installed `effect@4.2.0` declarations, not external docs. No bump of `effect`, Playwright or Vite.
+
+### Phase Summary
+
+- [ ] **Phase 120: Data plane** - Records carry ids and the policy ref, are redacted once per sink, streams re-authorize, losses at the server are counted, and a browser or CLI subscribes with headers and typed refusals
+- [ ] **Phase 121: Model** - The dock model is incremental, batched, bounded and public; one gate registry contract in core serves both bindings; every drop is counted by stage
+- [ ] **Phase 122: Dock island** - `mountDevtools` renders the dock in a shadow root on any host, keyboard and screen-reader usable, with self-explaining states and a finished lens
+- [ ] **Phase 123: Presets and production** - Two calls adopt devtools; the server refuses to build without redaction and permission; production loads nothing before the probe answers 200
+- [ ] **Phase 124: Explaining** - Why-not with verified remedies, a per-decision trace with port-call timing, and a timeline diff
+- [ ] **Phase 125: Policy work** - Pinned checks, export as an `@effect/vitest` test, a semantic policy diff that flags new access, impact replay of a draft, and a coverage overlay
+- [ ] **Phase 126: Exploring** - A permissions matrix, who-can, and development-only view-as and fault injection through the sealed environment
+- [ ] **Phase 127: Beyond the browser** - `@qadi/cli` (`tail`, `explain`, `devtools`, `mcp`) hosting a read-only MCP server with redaction at its boundary, and Effect DevTools and `MessageLog` joins
+- [ ] **Phase 128: Verification** - Keyboard journeys on a 5,000-record backlog in development and production builds, axe in the shadow root, a large-feed benchmark, a UI review and the docs
+
+### Phase Details
+
+### Phase 120: Data plane
+
+**Goal**: A decision record leaves the process self-describing and redacted for its audience, a stream never outlives its authorization, and a browser or CLI can subscribe to it with headers and typed refusals.
+**Depends on**: Nothing (first phase). DVDATA-01's fix ships first as its own PR off `main`; this phase verifies it is on this branch and keeps its pins.
+**Requirements**: DVDATA-01, DVDATA-02, DVDATA-03, DVDATA-04, DVDATA-05, DVDATA-06, DVDATA-08, DVDATA-09, DVDATA-10, DVDATA-11
+**Success Criteria** (what must be TRUE):
+  1. Under the default loggers at `MinimumLogLevel` Debug, a collecting tracer sees no denial reason on any span event, from core's denial line or from `@qadi/http`'s `logDenial`; a `v4-api-smoke` canary fails if `Logger.tracerLogger` changes behaviour.
+  2. Every decision record a sink receives carries its decision id, trace id, evaluate span id and `name#hash` policy ref as additive optional keys, records written before the change still decode, and whether `WIRE_VERSION` moves is answered once and recorded.
+  3. A host declares redaction once per sink; the evaluator and decision cache still see the real question, a redacted record states what it erased (classes and counts), a generative test finds no erased value in any encoded exit (record, reason and failure text, port spans, HTTP body, devtools exports), and a redaction that fails yields a minimal record, never the original.
+  4. An open decision stream is re-authorized by default (Breaking, with a changeset and upgrade note), and a page on an allowlisted origin can subscribe cross-origin with headers while any other origin gets no CORS headers and preflight is answered ahead of the guard.
+  5. A fetch-based source reports a 403 as a terminal `Refused { status }` and a dropped connection as `Disconnected { cause }` retried with capped backoff and `Last-Event-ID`; the diagnostics reading is served on a guarded route and decoded through `untrustedDecoder`; a port call joins its decision by parent span, and a cache hit or coalesced waiter reads "calls not retained", never an empty list.
+**Notes**:
+  - Write a short threat model before planning (redaction's six exits, SSE, CORS). Plan 1 answers `WIRE_VERSION` against ADR-QD-096 and ARCH-85 (default: additive optional keys, no bump) and decides keyed HMAC versus no hash for low-entropy ids.
+  - DVDATA-01 opens with its RED test and fixes both lines (`Lifecycle.ts` and `QadiHttpError.ts` `logDenial`, AccessDenied branch). If the separate PR has not reached this branch, this phase lands it first.
+  - Verify two LOW items from research: `HttpMiddleware.cors` option names at 4.2.0, and whether `decisionCacheLayer`'s coalesced compute inherits the leader's span on every path.
+  - Internal order: reason-leak pins, then ids with `policyRef` and `erased` and `Redaction` in `SinkEmit`, then core's dropped count from cursor `seq` gaps, then `@qadi/http` (reauth, CORS, diagnostics route), then the devtools source, port-call join and diagnostics client. The viewer-facing drop ledger (DVDATA-07) is Phase 121.
+  - Research suggests settling the Playwright host route here: it has no requirement of its own and Phase 122's spike and Phase 128 both need it.
+**Plans**: TBD
+
+### Phase 121: Model
+
+**Goal**: The dock's headless model is public, incremental and bounded, both bindings feed one gate registry contract in core, and every lost record is counted by stage.
+**Depends on**: Phase 120 (ids and policy ref on records, the `seq`-gap count, the source states)
+**Requirements**: DVMOD-01, DVMOD-02, DVMOD-03, DVMOD-04, DVMOD-05, DVMOD-06, DVMOD-07, DVMOD-08, DVDATA-07
+**Success Criteria** (what must be TRUE):
+  1. A 5,000-record backlog opens in one bulk insert in under 100 ms, and `pnpm bench` shows pairing cost flat from 500 to 5,000 entries, with the old pairing kept in tests as a differential oracle.
+  2. Every model store is bounded and reports its capacity and occupancy, and a `questionsIntervalMillis` outside its range is refused.
+  3. A viewer sees how many records were lost and at which stage (server queue, disconnect gap, client ring, backgrounded batch), reads "unknown" after an unrecoverable gap and never "0 dropped", and retention eviction is not counted as a drop.
+  4. A host calls `makeDockModel` from the package's public surface and drives it with no rendering, ADR-QD-193's lens-session rule is respected or amended in the same change, and an agreement corpus shows every devtools feature's verdict equals `evaluate`'s for the same question.
+  5. A React guard and an Effect UI `Can`/`Cannot` both appear in the dock's gate list through one registry contract in `@qadi/core` keyed by `PolicyRef`, and `@qadi/effect-ui` writes hydration counters the dock reads.
+**Notes**:
+  - DVDATA-07 is mapped here, not to Phase 120: two of its four stages (client ring, backgrounded batch) exist only once this phase's batching and bounded stores do, so this is the first phase that can deliver the whole requirement. Phase 120 supplies the server-queue and disconnect-gap stages.
+  - Pairing, batching and bounded stores are standard patterns. Pre-register the two benchmark criteria (flat 500 to 5,000; backlog under 100 ms) before the code.
+  - The gate registry reversal needs an ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053 plus the `react-free-write-side` rule; the writer is reachable only from the registry a binding is handed. The join becomes ref-keyed, which changes characterisation cells that pin today's structural join: the owner approves each before it changes.
+  - Keep `GateRegistry.ts` a leaf (`pnpm circular`), and make `surface-diff.mjs` list exactly the moved names. `makeDockModel` going public amends ADR-QD-099.
+**Plans**: TBD
+
+### Phase 122: Dock island
+
+**Goal**: A host on React, Effect UI or a plain page mounts the dock into a shadow root, and everyone can use it by keyboard and screen reader and understand an empty state.
+**Depends on**: Phase 121 (the public model), Phase 120 (source states and the diagnostics reading that the self-explaining states read)
+**Requirements**: DVISL-01, DVISL-02, DVISL-03, DVISL-04, DVISL-05, DVISL-06, DVISL-07, DVISL-08, DVISL-09
+**Success Criteria** (what must be TRUE):
+  1. The renderer is chosen by a spike whose criteria were committed before it ran (5,000-row log interactive at 50 and 500 records/s, a gzip budget against the measured floor, Story/Play coverage of the shell, keyboard and axe inside the shadow root), and an ADR records the outcome, the island's package home and its `effect` peer range.
+  2. `mountDevtools(element, options)` mounts into an open shadow root on a React, an Effect UI and a plain page with no style leaking in or out, starting as a collapsed pill that resizes, docks bottom or side, toggles from the keyboard by key code, and needs no host spacer.
+  3. Tabs are a `tablist` with arrow keys, the log is a virtualized `grid` that stays interactive on 5,000 rows with roving focus, `aria-rowcount`/`aria-rowindex` and a throttled live region, and the dock follows `prefers-color-scheme`.
+  4. Each empty or error state names its cause from the `Wiring` report: no source, connected but silent, refused 403, sink absent, another process's log.
+  5. The lens works end to end (toolbar toggle, hover outline by verdict, pick popover, "Open in inspector", gate-to-decision link, a flash when a guard re-decides) with its overlay painted outside the dock's shadow root and hit-testing through open shadow roots; `<QadiDevtools>` stays a thin React wrapper beside an Effect UI wrapper; and the island's renderer imports are a closed set enforced by a house-style rule, with no `effect/ui` import reaching the headless model.
+**Notes**:
+  - Research flag: the renderer spike opens the phase, with a pre-approved fallback. If Effect UI fails a committed criterion the island is React in a shadow root, a recorded and acceptable outcome. The `mountDevtools(el, options)` API is the same either way, and view logic stays in the headless model. Measured floors: 104 KB gz (Effect UI), 89 KB gz (React). A dev-versus-production diff on one scenario is part of the spike.
+  - Default for the package home: a separate package on the `peerUi ~4.2.0` catalog, since one package has one `peerDependencies.effect`; fall back to a subpath only if a published-install probe in gate 14 shows no breakage. Either edits `tsconfig.build.json`, the `spec/overview.md` entry table and gates 13 and 14.
+  - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
+  - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
+  - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 123: Presets and production
+
+**Goal**: A team adopts devtools in two calls, and a production deployment cannot expose it by accident.
+**Depends on**: Phase 122 (the island, for the client preset and on-demand loading); the server half (DVPRE-01) needs only Phases 120 and 121
+**Requirements**: DVPRE-01, DVPRE-02, DVPRE-03, DVPRE-04, DVPRE-05
+**Success Criteria** (what must be TRUE):
+  1. `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes }` and owns the per-process log; omitting `redact` or `permission` does not compile, and a host that declares production without `allowInProduction` gets a refusal at build time.
+  2. A host adopts the dock with `<QadiDevtools url=… />` or `mountDevtools` alone: the preset owns the feed, source, merge, subject-keyed rebuild, role graph and layout.
+  3. In production the dock chunk is fetched only after the diagnostics probe answers 200; a 403 never fetches it, no instrument registry appears on `globalThis`, and a sentinel check proves the production bundle holds no dock code before the toggle.
+  4. Each example gates the dock and `instrument` by build mode and shows devtools in two calls.
+  5. The public surface is frozen behind the presets, and gate 14's consumer compiles exactly the two-call setup.
+**Notes**:
+  - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
+  - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
+**Plans**: TBD
+
+### Phase 124: Explaining
+
+**Goal**: Someone looking at a decision can see why it came out that way, what would change it, and what changed between two points in time.
+**Depends on**: Phase 122 (views land in the island), Phase 120 (ids, parent-span port-call join), Phase 123 (the devtools permission model the remedies sit behind)
+**Requirements**: DVEXP-01, DVEXP-02, DVEXP-03, DVEXP-04, DVEXP-05, DVEXP-06, DVEXP-07
+**Success Criteria** (what must be TRUE):
+  1. For a Deny the inspector opens on why-not: every branch that could have allowed, closest first; a short-circuited branch says so and offers to evaluate all branches, through `evaluate`.
+  2. Why-not shows remedies, each verified by re-evaluation, and only to a viewer holding their own permission.
+  3. A decision's trace shows the evaluate span then its port calls with duration, cache hit or miss and failure (exact under `TestClock`), and toggles to a sequence view drawn from the same data.
+  4. Selecting two log points lists every question whose decision changed, with both explanations, and in an Effect UI host the timeline can pause the page at a past log point.
+  5. Log rows show the ids, the policy ref and what was erased, and "Copy raw JSON" equals the record the sink received.
+**Notes**:
+  - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
+  - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 125: Policy work
+
+**Goal**: A policy author can pin the checks they care about, export them as tests, see what a draft would newly allow, replay it against recorded decisions, and see what the session never exercised.
+**Depends on**: Phase 124 (explanation and trace models), Phase 121 (the model and agreement corpus), Phase 122 (views)
+**Requirements**: DVPOL-01, DVPOL-02, DVPOL-03, DVPOL-04, DVPOL-05
+**Success Criteria** (what must be TRUE):
+  1. A pinned check survives reload per origin, updates its badge on a policy edit, re-runs only when an edit touches it, and with an expectation becomes an assertion counted in a pass/fail tally.
+  2. A decision or the pins export as an `@effect/vitest` test with `scriptedPort` fixtures that compiles in the devtools suite, contains no cast, and writes an erased value as a typed placeholder.
+  3. A semantic diff of a draft against the loaded policy lists widenings and narrowings separately and names the subjects each widening affects; a property test proves every single-step weakening is reported, the limits are stated, and only evaluation claims new access.
+  4. Impact replay of a draft against recorded decisions lists only the flips with the share changed; each result is `Same`, `Changed`, `Unreplayable` or `Failed`, "replayed X of Y" with the window and drop count is always shown, a calibration replay runs first, and the work is chunked and cancellable.
+  5. A coverage overlay shades the policy nodes reached this session, hatches the unreached, lists unused roles and permissions, and says "this session".
+**Notes**:
+  - Order: pins before export, diff before replay. Impact replay opens with a replay-source spike under pre-registered criteria: seed fixtures from recorded leaf verdicts, evaluate the draft through the real evaluator, count the rest `Unreplayable { reason }` (attribute leaves cannot be rebuilt from spans). A verdict that no usable source exists is a stop back to the owner, not a silent drop of DVPOL-04.
+  - Reuse `SimulationSession` for pins and the `Edits` weakening sweep with `FieldLattice` for the diff. Mind `PORT_DOUBLE_BUDGET` and `HAS_CUSTOM_BUDGET` (exported text holds no literal `hasCustom(` token).
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 126: Exploring
+
+**Goal**: A developer can ask who can do what, see the app as another subject, and force states and faults, and none of the last two is reachable outside development.
+**Depends on**: Phase 124 and Phase 125 (explanations and the sealed-environment patterns), Phase 121 (agreement corpus), Phase 122 (views)
+**Requirements**: DVEXR-01, DVEXR-02, DVEXR-03, DVEXR-04
+**Success Criteria** (what must be TRUE):
+  1. A permissions matrix (subjects by actions, fields by subjects) shows Allow, Deny or Allow-with-obligation cells computed in batch through `decideEach`, opens a cell's explanation on click, and uses snapshot data unless live evaluation is chosen with its cost shown.
+  2. Who-can lists allowed subjects with their granting path and denied ones with their closest path, through `decideSubjects`, only to a viewer holding its own permission, with live ports an explicit opt-in.
+  3. View-as (development only) re-decides the guards as a chosen subject through the sealed environment, shows a persistent banner, persists nothing, tags its records, has no server route, and is refused outside development.
+  4. Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
+**Notes**:
+  - Write a threat model before planning: who-can and why-not are enumeration oracles, and view-as and fault injection must never wrap the live layer. View-as goes last and honours the subject-key rule (INV-QD-463).
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 127: Beyond the browser
+
+**Goal**: The same models serve a terminal, an agent and Effect's own tools, and none of them can see more than the browser could.
+**Depends on**: Phase 120 (the wire and redaction), Phase 122 (the island bundle `qadi devtools` serves), Phases 124 to 126 (the models the commands and tools mirror)
+**Requirements**: DVCLI-01, DVCLI-02, DVCLI-03, DVCLI-04, DVMCP-01, DVMCP-02, DVMCP-03, DVJOIN-01, DVJOIN-02
+**Success Criteria** (what must be TRUE):
+  1. `qadi tail <url>` streams decisions with custom headers, taking a token through `Config.redacted` and never from argv, and `qadi explain <url> <decision>` prints the decision's explanation and why-not.
+  2. `qadi devtools <url…>` serves the pre-bundled island locally and proxies one or more streams with headers, bound to loopback with a per-run secret and Host/Origin checks.
+  3. `qadi mcp <url>` runs an MCP server over stdio with `list_decisions`, `explain`, `check`, `who_can`, `simulate`, `run_assertions` and `diff_policy`: each output validates against a `Schema`, stdout carries only JSON-RPC, redaction is enforced at its boundary, record content arrives in fenced, control-stripped, length-capped untrusted fields, permissions are checked server-side with `who_can` and why-not behind their own, and draft-editing tools exist only when the server starts with `--dev-writes` against a development server, never through a tool argument.
+  4. `@qadi/cli` ships as a package: `src` stays runtime-neutral (its bin imports only `@effect/platform-node` subpaths, under a budget row), it declares Node `>=22.19.0`, gate 14 checks the bin (shebang, executable, `--help` offline) and the island asset in the tarball, ADR-QD-049 is amended, and gate 12's absence claims for the CLI retire.
+  5. A decision's trace-id chip opens the same trace in Effect DevTools (development only), and in an Effect UI host a decision shows the command that caused it, joined through a `MessageLog` fanout by trace id.
+**Notes**:
+  - The joins (criterion 5) are separable from the rest and the first thing to defer if schedule pressure appears.
+  - Write a threat model before planning: MCP is a prompt-injection and disclosure channel (`readOnlyHint` is advisory; read-only is a construction-time property), and the proxy is a credentialed open proxy without the loopback bind and per-run secret.
+  - Research flags: `effect/ai/McpServer` and `effect/cli` are `@stability unstable` at 4.2.0 (write against the installed declarations; `protocols` is required on `McpServer.layerStdio`); the `redis` peer of `@effect/platform-node` and the Node floor (CLI e2e skips below it); bundling `effect/ui` for the island asset (LOW; pick esbuild or Vite 8 and ship it in `files`).
+  - Take the AGENTS section 16 new-package checklist: `tsconfig.build.json` and `tsconfig.json`, vitest config and coverage threshold, a Stryker config, `exports`, `spec/overview.md`, README. `effect` is a regular `~4.2.0` dependency of the CLI (an app), a conscious exception recorded in an ADR.
+**Plans**: TBD
+
+### Phase 128: Verification
+
+**Goal**: Every claim above is exercised in a real browser by keyboard, accessible, fast on a large feed, reviewed and documented.
+**Depends on**: Phases 120 to 127
+**Requirements**: DVVER-01, DVVER-02, DVVER-03, DVVER-04, DVVER-05
+**Success Criteria** (what must be TRUE):
+  1. Playwright journeys cover every tab by keyboard on a 5,000-record backlog, in both a development and a production build, and run in `pnpm check` with the DoD table updated in the same change.
+  2. axe reports no violation inside the dock's open shadow root.
+  3. A large-feed benchmark runs under `pnpm bench`.
+  4. A `/gsd-ui-review` pass runs on the dock and each finding is fixed or recorded.
+  5. The website documents the presets, the island, the CLI and the MCP server, and `spec/devtools-spec/`, `spec/behaviors/28-devtools-screens.md` and the ADRs match what shipped.
+**Notes**:
+  - Standard patterns once the host route is fixed. Both a development and a production project are required (the production build runs with `effect/ui` development checks off; the development project exercises them), with namespaced fixtures per test, `retries: 0` in the gate, named wait states, and never `networkidle` on a stream.
+  - Joining `pnpm check` is an edit to `check` and `spec/process/definitions-of-done.md` together (gate 11); prefer folding it into the existing `pnpm example` step so `check:pr` is not lengthened. Expect four or more earlier phases to read stale as later phases edit their files, and budget the re-verifies.
+**Plans**: TBD
+
+## Progress
+
+**Execution Order:** Phases execute in numeric order: 120 → 121 → 122 → 123 → 124 → 125 → 126 → 127 → 128
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 120. Data plane | 0/TBD | Not started | - |
+| 121. Model | 0/TBD | Not started | - |
+| 122. Dock island | 0/TBD | Not started | - |
+| 123. Presets and production | 0/TBD | Not started | - |
+| 124. Explaining | 0/TBD | Not started | - |
+| 125. Policy work | 0/TBD | Not started | - |
+| 126. Exploring | 0/TBD | Not started | - |
+| 127. Beyond the browser | 0/TBD | Not started | - |
+| 128. Verification | 0/TBD | Not started | - |

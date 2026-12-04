@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.16
 milestone_name: Devtools Enhancement
 status: planning
-last_updated: "2026-12-04T21:15:30.896Z"
+last_updated: "2026-12-04T22:00:00.000Z"
 last_activity: 2026-12-04
 progress:
-  total_phases: 0
+  total_phases: 9
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning the next milestone (queued: the devtools enhancement, `.planning/MILESTONE-CONTEXT.devtools.md`). v1.15 closed 2026-12-04 as an override closeout (phases 115–119 stale-but-passed; 119.1 passed).
+**Current focus:** Phase 120: Data plane (v1.16 Devtools Enhancement, Phases 120–128). v1.15 closed 2026-12-04 as an override closeout (phases 115–119 stale-but-passed; 119.1 passed).
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-12-04 — Milestone v1.16 started
+Phase: 120 of 128 (Data plane)
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-04 — v1.16 roadmap created (9 phases, 63/63 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0%
 
 
 ## Performance Metrics
@@ -2010,6 +2012,7 @@ Last activity: 2026-12-04 — Milestone v1.16 started
 - v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
 - v1.14 roadmap created 2026-12-01: Phases 109-114, one per review candidate (ARCH-147 to ARCH-152), strictly serial (decision D3); 30 of 30 requirements mapped (23 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research skipped (owner); Phase 109 is a live defect with an owner-approved characterisation change (D5), Phase 113 may close as a recorded decision (D7) and Phase 114 as a recorded rejection (D6)
 - Phase 119.1 inserted after Phase 119: Address tech debt: v1.15 review items (the 21 items in .planning/v1.15-MILESTONE-AUDIT.md) (URGENT)
+- v1.16 roadmap created 2026-12-04: Phases 120-128 (owner-approved, one milestone, numeric order); 63 of 63 requirements mapped (DVDATA-07 to Phase 121, not 120: two of its four loss stages need 121's batching and bounded stores); spike flags on 122 (renderer, pre-registered criteria, React-island fallback) and 125 (replay source); threat models before planning 120, 126 and 127; DVDATA-01's reason-leak fix ships first as its own PR off `main`, Phase 120 verifies it and keeps its pins; 123's server half needs only 120 and 121
 
 ## Deferred Items
 
@@ -2029,8 +2032,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T05:18:27.000Z
-Stopped at: Phase QD-119.1 complete — milestone v1.15 ready to audit and complete
+Last session: 2026-12-04T22:00:00.000Z
+Stopped at: v1.16 roadmap created (Phases 120-128); Phase 120 ready to plan
 Resume file: None
 
 ## Operator Next Steps
@@ -2041,4 +2044,4 @@ Resume file: None
 
 
 
-- Start the next milestone with /gsd-new-milestone
+- Ship DVDATA-01's reason-leak fix as its own PR off `main` first (Phase 120 verifies it and keeps its pins), write Phase 120's threat model (redaction's six exits, SSE, CORS), then plan with /gsd-plan-phase 120 (or /gsd-discuss-phase 120)

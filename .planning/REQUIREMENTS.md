@@ -127,16 +127,93 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+Which phases cover which requirements. Updated during roadmap creation (2026-12-04).
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| DVDATA-01 | Phase 120 | Pending |
+| DVDATA-02 | Phase 120 | Pending |
+| DVDATA-03 | Phase 120 | Pending |
+| DVDATA-04 | Phase 120 | Pending |
+| DVDATA-05 | Phase 120 | Pending |
+| DVDATA-06 | Phase 120 | Pending |
+| DVDATA-07 | Phase 121 | Pending |
+| DVDATA-08 | Phase 120 | Pending |
+| DVDATA-09 | Phase 120 | Pending |
+| DVDATA-10 | Phase 120 | Pending |
+| DVDATA-11 | Phase 120 | Pending |
+| DVMOD-01 | Phase 121 | Pending |
+| DVMOD-02 | Phase 121 | Pending |
+| DVMOD-03 | Phase 121 | Pending |
+| DVMOD-04 | Phase 121 | Pending |
+| DVMOD-05 | Phase 121 | Pending |
+| DVMOD-06 | Phase 121 | Pending |
+| DVMOD-07 | Phase 121 | Pending |
+| DVMOD-08 | Phase 121 | Pending |
+| DVISL-01 | Phase 122 | Pending |
+| DVISL-02 | Phase 122 | Pending |
+| DVISL-03 | Phase 122 | Pending |
+| DVISL-04 | Phase 122 | Pending |
+| DVISL-05 | Phase 122 | Pending |
+| DVISL-06 | Phase 122 | Pending |
+| DVISL-07 | Phase 122 | Pending |
+| DVISL-08 | Phase 122 | Pending |
+| DVISL-09 | Phase 122 | Pending |
+| DVPRE-01 | Phase 123 | Pending |
+| DVPRE-02 | Phase 123 | Pending |
+| DVPRE-03 | Phase 123 | Pending |
+| DVPRE-04 | Phase 123 | Pending |
+| DVPRE-05 | Phase 123 | Pending |
+| DVEXP-01 | Phase 124 | Pending |
+| DVEXP-02 | Phase 124 | Pending |
+| DVEXP-03 | Phase 124 | Pending |
+| DVEXP-04 | Phase 124 | Pending |
+| DVEXP-05 | Phase 124 | Pending |
+| DVEXP-06 | Phase 124 | Pending |
+| DVEXP-07 | Phase 124 | Pending |
+| DVPOL-01 | Phase 125 | Pending |
+| DVPOL-02 | Phase 125 | Pending |
+| DVPOL-03 | Phase 125 | Pending |
+| DVPOL-04 | Phase 125 | Pending |
+| DVPOL-05 | Phase 125 | Pending |
+| DVEXR-01 | Phase 126 | Pending |
+| DVEXR-02 | Phase 126 | Pending |
+| DVEXR-03 | Phase 126 | Pending |
+| DVEXR-04 | Phase 126 | Pending |
+| DVCLI-01 | Phase 127 | Pending |
+| DVCLI-02 | Phase 127 | Pending |
+| DVCLI-03 | Phase 127 | Pending |
+| DVCLI-04 | Phase 127 | Pending |
+| DVMCP-01 | Phase 127 | Pending |
+| DVMCP-02 | Phase 127 | Pending |
+| DVMCP-03 | Phase 127 | Pending |
+| DVJOIN-01 | Phase 127 | Pending |
+| DVJOIN-02 | Phase 127 | Pending |
+| DVVER-01 | Phase 128 | Pending |
+| DVVER-02 | Phase 128 | Pending |
+| DVVER-03 | Phase 128 | Pending |
+| DVVER-04 | Phase 128 | Pending |
+| DVVER-05 | Phase 128 | Pending |
+
+DVDATA-07 maps to Phase 121, not 120: two of its four loss stages (client ring, backgrounded batch) exist only once Phase 121's batching and bounded stores do. Phase 120 supplies the server-queue and disconnect-gap stages it builds on.
 
 **Coverage:**
 - v1 requirements: 63 total
-- Mapped to phases: 0
-- Unmapped: 63 ⚠️
+- Mapped to phases: 63
+- Unmapped: 0 ✓
+
+| Phase | Requirements | Count |
+|-------|--------------|-------|
+| 120 Data plane | DVDATA-01..06, 08..11 | 10 |
+| 121 Model | DVMOD-01..08, DVDATA-07 | 9 |
+| 122 Dock island | DVISL-01..09 | 9 |
+| 123 Presets and production | DVPRE-01..05 | 5 |
+| 124 Explaining | DVEXP-01..07 | 7 |
+| 125 Policy work | DVPOL-01..05 | 5 |
+| 126 Exploring | DVEXR-01..04 | 4 |
+| 127 Beyond the browser | DVCLI-01..04, DVMCP-01..03, DVJOIN-01..02 | 9 |
+| 128 Verification | DVVER-01..05 | 5 |
 
 ---
 *Requirements defined: 2026-12-04*
-*Last updated: 2026-12-04 after initial definition*
+*Last updated: 2026-12-04 after roadmap creation (v1.16, Phases 120-128)*
