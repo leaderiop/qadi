@@ -22,6 +22,8 @@ export default defineConfig({
         "packages/devtools/src/react/index.ts",
         "packages/audit/src/index.ts",
         "packages/effect-ui/src/index.ts",
+        // The island's root barrel; the two wrapper barrels join it when their entry points do.
+        "packages/devtools-ui/src/index.ts",
         // Defensive: this codebase's type-level tests use tstyche's `*.tst.ts`
         // extension (e.g. `packages/core/test/Qadi.tst.ts`), which already lives
         // under `test/`, outside `coverage.include`'s `packages/*/src/**` glob —
@@ -81,6 +83,15 @@ export default defineConfig({
           statements: 90,
         },
         "packages/effect-ui/src/**": {
+          lines: 90,
+          functions: 90,
+          branches: 90,
+          statements: 90,
+        },
+        // The island's renderer and wrappers are projections of what the model and its
+        // `state/` and `lens/` modules decided (ADR-QD-242), so the package sits at the 90% floor
+        // with its own entry, not on the workspace average.
+        "packages/devtools-ui/src/**": {
           lines: 90,
           functions: 90,
           branches: 90,

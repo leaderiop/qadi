@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { mountIsland } from "../src/Mount.ts";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import { describe, expect, it, vi } from "vitest";
+import { mountIsland, nextFrame } from "../src/Mount.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
 
 describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
@@ -121,5 +123,44 @@ describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
 
     expect(element.children.length).toBe(0);
     mountIsland(element, {}, renderer).unmount();
+  });
+
+  it("mints ids that are unique within one mount", () => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const handle = mountIsland(element, {}, renderer);
+    const ids = renderer.inputs[0]?.sessions.ids;
+
+    expect(ids?.("tab")).toBe("tab-0");
+    expect(ids?.("tab")).toBe("tab-1");
+    expect(ids?.("row")).toBe("row-2");
+    handle.unmount();
+  });
+});
+
+describe("nextFrame (ADR-QD-242, DVISL-02)", () => {
+  it("completes on the next animation frame", async () => {
+    const frame = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+      queueMicrotask(() => callback(0));
+      return 7;
+    });
+
+    await Effect.runPromise(nextFrame);
+
+    expect(frame).toHaveBeenCalledTimes(1);
+    frame.mockRestore();
+  });
+
+  it("cancels the frame it asked for when interrupted", async () => {
+    const frame = vi.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(42);
+    const cancel = vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => undefined);
+
+    const fiber = Effect.runFork(nextFrame);
+    await Effect.runPromise(Fiber.interrupt(fiber));
+
+    expect(cancel).toHaveBeenCalledWith(42);
+    frame.mockRestore();
+    cancel.mockRestore();
   });
 });

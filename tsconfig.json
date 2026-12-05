@@ -32,6 +32,9 @@
       "path": "packages/effect-ui"
     },
     {
+      "path": "packages/devtools-ui"
+    },
+    {
       "path": "features"
     }
   ]

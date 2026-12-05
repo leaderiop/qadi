@@ -132,7 +132,7 @@ Playwright and Vite stay at their pinned versions.
 
 ### 5. The package home: `@qadi/devtools-ui`, in either outcome
 
-The island is a separate package whichever renderer wins, and gate 14 confirms it. The Effect UI wrapper imports `effect/ui`
+The island is a separate package whichever renderer wins, and gate 14 (`node scripts/check-package-install.mjs`) confirms it. The Effect UI wrapper imports `effect/ui`
 whichever renderer wins, and `effect/ui` is `@stability unstable` and tilde-pinned (`catalog:peerUi`, `effect: ~4.2.0`, as
 `@qadi/effect-ui` is). One package has one `peerDependencies.effect`, so a subpath of `@qadi/devtools` would either force every
 headless consumer (a React host, the command line, a server aggregator) onto `~4.2.0`, or admit an `effect` minor under `^4.0.0`

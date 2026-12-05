@@ -124,7 +124,7 @@
  *     are exercised instead by `pnpm --filter @qadi/example-nextjs check`
  *     (step 15 of `pnpm check`) and `pnpm --filter @qadi/example-effect-ui check`
  *     (step 16), and `apps/website` by `node scripts/check-website-build.mjs`
- *     (step 26) — each holds its code to its own toolchain's rules, not this
+ *     (step 27) — each holds its code to its own toolchain's rules, not this
  *     library's.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -2984,6 +2984,7 @@ for (const rel of sources
 const NAMED_BARRELS = [
   "packages/audit/src/index.ts",
   "packages/core/src/index.ts",
+  "packages/devtools-ui/src/index.ts",
   "packages/devtools/src/index.ts",
   "packages/devtools/src/react/index.ts",
   "packages/effect-ui/src/index.ts",
