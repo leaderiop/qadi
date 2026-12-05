@@ -4,7 +4,8 @@
  * Each fact is read from the file that owns it: the version from the changesets fixed
  * group, the Node floor from the packages' `engines`, the effect peer range from the
  * workspace's `peer` catalog and, per package, from the catalog its own `peerDependencies`
- * names, the gate count from what `pnpm check` expands to. A missing,
+ * names, the coverage thresholds from
+ * the root `vitest.config.ts`, the gate count from what `pnpm check` expands to. A missing,
  * empty or disagreeing source throws, naming that file, so the site never prints a number
  * its repository contradicts. `released` is derived from a package's own `CHANGELOG.md`
  * and never from the npm registry, so a merge gate takes no live input.
@@ -118,6 +119,54 @@ const peerRangeOf = ({ dir, manifest }, catalogEffect) => {
   return catalogEffect(named[1]);
 };
 
+const THRESHOLD_KEYS = ["lines", "functions", "branches", "statements"];
+
+/** The one number a threshold body states for all four metrics; throws unless it states exactly one. */
+const thresholdOf = (body, where) => {
+  const values = THRESHOLD_KEYS.map((key) => {
+    const match = new RegExp(`\\b${key}:\\s*(\\d+)\\b`).exec(body);
+    return match === null ? undefined : Number(match[1]);
+  });
+  if (values.includes(undefined) || new Set(values).size !== 1) {
+    throw new Error(`vitest.config.ts  [facts] ${where} does not state one number for ${THRESHOLD_KEYS.join("/")}`);
+  }
+  return values[0];
+};
+
+/**
+ * The enforced coverage thresholds in the root `vitest.config.ts`: the workspace-wide one and
+ * `packages/core/src/**`'s. A threshold is a floor a run must clear, not a measurement, so
+ * the site names it as one. Read as text, because importing the config would load vitest.
+ */
+const readCoverage = (root) => {
+  const rel = "vitest.config.ts";
+  let text;
+  try {
+    text = readFileSync(join(root, rel), "utf8");
+  } catch (error) {
+    throw new Error(`${rel}  [facts] could not read: ${error.message}`);
+  }
+  // Whole-line comments only: they hold braces and the words "lines" and "branches".
+  const code = text.replace(/^\s*\/\/.*$/gm, "");
+  const opening = code.indexOf("thresholds: {");
+  if (opening === -1) throw new Error(`${rel}  [facts] no coverage thresholds block`);
+  const start = code.indexOf("{", opening);
+  let depth = 0;
+  let body;
+  for (let at = start; at < code.length && body === undefined; at += 1) {
+    if (code[at] === "{") depth += 1;
+    if (code[at] === "}") depth -= 1;
+    if (depth === 0) body = code.slice(start + 1, at);
+  }
+  if (body === undefined) throw new Error(`${rel}  [facts] the coverage thresholds block is not closed`);
+  const core = /"packages\/core\/src\/\*\*":\s*\{([^{}]*)\}/.exec(body);
+  if (core === null) throw new Error(`${rel}  [facts] no coverage threshold for packages/core/src/**`);
+  return {
+    workspace: thresholdOf(body.replace(/"[^"]*":\s*\{[^{}]*\}/g, ""), "the workspace threshold"),
+    core: thresholdOf(core[1], "the packages/core/src/** threshold"),
+  };
+};
+
 /** Whether `packages/<dir>/CHANGELOG.md` has a `## <version>` heading. A missing file means not released. */
 const isReleased = (root, dir, version) => {
   const rel = `packages/${dir}/CHANGELOG.md`;
@@ -143,7 +192,7 @@ const isReleased = (root, dir, version) => {
  * @returns {{
  *   version: string, nodeFloor: string, effectPeer: string,
  *   packages: Array<{ name: string, dir: string, effectPeer: string, released: boolean }>,
- *   gateCount: number,
+ *   coverage: { workspace: number, core: number }, gateCount: number,
  * }}
  */
 export const readFacts = (root) => {
@@ -210,6 +259,7 @@ export const readFacts = (root) => {
       effectPeer: peerRangeOf({ dir, manifest }, catalogEffect),
       released: isReleased(root, dir, group.version),
     })),
+    coverage: readCoverage(root),
     gateCount: steps.length,
   };
 };
@@ -234,10 +284,31 @@ const WORKSPACE = [
   "",
 ].join("\n");
 
+const THRESHOLDS = (core) =>
+  [
+    "export default {",
+    "  test: { coverage: {",
+    "    // a comment with a brace { inside, and the word lines: 1",
+    "    thresholds: {",
+    "      lines: 90,",
+    "      functions: 90,",
+    "      branches: 90,",
+    "      statements: 90,",
+    core,
+    '      "packages/http/src/**": { lines: 80, functions: 80, branches: 80, statements: 80 },',
+    "    },",
+    "  } },",
+    "};",
+    "",
+  ].join("\n");
+
+const CORE_95 = '      "packages/core/src/**": { lines: 95, functions: 95, branches: 95, statements: 95 },';
+
 /** The positive control's files: public `a` and `b`, private `c`, every fact in agreement. */
 const CONTROL_FILES = {
   "package.json": JSON.stringify({ scripts: { check: "pnpm a && node x.mjs", a: "tsc -b && oxlint" } }),
   "pnpm-workspace.yaml": WORKSPACE,
+  "vitest.config.ts": THRESHOLDS(CORE_95),
   "packages/a/package.json": manifest("@fx/a"),
   "packages/a/CHANGELOG.md": "# @fx/a\n\n## 1.2.3\n",
   // `b` peers the `peerUi` catalog: the exception a page must name, not hide behind `effectPeer`.
@@ -256,7 +327,7 @@ const planted = (changes) =>
 const refused = (label, changes, throws) => ({ label, files: planted(changes), expect: { throws } });
 
 /**
- * The positive control and eleven planted bad inputs, each judged by `runFactsSelfCheck`.
+ * The positive control and fourteen planted bad inputs, each judged by `runFactsSelfCheck`.
  *
  * `files` maps a fixture-relative path to its content. A planted case differs from the
  * control by exactly one change and must make `readFacts` throw a message naming the file.
@@ -274,6 +345,7 @@ export const FACTS_SELF_CHECK = Object.freeze([
           { name: "@fx/a", dir: "a", effectPeer: "^4.0.0", released: true },
           { name: "@fx/b", dir: "b", effectPeer: "~4.2.0", released: false },
         ],
+        coverage: { workspace: 90, core: 95 },
         gateCount: 3,
       },
       floors: [
@@ -303,6 +375,13 @@ export const FACTS_SELF_CHECK = Object.freeze([
   refused("a package with no effect peer", { "packages/b/package.json": manifest("@fx/b", { peerDependencies: {} }) }, "packages/b/package.json"),
   refused("a package peering a catalog that does not exist", { "packages/b/package.json": manifest("@fx/b", { peerDependencies: { effect: "catalog:nope" } }) }, "pnpm-workspace.yaml"),
   refused("a package peering a bare catalog:", { "packages/b/package.json": manifest("@fx/b", { peerDependencies: { effect: "catalog:" } }) }, "packages/b/package.json"),
+  refused("no vitest config", { "vitest.config.ts": null }, "vitest.config.ts"),
+  refused("a vitest config with no core threshold", { "vitest.config.ts": THRESHOLDS("") }, "vitest.config.ts"),
+  refused(
+    "a core threshold that states two numbers",
+    { "vitest.config.ts": THRESHOLDS(CORE_95.replace("branches: 95", "branches: 90")) },
+    "vitest.config.ts",
+  ),
   refused("an unparseable package.json", { "packages/b/package.json": "{" }, "packages/b/package.json"),
 ]);
 

@@ -765,7 +765,7 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
     <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Measured, not asserted</h2>
     <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 36px;max-width:640px;">Numbers a merge gate actually checks, not a claim in a README.</p>
     <div class="proof-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;">
-      {proofBars(facts.gateCount).map((bar) => (
+      {proofBars(facts).map((bar) => (
         <div>
           <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
             <span class="mono" style="font-size:13px;color:var(--testimony-bright);">{bar.label}</span>
@@ -821,8 +821,8 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
           <span style="font-size:12px;color:var(--parchment-dim);">{facts.gateCount} steps</span>
         </div>
         <div style="display:flex;justify-content:space-between;" class="mono">
-          <span style="font-size:12px;color:var(--footnote);">coverage</span>
-          <span style="font-size:12px;color:var(--parchment-dim);">90% / 95% core</span>
+          <span style="font-size:12px;color:var(--footnote);">coverage threshold</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">{facts.coverage.workspace}% / {facts.coverage.core}% core</span>
         </div>
         <div style="display:flex;justify-content:space-between;" class="mono">
           <span style="font-size:12px;color:var(--footnote);">license</span>

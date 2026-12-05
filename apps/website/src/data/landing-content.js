@@ -135,13 +135,13 @@ export const apiRows = [
   { call: "filter", color: "oklch(0.75 0.13 80)", when: "A list of items to authorize one at a time.", returns: "ReadonlyArray<A>", denial: "Denied items dropped, not surfaced" },
 ];
 
-// The gate count is passed in from index.astro's facts: this module also ships
-// to the browser, so it must not read the repository itself.
-export const proofBars = (gateCount) => [
-  { label: "coverage · @qadi/core", value: "95%", width: "95%" },
-  { label: "coverage · workspace", value: "90%", width: "90%" },
+// The gate count and the coverage thresholds are passed in from index.astro's facts: this
+// module also ships to the browser, so it must not read the repository itself. A coverage
+// bar is the threshold `pnpm coverage` enforces, never a measurement, and is labelled so.
+export const proofBars = ({ gateCount, coverage }) => [
+  { label: "coverage threshold · @qadi/core", value: `${coverage.core}%`, width: `${coverage.core}%` },
+  { label: "coverage threshold · workspace", value: `${coverage.workspace}%`, width: `${coverage.workspace}%` },
   { label: "merge-gate steps", value: String(gateCount), width: "100%" },
-  { label: "circular imports", value: "0", width: "100%" },
 ];
 
 // The homepage's own section order, shared by the section-index rail
