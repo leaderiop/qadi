@@ -147,8 +147,8 @@ const GATE_NOUN = "gate(?:s| steps| gates)\\b";
 const DETERMINED = /\b(?:the|these|those|any|other|which|your|our) $/i;
 const FAMILIES = [
   {
-    // A figure after "merge gate" is a count only as "merge-gate steps N" or "merge gate N steps"; "merge gate 26
-    // builds the site" names one gate.
+    // A figure after "merge gate" is a count only as "merge-gate steps N" or "merge gate N steps"; a figure
+    // followed by any other word names one numbered gate.
     re: new RegExp(`\\bmerge[- ]gate (?:steps (${NUMBER})(?![\\w-]|\\.\\d)|(${NUMBER}) (?:steps|gates)\\b)`, "gi"),
     read: (m, facts) => [count("gateCount", m[1] ?? m[2], facts.gateCount)],
   },
