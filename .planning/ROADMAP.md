@@ -583,7 +583,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
   4. Rewording the hero leaves `pnpm spec:publish-status` green because the gate no longer matches literal hero text, and DoD row 27 describes what the gate now checks; `node scripts/check-dod-table.mjs` passes (FACT-05).
   5. `apps/website/PRODUCT.md` and `DESIGN.md` match the repo as it stands when this phase closes: the ten-package set, no restated dependency version, no claim a later phase has to unmake (FACT-06).
 
-**Plans**: 4/7 plans executed
+**Plans**: 5/7 plans executed
 
 Plans:
 **Wave 1**
@@ -595,7 +595,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [x] 129-04-PLAN.md (W3): The homepage renders version, ten packages, requirements and gate count from facts; landing false claims corrected
-- [ ] 129-05-PLAN.md (W3): Compliance page, launch blog post, PRODUCT.md and DESIGN.md corrected
+- [x] 129-05-PLAN.md (W3): Compliance page, launch blog post, PRODUCT.md and DESIGN.md corrected
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 129-06-PLAN.md (W4): Compiled mirror for the hero and roles samples (`EvaluationServicesNone`, roles match the diagram)
@@ -738,7 +738,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 129. Facts foundation and truth corrections | 4/7 | In Progress | - |
+| 129. Facts foundation and truth corrections | 5/7 | In Progress | - |
 | 130. Built-site gates | 0/TBD | Not started | - |
 | 131. Docs versus npm | 0/TBD | Not started | - |
 | 132. Playground core | 0/TBD | Not started | - |
