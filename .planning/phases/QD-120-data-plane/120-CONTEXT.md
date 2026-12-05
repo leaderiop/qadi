@@ -324,6 +324,11 @@ Each states what was rejected and why.
     `SinkRecord.tst.ts`, and those files' record key lists gain the new optional keys; (E) version-3 read coverage is
     kept: `SENT_V3` drives a new BDD scenario that decodes a version-3 record, and `StoredEnvelopeWire.test.ts` keeps a
     version-3 decode row beside a new version-4 written row. The v2/v3 read fixtures stay untouched.
+  - **Standing rule from the owner, 2026-12-05, for the rest of Phase 120** (asked when plan 120-06 stopped on
+    `SinkRecord.tst.ts`'s `outcome` pin, which is approved: `EvaluationOutcome` → `DecisionRecordOutcome`): an existing
+    type, shape or version pin may change ONLY to the exact shape a locked decision in this file states, and every such
+    change is listed in the plan's SUMMARY (file, test, old → new, the decision). A runtime behaviour assertion is not
+    covered: changing one still stops the executor and asks the owner.
 - **D-25 — Breaking changes ship as changesets with upgrade notes. No release** (the owner's rule):
   - reauth on by default (D-14)
   - `sourceFromEventSource` removed (D-19)
