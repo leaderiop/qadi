@@ -6,13 +6,14 @@ import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
 import { Allow, Deny, makeDecision } from "../src/Decision.ts";
 import type { AllowingTrace, DenyingTrace } from "../src/Decision.ts";
-import type { ObligationOutcome, SinkRecord } from "../src/DecisionRecord.ts";
+import type { ObligationOutcome, SinkRecord, WithheldKept } from "../src/DecisionRecord.ts";
 import {
   Decided,
   DecisionRecord,
   Failed,
   ObligationRecord,
   StoredRecord,
+  Withheld,
 } from "../src/DecisionRecord.ts";
 import { makeDecisionLog } from "../src/DecisionLog.ts";
 import { evaluate } from "../src/Evaluate.ts";
@@ -2901,5 +2902,80 @@ describe("wire version 4 carries the span, policy and erased keys (BEH-QD-905)",
       refusalOfText(V4.V4_FAILED_NO_NEW_KEYS.replace('"version":4', '"version":5')),
       DecodeRefusal.UnsupportedVersion({ version: 5, supported: [2, 3, 4] }),
     );
+  });
+});
+
+/**
+ * A record outcome can be withheld (ADR-QD-234, ADR-QD-235, BEH-QD-909): a struct of
+ * `kept` alone, closed on the wire, so a redacted record cannot carry text a reader
+ * would show.
+ */
+describe("the Withheld outcome is on the version-4 wire (BEH-QD-909)", () => {
+  const withheld = (kept: WithheldKept): SinkRecord =>
+    new DecisionRecord({
+      evaluationId: "g",
+      at: 1,
+      subjectId: makeSubjectId("u1"),
+      policy: P.hasPermission(read),
+      outcome: new Withheld({ kept }),
+    });
+
+  const withheldText = (outcome: string): string =>
+    V4.V4_FAILED_NO_NEW_KEYS.replace(/"outcome":.*\}$/, `"outcome":${outcome}}`);
+
+  it("a withheld Deny is written as the outcome {_tag, kept} and nothing more", () => {
+    assert.strictEqual(
+      stringOf(withheld("Deny")),
+      withheldText('{"_tag":"Withheld","kept":"Deny"}'),
+    );
+  });
+
+  it("a withheld outcome decodes back Equal, whatever it kept", () => {
+    const allKept: ReadonlyArray<WithheldKept> = [
+      "Allow",
+      "Deny",
+      "AttributeResolveError",
+      "RelationshipResolveError",
+      "DecisionHistoryUnavailable",
+      "CustomPredicateError",
+      "SignatureHistoryUnavailable",
+      "MissingAction",
+      "MissingResource",
+      "MissingResourceId",
+      "PolicyTooDeep",
+    ];
+    for (const kept of allKept) {
+      const record = withheld(kept);
+      assert.isTrue(Equal.equals(recordOf(stringOf(record)), record), kept);
+    }
+  });
+
+  it("a kept that is neither a verdict nor an evaluation error tag is Malformed", () => {
+    for (const kept of ['"Maybe"', '"AccessDenied"', "1", "null"]) {
+      assert.strictEqual(
+        refusalOfText(withheldText(`{"_tag":"Withheld","kept":${kept}}`))?._tag,
+        "Malformed",
+        kept,
+      );
+    }
+  });
+
+  it("a Withheld with an extra key (a reason, a trace, a decision) is Malformed", () => {
+    for (const extra of ['"reason":"x"', '"trace":{}', '"error":{}']) {
+      assert.strictEqual(
+        refusalOfText(withheldText(`{"_tag":"Withheld","kept":"Deny",${extra}}`))?._tag,
+        "Malformed",
+        extra,
+      );
+    }
+  });
+
+  it("a Withheld with no kept is Malformed", () => {
+    assert.strictEqual(refusalOfText(withheldText('{"_tag":"Withheld"}'))?._tag, "Malformed");
+  });
+
+  it("Decided and Failed records still round-trip, unchanged", () => {
+    const failed = recordOf(V4.V4_FAILED_NO_NEW_KEYS);
+    assert.strictEqual(stringOf(failed), V4.V4_FAILED_NO_NEW_KEYS);
   });
 });

@@ -145,6 +145,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "ValueRef",
   "WIRE_VERSION",
   "WIRE_VERSIONS",
+  "Withheld",
   "actedOutcomeFromEvents",
   "action",
   "allOf",

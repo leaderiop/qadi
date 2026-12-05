@@ -117,10 +117,17 @@ export {
   Failed,
   ObligationRecord,
   StoredRecord,
+  Withheld,
   sinkRecordOrder,
   storedRecordOrder,
 } from "./DecisionRecord.ts";
-export type { EvaluationOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
+export type {
+  DecisionRecordOutcome,
+  EvaluationOutcome,
+  ObligationOutcome,
+  SinkRecord,
+  WithheldKept,
+} from "./DecisionRecord.ts";
 export { DecisionSink } from "./DecisionSink.ts";
 export type { DecisionSinkShape } from "./DecisionSink.ts";
 export { decisionSinkAll, decisionSinkForwarding } from "./DecisionSinkForwarding.ts";

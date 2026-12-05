@@ -55,13 +55,14 @@
  * strict decode apply unchanged. Forwarding and audit never see the envelope.
  */
 import * as Match from "effect/Match";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 import * as Struct from "effect/Struct";
 import type { DecisionDisagreement, Trace } from "./Decision.ts";
-import type { EvaluationOutcome, SinkRecord } from "./DecisionRecord.ts";
-import { Decided, DecisionRecord, Failed, ObligationRecord, StoredRecord } from "./DecisionRecord.ts";
+import type { DecisionRecordOutcome, SinkRecord, WithheldKept } from "./DecisionRecord.ts";
+import { Decided, DecisionRecord, Failed, ObligationRecord, StoredRecord, Withheld } from "./DecisionRecord.ts";
 import { DecisionWire, decodeDecision, encodeDecision } from "./DecisionWire.ts";
 import {
   AttributeResolveError,
@@ -128,13 +129,35 @@ const EvaluationErrorSchema = Schema.Union([
 // ---------------------------------------------------------------------------
 
 /**
+ * Every {@link WithheldKept}, by the `Record<Kept, true>` exhaustiveness idiom: a tenth
+ * `EvaluationError` tag without an entry here is a compile error, so `kept` cannot
+ * silently refuse a failure the evaluator can raise.
+ */
+const WITHHELD_KEPT_BY_KEPT: Record<WithheldKept, true> = {
+  Allow: true,
+  Deny: true,
+  AttributeResolveError: true,
+  RelationshipResolveError: true,
+  DecisionHistoryUnavailable: true,
+  CustomPredicateError: true,
+  SignatureHistoryUnavailable: true,
+  MissingAction: true,
+  MissingResource: true,
+  MissingResourceId: true,
+  PolicyTooDeep: true,
+};
+
+/**
  * A decision's outcome on the wire: one tagged value, the same closed
- * `Decided | Failed` the in-memory `DecisionRecord.outcome` is. "Both" and
- * "neither" cannot be written down.
+ * `Decided | Failed | Withheld` the in-memory `DecisionRecord.outcome` is. "Both" and
+ * "neither" cannot be written down. `Withheld` (version 4, ADR-QD-234) is a struct of
+ * `kept` alone, and the struct is closed, so a withheld outcome that also carries text
+ * is refused rather than read (BEH-QD-909).
  */
 const OutcomeWire = Schema.Union([
   Schema.TaggedStruct("Decided", { decision: DecisionWire }),
   Schema.TaggedStruct("Failed", { error: EvaluationErrorSchema }),
+  Schema.TaggedStruct("Withheld", { kept: Schema.Literals(Record.keys(WITHHELD_KEPT_BY_KEPT)) }),
 ]);
 
 type OutcomeWire = typeof OutcomeWire.Type;
@@ -183,10 +206,11 @@ const SinkRecordWire = Schema.Union([
 type SinkRecordWire = typeof SinkRecordWire.Type;
 
 /** A record's outcome as the wire carries it. */
-const outcomeWireOf: (outcome: EvaluationOutcome) => OutcomeWire = Match.type<EvaluationOutcome>().pipe(
+const outcomeWireOf: (outcome: DecisionRecordOutcome) => OutcomeWire = Match.type<DecisionRecordOutcome>().pipe(
   Match.tagsExhaustive({
     Decided: (outcome) => ({ _tag: "Decided" as const, decision: encodeDecision(outcome.decision) }),
     Failed: (outcome) => ({ _tag: "Failed" as const, error: outcome.error }),
+    Withheld: (outcome) => ({ _tag: "Withheld" as const, kept: outcome.kept }),
   }),
 );
 
@@ -251,18 +275,20 @@ interface RecordFacts {
  */
 const rebuildOutcome: (
   outcome: OutcomeWire,
-) => (facts: RecordFacts) => Result.Result<EvaluationOutcome, DecisionDisagreement> =
+) => (facts: RecordFacts) => Result.Result<DecisionRecordOutcome, DecisionDisagreement> =
   Match.type<OutcomeWire>().pipe(
     Match.tagsExhaustive({
-      Decided: (outcome) => (facts: RecordFacts): Result.Result<EvaluationOutcome, DecisionDisagreement> => {
+      Decided: (outcome) => (facts: RecordFacts): Result.Result<DecisionRecordOutcome, DecisionDisagreement> => {
         const wire = outcome.decision;
         if (wire.evaluationId !== facts.evaluationId) return Result.fail("EvaluationId");
         if (wire.subjectId !== facts.subjectId) return Result.fail("SubjectId");
         if (wire.trace.policyTag !== facts.policyTag) return Result.fail("PolicyTag");
         return Result.map(decodeDecision(wire), (decision) => new Decided({ decision }));
       },
-      Failed: (outcome) => (): Result.Result<EvaluationOutcome, DecisionDisagreement> =>
+      Failed: (outcome) => (): Result.Result<DecisionRecordOutcome, DecisionDisagreement> =>
         Result.succeed(new Failed({ error: outcome.error })),
+      Withheld: (outcome) => (): Result.Result<DecisionRecordOutcome, DecisionDisagreement> =>
+        Result.succeed(new Withheld({ kept: outcome.kept })),
     }),
   );
 
