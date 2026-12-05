@@ -329,6 +329,22 @@ Each states what was rejected and why.
     type, shape or version pin may change ONLY to the exact shape a locked decision in this file states, and every such
     change is listed in the plan's SUMMARY (file, test, old → new, the decision). A runtime behaviour assertion is not
     covered: changing one still stops the executor and asks the owner.
+  - **Approved by the owner on 2026-12-05, once, for the wire-version drop only** (inserted plan 120-18): Qadi is
+    pre-release and nothing is stored, so wire versions 2 and 3 have nothing to read and compatibility is no reason to
+    keep code. Every expectation change needed to drop versions 2 and 3 is approved: `WIRE_VERSIONS = [4]` and
+    `WireVersion` = 4 (`WIRE_VERSION` stays 4, not renumbered); the v2/v3 decode, re-encode and upgrade paths go in core,
+    `@qadi/http`'s stored-envelope decode, `@qadi/audit`'s row decode and the devtools source; the V2 and V3 fixtures and
+    every test that only reads or re-encodes them are deleted (including the v3 BDD scenario, the v3 row in
+    `StoredEnvelopeWire.test.ts` and the retained-v3 frame test in devtools `Source.test.ts`), and `asV4` goes if unused;
+    `DecodeRefusal.test.ts` reads `supported: [4]` with 5, 2 and 3 as unsupported probes; `SinkWire.tst.ts` and
+    `SinkRecord.tst.ts` pin `4`; an UntrustedSeams row (core and audit) feeding v2 or v3 as valid becomes a refusal row;
+    budgets and their AGENTS.md tables move together. An expectation change that is not about dropping v2 or v3 is
+    still unapproved: the executor stops and the owner is asked.
+    **Extended by the owner the same day: the current version is renumbered to 1** ("rename v4 to be the first one"),
+    superseding "not renumbered" above: `WIRE_VERSION = 1`, `WIRE_VERSIONS = [1]`, `WireVersion` = 1; the written
+    goldens, version pins, BDD text and fixture names (`sinkWireV4` → `sinkWireV1`, `V4_*` → `V1_*`) follow; every other
+    version (0, 2, 3, 4, 5, missing) is `UnsupportedVersion` with `supported: [1]`. Expectation changes that follow from
+    the renumbering are approved under the same scope.
 - **D-25 — Breaking changes ship as changesets with upgrade notes. No release** (the owner's rule):
   - reauth on by default (D-14)
   - `sourceFromEventSource` removed (D-19)
