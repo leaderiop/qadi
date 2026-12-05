@@ -59,6 +59,22 @@ describe("a withheld row", () => {
   });
 });
 
+// A reduced resource column is not the whole resource, so its row says so (ADR-QD-235).
+describe("a row whose resource was reduced", () => {
+  it("is marked erased, and a row nothing was taken out of is not", () => {
+    const reduced = rowOf(
+      entryOf(decisionRecord({ evaluationId: "r", resource: { title: "Plan" }, erased: { resourceFields: 2 } })),
+    );
+    const whole = rowOf(entryOf(decisionRecord({ evaluationId: "o", resource: { id: "doc-1" } })));
+    render(<DecisionLog rows={[reduced, whole]} selectedKey={undefined} onSelect={() => {}} />);
+
+    const [first, second] = screen.getAllByTestId("qadi-log-row");
+    assert.include(first?.textContent ?? "", "(erased)");
+    assert.strictEqual(first?.querySelector("[data-testid='qadi-erased-mark']")?.getAttribute("title"), "2 resource fields erased by this record's redaction");
+    assert.notInclude(second?.textContent ?? "", "(erased)");
+  });
+});
+
 // A keyboard/switch user has no pointer, so the row's only way in was
 // unreachable to them (WCAG 2.1.1). This pins that the row is a stop on the
 // keyboard tab order and that Enter/Space select it, the same as a click.

@@ -1127,6 +1127,9 @@ REQUIREMENT: `total` MUST be set only on the minimal record.
 REQUIREMENT: A position already holding `ERASED_TEXT`, or already absent, MUST NOT be
              counted again, so projecting an already projected record with the same
              redaction adds no count.
+REQUIREMENT: A resource key kept in part (a nested path, a bare `*`) MUST be counted as
+             reduced by structure, not by reference, so projecting a projected record
+             again, by the same or a wider allowlist, adds no count.
 REQUIREMENT: An empty-string resource id MUST replace nothing in text.
 REQUIREMENT: Text MUST be rewritten by provenance (BEH-QD-908), and a short resource id
              MUST be replaced wherever it occurs in Qadi-authored text, which

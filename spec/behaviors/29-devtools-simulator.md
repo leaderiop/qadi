@@ -577,6 +577,21 @@ produced none at all. `matchesBaseline` is false in both cases even when nothing
 *differs*: the difference between *no difference found* and *no difference to
 find* is the whole value of the check.
 
+```
+REQUIREMENT: A record whose `erased` states resource fields, the resource id or the
+             whole record MUST NOT be compared: `baselineDiff` MUST answer
+             `NotCompared` with a `BaselineErased` caveat that names what was erased,
+             and `matchesBaseline` MUST be false. A record with only text erased
+             MUST still be compared.
+```
+
+A redaction that took a field out of the logged resource leaves the replay an input
+that is not the one the policy was decided on: a policy reading the missing field
+denies where the log shows an allow, and a policy reading only what was kept shows a
+match for an input that is not the original. Both are the redaction's doing, not the
+evaluator's, so the Baseline card says so and runs no comparison (BEH-QD-907,
+ADR-QD-235); the log row marks such a record `(erased)`.
+
 **The log is already the snapshot.** A `DecisionRecord` carries the real
 `Trace`, so checking a reconstruction against reality needs no live resolvers and
 no capture — which is why replay runs nothing.

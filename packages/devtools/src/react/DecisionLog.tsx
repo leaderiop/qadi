@@ -8,6 +8,7 @@
  */
 import type { CSSProperties, FC } from "react";
 import type { PairedEntry } from "../model/Pairing.ts";
+import { erasedInputOf } from "../model/Replay.ts";
 import { entryKey, type TimelineEntry } from "../model/Timeline.ts";
 import { verdictOf } from "../model/Verdict.ts";
 import { colors, font, muted, truncate, withAlpha } from "./theme.ts";
@@ -122,7 +123,10 @@ const Row: FC<{
       {/* Absent columns render blank. Writing "undefined" into a cell is how a
           reader comes to believe a field held that string. */}
       <td style={td}>{decision?.action ?? ""}</td>
-      <td style={{ ...td, ...truncate }}>{resourceOf(row.entry)}</td>
+      <td style={{ ...td, ...truncate }}>
+        {resourceOf(row.entry)}
+        <ErasedMark entry={row.entry} />
+      </td>
       <td style={td}>
         <VerdictTag verdict={verdictOf(row.entry)} />
       </td>
@@ -183,6 +187,21 @@ const subjectOf = (entry: TimelineEntry): string => {
   // both outcomes, so a `Failed` row names its subject exactly as a `Decided`
   // one does.
   return entry.decision.subjectId;
+};
+
+/**
+ * Says the resource column is not the whole resource, so a reduced one is not read as the original.
+ *
+ * Absent for a record nothing was taken out of (the record's own `erased`, ADR-QD-235).
+ */
+const ErasedMark: FC<{ readonly entry: TimelineEntry }> = ({ entry }) => {
+  const erased = entry._tag === "TimelineDecision" ? erasedInputOf(entry.decision.erased) : undefined;
+  return erased === undefined ? null : (
+    <span style={muted} title={`${erased} erased by this record's redaction`} data-testid="qadi-erased-mark">
+      {" "}
+      (erased)
+    </span>
+  );
 };
 
 const resourceOf = (entry: TimelineEntry): string => {

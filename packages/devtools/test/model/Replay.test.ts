@@ -30,8 +30,14 @@ import {
   portsLayer,
   Withheld,
 } from "@qadi/core";
-import type { AllowingTrace, EvaluationOutcome } from "@qadi/core";
-import { baselineDiff, matchesBaseline, replayInput, unseededByReplay } from "../../src/model/Replay.ts";
+import type { AllowingTrace, DecisionRecord, EvaluationOutcome } from "@qadi/core";
+import {
+  baselineDiff,
+  erasedInputOf,
+  matchesBaseline,
+  replayInput,
+  unseededByReplay,
+} from "../../src/model/Replay.ts";
 import type { Baseline, Replay } from "../../src/model/Replay.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import type { TimelineEntry } from "../../src/model/Timeline.ts";
@@ -244,6 +250,44 @@ describe("baselineDiff", () => {
     });
     // Agreeing verdicts must not read as a match either: nothing was compared.
     assert.isFalse(matchesBaseline(result));
+  });
+
+  describe("a record whose resource was reduced is not compared (BEH-QD-907, ADR-QD-235)", () => {
+    const erasedRow = (erased: DecisionRecord["erased"]) =>
+      entryOf(decisionRecord({ evaluationId: "ev-e", resource: { title: "Plan" }, erased }));
+
+    it("names what was erased and runs no comparison, whether the verdicts agree or not", () => {
+      for (const simulated of [allow(), deny()]) {
+        const result = baselineDiff(erasedRow({ resourceFields: 2, resourceId: 1 }), new Decided({ decision: simulated }));
+        assert.deepStrictEqual(result, {
+          _tag: "NotCompared",
+          evaluationId: "ev-e",
+          caveat: {
+            _tag: "BaselineErased",
+            reason:
+              "the logged record had 2 resource fields and the resource id erased by its sink's redaction, so the replay's input is not the one it was decided on and nothing was compared",
+          },
+        });
+        assert.isFalse(matchesBaseline(result));
+      }
+    });
+
+    it("a record with only text erased still compares: the input is the original", () => {
+      const result = baselineDiff(erasedRow({ text: 3, paths: ["meta.owner"] }), new Decided({ decision: allow() }));
+      assert.strictEqual(result._tag, "Checked");
+    });
+
+    it("erasedInputOf words each class that changes the input, and nothing else", () => {
+      assert.isUndefined(erasedInputOf(undefined));
+      assert.isUndefined(erasedInputOf({ text: 1, paths: ["a"] }));
+      assert.isUndefined(erasedInputOf({ resourceFields: 0 }));
+      assert.strictEqual(erasedInputOf({ resourceFields: 1 }), "1 resource field");
+      assert.strictEqual(erasedInputOf({ resourceId: 1 }), "the resource id");
+      assert.strictEqual(
+        erasedInputOf({ total: true, resourceFields: 2, resourceId: 1 }),
+        "the whole record and 2 resource fields and the resource id",
+      );
+    });
   });
 
   it("reports a reconstruction that decided where the logged run broke", () => {
