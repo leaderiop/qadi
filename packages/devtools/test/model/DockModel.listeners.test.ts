@@ -567,7 +567,8 @@ describe("a dock whose host listener throws", () => {
       assert.strictEqual(model.timelineStatus.getSnapshot()._tag, "Stopped");
       assert.deepStrictEqual(
         model.timeline.getSnapshot().entries.map((entry) => entry.evaluationId),
-        ["r1"],
+        // The backlog is one bulk insert, so the one publish the listener throws on holds both.
+        ["r1", "r2"],
       );
     }),
   );
