@@ -2,7 +2,7 @@
  * What every developer-signal reporter says, and under what name, through each entry
  * point that resolves one.
  *
- * Pins every reporter through its public entry point (`makeQadiAtoms`, `makeGateRegistry`,
+ * Pins every reporter through its public entry point (`makeQadiAtoms`,
  * `dehydrateDecisions`, `hydrateDecisions`, `QadiProvider`), reading the console and the
  * supplied hook and never a resolver, so its expected values do not depend on how the
  * resolvers are built: a change to what is said, to the option a throw is named by, or to
@@ -13,26 +13,28 @@
  * The rows these files already pin are not repeated here: `QadiProvider.signals.test.tsx`
  * (a supplied `onDeveloperSignal` for each provider signal, and an inline reporter),
  * `QadiProvider.production.test.tsx` (the once-per-process latch),
- * `GateRegistry.store.test.ts` (a returning `onIdCollision`, production silence for
- * `makeGateRegistry`, and a throwing collision reporter named by the option it was passed
- * through) and `GateRegistry.test.tsx` (a returning `onGateIdCollision` through hydrated
+ * `GateRegistry.store.test.ts` (production silence unless `onGateIdCollision` is supplied,
+ * and a throwing collision reporter named by the option it was passed through) and `GateRegistry.test.tsx` (a returning `onGateIdCollision` through hydrated
  * roots).
  */
 import {
   Allow,
   Deny,
   EvaluationServicesNone,
+  GatePolicy,
+  gateWriterFor,
   hasPermission,
   hasRole,
   hydrationDroppedTotal,
   hydrationMismatchesTotal,
   hydrationRechecksTotal,
   hydrationSeededTotal,
+  makeGateRegistry,
   makeSubject,
   makeSubjectId,
   permission,
 } from "@qadi/core";
-import type { AuthSubject, HydrationDropReason } from "@qadi/core";
+import type { AuthSubject, GateInstance, GateState, HydrationDropReason } from "@qadi/core";
 import { cleanup, render } from "@testing-library/react";
 import * as Context from "effect/Context";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -42,7 +44,6 @@ import {
   QadiProvider,
   dehydrateDecisions,
   hydrateDecisions,
-  makeGateRegistry,
   makeQadiAtoms,
 } from "../src/index.ts";
 import { currentDecision } from "@qadi/core";
@@ -53,8 +54,6 @@ import type {
   ProviderSignal,
   QadiProviderProps,
 } from "../src/index.ts";
-import { gateWriterFor } from "../src/GateWriter.ts";
-import type { GateInstance, GateRenderState } from "../src/GateWriter.ts";
 import { environments, inEnvironment, said } from "./support/environment.ts";
 import type { Environment } from "./support/environment.ts";
 import { threw } from "./support/reporterThrew.ts";
@@ -129,10 +128,11 @@ const serverAllow = (subject: string, evaluationId: string): Allow =>
     },
   });
 
-const instance = (id: string, state: GateRenderState): GateInstance => ({
+const instance = (id: string, state: GateState): GateInstance => ({
   id,
+  binding: "react",
   kind: "Can",
-  policy: canRead,
+  policy: GatePolicy.Body({ policy: canRead }),
   resource: undefined,
   state,
   element: undefined,
@@ -279,16 +279,6 @@ describe("makeQadiAtoms: onHydrationMismatch and onGateIdCollision", () => {
     );
     expect(told).toEqual(["x"]);
     expect(lines).toEqual([]);
-  });
-});
-
-describe("makeGateRegistry: onIdCollision", () => {
-  it("three registrations of one id with no reporter warn once in development, in the exact words", () => {
-    const registry = inEnvironment("development", () => makeGateRegistry());
-    const lines = inEnvironment("development", () =>
-      said(() => registerThrice(registry)),
-    );
-    expect(lines).toEqual([gateIdCollision("x")]);
   });
 });
 
@@ -558,15 +548,8 @@ describe("when each reporter is resolved", () => {
     ).toEqual([gateIdCollision("x")]);
   });
 
-  it("a registry built in development keeps its console default after the environment turns to production", () => {
-    const registry = inEnvironment("development", () => makeGateRegistry());
-    expect(
-      inEnvironment("production", () => said(() => registerTwice(registry))),
-    ).toEqual([gateIdCollision("x")]);
-  });
-
   it("a registry built in production stays silent after the environment turns to development", () => {
-    const registry = inEnvironment("production", () => makeGateRegistry());
+    const registry = inEnvironment("production", () => makeQadiAtoms(EvaluationServicesNone).gates);
     expect(
       inEnvironment("development", () => said(() => registerTwice(registry))),
     ).toEqual([]);

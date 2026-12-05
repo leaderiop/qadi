@@ -18,12 +18,12 @@ import {
   makeSubject,
   permission,
 } from "@qadi/core";
+import type { GateKind } from "@qadi/core";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { Suspense } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Can, Cannot } from "../src/components.tsx";
-import type { GateKind } from "../src/GateWriter.ts";
 import {
   useCan,
   useDecision,

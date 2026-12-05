@@ -359,19 +359,13 @@ export const SIGNALS = {
     speaks: "Development",
     often: "PerEvent",
     says: (id: string) => say(DeveloperSignal.GateIdCollision({ id })),
-    entries: {
-      makeQadiAtoms: { option: "onGateIdCollision" },
-      makeGateRegistry: { option: "onIdCollision" },
-    },
+    entries: { makeQadiAtoms: { option: "onGateIdCollision" } },
   },
   GateListenerThrew: {
     speaks: "Development",
     often: "PerEvent",
     says: (error: unknown) => say(DeveloperSignal.GateListenerThrew({ error })),
-    entries: {
-      makeQadiAtoms: { option: "onGateListenerThrew" },
-      makeGateRegistry: { option: "onListenerThrew" },
-    },
+    entries: { makeQadiAtoms: { option: "onGateListenerThrew" } },
   },
   DehydrationDropped: {
     speaks: "Development",

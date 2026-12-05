@@ -23,7 +23,6 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "QadiProvider",
   "dehydrateDecisions",
   "hydrateDecisions",
-  "makeGateRegistry",
   "makeQadiAtoms",
   "runtimeLayer",
   "useAtomValue",

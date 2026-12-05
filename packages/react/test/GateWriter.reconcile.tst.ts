@@ -17,14 +17,9 @@
  * it, and a literal that names one is refused the same way.
  */
 import { expect, test } from "tstyche";
-import type { Policy } from "@qadi/core";
+import type { GateWriter, Policy } from "@qadi/core";
 import { reconcile } from "../src/GateWriter.ts";
-import type {
-  GateIdentity,
-  GateWanted,
-  GateWriter,
-  Registered,
-} from "../src/GateWriter.ts";
+import type { GateIdentity, GateWanted, Registered } from "../src/GateWriter.ts";
 
 export type { GateWanted } from "../src/GateWriter.ts";
 
