@@ -2,17 +2,92 @@
 phase: QD-130-built-site-gates
 fixed_at: 2026-12-05T00:00:00Z
 review_path: .planning/phases/QD-130-built-site-gates/130-REVIEW.md
-iteration: 1
-findings_in_scope: 5
-fixed: 5
+iteration: 2
+findings_in_scope: 3
+fixed: 3
 skipped: 0
 status: all_fixed
 ---
 
 # Phase QD-130: Code Review Fix Report
 
+Iteration 2 is first; the iteration-1 record follows it unchanged.
+
+## Iteration 2
+
 **Fixed at:** 2026-12-05
-**Source review:** .planning/phases/QD-130-built-site-gates/130-REVIEW.md
+**Source review:** .planning/phases/QD-130-built-site-gates/130-REVIEW.md (iteration 2)
+
+**Summary:**
+- Findings in scope: 3 (WR-01 to WR-03; IN-01 to IN-05 left open)
+- Fixed: 3
+- Skipped: 0
+
+All edits are in `scripts/lib/website-claims.mjs`. Self-check is now 49 cases (38 before). Verification ran in the main checkout (the `website`
+branch worktree) against the existing `apps/website/dist`, with no rebuild.
+
+### WR-01: An attribute-bearing inline tag splits its paragraph into separate blocks
+
+**Status:** fixed (logic fix: requires human verification)
+**Files modified:** `scripts/lib/website-claims.mjs`
+**Commit:** 5822ff51
+**Applied fix:** `visibleBlocks` collects each `alt`, `aria-label` and `title` value and appends those blocks after the body blocks, so the tag no
+longer cuts its paragraph; both reads (plain and joined) get the same extras, so the block-per-index alignment holds. Title and description metas stay
+at their place. Five planted cases: a split word beside a `title` and an `aria-label`, a split phrase (`battle <a title>tested`), a package figure
+split by an `aria-label` span, and the allow-listed sentence with a titled link round one word (must pass and not be stale). The four refusals and the
+passing case fail against the pre-fix code.
+
+### WR-02: The per-word `seen` dedupe lets a split word hide behind an allow-listed sentence
+
+**Status:** fixed (logic fix: requires human verification)
+**Files modified:** `scripts/lib/website-claims.mjs`
+**Commit:** a87c20a3
+**Applied fix:** `seen` is keyed by word and sentence text, so the plain and joined read of one sentence still report once, while a joined sentence that
+differs (`It is compliant.` from `compli<b>ant</b>`) is a new key and is reported even when an admitted sentence in the same block named the same word.
+Text, not sentence index, is the key: the two reads can split a block into a different number of sentences, and a text key can only over-report, never
+hide. Planted: the review's case (refused) and its unsplit twin (refused); the split case fails against the pre-fix code.
+
+### WR-03: The package-count skip hides stale figures in words while subset phrases still fail
+
+**Status:** fixed (logic fix: requires human verification)
+**Files modified:** `scripts/lib/website-claims.mjs`
+**Commit:** f5ea27d0
+**Applied fix:** The determiner-and-number-word heuristic is replaced by one rule that holds for digits and words alike. After a subset lead (`the`,
+`these`, `those`, `any`, `other`, `another`, `which`, `your`, `our`, `its`, `their`, `plus`, `at least`, `at most`, `just`, `only`, `or`, `with`, `of`,
+`add`, `install`, `first`, `last`, `next`) a package figure picks a subset, and a subset is never above the count, so only a figure above the count is
+refused; anywhere else the figure must equal the count. Probed with a count of 3: `our twelve packages`, `the twelve public packages`, `our 4 packages`
+refused (false passes closed); `plus two packages`, `at least two packages`, `one or two packages`, `just two packages`, `Start with 2 packages` and
+`the two packages you need` pass (false failures closed); a bare `2 packages` and every iteration-1 planted case behave as before. The control gained one
+passing sentence per shape; planted `our twelve packages`, `the twelve public packages`, `plus four packages`.
+
+**Remaining limits (stated as `shortcut:` comments in the file):**
+- A stale count below the real one written after a subset lead (`our two packages`, real count 3) passes: it cannot be told from a subset. A count that grew is
+  still caught everywhere else.
+- A subset lead outside the list reads as a count and is refused (reword, or extend the list).
+- `Node N+` is already read against the floor's major, so `The CLI needs Node 18+` (a note about another tool) is still refused: a lower floor cannot be told
+  from a stale one without opening a false pass. Reword it (`Node 18 is not supported` passes) or anchor the form to "Qadi requires". A planted case pins the refusal.
+
+### Verification (iteration 2)
+
+Run in the main checkout on the existing `apps/website/dist`:
+
+- `node scripts/check-website-claims.mjs`: self-check passed (49 cases); 46 pages scanned, 12 fact literals agree (floor 6), 1 banned-phrase hit allow-listed
+- `node scripts/check-website-links.mjs`: 46 pages, 3369 internal links resolve, 915 fragments, 41 docs pages reached (floor 2500)
+- `node scripts/check-dod-table.mjs`: 31 steps match `pnpm check`, 229 references resolve
+- `node scripts/check-website-doc-examples.mjs`: 106 blocks compile
+
+`pnpm check`, `pnpm test` and mutation were not run (as instructed). oxlint on `scripts/lib/website-claims.mjs` is clean.
+
+---
+
+_Fixed: 2026-12-05_
+_Fixer: Claude (gsd-code-fixer)_
+_Iteration: 2_
+
+# Iteration 1 record
+
+**Fixed at:** 2026-12-05
+**Source review:** .planning/phases/QD-130-built-site-gates/130-REVIEW.md (iteration 1)
 **Iteration:** 1
 
 **Summary:**
