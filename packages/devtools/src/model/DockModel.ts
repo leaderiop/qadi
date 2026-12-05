@@ -13,7 +13,7 @@
  * **One push per change.** A new shown timeline, or a new catalogue, computes
  * `catalogueOf` once and reaches the explorer, the simulation and the dock
  * session synchronously, so no two screens can read different timelines.
- * `configure` is seven steps, each a no-op on inputs its target already holds through
+ * `configure` is nine steps, each a no-op on inputs its target already holds through
  * that target's own guard (ARCH-63's defect class: an unchanged prop must not wipe a
  * capture or a half-filled form). A capacity is compared by the bound it means and
  * applied whole or not at all: one the timeline refuses throws before anything moves.
@@ -480,6 +480,9 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         // A reading that moved is a new shown reading, which the cards follow through
         // their parent.
         () => shownReading.refresh(),
+        // The feed's restart empties the pending batch and sets its bound without publishing a store `bounds`
+        // listens to, so what the steps above left behind is read here, and moves nothing when it matches.
+        () => bounds.refresh(),
       ],
       "More than one step of the dock's configure threw.",
     );
