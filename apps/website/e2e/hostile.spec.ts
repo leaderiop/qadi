@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 declare global {
   interface Window {
@@ -95,9 +95,6 @@ test.beforeEach(async ({ page }) => {
   });
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => consoleMessages.push(`${message.type()}: ${message.text()}`));
-  // The page's only external requests are the Google Fonts ones; answer them locally so the suite needs no network.
-  await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
-  await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
 });
 
 for (const vector of VECTORS) {

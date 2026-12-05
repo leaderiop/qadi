@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 declare global {
   interface Window {
@@ -28,11 +28,6 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (message) => {
     if (message.text().includes("Content Security Policy")) consoleMessages.push(message.text());
   });
-  // The page's only external requests are the Google Fonts ones; answer them locally so the suite needs no network.
-  await page.route("https://fonts.googleapis.com/**", (route) =>
-    route.fulfill({ contentType: "text/css", body: "" }),
-  );
-  await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
 });
 
 test("the default scenario runs under the page CSP with no violation, and the fonts swap", async ({ page }) => {

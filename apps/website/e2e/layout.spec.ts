@@ -1,13 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 /** The width the UI-SPEC's backstops name: the narrowest phone the page promises to fit. */
 test.use({ viewport: { width: 320, height: 700 } });
-
-test.beforeEach(async ({ page }) => {
-  // The page's only external requests are the Google Fonts ones; answer them locally so the suite needs no network.
-  await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
-  await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
-});
 
 /** The page scrolls sideways when its document is wider than the window. */
 const overflowX = (page: Page) =>

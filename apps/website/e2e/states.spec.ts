@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 interface Preset {
   readonly id: string;
@@ -18,12 +19,6 @@ const publish = presets[5];
 if (first === undefined || publish === undefined) throw new Error("the presets file has fewer than six presets");
 
 const firstPolicy = JSON.stringify(first.policy, null, 2);
-
-test.beforeEach(async ({ page }) => {
-  // The page's only external requests are the Google Fonts ones; answer them locally so the suite needs no network.
-  await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
-  await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
-});
 
 const activeId = (page: import("@playwright/test").Page) => page.evaluate(() => document.activeElement?.id ?? "");
 

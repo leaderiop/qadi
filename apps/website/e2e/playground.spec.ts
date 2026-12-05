@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import * as Effect from "effect/Effect";
 import { EFFECT_FINGERPRINT } from "../../../scripts/lib/website-bundle.mjs";
 import { CHANGESET_FOLDER_URL, readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
@@ -111,9 +111,6 @@ test("the notes line shows the facts' version and pending count", async ({ page 
 });
 
 test("the landing page starts no worker and loads no script holding Effect", async ({ page }) => {
-  // The page's only external requests are the Google Fonts ones; answer them locally so the load can go idle.
-  await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
-  await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
   const workers: Array<string> = [];
   const bodies: Array<Promise<{ readonly url: string; readonly body: string }>> = [];
   page.on("worker", (worker) => workers.push(worker.url()));

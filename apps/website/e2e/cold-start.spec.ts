@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, stubFontHosts, test } from "./fixtures.ts";
 
 /** The ceiling for the median cold first decision, in milliseconds (PLAY-01). */
 const BUDGET_MS = 1_500;
@@ -19,6 +19,7 @@ const coldDecision = async (
   throttle: number | undefined,
 ): Promise<number> => {
   const context = await browser.newContext();
+  await stubFontHosts(context);
   try {
     const page = await context.newPage();
     if (throttle !== undefined) {
