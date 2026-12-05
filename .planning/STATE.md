@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 129
 current_phase_name: Facts foundation and truth corrections
 status: executing
-stopped_at: v1.17 roadmap created — ready to plan Phase 129
-last_updated: "2026-12-05T05:23:11.955Z"
+stopped_at: Completed 129-01-PLAN.md
+last_updated: "2026-12-05T05:28:32.183Z"
 last_activity: 2026-12-05
-last_activity_desc: v1.17 roadmap created (9 phases, 47/47 requirements mapped)
-state_head: c8aa030f91bd6c70f8a19e4da9aa4356ccd0b0a9
+last_activity_desc: Phase 129 execution started
+state_head: 8d9d4dadd0408fc52c76e0c35a2c79f60d2b2c11
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 7
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** v1.17 Website — Value and Truth (worktree `../qadi-website`, branch `website`): roadmap created, Phases 129-137. Next: Phase 129, Facts foundation and truth corrections. v1.16 Devtools Enhancement runs in parallel on `devtools` (phases 120-128); Phases 136 and 137 wait for it to merge into `website`.
+**Current focus:** Phase 129 — Facts foundation and truth corrections
 
 ## Current Position
 
-Phase: 129 (Facts foundation and truth corrections) — READY TO EXECUTE
-Plan: —
+Phase: 129 (Facts foundation and truth corrections) — EXECUTING
+Plan: 2 of 7
 Status: Ready to execute
-Last activity: 2026-12-05 — v1.17 roadmap created (9 phases, 47/47 requirements mapped)
+Last activity: 2026-12-05 — Phase 129 execution started
 
 
 ## Performance Metrics
@@ -1050,6 +1050,7 @@ Last activity: 2026-12-05 — v1.17 roadmap created (9 phases, 47/47 requirement
 | Phase QD-119.1 P10 | 20 min | 2 tasks | 3 files |
 | Phase QD-119.1 P03 | 6 min | 2 tasks | 9 files |
 | Phase QD-119.1 P11 | 55min | 3 tasks | 6 files |
+| Phase 129 P01 | 15 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1912,6 +1913,7 @@ Last activity: 2026-12-05 — v1.17 roadmap created (9 phases, 47/47 requirement
 - [Phase QD-119.1]: [no-planning-id] scanner tests the whole first-argument expression of a title call (template literals through interpolations, concatenations), and reads .each(table)(title) and .layer(layer)(title); no budget
 - [Phase QD-119.1]: 119.1-03: a body not declared application/json is Malformed (400) before it is read, not a seventh DecisionsRefusal reason; Vary: Cookie stays by design
 - [Phase QD-119.1]: 119.1-11: the port routes' missing content-type check is recorded as an open owner observation in STATE.md, not as a review-ledger row (ledgers stay open: 0)
+- [Phase 129]: Readers lifted into scripts/lib with a root parameter and imported back; gates keep their own fail so output is unchanged (129-01)
 
 ### Pending Todos
 
@@ -2035,8 +2037,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T05:18:27.000Z
-Stopped at: v1.17 roadmap created — ready to plan Phase 129
+Last session: 2026-12-05T05:28:32.141Z
+Stopped at: Completed 129-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
