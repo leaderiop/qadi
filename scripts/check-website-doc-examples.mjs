@@ -20,11 +20,15 @@
  * `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`, through the same `refuseRawDecisionReads` the spec checker
  * runs (ARCH-14, ADR-QD-093): compiling cannot tell a stale allow from a
  * correct one.
+ *
+ * It also reads the website's facts (`scripts/lib/website-facts.mjs`) so a broken
+ * source of one fails here on every run, including where the site build is skipped.
  */
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { compileFencedExamples } from "./lib/extract-code-fences.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
+import { readFacts } from "./lib/website-facts.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DOCS = join(ROOT, "apps/website/src/content/docs");
@@ -60,6 +64,18 @@ try {
     process.exit(1);
   }
   throw error;
+}
+
+try {
+  const facts = readFacts(ROOT);
+  const released = facts.packages.filter((p) => p.released).length;
+  console.log(
+    `website-facts: ${facts.version}, ${facts.packages.length} package(s), ${released} on npm, ` +
+      `Node ${facts.nodeFloor}, effect ${facts.effectPeer}, ${facts.gateCount} merge-gate step(s)`,
+  );
+} catch (error) {
+  console.error(`website-facts: ${error.message}`);
+  process.exit(1);
 }
 
 // Before compiling: a fence that compiles can still render a stale allow, and
