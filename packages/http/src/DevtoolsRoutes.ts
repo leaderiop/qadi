@@ -18,7 +18,7 @@ import { permissionRegistryRoute } from "./PermissionRegistryRoute.ts";
 
 /**
  * How `devtoolsRoutes` serves: `prefix` for all three routes, `onRefused` for the stream and the
- * backlog, `reauth` for the stream.
+ * backlog, `reauth` for the stream (on by default, `"off"` to opt out, as `decisionStreamRoute` states).
  */
 export interface DevtoolsRoutesOptions extends DecisionStreamOptions {}
 
@@ -27,8 +27,9 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {}
  * `permission` and `policy`, at `devtoolsPath(route, options.prefix)`.
  *
  * `log` is anything that can `read` and `snapshot`, a `DecisionLog` or a structural fake, so the
- * routes cannot write to the log they serve. Throws at construction for a reauth interval that is
- * not positive, as `decisionStreamRoute` does.
+ * routes cannot write to the log they serve. The stream reauthorizes by default, and a revocation
+ * is seen only through a `SubjectExtractor` that consults a live store. Throws at construction for
+ * a reauth interval that is not positive, as `decisionStreamRoute` does.
  */
 export const devtoolsRoutes = <P extends Permission>(
   permission: P,
