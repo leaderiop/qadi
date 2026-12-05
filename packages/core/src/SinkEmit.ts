@@ -14,6 +14,7 @@
  */
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Tracer from "effect/Tracer";
 import type { Allow } from "./Decision.ts";
 import { DecisionRecord, ObligationRecord } from "./DecisionRecord.ts";
 import type { EvaluationOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
@@ -23,11 +24,32 @@ import type { Question } from "./Question.ts";
 import { resourceIdOf } from "./Resource.ts";
 import { handedOver, reportSinkFailure } from "./SinkReport.ts";
 
+/** The ids of the span a record was made under, both present or both absent. */
+export interface SpanIds {
+  readonly traceId: string;
+  readonly spanId: string;
+}
+
 /** What an evaluation stamps on every record it makes. */
-export interface Stamp {
+export interface Stamp extends Partial<SpanIds> {
   readonly evaluationId: string;
   readonly at: number;
 }
+
+/**
+ * The current span's ids, or `undefined` when there is nothing a reader could join on.
+ *
+ * Skips `Tracer.nativeTracer`: its spans are always present and carry random ids that
+ * reach no exporter, so stamping them would make records non-reproducible under
+ * `TestClock` and claim a join nothing can make. A host tracer or the devtools collector
+ * gives ids a reader can find in its export (ADR-QD-234). A missing span is `undefined`,
+ * never a defect: an observer must not change an authorization outcome.
+ */
+export const currentSpanIds: Effect.Effect<SpanIds | undefined> = Effect.gen(function* () {
+  if ((yield* Effect.tracer) === Tracer.nativeTracer) return undefined;
+  const span = yield* Effect.option(Effect.currentSpan);
+  return Option.isSome(span) ? { traceId: span.value.traceId, spanId: span.value.spanId } : undefined;
+});
 
 const SINK_FAILED = "qadi: a decision sink failed; the record was not delivered";
 
@@ -95,6 +117,8 @@ export const decisionRecordFor = (
     ...(question.resource === undefined ? {} : { resource: question.resource }),
     ...(question.action === undefined ? {} : { action: question.action }),
     ...(cache === undefined ? {} : { cache }),
+    ...(stamp.traceId === undefined ? {} : { traceId: stamp.traceId }),
+    ...(stamp.spanId === undefined ? {} : { spanId: stamp.spanId }),
     outcome,
   });
 
@@ -123,6 +147,7 @@ export const obligationRecordFor = (
   question: Question,
   decision: Allow,
   at: number,
+  ids?: SpanIds,
 ): ((outcome: ObligationOutcome) => ObligationRecord) => {
   const resourceId = resourceIdOf(question.resource);
   const obligationIds = decision.obligations.map((o) => o.id);
@@ -135,5 +160,6 @@ export const obligationRecordFor = (
       subjectId: question.subject.id,
       ...(question.action === undefined ? {} : { action: question.action }),
       ...(resourceId === undefined ? {} : { resourceId }),
+      ...(ids === undefined ? {} : ids),
     });
 };

@@ -23,7 +23,7 @@ import { bindingObligations } from "./Obligation.ts";
 import type { Policy } from "./Policy.ts";
 import type { EvaluateOptions, Question } from "./Question.ts";
 import type { Resource } from "./Resource.ts";
-import { obligationRecordFor, sinkEmitter } from "./SinkEmit.ts";
+import { currentSpanIds, obligationRecordFor, sinkEmitter } from "./SinkEmit.ts";
 
 /**
  * What a handler is told when an allow carries obligations: the question the
@@ -123,7 +123,7 @@ const discharge = Effect.fn("qadi.discharge")(function* <E, R>(
   const at = yield* Clock.currentTimeMillis;
   // Projected once, before the handler runs, so the row carries the identity
   // the allow was decided for however the handler treats the caller's resource.
-  const record = obligationRecordFor(question, decision, at);
+  const record = obligationRecordFor(question, decision, at, yield* currentSpanIds);
 
   // The handler sees advisory obligations too: advice is information the caller
   // may act on, and only its *binding* siblings can block.
