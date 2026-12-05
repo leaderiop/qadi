@@ -324,12 +324,12 @@ Preset titles and summaries (the `title` and `summary` fields of `playground-pre
 
 | id | Title (option text) | Summary (`#preset-summary`) |
 |----|--------------------|------------------------------|
-| `editor-reads-title` | Editor reads a title | An editor with `doc:read` is allowed to read the id and title fields. |
+| `editor-reads-title` | Editor reads a title | An editor with 'doc:read' is allowed to read the id and title fields. |
 | `anonymous-denied` | Anonymous is denied | The same policy, with a subject that has no roles and no permissions. |
 | `unwired-resolver-denies` | Unwired resolver denies | A relationship check with no resolver wired: the port gives its fail-closed answer, Deny. |
 | `suspended-editor-refused` | Suspended editor is denied | A rule that denies a suspended subject overrides the permit. |
 | `author-edits-own-draft` | Author edits own draft | Allowed when the subject's id matches the resource's author. |
-| `publish-needs-action` | Publishing needs the publish action | Allows only the publish action. It loads with the action `edit`, so this is a Deny; type `publish` and run again. |
+| `publish-needs-action` | Publishing needs the publish action | Allows only the publish action. It loads with the action 'edit', so this is a Deny; type 'publish' and run again. |
 
 The fourth id says "refused" but its title says "denied": the id is D-21's and is kept; the visible title avoids the word Refused, which this page reserves for input refusals.
 

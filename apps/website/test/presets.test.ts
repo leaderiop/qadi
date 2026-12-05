@@ -40,6 +40,10 @@ describe("the six presets (PLAY-03)", () => {
     expect(new Set(presets.map((preset) => preset.id)).size).toBe(presets.length);
   });
 
+  it("write their summaries as plain text: the page sets them through textContent, so a backtick would show", () => {
+    expect(presets.filter((preset) => preset.summary.includes("`")).map((preset) => preset.id)).toStrictEqual([]);
+  });
+
   it("hold both verdicts", () => {
     expect(new Set(presets.map((preset) => preset.expect))).toStrictEqual(new Set(["Allow", "Deny"]));
   });

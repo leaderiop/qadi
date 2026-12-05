@@ -2,7 +2,7 @@
   {
     "id": "editor-reads-title",
     "title": "Editor reads a title",
-    "summary": "An editor with `doc:read` is allowed to read the id and title fields.",
+    "summary": "An editor with 'doc:read' is allowed to read the id and title fields.",
     "policy": {
       "_tag": "AllOf",
       "policies": [
@@ -99,7 +99,7 @@
   {
     "id": "publish-needs-action",
     "title": "Publishing needs the publish action",
-    "summary": "Allows only the publish action. It loads with the action `edit`, so this is a Deny; type `publish` and run again.",
+    "summary": "Allows only the publish action. It loads with the action 'edit', so this is a Deny; type 'publish' and run again.",
     "policy": {
       "_tag": "AllOf",
       "policies": [
