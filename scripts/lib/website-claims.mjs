@@ -61,23 +61,23 @@ const attributesOf = (text) => {
  * A block is the text between block-level tags; an inline tag becomes a space, so a label and
  * a value in sibling spans read as two words (`joinInline` drops the space instead, so a word
  * split by a tag reads whole). Each description or title a page gives a search result or link
- * preview, and each `alt`, `aria-label` or `title` attribute, is a block of its own.
+ * preview is a block of its own at its place; each `alt`, `aria-label` or `title` attribute is a
+ * block after the body, so the text of a tag with one never cuts the paragraph around it in two.
  */
-export const visibleBlocks = (html, joinInline = false) =>
-  html
+export const visibleBlocks = (html, joinInline = false) => {
+  const extra = [];
+  const body = html
     .replace(INERT, " ")
     .replace(TAG, (_whole, close, name, attrText) => {
       const tag = name.toLowerCase();
       const attrs = close === "" ? attributesOf(attrText) : new Map();
       if (tag === "meta" && isDescription(attrs)) return `${BREAK}${attrs.get("content") ?? ""}${BREAK}`;
-      const own = TEXT_ATTRIBUTES.filter((attribute) => attrs.has(attribute)).map(
-        (attribute) => `${BREAK}${attrs.get(attribute)}${BREAK}`,
-      );
-      return (BLOCK_TAGS.has(tag) ? BREAK : joinInline ? "" : " ") + own.join("");
+      for (const attribute of TEXT_ATTRIBUTES) if (attrs.has(attribute)) extra.push(attrs.get(attribute));
+      return BLOCK_TAGS.has(tag) ? BREAK : joinInline ? "" : " ";
     })
-    .split(BREAK)
-    .map(normalize)
-    .filter((block) => block !== "");
+    .split(BREAK);
+  return [...body, ...extra].map(normalize).filter((block) => block !== "");
+};
 
 const UNITS = [
   "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
@@ -402,6 +402,13 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a banned word in an alt attribute", "[banned-phrase]", { body: '<p><img alt="provably safe" src="/x.png"></p>' }),
   planted("a banned word in an aria-label", "[banned-phrase]", { body: '<button aria-label="Certified build">Go</button>' }),
   planted("a banned word split by an inline tag", "[banned-phrase]", withText("It is compli<b>ant</b>.")),
+  planted("a banned word split by a tag with a title", "[banned-phrase]", withText('It is compli<a href="/x" title="t">ant</a>.')),
+  planted("a banned word split by a tag with an aria-label", "[banned-phrase]", withText('It is compli<span aria-label="x">ant</span>.')),
+  planted("a banned phrase split by a tag with a title", "[banned-phrase]", withText('It is battle <a title="t">tested</a>.')),
+  planted("a package count split by a tag with an aria-label", "[fact-literal]", withText('4 <span aria-label="x">packages</span>')),
+  planted("the negated sentence with a titled link round one word", [], {
+    compliance: NEGATED.replace('"compliant"', '<a href="/x" title="t">"compliant"</a>'),
+  }),
   planted("a banned word spelled with a space", "[banned-phrase]", withText("It is battle tested.")),
   planted("a banned word spelled with a hyphen", "[banned-phrase]", withText("It is bullet-proof.")),
   planted("a banned verb", "[banned-phrase]", withText("Qadi certifies your policy.")),
