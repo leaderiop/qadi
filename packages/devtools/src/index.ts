@@ -181,7 +181,7 @@ export type {
   TimelineStatusReadout,
 } from "./model/TimelineFeed.ts";
 export type { TimelineStore } from "./model/TimelineStore.ts";
-export { countsOf, verdictOf, verdictOfOutcome } from "./model/Verdict.ts";
+export { countsOf, displayOfVerdict, verdictOf, verdictOfOutcome } from "./model/Verdict.ts";
 export type { Counts, Verdict } from "./model/Verdict.ts";
 export type {
   BecameError,

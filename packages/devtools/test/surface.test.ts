@@ -50,6 +50,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "decodeDiagnostics",
   "describeDrops",
   "describeTracePath",
+  "displayOfVerdict",
   "dropTotal",
   "emptyTimeline",
   "entryKey",

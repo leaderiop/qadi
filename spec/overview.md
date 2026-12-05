@@ -987,6 +987,7 @@ checked exactly as the first one's is (CCR-QD-067).
 | `ServicesView`, `HydrationView` | type | `model/PortCards.ts`, `model/HydrationView.ts` — the model's `services` and `hydration` stores' values: the Services tab's port cards of the shown reading and the questions tab's hydration block, recomputed only when their inputs change identity |
 | `Verdict`, `Counts` | type | `model/Verdict.ts` |
 | `verdictOf`, `verdictOfOutcome`, `countsOf` | function | `model/Verdict.ts` |
+| `displayOfVerdict` | function | `model/Verdict.ts` — a verdict is already a displayable state; this names the widening from `Verdict` to `DisplayState`, public so the dock island paints a verdict through the model's own vocabulary and not a private path (ADR-QD-242) |
 | `PairRole`, `PairedEntry` | type | `model/Pairing.ts` |
 | `PortCallOf` | type | `model/PortCalls.ts` — one port's row: what every call carries plus the fields its description states (`PortSpanRowOf`), including `attempts` |
 | `PortCallPort`, `PortCallInterpreter`, `AttributeCall`, `ActedCall`, `RelationshipCall`, `CustomPredicateCall`, `SignatureHistoryCall`, `PortCall` | type | `model/PortCalls.ts` — `PortCallInterpreter` is the closed pair `"evaluate"` / `"toPredicate"` every `PortCall` carries (BEH-QD-228) |

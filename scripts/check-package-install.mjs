@@ -207,6 +207,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "callsOf",
   "decodeDiagnostics",
   "describeDrops",
+  "displayOfVerdict",
   "dropTotal",
   "isPicking",
   "makeDiagnosticsRead",
@@ -789,6 +790,7 @@ import {
   DiagnosticsWire,
   DisconnectCause,
   describeDrops,
+  displayOfVerdict,
   type DockModel,
   type DockModelInputs,
   type DockModelOptions,
@@ -1022,6 +1024,7 @@ const timeline = ingest(emptyTimeline(), stored);
 const [only] = timeline.entries;
 expect("devtools timeline", timeline.entries.length, 1);
 expect("devtools verdict", only === undefined ? "missing" : verdictOf(only), "Allow");
+expect("a verdict is displayed as itself", displayOfVerdict("Deny"), "Deny");
 expect("devtools dock", typeof DevtoolsDock, "function");
 
 // The feeds are the headless interface (ADR-QD-099's closed map still reaches them from the root). A feed only
