@@ -609,3 +609,13 @@ test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built
     { name: "invalid border (gold) on void", fg: ["#policy", "border-top-color"], bg: ["#policy", "background-color"], min: 3 },
   ]));
 });
+
+test.describe("the review's small copy and markup fixes", () => {
+
+  test("the Trace developer-view sentence has a space before the AccessDeniedPublic code span", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    await expect(page.locator(".panel .note")).toHaveText(
+      "Developer view. A server built with @qadi/http sends a denied client AccessDeniedPublic, without this trace.",
+    );
+  });
+});
