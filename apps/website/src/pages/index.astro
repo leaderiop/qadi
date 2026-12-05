@@ -243,8 +243,8 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
               the button's own text already carries the sighted-user feedback. */}
           <span id="copy-install-status" class="sr-only" role="status" aria-live="polite"></span>
         </div>
-        <p class="mono hero-in d4" style="font-size:12px;color:var(--footnote);max-width:340px;margin:0 0 16px;">Requires Node {nodeFloor} and <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span> as a peer dependency, for <span style="color:var(--parchment-dim);">@qadi/promise</span> too.{peerExceptions.map((p) => <>{" "}<span style="color:var(--parchment-dim);">{p.name}</span> takes effect@{p.effectPeer}.</>)}</p>
-        <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:12px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
+        <p class="mono hero-in d4" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 20px;">Requires Node {nodeFloor}. Every package peers on <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span>{peerExceptions.map((p, i) => <>{i === 0 ? ", except " : ", "}<span style="color:var(--parchment-dim);">{p.name}</span> (effect@{p.effectPeer})</>)}.</p>
+        <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:12px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
           <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>
           v{facts.version} · pre-1.0, API may move · {releasedCount} of {facts.packages.length} packages on npm
         </div>
@@ -562,7 +562,8 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
     <SectionDivider />
     <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">05</div>
     <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">05 · packages</div>
-    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 40px;letter-spacing:-0.01em;">{facts.packages.length} packages, one enforcement path</h2>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">{facts.packages.length} packages, one enforcement path</h2>
+    <p class="mono" style="font-size:13px;color:var(--parchment-dim);margin:0 0 40px;">{releasedCount} on npm at {facts.version}{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span style="color:var(--seal-gold);">{n}</span></>)} {unreleasedNames.length === 1 ? "is" : "are"} not yet</>}.</p>
     <div id="packages-card-group" class="card-group">
       <ul class="tricol-grid" role="list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0;">
         {packageRows.map((pkg, i) => (
@@ -712,7 +713,7 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
       </div>
       <div>
         <p style="font-size:15px;line-height:1.7;color:var(--testimony-bright);margin:0 0 20px;">Roles form a directed acyclic graph. A role inherits every permission reachable below it: <span class="mono" style="color:var(--parchment-dim);">flattenPermissions</span> resolves the closure. In-memory roles can't form a cycle by construction; <span class="mono" style="color:var(--parchment-dim);">resolveRoleGraph</span> rejects one when rebuilding a role graph from serialized (name-referenced) definitions.</p>
-        <div class="mono" style="padding:16px;background:var(--ink-void);border:1px solid oklch(1 0 0 / 0.1);border-radius:8px;font-size:12.5px;line-height:1.8;color:var(--parchment-code);">
+        <div class="mono" role="region" aria-label="Role definitions" tabindex="0" style="padding:16px;overflow-x:auto;background:var(--ink-void);border:1px solid oklch(1 0 0 / 0.1);border-radius:8px;font-size:12.5px;line-height:1.8;color:var(--parchment-code);">
           {rolesCode.map((line) => (
             <div style="white-space:pre;">
               {line.t.map(([text, tag]) => (
