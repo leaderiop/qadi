@@ -17,6 +17,7 @@ export default defineConfig({
         Header: "./src/components/Header.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",
         Sidebar: "./src/components/Sidebar.astro",
+        PageTitle: "./src/components/PageTitle.astro",
       },
       sidebar: [
         { label: "Getting Started", slug: "docs" },
