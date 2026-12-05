@@ -678,7 +678,38 @@ Plans:
   4. A playground state can be shared by URL; opening a shared URL decodes it through the same guarded path, and a hostile or malformed fragment falls back to the default with a readable error (PLAY-04).
   5. The playground loads lazily on its own route within a 200 KB gzip budget and the landing bundle contains no Effect (both measured and recorded); the page labels the trace as the developer view and says it evaluates `main`; `PRODUCT.md` no longer says no evaluator exists (PLAY-05).
 
-**Plans**: TBD
+**Plans**: 10 plans
+
+Plans:
+**Wave 1**
+- [ ] 132-01-PLAN.md (W1): Spike, part 1: the walking skeleton (website depends on the built core, `/playground/` evaluates one scenario in a module worker, CSP meta), `scripts/lib/website-bundle.mjs` figures, and the Node-side criteria C1, C3, C4, C5, C6, C8 recorded
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 132-02-PLAN.md (W2): Spike, part 2: the website's Playwright harness (`e2e` script, `check` unchanged), C2 cold start and C7 CSP through the inline-script exits in the UI-SPEC's order
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 132-03-PLAN.md (W3): The spike verdict over C1 to C8; on a fail only, the build-time preset viewer, the harness, PRODUCT.md, requirements and roadmap brought into line, and a drift ledger (D-03)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 132-04-PLAN.md (W4): Engine pinned: the website vitest suite wired into `check` with the e2e step, equality with a core reference, refusals, the 65,536 bound at its edge, check order, failures, the hostile vectors timed, and the banned-sink scan with planted cases
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 132-05-PLAN.md (W5): Six presets, the full page for the decided path (build-time default, notes from the facts, shared view module), browser equals Node per preset, the landing tie, the landing proven Effect-free in the browser, and the UI-SPEC's preset 6 rows corrected
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 132-06-PLAN.md (W6): Playground in the site navigation (docs header and every standalone page, checked inside the nav element) and the navigation backstops in Playwright
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 132-07-PLAN.md (W7): Refusals marked on their field, every lifecycle state (20 s and 3 s caps, Crashed, no Worker), keyboard, focus, aria-busy, reduced motion, contrast, the hostile vectors through the UI and the 320px layout
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 132-08-PLAN.md (W8): Share by URL: `#preset=<id>` and `#v1.` (deflate-raw, URLSearchParams), the 32,768 cap counted on `location.hash` with its `#`, the guarded open with every refusal named, the clipboard fallback, and the too-large and no-compression lines
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 132-09-PLAN.md (W9): Claims gate `[presets]` (every preset evaluated in Node, the landing tie) and `[playground-budget]` / `[effect-isolation]` from `dist/`, each with planted cases and the first figures recorded
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 132-10-PLAN.md (W10): DoD rows 26 and 31 under Revision 1.34 with a reserved CCR, PRODUCT.md and DESIGN.md corrected, `pnpm check:pr` plus the separate mutation run (scratchpad script or the eight Stryker configs directly), PLAY-01 to PLAY-05 marked
 **UI hint**: yes
 
 ### Phase 133: Playground depth
