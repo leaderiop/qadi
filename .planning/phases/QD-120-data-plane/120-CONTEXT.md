@@ -345,6 +345,11 @@ Each states what was rejected and why.
     goldens, version pins, BDD text and fixture names (`sinkWireV4` → `sinkWireV1`, `V4_*` → `V1_*`) follow; every other
     version (0, 2, 3, 4, 5, missing) is `UnsupportedVersion` with `supported: [1]`. Expectation changes that follow from
     the renumbering are approved under the same scope.
+  - **Approved by the owner on 2026-12-05 for the code-review fix WR-03** (`120-REVIEW.md`): `sourceFromStream` resets its
+    backoff only after a frame has arrived, not on `Connected`, so a server that accepts and closes before any frame backs
+    off instead of retrying every 0-500 ms. The one test this flips, "a connection that reaches Connected resets the wait
+    to the first step" (devtools `StreamSource.test.ts`), and BEH-QD-916's matching sentence change to the after-first-frame
+    rule. Nothing else is approved by this entry.
 - **D-25 — Breaking changes ship as changesets with upgrade notes. No release** (the owner's rule):
   - reauth on by default (D-14)
   - `sourceFromEventSource` removed (D-19)
