@@ -22,96 +22,94 @@ files_reviewed_list:
   - spec/process/definitions-of-done.md
 findings:
   critical: 0
-  warning: 3
-  info: 5
-  total: 8
+  warning: 0
+  info: 9
+  total: 9
 status: issues_found
 ---
 
-# Phase QD-131: Code Review Report
+# Phase QD-131: Code Review Report (iteration 3 of 3, final)
 
 **Reviewed:** 2026-12-05
 **Depth:** standard
 **Files Reviewed:** 16
-**Status:** issues_found
+**Status:** issues_found (Info only)
 
 ## Summary
 
-I read the diff against `2bce2a977` and ran the individual gates: `check-website-doc-examples.mjs` (106 blocks compile, src-only self-check passes), `check-doc-examples.mjs` (126 blocks, spec/ still on src), `check-website-claims.mjs` (56 self-check cases, 94 literals agree), `check-website-links.mjs` and `check-dod-table.mjs`. All were green. I did not run `pack-sandbox` against paths outside the repo, because the sandbox refused that probe.
+Iteration 2's two warnings are fixed, and I found no regression from either fix.
 
-The core of NPMD-03 is sound. The gate really does resolve `@qadi/*` from the extracted tarballs. `paths: {}` is passed, the sandbox is wiped each run, and a pack or build failure returns problems and exits 1 with no fallback. The planted src-only case asserts that the name exists in src and is absent from the packed `.d.ts` before it compiles. It then demands exactly one TS2305 or TS2724 naming the import, so it cannot pass vacuously. The `dist` check shows the banner on all 41 docs pages, with `134` matching `.changeset/*.md` minus the README. "Not on npm yet" appears only on `docs/packages/effect-ui`. The effect-ui barrel change is a type-only group placed after the module's value group, with names in order, so no runtime surface changed. `packages/effect-ui/test/surface.test.ts` lists runtime values and is unaffected.
+**WR-01 (planted case for the "unreleased package with no built page" branch): fixed.** The case now passes `unreleasedDirs: ["new", "gone"]` (`website-claims.mjs:473`), so `new` is owed and noticed on the normal site and only `gone` is left to fail. I replaced the final `for (const dir of facts.unreleasedDirs)` loop with an empty one. The gate then failed with `planted case "an unreleased package with no built page" was not judged as planted (62 cases)`. I restored the file from a backup, and `git status` shows `scripts/`, `apps/`, `spec/` and `packages/` clean. `node scripts/check-website-claims.mjs` passes (46 pages, 94 literals agree, 62 self-check cases).
 
-The weak points are gaps in what the claims gate can notice. It can check a number that is present, but nothing notices when the banner or the notice goes missing. There is also one accessibility regression against the UI-SPEC.
+**WR-02 (Definition-of-Done prose): fixed.**
+- Row 31 and the step 31 paragraph now state the presence rules: banner exactly when changesets are pending, notice on the unreleased packages' pages and no other, every unreleased package has a built page.
+- The step 25 paragraph states the sandbox guard. It matches the code: `SANDBOX_NAME` is `.<words>-examples` or `.<words>-sandbox`, a direct child of the root. The self-check runs at `check-website-doc-examples.mjs:138`, before the pack, against a planted root that does not exist.
+- Revision 1.33 is in the table, and its history line cites CCR-QD-542 and rewrites no earlier line.
+- `node scripts/spec-revise.mjs --check`, `node scripts/check-dod-table.mjs` (31 steps, 237 references) and `node scripts/check-website-links.mjs` all pass.
+- I started `verify-traceability.sh --strict` but did not wait for it. The fixer reported exit 0, and the commit touched only the process document.
 
-## Warnings
+Weighted as asked:
+- **A gate passing while what it guards is false:** none found. Every presence branch (banner required, banner refused at 0 pending, notice required, notice refused, unreleased package with no page) is now pinned by a planted case that fails when the branch is removed.
+- **Destructive behaviour:** `rmSync(recursive)` on the sandbox goes only through `sandboxRefusal`, which is planted-tested. The only other unguarded recursive delete is IN-09, and its callers pass constants.
+- **Wrong failures on legitimate input:** none found.
 
-### WR-01: Nothing fails when the banner or the unreleased notice disappears
-
-**File:** `scripts/lib/website-claims.mjs:205-209`, `scripts/check-website-claims.mjs:146-150` (also `scripts/lib/website-facts.mjs:296-307`)
-**Issue:** The `[fact-literal]` family for `N pending changes` and for `last npm release is X` only compares figures that appear. It never requires that they appear. The scan floor is 6 literals, while the banner alone contributes about 82 (41 pages, 2 literals each). Each of these would therefore leave every gate green:
-- Dropping `routeMiddleware` from `astro.config.mjs`, or Starlight renaming the `entry.data.banner` field.
-- Deleting the `PageTitle` registration.
-- A change to `PageTitle.astro`'s `entry.id` regex that no longer matches (an Astro id-format change, say).
-- A bug in `PageTitle.astro`'s `p.dir` lookup.
-
-The last two silently remove the "Not on npm yet" notice, and the install-line removal on `effect-ui.md` is then the only thing left. NPMD-01 and NPMD-02 are exactly "the page says X", and the DoD row (step 31) claims they are checked. The planted cases prove a wrong number fails, not that an absent one does.
-**Fix:** Add a presence rule to `checkClaims`, with planted cases for each branch. In the built site, every page under `/docs/` must contain the banner when `facts.pendingChanges > 0`. When `pendingChanges` is 0, no page may contain it. Every `docs/packages/<dir>/**` page whose package has `released: false` must contain "is not on npm yet", and no released package's page may. For example:
-```js
-if (facts.pendingChanges > 0) for (const [path, html] of docsPages)
-  if (!/These docs track/.test(html)) problems.push(`[docs-banner] ${path}: banner missing`);
-```
-
-### WR-02: Banner link is distinguished by colour alone, against the UI-SPEC
-
-**File:** `apps/website/src/styles/starlight.css:259-266` (rules `.sl-banner a` and `.sl-banner code`)
-**Issue:** 131-UI-SPEC.md line 111 says the link text is "teal bright, underlined". The built CSS has no `text-decoration` for `.sl-banner a`. Starlight's stock banner link has none either, because the banner sits outside `.sl-markdown-content`. Two things make the link hard to see:
-- The link's count is wrapped in `<code>`, and `.sl-banner code` forces it to parchment (`oklch(0.82 …)`). Only "pending changes" is teal.
-- The teal, L 0.78, against the surrounding Testimony text, L 0.72, is about 1.2:1 in luminance. WCAG 1.4.1 needs 3:1, or a non-colour cue, to tell a link from body text.
-
-A keyboard-less or low-vision reader cannot tell the sentence contains a link.
-**Fix:**
-```css
-.sl-banner a { color: oklch(0.78 0.13 195); text-decoration: underline; text-underline-offset: 2px; }
-.sl-banner a code { color: inherit; }
-```
-
-### WR-03: The sandbox-deletion guard is untested, and "inside the repo" still admits `<root>/packages`
-
-**File:** `scripts/lib/pack-sandbox.mjs:53-58, 74`
-**Issue:** `rmSync(sandboxPath, { recursive: true, force: true })` runs after a successful build. The guard rejects only paths outside the repo or equal to it. A `sandbox` of `<root>/packages`, `<root>/apps` or `<root>/node_modules` passes the guard and is then deleted recursively. The only caller passes a constant, so nothing is wrong today. The helper is exported, though, and is billed as the thing step 14 will later share. The guard has no planted case in `FACTS_SELF_CHECK`, the claims check, or anywhere else, so a regression in the `relative(...)` logic would go unnoticed. The Windows drive-letter branch (`isAbsolute`) is the same. Every other gate in this phase plants its failures.
-**Fix:** Require the sandbox's basename to be a dedicated dot-directory, for example `/^\.[\w-]+$/.test(basename(sandboxPath)) && dirname(sandboxPath) === rootPath`, so only a direct child of the root named like `.website-doc-examples` is accepted. Add a small self-check that calls `packSandbox({ root, sandbox })` with `/`, the root, `<root>/..`, `<root>/packages` and `<root>/.x`, and expects the first four to return a problem before any build.
+I carried forward the nine Info findings. All still apply, and none blocks a merge.
 
 ## Info
 
 ### IN-01: Dead `packed.reused` branch
 
 **File:** `scripts/check-website-doc-examples.mjs:150-153`
-**Issue:** `packSandbox` never returns `reused`, because D-15 decided against the HEAD cache. The ternary's first arm is unreachable code that implies a cache exists, and a reader will go looking for it.
-**Fix:** Drop the conditional and keep the single `packed ... into` message.
+**Issue:** `packSandbox` never returns `reused`, because the HEAD cache was decided against. The first arm of the ternary is unreachable and implies a cache exists.
+**Fix:** Keep the single `packed ... into` message.
 
 ### IN-02: An optional or peer dependency absent from the repo root fails the gate
 
-**File:** `scripts/lib/pack-sandbox.mjs:107-126`
-**Issue:** `link()` walks `dependencies`, `peerDependencies` and `optionalDependencies` and reports a problem for each one not installed at `<root>/node_modules`. An optional peer that the repository does not itself install (for example an optional database client) would turn the gate red, even though a fence that never imports it would compile. Today every dependency happens to be installed at the root.
-**Fix:** Read `peerDependenciesMeta[dep]?.optional` and skip those, or downgrade the missing dependency to a problem only when a fence actually imports it. Alternatively, keep as is and note it in the header as deliberate.
+**File:** `scripts/lib/pack-sandbox.mjs:125-138`
+**Issue:** `link()` reports a problem for every `dependencies`, `peerDependencies` and `optionalDependencies` entry that is not installed at `<root>/node_modules`. A genuinely optional peer the repo does not install would turn the gate red although no fence imports it. All are installed today.
+**Fix:** Skip entries where `peerDependenciesMeta[dep]?.optional` is true, or document the strictness as deliberate in the header.
 
-### IN-03: The planted-name probe assumes a one-line `export {` in src and one declaration line in `lib/index.d.ts`
+### IN-03: The planted-name probe depends on formatting
 
-**File:** `scripts/check-website-doc-examples.mjs:111-132`
-**Issue:** If `packages/react/src/index.ts` is reformatted to a multi-line `export { … }`, or `makeQadiAtoms` moves to a type-only group, the gate reports `[src-only-self-check] … pick another root export`. It does fail loudly, so there is no false pass, but the failure is a formatting coupling. It also removes the whole export line, so the planted copy loses every sibling export of that module, not only the one name.
-**Fix:** Optional. Pick the name by extraction (the first value name in the packed entry) instead of a hard-coded constant. The coupling is documented and self-reporting, so this can wait.
+**File:** `scripts/check-website-doc-examples.mjs:164-195`
+**Issue:** `makeQadiAtoms` must be on a one-line `export {` in `packages/react/src/index.ts` and on exactly one line of the packed entry `.d.ts`. A reformat fails the gate loudly, with no false pass, but for a formatting reason. The planted copy also loses every sibling export on that line, not only the one name.
+**Fix:** Optional. Pick the name by extraction from the packed entry, not a constant.
 
-### IN-04: Banner states "last npm release" from `package.json`, not from npm
+### IN-04: The banner states "last npm release" from `package.json`, not from npm
 
-**File:** `scripts/lib/website-facts.mjs:296-307`
-**Issue:** `version` is the changesets fixed-group version (D-03), which the version-packages PR bumps. For the window between that merge and the publish finishing, any new changeset un-hides the banner and says "The last npm release is 0.13.0" while npm still has 0.12.0. The window is short and is a recorded design decision. The wording, though, claims more than the source knows.
-**Fix:** Accept as designed, or word it "The current version is …" so the claim matches its source.
+**File:** `scripts/lib/website-facts.mjs` (`formatDocsBanner`)
+**Issue:** `version` is the changesets fixed-group version. Between the version-packages merge and the finished publish, the banner says "The last npm release is X" while npm still has the previous one. The window is short and the decision is recorded, but the wording claims more than the source knows.
+**Fix:** Accept as designed, or word it "The current version is ...".
 
-### IN-05: No timeout or buffer bound on the compile child, and `pnpm build`/`pack` capture to the default 1 MB buffer
+### IN-05: No timeout or buffer bound on the compile child, and default 1 MB buffers on pack and build
 
-**File:** `scripts/lib/extract-code-fences.mjs:97-105`, `scripts/lib/pack-sandbox.mjs:68, 79`
-**Issue:** `npx tsc` in `compileScratch` has no `timeout`, unlike every child in `pack-sandbox` (600 s). A hang there would hang `pnpm check`. `execFileSync` with `stdio: "pipe"` and no `maxBuffer` fails with `ENOBUFS` once a child's output passes 1 MB, which a `pnpm pack` of a growing `lib/` file listing could eventually do. That would read as "pack FAILED" with a misleading cause.
-**Fix:** Pass the same `timeout` to the `tsc` child, and set `maxBuffer: 64 * 1024 * 1024` on the pack and build children, or on all three.
+**File:** `scripts/lib/extract-code-fences.mjs:116-120`, `scripts/lib/pack-sandbox.mjs:87, 98`
+**Issue:** `npx tsc` in `compileScratch` has no `timeout`, unlike the pack children (600 s). `execFileSync` with `stdio: "pipe"` and no `maxBuffer` throws `ENOBUFS` past 1 MB, which would read as "pack FAILED" with a misleading cause.
+**Fix:** Pass the same `timeout` to the `tsc` child and set `maxBuffer: 64 * 1024 * 1024` on all three.
+
+### IN-06: The presence regexes check the sentence frame, not the figures in it
+
+**File:** `scripts/lib/website-claims.mjs:160-161`
+**Issue:** `DOCS_BANNER` matches `These docs track main. The last npm release is ` and stops there. A banner reading "The last npm release is undefined; NaN pending changes will ship" would satisfy presence and match no fact family, so nothing would read a figure. `readFacts` throws first on a missing version today, so this is latent. The same sentences are also typed three times (`formatDocsBanner`, `PageTitle.astro`, these regexes), so rewording any one fails the gate with "banner missing", not "text changed".
+**Fix:** Extend `DOCS_BANNER` to require `0\.\d+\.\d+; \d+ pending changes?` after the frame, with a planted case that drops the figures.
+
+### IN-07: `CLAIM_FLOOR` comment is stale and the floor is far below the real scan
+
+**File:** `scripts/check-website-claims.mjs:50-53`
+**Issue:** The comment says the first real run read 12 literals. The scan now reads 94, mostly from the banner on 41 pages. A scan that lost 85 literals would still pass the floor of 6. Presence now covers the banner, so the floor matters less, but the number and its comment no longer describe the site.
+**Fix:** Update the comment and raise the floor, or derive it from the docs page count (about two literals per docs page).
+
+### IN-08: A regressed sandbox guard fails with an `ENOENT` stack, not the labelled self-check message
+
+**File:** `scripts/lib/pack-sandbox.mjs:179-184`
+**Issue:** If `sandboxRefusal` ever admits a planted refused path, `packSandbox` proceeds to read `/qadi-planted-root/packages` and throws. The gate still fails and deletes nothing, but `[sandbox-self-check] planted case "..." was not judged as planted` is unreachable for refused cases.
+**Fix:** Wrap the `packSandbox` call in `try`/`catch` inside `runPackSandboxSelfCheck` and treat a throw as "not refused".
+
+### IN-09: `compileScratch` documents "removes nothing" but removes `outDir` unguarded
+
+**File:** `scripts/lib/extract-code-fences.mjs:76-78, 86`
+**Issue:** The doc comment says "It prints nothing, exits nothing and removes nothing", and the same paragraph says `outDir` is emptied first. The code runs `rmSync(outDir, { recursive: true, force: true })` on whatever the caller passes. Callers pass constants (`.doc-examples`, `.website-doc-examples/examples`), but this is the same kind of recursive delete the sandbox guard covers in `pack-sandbox.mjs`, with no guard or planted case here.
+**Fix:** Correct the comment to "removes only `outDir`". Optionally apply `sandboxRefusal`-style containment before the `rmSync`.
 
 ---
 
