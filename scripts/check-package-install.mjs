@@ -1059,7 +1059,7 @@ const scriptedClient = Layer.succeed(
       const body = new ReadableStream<Uint8Array>({
         start: (controller) => controller.enqueue(new TextEncoder().encode(text)),
       });
-      return HttpClientResponse.fromWeb(request, new Response(body, { status: 200 }));
+      return HttpClientResponse.fromWeb(request, new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } }));
     }),
   ),
 );
@@ -1550,12 +1550,14 @@ expect("queue drops add", lost.serverQueue, 2);
 expect("an unknown gap stays unknown", lost.disconnectGap._tag, "Unknown");
 const policyHash = policyHashOf(hasPermission(read));
 expect("a policy has an eight digit hash", Option.isSome(policyHash) && /^[0-9a-f]{8}$/.test(policyHash.value), true);
-const declaringNothing: DeclaredPoliciesShape = { refOf: () => Option.none() };
+// \`declaredPolicies\` asks each catalog for every ref its names give a policy (\`refsOf\`); the service it provides is a
+// \`DeclaredPoliciesShape\`, the one question the emitter asks.
+const declaringNothing = { refsOf: () => [] };
 expect(
   "a host that declares no name for a policy gets no ref",
   await Effect.runPromise(
     Effect.gen(function* () {
-      const declared = yield* DeclaredPolicies;
+      const declared: DeclaredPoliciesShape = yield* DeclaredPolicies;
       return Option.isNone(declared.refOf(hasPermission(read)));
     }).pipe(Effect.provide(declaredPolicies(declaringNothing))),
   ),
