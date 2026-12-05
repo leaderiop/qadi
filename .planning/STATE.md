@@ -22,10 +22,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-04)
+See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-121 — Model
+**Current focus:** Phase 122 — Dock island
 
 ## Current Position
 

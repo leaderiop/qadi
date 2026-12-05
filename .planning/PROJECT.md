@@ -1121,6 +1121,10 @@ v1.16 Devtools Enhancement: requirements in `.planning/REQUIREMENTS.md` (defined
 | One `thrownName` in core names a thrown value for every log line (http's 500, effect-ui's `onSeedSuperseded` warning, devtools' `Source`) | An `Error`'s `name` or the `typeof`, never its `message`, so a defect line carries no subject data | ✓ Good — Phase 119.1 (ADR-QD-182) |
 | A phase decision id (`D-NN`) in a test title is refused by house style, with no budget | Decision ids restart in every phase's CONTEXT.md, so one names nothing a reader can find (CCR-QD-515) | ✓ Good — Phase 119.1 (`[no-planning-id]`) |
 | The example's article document title is its readable title; a withheld article is titled by id (owner, option a) | A title is part of what the viewer may read, so it follows the same decision the body does | ✓ Good — Phase 119.1 |
+| A record is projected by its sink's declared `Redaction` before any sink sees it, through one function (`deliverRecord`, `SINK_DELIVER_BUDGET`) | A second delivery path would skip the projection; the wire is renumbered to v1 and earlier builds' rows are unreadable (owner, AR-04) | ✓ Good — Phase 120 (ADR-QD-235, ADR-QD-238) |
+| The gate registry contract is `@qadi/core`'s: a leaf module with an ES-private writer slot, key-based grouping by `gateKeyOf`; react writes it and Effect UI registers through `decisionLayer({ gates })` | Both bindings must feed one dock; a type in react made Effect UI depend on React. The 48-cell join characterisation stayed unchanged | ✓ Good — Phase 121 (ADR-QD-239, ADR-QD-240) |
+| The model's two benchmarks were pre-registered before any model code and decided by `scripts/bench/criteria.mjs` over at least 3 runs; a miss is recorded, never retuned | A threshold chosen after measuring proves nothing; B1 passed at 1.034 (bound 1.5), B2 at 5.852 ms (bound 100 ms) | ✓ Good — Phase 121 (ADR-QD-241) |
+| Every lost record is counted by stage (`serverQueue`, `disconnectGap`, `clientRing`, `backgrounded`), and an unknown stage makes the total `AtLeast`, never "0 dropped"; retention eviction is not a loss; a restart resets the ledger (decided autonomously) | A viewer judges completeness from the count, so a zero it does not know is a lie | ✓ Good — Phase 121 (ADR-QD-241) |
 
 ## Evolution
 
@@ -1140,4 +1144,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-04 after starting milestone v1.16*
+*Last updated: 2026-12-05 after Phase 121*
