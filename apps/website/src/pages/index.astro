@@ -13,6 +13,7 @@ import "../styles/landing.css";
 import HeadFonts from "../components/HeadFonts.astro";
 import SectionDivider from "../components/SectionDivider.astro";
 import SiteNav from "../components/SiteNav.astro";
+import { formatNodeFloor, readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
 import {
   apiRows,
   arch,
@@ -40,6 +41,12 @@ const glossOf = (label: string) => {
   const key = label.replace(/\*$/, "");
   return modelGlossary[key] ?? modelGlossary[glossaryAliases[key]];
 };
+
+// `process.cwd()`, not `import.meta.url`: a bundled page's URL no longer points
+// at the source tree. No try/catch, so a missing source fails the build rather
+// than rendering a default (scripts/lib/website-facts.mjs).
+const facts = readFacts(workspaceRoot(process.cwd()));
+const nodeFloor = formatNodeFloor(facts.nodeFloor);
 ---
 
 <html lang="en">
@@ -751,19 +758,18 @@ const glossOf = (label: string) => {
       <div style="padding:28px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:10px;display:flex;flex-direction:column;justify-content:center;gap:12px;">
         <div style="display:flex;justify-content:space-between;" class="mono">
           <span style="font-size:12px;color:var(--footnote);">version</span>
-          <span style="font-size:12px;color:var(--parchment-dim);">0.12.0</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">{facts.version}</span>
         </div>
-        {/* Sourced from `engines.node` in the workspace's own package.json,
-            not an estimate — the one runtime fact worth stating on a page
-            that otherwise says nothing about what a consumer needs
-            installed to use the library. */}
+        {/* The runtime, version and merge-gate values come from `readFacts`:
+            `engines.node` of every public package, `catalogs.peer.effect`
+            and the expanded `pnpm check`. */}
         <div style="display:flex;justify-content:space-between;" class="mono">
           <span style="font-size:12px;color:var(--footnote);">runtime</span>
-          <span style="font-size:12px;color:var(--parchment-dim);">Node.js 20+ · Effect v4</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">Node {nodeFloor} · effect {facts.effectPeer} (peer)</span>
         </div>
         <div style="display:flex;justify-content:space-between;" class="mono">
           <span style="font-size:12px;color:var(--footnote);">merge gate</span>
-          <span style="font-size:12px;color:var(--parchment-dim);">24 checks</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">{facts.gateCount} steps</span>
         </div>
         <div style="display:flex;justify-content:space-between;" class="mono">
           <span style="font-size:12px;color:var(--footnote);">coverage</span>
