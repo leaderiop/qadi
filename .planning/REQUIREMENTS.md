@@ -30,7 +30,7 @@ Owner decisions:
   - the obligations card drops `onObligations`
   - the roles code, its diagram and the screen-reader text describe the same graph
   - the architecture deny scenario names the call the policy actually uses
-- [ ] **FACT-05**: Hero copy can change without breaking `check-publish-status.mjs`, because the gate no longer matches literal hero text. DoD row 27 is amended in the same change.
+- [x] **FACT-05**: Hero copy can change without breaking `check-publish-status.mjs`, because the gate no longer matches literal hero text. DoD row 27 is amended in the same change.
 - [ ] **FACT-06**: `apps/website/PRODUCT.md` and `DESIGN.md` match the repo: the package set, no restated dependency versions, the playground exists, and the Plex Sans Arabic wordmark is recorded as an exception.
 
 ### Site gates (SGATE)
@@ -153,7 +153,7 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | FACT-02 | Phase 129 | Pending |
 | FACT-03 | Phase 129 | Pending |
 | FACT-04 | Phase 129 | Pending |
-| FACT-05 | Phase 129 | Pending |
+| FACT-05 | Phase 129 | Complete |
 | FACT-06 | Phase 129 | Pending |
 | SGATE-01 | Phase 130 | Pending |
 | SGATE-02 | Phase 130 | Pending |
