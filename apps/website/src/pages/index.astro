@@ -47,6 +47,30 @@ const glossOf = (label: string) => {
 // than rendering a default (scripts/lib/website-facts.mjs).
 const facts = readFacts(workspaceRoot(process.cwd()));
 const nodeFloor = formatNodeFloor(facts.nodeFloor);
+
+// `released` joins a card by package name, never by position, and both sides
+// must name the same set, so a package added or removed fails the build.
+const releasedByName = new Map(facts.packages.map((p) => [p.name, p.released]));
+const seenCards = new Set<string>();
+const packageRows = packages.map((card) => {
+  const released = releasedByName.get(card.name);
+  if (released === undefined) {
+    throw new Error(`[facts] landing package ${card.name} is not a public package under packages/`);
+  }
+  if (seenCards.has(card.name)) {
+    throw new Error(`[facts] landing package ${card.name} is listed twice`);
+  }
+  seenCards.add(card.name);
+  return { ...card, released };
+});
+for (const p of facts.packages) {
+  if (!seenCards.has(p.name)) {
+    throw new Error(`[facts] public package ${p.name} has no card in apps/website/src/data/landing-content.js`);
+  }
+}
+const releasedCount = packageRows.filter((p) => p.released).length;
+const releasedNames = packageRows.filter((p) => p.released).map((p) => p.name);
+const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name);
 ---
 
 <html lang="en">
@@ -216,9 +240,10 @@ const nodeFloor = formatNodeFloor(facts.nodeFloor);
               the button's own text already carries the sighted-user feedback. */}
           <span id="copy-install-status" class="sr-only" role="status" aria-live="polite"></span>
         </div>
+        <p class="mono hero-in d4" style="font-size:12px;color:var(--footnote);max-width:340px;margin:0 0 16px;">Requires Node {nodeFloor} and <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span> as a peer dependency, for <span style="color:var(--parchment-dim);">@qadi/promise</span> too.</p>
         <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:12px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
           <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>
-          v0.12.0 · pre-1.0, API may move · all nine packages on npm
+          v{facts.version} · pre-1.0, API may move · {releasedCount} of {facts.packages.length} packages on npm
         </div>
         {/* The hero's ambient star-field canvas (`initHeroArt` in landing.js)
             otherwise runs indefinitely with no stop mechanism beyond the
@@ -534,10 +559,10 @@ const nodeFloor = formatNodeFloor(facts.nodeFloor);
     <SectionDivider />
     <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">05</div>
     <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">05 · packages</div>
-    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 40px;letter-spacing:-0.01em;">Nine packages, one enforcement path</h2>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 40px;letter-spacing:-0.01em;">{facts.packages.length} packages, one enforcement path</h2>
     <div id="packages-card-group" class="card-group">
       <ul class="tricol-grid" role="list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0;">
-        {packages.map((pkg, i) => (
+        {packageRows.map((pkg, i) => (
           <li style="list-style:none;">
           <div class:list={["pkgcard", i >= 3 && "card-extra"]} style={`position:relative;overflow:hidden;padding:24px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;display:flex;flex-direction:column;gap:10px;animation:fadeUp 0.6s ease ${pkg.delay} both;`}>
             <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -549,15 +574,20 @@ const nodeFloor = formatNodeFloor(facts.nodeFloor);
                     specific package... page they need"). */}
                 <a href={pkg.href} style="color:var(--verdict-teal-bright);">{pkg.name}</a>
               </h3>
-              <span class="mono" style="font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:var(--footnote);">{pkg.tag}</span>
+              <span style="display:flex;gap:6px;">
+                {!pkg.released && (
+                  <span class="mono" style="font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid oklch(0.75 0.13 80 / 0.4);color:var(--seal-gold);">not yet on npm</span>
+                )}
+                <span class="mono" style="font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:var(--footnote);">{pkg.tag}</span>
+              </span>
             </div>
             <p style="font-size:13.5px;line-height:1.6;color:var(--comparison-body);margin:0;">{pkg.desc}</p>
           </div>
           </li>
         ))}
       </ul>
-      {packages.length > 3 && (
-        <button type="button" class="card-toggle mono" aria-expanded="false" aria-controls="packages-card-group" data-more={`+${packages.length - 3} more`} data-less="show less" style="display:block;margin:24px auto 0;font-size:12px;color:var(--verdict-teal-bright);background:transparent;border:1px dashed oklch(0.72 0.15 195 / 0.4);border-radius:999px;padding:8px 18px;cursor:pointer;">+{packages.length - 3} more</button>
+      {packageRows.length > 3 && (
+        <button type="button" class="card-toggle mono" aria-expanded="false" aria-controls="packages-card-group" data-more={`+${packageRows.length - 3} more`} data-less="show less" style="display:block;margin:24px auto 0;font-size:12px;color:var(--verdict-teal-bright);background:transparent;border:1px dashed oklch(0.72 0.15 195 / 0.4);border-radius:999px;padding:8px 18px;cursor:pointer;">+{packageRows.length - 3} more</button>
       )}
     </div>
   </div>
@@ -752,7 +782,13 @@ const nodeFloor = formatNodeFloor(facts.nodeFloor);
     <div class="status-grid" style="display:grid;grid-template-columns:2fr 1fr;gap:24px;">
       <div style="padding:28px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
         <p style="font-size:15px;line-height:1.7;color:oklch(0.78 0.01 260);margin:0;max-width:68ch;">
-          Every item the roadmap committed to has shipped, and every access-control model in the adoption matrix is either adopted or explicitly declined. All nine packages (<span class="mono">core</span>, <span class="mono">testing</span>, <span class="mono">react</span>, <span class="mono">promise</span>, <span class="mono">http</span>, <span class="mono">audit</span>, <span class="mono">devtools</span>, <span class="mono">predicate-sql</span>, <span class="mono">predicate-prisma</span>) are published at <span class="mono">0.12.0</span>. Everything is pre-1.0, so the API may still move.
+          Qadi is pre-1.0 and development continues, so the API may still move.{" "}
+          {releasedNames.length === 0
+            ? "No package is on npm yet."
+            : <>{releasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono">{n}</span></>)} {releasedNames.length === 1 ? "is" : "are"} published on npm at {facts.version}.</>}
+          {unreleasedNames.length > 0 && (
+            <>{" "}{unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono">{n}</span></>)} {unreleasedNames.length === 1 ? "is" : "are"} not yet on npm.</>
+          )}
         </p>
       </div>
       <div style="padding:28px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:10px;display:flex;flex-direction:column;justify-content:center;gap:12px;">

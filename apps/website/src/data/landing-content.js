@@ -115,6 +115,7 @@ const packageBase = [
   { name: "@qadi/core", tag: "foundation", href: "/docs/packages/core/", desc: "Permission tokens, role DAG, schema-derived policy ADT, matchers, the Effect evaluator, and all enforcement calls." },
   { name: "@qadi/testing", tag: "testing", href: "/docs/packages/testing/", desc: "Fixtures, deterministic layers and recording resolvers: reproducible decisions, trace and duration included." },
   { name: "@qadi/react", tag: "frontend", href: "/docs/packages/react/", desc: "QadiProvider, hooks, Can/Cannot components, and server-render hydration with recheck metrics." },
+  { name: "@qadi/effect-ui", tag: "frontend", href: "/docs/packages/effect-ui/", desc: "The Effect UI binding: decisions asked as queries, a headless Can and Cannot, and a guarded reader for a server page's state." },
   { name: "@qadi/promise", tag: "interop", href: "/docs/packages/promise/", desc: "A Promise-returning facade over @qadi/core, for callers who do not use Effect." },
   { name: "@qadi/http", tag: "backend", href: "/docs/packages/http/", desc: "Effect v4 HttpApi/HttpApiMiddleware and HttpRouter enforcement, subject extraction, permission registry." },
   { name: "@qadi/devtools", tag: "observability", href: "/docs/packages/devtools/", desc: "A headless decision timeline, and a React dock that renders it." },
