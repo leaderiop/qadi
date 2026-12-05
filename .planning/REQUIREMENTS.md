@@ -35,15 +35,15 @@ Owner decisions:
 
 ### Site gates (SGATE)
 
-- [ ] **SGATE-01**: A link gate over the built site fails on:
+- [x] **SGATE-01**: A link gate over the built site fails on:
   - a broken internal link or a missing `#fragment`
   - a docs page that the sidebar does not reach
   - fewer scanned links than a floor (guards against a zero-link false pass)
-- [ ] **SGATE-02**: A claims gate over the built site fails on:
+- [x] **SGATE-02**: A claims gate over the built site fails on:
   - a landing API name that no package root exports
   - a count, version or Node literal that disagrees with the facts
   - a banned phrase (compliant, certified, validated, compliance-ready, provably, guarantee, bulletproof, battle-tested) outside an allow-list of exact negated sentences
-- [ ] **SGATE-03**: Both gates run as `pnpm check` steps 30–31. They come with matching DoD rows, the README gate count and a history line, and each has a self-check that feeds it planted bad input. This wiring lands in the last plan of its phase, right after merging `devtools`.
+- [x] **SGATE-03**: Both gates run as `pnpm check` steps 30–31. They come with matching DoD rows, the README gate count and a history line, and each has a self-check that feeds it planted bad input. This wiring lands in the last plan of its phase, right after merging `devtools`.
 
 ### Docs versus npm (NPMD)
 
@@ -155,9 +155,9 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | FACT-04 | Phase 129 | Complete |
 | FACT-05 | Phase 129 | Complete |
 | FACT-06 | Phase 129 | Pending |
-| SGATE-01 | Phase 130 | Pending |
-| SGATE-02 | Phase 130 | Pending |
-| SGATE-03 | Phase 130 | Pending |
+| SGATE-01 | Phase 130 | Complete |
+| SGATE-02 | Phase 130 | Complete |
+| SGATE-03 | Phase 130 | Complete |
 | NPMD-01 | Phase 131 | Pending |
 | NPMD-02 | Phase 131 | Pending |
 | NPMD-03 | Phase 131 | Pending |
