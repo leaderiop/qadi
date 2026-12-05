@@ -256,4 +256,23 @@ describe("a timeline feed's live delivery", () => {
       assert.deepStrictEqual(idsOf(feed), ["r1"]);
     }),
   );
+
+  it.effect("DVMOD-02 a live stream that fails with records pending folds them, and the status says it stopped", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const feed = yield* framedFeed(frame.nextFrame, {
+        source: answering({
+          backlog: [],
+          live: Stream.concat(Stream.make(record("r1", 100), record("r2", 200)), Stream.fail("the stream failed")),
+        }),
+      });
+
+      yield* flush;
+
+      assert.strictEqual(feed.status.getSnapshot()._tag, "Stopped");
+      // The frame never fired, and what the source delivered is neither lost nor left waiting.
+      assert.deepStrictEqual(idsOf(feed), ["r1", "r2"]);
+      assert.strictEqual(feed.pendingCount(), 0);
+    }),
+  );
 });

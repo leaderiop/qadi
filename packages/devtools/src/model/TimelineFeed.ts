@@ -284,6 +284,15 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
       return Effect.all(
         [runSource({ acceptMany: accept }, source, { live: offer, counted }), flusher],
         { concurrency: 2, discard: true },
+      ).pipe(
+        // A source that fails hands over what it delivered before it did, and the flusher dies with it,
+        // so what still waits for a frame is folded here: the entries a read delivered stay (BEH-QD-927).
+        // A read that was replaced or closed is not current, and its batch is the next read's.
+        Effect.ensuring(
+          Effect.sync(() => {
+            if (current() && batch.pending() > 0) accept(batch.take());
+          }),
+        ),
       );
     },
   });
