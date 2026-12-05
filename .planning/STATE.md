@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.17
 milestone_name: Website — Value and Truth
-current_phase: 130
-current_phase_name: Built-site gates
-status: executing
-stopped_at: "Completed QD-130-04-PLAN.md (check:pr green; full check blocked at mutation, environmental)"
-last_updated: "2026-12-05T08:04:58.604Z"
+current_phase: 131
+current_phase_name: Docs versus npm
+status: planning
+stopped_at: Phase QD-130 complete, ready to plan Phase 131
+last_updated: "2026-12-05T10:09:33.227Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase QD-130 execution started
-state_head: 484074cb18fed026d660fbc445cbc2f5151f3591
+last_activity_desc: Phase QD-130 complete, transitioned to Phase 131
+state_head: 77cb9170179a29a0fe2e4a95193f26b444d5932f
 progress:
   total_phases: 9
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 11
   completed_plans: 11
-  percent: 11
+  percent: 22
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 ## Current Position
 
-Phase: QD-130 (Built-site gates) — EXECUTING
-Plan: 4 of 4
-Status: Executing Phase QD-130
-Last activity: 2026-12-05 — Phase QD-130 execution started
+Phase: 131 — Docs versus npm
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-05 — Phase QD-130 complete, transitioned to Phase 131
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1008
+- Total plans completed: 1012
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -159,6 +159,7 @@ Last activity: 2026-12-05 — Phase QD-130 execution started
 | QD-119 | 9 | - | - |
 | QD-119.1 | 11 | - | - |
 | 129 | 7 | - | - |
+| QD-130 | 4 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -2059,7 +2060,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 ## Session Continuity
 
 Last session: 2026-12-05T08:04:58.511Z
-Stopped at: Completed QD-130-04-PLAN.md (check:pr green; full check blocked at mutation, environmental)
+Stopped at: Phase QD-130 complete, ready to plan Phase 131
 Resume file: None
 
 ## Operator Next Steps

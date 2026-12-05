@@ -558,7 +558,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
 ### Phases
 
 - [x] **Phase 129: Facts foundation and truth corrections** - Every version, package list, Node floor and gate count the site shows renders from one reader of its repo source, and every false claim the review found is corrected (completed 2026-12-05)
-- [ ] **Phase 130: Built-site gates** - A link gate and a claims gate over the built site run as `pnpm check` steps, so a broken link or a false claim fails before anyone reads it
+- [x] **Phase 130: Built-site gates** - A link gate and a claims gate over the built site run as `pnpm check` steps, so a broken link or a false claim fails before anyone reads it (completed 2026-12-05)
 - [ ] **Phase 131: Docs versus npm** - A "docs track main" banner on every docs page and doc examples compiled against the packed tarballs, with the gap to npm 0.12.0 measured once
 - [ ] **Phase 132: Playground core** - On `/playground` a visitor edits a policy, a subject and a resource and sees the real `@qadi/core` decision, trace and explanation, safely, lazily and shareable by URL
 - [ ] **Phase 133: Playground depth** - Assertions, a trace diff, a "who can do this?" tab, the compiled SQL `WHERE`, and an accessible highlighted editor
@@ -616,7 +616,7 @@ Plans:
   2. The claims gate exits non-zero on a planted landing API name no package root exports, a planted count, version or Node literal that disagrees with the facts, and a planted banned phrase (compliant, certified, validated, compliance-ready, provably, guarantee, bulletproof, battle-tested) outside the allow-list of exact negated sentences; both gates pass on the current corrected site (SGATE-01, SGATE-02).
   3. Both gates run as separate `pnpm check` steps with matching DoD rows, the README gate count and a history line; `node scripts/check-dod-table.mjs` passes, each gate's self-check feeds it planted bad input and sees it refuse, and a full `pnpm check` is green with both in the chain (SGATE-03).
 
-**Plans**: 4/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -752,7 +752,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
-| 130. Built-site gates | 4/4 | In Progress | - |
+| 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
 | 131. Docs versus npm | 0/TBD | Not started | - |
 | 132. Playground core | 0/TBD | Not started | - |
 | 133. Playground depth | 0/TBD | Not started | - |
