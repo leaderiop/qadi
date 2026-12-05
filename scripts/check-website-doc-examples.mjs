@@ -14,7 +14,14 @@
  * repo root against tsconfig.base.json), not apps/website's local 6.0.3 pin —
  * that pin exists for Astro/Starlight tooling lag, not for what a reader
  * experiences copying a snippet into their own project. A snippet's job is to
- * prove it compiles against the real published library types.
+ * prove it compiles against what a consumer installs: the ten public packages
+ * packed from this commit (scripts/lib/pack-sandbox.mjs, NPMD-03), resolved
+ * through their `exports` maps from `.website-doc-examples/node_modules` with an
+ * empty `paths` map, and never through `paths` into any package's `src` tree. spec/'s
+ * checker (`node scripts/check-doc-examples.mjs`, step 9) stays on the sources,
+ * because `spec/` is normative for `main`. A pack problem fails this gate with
+ * no fallback to the sources, and the planted src-only case below proves a name
+ * the sources have but the packed declarations lack cannot compile here.
  *
  * It also refuses a raw read of a decision result in a fence that imports
  * `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`, through the same `refuseRawDecisionReads` the spec checker
@@ -33,12 +40,13 @@ import {
   compareLandingSamples,
   runLandingSamplesSelfCheck,
 } from "./lib/landing-samples.mjs";
+import { packSandbox } from "./lib/pack-sandbox.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
 import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DOCS = join(ROOT, "apps/website/src/content/docs");
-const OUT = join(ROOT, ".website-doc-examples");
+const SANDBOX = join(ROOT, ".website-doc-examples");
 
 const collectContent = (dir) => {
   const out = [];
@@ -125,9 +133,21 @@ files.push(MIRROR);
 // that is the defect this checker once let through (ARCH-14 C5, ADR-QD-093).
 refuseRawDecisionReads({ root: ROOT, files, label: "website-doc-examples" });
 
+const packed = packSandbox({ root: ROOT, sandbox: SANDBOX });
+for (const problem of packed.problems) console.error(`website-doc-examples  [pack] ${problem}`);
+if (packed.problems.length > 0) process.exit(1);
+console.log(
+  packed.reused === true
+    ? `website-doc-examples: reused ${packed.installed.length} package(s) packed from this HEAD`
+    : `website-doc-examples: packed ${packed.installed.length} package(s) into .website-doc-examples/node_modules (pnpm build, pnpm pack, tar; offline)`,
+);
+
+// The examples get their own directory: the compile empties and removes its outDir, and that
+// must never be the sandbox the tarballs were just extracted into.
 compileFencedExamples({
   root: ROOT,
-  outDir: OUT,
+  outDir: join(SANDBOX, "examples"),
   files,
   label: "website-doc-examples",
+  paths: {},
 });
