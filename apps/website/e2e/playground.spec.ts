@@ -143,6 +143,8 @@ test("the notes line shows the facts' version and pending count", async ({ page 
   const line = page.locator(".notes li").first();
   const text = ((await line.textContent()) ?? "").replace(/\s+/g, " ").trim();
   expect(text).toContain("This page evaluates @qadi/core built from main.");
+  await expect(page.locator("#trace-h")).toHaveText("Trace · developer view");
+  await expect(page.locator("#trace")).toHaveAttribute("aria-label", "Trace · developer view");
   if (facts.pendingChanges === 0) {
     expect(text).toContain(`main matches npm ${facts.version}.`);
     await expect(line.locator("a")).toHaveCount(0);
