@@ -1,104 +1,70 @@
 ---
 phase: QD-132-playground-core
-reviewed: 2026-12-05T22:50:00Z
+reviewed: 2026-12-05T23:50:00Z
 depth: standard
-iteration: 2
-files_reviewed: 14
+iteration: 3
+files_reviewed: 3
 files_reviewed_list:
   - apps/website/src/playground/page.js
-  - apps/website/src/pages/playground.astro
-  - apps/website/src/pages/compliance.astro
-  - apps/website/e2e/fixtures.ts
-  - apps/website/e2e/cold-start.spec.ts
-  - apps/website/e2e/csp.spec.ts
-  - apps/website/e2e/hostile.spec.ts
-  - apps/website/e2e/layout.spec.ts
-  - apps/website/e2e/nav.spec.ts
-  - apps/website/e2e/playground.spec.ts
-  - apps/website/e2e/share.spec.ts
   - apps/website/e2e/states.spec.ts
   - scripts/lib/website-bundle.mjs
-  - scripts/lib/website-presets.mjs
 findings:
   critical: 0
-  warning: 2
+  warning: 0
   info: 13
-  total: 15
+  total: 13
   necessity: 1
 status: issues_found
 ---
 
-# Phase QD-132: Code Review Report (iteration 2)
+# Phase QD-132: Code Review Report (iteration 3)
 
-**Reviewed:** 2026-12-05T22:50:00Z
+**Reviewed:** 2026-12-05T23:50:00Z
 **Depth:** standard
-**Files Reviewed:** 14
-**Status:** issues_found
+**Files Reviewed:** 3
+**Status:** issues_found (13 Info carried forward; no Critical, no Warning)
 
 ## Summary
 
-I re-read the 14 changed files against `git diff 409dc394e HEAD`, and ran `node scripts/check-website-claims.mjs` against the existing `dist/` (every self-check passes: bundle 17 cases, presets 19 cases; the real worker chunk is clean of all three sinks). I did not edit source, so I did not run the "fails without the fix" experiments; I traced each by reading the old and new code. No fallow structural findings were supplied. `necessity-review.md` was read in iteration 1, so `necessity:` is still emitted.
+I re-read the three files against `git diff e412cbad0 HEAD` (commits 15d4e6e80 and da4648b85) and read `worker.js` for the interleaving question. I ran `node scripts/check-website-claims.mjs` on the existing `dist/`: it exits 0, `website-bundle` self-check passes 18 cases, and the real build is clean over `total`. I did not run the e2e suite, so the test traces below are by reading, not by execution. No fallow findings were supplied. `necessity-review.md` was read in iteration 1, so `necessity:` is still emitted.
 
-**Iteration 1 warnings: all six resolved.**
+**WR-01 to WR-06: resolved (carried). WR-07 and WR-08: resolved. No new Critical or Warning.**
 
-| ID | Verdict | Basis |
-| -- | ------- | ----- |
-| WR-01 | Resolved, with a residual semantic gap (see WR-08) | `post()` arms `runTimer` only when it is `undefined`. The only writers are `post` (arm), `clearRunTimer` (every clear also resets it), and the timer callback (resets first). So the timer cannot outlive `stopWorker()`, and the callback's `worker !== posted` check is a belt-and-braces guard that cannot fire. The new frozen-clock test: click at 1000 arms for 4000, `runFor(2000)`, second click, `runFor(1000)` reaches 4000 and expects Stopped. Against the old code the second click re-armed for 6000, so the test fails there. I found no path where the worker is busy and no timer is armed: every `post()` either arms or finds one pending, and a timer is cleared only by the newest run's reply, a current-id `defect`, or `stopWorker()`. |
-| WR-02 | Resolved | The new test posts two runs to a ready stub (it first waits for `running`, so run 1 is posted, not queued), which answers the newest first and the stale one last. Without the `id !== runId` guard in `show()` the stale Deny repaints the card, and the 100 ms in-page wait lets it arrive before the final assertions. The `worker !== started` guard is still unpinned. A terminated worker delivers no further messages in a browser, so no test can reach it; that guard is purely defensive and the fixer's reasoning holds. |
-| WR-03 | Resolved | `main` follows `any`-style names but strips `new Worker(new URL(...import.meta.url)`. On the real build the page chunk spells it with backticks and a `` ``+import.meta.url `` base, and `WORKER_START` matches it: I confirmed `main` equals `initial` and `worker` is the one worker chunk. If the build ever changes that spelling, `main` gains the worker chunk and the gate fails closed (misleading message, but loud). The clean-site control covers the strip, since it passes only if the worker chunk is excluded from `main`. Both new planted cases would have returned `problems: []` before. |
-| WR-04 | Resolved | `checkPresets` now reports a present, non-string `action`. The planted case sets `outcomes[3] = undefined`, which is what the loader produces, so it reaches the new branch; the old code `continue`d with no problem. The loader's `runnable` short-circuit keeps `preset.action` from dereferencing a null entry. |
-| WR-05 | Resolved as a claim correction plus a narrow scan; the scan has a scope gap (WR-07) | The `csp.spec.ts` and `playground.astro` comments are now accurate (a meta policy governs the document, and only `blob:`, `data:` and `about:` workers inherit). No deployment header exists and none is invented, which the fix report states plainly. |
-| WR-06 | Resolved | `e2e/fixtures.ts` stubs both hosts on the context through an `auto` fixture. Every spec imports `test` from it. `cold-start` opens its own contexts and calls `stubFontHosts` on each, and `share.spec.ts` uses `context.newPage()` from the already-stubbed context. A grep shows no remaining import of `test` from `@playwright/test` in a spec and no leftover `route` on a font host. A spec's own `page.route` still wins over a context route, so the hostile and states routes are unaffected. |
+### WR-07: resolved
 
-**New code.** The font-stub fixture, the `main` graph and the compliance CSS change are sound (`overflow-wrap: anywhere` also lowers the min-content width, so the link no longer forces horizontal overflow at 320 px; it only breaks a path that would not fit). Two new defects, both in the lifecycle edge and the sink gate, below.
+The sink scan at `website-bundle.mjs:273` now walks `figures.files.total`, so a chunk the page and the worker share (it sits in `initial`) is scanned. The planted case ("eval( in a chunk the page and the worker both import") builds exactly that graph: `play.js` and the worker chunk both `import"./shared.js"`, `shared.js` holds `eval("1")`, and the expected text is `[worker-sinks] /_astro/shared.js holds eval(`. Under the old `worker` walk that chunk is never visited, so the case would have gone unjudged. The real site passes: 18 cases pass and the playground figures print (initial 6628 B, total 69757 B). `chunks.get(path)` cannot be `undefined` for a path in `total.files`, because the closure builds that list from `chunks`. The widened scan does cost the gate a second, independent source of false positives, since the page chunk is now also held to the worker's sink list. It is clean today, and a hit would be a real hit, because the worker may load any of these files.
 
-## Warnings
+### WR-08: resolved, with one narrow accepted edge confirmed reachable
 
-### WR-07: `[worker-sinks]` scans `total` minus `initial`, so a chunk the page and the worker share is never scanned
+Tracing `unanswered` (a `Set`) and `runTimer` through each path. The invariant that holds on every path is: a timer is armed if and only if `unanswered.size > 0` and a worker exists.
 
-**File:** `scripts/lib/website-bundle.mjs:272-278` (the `worker` set is built at `:219`)
-**Issue:** The sink scan walks `figures.files.worker`, which is `total.files` minus the `initial` closure. A chunk that the page script and the worker both import statically lands in `initial`, so it is excluded from the scan, yet the worker still executes it with no CSP of its own. The `[effect-isolation]` check does not cover this, because it looks for the fingerprint and not for sinks. I confirmed it by running `checkBundle` on a synthetic site where `play.js` and `worker-C.js` both do `import"./shared.js"` and `shared.js` holds `eval("1")`. It returns `problems: []`. The real site has one self-contained worker chunk today, so this is latent. It bites as soon as page and engine code share a module, and the page already holds a duplicated helper (IN-05), which makes that likely. The gate's own comment says "the built text is the only guard on what the evaluator can run", so a hole in its scope is a hole in the only guard.
-**Fix:** Scan every chunk the page can load, not the worker difference. I ran the real patterns over all of `total` and they are clean, so this adds no false positive today.
+| Path | Effect on `unanswered` / `runTimer` | Result |
+| ---- | ----------------------------------- | ------ |
+| `post()` | `postMessage`, then `add(id)`, then arm only when `runTimer === undefined` | Idle to busy arms once. A newer post behind an older one buys no time (WR-01 holds). |
+| `answered(id)` | A no-op unless `delete(id)` returns true. Then clear, and re-arm only when something is still outstanding. | Never leaves the worker busy with no timer, and never leaves a timer on an idle worker. A duplicate or unknown id is ignored. |
+| `outcome` reply | `answered` before `show()`. `show()` may call `fallBack`, then `run`, then `post`, which re-arms from a clean state. | Correct order: `answered` runs first, so `post` inside `show` sees the right timer state. |
+| `defect` reply | `answered` for any id, `showLifecycle("crashed")` only for the current id | A stale defect still counts as proof of life. |
+| `stopWorker()` | clears both timers, `unanswered.clear()`, drops the worker | No cap survives a respawn. The timer callback's `worker !== posted` guard is unreachable (no timer outlives `stopWorker`), so it is harmless belt and braces. |
+| `error` event, load cap | both call `stopWorker()` | Same clean state. |
+| `show()` | no longer clears the timer | Right: only `answered` touches it, so a stale reply (which returns at `id !== runId`) now still re-arms through `answered`. |
+| `retry` / next run after Stopped | `run()` leads to `startWorker()` on a fresh worker, queued, then `post` on `ready` | `unanswered` was cleared by the stop, so the new worker starts at zero. A queued request that `run()` supersedes is never added to the set, because only `post` adds. |
+| `queued` while loading | not in `unanswered`, covered by the load cap instead | No double cap. |
 
-```js
-for (const path of figures.files.total) {
-  for (const { name, pattern } of WORKER_SINKS) {
-    if (pattern.test(chunks.get(path))) {
-      problems.push(`[worker-sinks] ${path} holds ${name}; a meta CSP does not apply to the worker`);
-    }
-  }
-}
-```
+- **Can the worker be busy with no cap armed?** No. A reply that leaves `size > 0` re-arms, a post at idle arms, and every other clear is accompanied by an emptied set or a stop.
+- **Can a hung run escape the cap?** A hung worker that posts no replies cannot: the timer set at the first post fires 3 s later whatever the visitor does. It can escape only through the interleaving edge below.
+- **WR-01 frozen-clock test:** unchanged and still pins it. Click at 1000 arms for 4000, `runFor(2000)`, the second click adds id 2 to a non-empty set and skips the re-arm, `runFor(1000)` reaches 4000 and the card is Stopped. A re-arm on every post would put the deadline at 6000 and the test would fail.
+- **New test, by trace:** the stub answers run N when run N+1 arrives. Run 1 arms at 4000. After `runFor(2000)` (3000) the second click posts run 2 and the reply to run 1 re-arms for 6000. After the second `runFor(2000)` (5000) the third click's stale reply re-arms for 8000. The last two `runFor` calls reach 7000 (running) and 8000 (stopped). On the iteration 1 code the single timer at 4000 fires inside the second `runFor(2000)`, so the `running` assertion fails. The test therefore fails without the fix, and its final step proves the cap still fires on an unanswered run, so it is not satisfiable by never stopping.
+- **Flakiness of the real 150 ms wait:** the only race is the stale reply arriving after the next `runFor`. The reply is one worker-to-page message hop (a route-fulfilled module worker, no network), so 150 ms is two to three orders of magnitude of headroom, and a miss would fail loudly (Stopped too early), not pass falsely. I rate it acceptable and do not raise it. A shared residual risk, not new here: `pauseAt(1_000)` after `install({ time: 0 })` throws if the page's load takes more than 1 s of real time, and the WR-01 test from iteration 1 has the same shape. The two tests would fail together under a very slow runner, which is a visible failure and not a silent one.
 
-Add a planted case with a shared chunk holding `eval("1")`, expecting `[worker-sinks] /_astro/shared.js holds eval(`.
+**The fixer's accepted edge is reachable, but only narrowly, and it is not a regression.** The fix report says the worker "evaluates serially". `worker.js:40` does not serialise: each message starts its own `Effect.runPromise` fiber, so a run that exceeds Effect's op budget yields to the event loop, and the next message can start and finish before the first is done. For the short preset-sized runs this playground is built for, each run finishes in its first slice, so replies come back in post order and the edge never shows. It needs a run heavy enough to yield (more than about 2048 operations) with a newer, light run submitted behind it. Two consequences: (1) if the older run then hangs, its cap restarts from the newer run's reply and Stopped replaces the newer valid result, which iteration 1's single timer also did, so nothing worsened; (2) a yielding, never-finishing older run keeps getting fresh 3 s windows for as long as the visitor keeps submitting light runs that get answered. Case (2) needs an evaluator that yields forever, which core's depth and shape bounds exclude, so I rate it theoretical. Both are bounded by the engine's own guards, so neither is raised as a finding. If the human check on this timing logic wants a belt-and-braces bound, an absolute cap per run measured from its own post time would close (2) at the cost of the per-run bookkeeping the fixer deliberately avoided.
 
-### WR-08: A stale reply neither clears nor re-arms the run timer, so a healthy worker is stopped while the visitor keeps resubmitting
+## New Critical or Warning defects in the changed code
 
-**File:** `apps/website/src/playground/page.js:171-173` (guard), `:208-222` (arm once)
-**Issue:** WR-01's fix is correct for a hung evaluator, but it makes the cap a wall-clock limit from the first unanswered post. `show()` returns at `id !== runId` before `clearRunTimer()`, so a reply to a superseded run, which proves the worker is alive and making progress, leaves the original deadline running. If each run takes longer than the interval between submits (a large policy run with Ctrl+Enter held, whose key repeat is about 30 ms, or a slow device), every reply is stale until the visitor stops. After 3 s the timer fires and `stopWorker()` plus "Stopped after 3 s" appears for a worker that never hung. The review's own alternative for WR-01 was to "count the cap from the oldest unanswered request", which is not the same thing as never re-arming: when A replies stale, the oldest unanswered request becomes B, and B should get a fresh 3 s from that moment. The fix report flags this semantics for human verification, and this is the case it should be verified against. A hung A never replies, so re-arming on a stale reply keeps the WR-01 fix intact.
-**Fix:** Track the posted-but-unanswered ids and re-arm on any reply that leaves one outstanding.
-
-```js
-/** Ids posted to the worker and not yet answered; the cap measures the oldest of them. */
-const unanswered = new Set();
-
-const armRunTimer = (posted) => {
-  clearRunTimer();
-  if (unanswered.size === 0) return;
-  runTimer = setTimeout(() => {
-    runTimer = undefined;
-    if (worker !== posted) return;
-    stopWorker();
-    showLifecycle("stopped");
-  }, RUN_CAP_MILLIS);
-};
-```
-
-Call `unanswered.add(request.id)` in `post()` and arm only when the timer is `undefined`. In the message handler, `unanswered.delete(data.id)` for every `outcome` or `defect`, then `armRunTimer(started)` (which clears the timer when the set is empty). Clear the set in `stopWorker()`. Extend the frozen-clock test: post two runs to a stub that answers the first at 2.5 s and never the second, and expect Stopped at 5.5 s and not at 3 s.
+None found. I checked: `unanswered` is declared before `stopWorker` and `armRunTimer` (no temporal-dead-zone use); `armRunTimer` is reached only with a defined worker; a stale `show()` no longer touches the timer so the `id === linkRun` fallback path cannot lose or leak a cap; ids are monotonic, so the `Set` cannot collide; the `defect` branch with a missing `data.id` is ignored by `answered` and then covered by the cap, which is the right fail-closed behaviour; the new planted bundle case reuses the existing `PLAY` and `WORKER` fixtures and does not disturb the other 17.
 
 ## Info
 
-Carried forward unchanged from iteration 1. The fix round resolved none of them; WR-01 to WR-06 were its scope.
+Carried forward unchanged from iterations 1 and 2. The fix rounds resolved none of them. Line numbers in IN-03 and IN-05 refer to `page.js` as of iteration 1 and have shifted by the iteration 2 edits.
 
 ### IN-01: `pageRoots` silently drops any `<script src>` or `modulepreload` that does not start with `/`
 
@@ -114,7 +80,7 @@ Carried forward unchanged from iteration 1. The fix round resolved none of them;
 
 ### IN-03: A `defect` reply says the evaluator "restarts on your next run" but the worker is not restarted
 
-**File:** `apps/website/src/playground/page.js:257-260`, copy at `apps/website/src/playground/view.js:126`
+**File:** `apps/website/src/playground/page.js` (the `defect` branch of the message handler), copy at `apps/website/src/playground/view.js:126`
 **Issue:** The `defect` branch calls `showLifecycle("crashed", ...)` and leaves `worker`, `isReady` and the old worker alive. The card says "It restarts on your next run." The `error` path terminates and respawns, so two crash causes behave differently under one sentence.
 **Fix:** Call `stopWorker()` in the `defect` branch (the next `run()` starts a new worker), or change the sentence for that cause.
 
@@ -126,13 +92,13 @@ Carried forward unchanged from iteration 1. The fix round resolved none of them;
 
 ### IN-05: Small duplicated definitions
 
-**File:** `apps/website/src/playground/engine.js:98` and `view.js:36`; `apps/website/src/pages/playground.astro:48`; `apps/website/src/playground/page.js:281-289` and `:325-330`
+**File:** `apps/website/src/playground/engine.js:98` and `view.js:36`; `apps/website/src/pages/playground.astro:48`; `apps/website/src/playground/page.js` (`run()`'s request and `currentFields()`)
 **Issue:** `capitalized` is defined identically in `engine.js` and `view.js`. `playground.astro` re-states the `X.Y.Z` regex that `website-facts.mjs` holds as the unexported `RELEASE_VERSION_FORM`. `run()` builds the four-field object by hand, repeating `currentFields()`, which is defined later in the file.
 **Fix:** Export `RELEASE_VERSION_FORM` and reuse it, call `currentFields()` from `run()`, and keep one `capitalized`.
 
 ### IN-06: Preset summaries contain Markdown backticks that render literally
 
-**File:** `apps/website/src/data/playground-presets.json:5` and `:102` (rendered at `apps/website/src/playground/page.js:308`)
+**File:** `apps/website/src/data/playground-presets.json:5` and `:102` (rendered through `fillPreset` in `page.js`)
 **Issue:** The summary is written through `textContent`, so a visitor sees the characters `` `doc:read` `` and `` `publish` `` with backticks. Nothing renders Markdown here.
 **Fix:** Remove the backticks from the summaries (use quotes), or render those spans as `<code>` elements built with DOM calls.
 
@@ -151,13 +117,13 @@ Carried forward unchanged from iteration 1. The fix round resolved none of them;
 ### IN-09: Planted-case coverage has gaps
 
 **File:** `scripts/lib/website-presets.mjs:42-45` and `:103-135`; `scripts/lib/website-bundle.mjs:390-393`
-**Issue:** No planted case reaches the `entry is not an object` branch, the non-array and invalid-JSON branches of `loadAndCheckPresets`, or the defect-to-`Failed` conversion. The bundle case "Effect in the playground's initial chunk" expects only `"(initial)"`, which the inline-script problem also contains, so it would pass if the chunk branch stopped firing. (The fix round added cases for WR-03, WR-04 and WR-05, but none of these.)
+**Issue:** No planted case reaches the `entry is not an object` branch, the non-array and invalid-JSON branches of `loadAndCheckPresets`, or the defect-to-`Failed` conversion. The bundle case "Effect in the playground's initial chunk" expects only `"(initial)"`, which the inline-script problem also contains, so it would pass if the chunk branch stopped firing.
 **Fix:** Add a case for each branch, and expect the full `Effect found in /_astro/play.BBB.js reached from /playground/index.html (initial)` text.
 
 ### IN-10: A wall-clock budget runs inside the merge gate with no retry
 
 **File:** `apps/website/e2e/cold-start.spec.ts:39-52` (and `playwright.config.ts:17`)
-**Issue:** `expect(plainMedian).toBeLessThanOrEqual(1500)` is a timing assertion over five cold runs, in `pnpm check` with `retries: 0`. A loaded runner can fail it for reasons unrelated to the code, and nothing records which run failed beyond `console.log`. (Stubbing the font hosts, WR-06, removed one source of network noise but not this one.)
+**Issue:** `expect(plainMedian).toBeLessThanOrEqual(1500)` is a timing assertion over five cold runs, in `pnpm check` with `retries: 0`. A loaded runner can fail it for reasons unrelated to the code, and nothing records which run failed beyond `console.log`.
 **Fix:** Give the median stated headroom for CI, or run it only on the release leg, and attach the five figures to the failure message with `expect(plainMedian, plain.join(", "))`.
 
 ### IN-11: A missing `DecompressionStream` is reported as "could not be unpacked"
@@ -176,11 +142,11 @@ Carried forward unchanged from iteration 1. The fix round resolved none of them;
 
 **File:** `apps/website/src/playground/worker.js:19-34`
 **Category:** necessity
-**Issue:** `isRequest` checks `id` and the four string fields on every message, silently ignoring anything else. The worker is a dedicated worker created at `page.js:229`, not exposed to any other origin or script, and the only `postMessage` to it is `page.js:212`, which builds the request at `page.js:281-289`. The malformed-message state cannot occur in this topology, and a silent drop would hide a page bug as a run that never replies until the 3 s cap. This rests on judgment, because the guard is cheap and the engine's own bound is the real defence, so it is Info.
+**Issue:** `isRequest` checks `id` and the four string fields on every message, silently ignoring anything else. The worker is a dedicated worker created by `page.js`, not exposed to any other origin or script, and the only `postMessage` to it is `post()`, which builds the request in `run()`. The malformed-message state cannot occur in this topology, and a silent drop would hide a page bug as a run that never replies until the 3 s cap. This rests on judgment, because the guard is cheap and the engine's own bound is the real defence, so it is Info.
 **Fix:** Keep it and post a `defect` reply for a malformed request, so a page bug shows as "Crashed", or remove it and record the invariant in the file header.
 
 ---
 
-_Reviewed: 2026-12-05T22:50:00Z_
+_Reviewed: 2026-12-05T23:50:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
