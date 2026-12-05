@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-03-PLAN.md
-last_updated: "2026-12-05T00:09:27.980Z"
+stopped_at: Completed QD-120-04-PLAN.md
+last_updated: "2026-12-05T00:57:48.087Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: 2f8ae6049a9720efc03fdf03060038b947c04ef3
+state_head: 1cf1d4bb53d540475dc21ad99f6f903612137512
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 4 of 17
+Plan: 5 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1055,6 +1055,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P01 | 3 min | 2 tasks | 2 files |
 | Phase QD-120 P02 | 35 min | 3 tasks | 13 files |
 | Phase QD-120 P03 | 15min | 3 tasks | 9 files |
+| Phase QD-120 P04 | 50 min | 3 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -1923,6 +1924,9 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: Behaviour text states plan-level detail where the implementing plans are more concrete than the ADRs, so tests and spec agree
 - [Phase QD-120]: A cursor-holding reader counts records lost while away as disconnectGap; only a cursorless reader starts at its first record
 - [Phase QD-120]: Whole with Dropped is a non-identity redaction: host-authored text is erased, nothing else
+- [Phase QD-120]: WIRE_VERSION is 4 and WIRE_VERSIONS [2, 3, 4]: ErasedSchema and the new optional keys sit after cache and resourceId, so equal records keep key order
+- [Phase QD-120]: Tests comparing written bytes to a version-3 fixture compare to asV4(fixture); version-2 and version-3 read fixtures are untouched
+- [Phase QD-120]: policyRef is a plain string in SinkRecordFields.ts to avoid a PolicyCatalog import cycle
 
 ### Pending Todos
 
@@ -2046,8 +2050,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T00:09:27.701Z
-Stopped at: Completed QD-120-03-PLAN.md
+Last session: 2026-12-05T00:57:48.023Z
+Stopped at: Completed QD-120-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
