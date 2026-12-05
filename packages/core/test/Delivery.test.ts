@@ -158,6 +158,21 @@ describe("a composite delivers per member, composite redaction first (BEH-QD-906
       assert.deepStrictEqual(forDevtools.erased, { resourceFields: 3, resourceId: 1 });
     }).pipe(Effect.provide(testLayer(denied))));
 
+  it.effect("a member with the composite's own nested allowlist adds no erasure", () =>
+    Effect.gen(function* () {
+      const nested = redaction({ resource: ResourceRedaction.Paths({ paths: ["meta.owner", "title"] }) });
+      const resource = { id: "doc-1", meta: { owner: "ann", ssn: "S" }, title: "Plan" };
+      const alone: Array<SinkRecord> = [];
+      const composed: Array<SinkRecord> = [];
+
+      yield* evaluate(policy, { resource }).pipe(Effect.provide(keeping(alone, nested)));
+      yield* evaluate(policy, { resource }).pipe(
+        Effect.provide(decisionSinkAll([keeping(composed, nested)], { redaction: nested })),
+      );
+
+      assert.deepStrictEqual(decisionRow(composed).erased, decisionRow(alone).erased);
+    }).pipe(Effect.provide(testLayer(denied))));
+
   it.effect("a member whose record dies does not stop the members after it, and they still get projections", () =>
     Effect.gen(function* () {
       const after: Array<SinkRecord> = [];

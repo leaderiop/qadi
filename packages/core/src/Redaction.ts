@@ -15,6 +15,7 @@
  * low-entropy id is reversible by enumeration, so nothing here produces one.
  */
 import * as Data from "effect/Data";
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
 import * as Struct from "effect/Struct";
@@ -196,8 +197,10 @@ interface ResourceCut {
  * `original` cut to `policy`, as fresh plain data, with the top-level keys the cut removed
  * or reduced.
  *
- * A key is reduced when the projection kept it but not by reference to the original's own
- * value, which is how a nested path or a bare `"*"` shows up.
+ * A key is reduced when the projection kept it but not structurally equal to the original's own
+ * value, which is how a nested path or a bare `"*"` shows up. Structural, not by reference: a
+ * projection builds a fresh object for a key it keeps partly, so a reference check would count
+ * a resource that was already projected as reduced again (BEH-QD-910, stated once).
  */
 const cutResource = (policy: ResourceRedaction, original: Resource): ResourceCut => {
   if (policy._tag === "Whole") return { resource: original, erasedKeys: [], resourceId: 0 };
@@ -208,7 +211,7 @@ const cutResource = (policy: ResourceRedaction, original: Resource): ResourceCut
     Paths: ({ paths }) => project(original, paths),
   });
   const erasedKeys = Object.keys(original).filter(
-    (key) => !Object.hasOwn(kept, key) || !Object.is(kept[key], original[key]),
+    (key) => !Object.hasOwn(kept, key) || !Equal.equals(kept[key], original[key]),
   );
   return {
     resource: Object.fromEntries(

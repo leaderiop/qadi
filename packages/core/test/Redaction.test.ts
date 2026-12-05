@@ -473,6 +473,30 @@ describe("a projection is idempotent and unions with what a record already state
     assert.deepStrictEqual(redactRecord(titleOnly, once), once);
   });
 
+  const nested = { id: "doc-1", meta: { owner: "ann", ssn: "S" }, title: "T" };
+
+  it("a nested-path allowlist states each erasure once however often it projects", () => {
+    const paths = redaction({ resource: ResourceRedaction.Paths({ paths: ["meta.owner", "title"] }) });
+    const once = decisionOf(redactRecord(paths, record(nested)));
+    const twice = decisionOf(redactRecord(paths, once));
+    assert.deepStrictEqual(once.erased, { resourceFields: 2, resourceId: 1 });
+    assert.deepStrictEqual(twice.erased, once.erased);
+  });
+
+  it("a bare star states each erasure once however often it projects", () => {
+    const star = redaction({ resource: ResourceRedaction.Paths({ paths: ["*"] }) });
+    const once = decisionOf(redactRecord(star, record(nested)));
+    const twice = decisionOf(redactRecord(star, once));
+    assert.deepStrictEqual(twice.erased, once.erased);
+  });
+
+  it("a wider allowlist over a projected resource counts nothing new", () => {
+    const narrow = redaction({ resource: ResourceRedaction.Paths({ paths: ["meta.owner"] }) });
+    const wide = redaction({ resource: ResourceRedaction.Paths({ paths: ["meta.owner", "meta.ssn", "title"] }) });
+    const once = decisionOf(redactRecord(narrow, record(nested)));
+    assert.deepStrictEqual(decisionOf(redactRecord(wide, once)).erased, once.erased);
+  });
+
   it("a record that already carries erased keeps it, unioned with the new counts", () => {
     const upstream = recordOf({
       resource: document,

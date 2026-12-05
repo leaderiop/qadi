@@ -444,6 +444,28 @@ describe("makeDecisionLog — ingest re-applies the log's redaction (BEH-QD-910,
       assert.deepStrictEqual(record.erased, { resourceFields: 5, resourceId: 1 });
     }));
 
+  it.effect("ingesting a record this redaction already projected states its erasures once", () =>
+    Effect.gen(function* () {
+      const nested = redaction({ resource: ResourceRedaction.Paths({ paths: ["meta.owner", "title"] }) });
+      const log = yield* makeDecisionLog({ environment: "Server", redaction: nested });
+      const handed: Array<SinkRecord> = [];
+      yield* evaluate(policy, { resource: { id: "doc-1", meta: { owner: "ann", ssn: "S" }, title: "T" } }).pipe(
+        Effect.provide(
+          Layer.succeed(DecisionSink, {
+            redaction: nested,
+            record: (record) => Effect.sync(() => void handed.push(record)),
+          }),
+        ),
+        Effect.provide(testLayer(allowed)),
+      );
+      const [projected] = handed;
+      if (!(projected instanceof DecisionRecord)) throw new Error("no decision record handed");
+      yield* log.ingest(projected);
+
+      const [stored] = yield* log.snapshot;
+      assert.deepStrictEqual(stored?.record instanceof DecisionRecord && stored.record.erased, projected.erased);
+    }));
+
   it.effect("a log with no redaction ingests the record as it came", () =>
     Effect.gen(function* () {
       const log = yield* makeDecisionLog({ environment: "Server" });
