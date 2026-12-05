@@ -18,7 +18,9 @@
  * server render reads it too.
  */
 import * as Brand from "effect/Brand";
+import * as Context from "effect/Context";
 import * as Hash from "effect/Hash";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -74,6 +76,14 @@ export interface PolicyCatalog<R extends Readonly<Record<string, Policy>>> {
   readonly ref: <N extends keyof R & string>(name: N) => PolicyRefOf<N>;
   /** The policy a reference names, only for a known name whose hash matches; otherwise none. */
   readonly resolve: (ref: string) => Option.Option<Policy>;
+  /**
+   * The reference the catalog gives a policy, found by canonical key text and never by object
+   * identity, so a structurally equal policy built elsewhere gets it too.
+   *
+   * None for an undeclared policy, for one `canonicalKey` refuses, and for one two names declare:
+   * a name is never invented or picked, and `#00000000` is never returned (ADR-QD-234).
+   */
+  readonly refOf: (policy: Policy) => Option.Option<PolicyRefWire>;
 }
 
 /** What an unkeyable policy's ref carries in place of a hash; `resolve` refuses it before comparing. */
@@ -84,7 +94,13 @@ const hashes = new WeakMap<Policy, Option.Option<string>>();
 
 const render = (text: string): string => (Hash.string(text) >>> 0).toString(16).padStart(8, "0");
 
-const hashOf = (policy: Policy): Option.Option<string> => {
+/**
+ * The rendered hash of a policy, the part of a ref after the last `#`; none when `canonicalKey` refuses it.
+ *
+ * Exported so a reader can name a record's policy by hash when no declared catalog does
+ * (ADR-QD-234).
+ */
+export const policyHashOf = (policy: Policy): Option.Option<string> => {
   const known = hashes.get(policy);
   if (known !== undefined) return known;
   const key = canonicalKey(policy);
@@ -105,10 +121,34 @@ export const definePolicies = <const R extends Readonly<Record<string, Policy>>>
   const table: Readonly<Record<string, Policy>> = Object.fromEntries(Object.entries(record));
   const entry = (name: string): Policy | undefined =>
     Object.hasOwn(table, name) ? table[name] : undefined;
+  // Canonical key text to the ref its name gives it; `undefined` marks a key two names declare.
+  // Built lazily and once per catalog: a catalog that is never asked pays nothing.
+  let byKey: Map<string, string | undefined> | undefined;
+  const refsByKey = (): Map<string, string | undefined> => {
+    if (byKey !== undefined) return byKey;
+    const built = new Map<string, string | undefined>();
+    for (const [name, policy] of Object.entries(table)) {
+      const key = canonicalKey(policy);
+      if (Result.isFailure(key)) continue;
+      built.set(key.success, built.has(key.success) ? undefined : `${name}#${render(key.success)}`);
+    }
+    byKey = built;
+    return built;
+  };
+  const answers = new WeakMap<Policy, Option.Option<PolicyRefWire>>();
   return {
+    refOf: (policy) => {
+      const known = answers.get(policy);
+      if (known !== undefined) return known;
+      const key = canonicalKey(policy);
+      const ref = Result.isSuccess(key) ? refsByKey().get(key.success) : undefined;
+      const answer = ref === undefined ? Option.none() : Option.some(brandPolicyRef(ref));
+      answers.set(policy, answer);
+      return answer;
+    },
     ref: <N extends keyof R & string>(name: N) => {
       const policy = entry(name);
-      const hash = policy === undefined ? Option.none() : hashOf(policy);
+      const hash = policy === undefined ? Option.none() : policyHashOf(policy);
       return refFor<N>()(`${name}#${Option.getOrElse(hash, () => UNKEYABLE_HASH)}`);
     },
     resolve: (ref) => {
@@ -116,7 +156,7 @@ export const definePolicies = <const R extends Readonly<Record<string, Policy>>>
       if (at === -1) return Option.none();
       const policy = entry(ref.slice(0, at));
       if (policy === undefined) return Option.none();
-      const hash = hashOf(policy);
+      const hash = policyHashOf(policy);
       const offered = ref.slice(at + 1);
       return Option.isSome(hash) && /^[0-9a-f]{8}$/.test(offered) && hash.value === offered
         ? Option.some(policy)
@@ -124,3 +164,40 @@ export const definePolicies = <const R extends Readonly<Record<string, Policy>>>
     },
   };
 };
+
+/** What a host declares to say which of its catalogs name a policy: the one question a record's emitter asks. */
+export interface DeclaredPoliciesShape {
+  /** The ref the declared catalogs agree on for a policy, or none (see {@link PolicyCatalog.refOf}). */
+  readonly refOf: (policy: Policy) => Option.Option<PolicyRefWire>;
+}
+
+/**
+ * The optional service a host provides so each decision record names its policy as `name#hash`.
+ *
+ * Read with `Effect.serviceOption` beside the sink, so it adds nothing to the requirements and a host
+ * that never declares one gets records with no `policyRef` key (ADR-QD-234).
+ */
+export class DeclaredPolicies extends Context.Service<DeclaredPolicies, DeclaredPoliciesShape>()(
+  "qadi/DeclaredPolicies",
+) {}
+
+/**
+ * The {@link DeclaredPolicies} layer over some catalogs: a policy gets a ref only when exactly one distinct
+ * ref text results from asking every catalog, so two names for one policy, across catalogs or inside one,
+ * name nothing rather than the wrong one. A catalog that holds a policy under two names answers none for it,
+ * so it adds no ref and another catalog's single ref stands.
+ */
+export const declaredPolicies = (
+  ...catalogs: ReadonlyArray<DeclaredPoliciesShape>
+): Layer.Layer<DeclaredPolicies> =>
+  Layer.succeed(DeclaredPolicies, {
+    refOf: (policy) => {
+      const refs = new Set<PolicyRefWire>();
+      for (const catalog of catalogs) {
+        const ref = catalog.refOf(policy);
+        if (Option.isSome(ref)) refs.add(ref.value);
+      }
+      const [only, ...rest] = refs;
+      return only !== undefined && rest.length === 0 ? Option.some(only) : Option.none();
+    },
+  });

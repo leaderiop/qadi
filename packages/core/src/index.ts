@@ -407,8 +407,14 @@ export type {
   RuleResult,
   SignatureOptions,
 } from "./Policy.ts";
-export { PolicyRefWire, definePolicies } from "./PolicyCatalog.ts";
-export type { PolicyCatalog, PolicyRefOf } from "./PolicyCatalog.ts";
+export {
+  DeclaredPolicies,
+  PolicyRefWire,
+  declaredPolicies,
+  definePolicies,
+  policyHashOf,
+} from "./PolicyCatalog.ts";
+export type { DeclaredPoliciesShape, PolicyCatalog, PolicyRefOf } from "./PolicyCatalog.ts";
 export {
   KeyRefusal,
   PortReply,

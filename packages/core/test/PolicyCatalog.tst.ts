@@ -3,6 +3,8 @@
  */
 import { expect, test } from "tstyche";
 import { hasRole } from "../src/Policy.ts";
+import type { Policy } from "../src/Policy.ts";
+import type { Option } from "effect/Option";
 import { definePolicies } from "../src/PolicyCatalog.ts";
 import type { PolicyRefOf, PolicyRefWire } from "../src/PolicyCatalog.ts";
 
@@ -24,4 +26,8 @@ test("a ref for one policy is no ref for another, and a plain ref names none", (
   // The twins: the same ref for its own policy, and a named ref as the plain one.
   expect<PolicyRefOf<"present">>().type.toBeAssignableTo<PolicyRefOf<"present">>();
   expect<PolicyRefOf<"present">>().type.toBeAssignableTo<PolicyRefWire>();
+});
+
+test("refOf answers an optional wire ref", () => {
+  expect(catalog.refOf).type.toBe<(policy: Policy) => Option<PolicyRefWire>>();
 });
