@@ -3,24 +3,33 @@
  * (ADR-QD-240, DVMOD-06): once, with the state it renders, and not past its unmount.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { EvaluationServicesNone, makeGateRegistry } from "@qadi/core";
+import { EvaluationServicesNone, GatePolicy, gateWriterFor, makeGateRegistry } from "@qadi/core";
 import type { GateInstance, GateRegistry } from "@qadi/core";
+import { makeSeededAllow } from "@qadi/testing";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { Component } from "effect/ui";
+import { Component, UiSchema } from "effect/ui";
 import { TestHost } from "effect/ui/testing";
 import { decisionLayer } from "../src/DecisionLayer.ts";
+import type { DecisionLayerOptions } from "../src/DecisionLayer.ts";
 import { localEvaluation } from "../src/Evaluation.ts";
+import type { DecisionEvaluation } from "../src/Evaluation.ts";
 import { Can, Cannot } from "../src/Gates.ts";
-import { subjectInitialValue } from "../src/Subject.ts";
+import { SetSubject, subjectInitialValue } from "../src/Subject.ts";
 import type { SubjectState } from "../src/Subject.ts";
-import { alice, catalog, stateOf } from "./fixtures/Policies.ts";
+import { alice, bob, catalog, stateOf } from "./fixtures/Policies.ts";
 
 /** The binding's layer over the fixture catalog, handed `gates` (or none), for a client or a server render. */
-const host = (state: SubjectState, gates: GateRegistry | undefined, role: "client" | "server" = "client") =>
-  decisionLayer(catalog, { role, evaluate: localEvaluation(EvaluationServicesNone), gates }).pipe(
+const host = (
+  state: SubjectState,
+  gates: GateRegistry | undefined,
+  role: "client" | "server" = "client",
+  evaluate: DecisionEvaluation<never> = localEvaluation(EvaluationServicesNone),
+) =>
+  decisionLayer(catalog, { role, evaluate, gates } satisfies DecisionLayerOptions<never>).pipe(
     Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
     Layer.provideMerge(TestHost.layer()),
   );
@@ -92,5 +101,210 @@ describe("a gate registering in a core registry", () => {
       }).pipe(Effect.scoped, Effect.provide(host(state, gates)));
       assert.deepStrictEqual(kinds, [["Cannot", "Denied"]]);
     }),
+  );
+});
+
+/** What the page below is told: re-render with the same gate props, or switch to another subject. */
+const Moves = UiSchema.TaggedEnum({ Bumped: {}, Switched: {} });
+
+/** A page placing one `Can` for `readDoc`, whose own Model moves and which can switch the subject to `next`. */
+const movingPage = (next: NonNullable<SubjectState>) =>
+  Component.define({ name: "MovingPage", model: Schema.Number, message: Moves }).make({
+    init: () => 0,
+    update: { Bumped: ($) => $.set($.model + 1), Switched: ($) => $.run(SetSubject.make(next)) },
+    view: (h, model) =>
+      h.el("div").children(
+        h.el("b").children(String(model)),
+        Can(h, {
+          props: { policy: catalog.ref("readDoc") },
+          view: ({ render }) =>
+            h.el("span").children(render({ allowed: () => "edit", denied: () => "read-only", pending: () => "…" }) ?? ""),
+        }),
+      ),
+  });
+
+/** The states a registry's instances hold now, in order. */
+const statesOf = (gates: GateRegistry) => gates.instances().map((instance) => instance.state);
+
+describe("a gate's registration over its life", () => {
+  it.effect("ADR-QD-240: a gate whose decision moves from Pending to Allowed updates its registered state", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const state = yield* stateOf(alice);
+      const latch = yield* Deferred.make<void>();
+      const held: DecisionEvaluation<never> = Effect.succeed((ask) =>
+        Deferred.await(latch).pipe(Effect.as(makeSeededAllow({ subjectKey: ask.state.key }))),
+      );
+      const seen = yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(canPage, {});
+        yield* TestHost.settle;
+        const before = { text: root.text(), states: statesOf(gates) };
+        yield* Deferred.succeed(latch, undefined);
+        yield* TestHost.settle;
+        return { before, after: { text: root.text(), states: statesOf(gates) } };
+      }).pipe(Effect.scoped, Effect.provide(host(state, gates, "client", held)));
+      assert.deepStrictEqual(seen, {
+        before: { text: "…", states: ["Pending"] },
+        after: { text: "edit", states: ["Allowed"] },
+      });
+    }),
+  );
+
+  it.effect("ADR-QD-240: a re-render with an unchanged state registers once and writes no update", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const state = yield* stateOf(alice);
+      const page = movingPage(state);
+      const notified = yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(page, {});
+        yield* TestHost.settle;
+        const first = gates.instances();
+        assert.deepStrictEqual(statesOf(gates), ["Allowed"]);
+        let notifications = 0;
+        const stop = gates.subscribe(() => {
+          notifications += 1;
+        });
+        root.send(Moves.Bumped());
+        yield* TestHost.settle;
+        stop();
+        assert.strictEqual(root.text().startsWith("1"), true);
+        // The registry's snapshot is the same array until it changes, so it never changed.
+        assert.strictEqual(gates.instances(), first);
+        return notifications;
+      }).pipe(Effect.scoped, Effect.provide(host(state, gates)));
+      assert.strictEqual(notified, 0);
+    }),
+  );
+
+  it.effect("ADR-QD-240: a subject switch moves the registered state with what the gate renders", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const aliceState = yield* stateOf(alice);
+      const bobState = yield* stateOf(bob);
+      const seen = yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(movingPage(bobState), {});
+        yield* TestHost.settle;
+        const before = { text: root.text(), states: statesOf(gates) };
+        root.send(Moves.Switched());
+        yield* TestHost.settle;
+        return { before, after: { text: root.text(), states: statesOf(gates) } };
+      }).pipe(Effect.scoped, Effect.provide(host(aliceState, gates)));
+      assert.deepStrictEqual(seen.before.states, ["Allowed"]);
+      assert.deepStrictEqual(seen.after.states, ["Denied"]);
+      assert.isTrue(seen.after.text.endsWith("read-only"));
+    }),
+  );
+});
+
+describe("a gate with nothing to register in", () => {
+  /** The text a page placing one `Can` renders once settled, and what a registry (if any) holds then. */
+  const rendered = (layer: Layer.Layer<never, never, never>) =>
+    Effect.gen(function* () {
+      const root = yield* TestHost.mount(canPage, {});
+      yield* TestHost.settle;
+      return root.text();
+    }).pipe(Effect.scoped, Effect.provide(layer));
+
+  it.effect("ADR-QD-240: with no gates option, with a registry that has no writer and under the server role the registry stays empty and the gate renders as before", () =>
+    Effect.gen(function* () {
+      const state = yield* stateOf(alice);
+      const built = makeGateRegistry();
+      const handBuilt: GateRegistry = { instances: () => [], subscribe: () => () => undefined };
+      assert.isUndefined(gateWriterFor(handBuilt));
+      const texts = [
+        yield* rendered(host(state, undefined)),
+        yield* rendered(host(state, handBuilt)),
+        yield* rendered(host(state, built, "server")),
+      ];
+      assert.deepStrictEqual(texts, ["edit", "edit", "edit"]);
+      assert.deepStrictEqual(built.instances(), []);
+      assert.deepStrictEqual(handBuilt.instances(), []);
+    }),
+  );
+});
+
+describe("a registry shared by several pages", () => {
+  it.effect("ADR-QD-240: closing the page's scope unregisters every gate it mounted", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const state = yield* stateOf(alice);
+      const two = Component.define({ name: "TwoGates", model: Schema.Number, message: Schema.Never }).make({
+        init: () => 0,
+        update: ($) => $.model,
+        view: (h) =>
+          h.el("div").children(
+            Can(h, { key: "a", props: { policy: catalog.ref("readDoc") }, view: () => h.el("i") }),
+            Cannot(h, { key: "b", props: { policy: catalog.ref("adminOnly") }, view: () => h.el("i") }),
+          ),
+      });
+      const during = yield* Effect.gen(function* () {
+        yield* TestHost.mount(two, {});
+        yield* TestHost.settle;
+        return gates.instances().map((instance) => instance.kind).sort();
+      }).pipe(Effect.scoped, Effect.provide(host(state, gates)));
+      assert.deepStrictEqual(during, ["Can", "Cannot"]);
+      assert.deepStrictEqual(gates.instances(), []);
+    }),
+  );
+
+  it.effect("ADR-QD-240: a handle's unregister after its entry is gone throws nothing and changes nothing", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const writer = gateWriterFor(gates);
+      assert.isDefined(writer);
+      if (writer === undefined) return;
+      const handle = writer.register({
+        id: "qadi-effect-ui-gate-1",
+        binding: "effect-ui",
+        kind: "Can",
+        policy: GatePolicy.Ref({ ref: catalog.ref("readDoc") }),
+        resource: undefined,
+        state: "Allowed",
+        element: undefined,
+      });
+      handle.unregister();
+      const after = gates.instances();
+      let notifications = 0;
+      gates.subscribe(() => {
+        notifications += 1;
+      });
+      handle.unregister();
+      assert.strictEqual(gates.instances(), after);
+      assert.strictEqual(notifications, 0);
+    }),
+  );
+
+  it.effect("ADR-QD-240: two pages built with two decisionLayers over one registry mint distinct ids, none a React useId form", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const state = yield* stateOf(alice);
+      const writer = gateWriterFor(gates);
+      assert.isDefined(writer);
+      // A React guard in the same registry, with an id in React's form.
+      writer?.register({
+        id: ":r1:",
+        binding: "react",
+        kind: "useCan",
+        policy: GatePolicy.Ref({ ref: catalog.ref("readDoc") }),
+        resource: undefined,
+        state: "Allowed",
+        element: undefined,
+      });
+      // Both pages are live at once, each over its own layer, so each layer's counter starts at one.
+      const first = yield* Layer.build(host(state, gates));
+      const second = yield* Layer.build(host(state, gates));
+      yield* TestHost.mount(canPage, {}).pipe(Effect.provideContext(first));
+      yield* TestHost.settle.pipe(Effect.provideContext(first));
+      yield* TestHost.mount(canPage, {}).pipe(Effect.provideContext(second));
+      yield* TestHost.settle.pipe(Effect.provideContext(second));
+      const live = gates.instances();
+      const ours = live.filter((instance) => instance.binding === "effect-ui");
+      assert.strictEqual(ours.length, 2);
+      assert.strictEqual(new Set(live.map((instance) => instance.id)).size, live.length);
+      assert.isTrue(ours.every((instance) => instance.id.startsWith("qadi-effect-ui-gate-")));
+      // Each layer's counter started at one, so the registry told the live pair apart itself.
+      assert.isTrue(ours.some((instance) => instance.id.includes("~")));
+      assert.isFalse(ours.some((instance) => /^[:«]r/.test(instance.id)));
+    }).pipe(Effect.scoped),
   );
 });
