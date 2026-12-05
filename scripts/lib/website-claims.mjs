@@ -470,7 +470,7 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("an unreleased package's page without its notice", "[unreleased-notice]", { unreleased: paragraphs(BANNER) }),
   planted("the notice on a released package's page", "[unreleased-notice]", { released: paragraphs(BANNER, NOTICE) }),
   planted("the notice on a docs page of no package", "[unreleased-notice]", { docs: paragraphs(BANNER, NOTICE) }),
-  planted("an unreleased package with no built page", "[unreleased-notice]", {}, undefined, 1, { ...FACTS, unreleasedDirs: ["gone"] }),
+  planted("an unreleased package with no built page", "[unreleased-notice]", {}, undefined, 1, { ...FACTS, unreleasedDirs: ["new", "gone"] }),
   planted("a Node minor below the floor", "[fact-literal]", withText("Node ≥22.11")),
   planted("a Node patch above the floor", "[fact-literal]", withText("Node &gt;=22.12.1")),
   planted("a package count after our", "[fact-literal]", withText("our twelve packages")),
