@@ -4,6 +4,7 @@ import * as Stream from "effect/Stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountIsland, nextFrame } from "../src/Mount.ts";
 import { PREFERENCES_KEY } from "../src/Preferences.ts";
+import { ResizeOutcome, ShellState, sizeBounds } from "../src/state/Shell.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
 
 describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
@@ -278,5 +279,136 @@ describe("the mount's sessions: preferences and the toggle (DVISL-02, ADR-QD-242
     expect(seen.count).toBe(0);
     expect(event.defaultPrevented).toBe(false);
     stop();
+  });
+});
+
+describe("the mount's shell cell (DVISL-02, ADR-QD-242)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  const press = (init: KeyboardEventInit = { code: "KeyQ", altKey: true, shiftKey: true }) =>
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true }));
+
+  const mounted = (options: Parameters<typeof mountIsland>[1] = {}) => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const handle = mountIsland(element, options, renderer);
+    const input = renderer.inputs[0];
+    if (input === undefined) throw new Error("the renderer was not handed its input");
+    return { handle, sessions: input.sessions, host: element.children[0] };
+  };
+
+  it("starts collapsed, opens on the toggle key with the stored placement and size, and collapses on the second press", () => {
+    localStorage.setItem(PREFERENCES_KEY, '{"v":1,"placement":"right","size":400,"theme":"system"}');
+    const { handle, sessions } = mounted();
+
+    expect(ShellState.$is("Collapsed")(sessions.shell.state.getSnapshot())).toBe(true);
+    press();
+    expect(sessions.shell.state.getSnapshot()).toEqual(ShellState.Open({ placement: "right", size: 400 }));
+    press();
+    expect(ShellState.$is("Collapsed")(sessions.shell.state.getSnapshot())).toBe(true);
+    handle.unmount();
+  });
+
+  it("never restores the open state: a stored page reopened starts collapsed", () => {
+    const first = mounted();
+    press();
+    Effect.runSync(first.sessions.writePreferences({ placement: "bottom", size: 320, theme: "system" }));
+    first.handle.unmount();
+
+    const second = mounted();
+
+    expect(ShellState.$is("Collapsed")(second.sessions.shell.state.getSnapshot())).toBe(true);
+    second.handle.unmount();
+  });
+
+  it("opens with the host's placement when nothing is stored, and with the stored one when both exist", () => {
+    const hosted = mounted({ shell: { placement: "right" } });
+    press();
+    expect(hosted.sessions.shell.state.getSnapshot()).toEqual(ShellState.Open({ placement: "right", size: 420 }));
+    hosted.handle.unmount();
+    localStorage.setItem(PREFERENCES_KEY, '{"v":1,"placement":"bottom","size":200,"theme":"system"}');
+
+    const both = mounted({ shell: { placement: "right" } });
+    press();
+
+    expect(both.sessions.shell.state.getSnapshot()).toEqual(ShellState.Open({ placement: "bottom", size: 200 }));
+    both.handle.unmount();
+  });
+
+  it("clamps a stored size into the viewport's bounds when it opens", () => {
+    localStorage.setItem(PREFERENCES_KEY, '{"v":1,"placement":"bottom","size":100000,"theme":"system"}');
+    const { handle, sessions } = mounted();
+
+    press();
+
+    const { max } = sizeBounds("bottom", { width: window.innerWidth, height: window.innerHeight });
+    expect(sessions.shell.state.getSnapshot()).toEqual(ShellState.Open({ placement: "bottom", size: max }));
+    handle.unmount();
+  });
+
+  it("writes placement, size and theme on place, resize and cycleTheme, and nothing for a refused resize", () => {
+    const { handle, sessions } = mounted();
+    const stored = () => JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? "null");
+    press();
+
+    sessions.shell.place("right");
+    expect(stored()).toEqual({ v: 1, placement: "right", size: 420, theme: "system" });
+    expect(ResizeOutcome.$is("Resized")(sessions.shell.resize(500))).toBe(true);
+    expect(stored()).toEqual({ v: 1, placement: "right", size: 500, theme: "system" });
+    sessions.shell.cycleTheme();
+    expect(stored()).toEqual({ v: 1, placement: "right", size: 500, theme: "light" });
+    expect(ResizeOutcome.$is("OutOfBounds")(sessions.shell.resize(119))).toBe(true);
+    expect(stored()).toEqual({ v: 1, placement: "right", size: 500, theme: "light" });
+    expect(sessions.shell.state.getSnapshot()).toEqual(ShellState.Open({ placement: "right", size: 500 }));
+    handle.unmount();
+  });
+
+  it("collapses on the collapse command", () => {
+    const { handle, sessions } = mounted();
+    press();
+
+    sessions.shell.collapse();
+
+    expect(ShellState.$is("Collapsed")(sessions.shell.state.getSnapshot())).toBe(true);
+    handle.unmount();
+  });
+
+  it("sets data-theme on the host for light and dark and removes it for system", () => {
+    localStorage.setItem(PREFERENCES_KEY, '{"v":1,"placement":"bottom","size":320,"theme":"dark"}');
+    const { handle, sessions, host } = mounted();
+    expect(host?.getAttribute("data-theme")).toBe("dark");
+
+    sessions.shell.cycleTheme();
+    expect(host?.hasAttribute("data-theme")).toBe(false);
+    sessions.shell.cycleTheme();
+    expect(host?.getAttribute("data-theme")).toBe("light");
+    handle.unmount();
+  });
+
+  it("stops the shell listening once unmounted", () => {
+    const { handle, sessions } = mounted();
+    handle.unmount();
+
+    press();
+
+    expect(ShellState.$is("Collapsed")(sessions.shell.state.getSnapshot())).toBe(true);
+  });
+
+  it.each([
+    ["MacIntel", undefined, true],
+    ["Win32", undefined, false],
+    ["Linux x86_64", { platform: "macOS" }, true],
+    ["MacIntel", { platform: "Windows" }, false],
+    ["iPhone", { platform: 7 }, true],
+  ])("reads isMac from platform %s and userAgentData %j", (platform, userAgentData, expected) => {
+    vi.stubGlobal("navigator", { platform, userAgentData });
+    const { handle, sessions } = mounted();
+
+    expect(sessions.isMac).toBe(expected);
+    handle.unmount();
   });
 });

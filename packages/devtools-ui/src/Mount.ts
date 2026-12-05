@@ -17,6 +17,7 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Predicate from "effect/Predicate";
 import * as PubSub from "effect/PubSub";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
@@ -26,6 +27,8 @@ import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
 import type { Preferences } from "./Preferences.ts";
+import { makeShellSessions } from "./state/Shell.ts";
+import type { ShellSessions } from "./state/Shell.ts";
 import { adoptIslandStyles } from "./styles/Stylesheet.ts";
 import { toggleListener } from "./ToggleKey.ts";
 
@@ -39,6 +42,10 @@ export interface IslandSessions {
   readonly toggles: Stream.Stream<void>;
   /** Stores placement, size and theme; a storage that refuses is ignored. */
   readonly writePreferences: (preferences: Preferences) => Effect.Effect<void>;
+  /** The shell and theme cells and their commands; the shell starts collapsed on every mount. */
+  readonly shell: ShellSessions;
+  /** Whether the page runs on an Apple platform, read once, so the pill and the tooltip agree. */
+  readonly isMac: boolean;
 }
 
 /** What a renderer is handed: the open root, the model, and the mount's sessions. */
@@ -62,6 +69,34 @@ class ModelRefusedInputs extends Data.TaggedError("ModelRefusedInputs")<{ readon
 
 /** The handle of every element that is mounted now, so a second mount can be refused. */
 const MOUNTED = new WeakMap<Element, DevtoolsHandle>();
+
+// Case-insensitive: `navigator.platform` says `MacIntel` but `userAgentData.platform` says `macOS`.
+const APPLE_PLATFORM = /Mac|iPhone|iPad/i;
+
+/** `navigator.userAgentData.platform` where the browser has it; the property is not in every `Navigator` type. */
+const agentPlatform = (nav: Navigator): string | undefined => {
+  if (!Predicate.hasProperty(nav, "userAgentData")) return undefined;
+  const data: unknown = nav.userAgentData;
+  return Predicate.hasProperty(data, "platform") && Predicate.isString(data.platform) ? data.platform : undefined;
+};
+
+/** The island's only read of `navigator`. */
+const readIsMac = (): boolean => APPLE_PLATFORM.test(agentPlatform(navigator) ?? navigator.platform);
+
+/** Keeps the host's `data-theme` as the theme cell says; `system` leaves it absent, so the page's scheme decides. */
+const bindTheme = (host: Element, theme: ShellSessions["theme"]): Effect.Effect<void, never, Scope.Scope> =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const apply = (): void => {
+        const choice = theme.getSnapshot();
+        if (choice === "system") host.removeAttribute("data-theme");
+        else host.setAttribute("data-theme", choice);
+      };
+      apply();
+      return theme.subscribe(apply);
+    }),
+    (unsubscribe) => Effect.sync(unsubscribe),
+  ).pipe(Effect.asVoid);
 
 /** `requestAnimationFrame` as an effect; interrupting it cancels the frame. */
 export const nextFrame: Effect.Effect<void> = Effect.callback<void>((resume, _signal) => {
@@ -108,15 +143,27 @@ export const mountIsland = (
     yield* adoptIslandStyles(root, options.shell?.styleNonce);
     const storage = yield* pageStorage;
     const toggles = yield* Effect.acquireRelease(PubSub.unbounded<void>(), PubSub.shutdown);
-    yield* toggleListener(
-      () => void PubSub.publishUnsafe(toggles, undefined),
-      options.shell?.toggleKey ?? DEFAULT_SHELL.toggleKey,
-    );
+    const preferences = yield* readPreferences(storage);
+    const shell = makeShellSessions({
+      stored: preferences,
+      shell: options.shell,
+      viewport: () => ({ width: window.innerWidth, height: window.innerHeight }),
+      persist: (next) => Effect.runSync(writePreferences(storage, next)),
+    });
+    yield* bindTheme(host, shell.theme);
+    // The shell reacts in the listener itself: a press right after mount is never lost to a
+    // consumer fiber that has not subscribed yet, and `toggles` still carries each press.
+    yield* toggleListener(() => {
+      PubSub.publishUnsafe(toggles, undefined);
+      shell.toggle();
+    }, options.shell?.toggleKey ?? DEFAULT_SHELL.toggleKey);
     const sessions: IslandSessions = {
       ids: (name) => `${name}-${nextId++}`,
-      preferences: yield* readPreferences(storage),
+      preferences,
       toggles: Stream.fromPubSub(toggles),
-      writePreferences: (preferences) => writePreferences(storage, preferences),
+      writePreferences: (next) => writePreferences(storage, next),
+      shell,
+      isMac: readIsMac(),
     };
     yield* renderer.render({ root, model: built, sessions });
     return yield* Effect.never;
