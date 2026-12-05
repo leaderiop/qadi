@@ -2,14 +2,26 @@
 phase: QD-130-built-site-gates
 fixed_at: 2026-12-05T00:00:00Z
 review_path: .planning/phases/QD-130-built-site-gates/130-REVIEW.md
-iteration: 2
-findings_in_scope: 3
-fixed: 3
+iteration: 3
+findings_in_scope: 2
+fixed: 2
 skipped: 0
 status: all_fixed
 ---
 
 # Phase QD-130: Code Review Fix Report
+
+## Iteration 3
+
+Applied by the orchestrator after the third review (the fixer loop's cap), one commit: `25165fc1`.
+
+### WR-01: A stale package count after `the`, `our`, `with`, `of`, `only` and similar leads passes, and digits regressed
+
+**Status:** fixed (`25165fc1`). The lead list is split. `PICK_LEAD` (`plus`, `at least`, `just`, `only`, `or`, `start with`, `add`, `install`, …) always marks a subset; a determiner (`the`, `our`, `with`, `of`, …) marks one only when a restrictive clause follows the noun (`you`, `that`, `which`, `listed`, `below`, …). `our 2 packages`, `Qadi ships with 2 packages` and `a family of two packages` are refused; `Install the two packages you need` still passes. Planted: three cases, each failing against the old rule.
+
+### WR-02: A heading or label that ends in a lead word hides the next block's package count
+
+**Status:** fixed (`25165fc1`). Blocks are joined with a newline instead of a space, so neither a family pattern nor a lead reads across a block boundary. `<h2>Install</h2><p>2 packages, …</p>` is refused. Planted: one case, failing against the old join. The real site still yields the same 12 literals.
 
 Iteration 2 is first; the iteration-1 record follows it unchanged.
 
