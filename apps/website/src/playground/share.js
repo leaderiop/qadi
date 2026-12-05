@@ -25,7 +25,7 @@ const KEYS = "a,p,r,s";
 /**
  * @typedef {import("./engine.js").PlaygroundInput} Fields
  * @typedef {{ readonly id: string, readonly policy: unknown, readonly subject: unknown, readonly resource: unknown, readonly action: string }} PresetLike
- * @typedef {{ readonly _tag: "TooLong" | "BadEncoding" | "Unpack" | "TooLargeUnpacked" | "UnknownVersion" | "BadKeys" } | { readonly _tag: "UnknownPreset", readonly id: string }} Refusal
+ * @typedef {{ readonly _tag: "TooLong" | "BadEncoding" | "Unpack" | "NoDecompression" | "TooLargeUnpacked" | "UnknownVersion" | "BadKeys" } | { readonly _tag: "UnknownPreset", readonly id: string }} Refusal
  * @typedef {{ readonly _tag: "Preset", readonly id: string } | { readonly _tag: "State", readonly fields: Fields } | { readonly _tag: "Rejected", readonly cause: Refusal }} Opened
  * @typedef {{ readonly _tag: "Encoded", readonly fragment: string } | { readonly _tag: "NotEncoded", readonly cause: "TooLarge" | "NoCompression" }} Encoded
  */
@@ -118,7 +118,7 @@ export const encodeState = async (fields) => {
  * @returns {Promise<{ readonly _tag: "Bytes", readonly bytes: Uint8Array } | { readonly _tag: "Refused", readonly cause: Refusal }>}
  */
 const unpack = async (packed) => {
-  if (typeof DecompressionStream === "undefined") return { _tag: "Refused", cause: { _tag: "Unpack" } };
+  if (typeof DecompressionStream === "undefined") return { _tag: "Refused", cause: { _tag: "NoDecompression" } };
   const chunks = [];
   let size = 0;
   try {

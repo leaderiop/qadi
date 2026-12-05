@@ -381,6 +381,7 @@ Panel empty copy (shown instead of `<pre>` text when a run produced no decision,
 | over 32,768 characters | the link is longer than 32,768 characters |
 | invalid base64url | the link is not correctly encoded |
 | decompression fails | the link's data could not be unpacked |
+| the browser has no `DecompressionStream` | this browser cannot read share links |
 | over 270,000 bytes unpacked | the link unpacks to more than 270,000 bytes |
 | unknown version | the link uses a version this page does not know |
 | unknown, missing or repeated key | the link has an unknown, missing or repeated field |

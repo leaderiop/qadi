@@ -209,6 +209,8 @@ const causeText = (cause) => {
       return "the link is not correctly encoded";
     case "Unpack":
       return "the link's data could not be unpacked";
+    case "NoDecompression":
+      return "this browser cannot read share links";
     case "TooLargeUnpacked":
       return "the link unpacks to more than 270,000 bytes";
     case "UnknownVersion":

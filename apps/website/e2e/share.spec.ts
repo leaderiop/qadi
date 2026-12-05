@@ -233,6 +233,19 @@ test.describe("share link", () => {
     }
   });
 
+  test("a browser without DecompressionStream says it cannot read share links, and does not blame the link", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(globalThis, "DecompressionStream");
+    });
+    const first = texts(preset("editor-reads-title"));
+    await page.goto(`/playground/${await packed(container({ ...first, action: "write" }))}`, { waitUntil: "load" });
+    await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
+    await expect(page.locator("#link-notice")).toHaveText(notice("this browser cannot read share links"));
+    expect(await fieldValues(page)).toEqual(first);
+  });
+
   test("a shared state that decodes but fails evaluation opens as shared and shows Failed", async ({ page }) => {
     const shared = { ...texts(preset("publish-needs-action")), action: "" };
     await page.goto(`/playground/${await packed(container(shared))}`, { waitUntil: "load" });

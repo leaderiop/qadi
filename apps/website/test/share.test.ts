@@ -231,9 +231,9 @@ describe("opening a fragment (every refusal has its own cause)", () => {
     expect(counted).toBeLessThan(MAX_UNPACKED_BYTES + 262_144);
   });
 
-  it("gives Unpack when the browser has no DecompressionStream", async () => {
+  it("gives NoDecompression, not Unpack, when the browser has no DecompressionStream", async () => {
     const hash = await packed("p=&s=&r=&a=");
     vi.stubGlobal("DecompressionStream", undefined);
-    expect(rejected(await decodeFragment(hash, presets))).toEqual({ _tag: "Unpack" });
+    expect(rejected(await decodeFragment(hash, presets))).toEqual({ _tag: "NoDecompression" });
   });
 });
