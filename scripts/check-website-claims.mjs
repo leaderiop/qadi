@@ -7,8 +7,25 @@
  * and run alone it reads whatever `dist/` exists, so rebuild with `pnpm website` first. Below
  * astro's Node floor the site build skips and leaves no `dist/`, so this gate states the same
  * skip and exits 0.
+ *
+ * Every API name the landing shows must be a root export of a public package. That check
+ * reads the landing's source and the root surface `scripts/lib/public-surface.mjs` reads, so
+ * it runs even where the site build is skipped.
+ *
+ * Until the playground's presets file exists the gate prints that it has no presets to check,
+ * and once it exists, that no preset check is written yet: the notice is stated, never silent.
  */
+import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { tokenText } from "./lib/landing-samples.mjs";
+import {
+  LANDING_NAMES_SELF_CHECK,
+  checkLandingNames,
+  landingNames,
+  runLandingNamesSelfCheck,
+} from "./lib/landing-names.mjs";
+import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import { CLAIMS_SELF_CHECK, checkClaims, runClaimsSelfCheck } from "./lib/website-claims.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
 import {
@@ -58,6 +75,45 @@ try {
   console.error(`website-claims  ${error.message}`);
   process.exit(1);
 }
+
+// Every API name the landing shows must be a root export of a public package, and each
+// architecture scenario's last call must be one the hero sample makes. These read sources,
+// not `dist/`, so they run before the stated skip and stay on every leg.
+const landing = await import(pathToFileURL(join(ROOT, "apps/website/src/data/landing-content.js")).href);
+const namesMisjudged = runLandingNamesSelfCheck();
+for (const label of namesMisjudged) {
+  console.error(
+    `website-claims  [api-name] [names-self-check] planted case "${label}" was not judged as planted (${LANDING_NAMES_SELF_CHECK.length} cases)`,
+  );
+}
+if (namesMisjudged.length > 0) process.exit(1);
+console.log(`landing-names: self-check passed (${LANDING_NAMES_SELF_CHECK.length} cases)`);
+const onUnsupported = (where, message) => {
+  console.error(`website-claims  [api-name] ${where} ${message}`);
+  process.exit(1);
+};
+const rootExports = new Set();
+for (const pkg of workspacePackages(ROOT).filter((p) => !p.isPrivate)) {
+  for (const name of surfaceOf(ROOT, pkg, onUnsupported).keys()) rootExports.add(name);
+}
+const nameItems = landingNames(landing);
+const nameProblems = checkLandingNames({
+  items: nameItems,
+  exports: rootExports,
+  packageNames: new Set(facts.packages.map((p) => p.name)),
+  arch: landing.arch,
+  heroText: landing.lines.map(tokenText).join("\n"),
+});
+for (const problem of nameProblems) console.error(`website-claims  [api-name] ${problem}`);
+if (nameProblems.length > 0) process.exit(1);
+console.log(`landing-names: ${nameItems.length} name(s) checked, ${landing.arch.length} arch scenario(s) agree`);
+
+// The playground presets arrive in a later phase; until then the gate says it has nothing to check.
+console.log(
+  existsSync(join(ROOT, "apps/website/src/data/playground-presets.json"))
+    ? "website-claims: [presets] presets file present, no preset check yet, skipped"
+    : "website-claims: [presets] no presets file, skipped",
+);
 
 const floorResult = astroFloor(join(ROOT, "apps/website"));
 if (floorResult.problem !== undefined) {
