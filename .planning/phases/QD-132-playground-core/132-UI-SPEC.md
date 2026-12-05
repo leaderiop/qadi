@@ -347,6 +347,7 @@ The fourth id says "refused" but its title says "denied": the id is D-21's and i
 | Refused, `TooDeep` | Refused | {Field} is nested too deeply. Nothing was evaluated. | `{message}` (gives the depth bound) |
 | Refused, `Malformed` | Refused | {Field} does not match the expected shape. Nothing was evaluated. | `{message}` (with its path) |
 | Failed | Failed | Evaluation failed with `{_tag}`. No decision was made; this is not a Deny. Check the input named in the message, then choose Run policy again. | `{message}` |
+| Failed, empty `{message}` (`MissingAction`) | Failed | Evaluation failed with `{_tag}`. No decision was made; this is not a Deny. Check the policy, subject, resource and action, then choose Run policy again. | none (the mono block stays `hidden`; the card never points at a message that is not shown) |
 | Stopped (3 s) | Stopped | Evaluation stopped after 3 s. The evaluator restarts on your next run; try a smaller or shallower input. | none |
 | Crashed (worker `error`) | Crashed | The evaluator crashed. It restarts on your next run. | `{error message}` when non-empty |
 | Not loaded (20 s timeout) | Not loaded | The evaluator did not load. Loading took longer than 20 s; check your connection, then choose Retry loading. | `#retry` button, label "Retry loading" |

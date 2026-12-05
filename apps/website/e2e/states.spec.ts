@@ -114,6 +114,11 @@ test.describe("a refusal is marked on its field", () => {
     await expect(verdict.locator(".word")).toHaveText("Failed");
     await expect(verdict.locator(".detail")).toContainText("MissingAction");
     await expect(verdict.locator(".detail")).toContainText("this is not a Deny");
+    // No engine text is shown for this error, so the card must not send the visitor to a message that is absent.
+    await expect(verdict.locator(".engine-text")).toHaveAttribute("hidden", "");
+    await expect(verdict.locator(".detail")).toHaveText(
+      "Evaluation failed with MissingAction. No decision was made; this is not a Deny. Check the policy, subject, resource and action, then choose Run policy again.",
+    );
     await expect(page.locator("#action")).not.toHaveAttribute("aria-invalid", /.*/);
   });
 

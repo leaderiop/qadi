@@ -72,11 +72,13 @@ export const verdictView = (outcome, builtAtBuildTime = false) => {
       caption,
     };
   }
+  // Some core errors (`MissingAction`) carry no message, and the mono block is hidden then: the card must not point at it.
+  const check = outcome.message === "" ? "Check the policy, subject, resource and action" : "Check the input named in the message";
   return {
     state: "failed",
     word: "Failed",
-    detail: `Evaluation failed with ${outcome.error}. No decision was made; this is not a Deny. Check the input named in the message, then choose Run policy again.`,
-    mono: outcome.message,
+    detail: `Evaluation failed with ${outcome.error}. No decision was made; this is not a Deny. ${check}, then choose Run policy again.`,
+    mono: outcome.message === "" ? undefined : outcome.message,
     caption,
   };
 };
