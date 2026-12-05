@@ -122,13 +122,17 @@ const why = (error) => failureCause(error, CHILD_TIMEOUT_MS);
  * of the gates probe.
  */
 const TYPE_ONLY_PROBES = [
+  "CallsView",
+  "CardTone",
   "DecisionCacheShape",
   "DecisionRecordOutcome",
   "DeclaredPoliciesShape",
   "DevtoolsCorsOptions",
   "DiagnosticsReadOptions",
   "DiagnosticsRouteOptions",
+  "DisplayState",
   "DroppedRecords",
+  "ExternalStore",
   "GateBinding",
   "GateHandle",
   "GateInstance",
@@ -136,12 +140,15 @@ const TYPE_ONLY_PROBES = [
   "GateRegistry",
   "GateRegistryOptions",
   "GateWriter",
+  "HydrationDropsView",
   "NotRetainedReason",
+  "PortCardRow",
   "PortDescription",
   "PortFixtureData",
   "PortSpanName",
   "Redaction",
   "SourceConnection",
+  "StopLedger",
   "StreamSourceOptions",
   "SubjectAttributesRedaction",
   "UndeterminedChanged",
@@ -195,25 +202,47 @@ const RUNTIME_PROBES = [
  * (`SourceState`, `DisconnectCause`, `RecordCalls`, `DiagnosticsWire`), as core's does.
  */
 const DEVTOOLS_RUNTIME_PROBES = [
+  "CallsView",
   "DiagnosticsWire",
   "DisconnectCause",
   "DropTotal",
+  "FAILURE_IS_NOT_A_DENIAL",
   "GatesView",
+  "HydrationDropsView",
   "LensSnapshot",
   "QuestionsView",
   "RecordCalls",
   "SourceState",
   "StoreBound",
+  "announcesStop",
   "callsOf",
   "decodeDiagnostics",
   "describeDrops",
+  "displayOfGateState",
+  "displayOfNodeStatus",
   "displayOfVerdict",
   "dropTotal",
+  "erasedInputOf",
+  "grantPath",
+  "heldIndex",
+  "heldValue",
+  "isChanged",
+  "isLocatable",
   "isPicking",
+  "locatableIds",
   "makeDiagnosticsRead",
   "makeDockModel",
+  "makeExternalStore",
+  "noStops",
   "pickedOf",
+  "policyLabel",
+  "readOutcome",
+  "recordStop",
+  "roleSummary",
   "sourceFromStream",
+  "stoppedKey",
+  "unwiredHydration",
+  "withheldSentence",
 ];
 
 /**
@@ -230,7 +259,7 @@ const HTTP_RUNTIME_PROBES = ["DEFAULT_REAUTH_INTERVAL", "devtoolsCors", "diagnos
  * beyond its import instead (`mentionedBeyondImport`), and the consumer states the value it must hold.
  * A name here that stops being a string is wrapped like any other and passes through the same check.
  */
-const VALUE_PROBES = new Set(["DEFAULT_REAUTH_INTERVAL", "ERASED_TEXT", "EVALUATE_SPAN_NAME"]);
+const VALUE_PROBES = new Set(["DEFAULT_REAUTH_INTERVAL", "ERASED_TEXT", "EVALUATE_SPAN_NAME", "FAILURE_IS_NOT_A_DENIAL"]);
 
 /**
  * The `@qadi/react` calls check 4's consumer must make when it runs, each a function name
@@ -781,7 +810,10 @@ import {
   QadiProvider,
 } from "@qadi/react";
 import {
+  announcesStop,
+  CallsView,
   callsOf,
+  type CardTone,
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
   decodeDiagnostics,
   type Diagnostics,
@@ -790,7 +822,10 @@ import {
   DiagnosticsWire,
   DisconnectCause,
   describeDrops,
+  displayOfGateState,
+  displayOfNodeStatus,
   displayOfVerdict,
+  type DisplayState,
   type DockModel,
   type DockModelInputs,
   type DockModelOptions,
@@ -799,42 +834,64 @@ import {
   DropTotal,
   dropTotal,
   emptyTimeline,
+  erasedInputOf,
   type ExplorerSession,
+  type ExternalStore,
+  FAILURE_IS_NOT_A_DENIAL,
   type GateGroup,
   GatesView,
+  grantPath,
+  type HeldChoice,
+  heldIndex,
   type HeldChoiceStore,
+  heldValue,
+  HydrationDropsView,
   type HydrationView,
   ingest,
   inspect,
+  isChanged,
+  isLocatable,
   isPicking,
   LensSnapshot,
   type LensSession,
+  locatableIds,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
   makeDockModel,
+  makeExternalStore,
   makeGatesFeed,
   makeTimelineFeed,
   MAX_INTERVAL_MILLIS,
   MIN_INTERVAL_MILLIS,
   type ModelBounds,
+  noStops,
   type NotRetainedReason,
   pickedOf,
+  policyLabel,
   type PortCallLog,
+  type PortCardRow,
   type QuestionRow,
   type QuestionsSnapshot,
   QuestionsView,
+  readOutcome,
   type ReadableStore,
   RecordCalls,
+  recordStop,
+  roleSummary,
   type ServicesView,
   type SourceConnection,
   sourceFromRecords,
   sourceFromStream,
   SourceState,
+  type StopLedger,
+  stoppedKey,
   StoreBound,
   type StreamSourceOptions,
   type TimelineFeedOptions,
+  unwiredHydration,
   verdictOf,
   WiringRead,
+  withheldSentence,
 } from "@qadi/devtools";
 import { DevtoolsDock, type DevtoolsDockProps } from "@qadi/devtools/react";
 import { compileSql } from "@qadi/predicate-sql";
@@ -1289,6 +1346,51 @@ const dockProps: DevtoolsDockProps = {
   unknownParents: [],
   onInvalidate: () => {},
 };
+
+// The model's reading vocabulary is public so the dock island paints from it and never from a private path
+// (ADR-QD-242). Each name is called or read, and each type annotates a value, so a name the packed root stopped
+// exporting, or one whose declaration the packed package cannot resolve, fails here.
+const outcomeRead = readOutcome(hasPermission(read), new Decided({ decision: decided }), undefined);
+expect("an allowed outcome in hand reads as allowed", outcomeRead._tag, "Allowed");
+expect("a policy has a label", policyLabel(hasPermission(read)).length > 0, true);
+const gateShown: DisplayState = displayOfGateState("Failed");
+expect("a failed guard is shown as an error, never a denial", gateShown, "Error");
+expect("a guard state this build does not know is shown as itself", displayOfGateState("Brand new"), "Unrecognised");
+const nodeShown: DisplayState = displayOfNodeStatus("NeverResolved");
+expect("a node never resolved is not a denial", nodeShown, "NotReached");
+expect("a guard with no element is not locatable", isLocatable(gate), false);
+expect("a guard with no element is not listed", locatableIds([gate]).length, 0);
+expect("a failure is not a denial", FAILURE_IS_NOT_A_DENIAL.includes("not a denial"), true);
+expect("a withheld record says what its redaction kept", withheldSentence("Allow").includes("Allow"), true);
+expect("a record that lost nothing a replay seeds from says nothing", erasedInputOf(undefined), undefined);
+const held: HeldChoice<string> = { _tag: "Listed", value: "editor", index: 2 };
+expect("a listed held choice has its index", heldIndex(held), 2);
+expect("a listed held choice has its value", heldValue(held), "editor");
+expect("an empty held choice has no index", heldIndex({ _tag: "Empty" }), undefined);
+expect("an empty held choice has no value", heldValue({ _tag: "Empty" }), undefined);
+const summary = roleSummary(editor);
+expect("a role's own grants are counted", summary.ownCount, 1);
+const [firstGrant] = summary.grants;
+expect("a role's own grant reads as own", firstGrant === undefined ? "missing" : grantPath(firstGrant), "own");
+expect("an edit that made no difference is not a change", isChanged({ _tag: "Compared", differences: [], flipped: undefined }), false);
+const stopped: StopLedger<string> = recordStop(noStops, "stopped");
+expect("a new stop is announced", announcesStop(noStops, "stopped"), true);
+expect("a recorded stop is not announced again", announcesStop(stopped, "stopped"), false);
+expect("a stop keeps its key once recorded", stoppedKey(stopped, "stopped"), stoppedKey(noStops, "stopped"));
+const hydrationDrops: HydrationDropsView = HydrationDropsView.None({ text: "no drops" });
+expect("a hydration block with no drops says so", HydrationDropsView.$is("None")(hydrationDrops), true);
+const callsView: CallsView = CallsView.Hidden();
+expect("a port card with no calls says nothing", CallsView.$is("Hidden")(callsView), true);
+const cardTone: CardTone = "Plain";
+const cardRow: PortCardRow = { port: "CurrentSubject", defaulted: undefined, state: "wired", activity: "none", consequence: "none", tone: cardTone, calls: callsView };
+expect("a port card is in words", cardRow.tone, "Plain");
+const unwired: ReadableStore<HydrationView> = unwiredHydration;
+expect("a panel rendered alone holds one value", unwired.getSnapshot() === unwired.getSnapshot(), true);
+expect("the empty stop ledger is frozen", Object.isFrozen(noStops), true);
+expect("the store of a panel rendered alone is frozen", Object.isFrozen(unwiredHydration), true);
+const external: ExternalStore<number> = makeExternalStore(1);
+external.set(2);
+expect("an external store holds what it was set to", external.getSnapshot(), 2);
 
 // Built here: the probe below shadows \`read\` with its own.
 const suppliedPolicy = hasPermission(read);
