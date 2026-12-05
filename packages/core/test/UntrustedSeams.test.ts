@@ -23,7 +23,7 @@ import {
 } from "../src/SinkCodec.ts";
 import type { DecodeRefusal } from "../src/SinkWire.ts";
 import { MAX_DECODE_DEPTH } from "../src/UntrustedDecode.ts";
-import * as V2 from "./fixtures/sinkWireV2.ts";
+import * as V1 from "./fixtures/sinkWireV1.ts";
 
 const OVER = MAX_DECODE_DEPTH + 10;
 
@@ -54,8 +54,8 @@ const failureOf = <A, E>(effect: Effect.Effect<A, E>) =>
 const sinkRefusalOf = (input: unknown) =>
   Result.match(decodeSinkRecord(input), { onSuccess: () => undefined, onFailure: (error) => error.refusal });
 
-/** The wire form of a valid version-2 record: a retained version, still read. */
-const validRecord = (): Record<string, unknown> => JSON.parse(V2.V2_DECIDED_DENY);
+/** The wire form of a valid version-1 record: the one version read. */
+const validRecord = (): Record<string, unknown> => JSON.parse(V1.V1_DECIDED_DENY);
 
 /** The wire form with `extra` merged in. */
 const recordWith = (extra: Record<string, unknown>): unknown => ({ ...validRecord(), ...extra });
@@ -203,7 +203,7 @@ describe("Policy.fromJsonValue", () => {
 });
 
 describe("decodeSinkRecord", () => {
-  it("a valid version-2 record -> success", () => {
+  it("a valid version-1 record -> success", () => {
     assert.isTrue(Result.isSuccess(decodeSinkRecord(validRecord())));
   });
 
@@ -220,6 +220,15 @@ describe("decodeSinkRecord", () => {
     const refusal = sinkRefusalOf(recordWith({ version: 5 }));
     assert.strictEqual(refusal?._tag, "UnsupportedVersion");
     assert.strictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.version : "?", 5);
+  });
+
+  it("version 2, 3 or 4 -> UnsupportedVersion carrying it, supported [1]", () => {
+    for (const version of [2, 3, 4]) {
+      const refusal = sinkRefusalOf(recordWith({ version }));
+      assert.strictEqual(refusal?._tag, "UnsupportedVersion");
+      assert.strictEqual(versionOf(refusal), version);
+      assert.deepStrictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.supported : "?", [1]);
+    }
   });
 
   it("no version -> UnsupportedVersion carrying undefined", () => {
@@ -270,7 +279,7 @@ describe("decodeSinkRecordString", () => {
   });
 
   it("a valid record's text -> success", () => {
-    assert.isTrue(Result.isSuccess(decodeSinkRecordString(V2.V2_DECIDED_DENY)));
+    assert.isTrue(Result.isSuccess(decodeSinkRecordString(V1.V1_DECIDED_DENY)));
   });
 
   it("the text of a record nested past the bound -> TooDeep", () => {
@@ -298,7 +307,7 @@ describe("decodeStoredRecord", () => {
 });
 
 describe("the record wire per policy: ignore (KEYP-05)", () => {
-  it("R1 a valid version-2 record -> success on all three entry points", () => {
+  it("R1 a valid version-1 record -> success on all three entry points", () => {
     for (const refusal of wireRefusals(validRecord(), JSON.stringify(validRecord()))) assert.isUndefined(refusal);
   });
 
@@ -356,13 +365,13 @@ describe("the record wire per policy: ignore (KEYP-05)", () => {
   });
 
   it("R12 an Obligations record carrying a Decision-only key -> success", () => {
-    const value = { ...JSON.parse(V2.V2_OBLIGATIONS), policy: validRecord().policy };
+    const value = { ...JSON.parse(V1.V1_OBLIGATIONS), policy: validRecord().policy };
     for (const refusal of wireRefusals(value, JSON.stringify(value))) assert.isUndefined(refusal);
   });
 
   it("R13 an inherited version -> UnsupportedVersion carrying undefined (value paths only)", () => {
     const { version: _version, ...unversioned } = validRecord();
-    const inherited: object = Object.assign(Object.create({ version: 2 }), unversioned);
+    const inherited: object = Object.assign(Object.create({ version: 1 }), unversioned);
     for (const refusal of wireRefusals(inherited, undefined)) {
       assert.strictEqual(refusal?._tag, "UnsupportedVersion");
       assert.isUndefined(versionOf(refusal));
@@ -389,6 +398,16 @@ describe("the record wire per policy: ignore (KEYP-05)", () => {
     for (const refusal of wireRefusals(recordWith({ version: 5, addedLater: nested(OVER) }), text)) {
       assert.strictEqual(refusal?._tag, "UnsupportedVersion");
       assert.strictEqual(versionOf(refusal), 5);
+    }
+  });
+
+  it("R18 a version-2, version-3 or version-4 record -> UnsupportedVersion on all three entry points", () => {
+    for (const version of [2, 3, 4]) {
+      const value = recordWith({ version });
+      for (const refusal of wireRefusals(value, JSON.stringify(value))) {
+        assert.strictEqual(refusal?._tag, "UnsupportedVersion");
+        assert.strictEqual(versionOf(refusal), version);
+      }
     }
   });
 

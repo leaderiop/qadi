@@ -858,7 +858,7 @@ describe("ported from the EventSource source", () => {
 
       const got = yield* collect(
         [
-          enveloped(JSON.stringify({ _tag: "Decision", version: 2, evaluationId: 42 })),
+          enveloped(JSON.stringify({ _tag: "Decision", version: 1, evaluationId: 42 })),
           frameOf(decisionRecord({ evaluationId: "after" })),
         ],
         1,
@@ -902,7 +902,7 @@ describe("ported from the EventSource source", () => {
       const reported: Array<readonly [string, DecodeRefusal]> = [];
       const frame = enveloped(JSON.stringify({
         _tag: "Decision",
-        version: 2,
+        version: 1,
         evaluationId: "broken",
         at: 1,
         subjectId: "alice",
@@ -922,7 +922,7 @@ describe("ported from the EventSource source", () => {
   /** A Decision whose own decision says allow beside a trace that says deny. */
   const contradiction = enveloped(JSON.stringify({
     _tag: "Decision",
-    version: 2,
+    version: 1,
     evaluationId: "contradiction",
     at: 1,
     subjectId: "alice",
@@ -966,25 +966,11 @@ describe("ported from the EventSource source", () => {
       return enveloped(JSON.stringify({ ...rest, decided: outcome.decision }));
     })();
 
-    it.effect("a v4 frame, as this release writes it, decodes to the record", () =>
+    it.effect("a v1 frame, as this release writes it, decodes to the record", () =>
       Effect.gen(function* () {
-        assert.strictEqual(JSON.parse(recordText).version, 4);
+        assert.strictEqual(JSON.parse(recordText).version, 1);
         const got = yield* collect([framed], 1);
         assert.strictEqual(got[0]?.record.evaluationId, "versioned");
-      }));
-
-    it.effect("a retained v3 frame still decodes to the same record", () =>
-      Effect.gen(function* () {
-        const got = yield* collect([withField("version", 3), framed], 2);
-        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
-        assert.deepStrictEqual(got[0]?.record, got[1]?.record);
-      }));
-
-    it.effect("a retained v2 frame still decodes to the same record", () =>
-      Effect.gen(function* () {
-        const got = yield* collect([withField("version", 2), framed], 2);
-        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
-        assert.deepStrictEqual(got[0]?.record, got[1]?.record);
       }));
 
     it.effect("a frame with an unknown envelope key decodes (a newer server's additive metadata)", () =>
@@ -993,7 +979,7 @@ describe("ported from the EventSource source", () => {
         assert.strictEqual(got[0]?.record.evaluationId, "versioned");
       }));
 
-    it.effect("a pre-0.10 (version-1) record is dropped as UnsupportedVersion, never upgraded", () =>
+    it.effect("a pre-0.10 record (no version key) is dropped as UnsupportedVersion, never upgraded", () =>
       Effect.gen(function* () {
         const reported: Array<readonly [string, DecodeRefusal]> = [];
         const got = yield* collect([pre010, framed], 1, {
@@ -1038,7 +1024,7 @@ describe("ported from the EventSource source", () => {
       const { lines: logs, layer: logger } = collectingLogger();
       const frame = enveloped(JSON.stringify({
         _tag: "Decision",
-        version: 2,
+        version: 1,
         evaluationId: "broken",
         at: 1,
         subjectId: "alice",
@@ -1289,9 +1275,9 @@ describe("ported from the EventSource source", () => {
 
     it.effect("a version-4 record: UnsupportedVersion", () =>
       Effect.gen(function* () {
-        const frame = enveloped(JSON.stringify({ ...JSON.parse(recordText), version: 5 }));
+        const frame = enveloped(JSON.stringify({ ...JSON.parse(recordText), version: 4 }));
         const { reported, delivered } = yield* droppedFrame(frame);
-        assert.deepStrictEqual(reported, [[frame, DecodeRefusal.UnsupportedVersion({ version: 5, supported: WIRE_VERSIONS })]]);
+        assert.deepStrictEqual(reported, [[frame, DecodeRefusal.UnsupportedVersion({ version: 4, supported: WIRE_VERSIONS })]]);
         assert.strictEqual(delivered, "after");
       }));
 

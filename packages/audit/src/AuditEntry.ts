@@ -73,15 +73,12 @@ const SequenceNumber = Schema.optional(Schema.Int);
  *
  * `record` is the encoded wire (see this module's doc comment); its `Type` is
  * already JSON-shaped, so a store persists `JSON.stringify(entry)` as it is, and
- * the bytes are the fields and nothing else. `record` is version-3 bytes when this
- * release wrote it (`version: 3`, one tagged `outcome`, ADR-QD-096; version 3 adds the
- * trace's `undetermined` mark, ADR-QD-214), and version-2 bytes (no mark) read as
- * they always did: versions 2 and 3 are the wire versions this release reads. A row
- * written before 0.10 carries version-1 bytes (no
- * `version` key, `decided`/`failed`), which 0.11.0 does not read: re-encode such
- * rows with 0.10.x (`decodeAuditEntry` then `encodeAuditEntry` from
- * `@qadi/audit@0.10`) before upgrading, or {@link decodeAuditEntry} refuses them
- * as `UnsupportedVersion`.
+ * the bytes are the fields and nothing else. `record` is wire version 1 (`version: 1`, one
+ * tagged `outcome`, ADR-QD-096, ADR-QD-214, ADR-QD-238), the only version this release
+ * reads. A row written before 0.10 carries bytes with no `version` key
+ * (`decided`/`failed`), which 0.11.0 does not read: re-encode such rows with 0.10.x
+ * (`decodeAuditEntry` then `encodeAuditEntry` from `@qadi/audit@0.10`) before
+ * upgrading, or {@link decodeAuditEntry} refuses them as `UnsupportedVersion`.
  *
  * `sequenceNumber` is the gap-detection field a caller's own store assigns;
  * `@qadi/audit` never invents one. Only the caller's store has cross-restart
@@ -179,8 +176,8 @@ export const isCodecMade = (entry: unknown): entry is AuditEntry =>
  * with `@qadi/core`'s `SinkRecordNotEncodable`, exactly as `encodeSinkRecord`
  * returns it, never partially written or silently dropped (ADR-QD-161).
  *
- * Written as wire version 3 (ADR-QD-096, ADR-QD-214), which reads back with the trace's
- * `undetermined` mark; a reader of the store that reads only version 2 must upgrade first.
+ * Written as wire version 1 (ADR-QD-096, ADR-QD-214, ADR-QD-238), which reads back with
+ * the trace's `undetermined` mark; a reader of the store reads that version and no other.
  */
 export const encodeAuditEntry = Effect.fn("qadi.audit.encodeAuditEntry")(function* (
   record: SinkRecord,
@@ -220,13 +217,12 @@ const decodeRow = untrustedDecoder(
  * is refused by the decode itself rather than dropped by a second lenient read
  * (ADR-QD-110, ADR-QD-153).
  *
- * Reads wire versions 2 and 3 (ADR-QD-096's 2026-10-06 amendment, ADR-QD-214), and
+ * Reads wire version 1 (ADR-QD-096's 2026-10-06 amendment, ADR-QD-214, ADR-QD-238), and
  * whatever leniency and strictness `decodeSinkRecordWithJson` applies, a record of
  * any other `version` refused as `UnsupportedVersion`, applies here too. That
  * includes a row written before 0.10, whose record has no `version` at all: it
  * is refused as `UnsupportedVersion` with `version: undefined`, never upgraded.
- * Such rows are re-encoded with 0.10.x before upgrading, which reads both
- * versions 1 and 2 and writes version 2.
+ * Such rows are re-encoded with 0.10.x before upgrading.
  */
 export const decodeAuditEntry = (
   input: unknown,

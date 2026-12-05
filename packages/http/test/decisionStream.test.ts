@@ -1007,14 +1007,14 @@ describe("one record cannot end the feed", () => {
 });
 
 /**
- * Each frame is written as wire version 4 (ADR-QD-096, ADR-QD-214). The obligation
+ * Each frame is written as wire version 1 (ADR-QD-096, ADR-QD-214, ADR-QD-238); `packages/core/test/fixtures/sinkWireV1.ts` holds the same bytes as `V1_OBLIGATIONS`. The obligation
  * record's bytes are short enough to pin whole.
  */
-describe("a frame is written as wire version 4", () => {
+describe("a frame is written as wire version 1", () => {
   const record = new ObligationRecord({ evaluationId: "g", at: 1, outcome: "Discharged", obligationIds: ["audit.log"] });
-  const V2 = '{"_tag":"Obligations","version":4,"evaluationId":"g","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}';
+  const OBLIGATIONS_V1 = '{"_tag":"Obligations","version":1,"evaluationId":"g","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}';
 
-  it.effect("a frame's data is the record's version-3 bytes in the envelope", () =>
+  it.effect("a frame's data is the record's version-1 bytes in the envelope", () =>
     Effect.gen(function* () {
       const cursor = { epoch: 1_700, seq: 4 };
       const framed = Array.from(
@@ -1024,7 +1024,7 @@ describe("a frame is written as wire version 4", () => {
       );
       assert.deepStrictEqual(framed, [
         `event: synced\ndata: {"backlog":0}\n\n`,
-        `id: 1700.4\ndata: {"environment":"Edge","record":${V2}}\n\n`,
+        `id: 1700.4\ndata: {"environment":"Edge","record":${OBLIGATIONS_V1}}\n\n`,
       ]);
     }));
 });

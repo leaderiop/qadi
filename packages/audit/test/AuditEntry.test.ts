@@ -308,7 +308,7 @@ describe("decodeAuditEntry — the guarded reader (ARCH-09)", () => {
   });
 
   it("a row whose record is not a record is Malformed", () => {
-    const result = decodeAuditEntry({ record: { _tag: "Nope", version: 2 } });
+    const result = decodeAuditEntry({ record: { _tag: "Nope", version: 1 } });
     assert.strictEqual(Result.isFailure(result) ? result.failure.refusal._tag : undefined, "Malformed");
   });
 
@@ -334,7 +334,7 @@ describe("decodeAuditEntry — the guarded reader (ARCH-09)", () => {
  */
 describe("decodeAuditEntry reads the record strictly", () => {
   const policy = { _tag: "HasPermission", permission: { resource: "doc", action: "read" } };
-  const envelope = { _tag: "Decision", version: 2, evaluationId: "g", at: 1, subjectId: "u1", policy };
+  const envelope = { _tag: "Decision", version: 1, evaluationId: "g", at: 1, subjectId: "u1", policy };
   const outcome = {
     _tag: "Decided",
     decision: {
@@ -365,25 +365,25 @@ describe("decodeAuditEntry reads the record strictly", () => {
 });
 
 /**
- * A row is version-3 bytes, or retained version-2 bytes with no mark: the two wire
- * versions this release reads (ADR-QD-096's 2026-10-06 amendment, ADR-QD-214). A
- * row written before 0.10 — version 1, no `version`
- * key — is refused as `UnsupportedVersion`, never upgraded: the documented
- * migration re-encodes it with 0.10.x before upgrading.
+ * A row is version-1 bytes, the one wire version this release reads (ADR-QD-096's
+ * 2026-10-06 amendment, ADR-QD-214, ADR-QD-238). A row written before 0.10 — no
+ * `version` key — and a row of any other version is refused as `UnsupportedVersion`,
+ * never upgraded: the documented migration re-encodes a pre-0.10 row with 0.10.x
+ * before upgrading.
  */
-describe("decodeAuditEntry reads version-2 and version-3 rows, and refuses a pre-0.10 row", () => {
-  const ROW_V1 =
+describe("decodeAuditEntry reads version-1 rows, and refuses a pre-0.10 row and every other version", () => {
+  const ROW_PRE_010 =
     '{"_tag":"Decision","evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"failed":{"_tag":"MissingResource","attribute":"owner"}}';
-  const ROW_V1_PRE05 =
+  const ROW_PRE_05 =
     '{"_tag":"Decision","evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"failed":{"_tag":"MissingResource","attribute":"owner","code":"ACL004"}}';
-  const ROW_V2 =
-    '{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Failed","error":{"_tag":"MissingResource","attribute":"owner"}}}';
+  const ROW =
+    '{"_tag":"Decision","version":1,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Failed","error":{"_tag":"MissingResource","attribute":"owner"}}}';
   const read = (record: string, sequenceNumber?: number) =>
     decodeAuditEntry({ record: JSON.parse(record), ...(sequenceNumber === undefined ? {} : { sequenceNumber }) });
   const unversioned = DecodeRefusal.UnsupportedVersion({ version: undefined, supported: WIRE_VERSIONS });
 
-  it("a version-2 row decodes, keeping its sequence number", () => {
-    const row = read(ROW_V2, 2);
+  it("a version-1 row decodes, keeping its sequence number", () => {
+    const row = read(ROW, 2);
     assert.isTrue(Result.isSuccess(row));
     if (Result.isSuccess(row)) {
       assert.strictEqual(row.success.entry.sequenceNumber, 2);
@@ -392,14 +392,14 @@ describe("decodeAuditEntry reads version-2 and version-3 rows, and refuses a pre
   });
 
   it("a pre-0.10 row is UnsupportedVersion, version undefined, never upgraded into a record", () => {
-    for (const text of [ROW_V1, ROW_V1_PRE05]) {
+    for (const text of [ROW_PRE_010, ROW_PRE_05]) {
       const row = read(text, 1);
       assert.deepStrictEqual(Result.isFailure(row) ? row.failure.refusal : undefined, unversioned, text);
     }
   });
 
-  it("an archive mixing pre-0.10 and v2 rows reads the v2 rows and names every pre-0.10 one", () => {
-    const rows = [read(ROW_V1, 1), read(ROW_V2, 2)];
+  it("an archive mixing pre-0.10 and version-1 rows reads the version-1 rows and names every pre-0.10 one", () => {
+    const rows = [read(ROW_PRE_010, 1), read(ROW, 2)];
     assert.deepStrictEqual(
       rows.map((row) => (Result.isSuccess(row) ? "read" : row.failure.refusal._tag)),
       ["UnsupportedVersion", "read"],
@@ -407,28 +407,31 @@ describe("decodeAuditEntry reads version-2 and version-3 rows, and refuses a pre
   });
 
   it("a row whose record carries an unknown envelope key decodes, and the entry drops the key", () => {
-    const row = read(JSON.stringify({ ...JSON.parse(ROW_V2), traceparent: "00-abc" }));
+    const row = read(JSON.stringify({ ...JSON.parse(ROW), traceparent: "00-abc" }));
     assert.isTrue(Result.isSuccess(row));
     if (Result.isSuccess(row)) assert.notInclude(JSON.stringify(row.success.entry), "traceparent");
   });
 
-  it("a version-3 row decodes too, as the same record a version-2 row of it gives", () => {
-    const v3 = read(JSON.stringify({ ...JSON.parse(ROW_V2), version: 3 }), 2);
-    const v2 = read(ROW_V2, 2);
-    assert.isTrue(Result.isSuccess(v3));
-    assert.deepStrictEqual(Result.getOrUndefined(v3)?.record, Result.getOrUndefined(v2)?.record);
+  it("a version-2, version-3 or version-4 row is UnsupportedVersion, supported [1]", () => {
+    for (const version of [2, 3, 4]) {
+      const row = read(JSON.stringify({ ...JSON.parse(ROW), version }), 2);
+      assert.deepStrictEqual(
+        Result.isFailure(row) ? row.failure.refusal : undefined,
+        DecodeRefusal.UnsupportedVersion({ version, supported: [1] }),
+      );
+    }
   });
 
   it("a row of an unknown version is UnsupportedVersion, not Malformed", () => {
-    const row = read(JSON.stringify({ ...JSON.parse(ROW_V2), version: 5 }));
+    const row = read(JSON.stringify({ ...JSON.parse(ROW), version: 5 }));
     assert.strictEqual(Result.isFailure(row) ? row.failure.refusal._tag : undefined, "UnsupportedVersion");
   });
 
-  it.effect("a row encodeAuditEntry writes is version 4, and reads back to the record", () =>
+  it.effect("a row encodeAuditEntry writes is version 1, and reads back to the record", () =>
     Effect.gen(function* () {
       const original = failedRecord({ evaluationId: "e2" });
       const entry = yield* encodeAuditEntry(original);
-      assert.include(JSON.stringify(entry.record), '"version":4');
+      assert.include(JSON.stringify(entry.record), '"version":1');
       const row = decodeAuditEntry(JSON.parse(JSON.stringify(entry)));
       assert.deepStrictEqual(Result.getOrUndefined(row)?.record, original);
     }));
@@ -467,7 +470,7 @@ describe("the entry's record is the strict decode's JSON form", () => {
     const record = Object.fromEntries(
       Object.entries({
         ...JSON.parse(
-          '{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Failed","error":{"_tag":"MissingResource","attribute":"owner"}}}',
+          '{"_tag":"Decision","version":1,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Failed","error":{"_tag":"MissingResource","attribute":"owner"}}}',
         ),
         traceparent: "00-abc",
       }).reverse(),

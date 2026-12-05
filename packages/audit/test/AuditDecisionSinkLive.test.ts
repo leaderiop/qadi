@@ -49,7 +49,7 @@ describe("AuditDecisionSinkLive — the assembled pipeline", () => {
       assert.strictEqual(written()[0]?.record.evaluationId, "e1");
     }));
 
-  it.effect("rows are written as wire version 4", () =>
+  it.effect("rows are written as wire version 1", () =>
     Effect.gen(function* () {
       const { layer: trail, written } = AuditTrailPortTest();
       yield* Effect.gen(function* () {
@@ -57,7 +57,7 @@ describe("AuditDecisionSinkLive — the assembled pipeline", () => {
         yield* sink.record(decisionRecord({ evaluationId: "e1" }));
       }).pipe(Effect.provide(Layer.provideMerge(AuditDecisionSinkLive(), trail)));
       const record = written()[0]?.record;
-      assert.strictEqual(record !== undefined && "version" in record ? record.version : undefined, 4);
+      assert.strictEqual(record !== undefined && "version" in record ? record.version : undefined, 1);
     }));
 
   it.effect("an ObligationRecord writes through too", () =>
@@ -835,7 +835,7 @@ describe("an audit row of a deny that could not be established (ADR-QD-214)", ()
     combining: "DenyOverrides",
   });
 
-  it.effect("is written as version 3 with the mark, and read back with it", () =>
+  it.effect("is written as version 1 with the mark, and read back with it", () =>
     Effect.gen(function* () {
       const { layer: trail, written } = AuditTrailPortTest();
 
@@ -848,7 +848,7 @@ describe("an audit row of a deny that could not be established (ADR-QD-214)", ()
       const entry = written()[0];
       assert.isDefined(entry);
       const text = JSON.stringify(entry?.record);
-      assert.include(text, '"version":4');
+      assert.include(text, '"version":1');
       assert.include(text, '"undetermined":true');
 
       const read = decodeAuditEntry({ record: entry?.record, sequenceNumber: 1 });

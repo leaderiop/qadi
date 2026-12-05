@@ -1238,8 +1238,8 @@ const refused = await Effect.runPromise(
 expect("deny row that cannot be established refuses", refused._tag, "Deny");
 expect("the refusal names the row", refused.trace.reason, "rules[0] could not be established");
 expect("the refusal carries the mark", refused.trace.undetermined, true);
-expect("the sink wire writes version 4", WIRE_VERSION, 4);
-expect("the sink wire reads versions 2, 3 and 4", WIRE_VERSIONS.join(","), "2,3,4");
+expect("the sink wire writes version 1", WIRE_VERSION, 1);
+expect("the sink wire reads version 1 only", WIRE_VERSIONS.join(","), "1");
 const { undetermined: refusedMark, ...unmarked } = refused.trace;
 const markDiffs = diffTraces(refused.trace, unmarked);
 expect("a mark-only change is one difference", markDiffs.map((difference) => difference._tag).join(","), "UndeterminedChanged");

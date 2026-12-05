@@ -46,8 +46,8 @@ export type SinkRecordTag = typeof DECISION_RECORD_TAG | typeof OBLIGATION_RECOR
  * import `SinkCodec.ts` (ADR-QD-037); the barrel's `export *` makes it public.
  *
  * Version 1 is the first version of a published wire. Builds before the first
- * release wrote versions 2, 3 and 4, and none of them is read (ADR-QD-238). Version 1
- * has the shape version 4 had: the trace's optional `undetermined` mark (ADR-QD-214)
+ * release wrote the versions numbered 2 to 4, and none of them is read (ADR-QD-238).
+ * Version 1 has the shape the last of them had: the trace's optional `undetermined` mark (ADR-QD-214)
  * and the optional `traceId`, `spanId`, `policyRef` and `erased` keys and the
  * `Withheld` outcome (ADR-QD-234, ADR-QD-235). ADR-QD-096's rule for the future
  * stands: a change to the content a record carries needs a new version, so a strict

@@ -5,10 +5,9 @@
  * The golden, log and order rows reach a stored record only through
  * `makeDecisionLog`, `encodeStoredRecordString`, `decodeStoredRecordString` and
  * `decodeDecisionStream`, and read none of its fields. The goldens compose the
- * hand-written `V2_*` fixtures, never the encoder's own output, so the bytes are
- * checked against the ADR rather than against themselves. A retained version-2
- * record is read and written back as version 4 (ADR-QD-214, ADR-QD-234), so the text one
- * must encode to is its fixture with only the version changed.
+ * hand-written `V1_*` fixtures, never the encoder's own output, so the bytes are
+ * checked against the ADR rather than against themselves. The only version is 1
+ * (ADR-QD-238), so the text a record must encode to is its fixture itself.
  *
  * The rows at the end, N1 to N4, read the envelope itself: the stored record is
  * the envelope, holding the very record ingested and its environment, and nothing
@@ -34,29 +33,28 @@ import {
 } from "../src/index.ts";
 import type { ReceivedFrame, SinkRecord, StoredRecord } from "../src/index.ts";
 import { collectingLogger } from "./helpers.ts";
-import * as V2 from "./fixtures/sinkWireV2.ts";
-import { asV4 } from "./fixtures/sinkWireV4.ts";
+import * as V1 from "./fixtures/sinkWireV1.ts";
 
 /** The label every log here carries itself, so an ingest's own label is told from it. */
 const LOG_OWN = "log-own";
 
 const ENVIRONMENTS = ["Server", "édge ✓", "a\"b"] as const;
 
-/** Every version-2 fixture, with the id a row's title names. */
+/** Every version-1 fixture, with the id a row's title names. */
 const FIXTURES = [
-  ["V2_DECIDED_ALLOW", V2.V2_DECIDED_ALLOW],
-  ["V2_DECIDED_ALLOW_ALL_FIELDS", V2.V2_DECIDED_ALLOW_ALL_FIELDS],
-  ["V2_DECIDED_DENY", V2.V2_DECIDED_DENY],
-  ["V2_FAILED_MISSING_RESOURCE", V2.V2_FAILED_MISSING_RESOURCE],
-  ["V2_FAILED_ATTRIBUTE_ERROR_CAUSE", V2.V2_FAILED_ATTRIBUTE_ERROR_CAUSE],
-  ["V2_OBLIGATIONS", V2.V2_OBLIGATIONS],
-  ["V2_OBLIGATIONS_FULL_ENVELOPE", V2.V2_OBLIGATIONS_FULL_ENVELOPE],
-  ["V2_DECISION_FULL_ENVELOPE", V2.V2_DECISION_FULL_ENVELOPE],
+  ["V1_DECIDED_ALLOW", V1.V1_DECIDED_ALLOW],
+  ["V1_DECIDED_ALLOW_ALL_FIELDS", V1.V1_DECIDED_ALLOW_ALL_FIELDS],
+  ["V1_DECIDED_DENY", V1.V1_DECIDED_DENY],
+  ["V1_FAILED_MISSING_RESOURCE", V1.V1_FAILED_MISSING_RESOURCE],
+  ["V1_FAILED_ATTRIBUTE_ERROR_CAUSE", V1.V1_FAILED_ATTRIBUTE_ERROR_CAUSE],
+  ["V1_OBLIGATIONS", V1.V1_OBLIGATIONS],
+  ["V1_OBLIGATIONS_FULL_ENVELOPE", V1.V1_OBLIGATIONS_FULL_ENVELOPE],
+  ["V1_DECISION_FULL_ENVELOPE", V1.V1_DECISION_FULL_ENVELOPE],
 ] as const;
 
-/** The stored bytes a record decoded from the version-2 `fixture` must encode to under `environment`. */
+/** The stored bytes a record decoded from the version-1 `fixture` must encode to under `environment`. */
 const composed = (environment: string, fixture: string): string =>
-  `{"environment":${JSON.stringify(environment)},"record":${asV4(fixture)}}`;
+  `{"environment":${JSON.stringify(environment)},"record":${fixture}}`;
 
 const recordOf = (fixture: string): SinkRecord =>
   Result.getOrElse(decodeSinkRecordString(fixture), () => assert.fail("a fixture did not decode"));
@@ -111,22 +109,22 @@ const golden = (fixture: string) =>
   });
 
 describe("the stored envelope through the wire", () => {
-  it.effect("G1 V2_DECIDED_ALLOW encodes to its composed stored text under three labels", () =>
-    golden(V2.V2_DECIDED_ALLOW));
-  it.effect("G2 V2_DECIDED_ALLOW_ALL_FIELDS encodes to its composed stored text under three labels", () =>
-    golden(V2.V2_DECIDED_ALLOW_ALL_FIELDS));
-  it.effect("G3 V2_DECIDED_DENY encodes to its composed stored text under three labels", () =>
-    golden(V2.V2_DECIDED_DENY));
-  it.effect("G4 V2_FAILED_MISSING_RESOURCE encodes to its composed stored text under three labels", () =>
-    golden(V2.V2_FAILED_MISSING_RESOURCE));
-  it.effect("G5 V2_FAILED_ATTRIBUTE_ERROR_CAUSE encodes to its composed stored text under three labels", () =>
-    golden(V2.V2_FAILED_ATTRIBUTE_ERROR_CAUSE));
-  it.effect("G6 V2_OBLIGATIONS encodes to its composed stored text under three labels", () =>
-    golden(V2.V2_OBLIGATIONS));
-  it.effect("G7 V2_OBLIGATIONS_FULL_ENVELOPE encodes to its composed stored text under three labels", () =>
-    golden(V2.V2_OBLIGATIONS_FULL_ENVELOPE));
-  it.effect("G8 V2_DECISION_FULL_ENVELOPE encodes to its composed stored text under three labels", () =>
-    golden(V2.V2_DECISION_FULL_ENVELOPE));
+  it.effect("G1 V1_DECIDED_ALLOW encodes to its composed stored text under three labels", () =>
+    golden(V1.V1_DECIDED_ALLOW));
+  it.effect("G2 V1_DECIDED_ALLOW_ALL_FIELDS encodes to its composed stored text under three labels", () =>
+    golden(V1.V1_DECIDED_ALLOW_ALL_FIELDS));
+  it.effect("G3 V1_DECIDED_DENY encodes to its composed stored text under three labels", () =>
+    golden(V1.V1_DECIDED_DENY));
+  it.effect("G4 V1_FAILED_MISSING_RESOURCE encodes to its composed stored text under three labels", () =>
+    golden(V1.V1_FAILED_MISSING_RESOURCE));
+  it.effect("G5 V1_FAILED_ATTRIBUTE_ERROR_CAUSE encodes to its composed stored text under three labels", () =>
+    golden(V1.V1_FAILED_ATTRIBUTE_ERROR_CAUSE));
+  it.effect("G6 V1_OBLIGATIONS encodes to its composed stored text under three labels", () =>
+    golden(V1.V1_OBLIGATIONS));
+  it.effect("G7 V1_OBLIGATIONS_FULL_ENVELOPE encodes to its composed stored text under three labels", () =>
+    golden(V1.V1_OBLIGATIONS_FULL_ENVELOPE));
+  it.effect("G8 V1_DECISION_FULL_ENVELOPE encodes to its composed stored text under three labels", () =>
+    golden(V1.V1_DECISION_FULL_ENVELOPE));
 
   it("G9 each composed stored text is a fixed point of decode then encode", () => {
     for (const [name, fixture] of FIXTURES) {
@@ -238,12 +236,12 @@ describe("the stored record is the envelope", () => {
 
   it.effect("N2 a decoded envelope holds a DecisionRecord equal to the record decoded alone", () =>
     Effect.gen(function* () {
-      const back = Result.getOrElse(decodeStoredRecordString(composed("Server", V2.V2_DECIDED_ALLOW)), () =>
+      const back = Result.getOrElse(decodeStoredRecordString(composed("Server", V1.V1_DECIDED_ALLOW)), () =>
         assert.fail("the Server golden did not decode"));
       assert.isTrue("record" in back, "the decoded envelope has a `record` field");
       assert.isTrue("record" in back && back.record instanceof DecisionRecord, "`record` is a DecisionRecord");
       assert.isTrue(
-        "record" in back && Equal.equals(back.record, recordOf(V2.V2_DECIDED_ALLOW)),
+        "record" in back && Equal.equals(back.record, recordOf(V1.V1_DECIDED_ALLOW)),
         "`record` equals the record decoded alone",
       );
     }));
@@ -256,7 +254,7 @@ describe("the stored record is the envelope", () => {
 
   it.effect("N4 a record with an enumerable throwing getter is retained and nothing is logged", () =>
     Effect.gen(function* () {
-      const record = recordOf(V2.V2_DECIDED_ALLOW);
+      const record = recordOf(V1.V1_DECIDED_ALLOW);
       // Enumerable, so anything that copies the record's own properties reads it and throws.
       Object.defineProperty(record, "trap", {
         enumerable: true,
