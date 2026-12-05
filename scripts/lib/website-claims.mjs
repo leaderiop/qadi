@@ -40,7 +40,11 @@ const normalize = (text) => unescapeText(text).replace(/\s+/g, " ").trim();
 const isDescription = (attrs) =>
   attrs.get("name") === "description" ||
   attrs.get("name") === "twitter:description" ||
-  attrs.get("property") === "og:description";
+  attrs.get("name") === "twitter:title" ||
+  attrs.get("property") === "og:description" ||
+  attrs.get("property") === "og:title";
+// An attribute whose value a reader, a screen reader or a hover shows as the page's words.
+const TEXT_ATTRIBUTES = ["alt", "aria-label", "title"];
 
 const attributesOf = (text) => {
   const attrs = new Map();
@@ -55,19 +59,21 @@ const attributesOf = (text) => {
  * The visible text of one page as normalized blocks, in document order.
  *
  * A block is the text between block-level tags; an inline tag becomes a space, so a label and
- * a value in sibling spans read as two words. Each description a page gives a search result
- * or link preview is a block of its own.
+ * a value in sibling spans read as two words (`joinInline` drops the space instead, so a word
+ * split by a tag reads whole). Each description or title a page gives a search result or link
+ * preview, and each `alt`, `aria-label` or `title` attribute, is a block of its own.
  */
-export const visibleBlocks = (html) =>
+export const visibleBlocks = (html, joinInline = false) =>
   html
     .replace(INERT, " ")
     .replace(TAG, (_whole, close, name, attrText) => {
       const tag = name.toLowerCase();
-      if (tag === "meta" && close === "") {
-        const attrs = attributesOf(attrText);
-        if (isDescription(attrs)) return `${BREAK}${attrs.get("content") ?? ""}${BREAK}`;
-      }
-      return BLOCK_TAGS.has(tag) ? BREAK : " ";
+      const attrs = close === "" ? attributesOf(attrText) : new Map();
+      if (tag === "meta" && isDescription(attrs)) return `${BREAK}${attrs.get("content") ?? ""}${BREAK}`;
+      const own = TEXT_ATTRIBUTES.filter((attribute) => attrs.has(attribute)).map(
+        (attribute) => `${BREAK}${attrs.get(attribute)}${BREAK}`,
+      );
+      return (BLOCK_TAGS.has(tag) ? BREAK : joinInline ? "" : " ") + own.join("");
     })
     .split(BREAK)
     .map(normalize)
@@ -91,7 +97,8 @@ const valueOf = (raw) => (/^\d+$/.test(raw) ? Number(raw) : WORDS.get(raw.toLowe
 /**
  * The words the brand does not use outside the docs: each says a property the library cannot
  * prove by being wired and tested. Inflections are listed, not stemmed, so `compliance` alone
- * is not matched while `compliant` and the phrase `compliance-ready` are.
+ * is not matched while `compliant` and the phrase `compliance-ready` are. A hyphen also matches
+ * a space, so `battle tested` is `battle-tested`.
  */
 export const BANNED_WORDS = Object.freeze([
   "compliant",
@@ -104,12 +111,16 @@ export const BANNED_WORDS = Object.freeze([
   "guaranteed",
   "guaranteeing",
   "bulletproof",
+  "bullet-proof",
   "battle-tested",
+  "certify",
+  "certifies",
+  "certifying",
 ]);
 // A whole word, any case: a letter, digit or underscore on either side is part of another word.
 const BANNED = BANNED_WORDS.map((word) => ({
   word,
-  re: new RegExp(`(?<![\\p{L}\\p{N}_])${word}(?![\\p{L}\\p{N}_])`, "iu"),
+  re: new RegExp(`(?<![\\p{L}\\p{N}_])${word.replace("-", "[- ]")}(?![\\p{L}\\p{N}_])`, "iu"),
 }));
 
 const count = (fact, raw, expected) => {
@@ -231,20 +242,29 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
     // The docs keep terms of art (the Clark-Wilson model's certified procedures), so the brand
     // rule is not held there.
     if (!page.startsWith("/docs/")) {
+      // The same blocks read with no space at an inline tag: a word a tag splits ("compli<b>ant</b>") is
+      // whole there. The two lists have one block each, because only the inline replacement differs.
+      const joined = visibleBlocks(pages.get(page), true);
       let start = 0;
-      for (const block of blocks) {
-        let offset = 0;
-        for (const sentence of block.split(/(?<=[.!?])\s+/)) {
-          const words = BANNED.filter(({ re }) => re.test(sentence));
-          if (words.length > 0 && admitted.has(sentence)) {
-            allowed += 1;
-            used.add(sentence);
-          } else {
-            for (const { word } of words) {
-              found.push({ at: start + offset, problem: `[banned-phrase] ${page}: "${word}" in "${sentence}"` });
+      for (const [i, block] of blocks.entries()) {
+        const seen = new Set();
+        for (const text of new Set([block, joined[i]])) {
+          const hit = new Set();
+          let offset = 0;
+          for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+            const words = BANNED.filter(({ word, re }) => !seen.has(word) && re.test(sentence));
+            if (words.length > 0 && admitted.has(sentence)) {
+              allowed += 1;
+              used.add(sentence);
+            } else {
+              for (const { word } of words) {
+                found.push({ at: start + offset, problem: `[banned-phrase] ${page}: "${word}" in "${sentence}"` });
+              }
             }
+            for (const { word } of words) hit.add(word);
+            offset += sentence.length + 1;
           }
-          offset += sentence.length + 1;
+          for (const word of hit) seen.add(word);
         }
         start += block.length + 1;
       }
@@ -313,7 +333,7 @@ const CONTROL_BODY =
     "Requires Node 22 or later",
     "Node 20 is not supported",
     "release 0.11.0 changed the default",
-  ) +'<script>var a = "compliant 99 packages";</script>';
+  ) +'<p>A <b>com</b>mon <img alt="A diagram of the flow" src="/x.png"></p><script>var a = "compliant 99 packages";</script>';
 const site = ({ head = "", body = "", compliance = NEGATED } = {}) =>
   new Map(
     Object.entries({
@@ -362,6 +382,13 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a banned word", "[banned-phrase]", withText("It is bulletproof.")),
   planted("a banned word, inflected", "[banned-phrase]", withText("Access is guaranteed.")),
   planted("a banned phrase", "[banned-phrase]", withText("Qadi is compliance-ready.")),
+  planted("a banned word in a title meta", "[banned-phrase]", { head: '<meta property="og:title" content="Guaranteed access">' }),
+  planted("a banned word in an alt attribute", "[banned-phrase]", { body: '<p><img alt="provably safe" src="/x.png"></p>' }),
+  planted("a banned word in an aria-label", "[banned-phrase]", { body: '<button aria-label="Certified build">Go</button>' }),
+  planted("a banned word split by an inline tag", "[banned-phrase]", withText("It is compli<b>ant</b>.")),
+  planted("a banned word spelled with a space", "[banned-phrase]", withText("It is battle tested.")),
+  planted("a banned word spelled with a hyphen", "[banned-phrase]", withText("It is bullet-proof.")),
+  planted("a banned verb", "[banned-phrase]", withText("Qadi certifies your policy.")),
   planted("a banned word spelled with an entity", "[banned-phrase]", withText("It is comp&#108;iant.")),
   planted("an allow-listed sentence with one word changed", "[banned-phrase]", {
     compliance: NEGATED.replace("exactly", "precisely"),
