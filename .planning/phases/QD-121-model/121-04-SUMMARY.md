@@ -139,3 +139,12 @@ None. T-121-08 is mitigated: the atom set hands core's registry the same resolve
 - `packages/react/src/GateWriter.ts`, `packages/react/src/QadiAtoms.ts` and `.planning/phases/QD-121-model/121-04-base.sha` exist.
 - Commits `e1f755c9`, `bc2d8406` and `6fcdfcdd` are ancestors of HEAD; `git rev-list --count` from `plan_head_before` is 3.
 - `grep -c 'binding: "react"' packages/react/src/GateWriter.ts` prints 1; the barrel names none of the six moved names.
+
+## Orchestrator confirmation (2026-12-05)
+
+The four "changes outside the listed rows" above are confirmed under the standing rule recorded in 121-CONTEXT.md's
+"Owner approvals" (a type or shape pin may change only to the exact shape a decision states): each adapts a read or a
+type to core's `GateInstance` shape (D-01) or follows a row's own deletion (rows 4 and 5), and every compared value is
+kept at the same strength. No assertion was loosened, so none needed a new owner question. The unplanned red
+`pnpm spec:website-examples` (two fences, `devtools.md` block 1 and `reference/upgrading.md` block 19) is handed to
+plan 05 with the planned red.
