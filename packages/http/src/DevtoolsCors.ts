@@ -1,5 +1,34 @@
 /**
- * An exact-origin CORS allowlist for the devtools routes (BEH-QD-913).
+ * An exact-origin CORS allowlist for the devtools routes, answered ahead of the guard.
+ *
+ * A dock or a viewer on another origin cannot read the stream, the backlog or the diagnostics
+ * reading unless the server answers CORS, and a mistake here hands any site the viewer's cookie
+ * (BEH-QD-913, INV-QD-472, ADR-QD-236).
+ *
+ * An origin is an exact serialized `http` or `https` origin, `scheme://host[:port]`, equal to
+ * `new URL(origin).origin`. Construction throws for an empty list, `*`, `null`, a path, query or
+ * fragment, another scheme and a duplicate, so a list that would match more than it says never
+ * builds.
+ *
+ * Why a predicate. effect's `HttpMiddleware.cors` answers `*` for an empty array, sends a
+ * one-origin array's origin to every requester, and sends the credentials header to every
+ * requester. So the layer calls `cors` with a predicate, and only for an allowlisted origin; any
+ * other origin, or none, is answered by this layer with `Vary: Origin` and no `access-control-*`
+ * header, and its preflight is answered `204` the same way. `HttpRouter.cors` is not used: it is
+ * global to the host's application and takes only the array form.
+ *
+ * Scope. The layer is a global router middleware (it must run before the router answers an
+ * `OPTIONS` for a path that has no `OPTIONS` route), and it acts only on the exact
+ * `devtoolsPath(route, prefix)` of each mounted route. A host route that shares the prefix gets
+ * nothing from it. A preflight is answered here, before the guard, with no subject extraction, and
+ * no `OPTIONS` route is registered, so the permission registry lists none; the request that
+ * follows is guarded as usual, and its refusal carries the CORS headers so the browser can read it.
+ *
+ * Composition with a host's own global CORS middleware. Global middleware added first is
+ * outermost, so it answers an `OPTIONS` for a devtools path before the other layer sees it: add the
+ * host's CORS after the devtools layer, or better, have the host's CORS skip the paths
+ * `devtoolsPath(...)` names, because two CORS layers on one path answer the preflight of only one
+ * of them. `DevtoolsCors.test.ts` pins both orders.
  */
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";

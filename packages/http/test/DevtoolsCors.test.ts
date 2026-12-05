@@ -18,6 +18,7 @@ import {
 import type { AuthSubject } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as HttpMiddleware from "effect/http/HttpMiddleware";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { devtoolsCors, devtoolsPath, devtoolsRoutes, subjectExtractorBearer } from "../src/index.ts";
@@ -49,7 +50,11 @@ const decision = (evaluationId: string) =>
   });
 
 /** The devtools surface with `cors`, served by one web handler; `extractions` counts the extractor's calls. */
-const surface = (options?: DevtoolsRoutesOptions, host?: Layer.Layer<never, never, HttpRouter.HttpRouter>) =>
+const surface = (
+  options?: DevtoolsRoutesOptions,
+  host?: Layer.Layer<never, never, HttpRouter.HttpRouter>,
+  hostFirst = false,
+) =>
   Effect.gen(function* () {
     const extractions = { count: 0 };
     const subjects = subjectExtractorBearer((token): Effect.Effect<AuthSubject> => {
@@ -59,7 +64,7 @@ const surface = (options?: DevtoolsRoutesOptions, host?: Layer.Layer<never, neve
     const log = yield* makeDecisionLog({ environment: "Server" });
     yield* log.ingest(decision("d-1"));
     const served = devtoolsRoutes(readPermission, readPolicy, log, options);
-    const routes = host === undefined ? served : Layer.merge(served, host);
+    const routes = host === undefined ? served : hostFirst ? Layer.merge(host, served) : Layer.merge(served, host);
     const { handler } = HttpRouter.toWebHandler(stack(routes, subjects, EvaluationServicesNone));
     return { handler, extractions };
   });
@@ -186,4 +191,81 @@ describe("devtoolsCors", () => {
       assert.strictEqual(response.headers.get("access-control-allow-origin"), DOCK);
       assert.isNull(response.headers.get("access-control-allow-credentials"));
     }));
+
+  it.effect("BEH-QD-913: the permission registry lists no OPTIONS route", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ cors: CORS });
+      const response = yield* send(handler, devtoolsPath("permissions"), { authorization: "Bearer alice-token" });
+      assert.strictEqual(response.status, 200);
+      const rows: ReadonlyArray<{ readonly endpoints: ReadonlyArray<{ readonly method: string }> }> =
+        yield* Effect.promise(() => response.json());
+      const methods = rows.flatMap((row) => row.endpoints.map((endpoint) => endpoint.method));
+      assert.isAbove(methods.length, 0);
+      assert.isFalse(methods.some((method) => method.toUpperCase() === "OPTIONS"));
+    }));
+
+  it.effect("BEH-QD-913: a denied bearer still preflights 204, and its GET is refused 403 with the CORS headers", () =>
+    Effect.gen(function* () {
+      const { handler, extractions } = yield* surface({ cors: CORS });
+      const denied = { origin: DOCK, authorization: "Bearer bob-token" };
+      const preflight = yield* send(handler, devtoolsPath("backlog"), denied, "OPTIONS");
+      assert.strictEqual(preflight.status, 204);
+      assert.strictEqual(extractions.count, 0);
+      const read = yield* send(handler, devtoolsPath("backlog"), denied);
+      assert.strictEqual(read.status, 403);
+      assert.strictEqual(read.headers.get("access-control-allow-origin"), DOCK);
+      assert.strictEqual(read.headers.get("access-control-allow-credentials"), "true");
+    }));
+
+  describe("with a host's own global CORS middleware", () => {
+    const APP = "https://app.example";
+    const hostCors = HttpRouter.middleware(
+      HttpMiddleware.cors({ allowedOrigins: (origin) => origin === APP }),
+      { global: true },
+    );
+    const origins = [DOCK, APP] as const;
+    const observe = (hostFirst: boolean) =>
+      Effect.gen(function* () {
+        const { handler } = yield* surface({ cors: CORS }, hostCors, hostFirst);
+        const seen: Record<string, string | null> = {};
+        for (const method of ["GET", "OPTIONS"]) {
+          for (const origin of origins) {
+            const response = yield* send(
+              handler,
+              devtoolsPath("backlog"),
+              { origin, authorization: "Bearer alice-token" },
+              method,
+            );
+            seen[`${method} ${origin}`] = `${response.status} ${response.headers.get("access-control-allow-origin")}`;
+          }
+        }
+        return seen;
+      });
+
+    it.effect(
+      "BEH-QD-913: host CORS added before the devtools layer answers every preflight on a devtools path, so the dock's is refused; GETs are answered by each layer for its own origin",
+      () =>
+        Effect.gen(function* () {
+          assert.deepStrictEqual(yield* observe(true), {
+            "GET https://app.example": "200 https://app.example",
+            "GET https://dock.example": "200 https://dock.example",
+            "OPTIONS https://app.example": "204 https://app.example",
+            "OPTIONS https://dock.example": "204 null",
+          });
+        }),
+    );
+
+    it.effect(
+      "BEH-QD-913: host CORS added after the devtools layer lets the devtools layer answer the dock's preflight, and the host's origin is refused there",
+      () =>
+        Effect.gen(function* () {
+          assert.deepStrictEqual(yield* observe(false), {
+            "GET https://app.example": "200 https://app.example",
+            "GET https://dock.example": "200 https://dock.example",
+            "OPTIONS https://app.example": "204 null",
+            "OPTIONS https://dock.example": "204 https://dock.example",
+          });
+        }),
+    );
+  });
 });
