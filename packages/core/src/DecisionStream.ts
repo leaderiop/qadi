@@ -43,8 +43,8 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import { DEFAULT_LOG_CAPACITY } from "./DecisionLog.ts";
-import type { DecisionLog, LogCursor, LogEntry } from "./DecisionLog.ts";
+import { DEFAULT_LOG_CAPACITY, GapCount } from "./DecisionLog.ts";
+import type { DecisionLog, DroppedRecords, LogCursor, LogEntry } from "./DecisionLog.ts";
 import { storedRecordOrder } from "./DecisionRecord.ts";
 import type { StoredRecord } from "./DecisionRecord.ts";
 
@@ -180,14 +180,25 @@ export const encodeDecisionStream = (
 };
 
 /**
- * One frame as a reader received it: the event and the data, nothing else.
+ * One frame as a reader received it: the event and the data, and what the transport knows of
+ * where it came from.
  *
- * A {@link DecisionStreamFrame} is one, structurally, so the round trip needs no
- * mapping. An `EventSource` hands a reader exactly this much.
+ * A {@link DecisionStreamFrame} is one, structurally, so the round trip needs no mapping. An
+ * `EventSource` hands a reader the data and the event's `lastEventId`; the transport labels each
+ * frame with the attempt it arrived on, and core alone turns ids and labels into counts of lost
+ * records (BEH-QD-911).
  */
 export interface ReceivedFrame {
   readonly event: DecisionStreamEvent;
   readonly data: string;
+  /** A record frame's resume position, `<epoch>.<seq>`; absent from a writer that sent none. */
+  readonly id?: string | undefined;
+  /**
+   * The transport's attempt number for the connection this frame arrived on. Frames of one
+   * attempt are one connection: a gap inside it is the server's queue, a gap across two is a
+   * disconnect. Absent reads as one connection throughout.
+   */
+  readonly connection?: number | undefined;
 }
 
 /** What {@link decodeDecisionStream} hands its reader. */
@@ -205,6 +216,15 @@ export interface DecisionStreamRead {
   readonly backlog?: ReadonlyArray<StoredRecord>;
   /** Records made after the backlog was taken. Ends when the frames do, or with the read's scope. */
   readonly live: Stream.Stream<StoredRecord>;
+  /**
+   * What the frames received so far prove was lost: within one connection (`serverQueue`) and
+   * across a resume (`disconnectGap`). Counted when a frame arrives, from `seq` gaps of the
+   * frame ids alone; `Unknown`, never 0, when an epoch changes or a cursor cannot be read
+   * (BEH-QD-911, INV-QD-470).
+   */
+  readonly dropped: Effect.Effect<DroppedRecords>;
+  /** The id of the last record frame received, the text a resume sends back; `undefined` before any. */
+  readonly cursor: Effect.Effect<string | undefined>;
 }
 
 /** How long {@link decodeDecisionStream} waits for a prelude before deciding the server sends none. */
@@ -247,8 +267,9 @@ const DEFAULT_SYNC_TIMEOUT: Duration.Input = "2 seconds";
  *
  * **`synced`'s count is not read** (ARCH-28). Inside one connection the
  * transport delivers every frame the writer sent, and `decodeRecord` reports each
- * one it cannot read; across connections a reader cannot attribute frames to
- * connections. The loss this module was written to end — a reconnect mid-backlog
+ * one it cannot read; across connections the count cannot be attributed to a
+ * connection (the transport's `connection` label is for the loss counts, not for
+ * this check). The loss this module was written to end — a reconnect mid-backlog
  * resuming past records it never received — arrived with a per-connection count
  * that was correct, so a check of it could not have caught it. The writer's law,
  * that the count is the backlog frames sent, is pinned by the round-trip property
@@ -273,6 +294,12 @@ export const decodeDecisionStream = (
      * is the caller's to report, in its own words, before it answers `None`.
      */
     readonly decodeRecord: (data: string) => Effect.Effect<Option.Option<StoredRecord>>;
+    /**
+     * The resume text the transport sent (`Last-Event-ID`): the position the first record frame is
+     * measured against. Absent counts no gap before the first record; text that is not a cursor
+     * is an unknown gap, and a cursor of another epoch is one once a frame shows it.
+     */
+    readonly after?: string | undefined;
   },
 ): Effect.Effect<DecisionStreamRead, never, Scope.Scope> => {
   // Checked at the call, so a bad value is never a defect inside a stream.
@@ -299,7 +326,77 @@ export const decodeDecisionStream = (
         "an infinite wait holds every backlog frame unbounded while a server never sends synced",
     );
   }
-  return readFrames(frames, options.decodeRecord, wait.value, capacity);
+  return readFrames(frames, options.decodeRecord, wait.value, capacity, makeGapCounter(options.after));
+};
+
+/** The counts a decode keeps, fed one frame at a time by its one collector. */
+interface GapCounter {
+  readonly see: (frame: ReceivedFrame) => void;
+  readonly dropped: Effect.Effect<DroppedRecords>;
+  readonly cursor: Effect.Effect<string | undefined>;
+}
+
+/**
+ * Counts lost records from the ids of the record frames it is shown, and from nothing else.
+ *
+ * A gap inside one connection is the server's queue dropping; a gap across a change of
+ * connection, or before the first record measured against the resume cursor, is the disconnect.
+ * An epoch that changes, a resume text that is not a cursor and a frame id that is not one are
+ * `Unknown`, which absorbs every count and is never reported as 0 (INV-QD-470). A frame with no
+ * id (an older writer) and a `synced` frame count nothing. Plain state, changed only by the
+ * collector inside its one synchronous step.
+ */
+const makeGapCounter = (after: string | undefined): GapCounter => {
+  const resume = after === undefined ? undefined : parseLogCursor(after);
+  const state: {
+    last: { readonly cursor: LogCursor; readonly connection: number | undefined } | undefined;
+    pending: LogCursor | undefined;
+    serverQueue: number;
+    missed: number;
+    unknown: boolean;
+    id: string | undefined;
+  } = {
+    last: undefined,
+    pending: resume === undefined ? undefined : Option.getOrUndefined(resume),
+    serverQueue: 0,
+    missed: 0,
+    unknown: resume !== undefined && Option.isNone(resume),
+    id: undefined,
+  };
+  return {
+    see: (frame) => {
+      if (frame.event === "synced" || frame.id === undefined) return;
+      state.id = frame.id;
+      const parsed = parseLogCursor(frame.id);
+      const { last, pending } = state;
+      state.pending = undefined;
+      if (Option.isNone(parsed)) {
+        state.unknown = true;
+        state.last = undefined;
+        return;
+      }
+      const cursor = parsed.value;
+      state.last = { cursor, connection: frame.connection };
+      if (last === undefined) {
+        if (pending === undefined) return;
+        if (pending.epoch !== cursor.epoch) state.unknown = true;
+        else state.missed += Math.max(0, cursor.seq - pending.seq - 1);
+        return;
+      }
+      if (last.cursor.epoch !== cursor.epoch) {
+        state.unknown = true;
+        return;
+      }
+      const gap = Math.max(0, cursor.seq - last.cursor.seq - 1);
+      if (last.connection === frame.connection) state.serverQueue += gap;
+      else state.missed += gap;
+    },
+    dropped: Effect.sync(() => ({
+      serverQueue: state.serverQueue,
+      disconnectGap: state.unknown ? GapCount.Unknown() : GapCount.Exact({ count: state.missed }),
+    })),
+    cursor: Effect.sync(() => state.id),
+  };
 };
 
 const isMessage = (frame: ReceivedFrame): boolean => frame.event === "message";
@@ -373,6 +470,7 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
   decodeRecord: (data: string) => Effect.Effect<Option.Option<StoredRecord>>,
   syncTimeout: Duration.Input,
   capacity: number,
+  counter: GapCounter,
 ): Effect.fn.Return<DecisionStreamRead, never, Scope.Scope> {
   // A sliding queue, so the collector drains the frames whether or not `live` is
   // pulled and a reader that falls behind loses the oldest, as the server's
@@ -398,6 +496,9 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
     if (state.ended !== undefined) end(state.ended);
   };
   const collect = (batch: ReadonlyArray<ReceivedFrame>): void => {
+    // Counted on arrival, before any bound here can drop a frame: a gap is what the server sent
+    // and the connection delivered, not what this reader kept.
+    for (const frame of batch) counter.see(frame);
     if (state.live) {
       Queue.offerAllUnsafe(live, batch);
       return;
@@ -446,10 +547,11 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
     Stream.filterMapEffect((frame: ReceivedFrame) =>
       Effect.map(decodeRecord(frame.data), (record) => Result.fromOption(record, () => undefined))),
   );
-  if (backlogFrames === undefined) return { live: stream };
+  const { dropped, cursor } = counter;
+  if (backlogFrames === undefined) return { live: stream, dropped, cursor };
 
   // The prelude completed: its `backlog` frames are the backlog, and a `message`
   // frame that arrived before `synced` is live, not history.
   const backlog = yield* Effect.forEach(backlogFrames, (frame) => decodeRecord(frame.data));
-  return { backlog: backlog.flatMap(Option.toArray).toSorted(storedRecordOrder), live: stream };
+  return { backlog: backlog.flatMap(Option.toArray).toSorted(storedRecordOrder), live: stream, dropped, cursor };
 });
