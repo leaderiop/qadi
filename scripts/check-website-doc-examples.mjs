@@ -28,7 +28,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { compileFencedExamples } from "./lib/extract-code-fences.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
-import { readFacts } from "./lib/website-facts.mjs";
+import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DOCS = join(ROOT, "apps/website/src/content/docs");
@@ -65,6 +65,15 @@ try {
   }
   throw error;
 }
+
+const misbehaving = runFactsSelfCheck();
+for (const label of misbehaving) {
+  console.error(
+    `website-facts  [facts-self-check] planted case "${label}" was not judged as planted (${FACTS_SELF_CHECK.length} cases)`,
+  );
+}
+if (misbehaving.length > 0) process.exit(1);
+console.log(`website-facts: self-check passed (${FACTS_SELF_CHECK.length} cases)`);
 
 try {
   const facts = readFacts(ROOT);

@@ -11,7 +11,8 @@
  * Imported by `scripts/` and by Astro frontmatter only, never by a browser module: it
  * reads the file system.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { readFixedGroup } from "./fixed-group.mjs";
 import { mergeGateSteps } from "./merge-gate.mjs";
@@ -184,4 +185,118 @@ export const readFacts = (root) => {
     })),
     gateCount: steps.length,
   };
+};
+
+const manifest = (name, extra = {}) =>
+  JSON.stringify({ name, version: "1.2.3", engines: { node: ">=22.12.0" }, ...extra });
+
+const WORKSPACE = [
+  "catalogs:",
+  "  peer:",
+  "    '@effect/atom-react': ^4.0.0",
+  "    effect: ^4.0.0",
+  "  # a comment inside the catalogs block",
+  "  peerUi:",
+  "    effect: ~4.2.0",
+  "",
+].join("\n");
+
+/** The positive control's files: public `a` and `b`, private `c`, every fact in agreement. */
+const CONTROL_FILES = {
+  "package.json": JSON.stringify({ scripts: { check: "pnpm a && node x.mjs", a: "tsc -b && oxlint" } }),
+  "pnpm-workspace.yaml": WORKSPACE,
+  "packages/a/package.json": manifest("@fx/a"),
+  "packages/a/CHANGELOG.md": "# @fx/a\n\n## 1.2.3\n",
+  "packages/b/package.json": manifest("@fx/b"),
+  // `## 1.2.30` is not `## 1.2.3`: headings are compared whole-line, never by substring.
+  "packages/b/CHANGELOG.md": "# @fx/b\n\n## 1.2.30\n",
+  "packages/c/package.json": manifest("@fx/c", { private: true }),
+};
+
+/** The control's files with `changes` applied; a `null` value removes the file. */
+const planted = (changes) =>
+  Object.fromEntries(
+    Object.entries({ ...CONTROL_FILES, ...changes }).filter(([, content]) => content !== null),
+  );
+
+const refused = (label, changes, throws) => ({ label, files: planted(changes), expect: { throws } });
+
+/**
+ * The positive control and eight planted bad inputs, each judged by `runFactsSelfCheck`.
+ *
+ * `files` maps a fixture-relative path to its content. A planted case differs from the
+ * control by exactly one change and must make `readFacts` throw a message naming the file.
+ */
+export const FACTS_SELF_CHECK = Object.freeze([
+  {
+    label: "the positive control",
+    files: CONTROL_FILES,
+    expect: {
+      returns: {
+        version: "1.2.3",
+        nodeFloor: ">=22.12.0",
+        effectPeer: "^4.0.0",
+        packages: [
+          { name: "@fx/a", dir: "a", released: true },
+          { name: "@fx/b", dir: "b", released: false },
+        ],
+        gateCount: 3,
+      },
+      floors: [
+        [">=22.12.0", "≥22.12"],
+        [">=22.12.1", "≥22.12.1"],
+      ],
+    },
+  },
+  refused("a package at another version", { "packages/b/package.json": manifest("@fx/b", { version: "1.2.4" }) }, "packages/b/package.json"),
+  refused("a package with no engines", { "packages/b/package.json": JSON.stringify({ name: "@fx/b", version: "1.2.3" }) }, "packages/b/package.json"),
+  refused("a package with another Node floor", { "packages/b/package.json": manifest("@fx/b", { engines: { node: ">=24.0.0" } }) }, "packages/b/package.json"),
+  refused("a package whose Node range is not >=X.Y.Z", { "packages/b/package.json": manifest("@fx/b", { engines: { node: "^22" } }) }, "packages/b/package.json"),
+  refused(
+    "no packages at all",
+    {
+      "packages/a/package.json": null,
+      "packages/a/CHANGELOG.md": null,
+      "packages/b/package.json": null,
+      "packages/b/CHANGELOG.md": null,
+      "packages/c/package.json": null,
+      "packages/.gitkeep": "",
+    },
+    "packages/",
+  ),
+  refused("an empty check script", { "package.json": JSON.stringify({ scripts: { check: "" } }) }, "package.json"),
+  refused("a workspace file holding only the peerUi catalog", { "pnpm-workspace.yaml": "catalogs:\n  peerUi:\n    effect: ~4.2.0\n" }, "pnpm-workspace.yaml"),
+  refused("an unparseable package.json", { "packages/b/package.json": "{" }, "packages/b/package.json"),
+]);
+
+/** Whether `readFacts` on `root` behaved as `expect` says. */
+const behaves = (root, expect) => {
+  let result;
+  try {
+    result = readFacts(root);
+  } catch (error) {
+    return expect.throws !== undefined && error.message.startsWith(expect.throws);
+  }
+  return (
+    expect.returns !== undefined &&
+    JSON.stringify(result) === JSON.stringify(expect.returns) &&
+    expect.floors.every(([range, label]) => formatNodeFloor(range) === label)
+  );
+};
+
+/** The labels of the self-check cases that did not behave as planted; empty when every case does. */
+export const runFactsSelfCheck = () => {
+  const scratch = mkdtempSync(join(tmpdir(), "qadi-facts-"));
+  try {
+    return FACTS_SELF_CHECK.filter(({ files, expect }, index) => {
+      const root = join(scratch, `case-${index}`);
+      for (const [rel, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(root, rel)), { recursive: true });
+        writeFileSync(join(root, rel), content);
+      }
+      return !behaves(root, expect);
+    }).map(({ label }) => label);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 };
