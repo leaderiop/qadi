@@ -50,6 +50,10 @@ export const checkPresets = ({ presets, outcomes = [], arch }) => {
       if (seen.has(preset.id)) problems.push(`[presets] ${id}: id repeated`);
       seen.add(preset.id);
     }
+    // The loader cannot run a preset whose action is not text, so it has no outcome to judge: say so here.
+    if (Object.hasOwn(preset, "action") && typeof preset.action !== "string") {
+      problems.push(`[presets] ${id}: action is ${JSON.stringify(preset.action)}, not a string; it was not evaluated`);
+    }
     const expectValid = VERDICTS.includes(preset.expect);
     if (Object.hasOwn(preset, "expect") && !expectValid) {
       problems.push(`[presets] ${id}: expect is ${JSON.stringify(preset.expect)}, not "Allow" or "Deny"`);
@@ -92,7 +96,8 @@ export const checkPresets = ({ presets, outcomes = [], arch }) => {
  * Reads the presets at `path`, evaluates each with `runPlayground`, and judges them: `{ problems, count }`.
  *
  * `runPromise` is `Effect.runPromise`, passed in so this file imports no `effect`. A preset the engine
- * cannot be asked (a key missing) has no outcome and is reported by `checkPresets` as missing a key; a
+ * cannot be asked (a key missing, or an action that is not text) has no outcome and is reported by
+ * `checkPresets` for that cause; a
  * defect thrown by the engine is reported as a failed outcome, never swallowed.
  */
 export const loadAndCheckPresets = async ({ path, arch, runPlayground, runPromise }) => {
@@ -205,6 +210,11 @@ export const PRESETS_SELF_CHECK = Object.freeze([
     presets: set.presets.map((p) => ({ ...p, expect: "Deny" })),
     outcomes: set.outcomes.map(() => decided("Deny")),
   })),
+  planted("an action that is not text", "action is 5, not a string", (set) => {
+    set.presets[3].action = 5;
+    set.outcomes[3] = undefined;
+    return set;
+  }),
   planted("an expect that is not a verdict", 'not "Allow" or "Deny"', (set) => {
     set.presets[3].expect = "allow";
     return set;
