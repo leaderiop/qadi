@@ -50,3 +50,13 @@ Feature: One decision log is a process's sink, its history and its live stream
     Then its backlog holds 2 records labelled "Server"
     And the reader receives 1 live record labelled "Edge"
     And a reader at the unprefixed path gets no stream
+
+  Scenario: A permitted reader reads the diagnostics the process serves
+    Given the devtools routes serve diagnostics
+    When a permitted reader fetches the diagnostics
+    Then the body decodes and names the wired ports
+
+  Scenario: A reader without the devtools permission is refused the diagnostics
+    Given the devtools routes serve diagnostics
+    When a reader without the devtools permission fetches the diagnostics
+    Then the response is 403

@@ -6,7 +6,9 @@
  * `HttpRouter` web handler, and `@qadi/devtools`' `sourceFromStream`
  * fetching it through an `HttpClient` whose `execute` calls that handler, so
  * the request's headers and `Last-Event-ID` reach the route and its response
- * is read by the source's own SSE parser. The reader's url and the routes'
+ * is read by the source's own SSE parser. The diagnostics scenarios serve the
+ * host's reading from `makeDiagnosticsRead` on the same routes and decode the
+ * body with `decodeDiagnostics`. The reader's url and the routes'
  * prefix both come from `devtoolsPath`, so a reader that asks anywhere else
  * gets the router's 404. The route runs with its default reauthorization. Nothing between the log and the reader is faked,
  * so "the reader over SSE sees what a reader in the process sees" is the
@@ -26,6 +28,8 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as Random from "effect/Random";
+import * as Result from "effect/Result";
+import type * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as Sse from "effect/encoding/Sse";
@@ -45,7 +49,7 @@ import {
   permissionKey,
 } from "@qadi/core";
 import type { AuthSubject, DecisionLog, StoredRecord } from "@qadi/core";
-import { sourceFromStream } from "@qadi/devtools";
+import { decodeDiagnostics, makeDiagnosticsRead, sourceFromStream } from "@qadi/devtools";
 import type { SourceRead } from "@qadi/devtools";
 import { devtoolsPath, devtoolsRoutes, PermissionRegistryLive, subjectExtractorBearer } from "@qadi/http";
 
@@ -54,6 +58,7 @@ const feature = await loadFeature(fileURLToPath(new URL("./decision-log.feature"
 const readDevtools = permission("devtools", "read");
 const canReadDevtools = hasPermission(readDevtools);
 const reader = makeSubject({ id: "reader", permissions: [permissionKey(readDevtools)] });
+const stranger = makeSubject({ id: "stranger", permissions: [] });
 const asked = permission("doc", "read");
 const author = makeSubject({ id: "author", permissions: [permissionKey(asked)] });
 
@@ -61,11 +66,19 @@ const author = makeSubject({ id: "author", permissions: [permissionKey(asked)] }
  * The devtools routes over `log`, mounted under `prefix`, as a web handler a `fetch`-shaped caller
  * can drive: the real router, so a request at any other path is its 404.
  */
-const serve = (log: DecisionLog, prefix?: `/${string}`) => {
-  const route = devtoolsRoutes(readDevtools, canReadDevtools, log, { prefix });
+const serve = (
+  log: DecisionLog,
+  prefix?: `/${string}`,
+  diagnostics?: Effect.Effect<Schema.Json>,
+  who: AuthSubject = reader,
+) => {
+  const route = devtoolsRoutes(readDevtools, canReadDevtools, log, {
+    prefix,
+    ...(diagnostics === undefined ? {} : { diagnostics }),
+  });
   const withRegistry = route.pipe(Layer.provideMerge(PermissionRegistryLive));
   const withSubjects = withRegistry.pipe(
-    Layer.provideMerge(subjectExtractorBearer((): Effect.Effect<AuthSubject> => Effect.succeed(reader))),
+    Layer.provideMerge(subjectExtractorBearer((): Effect.Effect<AuthSubject> => Effect.succeed(who))),
   );
   const withServices = withSubjects.pipe(Layer.provideMerge(EvaluationServicesNone));
   return HttpRouter.toWebHandler(withServices.pipe(Layer.provideMerge(HttpServer.layerServices))).handler;
@@ -146,9 +159,21 @@ interface DecisionLogWorldState {
   readonly scope: Scope.Closeable | undefined;
   readonly sse: SourceRead | undefined;
   readonly seen: ReadonlyArray<StoredRecord>;
+  /** The host's diagnostics read, built in the scenario's scope, once the routes serve it. */
+  readonly diagnostics: Effect.Effect<Schema.Json> | undefined;
+  /** What the diagnostics route answered. */
+  readonly answered: { readonly status: number; readonly text: string } | undefined;
 }
 
-const initialState: DecisionLogWorldState = { log: undefined, prefix: undefined, scope: undefined, sse: undefined, seen: [] };
+const initialState: DecisionLogWorldState = {
+  log: undefined,
+  prefix: undefined,
+  scope: undefined,
+  sse: undefined,
+  seen: [],
+  diagnostics: undefined,
+  answered: undefined,
+};
 
 export interface WorldShape {
   readonly state: Ref.Ref<DecisionLogWorldState>;
@@ -315,6 +340,52 @@ describeFeature(feature, World.layer, ({ After, Before, Given, When, Then }) => 
       .filter((id) => id !== "sentinel")
       .sort();
     assert.deepEqual(held, Array.from({ length: count }, (_, i) => `back-${i}`));
+  });
+
+  Given("the devtools routes serve diagnostics", function* () {
+    const log = yield* makeDecisionLog({ environment: "Server" });
+    const scope = yield* Scope.make();
+    const diagnostics = yield* makeDiagnosticsRead({ layer: EvaluationServicesNone }).pipe(Scope.provide(scope));
+    yield* patch({ log, scope, diagnostics });
+  });
+
+  /** The diagnostics route's answer to a request carrying the bearer, from a reader the extractor names `who`. */
+  const fetchDiagnostics = Effect.fn("decision-log.fetchDiagnostics")(function* (who: AuthSubject) {
+    const { diagnostics, prefix } = yield* state();
+    assert.ok(diagnostics !== undefined, "the routes do not serve diagnostics");
+    const handler = serve(yield* theLog(), prefix, diagnostics, who);
+    const request = new Request(`http://localhost${devtoolsPath("diagnostics", prefix)}`, {
+      headers: { authorization: "Bearer reader" },
+    });
+    const response = yield* Effect.promise(() => handler(request));
+    yield* patch({ answered: { status: response.status, text: yield* Effect.promise(() => response.text()) } });
+  });
+
+  When("a permitted reader fetches the diagnostics", function* () {
+    yield* fetchDiagnostics(reader);
+  });
+
+  When("a reader without the devtools permission fetches the diagnostics", function* () {
+    yield* fetchDiagnostics(stranger);
+  });
+
+  Then("the body decodes and names the wired ports", function* () {
+    const { answered } = yield* state();
+    assert.ok(answered !== undefined, "nothing was fetched");
+    assert.equal(answered.status, 200);
+    const body = decodeDiagnostics(answered.text);
+    assert.ok(Result.isSuccess(body), "the body did not decode");
+    assert.equal(body.success.wiring._tag, "Read");
+    const named: ReadonlyArray<string> = body.success.wiring._tag === "Read" ? body.success.wiring.report.ports.map((row) => row.port) : [];
+    for (const port of ["AttributeResolver", "DecisionHistory", "RelationshipResolver", "CustomPredicate", "SignatureHistory"]) {
+      assert.ok(named.includes(port), `the report does not name ${port}`);
+    }
+  });
+
+  Then("the response is {int}", function* (status: number) {
+    const { answered } = yield* state();
+    assert.ok(answered !== undefined, "nothing was fetched");
+    assert.equal(answered.status, status);
   });
 
   Then("a reader at the unprefixed path gets no stream", function* () {
