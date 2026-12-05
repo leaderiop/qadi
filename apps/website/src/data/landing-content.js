@@ -32,7 +32,7 @@ const featureBase = [
   { api: "obliged · onObligations", title: "Obligations", desc: "Conditions on permission: step-up auth, audit duties. Enforcement refuses to run on an Allow whose obligation nobody discharged." },
   { api: "explain · renderExplanation", title: "Explainable decisions", desc: "explain renders the requirements of a policy as a structured tree; renderExplanation turns it into readable prose." },
   { api: "decideSubjects", title: "Reverse queries", desc: '"Who can see this?" is one policy against many subjects, for administrators. The only entry point in the library asked by nobody.' },
-  { api: "toPredicate", title: "Query-side enforcement", desc: "Compile a policy to a SQL WHERE fragment or Prisma WhereInput. The predicate is executable, so the two interpreters provably agree." },
+  { api: "toPredicate", title: "Query-side enforcement", desc: "Compile a policy to a SQL WHERE fragment or Prisma WhereInput. The predicate is executable, and property tests run the compiled SQL on PostgreSQL and SQLite against the evaluator's own answer over generated policies." },
   { api: "rules · denyWhen", title: "Rule tables", desc: "deny-overrides, permit-overrides, first-applicable: XACML's combining algorithms as one policy node, leaving allOf and anyOf untouched." },
   { api: "guard · Authorized<P>", title: "Typed witnesses", desc: "guard hands your handler a proof the check succeeded. Code typed to require Authorized cannot be called without going through it." },
   { api: "dominates · join · meet", title: "Security labels", desc: "Dominance over (level, compartments) pairs. Incomparable labels deny in both directions, and the partial order is property-tested." },
@@ -41,7 +41,7 @@ const featureBase = [
   { api: "makeDecisionLog", title: "Observability", desc: "Tracing spans, port metrics, and write-only decision sinks (a decision log that is also a readable history, forwarding) plus a devtools timeline dock to watch decisions live." },
   { api: "@qadi/testing", title: "Deterministic testing", desc: "Clock and ids are services, resolvers record their calls, and a decision (trace and duration included) reproduces exactly under test." },
   { api: "QadiProvider · Can", title: "React, hydration included", desc: "Hooks and Can/Cannot components, with server-render hydration that rechecks on the client and reports mismatches as metrics." },
-  { api: "@qadi/promise", title: "No Effect required", desc: "A Promise-returning facade over the same evaluator, for callers who do not use Effect. Same decisions, same traces." },
+  { api: "@qadi/promise", title: "No Effect knowledge needed", desc: "A Promise-returning facade over the same evaluator, for callers who do not write Effect code. effect stays a peer dependency they install. Same decisions, same traces." },
 ];
 
 export const features = featureBase.map((f, i) => ({ ...f, demo: featDemos[i] }));
@@ -135,10 +135,12 @@ export const apiRows = [
   { call: "filter", color: "oklch(0.75 0.13 80)", when: "A list of items to authorize one at a time.", returns: "ReadonlyArray<A>", denial: "Denied items dropped, not surfaced" },
 ];
 
-export const bars = [
+// The gate count is passed in from index.astro's facts: this module also ships
+// to the browser, so it must not read the repository itself.
+export const proofBars = (gateCount) => [
   { label: "coverage · @qadi/core", value: "95%", width: "95%" },
   { label: "coverage · workspace", value: "90%", width: "90%" },
-  { label: "merge gates passing", value: "24 / 24", width: "100%" },
+  { label: "merge-gate steps", value: String(gateCount), width: "100%" },
   { label: "circular imports", value: "0", width: "100%" },
 ];
 

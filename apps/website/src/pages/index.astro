@@ -17,7 +17,6 @@ import { formatNodeFloor, readFacts, workspaceRoot } from "../../../../scripts/l
 import {
   apiRows,
   arch,
-  bars,
   features,
   marqueeItems,
   modelCount,
@@ -27,6 +26,7 @@ import {
   modelsWiring,
   packages,
   pageSections,
+  proofBars,
   stepInfo,
 } from "../data/landing-content.js";
 
@@ -758,7 +758,7 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
     <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Measured, not asserted</h2>
     <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 36px;max-width:640px;">Numbers a merge gate actually checks, not a claim in a README.</p>
     <div class="proof-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;">
-      {bars.map((bar) => (
+      {proofBars(facts.gateCount).map((bar) => (
         <div>
           <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
             <span class="mono" style="font-size:13px;color:var(--testimony-bright);">{bar.label}</span>
