@@ -48,6 +48,18 @@ export const PLAYGROUND_BUDGET = 200_000;
 export const EFFECT_FINGERPRINT = "~effect/Layer/MemoMap";
 
 /**
+ * A second fingerprint from a module that does not share `Layer`'s memo map: `Result`'s type id, defined once
+ * in `node_modules/effect/dist/Result.js`, present once in the built worker chunk and in nothing else under `dist/`.
+ *
+ * A main-thread import of `effect/Result` alone might not carry the memo map, so the isolation check reads both:
+ * either one outside the worker graph fails it, and each must be in the worker graph (the positive control).
+ */
+export const EFFECT_FINGERPRINT_RESULT = "~effect/Result";
+
+/** Every Effect fingerprint the isolation check reads. */
+export const EFFECT_FINGERPRINTS = Object.freeze([EFFECT_FINGERPRINT, EFFECT_FINGERPRINT_RESULT]);
+
+/**
  * The code sinks the worker's chunks may not hold: a `<meta>` CSP does not reach a same-origin worker, so the
  * built text is the only guard on what the evaluator can run. Matched on the minified text, which keeps these
  * names, so a bundled library that starts using one fails the gate instead of shipping.
@@ -249,13 +261,13 @@ export const PLAYGROUND_MEASURED = Object.freeze({ date: "2026-12-05", initial: 
  * The playground route's budget and Effect isolation, judged over the built site: `{ problems, figures }`.
  *
  * `[playground-budget]`: the page must exist, its closure must reach JavaScript and every chunk it
- * names must be in `chunks`, and `total` may not exceed `budget`. `[effect-isolation]`: `fingerprint`
- * must be in at least one worker-graph chunk (a positive control, so a stale fingerprint cannot pass
- * on nothing) and in none of the page's own initial chunks nor any chunk or inline script reachable
- * from any other built page. `figures` is `bundleFigures`' answer plus `isolation` counts, and is
+ * names must be in `chunks`, and `total` may not exceed `budget`. `[effect-isolation]`: each of
+ * `fingerprints` must be in at least one worker-graph chunk (a positive control, so a stale fingerprint
+ * cannot pass on nothing) and none may be in the page's own initial chunks nor any chunk or inline
+ * script reachable from any other built page. `figures` is `bundleFigures`' answer plus `isolation` counts, and is
  * `undefined` when the page is missing.
  */
-export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
+export const checkBundle = ({ pages, chunks, fingerprints, budget }) => {
   const html = pages.get(PLAYGROUND_PAGE);
   if (html === undefined) {
     return { problems: [`[playground-budget] no ${PLAYGROUND_PAGE} in dist/`], figures: undefined };
@@ -285,10 +297,13 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
     }
   }
 
-  const holds = (path) => chunks.get(path).includes(fingerprint);
+  const textHolds = (text) => fingerprints.some((fingerprint) => text.includes(fingerprint));
+  const holds = (path) => textHolds(chunks.get(path));
   const workerHolders = figures.files.worker.filter(holds);
-  if (workerHolders.length === 0) {
-    problems.push(`[effect-isolation] fingerprint "${fingerprint}" is in no worker chunk; it is stale, pick a new one`);
+  for (const fingerprint of fingerprints) {
+    if (!figures.files.worker.some((path) => chunks.get(path).includes(fingerprint))) {
+      problems.push(`[effect-isolation] fingerprint "${fingerprint}" is in no worker chunk; it is stale, pick a new one`);
+    }
   }
   for (const path of figures.files.initial.filter(holds)) {
     problems.push(`[effect-isolation] Effect found in ${path} reached from ${PLAYGROUND_PAGE} (initial)`);
@@ -300,7 +315,7 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
       `[effect-isolation] Effect found in ${path} reached from ${PLAYGROUND_PAGE} on the main thread by a dynamic import`,
     );
   }
-  if (pageRoots(html, PLAYGROUND_PAGE).inline.some((body) => body.includes(fingerprint))) {
+  if (pageRoots(html, PLAYGROUND_PAGE).inline.some(textHolds)) {
     problems.push(`[effect-isolation] Effect found in an inline script of ${PLAYGROUND_PAGE} (initial)`);
   }
 
@@ -315,7 +330,7 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
     const roots = new Set(srcs);
     for (const body of inline) {
       for (const found of referencesIn(body, { chunks, follow: "any", from: undefined }).found) roots.add(found);
-      if (body.includes(fingerprint)) {
+      if (textHolds(body)) {
         problems.push(`[effect-isolation] Effect found in an inline script reached from ${path}`);
       }
     }
@@ -336,6 +351,7 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
 };
 
 const FINGERPRINT = "~fp-test";
+const FINGERPRINT_TWO = "~fp-two";
 const scripted = (...srcs) =>
   `<html><body>${srcs.map((src) => `<script type="module" src="${src}"></script>`).join("")}</body></html>`;
 const PLAY = "/_astro/play.BBB.js";
@@ -351,9 +367,9 @@ const site = (patch = (s) => s) =>
     chunks: new Map([
       ["/_astro/landing.AAA.js", 'console.log("landing")'],
       [PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url))'],
-      [WORKER, `const a="${FINGERPRINT}";`],
+      [WORKER, `const a="${FINGERPRINT}",b="${FINGERPRINT_TWO}";`],
     ]),
-    fingerprint: FINGERPRINT,
+    fingerprints: [FINGERPRINT, FINGERPRINT_TWO],
     budget: 10_000,
   });
 const planted = (label, expect, patch) => ({ label, input: site(patch), expect });
@@ -386,6 +402,10 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
     s.chunks.set("/_astro/landing.AAA.js", `const a="${FINGERPRINT}"`);
     return s;
   }),
+  planted("Effect's second fingerprint in a landing chunk", "Effect found in /_astro/landing.AAA.js reached from /index.html", (s) => {
+    s.chunks.set("/_astro/landing.AAA.js", `const a="${FINGERPRINT_TWO}"`);
+    return s;
+  }),
   planted("Effect in a landing inline script", "Effect found in an inline script reached from /index.html", (s) => {
     s.pages.set("/index.html", `<script type="module">const a="${FINGERPRINT}"</script>`);
     return s;
@@ -412,6 +432,11 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
     s.chunks.set(PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url));import("./shared.js")');
     s.chunks.set(WORKER, 'import"./shared.js"');
     s.chunks.set("/_astro/shared.js", `const a="${FINGERPRINT}"`);
+    return s;
+  }),
+  planted("Effect's second fingerprint in a chunk the playground script import()s on the main thread", "by a dynamic import", (s) => {
+    s.chunks.set(PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url));import("./eff.js")');
+    s.chunks.set("/_astro/eff.js", `const a="${FINGERPRINT_TWO}"`);
     return s;
   }),
   planted("Effect in the playground's inline script", "inline script of /playground/index.html", (s) => {
@@ -446,6 +471,10 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
   }),
   planted("a fingerprint the worker lacks", "is in no worker chunk", (s) => {
     s.chunks.set(WORKER, 'const a="other"');
+    return s;
+  }),
+  planted("a second fingerprint the worker lacks", `fingerprint "${FINGERPRINT_TWO}" is in no worker chunk`, (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}"`);
     return s;
   }),
 ]);

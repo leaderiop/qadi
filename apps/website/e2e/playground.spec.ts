@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "./fixtures.ts";
 import * as Effect from "effect/Effect";
-import { EFFECT_FINGERPRINT } from "../../../scripts/lib/website-bundle.mjs";
+import { EFFECT_FINGERPRINTS } from "../../../scripts/lib/website-bundle.mjs";
 import { CHANGESET_FOLDER_URL, readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
 import { runPlayground } from "../src/playground/engine.js";
 
@@ -146,5 +146,7 @@ test("the landing page starts no worker and loads no script holding Effect", asy
   console.log(`landing: read ${scripts.length} _astro scripts`);
   expect(scripts.length).toBeGreaterThan(0);
   expect(workers).toEqual([]);
-  expect(scripts.filter((script) => script.body.includes(EFFECT_FINGERPRINT)).map((script) => script.url)).toEqual([]);
+  expect(
+    scripts.filter((script) => EFFECT_FINGERPRINTS.some((fingerprint) => script.body.includes(fingerprint))).map((script) => script.url),
+  ).toEqual([]);
 });

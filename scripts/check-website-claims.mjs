@@ -34,7 +34,7 @@ import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import { CLAIMS_SELF_CHECK, checkClaims, runClaimsSelfCheck } from "./lib/website-claims.mjs";
 import {
   BUNDLE_SELF_CHECK,
-  EFFECT_FINGERPRINT,
+  EFFECT_FINGERPRINTS,
   PLAYGROUND_BUDGET,
   PLAYGROUND_MEASURED,
   checkBundle,
@@ -216,7 +216,7 @@ console.log(`website-bundle: self-check passed (${BUNDLE_SELF_CHECK.length} case
 const bundle = checkBundle({
   pages: built.pages,
   chunks: readChunks(DIST, built.files),
-  fingerprint: EFFECT_FINGERPRINT,
+  fingerprints: EFFECT_FINGERPRINTS,
   budget: PLAYGROUND_BUDGET,
 });
 for (const problem of bundle.problems) console.error(`website-claims  ${problem}`);
@@ -227,6 +227,6 @@ console.log(
     `(worker ${figures.worker} B; recorded ${PLAYGROUND_MEASURED.date}: total ${PLAYGROUND_MEASURED.total} B)`,
 );
 console.log(
-  `website-claims: [effect-isolation] fingerprint in ${figures.isolation.workerChunks} worker chunk(s), ` +
+  `website-claims: [effect-isolation] ${EFFECT_FINGERPRINTS.length} fingerprints in ${figures.isolation.workerChunks} worker chunk(s), ` +
     `in none of ${figures.isolation.otherChunks} chunk(s) reached from ${figures.isolation.otherPages} other page(s)`,
 );
