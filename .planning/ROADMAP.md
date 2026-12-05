@@ -616,11 +616,11 @@ Plans:
   2. The claims gate exits non-zero on a planted landing API name no package root exports, a planted count, version or Node literal that disagrees with the facts, and a planted banned phrase (compliant, certified, validated, compliance-ready, provably, guarantee, bulletproof, battle-tested) outside the allow-list of exact negated sentences; both gates pass on the current corrected site (SGATE-01, SGATE-02).
   3. Both gates run as separate `pnpm check` steps with matching DoD rows, the README gate count and a history line; `node scripts/check-dod-table.mjs` passes, each gate's self-check feeds it planted bad input and sees it refuse, and a full `pnpm check` is green with both in the chain (SGATE-03).
 
-**Plans**: 4 plans
+**Plans**: 1/4 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 130-01-PLAN.md (W1): Link gate `pnpm spec:website-links` over `apps/website/dist` (broken links, fragments, sidebar orphans, a dated floor, 13-case self-check); `favicon.svg` and the obligations link fixed
+- [x] 130-01-PLAN.md (W1): Link gate `pnpm spec:website-links` over `apps/website/dist` (broken links, fragments, sidebar orphans, a dated floor, 13-case self-check); `favicon.svg` and the obligations link fixed
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 130-02-PLAN.md (W2): Astro's floor lifted into `scripts/lib/website-runtime.mjs` (site build output unchanged); the link gate states the same skip, with a 6-case boundary self-check
@@ -752,7 +752,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
-| 130. Built-site gates | 0/TBD | Not started | - |
+| 130. Built-site gates | 1/4 | In Progress | - |
 | 131. Docs versus npm | 0/TBD | Not started | - |
 | 132. Playground core | 0/TBD | Not started | - |
 | 133. Playground depth | 0/TBD | Not started | - |

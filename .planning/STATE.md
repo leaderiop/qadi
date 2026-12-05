@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 130
 current_phase_name: Built-site gates
 status: executing
-stopped_at: Phase 129 complete, ready to plan Phase 130
-last_updated: "2026-12-05T07:07:25.329Z"
+stopped_at: Completed QD-130-01-PLAN.md
+last_updated: "2026-12-05T07:17:30.739Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 129 complete, transitioned to Phase 130
-state_head: 6b832a3af1c9e4f5f26538879043a82bfed5d654
+last_activity_desc: Phase QD-130 execution started
+state_head: 50e2c800e8a40e594de8237ced4b27aa7b8cc889
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 11
-  completed_plans: 7
+  completed_plans: 8
   percent: 11
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 130 — Built-site gates
+**Current focus:** Phase QD-130 — Built-site gates
 
 ## Current Position
 
-Phase: QD-130 (Built-site gates) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-05 — Phase 129 complete, transitioned to Phase 130
+Phase: QD-130 (Built-site gates) — EXECUTING
+Plan: 2 of 4
+Status: Executing Phase QD-130
+Last activity: 2026-12-05 — Phase QD-130 execution started
 
 
 ## Performance Metrics
@@ -1058,6 +1058,7 @@ Last activity: 2026-12-05 — Phase 129 complete, transitioned to Phase 130
 | Phase QD-129 P05 | 15 min | 3 tasks | 4 files |
 | Phase 129 P06 | 25min | 3 tasks | 5 files |
 | Phase 129 P07 | 25min | 2 tasks | 5 files |
+| Phase QD-130 P01 | 11 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1926,6 +1927,7 @@ Last activity: 2026-12-05 — Phase 129 complete, transitioned to Phase 130
 - [Phase QD-129]: 129-05: blog heading 'What was in the box'; PRODUCT.md drops step numbers outright
 - [Phase 129]: Landing name check runs inside check-website-doc-examples.mjs; DoD row 25 amended in place (Revision 1.30, CCR-QD-535), no step or row added
 - [Phase 129]: Code review: WR-01..04 and IN-07 fixed (per-package effect peer, coverage thresholds read and labelled, PRODUCT.md stops restating packages, blog wording); IN-01..06 open as hardening notes; UI review warnings applied; todo 130-product-package-set-gate closed (nothing left to guard)
+- [Phase QD-130]: 130-01: LINK_FLOOR 2500 (largest multiple of 500 not above 75% of 3369 links measured 2026-12-05); readBuiltPages lives in website-runtime.mjs; /favicon.svg fixed by shipping the landing's star mark, not allow-listed; the favicon finding is on 42 pages (41 docs + 404)
 
 ### Pending Todos
 
@@ -2049,8 +2051,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T06:03:20.869Z
-Stopped at: Phase 129 complete, ready to plan Phase 130
+Last session: 2026-12-05T07:17:30.519Z
+Stopped at: Completed QD-130-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
