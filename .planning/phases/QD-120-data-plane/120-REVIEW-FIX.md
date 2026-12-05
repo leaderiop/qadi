@@ -139,7 +139,7 @@ Left as instructed: an accepted counting limit.
 
 ## Existing test expectations
 
-No existing assertion was changed. Two test-support edits were needed and are listed above: the `refsOf` member on the
+Exactly one existing test was changed, with the owner's approval (WR-03's backoff test, above). Beyond it no assertion changed. Two test-support edits were needed and are listed above: the `refsOf` member on the
 hand-built catalog in `DecisionLayer.test.ts` (WR-04) and the `content-type` header on the stream-source fixtures (WR-03).
 A mistaken global search-and-replace briefly altered one `erased` pin in `Redaction.test.ts`; it was restored before any
 commit.
