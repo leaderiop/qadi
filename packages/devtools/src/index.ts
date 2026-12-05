@@ -40,6 +40,8 @@ export type {
   DiagnosticsReadout,
   DiagnosticsSnapshot,
 } from "./model/DiagnosticsFeed.ts";
+export { DiagnosticsWire, decodeDiagnostics, makeDiagnosticsRead } from "./model/DiagnosticsWire.ts";
+export type { DiagnosticsReadOptions } from "./model/DiagnosticsWire.ts";
 export {
   applyFilters,
   environmentsOf,

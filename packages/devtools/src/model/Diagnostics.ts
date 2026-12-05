@@ -259,8 +259,11 @@ export const runDiagnostics = Effect.fn("qadi.devtools.runDiagnostics")(function
  *
  * A build that failed is a constant `Failed` reading, so every sample states
  * the same reason instead of retrying a build the host did not ask to retry.
+ * `runDiagnostics` and `makeDiagnosticsRead` both read through it, so the wire's
+ * read builds the host's layer exactly as the poll does. Exported from this module
+ * only, not from a barrel (ADR-QD-099).
  */
-const wiringReader = Effect.fn("qadi.devtools.wiringReader")(function* (
+export const wiringReader = Effect.fn("qadi.devtools.wiringReader")(function* (
   layer: Layer.Layer<never, unknown> | undefined,
 ) {
   if (layer === undefined) return Effect.succeed<WiringRead>(WiringRead.NotHanded());
