@@ -22,7 +22,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [ ] **DVDATA-08**: A browser or CLI subscribes with a fetch-based `sourceFromStream` that sends headers, reports `Refused { status }` (terminal) apart from `Disconnected { cause }` (retried with capped backoff and `Last-Event-ID`), and decodes frames through `untrustedDecoder`.
 - [ ] **DVDATA-09**: `devtoolsRoutes` takes an exact-origin CORS allowlist answered by middleware ahead of the guard (`Vary: Origin`, no wildcard with credentials, no registered `OPTIONS` route).
 - [x] **DVDATA-10**: The server's diagnostics reading (wiring, port activity, port calls) is served on a guarded devtools route, and the client decodes it through `untrustedDecoder`.
-- [ ] **DVDATA-11**: Port calls correlate to their decision by parent span; a cache hit or a coalesced waiter shows "calls not retained", never an empty list.
+- [x] **DVDATA-11**: Port calls correlate to their decision by parent span; a cache hit or a coalesced waiter shows "calls not retained", never an empty list.
 
 ### Model (DVMOD)
 
@@ -141,7 +141,7 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVDATA-08 | Phase 120 | Pending |
 | DVDATA-09 | Phase 120 | Pending |
 | DVDATA-10 | Phase 120 | Complete |
-| DVDATA-11 | Phase 120 | Pending |
+| DVDATA-11 | Phase 120 | Complete |
 | DVMOD-01 | Phase 121 | Pending |
 | DVMOD-02 | Phase 121 | Pending |
 | DVMOD-03 | Phase 121 | Pending |
