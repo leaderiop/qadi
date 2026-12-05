@@ -42,7 +42,7 @@ interface Props {
 }
 
 const wantedOf = (p: Props): ReadonlyMap<string, GateWanted> =>
-  new Map([["g1", { identity: p.identity, state: p.state }]]);
+  new Map([["g1", { identity: p.identity, state: p.state, decisionId: undefined }]]);
 
 const run = (props: Props, wrapper?: typeof StrictMode) =>
   renderHook((p: Props) => useGateRegistrations(p.writer, wantedOf(p)), {

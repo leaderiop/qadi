@@ -135,6 +135,7 @@ const instance = (id: string, state: GateState): GateInstance => ({
   policy: GatePolicy.Body({ policy: canRead }),
   resource: undefined,
   state,
+  decisionId: undefined,
   element: undefined,
 });
 

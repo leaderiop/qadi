@@ -56,6 +56,7 @@ const identity = (overrides?: Partial<GateIdentity>): GateIdentity => ({
 const want = (one: GateIdentity, state: GateState = "Pending"): GateWanted => ({
   identity: one,
   state,
+  decisionId: undefined,
 });
 
 const nothing: ReadonlyMap<string, Registered> = new Map();

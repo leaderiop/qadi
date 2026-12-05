@@ -25,6 +25,7 @@ const instance = (id: string, state: GateState): GateInstance => ({
   policy: GatePolicy.Body({ policy: canRead }),
   resource: undefined,
   state,
+  decisionId: undefined,
   element: undefined,
 });
 
@@ -47,7 +48,7 @@ describe("a listener that throws is reported, once per registry (ADR-QD-177's ex
       throw second;
     });
     const handle = writerOf(gates).register(instance("a", "Pending"));
-    handle.update("Allowed");
+    handle.update("Allowed", undefined);
     handle.unregister();
   };
 
