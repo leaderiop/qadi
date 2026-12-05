@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-10-PLAN.md
-last_updated: "2026-12-05T09:49:01.980Z"
+stopped_at: Completed QD-121-11-PLAN.md
+last_updated: "2026-12-05T09:58:42.522Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: fa080025e32b0b6b9546586e80f31b34497435e1
+state_head: 199009580a24172f69fbfbeafd6f6a1132fd7a18
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 28
+  completed_plans: 29
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 11 of 20
+Plan: 12 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1081,6 +1081,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P08 | 16 min | 3 tasks | 12 files |
 | Phase QD-121 P09 | 35 min | 3 tasks | 18 files |
 | Phase QD-121 P10 | 14 min | 2 tasks | 4 files |
+| Phase QD-121 P11 | 25 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -1986,6 +1987,8 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: Effect UI gates register through a keyed Subscription; the gate Model holds the subject key so the registered state is read through readKeyed (ADR-QD-240 note)
 - [Phase QD-121]: dropReasonOf lives in PageState.ts beside PageStateRefusal: HydrationCounts.ts is imported by PageState.ts, so the other direction is an import cycle
 - [Phase QD-121]: The oracle property compares after every operation (19,224 comparisons over 1000 runs), so a divergence names the record that caused it
+- [Phase QD-121]: Pair index is a persistent HashMap keyed by evaluationId; a merged obligation outcome replaces its decision in place (replaceEntries), so ties on at keep their order
+- [Phase QD-121]: PairedEntry and PairRole are declared in PairIndex.ts and re-exported by Pairing.ts, because madge counts type-only imports
 
 ### Pending Todos
 
@@ -2109,8 +2112,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T09:49:01.749Z
-Stopped at: Completed QD-121-10-PLAN.md
+Last session: 2026-12-05T09:58:42.288Z
+Stopped at: Completed QD-121-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
