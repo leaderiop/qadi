@@ -171,3 +171,8 @@ None. T-121-23 (an unknown read as zero) is mitigated and pinned: DL2 walks all 
 
 - Created: `DropLedger.ts`, `DropLedger.test.ts`, `TimelineFeed.drops.test.ts`, `TimelineNotice.drops.test.tsx` and `121-15-base.sha` exist.
 - Commits `3af41c022`, `25b94df27` and `507c35ac7` are ancestors of HEAD; `git rev-list --count 90ebc4de1..HEAD` printed 3 before this summary's commit.
+
+## Orchestrator confirmation (2026-12-05)
+
+- **`DockModel.listeners.test.ts` DL11 and DL16.** These enumerate the same store list as row 7, in a second file. Adding `"drops"` there is row 7's class: a member is added and no value moves. It is accepted under row 7. DL23 is a new test, not a changed one. Plan 16 repeats the change for `"bounds"` in both files.
+- **A restart resets the ledger.** This was decided autonomously. A restart is a new `source.read`: its `dropped` reading starts over, and it replays the backlog into the same timeline. Keeping the earlier counts would count twice what the replay recovers. DD15 pins this, and the BEH text in plan 20 must say it.
