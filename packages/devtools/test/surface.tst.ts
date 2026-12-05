@@ -11,14 +11,17 @@ import type * as Layer from "effect/Layer";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { expect, test } from "tstyche";
-import type { GapCount, GateRegistry, Redaction } from "@qadi/core";
+import type { GapCount, GateRegistry, Redaction, Role } from "@qadi/core";
 import {
   describeDrops,
   dropTotal,
+  isPicking,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
+  makeDockModel,
   makeGatesFeed,
   makeTimelineFeed,
+  pickedOf,
   type AskedQuestionLike,
   type Diagnostics,
   type DiagnosticsFeed,
@@ -26,12 +29,24 @@ import {
   type DiagnosticsReadOptions,
   type DiagnosticsReading,
   type DiagnosticsReadout,
+  type DockModel,
+  type DockModelInputs,
+  type DockModelOptions,
+  type DockSession,
   type DropLedger,
   type DropTotal,
+  type ExplorerSession,
   type GatesFeed,
   type GatesSnapshot,
+  type HeldChoiceStore,
+  type HydrationView,
+  type LensSession,
+  type LensSnapshot,
   type ModelBounds,
   type PortCallCollector,
+  type QuestionsSnapshot,
+  type ReadableStore,
+  type ServicesView,
   type StoreBound,
   type TimelineFeed,
   type TimelineFeedInputs,
@@ -39,7 +54,6 @@ import {
   type TimelineStatusReadout,
   type TimelineStore,
 } from "../src/index.ts";
-import type { DockModelInputs } from "../src/model/DockModel.ts";
 import type {
   AskedQuestionLike as ReactAskedQuestionLike,
   DevtoolsDockProps,
@@ -65,6 +79,7 @@ export type {
   Comparison,
   Counts,
   CustomPredicateCall,
+  DepthReading,
   Diagnostics,
   DiagnosticsFeed,
   DiagnosticsOptions,
@@ -74,24 +89,44 @@ export type {
   DiagnosticsSnapshot,
   DiagnosticsStatus,
   DisconnectCause,
+  DockModel,
+  DockModelInputs,
+  DockModelOptions,
+  DockSession,
+  DockSnapshot,
+  DraftOrigin,
   DropLedger,
   DropTotal,
   EditDirection,
   EditKind,
   EvaluationPorts,
   EvaluationPortsLayer,
+  ExplorerSession,
+  ExplorerShown,
+  ExplorerSnapshot,
+  ExplorerView,
   FieldView,
   Filters,
+  GateGroup,
+  GateStateCount,
   GatesFeed,
   GatesFeedInputs,
   GatesSnapshot,
+  GatesView,
   HeldChoice,
+  HeldChoiceSnapshot,
+  HeldChoiceStore,
   HydrationActivity,
   HydrationDrops,
+  HydrationView,
   InspectKind,
   InspectNode,
+  JsonPane,
+  LensSession,
+  LensSnapshot,
   ModelBounds,
   NodeStatus,
+  NotComparedCaveat,
   NotRetainedReason,
   ObligationState,
   PairRole,
@@ -102,12 +137,17 @@ export type {
   PolicySighting,
   PortActivity,
   PortCall,
+  PortCallBase,
   PortCallCollector,
   PortCallInterpreter,
   PortCallLog,
   PortCallOf,
   PortCallPort,
   PortReport,
+  QuestionRow,
+  QuestionsSnapshot,
+  QuestionsView,
+  ReadableStore,
   RecordCalls,
   RecordOutcome,
   Recovered,
@@ -117,7 +157,9 @@ export type {
   RunKind,
   RunState,
   Selection,
+  ServicesView,
   SignatureHistoryCall,
+  Simplification,
   SimulatedSubject,
   SimulationEdit,
   SimulationField,
@@ -139,6 +181,7 @@ export type {
   StreamSourceOptions,
   SweepCost,
   SweepPlan,
+  TabId,
   Timeline,
   TimelineEntry,
   TimelineFeed,
@@ -258,6 +301,10 @@ export { drawLens } from "../src/react/index.ts";
 
 // @ts-expect-error no exported member
 export { makeTimelineStore } from "../src/index.ts";
+
+// The lens is public through the model and built only by it (ADR-QD-241, amending ADR-QD-193).
+// @ts-expect-error no exported member
+export { makeLensSession } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { runSource } from "../src/index.ts";
@@ -474,6 +521,34 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "sightings"
     | "portCalls"
   >();
+});
+
+test("a dock model is built in a scope from a frame option and fails with nothing", () => {
+  expect(makeDockModel()).type.toBe<Effect.Effect<DockModel, never, Scope.Scope>>();
+  expect<Parameters<typeof makeDockModel>>().type.toBe<[options?: DockModelOptions]>();
+  expect<DockModelOptions["nextFrame"]>().type.toBe<Effect.Effect<void> | undefined>();
+});
+
+test("every member of the model is a public type, so a host names what it reads (ADR-QD-241)", () => {
+  expect<DockModel["timeline"]>().type.toBe<TimelineStore>();
+  expect<DockModel["dock"]>().type.toBe<DockSession>();
+  expect<DockModel["lens"]>().type.toBe<LensSession>();
+  expect<DockModel["explorer"]>().type.toBe<ExplorerSession>();
+  expect<DockModel["roles"]>().type.toBe<HeldChoiceStore<Role>>();
+  expect<DockModel["timelineStatus"]>().type.toBe<TimelineStatusReadout>();
+  expect<DockModel["drops"]>().type.toBe<ReadableStore<DropLedger>>();
+  expect<DockModel["bounds"]>().type.toBe<ReadableStore<ModelBounds>>();
+  expect<DockModel["questions"]>().type.toBe<ReadableStore<QuestionsSnapshot>>();
+  expect<DockModel["services"]>().type.toBe<ReadableStore<ServicesView>>();
+  expect<DockModel["hydration"]>().type.toBe<ReadableStore<HydrationView>>();
+});
+
+test("the lens is a store of its snapshot, read by two functions", () => {
+  expect<LensSession>().type.toBeAssignableTo<ReadableStore<LensSnapshot>>();
+  expect<LensSnapshot["_tag"]>().type.toBe<"Idle" | "Picking">();
+  expect<Parameters<typeof pickedOf>>().type.toBe<[snapshot: LensSnapshot]>();
+  expect<ReturnType<typeof pickedOf>>().type.toBe<string | undefined>();
+  expect<ReturnType<typeof isPicking>>().type.toBe<boolean>();
 });
 
 test("a timeline store resizes itself and answers whether it did", () => {

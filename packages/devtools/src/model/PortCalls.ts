@@ -83,7 +83,7 @@ const PORT_BY_SPAN: ReadonlyMap<string, PortName> = new Map(
 export type PortCallInterpreter = PortInterpreter;
 
 /** What every row carries, whatever the port asked. */
-interface PortCallBase {
+export interface PortCallBase {
   /** The span this row was read from. */
   readonly span: string;
   /** The trace the span belongs to. */

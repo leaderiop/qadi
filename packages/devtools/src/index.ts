@@ -47,8 +47,19 @@ export { DiagnosticsWire, decodeDiagnostics, makeDiagnosticsRead } from "./model
 export type { DiagnosticsReadOptions } from "./model/DiagnosticsWire.ts";
 export { makeDockModel } from "./model/DockModel.ts";
 export type { DockModel, DockModelInputs, DockModelOptions } from "./model/DockModel.ts";
+export type { DockSession, DockSnapshot, TabId } from "./model/DockSession.ts";
 export { DropTotal, describeDrops, dropTotal } from "./model/DropLedger.ts";
 export type { DropLedger } from "./model/DropLedger.ts";
+export type {
+  DepthReading,
+  DraftOrigin,
+  ExplorerSession,
+  ExplorerShown,
+  ExplorerSnapshot,
+  ExplorerView,
+  JsonPane,
+  Simplification,
+} from "./model/ExplorerSession.ts";
 export type { ReadableStore } from "./model/ExternalStore.ts";
 export {
   applyFilters,
@@ -58,13 +69,21 @@ export {
   searchTextOf,
 } from "./model/Filters.ts";
 export type { Filters } from "./model/Filters.ts";
-export { AskedRead, RegistryRead } from "./model/Gates.ts";
-export type { AskedQuestionLike, GatesSnapshot } from "./model/Gates.ts";
+export { AskedRead, GatesView, QuestionsView, RegistryRead } from "./model/Gates.ts";
+export type {
+  AskedQuestionLike,
+  GateGroup,
+  GateStateCount,
+  GatesSnapshot,
+  QuestionRow,
+  QuestionsSnapshot,
+} from "./model/Gates.ts";
 export { DEFAULT_QUESTIONS_INTERVAL_MILLIS, makeGatesFeed } from "./model/GatesFeed.ts";
 export type { GatesFeed, GatesFeedInputs } from "./model/GatesFeed.ts";
-export type { HeldChoice } from "./model/HeldChoice.ts";
+export type { HeldChoice, HeldChoiceSnapshot, HeldChoiceStore } from "./model/HeldChoice.ts";
 export { hasHydrated, hydrationActivity, unaccountedEntries } from "./model/Hydration.ts";
 export type { HydrationActivity, HydrationDrops } from "./model/Hydration.ts";
+export type { HydrationView } from "./model/HydrationView.ts";
 export {
   describeTracePath,
   flattenTree,
@@ -81,6 +100,8 @@ export type {
   RecordOutcome,
 } from "./model/Inspect.ts";
 export { MAX_INTERVAL_MILLIS, MIN_INTERVAL_MILLIS } from "./model/IntervalBound.ts";
+export { LensSnapshot, isPicking, pickedOf } from "./model/LensSession.ts";
+export type { LensSession } from "./model/LensSession.ts";
 export { StoreBound } from "./model/ModelBounds.ts";
 export type { ModelBounds } from "./model/ModelBounds.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";
@@ -92,6 +113,7 @@ export type {
   CustomPredicateCall,
   NotRetainedReason,
   PortCall,
+  PortCallBase,
   PortCallCollector,
   PortCallInterpreter,
   PortCallLog,
@@ -100,11 +122,13 @@ export type {
   RelationshipCall,
   SignatureHistoryCall,
 } from "./model/PortCalls.ts";
+export type { ServicesView } from "./model/PortCards.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
 export type {
   Baseline,
   BaselineCaveat,
   BaselineReading,
+  NotComparedCaveat,
   UnseededField,
 } from "./model/Replay.ts";
 export type { PolicyChoice, PolicyMenu, PolicyMenuOption } from "./model/SeededChoice.ts";

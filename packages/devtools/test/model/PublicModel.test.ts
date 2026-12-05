@@ -16,7 +16,17 @@ import {
   makeSubjectId,
   permission,
 } from "@qadi/core";
-import { DropTotal, StoreBound, dropTotal, makeDockModel, sourceFromRecords } from "../../src/index.ts";
+import {
+  DropTotal,
+  LensSnapshot,
+  StoreBound,
+  dropTotal,
+  isPicking,
+  makeDockModel,
+  pickedOf,
+  sourceFromRecords,
+  type LensSession,
+} from "../../src/index.ts";
 
 const policy = hasPermission(permission("doc", "read"));
 
@@ -58,6 +68,50 @@ describe("the public dock model (DVMOD-04, ADR-QD-241)", () => {
       const bound = model.bounds.getSnapshot().timeline;
       assert.isTrue(StoreBound.$is("Ring")(bound));
       assert.strictEqual(bound._tag === "Ring" ? bound.occupancy : undefined, 3);
+    }),
+  );
+
+  // The lens, through the root only: its transition table is `LensSession.test.ts`'s, and is unchanged.
+  it.effect("DVMOD-04 the lens a model hands out starts idle with nothing drawn and nothing picked", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const lens: LensSession = model.lens;
+
+      const snapshot = lens.getSnapshot();
+      assert.isTrue(LensSnapshot.$is("Idle")(snapshot));
+      assert.isFalse(isPicking(snapshot));
+      assert.isUndefined(pickedOf(snapshot));
+    }),
+  );
+
+  it.effect("DVMOD-04 a pick through the model's lens leaves picking holding the guard, and its reveal is taken once", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const lens = model.lens;
+
+      lens.toggle();
+      assert.isTrue(isPicking(lens.getSnapshot()));
+      lens.hover("g1");
+      assert.deepStrictEqual(lens.getSnapshot(), LensSnapshot.Picking({ highlighted: ["g1"] }));
+      assert.isTrue(lens.choose("g1"));
+
+      assert.isFalse(isPicking(lens.getSnapshot()));
+      assert.strictEqual(pickedOf(lens.getSnapshot()), "g1");
+      assert.isTrue(lens.takeReveal("g1"));
+      assert.isFalse(lens.takeReveal("g1"));
+    }),
+  );
+
+  it.effect("DVMOD-04 a configure leaves the lens as the host drove it", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      model.lens.toggle();
+      const before = model.lens.getSnapshot();
+
+      model.configure({ source: sourceFromRecords([record("r1", 1)]) });
+      yield* Effect.yieldNow;
+
+      assert.strictEqual(model.lens.getSnapshot(), before);
     }),
   );
 });

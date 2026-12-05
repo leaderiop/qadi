@@ -2,8 +2,8 @@
  * The interface of `@qadi/devtools`, as a list (ARCH-40, ADR-QD-047's amendment).
  *
  * The barrels name their exports, so the list of values below *is* the
- * interface a host crosses: the three feeds a shell builds in a scope, the
- * simulation session, the host wiring the dock takes, and the timeline
+ * interface a host crosses: the three feeds a shell builds in a scope and the
+ * dock model over them, the simulation session, the host wiring the dock takes, and the timeline
  * readings. The stores' engines and a screen's mechanics (form codecs, sweep
  * planning, remedies, capture, replay, role trees, gate grouping, lens
  * geometry) are package-private.
@@ -27,9 +27,12 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "DisconnectCause",
   "DropTotal",
   "Evicted",
+  "GatesView",
+  "LensSnapshot",
   "MAX_INTERVAL_MILLIS",
   "MIN_INTERVAL_MILLIS",
   "NoSelection",
+  "QuestionsView",
   "RecordCalls",
   "RegistryRead",
   "Selected",
@@ -59,6 +62,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "inspect",
   "inspectEntry",
   "isNeverResolved",
+  "isPicking",
   "isTruncated",
   "isUnfiltered",
   "makeDiagnosticsFeed",
@@ -72,6 +76,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "noFilters",
   "pairedEntries",
   "pairsOf",
+  "pickedOf",
   "portActivity",
   "searchTextOf",
   "selectionOf",

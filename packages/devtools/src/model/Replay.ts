@@ -106,7 +106,7 @@ export type BaselineCaveat =
   | { readonly _tag: "BaselineErased"; readonly reason: string };
 
 /** The caveats that stop a comparison from running at all. */
-type NotComparedCaveat = Extract<BaselineCaveat, { readonly _tag: "BaselineWithheld" | "BaselineErased" }>;
+export type NotComparedCaveat = Extract<BaselineCaveat, { readonly _tag: "BaselineWithheld" | "BaselineErased" }>;
 
 /**
  * What a logged record's redaction took out of its input, in words, or `undefined` when it took out
