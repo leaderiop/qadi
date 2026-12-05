@@ -287,7 +287,7 @@ describe("a timeline feed's live delivery", () => {
       const feed = yield* framedFeed(frame.nextFrame, {
         source: answering({
           backlog: [],
-          live: Stream.concat(Stream.make(record("r1", 100), record("r2", 200)), Stream.fail("the stream failed")),
+          live: Stream.concat(Stream.make(record("r1", 100), record("r2", 200)), Stream.die(new Error("the stream failed"))),
         }),
       });
 
