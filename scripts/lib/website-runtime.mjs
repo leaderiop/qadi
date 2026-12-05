@@ -4,9 +4,15 @@
  * The link and claims gates read the same pages the same way, and an absent `dist/` must
  * fail identically in both: a gate that scans nothing passes, so the empty-input rule lives
  * here once and not in each gate.
+ *
+ * The Node floor is read from astro's own manifest once, here, so the site build and every
+ * gate over its output agree about where `dist/` exists (ADR-QD-059).
  */
+import { createRequire } from "node:module";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+
+const require = createRequire(import.meta.url);
 
 const compareCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -39,3 +45,73 @@ export const readBuiltPages = (distDir) => {
   }
   return { pages, files: new Set(paths) };
 };
+
+const FLOOR_PATTERN = /^>=(\d+)\.(\d+)\.(\d+)$/;
+
+/**
+ * The Node floor astro's installed manifest declares, read from `websiteDir`.
+ *
+ * Only a bare `>=MAJOR.MINOR.PATCH` is understood. Astro not installed, no `engines.node`
+ * and any other range come back as `{ problem }` (never a skip), so a caller fails with the
+ * message; any other error is thrown.
+ */
+export const astroFloor = (websiteDir) => {
+  let manifestPath;
+  try {
+    manifestPath = require.resolve("astro/package.json", { paths: [websiteDir] });
+  } catch (error) {
+    if (error.code === "MODULE_NOT_FOUND") {
+      return { problem: "astro/package.json did not resolve from apps/website — run `pnpm install`." };
+    }
+    throw error;
+  }
+  const declaredFloor = JSON.parse(readFileSync(manifestPath, "utf8")).engines?.node;
+  if (declaredFloor === undefined) {
+    return {
+      problem:
+        `${manifestPath} no longer declares engines.node — the skip condition ` +
+        "has lost its source. Read Astro's manifest and update this script deliberately.",
+    };
+  }
+  const match = FLOOR_PATTERN.exec(declaredFloor.trim());
+  if (match === null) {
+    return {
+      problem:
+        `astro's engines.node is "${declaredFloor}", which this script understands only ` +
+        "as a bare >=MAJOR.MINOR.PATCH range. Widen the parser deliberately rather than " +
+        "guess which runtimes a compound range admits.",
+    };
+  }
+  return {
+    floor: { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]) },
+    manifestPath,
+  };
+};
+
+export const compareVersions = (a, b) => {
+  if (a.major !== b.major) return a.major - b.major;
+  if (a.minor !== b.minor) return a.minor - b.minor;
+  return a.patch - b.patch;
+};
+
+export const satisfiesFloor = (version, floor) => compareVersions(version, floor) >= 0;
+
+/** The running Node as `{ major, minor, patch }`. */
+export const runtimeVersion = () => {
+  const [major, minor, patch] = process.versions.node.split(".").map(Number);
+  return { major, minor, patch };
+};
+
+const dotted = ({ major, minor, patch }) => `${major}.${minor}.${patch}`;
+
+/**
+ * The stated skip for a runtime below the floor, or `undefined` when the runtime satisfies it.
+ *
+ * Pure, so the boundary can be planted without running an old Node.
+ */
+export const belowFloorNotice = ({ runtime, floor }) =>
+  satisfiesFloor(runtime, floor)
+    ? undefined
+    : `Node ${dotted(runtime)} is below astro's floor (>=${dotted(floor)}, read from ` +
+      "apps/website's installed astro manifest), so the site build " +
+      "(node scripts/check-website-build.mjs) made no dist/ here; skipped.";

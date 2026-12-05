@@ -6,11 +6,17 @@
  * build (`node scripts/check-website-build.mjs`), and run alone it reads whatever `dist/`
  * exists, so rebuild with `pnpm website` first. Links are scanned in the built HTML because
  * that is what a reader follows, and nothing here makes a network request: an external link
- * is out of scope, so the merge gate takes no live input.
+ * is out of scope, so the merge gate takes no live input. Below astro's Node floor the site
+ * build skips and leaves no `dist/`, so this gate states the same skip and exits 0.
  */
 import { join } from "node:path";
 import { LINKS_SELF_CHECK, checkLinks, runLinksSelfCheck } from "./lib/website-links.mjs";
-import { readBuiltPages } from "./lib/website-runtime.mjs";
+import {
+  astroFloor,
+  belowFloorNotice,
+  readBuiltPages,
+  runtimeVersion,
+} from "./lib/website-runtime.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIST = join(ROOT, "apps/website/dist");
@@ -28,6 +34,17 @@ for (const label of misbehaving) {
 }
 if (misbehaving.length > 0) process.exit(1);
 console.log(`website-links: self-check passed (${LINKS_SELF_CHECK.length} cases)`);
+
+const floorResult = astroFloor(join(ROOT, "apps/website"));
+if (floorResult.problem !== undefined) {
+  console.error(`website-links: ${floorResult.problem}`);
+  process.exit(1);
+}
+const notice = belowFloorNotice({ runtime: runtimeVersion(), floor: floorResult.floor });
+if (notice !== undefined) {
+  console.log(`website-links: ${notice}`);
+  process.exit(0);
+}
 
 let built;
 try {
