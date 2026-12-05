@@ -21,6 +21,8 @@ import {
   AttributeResolverNone,
   currentSubjectLayer,
   CustomPredicate,
+  DecisionRecord,
+  DecisionSink,
   customPredicateFromRecord,
   CustomPredicateNone,
   decisionHistoryFromEvents,
@@ -50,7 +52,12 @@ import {
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { collectingTracer } from "@qadi/testing";
-import { DEFAULT_PORT_CALL_CAPACITY, collectPortCalls } from "../../src/model/PortCalls.ts";
+import {
+  DEFAULT_PORT_CALL_CAPACITY,
+  RecordCalls,
+  callsOf,
+  collectPortCalls,
+} from "../../src/model/PortCalls.ts";
 import type { ActedCall, AttributeCall, CustomPredicateCall, PortCall, RelationshipCall } from "../../src/model/PortCalls.ts";
 
 const alice = makeSubject({ id: "alice", roles: ["editor"], permissions: [], attributes: {} });
@@ -573,6 +580,97 @@ describe("which interpreter asked", () => {
       assert.deepStrictEqual(
         calls.map((call) => call.interpreter),
         [undefined, undefined],
+      );
+    }));
+});
+
+/**
+ * Joining a call to its decision (BEH-QD-917): evaluations here run under a collector and a
+ * sink, so the record carries the `spanId` of the span the collector saw, and each port row
+ * names that span as its parent.
+ */
+type Collector = ReturnType<typeof collectPortCalls>;
+
+/** Evaluates `policy` once under `collector` and a sink keeping each decision record. */
+const evaluateUnder = (
+  policy: Policy,
+  collector: Collector,
+  records: Array<DecisionRecord>,
+  layers?: Overrides,
+) =>
+  evaluate(policy).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        services(layers),
+        collector.layer,
+        Layer.succeed(DecisionSink, {
+          record: (record) =>
+            Effect.sync(() => {
+              if (record instanceof DecisionRecord) records.push(record);
+            }),
+        }),
+      ),
+    ),
+  );
+
+const recordAt = (records: ReadonlyArray<DecisionRecord>, index: number): DecisionRecord => {
+  const found = records[index];
+  if (found === undefined) throw new Error(`no record at ${index} among ${records.length}`);
+  return found;
+};
+
+describe("a record's calls, joined by span (beh-portcall-join)", () => {
+  it.effect("a port row names its own span and its parent, the record's evaluate span", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      yield* evaluateUnder(hasAttribute("tier", gte(3)), collector, records, {
+        attributes: resolverOf({ tier: 5 }),
+      });
+      const log = yield* collector.snapshot;
+
+      const call = only(log.calls, "AttributeResolver");
+      const record = recordAt(records, 0);
+      assert.isAbove(call.traceId.length, 0);
+      assert.isAbove(call.spanId.length, 0);
+      assert.strictEqual(call.parentSpanId, record.spanId);
+      assert.strictEqual(call.traceId, record.traceId);
+    }));
+
+  it.effect("callsOf joins the record to its one call", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      yield* evaluateUnder(hasAttribute("tier", gte(3)), collector, records, {
+        attributes: resolverOf({ tier: 5 }),
+      });
+      const log = yield* collector.snapshot;
+
+      const answer = callsOf(recordAt(records, 0), log);
+      assert.deepStrictEqual(answer, RecordCalls.Calls({ calls: log.calls }));
+      assert.strictEqual(log.calls.length, 1);
+    }));
+
+  it.effect("an evaluation that read no port is Calls with none, not a missing answer", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      yield* evaluateUnder(hasRole("editor"), collector, records);
+
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 0), yield* collector.snapshot),
+        RecordCalls.Calls({ calls: [] }),
+      );
+    }));
+
+  it.effect("a record this collector never saw is not collected, not empty", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      yield* evaluateUnder(hasRole("editor"), collectPortCalls(), records);
+
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 0), yield* collectPortCalls().snapshot),
+        RecordCalls.NotRetained({ reason: "NotCollected" }),
       );
     }));
 });

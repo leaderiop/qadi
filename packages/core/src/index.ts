@@ -232,6 +232,7 @@ export type {
   StandingEvaluationServices,
 } from "./EvaluationServices.ts";
 export { EvaluationServicesNone } from "./EvaluationServicesNone.ts";
+export { EVALUATE_SPAN_NAME } from "./EvaluationSpan.ts";
 export {
   explain,
   foldAligned,

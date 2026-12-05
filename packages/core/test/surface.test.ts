@@ -71,6 +71,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "ENFORCEMENT_ERROR_TAGS",
   "ERASED_TEXT",
   "ERROR_CODES",
+  "EVALUATE_SPAN_NAME",
   "EncodeRefusal",
   "EvaluationId",
   "EvaluationIdLive",
