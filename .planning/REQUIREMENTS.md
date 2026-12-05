@@ -18,7 +18,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [x] **DVDATA-04**: A redacted record states what it erased (classes and counts; path names only where declared policy-public), and one projection covers every exit: the record, reason and failure text, port spans, the HTTP body and every devtools export. A generative test finds no erased value anywhere in an encoded record.
 - [x] **DVDATA-05**: A redaction that fails yields a minimal record, never the unredacted one.
 - [x] **DVDATA-06**: A decision stream re-authorizes its open connections by default (Breaking, with a changeset and an upgrade note).
-- [ ] **DVDATA-07**: A viewer sees how many records it lost and at which stage (server queue from cursor `seq` gaps, disconnect gap, client ring, backgrounded batch), and "unknown" after an unrecoverable gap, never "0 dropped"; retention eviction is not counted as a drop.
+- [x] **DVDATA-07**: A viewer sees how many records it lost and at which stage (server queue from cursor `seq` gaps, disconnect gap, client ring, backgrounded batch), and "unknown" after an unrecoverable gap, never "0 dropped"; retention eviction is not counted as a drop.
 - [x] **DVDATA-08**: A browser or CLI subscribes with a fetch-based `sourceFromStream` that sends headers, reports `Refused { status }` (terminal) apart from `Disconnected { cause }` (retried with capped backoff and `Last-Event-ID`), and decodes frames through `untrustedDecoder`.
 - [x] **DVDATA-09**: `devtoolsRoutes` takes an exact-origin CORS allowlist answered by middleware ahead of the guard (`Vary: Origin`, no wildcard with credentials, no registered `OPTIONS` route).
 - [x] **DVDATA-10**: The server's diagnostics reading (wiring, port activity, port calls) is served on a guarded devtools route, and the client decodes it through `untrustedDecoder`.
@@ -26,13 +26,13 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Model (DVMOD)
 
-- [ ] **DVMOD-01**: Pairing is incremental, keyed by question; a `pnpm bench` benchmark stays flat from 500 to 5,000 entries, and the old pairing remains as a differential oracle in tests.
-- [ ] **DVMOD-02**: The model accepts records in per-frame batches through an injected scheduler and opens a 5,000-record backlog in one bulk insert under 100 ms.
-- [ ] **DVMOD-03**: Every model store is bounded and reports its capacity and occupancy.
-- [ ] **DVMOD-04**: `makeDockModel` is a public export (ADR-QD-099 amendment); ADR-QD-193's lens-session rule is respected or amended in the same change.
+- [x] **DVMOD-01**: Pairing is incremental, keyed by question; a `pnpm bench` benchmark stays flat from 500 to 5,000 entries, and the old pairing remains as a differential oracle in tests.
+- [x] **DVMOD-02**: The model accepts records in per-frame batches through an injected scheduler and opens a 5,000-record backlog in one bulk insert under 100 ms.
+- [x] **DVMOD-03**: Every model store is bounded and reports its capacity and occupancy.
+- [x] **DVMOD-04**: `makeDockModel` is a public export (ADR-QD-099 amendment); ADR-QD-193's lens-session rule is respected or amended in the same change.
 - [x] **DVMOD-05**: The gate registry contract lives in `@qadi/core`, keyed by `PolicyRef`; `@qadi/react` and `@qadi/effect-ui` implement it, the writer is reachable only from the registry a binding is handed (ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053), and any changed characterisation expectation of the ref-keyed join is approved by the owner first.
-- [ ] **DVMOD-06**: Effect UI's `Can`/`Cannot` gates register in the registry, and `@qadi/effect-ui` writes hydration counters the dock reads.
-- [ ] **DVMOD-07**: `questionsIntervalMillis` is bounded, and a value outside its range is refused.
+- [x] **DVMOD-06**: Effect UI's `Can`/`Cannot` gates register in the registry, and `@qadi/effect-ui` writes hydration counters the dock reads.
+- [x] **DVMOD-07**: `questionsIntervalMillis` is bounded, and a value outside its range is refused.
 - [x] **DVMOD-08**: An agreement corpus asserts that every devtools feature's verdict equals `evaluate`'s for the same question; later features join it.
 
 ### The dock island (DVISL)
@@ -137,18 +137,18 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVDATA-04 | Phase 120 | Complete |
 | DVDATA-05 | Phase 120 | Complete |
 | DVDATA-06 | Phase 120 | Complete |
-| DVDATA-07 | Phase 121 | Pending |
+| DVDATA-07 | Phase 121 | Complete |
 | DVDATA-08 | Phase 120 | Complete |
 | DVDATA-09 | Phase 120 | Complete |
 | DVDATA-10 | Phase 120 | Complete |
 | DVDATA-11 | Phase 120 | Complete |
-| DVMOD-01 | Phase 121 | Pending |
-| DVMOD-02 | Phase 121 | Pending |
-| DVMOD-03 | Phase 121 | Pending |
-| DVMOD-04 | Phase 121 | Pending |
+| DVMOD-01 | Phase 121 | Complete |
+| DVMOD-02 | Phase 121 | Complete |
+| DVMOD-03 | Phase 121 | Complete |
+| DVMOD-04 | Phase 121 | Complete |
 | DVMOD-05 | Phase 121 | Complete |
-| DVMOD-06 | Phase 121 | Pending |
-| DVMOD-07 | Phase 121 | Pending |
+| DVMOD-06 | Phase 121 | Complete |
+| DVMOD-07 | Phase 121 | Complete |
 | DVMOD-08 | Phase 121 | Complete |
 | DVISL-01 | Phase 122 | Pending |
 | DVISL-02 | Phase 122 | Pending |

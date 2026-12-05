@@ -624,7 +624,7 @@ Plans:
   - Pairing, batching and bounded stores are standard patterns. Pre-register the two benchmark criteria (flat 500 to 5,000; backlog under 100 ms) before the code.
   - The gate registry reversal needs an ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053 plus the `react-free-write-side` rule; the writer is reachable only from the registry a binding is handed. The join becomes ref-keyed, which changes characterisation cells that pin today's structural join: the owner approves each before it changes.
   - Keep `GateRegistry.ts` a leaf (`pnpm circular`), and make `surface-diff.mjs` list exactly the moved names. `makeDockModel` going public amends ADR-QD-099.
-**Plans**: 19/20 plans executed
+**Plans**: 20/20 plans executed
 
 Plans:
 - [x] 121-01 (W1): Reserve every phase id by role and write the gate-registry and Effect UI ADRs, amending the ADRs they touch.
@@ -646,7 +646,7 @@ Plans:
 - [x] 121-17 (W17): Refuse polling intervals outside 1 to 600,000 ms at every configure.
 - [x] 121-18 (W18): Make `makeDockModel` and every type it names public, reach the lens through the model, and prove two bindings in one question.
 - [x] 121-19 (W19): Build the agreement corpus every verdict-producing devtools feature runs against `evaluate`.
-- [ ] 121-20 (W20): Write the behaviours, invariants, traceability, changesets and upgrade notes, compare the surface, and run `pnpm check:pr` green.
+- [x] 121-20 (W20): Write the behaviours, invariants, traceability, changesets and upgrade notes, compare the surface, and run `pnpm check:pr` green.
 
 ### Phase 122: Dock island
 
@@ -774,7 +774,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
-| 121. Model | 19/20 | In Progress | - |
+| 121. Model | 20/20 | In Progress | - |
 | 122. Dock island | 0/TBD | Not started | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
