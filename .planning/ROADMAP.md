@@ -665,7 +665,7 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 33 plans
+**Plans**: 35 plans
 
 Plans:
 - [ ] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
@@ -698,9 +698,11 @@ Plans:
 - [ ] 122-26 (W21): The Next.js example on `QadiDevtools` with no spacer, shadow-piercing e2e, and the UI-review leftovers audit.
 - [ ] 122-27 (W22): The Effect UI example serves a decision stream and mounts the dock; e2e proves the lens on a `Can`.
 - [ ] 122-28 (W23): A plain hostile page proves isolation, CSP, keyboard, axe, the computed styles and the host-modal behaviour.
-- [ ] 122-29 (W24): Remove the old React dock, its views and mapped tests, and rewrite the compiled fences.
-- [ ] 122-30 (W25): Write the island's behaviours, invariants, traceability, devtools-spec claims and AGENTS.md §13b.
-- [ ] 122-31 (W26): READMEs, website page, changesets, the surface compare, and `pnpm check:pr`.
+- [ ] 122-29 (W24): Remove the old React dock export with every old test that imports it, and rewrite the compiled fences and comments that named it.
+- [ ] 122-34 (W25): Delete the old dock's view files, lens, theme and private hooks with their remaining mapped tests and budget rows.
+- [ ] 122-30 (W26): Write the island's behaviours, invariants, traceability and devtools-spec claims.
+- [ ] 122-35 (W27): AGENTS.md §13b and the updated §1, §6, §9, §13, §16, then the full gate.
+- [ ] 122-31 (W28): READMEs, website page, changesets, the surface compare, and `pnpm check:pr`.
 **UI hint**: yes
 
 ### Phase 123: Presets and production
