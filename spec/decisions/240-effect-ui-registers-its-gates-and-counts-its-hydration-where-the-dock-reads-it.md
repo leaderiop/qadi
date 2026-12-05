@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-240                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-05                                                         |
-> | Status         | Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183   |
+> | Status         | Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183; amended 2026-12-05 (ADR-QD-243: a registered gate renders a marker and writes `decisionId`) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-05): a mounted gate is listed as one instance at a time, and a changed state re-registers it under a fresh id<br>1.1 (2026-12-05): the registration mechanism, a keyed Subscription, recorded (CCR-QD-536)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
+> | Change History | 1.3 (2026-12-05): Note: amended by ADR-QD-243 (CCR-QD-544)<br>1.2 (2026-12-05): a mounted gate is listed as one instance at a time, and a changed state re-registers it under a fresh id<br>1.1 (2026-12-05): the registration mechanism, a keyed Subscription, recorded (CCR-QD-536)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
 
 ---
 
@@ -198,3 +198,5 @@ and it is here because the two new rows would otherwise break ADR-QD-183's produ
 [ADR-QD-230](./230-the-effect-ui-binding-asks-for-decisions-as-queries.md),
 [ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md). BEH-QD-921 and
 BEH-QD-922 state what it decides.
+
+> **Note (2026-12-05, ADR-QD-243, CCR-QD-544).** A registered `Can` or `Cannot` renders inside a `display: contents` marker whose node it hands to the registry as `element`, replacing `element: undefined`, and writes `decisionId` through the same `readKeyed` its render uses. Unregistered, it renders as before. The text above is history and stays as written. See [ADR-QD-243](./243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md).

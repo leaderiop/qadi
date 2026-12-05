@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-241                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-05                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237 |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237; amended 2026-12-05 (ADR-QD-242: the model gains the `connection` and `explanation` stores) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
+> | Change History | 1.4 (2026-12-05): Note: amended by ADR-QD-242 (CCR-QD-544)<br>1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
 
 ---
 
@@ -362,3 +362,5 @@ configures it with `sourceFromRecords` and reads `timeline`, `drops` and `bounds
 [ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md),
 [ADR-QD-240](./240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md). BEH-QD-923 to
 BEH-QD-932 and INV-QD-475 state what it decides.
+
+> **Note (2026-12-05, ADR-QD-242, CCR-QD-544).** The model gains two stores, `connection` (a closed view of the source's state) and `explanation` (a closed explanation of an empty or failed dock), so its stores grow from thirteen to fifteen, each with a `ModelBounds` row, and BEH-QD-700's list grows with them. The names the island reads from the model are made public. The text above is history and stays as written. See [ADR-QD-242](./242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md).
