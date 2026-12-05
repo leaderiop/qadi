@@ -240,6 +240,9 @@ Every homepage section opens with the same ornament instead of a plain rule: two
 - **Active/hover state:** the current section (via scroll-spy) or a hovered link turns Seal-Gold-tinted Parchment and draws its underline; nothing else changes.
 - **Mobile:** the same bar, condensed; no separate mobile nav pattern exists yet.
 
+### Playground (form and result card)
+The verdict card is a raised surface (Ink Raised, 10px radius) with a polygon mark and a Marcellus verdict word, and no left-border accent. Input refusals and every non-decision state use Seal Gold as a line and a mark, never Deny Red, which stays reserved for a real Deny. Control borders use Footnote for the 3:1 boundary.
+
 ### Docs Chrome (Starlight)
 Docs pages keep Starlight's own header, sidebar, and right-rail TOC structure — the chrome itself is intentionally more conventional and utilitarian than the marketing pages, since its job is wayfinding through the docs, not persuasion. But every color and font in it is Qadi's own: the full `--sl-color-*` set (background, text, hairline, and accent scales) carries the Ink/Void/Chamber/Parchment neutrals and Verdict Teal accent, `--sl-font`/`--sl-font-mono` carry IBM Plex Sans/Mono, and every heading inside the content area (`main :is(h1..h6)`) is set in Marcellus — the same "ruling vs. citation" split as the marketing pages, just applied to a Starlight-templated page instead of a hand-built one. Docs are **dark-only**, matching the marketing pages, which never had a light variant: the theme toggle is removed rather than left offering an undesigned mode, and the same dark values apply regardless of `[data-theme]` or system preference. The header keeps the same gold-to-teal hairline the marketing nav uses along its bottom edge — the one ornamental touch borrowed directly from the rest of the site.
 
