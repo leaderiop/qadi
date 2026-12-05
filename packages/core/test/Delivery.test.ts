@@ -153,8 +153,9 @@ describe("a composite delivers per member, composite redaction first (BEH-QD-906
 
       const forDevtools = decisionRow(devtools);
       assert.deepStrictEqual(forDevtools.resource ?? {}, {});
-      // The composite's two lost fields, not counted again, plus the id this member erases.
-      assert.deepStrictEqual(forDevtools.erased, { resourceFields: 2, resourceId: 1 });
+      // The composite's two lost fields, not counted again, plus the id this member erases,
+      // which `Redaction` counts as a field and as the resource id (BEH-QD-907).
+      assert.deepStrictEqual(forDevtools.erased, { resourceFields: 3, resourceId: 1 });
     }).pipe(Effect.provide(testLayer(denied))));
 
   it.effect("a member whose record dies does not stop the members after it, and they still get projections", () =>

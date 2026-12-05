@@ -38,6 +38,9 @@ import * as Stream from "effect/Stream";
 import { StoredRecord, storedRecordOrder } from "./DecisionRecord.ts";
 import type { SinkRecord } from "./DecisionRecord.ts";
 import { DecisionSink } from "./DecisionSink.ts";
+import { NO_REDACTION } from "./Redaction.ts";
+import type { Redaction } from "./Redaction.ts";
+import { projectForSink } from "./SinkEmit.ts";
 
 /**
  * How many records a log keeps, and how far a live reader may lag, by default.
@@ -107,6 +110,14 @@ export interface DecisionLog {
    * arrives on each record, and over SSE inside each frame's envelope.
    */
   readonly environment: string;
+  /**
+   * What this log's readers may see of a record; `NO_REDACTION` when none was declared.
+   *
+   * Applied to a record the log's own `layer` receives (by `deliverRecord`) and to one
+   * `ingest` is handed, so the backlog, the live stream and everything served from them hold
+   * projections only (ADR-QD-235, INV-QD-467).
+   */
+  readonly redaction: Redaction;
   /** The one bound: records retained, and how far a live reader may lag. */
   readonly capacity: number;
   /**
@@ -123,6 +134,11 @@ export interface DecisionLog {
    * on every one of them would erase the one distinction the merge exists to
    * preserve. It falls back to the log's own label for a caller ingesting its own
    * records.
+   *
+   * A record from another process is projected by this log's redaction again, whatever the
+   * peer declared: a peer may be laxer or older, and a failed projection stores the minimal
+   * record and reports once. `erased` is unioned with what the peer already erased, so every
+   * erasure is stated once (BEH-QD-910).
    *
    * A defect on this path is not contained here. A record the log's own `layer`
    * receives comes through the sink emitter, which contains and reports a defect
@@ -190,8 +206,11 @@ export const makeDecisionLog = (options: {
   readonly environment: string;
   /** Records retained, and a reader's lag. Defaults to `DEFAULT_LOG_CAPACITY`. */
   readonly capacity?: number;
+  /** What readers of this log may see of a record. Defaults to `NO_REDACTION`. */
+  readonly redaction?: Redaction;
 }): Effect.Effect<DecisionLog> => {
   const capacity = options.capacity ?? DEFAULT_LOG_CAPACITY;
+  const redaction = options.redaction ?? NO_REDACTION;
   if (!(Number.isInteger(capacity) && capacity > 0)) {
     throw new Error(
       `makeDecisionLog: capacity must be a positive integer, got ${options.capacity} — ` +
@@ -276,12 +295,17 @@ export const makeDecisionLog = (options: {
 
     return {
       environment: options.environment,
+      redaction,
       capacity,
       layer: Layer.succeed(DecisionSink, {
         name: "decisionLog",
+        redaction,
         record: (record) => accept(record, options.environment),
       }),
-      ingest: (record, environment) => accept(record, environment ?? options.environment),
+      ingest: (record, environment) =>
+        Effect.flatMap(projectForSink(redaction, record), (projected) =>
+          accept(projected, environment ?? options.environment),
+        ),
       snapshot: Effect.sync(() => presented(entries).map((entry) => entry.record)),
       clear: Effect.sync(() => {
         entries = Chunk.empty();

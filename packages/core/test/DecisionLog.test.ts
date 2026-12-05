@@ -439,8 +439,9 @@ describe("makeDecisionLog — ingest re-applies the log's redaction (BEH-QD-910,
       assert.instanceOf(record, DecisionRecord);
       if (!(record instanceof DecisionRecord)) return;
       assert.deepStrictEqual(record.resource, { title: "Plan" });
-      // The peer's 3 fields, this log's 1 (clearance), and the id it erases.
-      assert.deepStrictEqual(record.erased, { resourceFields: 4, resourceId: 1 });
+      // The peer's 3 fields, this log's clearance and id (an erased id counts as a field and as
+      // the resource id, BEH-QD-907).
+      assert.deepStrictEqual(record.erased, { resourceFields: 5, resourceId: 1 });
     }));
 
   it.effect("a log with no redaction ingests the record as it came", () =>
