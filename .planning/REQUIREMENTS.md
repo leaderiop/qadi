@@ -50,7 +50,7 @@ Owner decisions:
 - [ ] **NPMD-01**: Every docs page shows a "docs track main" banner. It gives the last npm release (the fixed-group version) and the number of pending changes (changeset count), and it disappears when that number is zero. It makes no registry call.
 - [ ] **NPMD-02**: Wholly unreleased pages (`@qadi/effect-ui`, unreleased upgrade notes) carry an "unreleased" notice and no copy-paste install line that would 404.
 - [ ] **NPMD-03**: Compiled doc examples type-check against the packed tarballs of the commit, not against `packages/*/src`.
-- [ ] **NPMD-04**: The gap between the docs and npm 0.12.0 is measured once, by compiling the Getting Started examples against `@qadi/core@0.12.0`, and the result is recorded.
+- [x] **NPMD-04**: The gap between the docs and npm 0.12.0 is measured once, by compiling the Getting Started examples against `@qadi/core@0.12.0`, and the result is recorded.
 
 ### Playground (PLAY)
 
@@ -161,7 +161,7 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | NPMD-01 | Phase 131 | Pending |
 | NPMD-02 | Phase 131 (package pages), Phase 136 (upgrade notes, install-line rule) | Pending |
 | NPMD-03 | Phase 131 | Pending |
-| NPMD-04 | Phase 131 | Pending |
+| NPMD-04 | Phase 131 | Complete |
 | PLAY-01 | Phase 132 | Pending |
 | PLAY-02 | Phase 132 | Pending |
 | PLAY-03 | Phase 132 | Pending |
