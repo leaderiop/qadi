@@ -18,8 +18,8 @@ Owner decisions:
 
 ### Facts and truth (FACT)
 
-- [ ] **FACT-01**: Every version, package list or count, Node floor and merge-gate count shown on the site renders from one reader of its repo source (`readFacts`), never from a hand-typed literal. The gate count is the expanded step count of `pnpm check`.
-- [ ] **FACT-02**: The landing lists all ten packages, `@qadi/effect-ui` included and marked "not yet on npm". It states the requirements: Node ≥22.12, and `effect@^4`, which Promise users need too.
+- [x] **FACT-01**: Every version, package list or count, Node floor and merge-gate count shown on the site renders from one reader of its repo source (`readFacts`), never from a hand-typed literal. The gate count is the expanded step count of `pnpm check`.
+- [x] **FACT-02**: The landing lists all ten packages, `@qadi/effect-ui` included and marked "not yet on npm". It states the requirements: Node ≥22.12, and `effect@^4`, which Promise users need too.
 - [ ] **FACT-03**: Every false claim the review found is corrected:
   - "24 checks", "nine packages", "Node 20+"
   - "every roadmap item shipped", "No Effect required", "provably agree"
@@ -149,8 +149,8 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FACT-01 | Phase 129 | Pending |
-| FACT-02 | Phase 129 | Pending |
+| FACT-01 | Phase 129 | Complete |
+| FACT-02 | Phase 129 | Complete |
 | FACT-03 | Phase 129 | Pending |
 | FACT-04 | Phase 129 | Pending |
 | FACT-05 | Phase 129 | Pending |
