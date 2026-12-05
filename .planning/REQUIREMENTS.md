@@ -54,11 +54,11 @@ Owner decisions:
 
 ### Playground (PLAY)
 
-- [ ] **PLAY-01**: On `/playground` a visitor edits a policy (as JSON), a subject and a resource, runs it, and sees the decision, the trace and the explanation. All three are computed by the real `@qadi/core` build in the browser.
-- [ ] **PLAY-02**: Invalid or hostile input shows a readable decode error and never a hang, a crash or code execution. This covers a wrong field, nesting 50,000 levels deep and a multi-megabyte string. All output renders as text nodes.
-- [ ] **PLAY-03**: Four to six presets, including the landing's editor and anonymous scenarios and an "unwired resolver denies" case. The claims gate checks each preset's expected decision in Node.
-- [ ] **PLAY-04**: A playground state can be shared by URL, and a shared state is decoded through the same guarded path.
-- [ ] **PLAY-05**: The playground loads lazily on its own route within a 200 KB gzip budget and keeps Effect out of the landing bundle. It labels the trace as the developer view and says it evaluates main.
+- [x] **PLAY-01**: On `/playground` a visitor edits a policy (as JSON), a subject and a resource, runs it, and sees the decision, the trace and the explanation. All three are computed by the real `@qadi/core` build in the browser.
+- [x] **PLAY-02**: Invalid or hostile input shows a readable decode error and never a hang, a crash or code execution. This covers a wrong field, nesting 50,000 levels deep and a multi-megabyte string. All output renders as text nodes.
+- [x] **PLAY-03**: Four to six presets, including the landing's editor and anonymous scenarios and an "unwired resolver denies" case. The claims gate checks each preset's expected decision in Node.
+- [x] **PLAY-04**: A playground state can be shared by URL, and a shared state is decoded through the same guarded path.
+- [x] **PLAY-05**: The playground loads lazily on its own route within a 200 KB gzip budget and keeps Effect out of the landing bundle. It labels the trace as the developer view and says it evaluates main.
 - [ ] **PLAY-06**: An assertions table runs several subject and expected-decision rows at once.
 - [ ] **PLAY-07**: A diff view compares two traces (`diffTraces`).
 - [ ] **PLAY-08**: A reverse-query tab answers "who can do this?" over a list of subjects (`decideSubjects`).
@@ -162,11 +162,11 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | NPMD-02 | Phase 131 (package pages), Phase 136 (upgrade notes, install-line rule) | Pending |
 | NPMD-03 | Phase 131 | Complete |
 | NPMD-04 | Phase 131 | Complete |
-| PLAY-01 | Phase 132 | Pending |
-| PLAY-02 | Phase 132 | Pending |
-| PLAY-03 | Phase 132 | Pending |
-| PLAY-04 | Phase 132 | Pending |
-| PLAY-05 | Phase 132 | Pending |
+| PLAY-01 | Phase 132 | Complete |
+| PLAY-02 | Phase 132 | Complete |
+| PLAY-03 | Phase 132 | Complete |
+| PLAY-04 | Phase 132 | Complete |
+| PLAY-05 | Phase 132 | Complete |
 | PLAY-06 | Phase 133 | Pending |
 | PLAY-07 | Phase 133 | Pending |
 | PLAY-08 | Phase 133 | Pending |
