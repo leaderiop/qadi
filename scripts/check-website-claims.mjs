@@ -146,6 +146,7 @@ const { problems, literals, allowed } = checkClaims({
     packageCount: facts.packages.length,
     releasedCount: facts.packages.filter((p) => p.released).length,
     gateCount: facts.gateCount,
+    pendingChanges: facts.pendingChanges,
   },
   allowList: NEGATED_SENTENCES,
   floor: CLAIM_FLOOR,

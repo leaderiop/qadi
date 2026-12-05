@@ -203,9 +203,15 @@ const FAMILIES = [
     read: (m, facts) => [count("releasedCount", m[1], facts.releasedCount)],
   },
   {
+    // The docs banner's count of changesets waiting for the next release (NPMD-01).
+    re: new RegExp(`(?<![\\w.-])(${NUMBER}) pending changes?\\b`, "gi"),
+    read: (m, facts) => [count("pendingChanges", m[1], facts.pendingChanges)],
+  },
+  {
     // A Qadi version is 0.X.Y after a word that makes it one; an unanchored 0.11.0, or one after a bare "release",
-    // is history, so an upgrade note names an earlier release as "since 0.11.0".
-    re: /(?<![\w.-])(?:v|version |Qadi (?:release |version )?|npm at |@qadi\/[a-z0-9-]+@[\^~]?)(0\.\d+\.\d+)(?!\w|\.\d)/gi,
+    // is history, so an upgrade note names an earlier release as "since 0.11.0". The docs banner states it as
+    // "the last npm release is 0.X.Y" (NPMD-01).
+    re: /(?<![\w.-])(?:v|version |Qadi (?:release |version )?|npm at |last npm release is |@qadi\/[a-z0-9-]+@[\^~]?)(0\.\d+\.\d+)(?!\w|\.\d)/gi,
     read: (m, facts) => [{ fact: "version", value: m[1], expected: facts.version, agrees: m[1] === facts.version }],
   },
   {
@@ -242,7 +248,7 @@ const FAMILIES = [
  * Every problem with a built site's claims, and the counts the gate prints.
  *
  * `pages` is `Map<site path, html>`, `facts` is `{ version, nodeFloor, packageCount,
- * releasedCount, gateCount }`, `allowList` a set of whole sentences, and `floor` the fewest fact
+ * releasedCount, gateCount, pendingChanges }`, `allowList` a set of whole sentences, and `floor` the fewest fact
  * literals a real scan reads. A problem is `[tag] <page>: <detail>`, sorted by page and then by
  * position, so two runs print alike.
  *
@@ -329,6 +335,7 @@ const FACTS = Object.freeze({
   packageCount: 3,
   releasedCount: 2,
   gateCount: GATES,
+  pendingChanges: 2,
 });
 // A sentence that names a banned word to deny it: the one kind the allow-list admits.
 const NEGATED = 'The gap between "wired" and "compliant" is exactly the gap this page is honest about.';
@@ -365,6 +372,7 @@ const CONTROL_BODY =
     "Requires Node 22 or later",
     "Node 20 is not supported",
     "release 0.11.0 changed the default",
+    "The last npm release is 0.4.2; 2 pending changes will ship in the next release.",
   ) +'<p>A <b>com</b>mon <img alt="A diagram of the flow" src="/x.png"></p><script>var a = "compliant 99 packages";</script>';
 const site = ({ head = "", body = "", compliance = NEGATED } = {}) =>
   new Map(
