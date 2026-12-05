@@ -123,12 +123,24 @@ const why = (error) => failureCause(error, CHILD_TIMEOUT_MS);
  */
 const TYPE_ONLY_PROBES = [
   "DecisionCacheShape",
+  "DecisionRecordOutcome",
+  "DeclaredPoliciesShape",
+  "DevtoolsCorsOptions",
+  "DiagnosticsReadOptions",
+  "DiagnosticsRouteOptions",
+  "DroppedRecords",
   "GateInstanceLike",
   "GateRegistryLike",
+  "NotRetainedReason",
   "PortDescription",
   "PortFixtureData",
   "PortSpanName",
+  "Redaction",
+  "SourceConnection",
+  "StreamSourceOptions",
+  "SubjectAttributesRedaction",
   "UndeterminedChanged",
+  "WithheldKept",
 ];
 
 /**
@@ -141,12 +153,26 @@ const TYPE_ONLY_PROBES = [
  * never runs, fails the gate.
  */
 const RUNTIME_PROBES = [
+  "DeclaredPolicies",
+  "ERASED_TEXT",
+  "EVALUATE_SPAN_NAME",
+  "GapCount",
+  "NO_DROPS",
+  "NO_REDACTION",
   "PORT_NAMES",
+  "ResourceRedaction",
   "WIRE_VERSIONS",
+  "Withheld",
+  "addDropped",
+  "declaredPolicies",
   "decodeDecisionStream",
   "describeKeyRefusal",
   "diffTraces",
   "effectiveEffect",
+  "policyHashOf",
+  "redactPortRow",
+  "redactRecord",
+  "redaction",
   "tabulatePorts",
 ];
 
@@ -156,9 +182,35 @@ const RUNTIME_PROBES = [
  * They share no name pattern, so they are written out, and the module hook wraps each one that the
  * packed root exports. A function is a probe here when its signature carries an option a consumer can
  * misspell or a build can drop (`sourceFromStream`'s `capacity`), so deleting the call, or leaving
- * it in code that never runs, fails the gate.
+ * it in code that never runs, fails the gate. A value that is not a function counts on a property read
+ * (`SourceState`, `DisconnectCause`, `RecordCalls`, `DiagnosticsWire`), as core's does.
  */
-const DEVTOOLS_RUNTIME_PROBES = ["sourceFromStream"];
+const DEVTOOLS_RUNTIME_PROBES = [
+  "DiagnosticsWire",
+  "DisconnectCause",
+  "RecordCalls",
+  "SourceState",
+  "callsOf",
+  "decodeDiagnostics",
+  "makeDiagnosticsRead",
+  "sourceFromStream",
+];
+
+/**
+ * The `@qadi/http` values check 4's consumer must use when it runs, wrapped by the module hook the way
+ * `DEVTOOLS_RUNTIME_PROBES` are: `@qadi/http` has no feeds, so these are its whole list, and the same absent
+ * and unused checks hold. `devtoolsCors` and `diagnosticsRoute` are served over a real round trip, so a
+ * default or a header a build drops fails there as well as here.
+ */
+const HTTP_RUNTIME_PROBES = ["DEFAULT_REAUTH_INTERVAL", "devtoolsCors", "diagnosticsRoute"];
+
+/**
+ * The probes whose value is a string, which no hook can wrap: a primitive has no property to read and
+ * is not called. The run cannot see a primitive used, so the guard asks the compiled consumer for a use
+ * beyond its import instead (`mentionedBeyondImport`), and the consumer states the value it must hold.
+ * A name here that stops being a string is wrapped like any other and passes through the same check.
+ */
+const VALUE_PROBES = new Set(["DEFAULT_REAUTH_INTERVAL", "ERASED_TEXT", "EVALUATE_SPAN_NAME"]);
 
 /**
  * The `@qadi/react` calls check 4's consumer must make when it runs, each a function name
@@ -582,6 +634,7 @@ import * as Effect from "effect/Effect";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -597,6 +650,7 @@ import * as HttpServer from "effect/http/HttpServer";
 import {
   type ActedOutcome,
   actedOutcomeFromEvents,
+  addDropped,
   type AnswerOf,
   type ArgsOf,
   type AskedOf,
@@ -606,6 +660,9 @@ import {
   causeMessage,
   currentSubjectLayer,
   CustomPredicateNone,
+  type DeclaredPoliciesShape,
+  DeclaredPolicies,
+  declaredPolicies,
   Decided,
   DecisionCache,
   decisionCacheLayer,
@@ -613,18 +670,23 @@ import {
   decisionHistoryPort,
   DecisionHistoryUnknown,
   DecisionRecord,
+  type DecisionRecordOutcome,
   decodeDecisionStream,
   decodeStoredRecordString,
   denyWhen,
   describeKeyRefusal,
   diffTraces,
+  type DroppedRecords,
   effectiveEffect,
   encodeStoredRecordString,
+  ERASED_TEXT,
   type ErrorOf,
   evaluate,
+  EVALUATE_SPAN_NAME,
   EvaluationIdLive,
   EvaluationServicesNone,
   fromRoles,
+  GapCount,
   gte,
   hasActed,
   hasAttribute,
@@ -638,8 +700,11 @@ import {
   type LeafRequests,
   makeSubjectId,
   MissingResourceId,
+  NO_DROPS,
+  NO_REDACTION,
   permission,
   permitWhen,
+  policyHashOf,
   PORT_FIXTURES,
   PORT_NAMES,
   type PortDescription,
@@ -648,7 +713,12 @@ import {
   type PortSpanName,
   type PortSpanOf,
   type ReadSite,
+  type Redaction,
+  redactPortRow,
+  redactRecord,
+  redaction,
   RelationshipResolverNever,
+  ResourceRedaction,
   role,
   rules,
   type ServiceOf,
@@ -659,12 +729,15 @@ import {
   signatureOutcomeFromSignatures,
   type SpanOf,
   StoredRecord,
+  type SubjectAttributesRedaction,
   tabulatePorts,
   thrownMessage,
   toPredicate,
   type UndeterminedChanged,
   WIRE_VERSION,
   WIRE_VERSIONS,
+  Withheld,
+  type WithheldKept,
 } from "@qadi/core";
 import { SubjectState } from "@qadi/effect-ui";
 import { makeQadi } from "@qadi/promise";
@@ -677,19 +750,31 @@ import {
   QadiProvider,
 } from "@qadi/react";
 import {
+  callsOf,
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
+  decodeDiagnostics,
   type Diagnostics,
   type DiagnosticsOptions,
+  type DiagnosticsReadOptions,
+  DiagnosticsWire,
+  DisconnectCause,
   emptyTimeline,
   type GateInstanceLike,
   type GateRegistryLike,
   ingest,
   inspect,
   makeDiagnosticsFeed,
+  makeDiagnosticsRead,
   makeGatesFeed,
   makeTimelineFeed,
+  type NotRetainedReason,
+  type PortCallLog,
+  RecordCalls,
+  type SourceConnection,
   sourceFromRecords,
   sourceFromStream,
+  SourceState,
+  type StreamSourceOptions,
   verdictOf,
   WiringRead,
 } from "@qadi/devtools";
@@ -705,6 +790,11 @@ import {
   WrittenStaging,
 } from "@qadi/audit";
 import {
+  DEFAULT_REAUTH_INTERVAL,
+  type DevtoolsCorsOptions,
+  devtoolsCors,
+  type DiagnosticsRouteOptions,
+  diagnosticsRoute,
   PermissionRegistryLive,
   RequiredPermission,
   RequirePermission,
@@ -1426,6 +1516,131 @@ for (const removed of ["RequirePermissionLive", "registerApi", "guardRoute"]) {
   expect(\`\${removed} is not exported\`, httpSurface.includes(removed), false);
 }
 
+// The data plane (ADR-QD-234 to ADR-QD-237) crosses the packed artifact: a record redacted for its audience, the
+// dropped count, a policy named by its hash, a diagnostics reading served and read back, a record's port calls
+// joined or not retained, a source's states, and the devtools routes' CORS and reauth default. Each name is used
+// by the run, and the hook counts it, so none can be deleted into silence.
+const droppedAttributes: SubjectAttributesRedaction = "Dropped";
+const audience: Redaction = redaction({
+  resource: ResourceRedaction.Paths({ paths: ["kind"] }),
+  subjectAttributes: droppedAttributes,
+});
+const sensitive = new DecisionRecord({
+  evaluationId: decided.evaluationId,
+  at: 0,
+  subjectId: decided.subjectId,
+  policy: hasPermission(read),
+  resource: { id: "secret-17", kind: "document", ssn: "078-05-1120" },
+  outcome: new Decided({ decision: decided }),
+});
+expect("no redaction returns the record itself", redactRecord(NO_REDACTION, sensitive), sensitive);
+const redacted = redactRecord(audience, sensitive);
+expect("a redacted record keeps what its audience may see", JSON.stringify(redacted).includes("document"), true);
+expect("a redacted record holds no withheld value", /secret-17|078-05-1120/.test(JSON.stringify(redacted)), false);
+expect("a redacted record says what was erased", redacted._tag === "Decision" && redacted.erased?.resourceId === 1, true);
+expect("a port row loses its resource id under that redaction", Object.hasOwn(redactPortRow(audience, { resourceId: "secret-17", port: "AttributeResolver" }), "resourceId"), false);
+expect("the typed placeholder", ERASED_TEXT, "[erased]");
+const keptKind: WithheldKept = "Deny";
+const withheldOutcome: DecisionRecordOutcome = new Withheld({ kept: keptKind });
+expect("a withheld outcome names what it kept", withheldOutcome._tag === "Withheld" && withheldOutcome.kept === "Deny", true);
+expect("the evaluate span's name", EVALUATE_SPAN_NAME, "qadi.evaluate");
+
+const lost: DroppedRecords = addDropped(NO_DROPS, { serverQueue: 2, disconnectGap: GapCount.Unknown() });
+expect("queue drops add", lost.serverQueue, 2);
+expect("an unknown gap stays unknown", lost.disconnectGap._tag, "Unknown");
+const policyHash = policyHashOf(hasPermission(read));
+expect("a policy has an eight digit hash", Option.isSome(policyHash) && /^[0-9a-f]{8}$/.test(policyHash.value), true);
+const declaringNothing: DeclaredPoliciesShape = { refOf: () => Option.none() };
+expect(
+  "a host that declares no name for a policy gets no ref",
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const declared = yield* DeclaredPolicies;
+      return Option.isNone(declared.refOf(hasPermission(read)));
+    }).pipe(Effect.provide(declaredPolicies(declaringNothing))),
+  ),
+  true,
+);
+
+const noCalls: PortCallLog = { calls: [], dropped: 0, capacity: 200, evaluationSpans: ["span-1"] };
+const unseen = callsOf(sensitive, noCalls);
+expect("a record with no span id has no calls collected", RecordCalls.$is("NotRetained")(unseen) && unseen.reason === "NotCollected", true);
+const seenRecord = new DecisionRecord({
+  evaluationId: decided.evaluationId,
+  at: 1,
+  subjectId: decided.subjectId,
+  policy: hasPermission(read),
+  spanId: "span-1",
+  outcome: new Decided({ decision: decided }),
+});
+const seen = callsOf(seenRecord, noCalls);
+expect("a seen evaluation that asked no port has an empty list of calls", RecordCalls.$is("Calls")(seen) && seen.calls.length === 0, true);
+const reason: NotRetainedReason = "CacheHit";
+expect("a not-retained reason is one of four", ["CacheHit", "Coalesced", "Evicted", "NotCollected"].includes(reason), true);
+
+const unavailable = SourceState.Disconnected({ cause: DisconnectCause.Status({ status: 503 }) });
+expect("a source state says why it disconnected", SourceState.$is("Disconnected")(unavailable) && DisconnectCause.$is("Status")(unavailable.cause) ? unavailable.cause.status : 0, 503);
+const connection: SourceConnection = { current: Effect.succeed(SourceState.Connecting()), changes: Stream.empty };
+expect("a connection reads its state", (await Effect.runPromise(connection.current))._tag, "Connecting");
+const streamOptions: StreamSourceOptions = {
+  url: STREAM_URL,
+  httpClient: scriptedClient,
+  headers: Effect.succeed({ authorization: "Bearer refreshed" }),
+};
+const connected = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const sourced = yield* sourceFromStream(streamOptions).read;
+      yield* Stream.runCollect(Stream.take(sourced.live, 1));
+      const [only] = sourced.connections ?? [];
+      return only === undefined ? "none" : (yield* only.current)._tag;
+    }),
+  ),
+);
+expect("a source that read a frame is connected", connected, "Connected");
+
+const readOptions: DiagnosticsReadOptions = { redaction: audience };
+const diagnosticsBody = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const reading = yield* makeDiagnosticsRead(readOptions);
+      return JSON.stringify(yield* reading);
+    }),
+  ),
+);
+const readBack = decodeDiagnostics(diagnosticsBody);
+expect("a diagnostics body reads back", Result.isSuccess(readBack) && Schema.is(DiagnosticsWire)(readBack.success), true);
+expect("a diagnostics body with a key it does not name is refused", Result.isFailure(decodeDiagnostics('{"wiring":{"_tag":"NotHanded"},"activity":[],"extra":1}')), true);
+expect("a diagnostics body that is not JSON is refused", Result.isFailure(decodeDiagnostics("not json")), true);
+
+// The diagnostics route and the CORS allowlist answer over a real round trip: the route is guarded like every
+// devtools route, the allowlisted origin is echoed and no other origin gets an access-control header.
+const dock = "https://dock.example.test";
+const corsOptions: DevtoolsCorsOptions = { origins: [dock], credentials: true };
+const diagnosticsOptions: DiagnosticsRouteOptions = {};
+const DiagnosticsFixtureLayer = Layer.mergeAll(
+  diagnosticsRoute(read, hasPermission(read), Effect.succeed({ wiring: "none" }), diagnosticsOptions),
+  devtoolsCors(corsOptions),
+).pipe(
+  Layer.provideMerge(PermissionRegistryLive),
+  Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+  Layer.provideMerge(services),
+  Layer.provideMerge(HttpServer.layerServices),
+);
+const { handler: diagnosticsHandler } = HttpRouter.toWebHandler(DiagnosticsFixtureLayer);
+const diagnosticsAllowed = await diagnosticsHandler(
+  new Request("http://localhost/__diagnostics", { headers: { authorization: "Bearer any", origin: dock } }),
+);
+expect("the diagnostics route answers a permitted reader", diagnosticsAllowed.status, 200);
+expect("the diagnostics body is the host's reading", await diagnosticsAllowed.text(), '{"wiring":"none"}');
+expect("an allowlisted origin is echoed", diagnosticsAllowed.headers.get("access-control-allow-origin"), dock);
+const diagnosticsStranger = await diagnosticsHandler(
+  new Request("http://localhost/__diagnostics", { headers: { authorization: "Bearer any", origin: "https://other.example.test" } }),
+);
+expect("another origin gets no access-control header", diagnosticsStranger.headers.get("access-control-allow-origin"), null);
+expect("the diagnostics route refuses an anonymous request", (await diagnosticsHandler(new Request("http://localhost/__diagnostics"))).status, 403);
+expect("a decision stream re-checks its reader every minute", DEFAULT_REAUTH_INTERVAL, "1 minute");
+
 console.log("consumer: the published artifact authorizes correctly");
 `;
 
@@ -1472,16 +1687,18 @@ if (failures.length === 0) {
 
 // The consumer runs under a module hook that hands it `@qadi/devtools` with each make*Feed wrapped
 // to record its name when called (and each `DEVTOOLS_RUNTIME_PROBES` name beside it), `@qadi/core` with each `RUNTIME_PROBES` name wrapped to record
-// its name when called or read, and `@qadi/react` with each `REACT_RUNTIME_PROBES` function wrapped
+// its name when called, constructed or read, `@qadi/http` with each `HTTP_RUNTIME_PROBES` name wrapped the same way,
+// and `@qadi/react` with each `REACT_RUNTIME_PROBES` function wrapped
 // to record its name and the shape of its first argument when called, so the probe guard below
 // reads what the run used rather than what the fixture spells. The hook reads the feed names from
 // the module it wraps.
 const PROBE_CALLS = join(SANDBOX, "probe-calls.txt");
 writeFileSync(
   join(SANDBOX, "probe-hooks.mjs"),
-  `const SCHEMES = { "@qadi/devtools": "qadi-feed-calls:", "@qadi/core": "qadi-core-reads:", "@qadi/react": "qadi-react-calls:" };
+  `const SCHEMES = { "@qadi/devtools": "qadi-feed-calls:", "@qadi/core": "qadi-core-reads:", "@qadi/http": "qadi-http-reads:", "@qadi/react": "qadi-react-calls:" };
 const RUNTIME_PROBES = ${JSON.stringify(RUNTIME_PROBES)};
 const DEVTOOLS_RUNTIME_PROBES = ${JSON.stringify(DEVTOOLS_RUNTIME_PROBES)};
+const HTTP_RUNTIME_PROBES = ${JSON.stringify(HTTP_RUNTIME_PROBES)};
 const REACT_FUNCTIONS = ${JSON.stringify([...new Set(REACT_RUNTIME_PROBES.map((probe) => probe.split(":")[0]))])};
 const OUT = ${JSON.stringify(new URL(`file://${join(SANDBOX, "out")}/`).href)};
 export const resolve = async (specifier, context, next) => {
@@ -1499,7 +1716,9 @@ export const load = async (url, context, next) => {
       ? keys.filter((key) => /^make\\w*Feed$/.test(key) || DEVTOOLS_RUNTIME_PROBES.includes(key))
       : scheme === SCHEMES["@qadi/react"]
         ? REACT_FUNCTIONS.filter((name) => keys.includes(name))
-        : RUNTIME_PROBES.filter((name) => keys.includes(name));
+        : scheme === SCHEMES["@qadi/http"]
+          ? HTTP_RUNTIME_PROBES.filter((name) => keys.includes(name))
+          : RUNTIME_PROBES.filter((name) => keys.includes(name));
   // A first argument holding hydrate alone is the capability; one holding hydrate and more is the atom set.
   const shape = \`(first) => first !== null && typeof first === "object" && "hydrate" in first ? (Object.keys(first).length === 1 ? "capability" : "atoms") : "other"\`;
   const source = [
@@ -1512,7 +1731,7 @@ export const load = async (url, context, next) => {
     ...names.map((name) =>
       scheme === SCHEMES["@qadi/react"]
         ? \`export const \${name} = (...args) => { record("\${name}:" + shapeOf(args[0])); return real.\${name}(...args); };\`
-        : \`export const \${name} = typeof real.\${name} === "function" ? (...args) => { record("\${name}"); return real.\${name}(...args); } : new Proxy(real.\${name}, { get: (target, key, receiver) => { record("\${name}"); return Reflect.get(target, key, receiver); } });\`,
+        : \`export const \${name} = typeof real.\${name} === "function" || (typeof real.\${name} === "object" && real.\${name} !== null) ? new Proxy(real.\${name}, { apply: (target, self, args) => { record("\${name}"); return Reflect.apply(target, self, args); }, construct: (target, args, newTarget) => { record("\${name}"); return Reflect.construct(target, args, newTarget); }, get: (target, key, receiver) => { record("\${name}"); return Reflect.get(target, key, receiver); } }) : real.\${name};\`,
     ),
   ].join("\\n");
   return { format: "module", source, shortCircuit: true };
@@ -1555,7 +1774,7 @@ if (consumerReady) {
       [
         "--input-type=module",
         "-e",
-        'console.log(JSON.stringify({ devtools: Object.keys(await import("@qadi/devtools")), core: Object.keys(await import("@qadi/core")), react: Object.keys(await import("@qadi/react")) }))',
+        'console.log(JSON.stringify({ devtools: Object.keys(await import("@qadi/devtools")), core: Object.keys(await import("@qadi/core")), http: Object.keys(await import("@qadi/http")), react: Object.keys(await import("@qadi/react")) }))',
       ],
       { cwd: SANDBOX, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS },
     );
@@ -1571,6 +1790,10 @@ if (consumerReady) {
     const devtoolsAbsent = DEVTOOLS_RUNTIME_PROBES.filter((name) => !(packed.devtools ?? []).includes(name));
     if (devtoolsAbsent.length > 0) {
       fail(`the packed @qadi/devtools root does not export ${devtoolsAbsent.join(", ")}; its runtime probe would be vacuous`);
+    }
+    const httpAbsent = HTTP_RUNTIME_PROBES.filter((name) => !(packed.http ?? []).includes(name));
+    if (httpAbsent.length > 0) {
+      fail(`the packed @qadi/http root does not export ${httpAbsent.join(", ")}; its runtime probe would be vacuous`);
     }
     const reactFunctions = [...new Set([...REACT_RUNTIME_PROBES.map((probe) => probe.split(":")[0]), ...REFUSED_CALL_PROBES.keys()])];
     const reactAbsent = reactFunctions.filter((name) => !(packed.react ?? []).includes(name));
@@ -1615,13 +1838,23 @@ if (consumerReady) {
         `the consumer fixture never calls ${unprobed.join(", ")}: every make*Feed the packed @qadi/devtools root exports must be probed`,
       );
     }
-    const devtoolsUncalled = DEVTOOLS_RUNTIME_PROBES.filter((name) => !called.has(name));
+    // A string value cannot be wrapped, so it counts when the compiled consumer names it beyond its import.
+    const compiled = existsSync(join(SANDBOX, "out", "consumer.js")) ? readFileSync(join(SANDBOX, "out", "consumer.js"), "utf8") : "";
+    const mentionedBeyondImport = (name) => (compiled.match(new RegExp(`\\b${name}\\b`, "g")) ?? []).length >= 2;
+    const used = (name) => called.has(name) || (VALUE_PROBES.has(name) && mentionedBeyondImport(name));
+    const devtoolsUncalled = DEVTOOLS_RUNTIME_PROBES.filter((name) => !used(name));
     if (devtoolsUncalled.length > 0) {
       fail(
         `the consumer fixture never calls ${devtoolsUncalled.join(", ")}: every devtools runtime probe of the packed @qadi/devtools root must be called by the run`,
       );
     }
-    const unused = RUNTIME_PROBES.filter((name) => !called.has(name));
+    const httpUnused = HTTP_RUNTIME_PROBES.filter((name) => !used(name));
+    if (httpUnused.length > 0) {
+      fail(
+        `the consumer fixture never uses ${httpUnused.join(", ")} when it runs: every runtime probe of the packed @qadi/http root must be called, or read, by the run`,
+      );
+    }
+    const unused = RUNTIME_PROBES.filter((name) => !used(name));
     if (unused.length > 0) {
       fail(
         `the consumer fixture never uses ${unused.join(", ")} when it runs: every runtime probe of the packed @qadi/core root must be called, or read, by the run`,
