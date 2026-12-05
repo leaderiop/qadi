@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-241                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
+> | Change History | 1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
 
 ---
 
@@ -172,7 +172,49 @@ a unit test that a 5,000-record backlog publishes exactly once.
 
 #### Measured
 
-Not yet measured. The addendum is written after the benchmarks run, and records the verdicts as found.
+Measured 2026-12-05 by `packages/devtools/bench/Pairing.bench.ts` and `packages/devtools/bench/Backlog.bench.ts`, whose test
+titles and bench names are the keys above, unchanged. `model.workloads` and `model.criteria.json` are the files committed in
+`ddf7e0d8`, before any `packages/*/src` edit of the phase, and are unedited here. Both criteria **pass**.
+
+**Conditions.** Apple M3 Pro (12 cores), macOS 26.6.2, `node v26.13.0`, `vitest/5.1.0` (`vitest bench --run`, tinybench
+`time` 1000 ms, `warmupTime` 300 ms), **5 runs of each bench file**, taken one after the other and alternating between the two
+files, with no other bench or Stryker run of this repository started (each run refused to start beside one). The host was **not
+quiet**: other, unrelated processes held its one-minute load average between 26 and 70 for the whole of the measurement
+(`bench/*.load-before` and `*.load-after` keep it for every run), which is the condition `analyze.mjs`'s median of per-run
+minima is chosen to absorb. A first pairing run taken while a mutation run of another working tree was still going (load above
+40) was set aside unread, and so was an aborted first pass whose backlog bench failed its own setup check (its obligation
+records targeted decisions the backlog did not hold) and was corrected and redone; both happened before any verdict existed,
+and no run was dropped after one was read. Every run taken since is counted here. The run files are `.planning/phases/QD-121-model/bench/{pairing,backlog}-{1..5}.json` and the reader's
+output is `criteria.tsv` there.
+
+**Statistic: the median of per-run minima, over 5 runs.**
+
+| Workload | Median of per-run minima |
+| -------- | ------------------------ |
+| one decision into a full store :: pair index, N = 500 | 1.250 us |
+| one decision into a full store :: pair index, N = 1000 | 1.250 us |
+| one decision into a full store :: pair index, N = 2000 | 1.292 us |
+| one decision into a full store :: pair index, N = 5000 | 1.292 us |
+| the oracle's pairing, before :: pairedEntries, N = 500 | 646.916 us |
+| the oracle's pairing, before :: pairedEntries, N = 1000 | 2604.500 us |
+| the oracle's pairing, before :: pairedEntries, N = 2000 | 8933.625 us |
+| the oracle's pairing, before :: pairedEntries, N = 5000 | 67532.250 us |
+| a 5,000-record backlog :: acceptMany into an empty store | 5.852 ms |
+
+**Verdicts** (`node scripts/bench/criteria.mjs packages/devtools/bench/model.workloads packages/devtools/bench/model.criteria.json
+.planning/phases/QD-121-model/bench/*.json`, exit code 0):
+
+| Criterion | Requirement | Statistic | Bound | Runs | Verdict |
+| --------- | ----------- | --------- | ----- | ---- | ------- |
+| B1 | DVMOD-01 | 1.034 | at most 1.5 | 5 | **pass** |
+| B2 | DVMOD-02 | 5.852 ms | under 100 ms | 5 | **pass** |
+
+**What the numbers say, and what they do not.** The index's cost per decision did not move from 500 to 5,000 entries (the
+ratio is 1.034, against a bound of 1.5), where the oracle's whole-timeline pairing it replaces grew about 104-fold over the same
+range (a quadratic: roughly 4x per doubling), and at N = 5,000 the index costs about 1/52,000 of the oracle. The backlog folds
+and publishes in 5.9 ms, about 17 times under the bound. Both are measured on the `PairIndex` functions and on `acceptMany`
+directly, so neither says what a React render of the result costs: the criteria never claimed it. A pass leaves the
+pre-registered section above as written.
 
 ### 7. The drop ledger counts every lost record by the stage that lost it
 
