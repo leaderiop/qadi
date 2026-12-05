@@ -22,6 +22,9 @@ import {
   explanationFix,
   explanationOf,
   explanationText,
+  deliveredSpansOf,
+  isConnected,
+  makeSilenceWindow,
   SILENCE_WINDOW_MILLIS,
   StoppedFeed,
   type ExplanationInput,
@@ -32,7 +35,8 @@ import { DisconnectCause, SourceState, sourceFromRecords, type Source } from "..
 import { TimelineStatus } from "../../src/model/TimelineFeed.ts";
 import type { WiringReport } from "../../src/model/Wiring.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
-import { decisionRecord, guard, readPolicy, settleTurns } from "../helpers.ts";
+import { Decided, DecisionRecord, StoredRecord, makeSubjectId } from "@qadi/core";
+import { allow, decisionRecord, guard, obligationRecord, readPolicy, settleTurns } from "../helpers.ts";
 
 /** A stream source whose one connection is the ref, and whose live half ends only when `live` does. */
 const streamSource = (
@@ -234,6 +238,19 @@ describe("SinkAbsent reads the process the source reads (DVISL-06)", () => {
       elsewhere: { environment: "server", wiring: wiringWithSink(false), portCalls: undefined },
     };
     assert.strictEqual(tagOf(input), "Showing");
+  });
+
+  it("only the DecisionSink row decides: another port that is absent beside a present sink is not an absent sink", () => {
+    const wiring = WiringRead.Read({
+      report: {
+        ports: [
+          { port: "AttributeResolver", name: undefined, required: true, present: false, defaulted: undefined, consequence: "" },
+          { port: "DecisionSink", name: undefined, required: false, present: true, defaulted: undefined, consequence: "" },
+        ],
+        cache: { present: false, size: undefined },
+      },
+    });
+    assert.strictEqual(tagOf({ ...base, elsewhere: { ...NOWHERE, wiring } }), "Showing");
   });
 
   it("a sink that is present, a report with no sink row, a failed build and an unread layer are not absent", () => {
@@ -616,6 +633,102 @@ describe("the model reads the wiring, the guards and the other process's calls (
         explanationAlert(explanation),
       ].join(" ");
       assert.notInclude(words, "kaboom");
+    }),
+  );
+});
+
+describe("what the model hands the explanation (DVISL-06)", () => {
+  it("only a source with something to deliver from is connected", () => {
+    assert.isFalse(isConnected(ConnectionView.NoSource()));
+    assert.isTrue(isConnected(ConnectionView.InProcess()));
+    assert.isTrue(isConnected(ConnectionView.Stream({ state: SourceState.Connected() })));
+    assert.isFalse(isConnected(ConnectionView.Stream({ state: SourceState.Connecting() })));
+    assert.isFalse(isConnected(ConnectionView.Stream({ state: SourceState.Refused({ status: 403 }) })));
+    assert.isFalse(isConnected(ConnectionView.Stream({ state: SourceState.Disconnected({ cause: DisconnectCause.Ended() }) })));
+  });
+
+  it.effect("the delivered spans are the span ids of the decisions the log holds, and nothing for an orphan or a decision with none", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const withSpan = (evaluationId: string, spanId: string | undefined) =>
+        new StoredRecord({
+          environment: "Server",
+          record: new DecisionRecord({
+            evaluationId,
+            at: 1_000,
+            subjectId: makeSubjectId("alice"),
+            policy: readPolicy,
+            outcome: new Decided({ decision: allow({ evaluationId }) }),
+            ...(spanId === undefined ? {} : { spanId }),
+          }),
+        });
+      model.timeline.accept(withSpan("a", "span-a"));
+      model.timeline.accept(withSpan("b", undefined));
+      model.timeline.accept(obligationRecord({ evaluationId: "orphan" }));
+
+      assert.deepStrictEqual([...deliveredSpansOf(model.timeline.getSnapshot().entries)], ["span-a"]);
+    }),
+  );
+
+  it.effect("a publish that changes nothing about the wait does not restart it", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      model.configure({ source: sourceFromRecords([]) });
+      yield* settleTurns;
+      yield* TestClock.adjust("20 seconds");
+
+      model.timeline.setPaused(true);
+      yield* settleTurns;
+      yield* TestClock.adjust("10 seconds");
+
+      assert.deepStrictEqual(model.explanation.getSnapshot(), DockExplanation.Silent({ since: 0 }));
+    }),
+  );
+});
+
+describe("the silence window on its own (DVISL-06)", () => {
+  it.effect("it holds nothing until told to expect a record, then the clock reading, then the same time once 30 s have run out", () =>
+    Effect.gen(function* () {
+      const window = yield* makeSilenceWindow();
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: undefined, silentSince: undefined });
+
+      yield* TestClock.adjust("5 seconds");
+      window.expectRecord(true);
+      yield* settleTurns;
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 5_000, silentSince: undefined });
+
+      yield* TestClock.adjust(`${SILENCE_WINDOW_MILLIS} millis`);
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 5_000, silentSince: 5_000 });
+    }),
+  );
+
+  it.effect("told to stop expecting, it forgets the time and its sleep never fires", () =>
+    Effect.gen(function* () {
+      const window = yield* makeSilenceWindow();
+      window.expectRecord(true);
+      yield* settleTurns;
+      yield* TestClock.adjust("10 seconds");
+
+      window.expectRecord(false);
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: undefined, silentSince: undefined });
+      yield* TestClock.adjust("60 seconds");
+
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: undefined, silentSince: undefined });
+    }),
+  );
+
+  it.effect("told the same thing twice, it does not start the wait again", () =>
+    Effect.gen(function* () {
+      const window = yield* makeSilenceWindow();
+      window.expectRecord(true);
+      yield* settleTurns;
+      yield* TestClock.adjust("20 seconds");
+
+      window.expectRecord(true);
+      yield* settleTurns;
+      yield* TestClock.adjust("10 seconds");
+
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 0, silentSince: 0 });
     }),
   );
 });

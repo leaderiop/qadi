@@ -495,7 +495,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // of either, so a record, a clear, a reconnect and a new source each end or begin a wait.
   const silence = yield* makeSilenceWindow();
   const rearm = () =>
-    silence.waiting(isConnected(timelineFeed.connection.getSnapshot()) && timeline.getSnapshot().entries.length === 0);
+    silence.expectRecord(isConnected(timelineFeed.connection.getSnapshot()) && timeline.getSnapshot().entries.length === 0);
   timelineFeed.connection.subscribe(rearm);
   timeline.subscribe(rearm);
   // Reads the in-process reading as sampled, not as merged: a supplied reading wins the merge, and it is

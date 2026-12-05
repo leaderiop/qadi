@@ -132,7 +132,9 @@ const TYPE_ONLY_PROBES = [
   "DiagnosticsReadOptions",
   "DiagnosticsRouteOptions",
   "DisplayState",
+  "DockExplanation",
   "DroppedRecords",
+  "ExplanationText",
   "ExternalStore",
   "GateBinding",
   "GateHandle",
@@ -150,6 +152,7 @@ const TYPE_ONLY_PROBES = [
   "Redaction",
   "SourceConnection",
   "StopLedger",
+  "StoppedFeed",
   "StreamSourceOptions",
   "SubjectAttributesRedaction",
   "UndeterminedChanged",
@@ -207,6 +210,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "ConnectionView",
   "DiagnosticsWire",
   "DisconnectCause",
+  "DockExplanation",
   "DropTotal",
   "FAILURE_IS_NOT_A_DENIAL",
   "GatesView",
@@ -215,6 +219,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "QuestionsView",
   "RecordCalls",
   "SourceState",
+  "StoppedFeed",
   "StoreBound",
   "announcesStop",
   "callsOf",
@@ -225,6 +230,9 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "displayOfVerdict",
   "dropTotal",
   "erasedInputOf",
+  "explanationAlert",
+  "explanationFix",
+  "explanationText",
   "grantPath",
   "heldIndex",
   "heldValue",
@@ -829,6 +837,7 @@ import {
   displayOfNodeStatus,
   displayOfVerdict,
   type DisplayState,
+  DockExplanation,
   type DockModel,
   type DockModelInputs,
   type DockModelOptions,
@@ -838,6 +847,10 @@ import {
   dropTotal,
   emptyTimeline,
   erasedInputOf,
+  explanationAlert,
+  explanationFix,
+  type ExplanationText,
+  explanationText,
   type ExplorerSession,
   type ExternalStore,
   FAILURE_IS_NOT_A_DENIAL,
@@ -888,6 +901,7 @@ import {
   SourceState,
   type StopLedger,
   stoppedKey,
+  StoppedFeed,
   StoreBound,
   type StreamSourceOptions,
   type TimelineFeedOptions,
@@ -1386,6 +1400,12 @@ const callsView: CallsView = CallsView.Hidden();
 expect("a port card with no calls says nothing", CallsView.$is("Hidden")(callsView), true);
 const noSourceView: ConnectionView = ConnectionView.NoSource();
 expect("a model with no source says so", noSourceView._tag, "NoSource");
+const noSourceCard: ExplanationText = explanationText(DockExplanation.NoSource()) ?? { title: "", body: "" };
+expect("an explanation with no source has a title", noSourceCard.title, "No decision source is connected.");
+const stoppedTimeline: StoppedFeed = StoppedFeed.Timeline();
+const stoppedExplanation: DockExplanation = DockExplanation.Stopped({ feed: stoppedTimeline, reason: "" });
+expect("a stopped timeline names its restart", explanationFix(stoppedExplanation), "press Restart timeline.");
+expect("a refusal is announced as one sentence", explanationAlert(DockExplanation.Refused({ status: 403 })), "The decision stream refused this viewer (403).");
 const cardTone: CardTone = "Plain";
 const cardRow: PortCardRow = { port: "CurrentSubject", defaulted: undefined, state: "wired", activity: "none", consequence: "none", tone: cardTone, calls: callsView };
 expect("a port card is in words", cardRow.tone, "Plain");

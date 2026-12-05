@@ -1969,6 +1969,7 @@ describe("the stores of the model", () => {
           "timelineStatus",
           "drops",
           "connection",
+          "explanation",
           "questions",
           "services",
           "hydration",

@@ -338,14 +338,25 @@ const firstSentence = (text: string): string => text.slice(0, text.indexOf(". ")
  *
  * A refusal is its title, and a stop is its title and the first sentence of its body, byte for byte
  * what the stop notice's alert said before the island (owner approval row 12). The rest of the body
- * and the reason sit beside the alert, never in it.
+ * and the reason sit beside the alert, never in it. A total match, so a new case must say whether it
+ * alerts.
  */
-export const explanationAlert = (explanation: DockExplanation): string | undefined => {
-  if (explanation._tag !== "Refused" && explanation._tag !== "Stopped") return undefined;
-  const text = explanationText(explanation);
-  if (text === undefined) return undefined;
-  return explanation._tag === "Refused" ? text.title : `${text.title} ${firstSentence(text.body)}`;
-};
+export const explanationAlert: (explanation: DockExplanation) => string | undefined = Match.type<DockExplanation>().pipe(
+  Match.tagsExhaustive({
+    NoSource: () => undefined,
+    Refused: ({ status }) => refusedText(status).title,
+    Stopped: ({ feed }) => {
+      const { title, body } = stoppedText(feed);
+      return `${title} ${firstSentence(body)}`;
+    },
+    Reconnecting: () => undefined,
+    Connecting: () => undefined,
+    SinkAbsent: () => undefined,
+    ForeignLog: () => undefined,
+    Silent: () => undefined,
+    Showing: () => undefined,
+  }),
+);
 
 /** What the silence window knows: when the wait began and, once it has run out, the same time again. */
 export interface SilenceState {
@@ -365,7 +376,7 @@ export interface SilenceWindow {
    * state change or a clear, interrupts the sleep and forgets the time. Saying what is already said does
    * nothing.
    */
-  readonly waiting: (waiting: boolean) => void;
+  readonly expectRecord: (expecting: boolean) => void;
 }
 
 /**
@@ -376,11 +387,11 @@ export interface SilenceWindow {
 export const makeSilenceWindow = Effect.fn("qadi.devtools.makeSilenceWindow")(function* () {
   const state = makeExternalStore<SilenceState>(NOT_WAITING);
   const run = yield* makeSupersedingRun();
-  let isWaiting = false;
+  let expecting = false;
 
-  const waiting = (next: boolean): void => {
-    if (next === isWaiting || run.closed()) return;
-    isWaiting = next;
+  const expectRecord = (next: boolean): void => {
+    if (next === expecting || run.closed()) return;
+    expecting = next;
     if (!next) {
       run.stop();
       state.set(NOT_WAITING);
@@ -397,6 +408,6 @@ export const makeSilenceWindow = Effect.fn("qadi.devtools.makeSilenceWindow")(fu
     );
   };
 
-  const window: SilenceWindow = { state: { subscribe: state.subscribe, getSnapshot: state.getSnapshot }, waiting };
+  const window: SilenceWindow = { state: { subscribe: state.subscribe, getSnapshot: state.getSnapshot }, expectRecord };
   return window;
 });

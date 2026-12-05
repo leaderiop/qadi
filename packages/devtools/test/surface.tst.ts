@@ -32,12 +32,14 @@ import {
   type DiagnosticsReading,
   type DiagnosticsReadout,
   type DisplayState,
+  type DockExplanation,
   type DockModel,
   type DockModelInputs,
   type DockModelOptions,
   type DockSession,
   type DropLedger,
   type DropTotal,
+  type ExplanationText,
   type ExplorerSession,
   type ExternalStore,
   type GatesFeed,
@@ -53,6 +55,7 @@ import {
   type ServicesView,
   type SourceState,
   type StopLedger,
+  type StoppedFeed,
   type StoreBound,
   type TimelineFeed,
   type TimelineFeedInputs,
@@ -99,6 +102,7 @@ export type {
   DiagnosticsStatus,
   DisconnectCause,
   DisplayState,
+  DockExplanation,
   DockModel,
   DockModelInputs,
   DockModelOptions,
@@ -111,6 +115,7 @@ export type {
   EditKind,
   EvaluationPorts,
   EvaluationPortsLayer,
+  ExplanationText,
   ExplorerSession,
   ExplorerShown,
   ExplorerSnapshot,
@@ -191,6 +196,7 @@ export type {
   SourceState,
   StillFailed,
   StopLedger,
+  StoppedFeed,
   StoreBound,
   StreamSourceOptions,
   SweepCost,
@@ -502,6 +508,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "timelineStatus"
     | "drops"
     | "connection"
+    | "explanation"
     | "questions"
     | "services"
     | "hydration"
@@ -594,4 +601,23 @@ test("an external store is a readable store with two writes, so an island's sess
 test("the connection view is closed: no source, in process, or a stream in the state the source reports (ADR-QD-242)", () => {
   expect<ConnectionView["_tag"]>().type.toBe<"NoSource" | "InProcess" | "Stream">();
   expect<Extract<ConnectionView, { readonly _tag: "Stream" }>["state"]>().type.toBe<SourceState>();
+});
+
+test("the dock explanation is closed: nine cases, each carrying only what its words need (DVISL-06, ADR-QD-242)", () => {
+  expect<DockExplanation["_tag"]>().type.toBe<
+    | "NoSource"
+    | "Refused"
+    | "Stopped"
+    | "Reconnecting"
+    | "Connecting"
+    | "SinkAbsent"
+    | "ForeignLog"
+    | "Silent"
+    | "Showing"
+  >();
+  expect<Extract<DockExplanation, { readonly _tag: "Refused" }>["status"]>().type.toBe<number>();
+  expect<Extract<DockExplanation, { readonly _tag: "Stopped" }>["feed"]>().type.toBe<StoppedFeed>();
+  expect<StoppedFeed["_tag"]>().type.toBe<"Timeline" | "Diagnostics">();
+  expect<ExplanationText>().type.toBe<{ readonly title: string; readonly body: string }>();
+  expect<DockModel["explanation"]>().type.toBe<ReadableStore<DockExplanation>>();
 });

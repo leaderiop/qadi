@@ -53,6 +53,14 @@ export type { DockModel, DockModelInputs, DockModelOptions } from "./model/DockM
 export type { DockSession, DockSnapshot, TabId } from "./model/DockSession.ts";
 export { DropTotal, describeDrops, dropTotal } from "./model/DropLedger.ts";
 export type { DropLedger } from "./model/DropLedger.ts";
+export {
+  DockExplanation,
+  StoppedFeed,
+  explanationAlert,
+  explanationFix,
+  explanationText,
+} from "./model/Explanation.ts";
+export type { ExplanationText } from "./model/Explanation.ts";
 export type {
   DepthReading,
   DraftOrigin,
