@@ -12,6 +12,7 @@ export default defineConfig({
       description: "Effect-native authorization for TypeScript.",
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/leaderiop/qadi" }],
       customCss: ["./src/styles/starlight.css"],
+      routeMiddleware: "./src/route-middleware.ts",
       components: {
         Header: "./src/components/Header.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",

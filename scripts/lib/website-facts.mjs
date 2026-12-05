@@ -181,18 +181,34 @@ const isReleased = (root, dir, version) => {
 };
 
 /**
+ * How many changesets `.changeset/` holds that are not yet released: its `.md` files other
+ * than `README.md` (`config.json` is no `.md`). Throws, naming `.changeset/`, when the
+ * folder cannot be read, so a missing folder never reads as zero pending changes.
+ */
+const countPendingChanges = (root) => {
+  try {
+    return readdirSync(join(root, ".changeset"), { withFileTypes: true }).filter(
+      (entry) => entry.isFile() && entry.name.endsWith(".md") && entry.name !== "README.md",
+    ).length;
+  } catch (error) {
+    throw new Error(`.changeset/  [facts] could not read: ${error.message}`);
+  }
+};
+
+/**
  * The facts the website states, read from the repository at `root`.
  *
  * Throws, naming the file, when a source is missing, empty or disagrees; never returns a
  * default. Counts such as how many packages are released are computed from the result,
  * not stored in it. `effectPeer` is the `peer` catalog's range, the one most packages
  * share; a package whose own `effectPeer` differs is an exception the page must name.
+ * `pendingChanges` is the number of changesets waiting to ship in the next release.
  *
  * @param {string} root repository root
  * @returns {{
  *   version: string, nodeFloor: string, effectPeer: string,
  *   packages: Array<{ name: string, dir: string, effectPeer: string, released: boolean }>,
- *   coverage: { workspace: number, core: number }, gateCount: number,
+ *   coverage: { workspace: number, core: number }, gateCount: number, pendingChanges: number,
  * }}
  */
 export const readFacts = (root) => {
@@ -261,7 +277,34 @@ export const readFacts = (root) => {
     })),
     coverage: readCoverage(root),
     gateCount: steps.length,
+    // Last, so every earlier source keeps its own failure message.
+    pendingChanges: countPendingChanges(root),
   };
+};
+
+const CHANGESET_FOLDER_URL = "https://github.com/leaderiop/qadi/tree/main/.changeset";
+const RELEASE_VERSION_FORM = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
+
+/**
+ * The HTML of the "docs track main" banner for the facts, or `undefined` when nothing is pending.
+ *
+ * Starlight renders the string with `set:html`, so `version` must be of the form X.Y.Z (an
+ * optional `-prerelease` of letters, digits and dots) and the formatter throws otherwise
+ * (NPMD-01). The count is an integer read from `.changeset/`, and the link is a constant.
+ *
+ * @param {{ version: string, pendingChanges: number }} facts
+ * @returns {string | undefined}
+ */
+export const formatDocsBanner = ({ version, pendingChanges }) => {
+  if (!RELEASE_VERSION_FORM.test(version)) {
+    throw new Error(`[facts] version "${version}" is not of the form X.Y.Z`);
+  }
+  if (pendingChanges === 0) return undefined;
+  const noun = pendingChanges === 1 ? "pending change" : "pending changes";
+  return (
+    `These docs track <code>main</code>. The last npm release is <code>${version}</code>; ` +
+    `<a href="${CHANGESET_FOLDER_URL}"><code>${pendingChanges}</code> ${noun}</a> will ship in the next release.`
+  );
 };
 
 const manifest = (name, extra = {}) =>
@@ -316,6 +359,11 @@ const CONTROL_FILES = {
   // `## 1.2.30` is not `## 1.2.3`: headings are compared whole-line, never by substring.
   "packages/b/CHANGELOG.md": "# @fx/b\n\n## 1.2.30\n",
   "packages/c/package.json": manifest("@fx/c", { private: true }),
+  // Two changesets are pending; the folder's README and config are no changeset, so neither is counted.
+  ".changeset/a.md": "---\n---\n\na\n",
+  ".changeset/b.md": "---\n---\n\nb\n",
+  ".changeset/README.md": "# Changesets\n",
+  ".changeset/config.json": "{}",
 };
 
 /** The control's files with `changes` applied; a `null` value removes the file. */
@@ -347,6 +395,7 @@ export const FACTS_SELF_CHECK = Object.freeze([
         ],
         coverage: { workspace: 90, core: 95 },
         gateCount: 3,
+        pendingChanges: 2,
       },
       floors: [
         [">=22.12.0", "≥22.12"],
