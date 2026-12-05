@@ -5,19 +5,19 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The homepage's effect peer range is wrong for `@qadi/effect-ui`"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Proof bars hand-typed and mislabelled, contradicting the rule this phase added"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The gate cannot catch the `@qadi/effect-ui` exception in PRODUCT.md going stale"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The blog post contradicts itself on release status"
   - id: IN-01
     severity: info
@@ -39,19 +39,19 @@ findings:
     severity: info
     disposition: open
     title: "Landing-names demo coverage gaps; a stray end marker is ignored"
-open: 9
+open: 5
 total: 9
-recorded: 2026-12-05T06:15:44.317Z
+recorded: 2026-12-05T06:24:55.218Z
 ---
 
 # Phase 129: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
+| WR-01 | warning | fixed | 129-REVIEW-FIX.md |
+| WR-02 | warning | fixed | 129-REVIEW-FIX.md |
+| WR-03 | warning | fixed | 129-REVIEW-FIX.md |
+| WR-04 | warning | fixed | 129-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
