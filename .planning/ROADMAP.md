@@ -734,7 +734,8 @@ Plans:
 
 **Goal**: After v1.16 (branch `devtools`) has merged into `website`, a new reader can run the quickstart, follow the example app, and find every concept, guide and term in teaching order. The phase opens with that merge (`git fetch`, merge `devtools`, resolve once, re-run the full `pnpm check`), so every edit to a file v1.16 touches happens here, after it and never before.
 **Depends on**: v1.16 merged into `website` (hard dependency; this phase does not start without it), Phase 131 (the tarball gate and `pack-sandbox.mjs` that LEARN-01 and LEARN-08 use), Phase 135
-**Requirements**: LEARN-01, LEARN-02, LEARN-03, LEARN-04, LEARN-05, LEARN-06, LEARN-07, LEARN-08, LEARN-09
+**Requirements**: LEARN-01, LEARN-02, LEARN-03, LEARN-04, LEARN-05, LEARN-06, LEARN-07, LEARN-08, LEARN-09, NPMD-02
+**NPMD-02 (split, 131-CONTEXT D-10)**: Phase 131 delivered the package pages. This phase owns the rest: the unreleased notice on the `0.13:` sections of `upgrading.md`, that page's `pnpm add @qadi/effect-ui …` line removed, and the live `[unpublished-install]` claims rule. NPMD-02 is checked here.
 **Research**: none (content plus conflict resolution). Gate 14 adopts the shared pack routine here; if Phase 131 took the contingency, the tarball switch for the doc-examples gate lands in this phase's first plan after the merge.
 **Success Criteria** (what must be TRUE):
   1. Getting Started is a runnable quickstart with Effect and Promise tabs that prints an allow and a deny, and the gate runs it against the tarball and asserts the printed decisions, so a quickstart that compiles but fails to run turns the gate red (LEARN-01).

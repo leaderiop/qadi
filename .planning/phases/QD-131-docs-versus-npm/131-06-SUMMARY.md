@@ -31,7 +31,7 @@ key-decisions:
   - "Both Getting Started TypeScript fences are recorded, the ts fragment and the typescript fence"
   - "The separate mutation run was not started with an ignore pattern: the plan does not authorise one, so NPMD-01 and NPMD-03 stayed unmarked until the orchestrator ran it with that pattern (exit 0, 17:45)"
 
-requirements-completed: [NPMD-04]
+requirements-completed: [NPMD-04, NPMD-01, NPMD-03]
 
 duration: 70min
 completed: 2026-12-05
