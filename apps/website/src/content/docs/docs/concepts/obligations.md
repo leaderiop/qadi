@@ -129,7 +129,7 @@ An HTTP-guarded route passes no handler, so a binding obligation there answers
 `decide` and `check` never run a handler — they report the `Decision` as-is,
 obligations included, and leave discharging them to the caller. That's the
 whole reporting/enforcing split
-([Enforcement](./enforcement/)): a reporting call has nowhere to run a
+([Enforcement](/docs/concepts/enforcement/)): a reporting call has nowhere to run a
 handler, so a binding obligation reached through `decide` is simply data on
 the `Allow` until an enforcing call (or the caller's own code) discharges it.
 `check`'s `boolean` return makes this sharper — there's no room in a boolean
