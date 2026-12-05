@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-12-PLAN.md
-last_updated: "2026-12-05T02:24:47.236Z"
+stopped_at: Completed QD-120-13-PLAN.md
+last_updated: "2026-12-05T02:36:54.140Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: b41ff768bb719352b9dc80c20e91fef6d02e9ef5
+state_head: 5a205223b4b7f11a56fd89b20f23370cc9a836ad
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 12
+  completed_plans: 13
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 13 of 17
+Plan: 14 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1064,6 +1064,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P10 | 25min | 3 tasks | 10 files |
 | Phase QD-120 P11 | 25 min | 3 tasks | 7 files |
 | Phase QD-120 P12 | 8 min | 3 tasks | 4 files |
+| Phase QD-120 P13 | 20 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -1948,6 +1949,8 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: sourceFromStream's loop tracks the last record frame id itself for Last-Event-ID (the decoder's cursor does not exist until the prelude arrives)
 - [Phase QD-120]: Each sourceFromStream attempt runs in its own scope under HttpClient.withScope, so ending it aborts the request and releases the body; an SSE retry: directive is not honoured (Disconnected Transport, capped jittered backoff)
 - [Phase QD-120]: Devtools CORS: an origin off the list or absent gets Vary: Origin only and its preflight a 204 from the layer; effect cors is called with a predicate for allowlisted origins only; first-added global CORS layer answers the preflight (both orders pinned)
+- [Phase QD-120]: Ported sourceFromEventSource tests keep inputs and expected values; transport-observing assertions (onDisconnect, listeners) are read through the source's own SourceState/requests — The old transport has no counterpart; behaviour, not the transport double, is what is pinned
+- [Phase QD-120]: The span-key literal budget row for the qadi.reason assertions moved from Source.test.ts to StreamSource.test.ts (AGENTS.md and SPAN_KEY_LITERAL_BUDGET together) — Budget follows the tests that hold the literal; checked in both directions
 
 ### Pending Todos
 
@@ -2071,8 +2074,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T02:24:47.191Z
-Stopped at: Completed QD-120-12-PLAN.md
+Last session: 2026-12-05T02:36:49.005Z
+Stopped at: Completed QD-120-13-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

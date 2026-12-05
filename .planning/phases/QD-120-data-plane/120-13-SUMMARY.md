@@ -50,7 +50,7 @@ key-files:
 
 key-decisions:
   - "The ported tests keep their inputs and expected values; where the old test observed the transport (a listener, an onDisconnect call), the new one observes the same fact through the source's own surface (a request, a SourceState)"
-  - "The span-key literal budget row for the two `qadi.*` log-annotation keys moved from Source.test.ts to StreamSource.test.ts, in AGENTS.md and SPAN_KEY_LITERAL_BUDGET together (the keys travelled with the tests that hold them)"
+  - "The span-key literal budget row for the `qadi.reason` assertions moved from Source.test.ts to StreamSource.test.ts, in AGENTS.md and SPAN_KEY_LITERAL_BUDGET together (the keys travelled with the tests that hold them)"
   - "The tracer's reconnect step pins Random to zero so the source's backoff is immediate; the scenario text and the route's default reauthorization are untouched"
 
 patterns-established:
@@ -151,7 +151,7 @@ Removed with no counterpart: "names the fix when the runtime has no EventSource"
 
 **2. [Rule 3 - Blocking] The span-key literal budget moved with the tests**
 - **Found during:** Task 2 (`[span-key-literal]` failed on `StreamSource.test.ts`)
-- **Issue:** the two `qadi.*` log-annotation keys the default-warning tests assert (`qadi.reason`, and the key beside it) were budgeted on `Source.test.ts`.
+- **Issue:** the `qadi.reason` key, asserted absent by the two default-warning tests, was budgeted (2) on `Source.test.ts`.
 - **Fix:** `StreamSource.test.ts: 2` was added in `5176941d` (while both files held the keys) and the `Source.test.ts` row removed in `66862652`, in `AGENTS.md` and `SPAN_KEY_LITERAL_BUDGET` together. No other budget table changed (`NOT_CALLABLE_PIN_BUDGET`'s pins are positive; no src token budget moved).
 - **Files modified:** `AGENTS.md`, `scripts/check-house-style.mjs`
 
