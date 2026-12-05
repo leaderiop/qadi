@@ -1026,10 +1026,10 @@ export type ResourceRedaction = Data.TaggedEnum<{
   Paths: { readonly paths: ReadonlyArray<string> };
 }>;
 export type SubjectAttributesRedaction = "Kept" | "Dropped";
-export interface Redaction {
-  readonly resource: ResourceRedaction;
-  readonly subjectAttributes: SubjectAttributesRedaction;
-}
+export type Redaction = Brand.Branded<
+  { readonly resource: ResourceRedaction; readonly subjectAttributes: SubjectAttributesRedaction },
+  "Redaction"
+>;
 export const redaction: (options?: {
   readonly resource?: ResourceRedaction;
   readonly subjectAttributes?: SubjectAttributesRedaction;
@@ -1055,6 +1055,10 @@ REQUIREMENT: `Paths` MUST be an allowlist. It keeps exactly the listed field pat
              erases the id; `IdOnly` keeps the id and nothing else.
 REQUIREMENT: `redaction(...)` MUST validate at construction and throw for an empty
              path, an empty segment and a duplicate path.
+REQUIREMENT: A `Redaction` MUST be branded so that only `redaction(...)` and
+             `NO_REDACTION` make one: a hand-built value MUST NOT type-check where a
+             redaction is asked, so it cannot skip the checks or the path copy.
+             `redactPortRow` MUST NOT throw: a redaction it cannot read drops the id.
 REQUIREMENT: `NO_REDACTION` (`Whole` and `Kept`) MUST be what an undeclared redaction
              means, and `redactRecord(NO_REDACTION, record)` MUST return the record
              itself, so a host that declares nothing sees no change.

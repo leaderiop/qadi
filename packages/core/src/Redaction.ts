@@ -14,6 +14,7 @@
  * **An erased id is absent and counted, never hashed** (ADR-QD-235). An unkeyed hash of a
  * low-entropy id is reversible by enumeration, so nothing here produces one.
  */
+import * as Brand from "effect/Brand";
 import * as Data from "effect/Data";
 import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
@@ -69,11 +70,23 @@ export const ResourceRedaction = Data.taggedEnum<ResourceRedaction>();
  */
 export type SubjectAttributesRedaction = "Kept" | "Dropped";
 
-/** One audience's redaction: what its sink may see of a record. */
-export interface Redaction {
-  readonly resource: ResourceRedaction;
-  readonly subjectAttributes: SubjectAttributesRedaction;
-}
+/**
+ * One audience's redaction: what its sink may see of a record.
+ *
+ * Branded, so only {@link redaction} and {@link NO_REDACTION} make one. A structurally equal value a
+ * host writes by hand type-checks nowhere a `Redaction` is asked, so it cannot skip the construction
+ * checks or the defensive copy of an allowlist's paths (ADR-QD-235).
+ */
+export type Redaction = Brand.Branded<
+  {
+    readonly resource: ResourceRedaction;
+    readonly subjectAttributes: SubjectAttributesRedaction;
+  },
+  "Redaction"
+>;
+
+/** Module-private: a `Redaction` is built only in this file, by `NO_REDACTION` and `redaction`. */
+const brandRedaction = Brand.nominal<Redaction>();
 
 /** What a projection took out of a record, by class: the type of a record's `erased` key. */
 export type Erased = typeof ErasedSchema.Type;
@@ -84,10 +97,12 @@ export type Erased = typeof ErasedSchema.Type;
  * `redactRecord(NO_REDACTION, record)` returns the record itself, so a host that declares
  * nothing sees no change.
  */
-export const NO_REDACTION: Redaction = Object.freeze({
-  resource: ResourceRedaction.Whole(),
-  subjectAttributes: "Kept",
-});
+export const NO_REDACTION: Redaction = brandRedaction(
+  Object.freeze({
+    resource: ResourceRedaction.Whole(),
+    subjectAttributes: "Kept",
+  }),
+);
 
 /**
  * The text a projection leaves in place of a string it took out: a typed placeholder in a
@@ -125,15 +140,17 @@ export const redaction = (options?: {
       for (const path of paths) checkPath(path, seen);
     },
   });
-  return Object.freeze({
-    resource: ResourceRedaction.$match(resource, {
-      Whole: () => resource,
-      IdOnly: () => resource,
-      // A copy, so a host that edits its array later cannot widen an allowlist.
-      Paths: ({ paths }) => ResourceRedaction.Paths({ paths: Object.freeze([...paths]) }),
+  return brandRedaction(
+    Object.freeze({
+      resource: ResourceRedaction.$match(resource, {
+        Whole: () => resource,
+        IdOnly: () => resource,
+        // A copy, so a host that edits its array later cannot widen an allowlist.
+        Paths: ({ paths }) => ResourceRedaction.Paths({ paths: Object.freeze([...paths]) }),
+      }),
+      subjectAttributes: options?.subjectAttributes ?? "Kept",
     }),
-    subjectAttributes: options?.subjectAttributes ?? "Kept",
-  });
+  );
 };
 
 /** True when `redaction` takes nothing out of any record: `Whole` and `Kept`. */
@@ -549,12 +566,16 @@ export const redactRecord = (self: Redaction, record: SinkRecord): SinkRecord =>
  * A port-call row with its `resourceId` dropped when the redaction erases the resource id, and
  * the row itself otherwise.
  *
+ * Total: a redaction whose allowlist cannot be read fails closed, so the id is dropped and the
+ * diagnostics read never throws on it.
+ *
  * What the dock shows and the diagnostics route serves, projected by the same value through the
  * same module as a record (BEH-QD-908). A row is a flat object of span-value primitives
  * (INV-QD-044), so the resource id is the one erasable position it can carry.
  */
 export const redactPortRow = <Row extends object>(self: Redaction, row: Row): Row => {
-  if (!erasesResourceId(self) || !("resourceId" in row)) return row;
+  const erases = Result.getOrElse(Result.try(() => erasesResourceId(self)), () => true);
+  if (!erases || !("resourceId" in row)) return row;
   const copy = { ...row };
   Reflect.deleteProperty(copy, "resourceId");
   return copy;

@@ -720,6 +720,15 @@ describe("redactPortRow drops a row's resource id with the same redaction (BEH-Q
     assert.strictEqual(row.resourceId, "doc-1");
   });
 
+  it("drops resourceId, and does not throw, when the redaction's allowlist cannot be read", () => {
+    const hostile = new Proxy(titleOnly, {
+      get: () => {
+        throw new Error("unreadable redaction");
+      },
+    });
+    assert.deepStrictEqual(redactPortRow(hostile, row), { span: "qadi.relationship.check", relation: "owner" });
+  });
+
   it("keeps the row identical when the redaction keeps the id, or the row has none", () => {
     assert.strictEqual(redactPortRow(redaction({ resource: ResourceRedaction.IdOnly() }), row), row);
     assert.strictEqual(redactPortRow(NO_REDACTION, row), row);
