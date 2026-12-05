@@ -15,6 +15,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
 import * as Random from "effect/Random";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
@@ -23,8 +24,10 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import type { DecodeRefusal, DecisionStreamFrame, StoredRecord } from "@qadi/core";
+import { addDropped, encodeStoredRecordString, GapCount, NO_DROPS } from "@qadi/core";
+import type { DecodeRefusal, DecisionStreamFrame, DroppedRecords, StoredRecord } from "@qadi/core";
 import { sourceFromStream } from "../../src/model/StreamSource.ts";
+import { mergeSources, sourceFromRecords } from "../../src/model/Source.ts";
 import type { Source, SourceConnection, SourceState } from "../../src/model/Source.ts";
 import { decisionRecord } from "../helpers.ts";
 import { backlogFramesOf, liveFrame, sseBody } from "./sseText.ts";
@@ -490,5 +493,91 @@ describe("sourceFromStream — states, retry and resume (beh-source, inv-refused
         yield* settle;
         assert.strictEqual(script.requests.length, 1);
       }).pipe(randomAt(AT_MAX)));
+  });
+});
+
+describe("sourceFromStream — dropped records across connections (beh-dropped, beh-source)", () => {
+  /** A record frame on a hand-chosen cursor, as a server that lost the records between would write it. */
+  const at = (id: string, evaluationId: string, event: "backlog" | "message" = "message"): DecisionStreamFrame => ({
+    event,
+    id,
+    data: Result.match(encodeStoredRecordString(decisionRecord({ evaluationId })), {
+      onSuccess: (text) => text,
+      onFailure: () => assert.fail("a test record encodes"),
+    }),
+  });
+  const synced: DecisionStreamFrame = { event: "synced", data: '{"backlog":0}' };
+
+  /** Reads the first connection's prelude, lets one reconnect happen, and answers what was dropped. */
+  const droppedAfterReconnect = (first: ReadonlyArray<DecisionStreamFrame>, second: ReadonlyArray<DecisionStreamFrame>) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const script = scriptedClient([
+          { status: 200, frames: first },
+          { status: 200, frames: second, open: true },
+        ]);
+        const read = yield* sourceFromStream({ url: URL_, httpClient: script.layer }).read;
+        yield* settle;
+        yield* TestClock.adjust(500);
+        yield* settle;
+        return yield* read.dropped ?? Effect.die("a stream source sets dropped");
+      }).pipe(randomAt(AT_MAX)),
+    );
+
+  it.effect("a gap inside a connection is the server's queue and a gap across a reconnect is the disconnect gap", () =>
+    Effect.gen(function* () {
+      const dropped = yield* droppedAfterReconnect(
+        [synced, at("7.1", "a"), at("7.2", "b"), at("7.4", "c")],
+        [at("7.7", "d")],
+      );
+      assert.deepStrictEqual(dropped, { serverQueue: 1, disconnectGap: GapCount.Exact({ count: 2 }) });
+    }));
+
+  it.effect("a reconnect whose first record names another epoch is an unknown gap, never 0", () =>
+    Effect.gen(function* () {
+      const dropped = yield* droppedAfterReconnect([synced, at("7.1", "a")], [at("8.1", "b")]);
+      assert.deepStrictEqual(dropped.disconnectGap, GapCount.Unknown());
+    }));
+
+  it.effect("a reconnect that resumes with nothing missing counts nothing", () =>
+    Effect.gen(function* () {
+      const dropped = yield* droppedAfterReconnect([synced, at("7.1", "a"), at("7.2", "b")], [at("7.3", "c")]);
+      assert.deepStrictEqual(dropped, NO_DROPS);
+    }));
+
+  describe("through mergeSources", () => {
+    const stream = (frames: ReadonlyArray<DecisionStreamFrame>) =>
+      sourceFromStream({
+        url: URL_,
+        httpClient: scriptedClient([{ status: 200, frames: [synced, ...frames], open: true }]).layer,
+      });
+
+    it.effect("a merge holds its parts' connections, and a stream part's dropped is combined with addDropped", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const merged = mergeSources([sourceFromRecords([decisionRecord()]), stream([at("7.1", "a"), at("7.3", "b")])]);
+          const read = yield* merged.read;
+          yield* settle;
+          assert.strictEqual(read.connections?.length, 1);
+          const alone: DroppedRecords = { serverQueue: 1, disconnectGap: GapCount.Exact({ count: 0 }) };
+          assert.deepStrictEqual(yield* read.dropped ?? Effect.die("merge sets dropped"), addDropped(NO_DROPS, alone));
+        }),
+      ));
+
+    it.effect("two stream sources keep both connections, in order", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const read = yield* mergeSources([stream([]), stream([])]).read;
+          assert.strictEqual(read.connections?.length, 2);
+        }),
+      ));
+
+    it.effect("a merge of in-process sources has no connections at all", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const read = yield* mergeSources([sourceFromRecords([]), sourceFromRecords([])]).read;
+          assert.isFalse("connections" in read);
+        }),
+      ));
   });
 });
