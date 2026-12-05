@@ -63,6 +63,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "isUnfiltered",
   "makeDiagnosticsFeed",
   "makeDiagnosticsRead",
+  "makeDockModel",
   "makeGatesFeed",
   "makeSimulationSession",
   "makeTimelineFeed",

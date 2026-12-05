@@ -36,7 +36,10 @@
  * stopped with the model's scope. The rail is not a member: `sightings` is a thunk
  * reading it, and not a store.
  *
- * Package-private (ADR-QD-099): the dock is the one thing that drives it.
+ * **Public** (ADR-QD-241, amending ADR-QD-099 and ADR-QD-173): `makeDockModel`, the model's
+ * members and every type they name are named in the devtools root, so a host builds the model in
+ * a scope and reads its stores without rendering, and the island of a later phase builds on it.
+ * The entry-points table is unchanged.
  */
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
@@ -99,7 +102,7 @@ import type { TimelineStore } from "./TimelineStore.ts";
  *
  * Each field is compared by identity when it is configured again, except `capacity`, which is
  * compared by the bound it means; an omitted one is `DEFAULT_TIMELINE_CAPACITY` (ADR-QD-191).
- * Package-private (ADR-QD-099): a host reads these through `DevtoolsDockProps`.
+ * Public with the model that takes them (ADR-QD-241); the dock's props are these fields.
  */
 export interface DockModelInputs {
   /** How many rows to keep. Defaults to the timeline's own bound. */

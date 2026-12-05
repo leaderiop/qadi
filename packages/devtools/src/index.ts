@@ -11,9 +11,12 @@
  *
  * **The list below is the interface** (ADR-QD-047's amendment, ARCH-40): the
  * three feeds a shell builds in a scope (`makeTimelineFeed`,
- * `makeDiagnosticsFeed`, `makeGatesFeed`) with the statuses and types their
- * handles name, the simulation session, the host wiring the dock takes, and the
- * timeline readings ADR-QD-047 lists. The feeds' engines and a screen's
+ * `makeDiagnosticsFeed`, `makeGatesFeed`) and the dock model that holds all
+ * three, each with the statuses and types its handles name, the
+ * simulation session, the host wiring the dock takes, and the timeline readings
+ * ADR-QD-047 lists. The model is public so a host or an island builds it in a
+ * scope and reads its stores without rendering (ADR-QD-241, amending ADR-QD-099
+ * and ADR-QD-173). The feeds' engines and a screen's
  * mechanics (form codecs, sweep planning, remedies, capture, replay, role trees,
  * gate grouping) are reachable inside the package only: out of the barrel means
  * not importable (ADR-QD-099, ADR-QD-173). Adding a value is a line here, a row in
@@ -42,8 +45,11 @@ export type {
 } from "./model/DiagnosticsFeed.ts";
 export { DiagnosticsWire, decodeDiagnostics, makeDiagnosticsRead } from "./model/DiagnosticsWire.ts";
 export type { DiagnosticsReadOptions } from "./model/DiagnosticsWire.ts";
+export { makeDockModel } from "./model/DockModel.ts";
+export type { DockModel, DockModelInputs, DockModelOptions } from "./model/DockModel.ts";
 export { DropTotal, describeDrops, dropTotal } from "./model/DropLedger.ts";
 export type { DropLedger } from "./model/DropLedger.ts";
+export type { ReadableStore } from "./model/ExternalStore.ts";
 export {
   applyFilters,
   environmentsOf,
