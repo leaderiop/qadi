@@ -115,3 +115,32 @@ export const belowFloorNotice = ({ runtime, floor }) =>
     : `Node ${dotted(runtime)} is below astro's floor (>=${dotted(floor)}, read from ` +
       "apps/website's installed astro manifest), so the site build " +
       "(node scripts/check-website-build.mjs) made no dist/ here; skipped.";
+
+const at = (major, minor, patch) => ({ major, minor, patch });
+const FLOOR_22_12_1 = at(22, 12, 1);
+const boundary = (label, runtime, expect) => ({ label, runtime, floor: FLOOR_22_12_1, expect });
+
+/**
+ * Six runtimes around a floor of 22.12.1: the floor itself and a higher patch, minor-tied and
+ * major-higher scan, and a lower patch, a lower minor and a lower major skip. Each part
+ * decides when the higher parts tie, so a comparison that drops one is caught.
+ */
+export const RUNTIME_SELF_CHECK = Object.freeze([
+  boundary("the floor itself", at(22, 12, 1), "scan"),
+  boundary("a higher patch", at(22, 12, 2), "scan"),
+  boundary("a higher major with lower minor and patch", at(23, 0, 0), "scan"),
+  boundary("a lower patch", at(22, 12, 0), "skip"),
+  boundary("a lower minor with a higher patch", at(22, 11, 9), "skip"),
+  boundary("a lower major with higher minor and patch", at(21, 99, 99), "skip"),
+]);
+
+/** The labels of the planted cases `belowFloorNotice` misjudged; a table with no skip case is itself one. */
+export const runRuntimeSelfCheck = () =>
+  RUNTIME_SELF_CHECK.some(({ expect }) => expect === "skip")
+    ? RUNTIME_SELF_CHECK.filter(({ runtime, floor, expect }) => {
+        const notice = belowFloorNotice({ runtime, floor });
+        return expect === "skip"
+          ? typeof notice !== "string" || !notice.includes("is below astro's floor") || !notice.includes(">=22.12.1")
+          : notice !== undefined;
+      }).map(({ label }) => label)
+    : ["no planted case"];

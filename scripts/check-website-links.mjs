@@ -15,6 +15,8 @@ import {
   astroFloor,
   belowFloorNotice,
   readBuiltPages,
+  RUNTIME_SELF_CHECK,
+  runRuntimeSelfCheck,
   runtimeVersion,
 } from "./lib/website-runtime.mjs";
 
@@ -34,6 +36,15 @@ for (const label of misbehaving) {
 }
 if (misbehaving.length > 0) process.exit(1);
 console.log(`website-links: self-check passed (${LINKS_SELF_CHECK.length} cases)`);
+
+const runtimeMisjudged = runRuntimeSelfCheck();
+for (const label of runtimeMisjudged) {
+  console.error(
+    `website-links  [runtime-self-check] planted case "${label}" was not judged as planted (${RUNTIME_SELF_CHECK.length} cases)`,
+  );
+}
+if (runtimeMisjudged.length > 0) process.exit(1);
+console.log(`website-runtime: self-check passed (${RUNTIME_SELF_CHECK.length} cases)`);
 
 const floorResult = astroFloor(join(ROOT, "apps/website"));
 if (floorResult.problem !== undefined) {
