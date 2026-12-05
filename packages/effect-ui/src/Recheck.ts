@@ -30,8 +30,10 @@ import { QadiDecision } from "./DecisionQuery.ts";
 /**
  * The role that answered the marker: where a hydrated page's seeds came from.
  *
- * Package-private and out of the barrel. The marker holds nothing secret, so it may be dehydrated
- * with the page; `staleTime` never expires it, because the Command reads it once at adoption.
+ * Its class stays out of the root and its type is exported type-only: the layer `decisionLayer`
+ * returns and every gate name it in their requirements, so a consumer's own declarations must be
+ * able to name it too (TS2883, AGENTS.md section 9). The marker holds nothing secret, so it may be
+ * dehydrated with the page; `staleTime` never expires it, because the Command reads it once at adoption.
  */
 export class HydrationMarker extends Query.Service<HydrationMarker>()("qadi/HydrationMarker", {
   args: {},
@@ -60,7 +62,10 @@ export const Checked = UiSchema.TaggedEnum({ Checked: {} });
 /** The marker query entry every component that issues {@link StartupRecheck} declares, so the server ships the marker. */
 export const markerEntry = { query: HydrationMarker, args: () => ({}) };
 
-/** Invalidates `QadiDecision` by query once, if the page was hydrated. Package-private. */
+/**
+ * Invalidates `QadiDecision` by query once, if the page was hydrated. Its class stays out of the
+ * root; its type is exported type-only, as {@link HydrationMarker}'s is.
+ */
 export class StartupRecheck extends Command.Service<StartupRecheck>()("qadi/StartupRecheck", {
   args: {},
   success: Checked,
