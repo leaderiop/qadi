@@ -28,7 +28,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { compileFencedExamples } from "./lib/extract-code-fences.mjs";
-import { compareLandingSamples } from "./lib/landing-samples.mjs";
+import {
+  LANDING_SAMPLES_SELF_CHECK,
+  compareLandingSamples,
+  runLandingSamplesSelfCheck,
+} from "./lib/landing-samples.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
 import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
@@ -91,6 +95,14 @@ try {
 
 // The homepage's multi-line samples are rendered from tokens, so each has a compiled twin
 // (`landing-samples.md`) whose marked region must be the rendered text exactly.
+const sampleMisbehaving = runLandingSamplesSelfCheck();
+for (const label of sampleMisbehaving) {
+  console.error(
+    `landing-samples  [samples-self-check] planted case "${label}" was not judged as planted (${LANDING_SAMPLES_SELF_CHECK.length} cases)`,
+  );
+}
+if (sampleMisbehaving.length > 0) process.exit(1);
+console.log(`landing-samples: self-check passed (${LANDING_SAMPLES_SELF_CHECK.length} cases)`);
 const MIRROR = join(ROOT, "apps/website/src/data/landing-samples.md");
 let mirrorText;
 try {

@@ -75,3 +75,33 @@ export const compareLandingSamples = (source, samples) => {
   }
   return out;
 };
+
+const line = (text) => ({ t: [[text, "p"]] });
+const fence = (body) => `\`\`\`typescript\n${body}\n\`\`\`\n`;
+const region = (name, ...body) =>
+  fence([`// landing-sample: ${name}`, ...body, "// landing-sample: end"].join("\n"));
+
+/**
+ * Planted inputs, each with the tag the problems must carry (`[]` for a control that must
+ * pass); the website doc-example checker runs them every time, so a comparison that stops
+ * refusing drift fails there rather than quietly passing the page.
+ */
+export const LANDING_SAMPLES_SELF_CHECK = Object.freeze([
+  { label: "two equal lines", mirror: region("demo", "const a = 1;", "const b = 2;"), samples: { demo: [line("const a = 1;"), line("const b = 2;")] }, expect: [] },
+  { label: "trailing whitespace on one side", mirror: region("demo", "const a = 1;"), samples: { demo: [line("const a = 1;  ")] }, expect: [] },
+  { label: "one character changed", mirror: region("demo", "const a = 1;"), samples: { demo: [line("const a = 2;")] }, expect: "[mismatch]" },
+  { label: "two lines swapped", mirror: region("demo", "const b = 2;", "const a = 1;"), samples: { demo: [line("const a = 1;"), line("const b = 2;")] }, expect: "[mismatch] demo line 1" },
+  { label: "a region absent", mirror: fence("const a = 1;"), samples: { demo: [line("const a = 1;")] }, expect: "[missing-region]" },
+  { label: "a region with no sample", mirror: region("demo", "const a = 1;") + region("extra", "const b = 2;"), samples: { demo: [line("const a = 1;")] }, expect: "[unknown-region]" },
+  { label: "markers with nothing between them", mirror: region("demo"), samples: { demo: [line("const a = 1;")] }, expect: "[empty-region]" },
+  { label: "no end marker", mirror: fence("// landing-sample: demo\nconst a = 1;"), samples: { demo: [line("const a = 1;")] }, expect: "[unterminated]" },
+  // A precomposed and a decomposed é are different code points, and the comparison must say so.
+  { label: "a decomposed character", mirror: region("demo", "café"), samples: { demo: [line("café")] }, expect: "[mismatch]" },
+]);
+
+/** The labels of the planted cases that were not judged as expected. */
+export const runLandingSamplesSelfCheck = () =>
+  LANDING_SAMPLES_SELF_CHECK.filter(({ mirror, samples, expect }) => {
+    const problems = compareLandingSamples(mirror, samples);
+    return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.includes(expect));
+  }).map(({ label }) => label);
