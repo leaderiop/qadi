@@ -197,10 +197,13 @@ const RUNTIME_PROBES = [
 const DEVTOOLS_RUNTIME_PROBES = [
   "DiagnosticsWire",
   "DisconnectCause",
+  "DropTotal",
   "RecordCalls",
   "SourceState",
   "callsOf",
   "decodeDiagnostics",
+  "describeDrops",
+  "dropTotal",
   "makeDiagnosticsRead",
   "sourceFromStream",
 ];
@@ -778,6 +781,10 @@ import {
   type DiagnosticsReadOptions,
   DiagnosticsWire,
   DisconnectCause,
+  describeDrops,
+  type DropLedger,
+  DropTotal,
+  dropTotal,
   emptyTimeline,
   ingest,
   inspect,
@@ -996,12 +1003,30 @@ const fed = await Effect.runPromise(
       const feed = yield* makeTimelineFeed();
       feed.configure({ source: sourceFromRecords([stored]) });
       for (let i = 0; i < 20; i++) yield* Effect.yieldNow;
-      return { status: feed.status.getSnapshot()._tag, entries: feed.timeline.getSnapshot().entries.length };
+      return {
+        status: feed.status.getSnapshot()._tag,
+        entries: feed.timeline.getSnapshot().entries.length,
+        drops: describeDrops(feed.drops.getSnapshot()),
+      };
     }),
   ),
 );
 expect("devtools feed", fed.status, "Reading");
 expect("devtools feed entries", fed.entries, 1);
+expect("a feed over a source that lost nothing says so", fed.drops, "no records lost");
+
+// A ledger with a gap of unknown size reads as unknown and as at least, never as nothing lost: the words and the
+// total are the probes, and the ledger's type is what the packed declaration names.
+const unsizedGap: DropLedger = {
+  serverQueue: GapCount.Exact({ count: 0 }),
+  disconnectGap: GapCount.Unknown(),
+  clientRing: GapCount.Exact({ count: 0 }),
+  backgrounded: GapCount.Exact({ count: 0 }),
+};
+const unsizedWords = describeDrops(unsizedGap);
+expect("an unsized gap reads as unknown", unsizedWords.includes("unknown"), true);
+expect("an unsized gap is never read as nothing lost", unsizedWords.includes("no records lost"), false);
+expect("an unsized gap's total is at least, not exact", DropTotal.$is("AtLeast")(dropTotal(unsizedGap)), true);
 
 // Both readers of a decision stream bound their live half by \`capacity\` and never the prelude, and refuse a
 // capacity that is not a positive integer at the call. Five live frames follow a \`synced\`; a capacity of two

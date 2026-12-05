@@ -111,6 +111,7 @@ const DockFrame: FC<{
   const notice = useStopNotice(status, model.diagnostics.restart);
   const timelineStatus = useStoreSnapshot(model.timelineStatus);
   const timelineNotice = useStopNotice(timelineStatus, model.timelineStatus.restart);
+  const drops = useStoreSnapshot(model.drops);
   const paused = usePaused(timeline);
 
   return (
@@ -177,7 +178,7 @@ const DockFrame: FC<{
           model={model}
           view={view}
           notice={notice}
-          timeline={timelineNotice}
+          timeline={{ ...timelineNotice, drops }}
           host={host}
         />
       </div>

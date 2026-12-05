@@ -11,8 +11,10 @@ import type * as Layer from "effect/Layer";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { expect, test } from "tstyche";
-import type { GateRegistry, Redaction } from "@qadi/core";
+import type { GapCount, GateRegistry, Redaction } from "@qadi/core";
 import {
+  describeDrops,
+  dropTotal,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
   makeGatesFeed,
@@ -24,6 +26,8 @@ import {
   type DiagnosticsReadOptions,
   type DiagnosticsReading,
   type DiagnosticsReadout,
+  type DropLedger,
+  type DropTotal,
   type GatesFeed,
   type GatesSnapshot,
   type PortCallCollector,
@@ -68,6 +72,8 @@ export type {
   DiagnosticsSnapshot,
   DiagnosticsStatus,
   DisconnectCause,
+  DropLedger,
+  DropTotal,
   EditDirection,
   EditKind,
   EvaluationPorts,
@@ -418,6 +424,19 @@ test("a handle's parts are nameable (TS2883)", () => {
   expect<TimelineFeed["status"]>().type.toBe<TimelineStatusReadout>();
   expect<DiagnosticsFeed>().type.toBeAssignableTo<DiagnosticsReadout>();
   expect<ReturnType<GatesFeed["getSnapshot"]>>().type.toBe<GatesSnapshot>();
+});
+
+test("a feed's drops are four stages, each a core gap count, and a total that is exact or at least", () => {
+  expect<DropLedger>().type.toBe<{
+    readonly serverQueue: GapCount;
+    readonly disconnectGap: GapCount;
+    readonly clientRing: GapCount;
+    readonly backgrounded: GapCount;
+  }>();
+  expect<ReturnType<TimelineFeed["drops"]["getSnapshot"]>>().type.toBe<DropLedger>();
+  expect<ReturnType<typeof dropTotal>>().type.toBe<DropTotal>();
+  expect<Parameters<typeof describeDrops>>().type.toBe<[ledger: DropLedger]>();
+  expect<ReturnType<typeof describeDrops>>().type.toBe<string>();
 });
 
 test("a timeline store resizes itself and answers whether it did", () => {

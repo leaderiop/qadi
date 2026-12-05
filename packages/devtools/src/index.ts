@@ -42,6 +42,8 @@ export type {
 } from "./model/DiagnosticsFeed.ts";
 export { DiagnosticsWire, decodeDiagnostics, makeDiagnosticsRead } from "./model/DiagnosticsWire.ts";
 export type { DiagnosticsReadOptions } from "./model/DiagnosticsWire.ts";
+export { DropTotal, describeDrops, dropTotal } from "./model/DropLedger.ts";
+export type { DropLedger } from "./model/DropLedger.ts";
 export {
   applyFilters,
   environmentsOf,
