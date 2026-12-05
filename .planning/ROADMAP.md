@@ -703,6 +703,10 @@ Plans:
 - [ ] 122-30 (W26): Write the island's behaviours, invariants, traceability and devtools-spec claims.
 - [ ] 122-35 (W27): AGENTS.md §13b and the updated §1, §6, §9, §13, §16, then the full gate.
 - [ ] 122-31 (W28): READMEs, website page, changesets, the surface compare, and `pnpm check:pr`.
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- The executor follows `verdict.json` and writes `branch:` and `struck:` first in the SUMMARY
+
 **UI hint**: yes
 
 ### Phase 123: Presets and production
