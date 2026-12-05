@@ -78,7 +78,7 @@ import * as Result from "effect/Result";
 
 /** @typedef {Decided | Refused | Failed} PlaygroundOutcome */
 
-/** The longest an input may be, in UTF-16 code units (what `String.prototype.length` counts). */
+/** The longest an input may be, in the units `String.prototype.length` counts. */
 export const MAX_INPUT_LENGTH = 65_536;
 
 const FIELDS = /** @type {const} */ (["policy", "subject", "resource", "action"]);
@@ -94,6 +94,9 @@ const resourceDecoder = untrustedDecoder(ResourceWire, { unknownKeys: "refuse" }
  */
 const refused = (input, reason, message) => ({ _tag: "Refused", input, reason, message });
 
+/** @param {PlaygroundField} input */
+const capitalized = (input) => `${input.charAt(0).toUpperCase()}${input.slice(1)}`;
+
 /**
  * @param {PlaygroundField} input
  * @param {string} text
@@ -104,7 +107,7 @@ const lengthRefusal = (input, text) =>
     ? refused(
         input,
         "TooLarge",
-        `${input.charAt(0).toUpperCase()}${input.slice(1)} is ${text.length.toLocaleString("en-US")} characters long, counted in UTF-16 code units; the limit is ${MAX_INPUT_LENGTH.toLocaleString("en-US")}.`,
+        `${capitalized(input)} is ${text.length.toLocaleString("en-US")} characters long, counted in UTF-16 code units; the limit is ${MAX_INPUT_LENGTH.toLocaleString("en-US")}.`,
       )
     : undefined;
 
@@ -114,7 +117,7 @@ const lengthRefusal = (input, text) =>
  * @returns {Refused}
  */
 const tooDeep = (input, maxDepth) =>
-  refused(input, "TooDeep", `nested deeper than ${maxDepth} levels`);
+  refused(input, "TooDeep", `${capitalized(input)} is nested deeper than ${maxDepth} levels.`);
 
 /**
  * `fromJson`'s failure, as a refusal of the policy field.
