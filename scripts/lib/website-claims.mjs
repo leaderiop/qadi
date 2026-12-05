@@ -260,8 +260,10 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
         for (const text of new Set([block, joined[i]])) {
           const hit = new Set();
           let offset = 0;
+          // A word is read once per sentence text: the plain and the joined read of one sentence agree, but a
+          // joined sentence that differs ("compli<b>ant</b>") is a new one, whatever its neighbours were.
           for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-            const words = BANNED.filter(({ word, re }) => !seen.has(word) && re.test(sentence));
+            const words = BANNED.filter(({ word, re }) => !seen.has(`${word}\0${sentence}`) && re.test(sentence));
             if (words.length > 0 && admitted.has(sentence)) {
               allowed += 1;
               used.add(sentence);
@@ -270,10 +272,10 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
                 found.push({ at: start + offset, problem: `[banned-phrase] ${page}: "${word}" in "${sentence}"` });
               }
             }
-            for (const { word } of words) hit.add(word);
+            for (const { word } of words) hit.add(`${word}\0${sentence}`);
             offset += sentence.length + 1;
           }
-          for (const word of hit) seen.add(word);
+          for (const key of hit) seen.add(key);
         }
         start += block.length + 1;
       }
@@ -409,6 +411,10 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("the negated sentence with a titled link round one word", [], {
     compliance: NEGATED.replace('"compliant"', '<a href="/x" title="t">"compliant"</a>'),
   }),
+  planted("a split word beside the allow-listed sentence", "[banned-phrase]", {
+    compliance: `${NEGATED} It is compli<b>ant</b>.`,
+  }),
+  planted("an unsplit word beside the allow-listed sentence", "[banned-phrase]", { compliance: `${NEGATED} It is compliant.` }),
   planted("a banned word spelled with a space", "[banned-phrase]", withText("It is battle tested.")),
   planted("a banned word spelled with a hyphen", "[banned-phrase]", withText("It is bullet-proof.")),
   planted("a banned verb", "[banned-phrase]", withText("Qadi certifies your policy.")),
