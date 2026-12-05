@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-03-PLAN.md
-last_updated: "2026-12-05T07:43:54.844Z"
+stopped_at: Completed QD-121-04-PLAN.md
+last_updated: "2026-12-05T07:58:38.865Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: c854aa3804b84856d4072f49788a15a45094da58
+state_head: 0ab7ce73731c7b52f102fd3b82054dd062bdda54
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 21
+  completed_plans: 22
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 4 of 20
+Plan: 5 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1074,6 +1074,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P01 | 35 min | 2 tasks | 12 files |
 | Phase QD-121 P02 | 20 min | 3 tasks | 21 files |
 | Phase QD-121 P03 | 35 min | 3 tasks | 13 files |
+| Phase QD-121 P04 | 14 min | 3 tasks | 29 files |
 
 ## Accumulated Context
 
@@ -1969,6 +1970,8 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: ADR-QD-239 and ADR-QD-240 record the gate registry contract in core (keyed by gateKeyOf) and Effect UI's gate registration and hydration counters; ADR-QD-183 amended for React's payload-producer Exclude of StaticPayload and PayloadWithFailure
 - [Phase QD-121]: Plan 02: B1 (median of per-run minima at N=5000 at most 1.5x N=500) and B2 (5,000-record backlog under 100 ms) are fixed in bench/model.criteria.json and ADR-QD-241 before any model code (commit ddf7e0d8); a miss is recorded, never retuned
 - [Phase QD-121]: gateKeyOf is the policy hash, a colon and the resource's canonical key, with the empty string for an absent resource; core's makeGateRegistry wraps a supplied reporter so a throw is dropped
+- [Phase QD-121]: react builds its atom set's registry with core's makeGateRegistry and leaves a non-speaking reporter out of the options (exactOptionalPropertyTypes), so core's GateRegistryOptions is unchanged
+- [Phase QD-121]: spec:website-examples is red on two fences (devtools.md block 1, reference/upgrading.md block 19) and examples/nextjs-newsroom/src/client/Dock.tsx is red alongside the two planned consumers, all until plan 05 retypes the dock to core's GateRegistry
 
 ### Pending Todos
 
@@ -2092,8 +2095,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T07:43:48.390Z
-Stopped at: Completed QD-121-03-PLAN.md
+Last session: 2026-12-05T07:58:38.471Z
+Stopped at: Completed QD-121-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
