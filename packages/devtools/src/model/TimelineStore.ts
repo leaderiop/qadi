@@ -19,7 +19,7 @@
  */
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
-import type { StoredRecord } from "@qadi/core";
+import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import type { Source } from "./Source.ts";
 import { makeExternalStore } from "./ExternalStore.ts";
 import { applyChange, emptyPairIndex, pairedRows } from "./PairIndex.ts";
@@ -178,19 +178,40 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
  * stream yields as one call, so a chunk is one publish and delivery stays synchronous with the
  * pull. A host that paces delivery by frame passes `live` to take the chunks instead.
  *
+ * `counted` is told what the read has lost so far (`undefined` when the source counts nothing)
+ * after the backlog and after each live chunk, so the drop ledger carries the source's own count
+ * and never polls it (DVDATA-07, ADR-QD-237).
+ *
  * The chunk is `Stream.runForEachArray` in effect@4.2.0, the name `runForEachChunk` had
  * in the decision that chose it.
  */
 export const runSource = Effect.fn("qadi.devtools.runSource")(function* (
   store: Pick<TimelineStore, "acceptMany">,
   source: Source,
-  live: (records: ReadonlyArray<StoredRecord>) => void = store.acceptMany,
+  options?: {
+    readonly live?: ((records: ReadonlyArray<StoredRecord>) => void) | undefined;
+    readonly counted?: ((dropped: DroppedRecords | undefined) => void) | undefined;
+  },
 ) {
+  const live = options?.live ?? store.acceptMany;
+  const counted = options?.counted;
   yield* Effect.scoped(
     Effect.gen(function* () {
       const read = yield* source.read;
+      const report =
+        counted === undefined
+          ? Effect.void
+          : Effect.flatMap(read.dropped ?? Effect.succeed(undefined), (dropped) =>
+              Effect.sync(() => counted(dropped)),
+            );
       if (read.backlog !== undefined) store.acceptMany(read.backlog);
-      yield* Stream.runForEachArray(read.live, (records) => Effect.sync(() => live(records)));
+      yield* report;
+      yield* Stream.runForEachArray(read.live, (records) =>
+        Effect.andThen(
+          Effect.sync(() => live(records)),
+          report,
+        ),
+      );
     }),
   );
 });

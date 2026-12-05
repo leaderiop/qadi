@@ -12,9 +12,10 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
-import type { StoredRecord } from "@qadi/core";
+import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
-import { callAll, idleStore, makeExternalStore, sameFields } from "./ExternalStore.ts";
+import { fromSource, ledgerOf, NO_LEDGER, sameLedger, type DropLedger, type SourceStages } from "./DropLedger.ts";
+import { callAll, idleStore, makeExternalStore, sameFields, type ReadableStore } from "./ExternalStore.ts";
 import { makeFrameBatchUnsafe } from "./FrameBatch.ts";
 import { sourceFromRecords, type Source } from "./Source.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
@@ -100,6 +101,15 @@ export interface TimelineFeed {
   readonly timeline: TimelineStore;
   /** Where the read stands. */
   readonly status: TimelineStatusReadout;
+  /**
+   * Every record the current read has lost, by stage (DVDATA-07).
+   *
+   * Starts at zero in every stage with each new read (a new source, a capacity change or a
+   * restart), and `clear` on the timeline does not reset it, because emptying the view recovers
+   * nothing. The source's two stages are carried from its `dropped` reading after each backlog
+   * and live chunk, never polled on their own; a source that gives none reads unknown in both.
+   */
+  readonly drops: ReadableStore<DropLedger>;
   /**
    * Re-reads only when the effective capacity or the source moved: a configure in which
    * no field moved changes nothing. An omitted capacity and `DEFAULT_TIMELINE_CAPACITY`
@@ -198,18 +208,31 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   const batch = nextFrame === undefined ? undefined : makeFrameBatchUnsafe(DEFAULT_TIMELINE_CAPACITY);
 
   const status = makeExternalStore<TimelineStatus>(READING);
+  // What the current read has lost: the source's own stages as it last said them.
+  const drops = makeExternalStore<DropLedger>(NO_LEDGER);
+  let sourceStages: SourceStages = NO_LEDGER;
+  const publishDrops = (): void => {
+    const next = ledgerOf(sourceStages, 0, 0);
+    if (!sameLedger(drops.getSnapshot(), next)) drops.set(next);
+  };
   // One read at a time; a source that went away is replaced by an empty one.
   const reads = yield* makeStatedRun((reason) => status.set(TimelineStatus.Stopped({ reason })));
   const plan = (): RunPlan => ({
     starting: () => {
       // The pending batch belongs to the read that is starting, so what an older read left in it goes first.
       batch?.reset(inputs.held().capacity);
-      status.set(READING);
+      // The ledger belongs to the read too.
+      sourceStages = NO_LEDGER;
+      callAll([() => drops.set(NO_LEDGER), () => status.set(READING)], "More than one step of the timeline feed's start threw.");
     },
     engine: ({ current, guard }) => {
       const accept = guard((records: ReadonlyArray<StoredRecord>) => timeline.acceptMany(records));
+      const counted = guard((dropped: DroppedRecords | undefined) => {
+        sourceStages = fromSource(dropped);
+        publishDrops();
+      });
       const source = inputs.held().source ?? NO_SOURCE;
-      if (batch === undefined || nextFrame === undefined) return runSource({ acceptMany: accept }, source);
+      if (batch === undefined || nextFrame === undefined) return runSource({ acceptMany: accept }, source, { counted });
       // A flusher of a read that was replaced during its frame stops before it takes the new read's records.
       const flusher = Effect.gen(function* () {
         while (current()) {
@@ -221,7 +244,7 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
         }
       });
       return Effect.all(
-        [runSource({ acceptMany: accept }, source, guard(batch.offer)), flusher],
+        [runSource({ acceptMany: accept }, source, { live: guard(batch.offer), counted }), flusher],
         { concurrency: 2, discard: true },
       );
     },
@@ -244,6 +267,7 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   return {
     timeline,
     status: { subscribe: status.subscribe, getSnapshot: status.getSnapshot, restart },
+    drops: { subscribe: drops.subscribe, getSnapshot: drops.getSnapshot },
     configure: inputs.configure,
   };
 });
