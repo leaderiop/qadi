@@ -12,6 +12,7 @@
 import { EvaluationServicesNone } from "@qadi/core";
 import { PermissionRegistryLive, decisionsRoute } from "@qadi/http";
 import * as Config from "effect/Config";
+import type * as Duration from "effect/Duration";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -40,6 +41,12 @@ export interface AppOptions {
    * client build's manifest and mounts `assetsLayer` beside the app.
    */
   readonly assetEntry?: string;
+  /**
+   * The one deadline each page render holds for waiting on its layers and fetches; a render that misses it ships
+   * without the entry it waited for and the client fetches it. Absent, `renderToHtml`'s default of 500 ms, which
+   * a production server keeps. A test that drives many renders at once on a busy machine passes a generous one.
+   */
+  readonly renderBudget?: Duration.Input;
 }
 
 /**
@@ -81,6 +88,7 @@ export const appLayer = (options: AppOptions = {}) =>
             beforeRender: options.beforeRender,
             insideRender: options.insideRender,
             assetEntry: options.assetEntry,
+            renderBudget: options.renderBudget,
           })),
         HttpRouter.add("GET", "/session", (request) => withPrivateHeaders(sessions.read(request))),
         HttpRouter.add("POST", "/session", withPrivateHeaders(sessions.signIn)),

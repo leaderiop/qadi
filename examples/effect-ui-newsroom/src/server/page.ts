@@ -27,6 +27,7 @@ import { EvaluationServicesNone, encodeAuthSubject, subjectKeyOf } from "@qadi/c
 import type { AuthSubject } from "@qadi/core";
 import { decisionLayer, localEvaluation, subjectInitialValue } from "@qadi/effect-ui";
 import type * as Mac from "effect/crypto/Mac";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
@@ -67,6 +68,8 @@ export interface PageOptions {
   readonly insideRender?: ((page: PageRequest) => Effect.Effect<void>) | undefined;
   /** The path of the browser bundle's entry, loaded as a module after the state; none means a page without a script. */
   readonly assetEntry?: string | undefined;
+  /** The render's one deadline for waiting on layers and fetches (`renderToHtml`'s `budget`); absent, its 500 ms default. */
+  readonly renderBudget?: Duration.Input | undefined;
 }
 
 /** Every HTML response, and every answer that holds a subject's content, is private and varies on the session cookie. */
@@ -132,7 +135,7 @@ export const pageHandler = (options: PageOptions) =>
     const hold = options.beforeRender === undefined ? Effect.void : options.beforeRender(asked);
     const insideRender = options.insideRender === undefined ? Effect.void : options.insideRender(asked);
     // The hold runs inside the request's scope, so a held request already owns its registry and decision layer.
-    const rendered = yield* Effect.andThen(hold, EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes))).pipe(
+    const rendered = yield* Effect.andThen(hold, EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes), { budget: options.renderBudget })).pipe(
       Effect.provide(
         environment(
           { key, subject: Option.some(Redacted.make(wire)) },
