@@ -254,10 +254,10 @@ describe("the audit row per policy: refuse (KEYP-05)", () => {
     });
   });
 
-  it("A8 a deep unknown key and version 4 inside the row record -> UnsupportedVersion carrying 4", () => {
-    const refusal = rowRefusalOf(rowWithRecord(recordWith({ traceparent: nested(OVER), version: 4 })));
+  it("A8 a deep unknown key and version 5 inside the row record -> UnsupportedVersion carrying 5", () => {
+    const refusal = rowRefusalOf(rowWithRecord(recordWith({ traceparent: nested(OVER), version: 5 })));
     assert.strictEqual(refusal?._tag, "UnsupportedVersion");
-    assert.strictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.version : undefined, 4);
+    assert.strictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.version : undefined, 5);
   });
 });
 

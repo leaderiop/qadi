@@ -420,15 +420,15 @@ describe("decodeAuditEntry reads version-2 and version-3 rows, and refuses a pre
   });
 
   it("a row of an unknown version is UnsupportedVersion, not Malformed", () => {
-    const row = read(JSON.stringify({ ...JSON.parse(ROW_V2), version: 4 }));
+    const row = read(JSON.stringify({ ...JSON.parse(ROW_V2), version: 5 }));
     assert.strictEqual(Result.isFailure(row) ? row.failure.refusal._tag : undefined, "UnsupportedVersion");
   });
 
-  it.effect("a row encodeAuditEntry writes is version 3, and reads back to the record", () =>
+  it.effect("a row encodeAuditEntry writes is version 4, and reads back to the record", () =>
     Effect.gen(function* () {
       const original = failedRecord({ evaluationId: "e2" });
       const entry = yield* encodeAuditEntry(original);
-      assert.include(JSON.stringify(entry.record), '"version":3');
+      assert.include(JSON.stringify(entry.record), '"version":4');
       const row = decodeAuditEntry(JSON.parse(JSON.stringify(entry)));
       assert.deepStrictEqual(Result.getOrUndefined(row)?.record, original);
     }));
