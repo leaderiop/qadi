@@ -650,4 +650,11 @@ test.describe("the review's small copy and markup fixes", () => {
     }));
     expect(colours.count).toBe(colours.link);
   });
+
+  test("the three textareas and the action input turn autocorrect off", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    for (const id of ["policy", "subject", "resource", "action"]) {
+      await expect(page.locator(`#${id}`)).toHaveAttribute("autocorrect", "off");
+    }
+  });
 });
