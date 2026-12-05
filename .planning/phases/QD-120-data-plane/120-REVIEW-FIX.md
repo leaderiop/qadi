@@ -4,10 +4,10 @@ fixed_at: 2026-12-05T05:30:00Z
 review_path: .planning/phases/QD-120-data-plane/120-REVIEW.md
 iteration: 1
 findings_in_scope: 8
-fixed: 7
+fixed: 8
 skipped: 0
-blocked: 1
-status: partial
+blocked: 0
+status: all_fixed
 ---
 
 # Phase QD-120: Code Review Fix Report
@@ -18,13 +18,13 @@ status: partial
 
 **Summary:**
 - Findings in scope: WR-01, WR-02, WR-03, WR-04, IN-01, IN-03, IN-04, IN-06 (8)
-- Fixed: 7 (WR-03 in part, see below)
-- Blocked: 1 half of WR-03 (the backoff reset) — an existing test pins the old behaviour
+- Fixed: 8 (WR-03's backoff half after the owner's approval, see below)
+- Blocked: none
 - Left as instructed: IN-02, IN-05 (see "Not attempted")
 
-Verification ran in the main checkout (`workflow.use_worktrees` is false), so the numbers are reproducible from it:
-`pnpm vitest run` 378 files / 9436 tests, `pnpm test:tstyche` 106 files, `pnpm test:bdd` 38 files / 606 tests,
-`pnpm typecheck`, `pnpm lint` (house-style clean) and `pnpm spec:api` all green. `.planning/config.json` was not touched.
+Final verification (after both follow-ups) ran in the main checkout (`workflow.use_worktrees` is false), so the numbers are reproducible from it:
+`pnpm test:tstyche` 106 files, `pnpm test:bdd` 38 files / 606 tests,
+`pnpm typecheck`, `pnpm lint` (house-style clean), `pnpm spec:api`, `pnpm spec:package` and `spec-revise --check` all green (vitest 378 files / 9437 tests). `.planning/config.json` was not touched.
 
 ## Fixed Issues
 
@@ -102,27 +102,31 @@ verdicts, `matchesBaseline` false; text-only still `Checked`; `erasedInputOf` pe
 baseline now refuses to compare and says why, but the form is not itself badged; that needs plumbing through
 `SeededChoice` and the Simulator and is left for a follow-up.
 
-## Partially fixed
-
-### WR-03: `sourceFromStream` treated any 2xx as a stream
+## WR-03: `sourceFromStream` treated any 2xx as a stream (fixed, in two commits)
 
 **Files:** `packages/devtools/src/model/StreamSource.ts`, `Source.ts`, tests, `spec/behaviors/27-devtools-timeline.md`
-**Commit:** 1799b1bc
-**Fixed:** a 2xx whose `content-type` is not `text/event-stream` (parameters and case ignored, a missing header included)
-is `SourceState.Refused({ status })`. Chosen over a new state because the four-state union is closed (BEH-QD-916) and
-this is an answer asking again will not change, which is what `Refused` and INV-QD-471 mean; the source stops, never
-reaches `Connected`, and makes no further request. BEH-QD-916 gained that requirement.
-**Tests added:** 200 `text/html`, 200 with no content-type: Refused 200, live half ends, one request however far the clock
-runs, never `Connected`; `Text/Event-Stream; charset=utf-8` is a stream.
-**Fixture change, no assertion changed:** the scripted clients in `StreamSource.test.ts` (including the two inline
-responses) and `countingClient` in `sseText.ts` now send `content-type: text/event-stream`, as a real stream server does.
-The scripted `Reply` also gained an optional `headers`. Without this every served-200 fixture would now be refused.
-**Blocked half:** "reset the backoff only after a frame arrived, not on `Connected`". The existing test
-`packages/devtools/test/model/StreamSource.test.ts` > "the wait before a retry is full jitter, capped" > "a connection
-that reaches Connected resets the wait to the first step" pins the reset at `Connected` with a 200 that delivers no frame
-(and BEH-QD-916 states the same reset). Resetting on a frame, or after a minimum open time under `TestClock`, changes that
-runtime expectation, so it needs the owner's approval first. Residual risk: a server that accepts and closes at once
-retries at the 0-500 ms step rather than backing off.
+**Commits:** 1799b1bc (content type), the backoff commit after 636ea844 (reset on a frame)
+**Content type:** a 2xx whose `content-type` is not `text/event-stream` (parameters and case ignored, a missing header
+included) is `SourceState.Refused({ status })`. Chosen over a new state because the four-state union is closed and this is
+an answer asking again will not change, which is what `Refused` and INV-QD-471 mean; it never reaches `Connected` and
+makes no further request. Tests: 200 `text/html`, 200 with no content-type, and a parameterised media type being a stream.
+Fixtures: the scripted clients in `StreamSource.test.ts` and `countingClient` in `sseText.ts` now send
+`content-type: text/event-stream`; no assertion changed.
+**Backoff (approved by the owner, recorded in 120-CONTEXT.md):** the wait resets when a frame arrives, not on `Connected`.
+The one approved test change: "a connection that reaches Connected resets the wait to the first step" is retitled "a
+connection that delivers a frame resets the wait to the first step" and its third scripted reply now carries a `synced`
+frame; its timing assertions are unchanged. New test: "a 2xx stream that closes before any frame keeps backing off" (the
+next wait is the third step, 2000 ms). BEH-QD-916 is amended with a superseded `>` blockquote under CCR-QD-533, and the
+Document Control revisions of the five touched spec documents are bumped with `scripts/spec-revise.mjs`.
+
+## Gate 14 follow-up (after the WR-04 commit)
+
+`pnpm spec:package` failed because the packed consumer in `scripts/check-package-install.mjs` passed a
+`DeclaredPoliciesShape` to `declaredPolicies`, which now asks each catalog for `refsOf`. The shape is the service the
+emitter asks (`refOf`), not a catalog, so the type stayed and the consumer was corrected: it passes a catalog-shaped
+`{ refsOf: () => [] }` and reads the provided service as a `DeclaredPoliciesShape`. The consumer's stream fixture also
+needed `content-type: text/event-stream` after WR-03. `pnpm spec:package` is green, which also exercises the IN-06 change
+(`removeComments` and the string blanking) end to end. Commit 636ea844.
 
 ## Not attempted
 
