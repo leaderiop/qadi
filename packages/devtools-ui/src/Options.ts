@@ -6,6 +6,7 @@
  * cannot name an option that can never be right; `validateMountOptions` refuses the same
  * values from untyped code before anything moves.
  */
+import * as Predicate from "effect/Predicate";
 import type { DockModelInputs } from "@qadi/devtools";
 
 /** Where the dock sits against the page. */
@@ -46,3 +47,69 @@ export interface DevtoolsHandle {
   readonly configure: (options: MountDevtoolsOptions) => void;
   readonly unmount: () => void;
 }
+
+/**
+ * The shell's options when a host names none: the dock at the bottom, toggled by Alt+Shift+Q,
+ * following the system's colour scheme.
+ *
+ * Frozen, so no host edits what every mount reads; the sizes the placement gives are the
+ * stylesheet's.
+ */
+export const DEFAULT_SHELL: Readonly<{
+  readonly placement: DockPlacement;
+  readonly toggleKey: Readonly<{ code: string; alt: boolean; shift: boolean }>;
+  readonly theme: ThemeChoice;
+}> = Object.freeze({
+  placement: "bottom",
+  toggleKey: Object.freeze({ code: "KeyQ", alt: true, shift: true }),
+  theme: "system",
+});
+
+// One closed row per member, so a member added to a union is a compile error here.
+const PLACEMENTS: Readonly<Record<DockPlacement, true>> = { bottom: true, right: true };
+const THEMES: Readonly<Record<ThemeChoice, true>> = { system: true, light: true, dark: true };
+
+/** What `KeyboardEvent.code` looks like: `KeyQ`, `Digit1`, `ArrowLeft`, `F12`. */
+const KEY_CODE = /^[A-Z][A-Za-z0-9]*$/;
+
+const show = (value: unknown): string => (Predicate.isString(value) ? JSON.stringify(value) : String(value));
+
+const refuse = (field: string, expected: string, got: unknown): never => {
+  throw new Error(`mountDevtools: ${field} must be ${expected}, got ${show(got)}`);
+};
+
+const member = (table: Readonly<Record<string, true>>, value: unknown): boolean =>
+  Predicate.isString(value) && Object.hasOwn(table, value);
+
+const checkedToggleKey = (key: unknown): void => {
+  if (!Predicate.isObject(key)) return refuse("shell.toggleKey", "a record with a code", key);
+  const code: unknown = key["code"];
+  if (!(Predicate.isString(code) && KEY_CODE.test(code))) {
+    refuse("shell.toggleKey.code", 'a KeyboardEvent.code such as "KeyQ"', code);
+  }
+  for (const modifier of ["alt", "shift", "ctrl", "meta"]) {
+    const flag: unknown = key[modifier];
+    if (flag !== undefined && !Predicate.isBoolean(flag)) refuse(`shell.toggleKey.${modifier}`, "a boolean", flag);
+  }
+};
+
+/**
+ * Throws for an option that can never be right, before anything moves.
+ *
+ * A typed caller cannot reach these refusals; an untyped one can, and a configure is a
+ * synchronous `void` command with no channel for a typed failure, so the refusal is an `Error`
+ * naming the field, as `checkedIntervalMillis` and the timeline's capacity check do
+ * (ADR-QD-191). The model's own inputs are checked by the model's `configure`.
+ */
+export const validateMountOptions = (options: MountDevtoolsOptions): void => {
+  const shell: unknown = options.shell;
+  if (shell === undefined) return;
+  if (!Predicate.isObject(shell)) return refuse("shell", "a record", shell);
+  const { placement, theme, toggleKey, styleNonce } = shell;
+  if (placement !== undefined && !member(PLACEMENTS, placement)) {
+    refuse("shell.placement", '"bottom" or "right"', placement);
+  }
+  if (theme !== undefined && !member(THEMES, theme)) refuse("shell.theme", '"system", "light" or "dark"', theme);
+  if (toggleKey !== undefined) checkedToggleKey(toggleKey);
+  if (styleNonce !== undefined && !Predicate.isString(styleNonce)) refuse("shell.styleNonce", "a string", styleNonce);
+};

@@ -14,11 +14,13 @@
  * is a module-scope `const` `WeakMap` that `unmount` clears, so a StrictMode mount, unmount,
  * mount works.
  */
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import type * as Scope from "effect/Scope";
 import { makeDockModel } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
+import { validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
 
 /** What the renderer shares across its screens; plans that add a member add it here. */
@@ -43,6 +45,9 @@ export interface IslandRenderer {
   readonly render: (input: IslandInput) => Effect.Effect<void, never, Scope.Scope>;
 }
 
+/** The model threw for the inputs it was handed; what it threw is rethrown by the mount. */
+class ModelRefusedInputs extends Data.TaggedError("ModelRefusedInputs")<{ readonly error: unknown }> {}
+
 /** The handle of every element that is mounted now, so a second mount can be refused. */
 const MOUNTED = new WeakMap<Element, DevtoolsHandle>();
 
@@ -62,7 +67,9 @@ const modelInputsOf = ({ unknownParents: _p, onInvalidate: _i, shell: _s, ...inp
 /**
  * Mounts the dock into `element` through `renderer` and returns its handle.
  *
- * Throws when `element` already holds a mount.
+ * Throws when `element` already holds a mount, when an option can never be right
+ * (`validateMountOptions`), and when the model refuses its inputs; in each case no host is left
+ * behind and the element is not recorded.
  */
 export const mountIsland = (
   element: Element,
@@ -72,27 +79,39 @@ export const mountIsland = (
   if (MOUNTED.has(element)) {
     throw new Error(`mountIsland: ${describeElement(element)} already holds a mounted dock; unmount it first`);
   }
+  validateMountOptions(options);
   const host = element.ownerDocument.createElement("div");
   element.appendChild(host);
   const root = host.attachShadow({ mode: "open" });
   let nextId = 0;
   const sessions: IslandSessions = { ids: (name) => `${name}-${nextId++}` };
   let model: DockModel | undefined;
+  // The model's refusal of its inputs, kept so the synchronous mount can throw it.
+  const refusals: Array<unknown> = [];
 
   const program = Effect.gen(function* () {
     yield* Effect.acquireRelease(Effect.void, () => Effect.sync(() => host.remove()));
     const built = yield* makeDockModel({ nextFrame });
+    yield* Effect.try({ try: () => built.configure(modelInputsOf(options)), catch: (error) => new ModelRefusedInputs({ error }) });
     model = built;
-    built.configure(modelInputsOf(options));
     yield* renderer.render({ root, model: built, sessions });
     return yield* Effect.never;
-  }).pipe(Effect.scoped);
+  }).pipe(
+    Effect.catchTag("ModelRefusedInputs", (refused) => Effect.sync(() => void refusals.push(refused.error))),
+    Effect.scoped,
+  );
 
   const fiber = Effect.runFork(program);
+  const [refusal] = refusals;
+  if (refusals.length > 0) throw refusal;
 
   const handle: DevtoolsHandle = {
-    configure: (next) => model?.configure(modelInputsOf(next)),
+    configure: (next) => {
+      validateMountOptions(next);
+      model?.configure(modelInputsOf(next));
+    },
     unmount: () => {
+      model = undefined;
       MOUNTED.delete(element);
       Effect.runFork(Fiber.interrupt(fiber));
     },
