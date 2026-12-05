@@ -224,3 +224,57 @@ starlight-menu-button[aria-expanded="true"] button {
   color: var(--sl-color-text-accent);
   box-shadow: none;
 }
+
+/*
+ * The docs-track-main banner (NPMD-01) is a quiet strip, not a call to
+ * action. Starlight's stock banner fills the whole bar with the bright
+ * accent and casts a shadow; both are wallpaper-scale marking on a notice
+ * that is mostly absent. Flat-Until-Marked: Ink, Raised surface, one hairline,
+ * no shadow. Serif-Judges, Mono-Cites: the branch name and version are facts,
+ * so they are set in mono; the sentence around them stays sans. Starlight
+ * reads --sl-color-banner-bg and --sl-color-banner-text, so the two colours
+ * go through them.
+ */
+:root,
+:root[data-theme="light"] {
+  --sl-color-banner-bg: oklch(0.19 0.014 260); /* ink-raised */
+  --sl-color-banner-text: oklch(0.72 0.01 260); /* testimony-bright */
+}
+.sl-banner {
+  font-size: 13px;
+  padding-block: 8px; /* quiet strip; horizontal padding stays Starlight's */
+  line-height: 1.5; /* a wrapped banner at 320px stays readable */
+  border-bottom: 1px solid oklch(1 0 0 / 0.08); /* hairline */
+  box-shadow: none;
+}
+.sl-banner code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 13px;
+  font-weight: 400;
+  color: oklch(0.82 0.006 260); /* parchment-code */
+  background: none;
+  padding: 0;
+}
+.sl-banner a {
+  color: oklch(0.78 0.13 195); /* verdict-teal-bright */
+}
+.sl-banner a:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
+
+/*
+ * Starlight's stock caution aside is a saturated orange: a third accent
+ * outside the Two-Accent Rule, and an orange fill is the wallpaper-scale
+ * marking the No-Wallpaper Rule refuses. The unreleased-package notice
+ * (NPMD-02) takes Seal Gold as a line and a title mark instead: the gold
+ * draws, it does not fill. The surface is Ink, Raised, a step of the same
+ * ink; the end edge takes the 8px container radius and the start edge stays
+ * square against its border.
+ */
+.starlight-aside--caution {
+  --sl-color-asides-border: oklch(0.75 0.13 80); /* seal-gold, a line */
+  --sl-color-asides-text-accent: oklch(0.85 0.08 80); /* seal-gold-bright */
+  background-color: oklch(0.19 0.014 260); /* ink-raised */
+  border-radius: 0 8px 8px 0;
+}
