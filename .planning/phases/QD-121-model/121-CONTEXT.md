@@ -443,6 +443,15 @@ same rules apply (the SUMMARY lists each change; any other change stops the exec
     `VerdictTreatment.test.tsx` around line 251) keep their assertions through a `skewedState(instance, state)` helper
     built with `Object.assign` (no `as`); gate 14's consumer literal `kind: "Guard"` becomes `"Can"`. Why: D-01.
 
+**Row 18, approved by the owner on 2026-12-05** (AskUserQuestion, "Approve"), found by plan 09's executor; the same
+rules apply:
+
+18. The count of watched hydration drop reasons moves from 9 to 11 in two more pins, the same ripple as row 16:
+    `packages/devtools/test/react/QuestionsPanel.feed.characterisation.test.tsx`, whose 15 `GOLDEN` markup strings read
+    "All 9 reasons are watched" and read "All 11" (nothing else in any string moves; this is a dated exception to the
+    file's "never edited" header), and `features/features/hydration-counts/hydration-counts.feature` line 121, "Then all
+    9 drop reasons appear", which reads 11. Why: D-11.
+
 ### Claude's Discretion
 - Names: the `Unkeyable` and `collided` flags' spelling on `GateGroup`; the two new hydration drop rows (D-11); the
   interval-bound constants (D-27); the effect-ui gate id prefix (D-09); `describeDrops`' exact words within D-21's rules;
