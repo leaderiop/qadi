@@ -21,6 +21,7 @@ import type * as Scope from "effect/Scope";
 import { makeDockModel } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
 import { validateMountOptions } from "./Options.ts";
+import { adoptIslandStyles } from "./styles/Stylesheet.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
 
 /** What the renderer shares across its screens; plans that add a member add it here. */
@@ -94,6 +95,7 @@ export const mountIsland = (
     const built = yield* makeDockModel({ nextFrame });
     yield* Effect.try({ try: () => built.configure(modelInputsOf(options)), catch: (error) => new ModelRefusedInputs({ error }) });
     model = built;
+    yield* adoptIslandStyles(root, options.shell?.styleNonce);
     yield* renderer.render({ root, model: built, sessions });
     return yield* Effect.never;
   }).pipe(
