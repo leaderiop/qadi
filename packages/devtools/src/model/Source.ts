@@ -16,6 +16,7 @@
  * a `Source` as it is, with no adapter; the SSE source is the second
  * implementation of the same seam, reading the same `read` over HTTP.
  */
+import * as Data from "effect/Data";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import type * as Filter from "effect/Filter";
@@ -61,6 +62,53 @@ export interface SourceRead {
    * never computed (ADR-QD-237).
    */
   readonly dropped?: Effect.Effect<DroppedRecords> | undefined;
+  /**
+   * The state of each HTTP connection this read holds, in the order its parts were read (ADR-QD-237).
+   *
+   * Absent means an in-process source, which has no connection to be in a state of; a merge
+   * concatenates its parts' and leaves it absent when no part has one.
+   */
+  readonly connections?: ReadonlyArray<SourceConnection> | undefined;
+}
+
+/**
+ * Why a connection that was open is not: the server's non-success status, a transport failure, or a
+ * body that ended.
+ *
+ * Closed, and carrying no error or response text (a status is a number, the rest are tags), so a
+ * state can be shown and logged without leaking what a server or a transport said.
+ */
+export type DisconnectCause = Data.TaggedEnum<{
+  Status: { readonly status: number };
+  Transport: {};
+  Ended: {};
+}>;
+
+/** Constructors and guards for {@link DisconnectCause}. */
+export const DisconnectCause = Data.taggedEnum<DisconnectCause>();
+
+/**
+ * Where one HTTP connection of a source stands. A closed union, so a status strip and an empty
+ * state can be a total match over it.
+ *
+ * `Refused` is terminal: the server answered 401, 403 or another 4xx that is not 408 or 429, and
+ * the source makes no further request. `Disconnected` is retried, after a backoff that
+ * `Connecting` follows.
+ */
+export type SourceState = Data.TaggedEnum<{
+  Connecting: {};
+  Connected: {};
+  Refused: { readonly status: number };
+  Disconnected: { readonly cause: DisconnectCause };
+}>;
+
+/** Constructors and guards for {@link SourceState}. */
+export const SourceState = Data.taggedEnum<SourceState>();
+
+/** One connection's state: the current one, and every change from now on. */
+export interface SourceConnection {
+  readonly current: Effect.Effect<SourceState>;
+  readonly changes: Stream.Stream<SourceState>;
 }
 
 /**
@@ -172,36 +220,10 @@ export const sourceFromEventSource = (options: {
         "Supply `open` with an implementation, or pass a `DecisionLog` in-process.",
     );
   }
-  // Checked here for the same reason as the `EventSource` above.
-  const capacity = options.capacity ?? DEFAULT_LOG_CAPACITY;
-  if (!(Number.isInteger(capacity) && capacity > 0)) {
-    throw new Error(
-      `sourceFromEventSource: capacity must be a positive integer, got ${capacity} — ` +
-        "zero is refused because a sliding queue of zero keeps nothing, and a reader of zero " +
-        "would silently stream nothing",
-    );
-  }
-  // Checked here for the same reason; `NaN` decodes to a zero duration, so the raw number is
-  // tested too, and zero stays valid. Absent is core's default.
-  const syncTimeout = options.syncTimeout;
-  if (syncTimeout !== undefined) {
-    const wait = Duration.fromInput(syncTimeout);
-    if (
-      Option.isNone(wait) ||
-      !Duration.isFinite(wait.value) ||
-      Duration.isNegative(wait.value) ||
-      (typeof syncTimeout === "number" && !Number.isFinite(syncTimeout))
-    ) {
-      throw new Error(
-        `sourceFromEventSource: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)} — ` +
-          "an infinite wait holds every backlog frame unbounded while a server never sends synced",
-      );
-    }
-  }
+  const { capacity, syncTimeout } = checkedReadBounds("sourceFromEventSource", options);
   const open = options.open ?? openEventSource;
   const withCredentials = options.withCredentials ?? false;
-  const decode = decodeFrame(options.onMalformed);
-  const decodeRecord = (data: string) => Effect.map(decode(data), Result.getSuccess);
+  const decodeRecord = recordDecoder(options.onMalformed);
 
   return {
     read: Effect.gen(function* () {
@@ -244,6 +266,55 @@ export const sourceFromEventSource = (options: {
     }),
   };
 };
+
+/**
+ * The two bounds every source passes to `decodeDecisionStream`, checked at construction.
+ *
+ * Checked here, at construction, rather than when the stream is first pulled, for the same
+ * reason `makeDecisionLog` validates its capacity: a panel that mounts cleanly and then raises a
+ * defect from inside a stream the moment someone opens it is the worst place to learn this.
+ * `who` names the constructor in the message.
+ */
+export const checkedReadBounds = (
+  who: string,
+  options: { readonly capacity?: number | undefined; readonly syncTimeout?: Duration.Input | undefined },
+): { readonly capacity: number; readonly syncTimeout: Duration.Input | undefined } => {
+  const capacity = options.capacity ?? DEFAULT_LOG_CAPACITY;
+  if (!(Number.isInteger(capacity) && capacity > 0)) {
+    throw new Error(
+      `${who}: capacity must be a positive integer, got ${capacity} — ` +
+        "zero is refused because a sliding queue of zero keeps nothing, and a reader of zero " +
+        "would silently stream nothing",
+    );
+  }
+  // `NaN` decodes to a zero duration, so the raw number is tested too, and zero stays valid.
+  // Absent is core's default.
+  const syncTimeout = options.syncTimeout;
+  if (syncTimeout !== undefined) {
+    const wait = Duration.fromInput(syncTimeout);
+    if (
+      Option.isNone(wait) ||
+      !Duration.isFinite(wait.value) ||
+      Duration.isNegative(wait.value) ||
+      (typeof syncTimeout === "number" && !Number.isFinite(syncTimeout))
+    ) {
+      throw new Error(
+        `${who}: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)} — ` +
+          "an infinite wait holds every backlog frame unbounded while a server never sends synced",
+      );
+    }
+  }
+  return { capacity, syncTimeout };
+};
+
+/**
+ * One record frame's data as a record, or `None` after reporting why not: `decodeFrame`'s answer in the
+ * shape `decodeDecisionStream`'s `decodeRecord` takes.
+ */
+export const recordDecoder =
+  (onMalformed: ((frame: string, refusal: DecodeRefusal) => void) | undefined) =>
+  (data: string): Effect.Effect<Option.Option<StoredRecord>> =>
+    Effect.map(decodeFrame(onMalformed)(data), Result.getSuccess);
 
 /** What a source that counts nothing contributes to a merge: no queue drops, an unknown gap. */
 const UNCOUNTED: DroppedRecords = { serverQueue: 0, disconnectGap: GapCount.Unknown() };
