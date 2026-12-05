@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed 120-10-PLAN.md
-last_updated: "2026-12-05T02:05:32.497Z"
+stopped_at: Completed QD-120-11-PLAN.md
+last_updated: "2026-12-05T02:18:10.013Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: b4dd46f8669a67a90121c539e6b57af21377e8ac
+state_head: 634317076d654bc4c9a27c685d37bcc64a19f940
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 10
+  completed_plans: 11
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 11 of 17
+Plan: 12 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1062,6 +1062,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P08 | 9 min | 3 tasks | 7 files |
 | Phase QD-120 P09 | 30 min | 3 tasks | 11 files |
 | Phase QD-120 P10 | 25min | 3 tasks | 10 files |
+| Phase QD-120 P11 | 25 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1943,6 +1944,8 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: Dropped counts: resume gap computed eagerly from the lowest backlog seq so queue and resume counts never overlap; live tap counts per batch to keep chunking; Unknown absorbs and is never 0
 - [Phase QD-120]: 120-10: default reauth interval is 60 seconds (DEFAULT_REAUTH_INTERVAL); "off" is the only opt-out
 - [Phase QD-120]: 120-10: sentinel judge for HTTP exits delivers through real evaluations, since sink.record alone does not project
+- [Phase QD-120]: sourceFromStream's loop tracks the last record frame id itself for Last-Event-ID (the decoder's cursor does not exist until the prelude arrives)
+- [Phase QD-120]: Each sourceFromStream attempt runs in its own scope under HttpClient.withScope, so ending it aborts the request and releases the body; an SSE retry: directive is not honoured (Disconnected Transport, capped jittered backoff)
 
 ### Pending Todos
 
@@ -2066,8 +2069,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T02:05:32.452Z
-Stopped at: Completed 120-10-PLAN.md
+Last session: 2026-12-05T02:18:09.968Z
+Stopped at: Completed QD-120-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
