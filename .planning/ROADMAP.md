@@ -645,7 +645,7 @@ Plans:
   3. The doc-examples gate compiles every fence against tarballs packed from the commit, in its own sandbox, and fails on a planted fence that uses a name present in `packages/*/src` but absent from the packed declarations; it passes on the current docs (NPMD-03).
   4. The Getting Started examples are compiled once against `@qadi/core@0.12.0` and the result (which compile, which do not, the command and the date) is recorded in the phase summary (NPMD-04).
 
-**Plans**: 2/6 plans executed
+**Plans**: 2/7 plans executed
 
 Plans:
 **Wave 1**
@@ -655,6 +655,7 @@ Plans:
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 131-03-PLAN.md (W2): `PageTitle` override adds a derived "Not on npm yet" caution notice on unreleased package pages; the effect-ui install fence becomes prose; banner and notice in the site palette (NPMD-02 package-page half only)
 - [ ] 131-04-PLAN.md (W2): Claims gate reads the banner's pending-change count and last-release version against the facts; three planted cases (56) and a stale-page proof
+- [ ] 131-07-PLAN.md (W2): `@qadi/effect-ui` barrel exports `HydrationMarker` and `StartupRecheck` type-only so its packed declarations can be named (TS2883); all 106 website fences compile against the ten tarballs; NPMD-03 back on Phase 131, the contingency withdrawn (D-19)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 131-05-PLAN.md (W3): Step 25 compiles every website fence against the ten packed tarballs with a planted src-only self-check; DoD rows 25 and 31 under Revision 1.32 and a reserved CCR

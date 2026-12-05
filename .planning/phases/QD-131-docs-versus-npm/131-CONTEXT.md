@@ -80,6 +80,17 @@ CONTRIBUTING.md, `scripts/check-house-style.mjs`); spec/'s own fence checker; th
 - **D-16 Contingency (from the roadmap, unchanged):** if a fence on `docs/packages/devtools.md` fails against the packed
   declarations, the switch lands in Phase 136's first plan instead, NPMD-03 moves with it and the traceability table is
   updated. The gate is never left red and no fence is opted out.
+- **D-19 A package defect the trial finds is fixed, not deferred (decided autonomously 2026-12-05, after 131-02):**
+  plan 131-02's trial compile against the tarballs failed only on `docs/packages/effect-ui.md` (5 fences, TS2883): the
+  packed `@qadi/effect-ui` declarations name `HydrationMarker` and `StartupRecheck`, which its barrel does not export,
+  so any consumer compiling with `declaration: true` hits the same error. D-16 covers only `devtools.md` (v1.16-owned);
+  the wider "build-output cause" reading came from planning, not from this file. So the contingency is withdrawn: an
+  added plan re-exports the two types from the barrel (AGENTS.md section 9, "re-export internal types explicitly where
+  `.d.ts` emission needs to name them (TS2883)"), with their `spec/overview.md` rows, proves all 106 fences compile
+  against the tarballs, and puts NPMD-03 back on Phase 131 in REQUIREMENTS.md. Plan 131-05 then switches the gate as
+  written. `packages/effect-ui/src/index.ts` and `Recheck.ts` are not touched by v1.16; its `spec/overview.md` edits
+  may conflict at the Phase 136 merge, which resolves them. No changeset is added: the package is unreleased and its
+  existing changesets cover the binding.
 - **D-17 Gate bookkeeping:** no new `pnpm check` step. The DoD row for `spec:website-examples` is amended in place
   (Revision bump, one history line, a CCR reserved with `node scripts/next-id.mjs CCR`); `check-dod-table.mjs` must stay
   green.
