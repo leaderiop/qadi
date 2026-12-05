@@ -29,11 +29,12 @@ import {
   thrownName,
 } from "@qadi/core";
 import type { DecisionResult } from "@qadi/core";
-import type { Policy, PolicyCatalog, PolicyRefWire, ResourceWire, SeededDecision, SubjectKey } from "@qadi/core";
+import type { GateRegistry, Policy, PolicyCatalog, PolicyRefWire, ResourceWire, SeededDecision, SubjectKey } from "@qadi/core";
 import { subjectMismatchesTotal } from "./BindingMetrics.ts";
 import { QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import type { DecisionEvaluation } from "./Evaluation.ts";
+import { gateRegistrationLayer } from "./GateRegistration.ts";
 import { recheckLayer } from "./Recheck.ts";
 import type { HydrationMarker, RecheckDecisions, StartupRecheck } from "./Recheck.ts";
 import { currentSubjectState, SetSubject, setSubjectLayer } from "./Subject.ts";
@@ -61,6 +62,12 @@ export interface DecisionLayerOptions<R> {
   readonly disclose?: boolean;
   /** Called once per seed whose re-checked verdict differs; client role only. */
   readonly onSeedSuperseded?: (report: SeedSuperseded) => void;
+  /**
+   * A core gate registry each mounted `Can` and `Cannot` registers in, so a development panel
+   * sees the gates a page renders. Opt-in and client role only: absent, a registry with no
+   * writer (a hand-built `{ instances, subscribe }`) and the server role register nothing.
+   */
+  readonly gates?: GateRegistry | undefined;
 }
 
 /** A seed as the same seed for `key`, so a server's seed covers an entry on hydration (INV-QD-463). */
@@ -118,6 +125,11 @@ const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecisio
  * `RecheckOnAdoption` on a page with no gate (BEH-QD-895). A hydrated seed re-checked before any
  * start-up re-check ran, because something else asked, is warned of once per layer build: that page
  * showed its seeds unchecked until then (AR-118-01).
+ *
+ * With `gates` and the client role it also provides the package-private `GateRegistration`, which a
+ * mounted gate reads with `Effect.serviceOption` to register itself. It is not in the layer's type,
+ * because it is optional by design: in every other case the service is absent, not empty, and so is
+ * every gate's registration (ADR-QD-240).
  */
 export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>, R>(
   catalog: PolicyCatalog<Policies>,
@@ -176,4 +188,5 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
     ),
     setSubjectLayer,
     recheckLayer(options.role, started),
+    options.role === "client" && options.gates !== undefined ? gateRegistrationLayer(options.gates) : Layer.empty,
   )));

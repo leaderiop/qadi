@@ -26,14 +26,16 @@
  */
 import type * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
-import { Component } from "effect/ui";
-import { PolicyRefWire, ResourceWire } from "@qadi/core";
-import type { DecisionUnavailable } from "@qadi/core";
+import { Component, UiSchema } from "effect/ui";
+import { PolicyRefWire, ResourceWire, SubjectKey } from "@qadi/core";
+import type { DecisionResult, DecisionUnavailable } from "@qadi/core";
 import { decisionEntry } from "./Asking.ts";
-import { gate } from "./Reading.ts";
+import { gateRegistration } from "./GateRegistration.ts";
+import type { GateRegistrationEntry } from "./GateRegistration.ts";
+import { gate, readKeyed } from "./Reading.ts";
 import type { DeniedOutcome, GateArms } from "./Reading.ts";
-import { Checked, markerEntry, StartupRecheck } from "./Recheck.ts";
-import { qadiReads } from "./Subject.ts";
+import { markerEntry, StartupRecheck } from "./Recheck.ts";
+import { QadiSubject } from "./Subject.ts";
 
 /**
  * What a gate is placed with: the policy asked, and the resource's wire form when the policy reads one.
@@ -47,9 +49,46 @@ const gateProps = Schema.Struct({
   resource: Schema.optionalKey(ResourceWire),
 });
 
-/** The one Model value of a gate: `define` needs a Model and a gate has no state of its own. */
-const GateModel = Schema.Struct({});
+/**
+ * The one Model value of a gate: the key of the subject it last saw, or `null` before it saw one.
+ *
+ * Only the key, which is already in the gate's query args and so in page state: a gate keeps no
+ * state of its own about what a decision says. The key is here because a Subscription is built from
+ * the Model, props and query results and not from `reads`, and the state a gate registers is read
+ * through the subject key exactly as its render reads it (`readKeyed`).
+ */
+const GateModel = Schema.Struct({ subject: Schema.NullOr(SubjectKey) });
 
+/** What a gate is told: the start-up re-check answered, or the shared subject changed. Neither carries a value. */
+const GateMessage = UiSchema.TaggedEnum({ Checked: {}, SubjectChanged: {} });
+
+/** The subject, read by key; a change of it tells the gate, which records the key its registration reads through. */
+const gateReads = { qadiSubject: { owner: QadiSubject, onChange: () => GateMessage.SubjectChanged() } };
+
+/** The gate's Model for the subject it reads now: the key, or `null` when none is known. */
+const modelFor = (subject: { readonly key: SubjectKey } | undefined): typeof GateModel.Type => ({
+  subject: subject?.key ?? null,
+});
+
+/**
+ * The gate's registration for one render: its kind, question and the state `render` reads from the
+ * same `readKeyed` as {@link gate} does. A Subscription, so the runtime keeps it alive exactly while
+ * the gate is mounted (ADR-QD-240).
+ */
+const registrationOf = (
+  kind: GateRegistrationEntry["kind"],
+  $: {
+    readonly model: typeof GateModel.Type;
+    readonly props: typeof gateProps.Type;
+    readonly queries: { readonly decision: DecisionResult<DecisionUnavailable> };
+  },
+) =>
+  gateRegistration({
+    kind,
+    policy: $.props.policy,
+    resource: $.props.resource,
+    state: readKeyed($.queries.decision, $.model.subject ?? undefined)._tag,
+  });
 
 /** What `Cannot` renders for each way a decision can read: `denied` is required, the rest is optional, and an allow has no arm. */
 export interface CannotArms<V> {
@@ -74,10 +113,9 @@ const nothing = (): undefined => undefined;
 export const Can = Component.define({
   name: "qadi/Can",
   model: GateModel,
-  // The start-up re-check's answer is a gate's only message, and its Model never changes.
-  message: Checked,
+  message: GateMessage,
   props: gateProps,
-  reads: qadiReads,
+  reads: gateReads,
   queries: {
     decision: decisionEntry<typeof gateProps.Type, typeof GateModel.Type>(
       ($) => $.props.policy,
@@ -87,13 +125,17 @@ export const Can = Component.define({
     marker: markerEntry,
   },
 }).make({
-  init: ($) => $.set({}).run(StartupRecheck.make({})),
-  update: { Checked: ($) => $.model },
+  init: ($) => $.set({ subject: null }).run(StartupRecheck.make({})),
+  update: {
+    Checked: ($) => $.set(modelFor($.reads.qadiSubject)),
+    SubjectChanged: ($) => $.set(modelFor($.reads.qadiSubject)),
+  },
   parts: (p) => ({
     result: p.queries.decision,
     subject: p.reads.qadiSubject,
     render: <V>(arms: GateArms<V>): V | undefined => gate(p.queries.decision, arms, p.reads.qadiSubject),
   }),
+  subscriptions: ($) => [registrationOf("Can", $)],
 });
 
 /**
@@ -106,10 +148,9 @@ export const Can = Component.define({
 export const Cannot = Component.define({
   name: "qadi/Cannot",
   model: GateModel,
-  // The start-up re-check's answer is a gate's only message, and its Model never changes.
-  message: Checked,
+  message: GateMessage,
   props: gateProps,
-  reads: qadiReads,
+  reads: gateReads,
   queries: {
     decision: decisionEntry<typeof gateProps.Type, typeof GateModel.Type>(
       ($) => $.props.policy,
@@ -119,8 +160,11 @@ export const Cannot = Component.define({
     marker: markerEntry,
   },
 }).make({
-  init: ($) => $.set({}).run(StartupRecheck.make({})),
-  update: { Checked: ($) => $.model },
+  init: ($) => $.set({ subject: null }).run(StartupRecheck.make({})),
+  update: {
+    Checked: ($) => $.set(modelFor($.reads.qadiSubject)),
+    SubjectChanged: ($) => $.set(modelFor($.reads.qadiSubject)),
+  },
   parts: (p) => ({
     result: p.queries.decision,
     subject: p.reads.qadiSubject,
@@ -131,4 +175,5 @@ export const Cannot = Component.define({
         p.reads.qadiSubject,
       ),
   }),
+  subscriptions: ($) => [registrationOf("Cannot", $)],
 });
