@@ -269,7 +269,8 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
     );
   }
 
-  for (const path of figures.files.worker) {
+  // Every chunk the page can load, not `worker`: a chunk the page and the worker share is in `initial`, and the worker runs it too.
+  for (const path of figures.files.total) {
     for (const { name, pattern } of WORKER_SINKS) {
       if (pattern.test(chunks.get(path))) {
         problems.push(`[worker-sinks] ${path} holds ${name}; a meta CSP does not apply to the worker`);
@@ -408,6 +409,12 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
   }),
   planted("eval( in a worker chunk", "[worker-sinks] /_astro/worker-CCC.js holds eval(", (s) => {
     s.chunks.set(WORKER, `const a="${FINGERPRINT}";eval("1")`);
+    return s;
+  }),
+  planted("eval( in a chunk the page and the worker both import", "[worker-sinks] /_astro/shared.js holds eval(", (s) => {
+    s.chunks.set(PLAY, 'import"./shared.js";new Worker(new URL("worker-CCC.js",import.meta.url))');
+    s.chunks.set(WORKER, `import"./shared.js";const a="${FINGERPRINT}"`);
+    s.chunks.set("/_astro/shared.js", 'eval("1")');
     return s;
   }),
   planted("new Function in a worker chunk", "holds new Function", (s) => {
