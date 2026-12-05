@@ -282,7 +282,7 @@ export const readFacts = (root) => {
   };
 };
 
-const CHANGESET_FOLDER_URL = "https://github.com/leaderiop/qadi/tree/main/.changeset";
+export const CHANGESET_FOLDER_URL ="https://github.com/leaderiop/qadi/tree/main/.changeset";
 const RELEASE_VERSION_FORM = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
 
 /**

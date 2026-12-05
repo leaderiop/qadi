@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import * as Effect from "effect/Effect";
+import { EFFECT_FINGERPRINT } from "../../../scripts/lib/website-bundle.mjs";
+import { CHANGESET_FOLDER_URL, readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
 import { runPlayground } from "../src/playground/engine.js";
 
 interface Preset {
@@ -87,4 +89,47 @@ test("no worker starts before the first interaction", async ({ page }) => {
   await page.goto("/playground/", { waitUntil: "load" });
   await page.waitForTimeout(2_000);
   expect(workers).toEqual([]);
+});
+
+test("the notes line shows the facts' version and pending count", async ({ page }) => {
+  const facts = readFacts(workspaceRoot(process.cwd()));
+  await page.goto("/playground/", { waitUntil: "load" });
+  const line = page.locator(".notes li").first();
+  const text = ((await line.textContent()) ?? "").replace(/\s+/g, " ").trim();
+  expect(text).toContain("This page evaluates @qadi/core built from main.");
+  if (facts.pendingChanges === 0) {
+    expect(text).toContain(`main matches npm ${facts.version}.`);
+    await expect(line.locator("a")).toHaveCount(0);
+  } else {
+    const noun = facts.pendingChanges === 1 ? "pending change" : "pending changes";
+    expect(text).toContain(`The last npm release is ${facts.version};`);
+    const link = line.locator("a");
+    await expect(link).toHaveAttribute("href", CHANGESET_FOLDER_URL);
+    expect(((await link.textContent()) ?? "").replace(/\s+/g, " ").trim()).toBe(`${facts.pendingChanges} ${noun}`);
+    expect(text).toContain("will ship in the next release.");
+  }
+});
+
+test("the landing page starts no worker and loads no script holding Effect", async ({ page }) => {
+  // The page's only external requests are the Google Fonts ones; answer them locally so the load can go idle.
+  await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
+  await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
+  const workers: Array<string> = [];
+  const bodies: Array<Promise<{ readonly url: string; readonly body: string }>> = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.includes("/_astro/") && path.endsWith(".js")) {
+      bodies.push(response.text().then((body) => ({ url: response.url(), body })));
+    }
+  });
+  await page.goto("/", { waitUntil: "load" });
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(1_000);
+  const scripts = await Promise.all(bodies);
+  console.log(`landing: read ${scripts.length} _astro scripts`);
+  expect(scripts.length).toBeGreaterThan(0);
+  expect(workers).toEqual([]);
+  expect(scripts.filter((script) => script.body.includes(EFFECT_FINGERPRINT)).map((script) => script.url)).toEqual([]);
 });

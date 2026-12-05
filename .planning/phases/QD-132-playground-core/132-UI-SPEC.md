@@ -329,7 +329,7 @@ Preset titles and summaries (the `title` and `summary` fields of `playground-pre
 | `unwired-resolver-denies` | Unwired resolver denies | A relationship check with no resolver wired: the port gives its fail-closed answer, Deny. |
 | `suspended-editor-refused` | Suspended editor is denied | A rule that denies a suspended subject overrides the permit. |
 | `author-edits-own-draft` | Author edits own draft | Allowed when the subject's id matches the resource's author. |
-| `publish-needs-action` | Publishing needs the publish action | Allows only the publish action. The action field starts empty, so this loads as a Deny; type `publish` and run again. |
+| `publish-needs-action` | Publishing needs the publish action | Allows only the publish action. It loads with the action `edit`, so this is a Deny; type `publish` and run again. |
 
 The fourth id says "refused" but its title says "denied": the id is D-21's and is kept; the visible title avoids the word Refused, which this page reserves for input refusals.
 
@@ -414,7 +414,7 @@ The heuristic first classified E10 as `unclassified` and over-raised categories 
 | partial | E1, E2, E3 | ✅ explicit | Half-typed JSON is `Refused` (`NotJson`) and nothing is evaluated; the first edit switches `#preset` to `Custom (edited)` |
 | overflow | E1, E2, E3 | 🧪 backstop | `{ statement: "Textareas keep wrap=off with inner horizontal scroll and the page never scrolls horizontally at 320px for a 60,000-character policy string", verification: backstop }` (Playwright `scrollWidth <= innerWidth`) |
 | long-text | E1, E2, E3 | ✅ explicit | Input over 65,536 characters returns `Refused` (`TooLarge`) with the length and the limit in `{message}`; pinned by the 5 MB vector (D-14) |
-| empty | E4 | ✅ explicit | Valid: empty means no action; the hint says so; preset 6 loads that way |
+| empty | E4 | ✅ explicit | Valid: empty means no action; the hint says so; a policy that reads the action then gives `Failed` (`MissingAction`), never a Deny |
 | loading | E4 | ✅ explicit | Never disabled during load or a run; `readonly` only in the no-JS HTML |
 | error | E4 | ✅ explicit | An engine refusal sets `aria-invalid` and `#action-error` with `Refused: {message}` |
 | partial | E4 | ✅ explicit | No half-valid state: empty means no action, any other text is one action string the engine validates |

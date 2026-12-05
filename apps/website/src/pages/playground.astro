@@ -5,6 +5,7 @@
 // interaction. Nothing on the page decides anything: the frontmatter and the worker both run
 // `runPlayground`, and `view.js` turns its outcome into text for both.
 import * as Effect from "effect/Effect";
+import { CHANGESET_FOLDER_URL, readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
 import HeadFonts from "../components/HeadFonts.astro";
 import SiteNav from "../components/SiteNav.astro";
 import presets from "../data/playground-presets.json";
@@ -41,6 +42,13 @@ if (built._tag !== "Decided" || built.verdict !== first.expect) {
 }
 const card = verdictView(built, true);
 const panels = panelsView(built);
+
+// The notes' first line reads the repository's facts, as the docs banner does and with its plural rule.
+const facts = readFacts(workspaceRoot(process.cwd()));
+if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(facts.version)) {
+  throw new Error(`[facts] version "${facts.version}" is not of the form X.Y.Z`);
+}
+const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending changes";
 ---
 
 <html lang="en">
@@ -575,6 +583,24 @@ const panels = panelsView(built);
         <div class="notes">
           <p class="label">About this evaluation</p>
           <ul>
+            <li>
+              This page evaluates <code>@qadi/core</code> built from <code>main</code>.
+              {
+                facts.pendingChanges === 0 ? (
+                  <Fragment>
+                    <code>main</code> matches npm <code>{facts.version}</code>.
+                  </Fragment>
+                ) : (
+                  <Fragment>
+                    The last npm release is <code>{facts.version}</code>;
+                    <a href={CHANGESET_FOLDER_URL}>
+                      <code>{facts.pendingChanges}</code> {pendingNoun}
+                    </a>
+                    will ship in the next release.
+                  </Fragment>
+                )
+              }
+            </li>
             <li>
               No resolvers are wired. Every port answers with its fail-closed default, so a policy that needs a
               resolver denies.
