@@ -29,7 +29,7 @@ export const featDemos = [
 
 const featureBase = [
   { api: "enforceProjected", title: "Field-level projection", desc: "The caller sees only the fields the policy allows. Visibility is a lattice where narrowing is always safe: a projected result can never widen." },
-  { api: "obliged · onObligations", title: "Obligations", desc: "Conditions on permission: step-up auth, audit duties. Enforcement refuses to run on an Allow whose obligation nobody discharged." },
+  { api: "obliged · ObligationHandler", title: "Obligations", desc: "Conditions on permission: step-up auth, audit duties. Enforcement refuses to run on an Allow whose obligation nobody discharged." },
   { api: "explain · renderExplanation", title: "Explainable decisions", desc: "explain renders the requirements of a policy as a structured tree; renderExplanation turns it into readable prose." },
   { api: "decideSubjects", title: "Reverse queries", desc: '"Who can see this?" is one policy against many subjects, for administrators. The only entry point in the library asked by nobody.' },
   { api: "toPredicate", title: "Query-side enforcement", desc: "Compile a policy to a SQL WHERE fragment or Prisma WhereInput. The predicate is executable, and property tests run the compiled SQL on PostgreSQL and SQLite against the evaluator's own answer over generated policies." },
@@ -254,7 +254,7 @@ export const arch = [
       ['① hasRole("editor")  →  failed · subject holds no roles', "oklch(0.65 0.16 25)"],
       ["② hasPermission(doc:read)  →  never evaluated", "oklch(0.6 0.01 260)"],
       ["decision = Deny · fail closed · trace says which matcher failed", "oklch(0.65 0.16 25)"],
-      ["enforce → AccessDenied — loadDocument never executed", "oklch(0.65 0.16 25)"],
+      ["enforceProjected → AccessDenied — loadDocument never executed", "oklch(0.65 0.16 25)"],
     ],
     caps: [
       "Same policy, same resource, but the subject is anonymous, which holds nothing.",
