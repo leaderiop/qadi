@@ -19,6 +19,7 @@ import type { DecisionLayerOptions } from "../src/DecisionLayer.ts";
 import { localEvaluation } from "../src/Evaluation.ts";
 import type { DecisionEvaluation } from "../src/Evaluation.ts";
 import { Can, Cannot } from "../src/Gates.ts";
+import { StartupRecheck } from "../src/Recheck.ts";
 import { SetSubject, subjectInitialValue } from "../src/Subject.ts";
 import type { SubjectState } from "../src/Subject.ts";
 import { alice, bob, catalog, stateOf } from "./fixtures/Policies.ts";
@@ -148,6 +149,21 @@ describe("a gate's registration over its life", () => {
         before: { text: "…", states: ["Pending"] },
         after: { text: "edit", states: ["Allowed"] },
       });
+    }),
+  );
+
+  it.effect("ADR-QD-240: a gate registers the state its render reads, though its start-up re-check has not answered", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const state = yield* stateOf(alice);
+      // The re-check never answers, so nothing but the mount itself can tell the gate which subject it reads.
+      const unanswered = StartupRecheck.toLayer(() => Effect.never);
+      const seen = yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(canPage, {});
+        yield* TestHost.settle;
+        return { text: root.text(), states: statesOf(gates) };
+      }).pipe(Effect.scoped, Effect.provide(Layer.merge(host(state, gates), unanswered)));
+      assert.deepStrictEqual(seen, { text: "edit", states: ["Allowed"] });
     }),
   );
 

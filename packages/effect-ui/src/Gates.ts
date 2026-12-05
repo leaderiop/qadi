@@ -29,8 +29,9 @@
  * No `"use client"`: a server render reads it too.
  */
 import type * as Cause from "effect/Cause";
+import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { Component, UiSchema } from "effect/ui";
+import { Command, Component, UiSchema } from "effect/ui";
 import { PolicyRefWire, ResourceWire, SubjectKey } from "@qadi/core";
 import type { DecisionResult, DecisionUnavailable } from "@qadi/core";
 import { decisionEntry } from "./Asking.ts";
@@ -68,6 +69,15 @@ const GateMessage = UiSchema.TaggedEnum({ Checked: {}, SubjectChanged: {} });
 
 /** The subject, read by key; a change of it tells the gate, which records the key its registration reads through. */
 const gateReads = { qadiSubject: { owner: QadiSubject, onChange: () => GateMessage.SubjectChanged() } };
+
+/**
+ * Tells a gate, once it is mounted, to read the subject it renders for.
+ *
+ * `init` has no `reads`, so the Model starts at `null` and the registration would read `Pending`
+ * for a gate whose render already shows a verdict, until the start-up re-check answers. This
+ * message makes the gate's own update read the subject right after the mount (ADR-QD-240).
+ */
+const SeeSubject = Command.make("qadi/GateSeeSubject", {}, () => Effect.succeed(GateMessage.SubjectChanged()));
 
 /** The gate's Model for the subject it reads now: the key, or `null` when none is known. */
 const modelFor = (subject: { readonly key: SubjectKey } | undefined): typeof GateModel.Type => ({
@@ -129,7 +139,7 @@ export const Can = Component.define({
     marker: markerEntry,
   },
 }).make({
-  init: ($) => $.set({ subject: null }).run(StartupRecheck.make({})),
+  init: ($) => $.set({ subject: null }).run(StartupRecheck.make({}), SeeSubject.make({})),
   update: {
     Checked: ($) => $.set(modelFor($.reads.qadiSubject)),
     SubjectChanged: ($) => $.set(modelFor($.reads.qadiSubject)),
@@ -164,7 +174,7 @@ export const Cannot = Component.define({
     marker: markerEntry,
   },
 }).make({
-  init: ($) => $.set({ subject: null }).run(StartupRecheck.make({})),
+  init: ($) => $.set({ subject: null }).run(StartupRecheck.make({}), SeeSubject.make({})),
   update: {
     Checked: ($) => $.set(modelFor($.reads.qadiSubject)),
     SubjectChanged: ($) => $.set(modelFor($.reads.qadiSubject)),
