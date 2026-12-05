@@ -8,6 +8,7 @@
  * because policy names, roles and engine messages are visitor text.
  */
 import presets from "../data/playground-presets.json";
+import { decodeFragment, presetFragment } from "./share.js";
 import { lifecyclePanels, lifecycleView, panelsView, presetTexts, verdictView } from "./view.js";
 
 /** @param {string} id */
@@ -58,6 +59,9 @@ const RUN_CAP_MILLIS = 3_000;
 
 const result = byId("result");
 const retry = byId("retry");
+const copy = byId("copy");
+const shareStatus = byId("share-status");
+const linkNotice = byId("link-notice");
 const narrow = matchMedia("(max-width: 59.99rem)");
 
 /** @type {Worker | undefined} */
@@ -242,6 +246,7 @@ const startWorker = () => {
  */
 const run = (byVisitor = true) => {
   resetFields();
+  linkNotice.textContent = "";
   const id = ++runId;
   visitorRun = byVisitor;
   clearTimeout(runTimer);
@@ -293,7 +298,54 @@ const warm = () => {
 retry.addEventListener("click", () => run());
 form.addEventListener("focusin", warm, { once: true });
 form.addEventListener("input", warm, { once: true });
-if (location.hash !== "") warm();
+
+/** The four fields as typed, in the shape the engine and the share codec both read. */
+const currentFields = () => ({
+  policy: fieldById("policy").value,
+  subject: fieldById("subject").value,
+  resource: fieldById("resource").value,
+  action: fieldById("action").value,
+});
+
+/** Newest first: a slower decode of an older link never overwrites the page a newer one opened. */
+let openToken = 0;
+
+/**
+ * Opens the address's fragment through the guarded decode: the worker starts at once, a preset loads and runs,
+ * and an unknown preset falls back to the first one with its cause in the notice.
+ */
+const openFragment = async () => {
+  if (location.hash === "") return;
+  warm();
+  const token = ++openToken;
+  const opened = await decodeFragment(location.hash, presets);
+  if (token !== openToken) return;
+  if (opened._tag === "Preset") {
+    select.value = opened.id;
+    fillPreset(opened.id);
+    run(false);
+    return;
+  }
+  const first = presets[0];
+  if (first === undefined) return;
+  select.value = first.id;
+  fillPreset(first.id);
+  run(false);
+  linkNotice.textContent = `Could not open the shared link: no preset is named "${opened._tag === "Rejected" && opened.cause._tag === "UnknownPreset" ? opened.cause.id : ""}". Showing the default preset instead.`;
+};
+
+copy.removeAttribute("hidden");
+copy.addEventListener("click", async () => {
+  warm();
+  const fragment = presetFragment(currentFields(), presets);
+  if (fragment === undefined) return;
+  history.replaceState(null, "", `#${fragment}`);
+  await navigator.clipboard.writeText(location.href);
+  shareStatus.textContent = "Link copied to the clipboard.";
+});
+
+addEventListener("hashchange", () => void openFragment());
+void openFragment();
 
 form.addEventListener("input", (event) => {
   // A preset choice fires `input` on the select too, before its own `change` fills the fields.
