@@ -1,0 +1,81 @@
+{
+  "name": "@qadi/devtools-ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Mohammad AL Mechkor",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/leaderiop/qadi.git",
+    "directory": "packages/devtools-ui"
+  },
+  "homepage": "https://github.com/leaderiop/qadi/tree/main/packages/devtools-ui#readme",
+  "bugs": {
+    "url": "https://github.com/leaderiop/qadi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "The Qadi devtools dock as an island: one mount into an open shadow root, over the headless dock model",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    }
+  },
+  "files": [
+    "lib",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "prepack": "pnpm -w run build",
+    "typecheck": "tsc -b tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@qadi/core": "workspace:^",
+    "@qadi/devtools": "workspace:^"
+  },
+  "peerDependencies": {
+    "effect": "catalog:peerUi",
+    "react": ">=19.2.4",
+    "react-dom": ">=19.2.4"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "effect": "catalog:",
+    "fast-check": "catalog:",
+    "happy-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "keywords": [
+    "effect",
+    "authorization",
+    "devtools",
+    "qadi",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

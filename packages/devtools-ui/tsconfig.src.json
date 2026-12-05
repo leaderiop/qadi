@@ -1,0 +1,26 @@
+{
+  "extends": "../../tsconfig.react-base.json",
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "outDir": "./lib",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "types": [
+      "node",
+      "react"
+    ]
+  },
+  "references": [
+    {
+      "path": "../core/tsconfig.src.json"
+    },
+    {
+      "path": "../devtools/tsconfig.src.json"
+    }
+  ]
+}
