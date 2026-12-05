@@ -46,7 +46,8 @@ describe("a timeline feed's listeners", () => {
       const status = feed.status.getSnapshot();
       if (status._tag !== "Stopped") return assert.fail("expected the status to say Stopped");
       assert.include(status.reason, boom.message);
-      assert.deepStrictEqual(idsOf(feed), ["r1"]);
+      // The backlog is one bulk insert, so the one publish the listener throws on holds both.
+      assert.deepStrictEqual(idsOf(feed), ["r1", "r2"]);
     }),
   );
 

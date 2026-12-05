@@ -18,7 +18,7 @@
  */
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
-import { entryKey, isAfter, type Timeline, type TimelineEntry } from "./Timeline.ts";
+import { isAfter, type Timeline, type TimelineChange, type TimelineEntry } from "./Timeline.ts";
 import { verdictOf } from "./Verdict.ts";
 
 /**
@@ -165,31 +165,20 @@ export const replaceEntries = (
   }, index);
 
 /**
- * The index of `next`, from the index of `prev`: the entries that left, the ones that came
- * and the ones replaced, found by identity, each touching only its family.
+ * The index after a fold: the entries that left, the ones that were replaced in place and the
+ * ones that came, each touching only its family.
  *
- * What the timeline's own fold did is read off the two timelines rather than reported by it,
- * so a fold that gains a way to add, evict or merge needs no change here.
+ * The fold reports what it did (`TimelineChange`) rather than this reading it off two
+ * timelines, because a slot evicted and re-sent in one batch is a removal and an addition that
+ * two timelines would show as an in-place replacement, which can seat it behind the wrong tie.
+ * Replacements go first so an entry that merged keeps its place, then removals, then
+ * additions in timeline order.
  */
-export const reindex = (index: PairIndex, prev: Timeline, next: Timeline): PairIndex => {
-  const before = new Set(prev.entries);
-  const after = new Set(next.entries);
-  const removed = prev.entries.filter((entry) => !after.has(entry));
-  const added = next.entries.filter((entry) => !before.has(entry));
-  const addedByKey = new Map(added.map((entry) => [entryKey(entry), entry] as const));
-  const replaced: Array<readonly [TimelineEntry, TimelineEntry]> = [];
-  const gone: Array<TimelineEntry> = [];
-  for (const entry of removed) {
-    const successor = addedByKey.get(entryKey(entry));
-    if (successor === undefined) gone.push(entry);
-    else replaced.push([entry, successor]);
-  }
-  const successors = new Set(replaced.map(([, successor]) => successor));
-  return addEntries(
-    removeEntries(replaceEntries(index, replaced), gone),
-    added.filter((entry) => !successors.has(entry)),
-  );
-};
+export const applyChange = (
+  index: PairIndex,
+  change: Pick<TimelineChange, "removed" | "added" | "replaced">,
+): PairIndex =>
+  addEntries(removeEntries(replaceEntries(index, change.replaced), change.removed), change.added);
 
 /**
  * What a row says of its family: the first row of a family started the story and the rest

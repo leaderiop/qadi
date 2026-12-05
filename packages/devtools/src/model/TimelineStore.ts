@@ -22,9 +22,9 @@ import * as Stream from "effect/Stream";
 import type { StoredRecord } from "@qadi/core";
 import type { Source } from "./Source.ts";
 import { makeExternalStore } from "./ExternalStore.ts";
-import { emptyPairIndex, pairedRows, reindex } from "./PairIndex.ts";
+import { applyChange, emptyPairIndex, pairedRows } from "./PairIndex.ts";
 import type { PairedEntry } from "./Pairing.ts";
-import { emptyTimeline, ingest, type Timeline } from "./Timeline.ts";
+import { emptyTimeline, ingestMany, type Timeline } from "./Timeline.ts";
 
 export interface TimelineStore {
   /** Registers a listener, and returns the function that removes it. */
@@ -46,7 +46,17 @@ export interface TimelineStore {
    * Deep-equal to `pairedEntries(getSnapshot())`.
    */
   readonly paired: () => ReadonlyArray<PairedEntry>;
-  /** Folds one record in. */
+  /**
+   * Folds a batch in as one pass, and publishes once (DVMOD-02).
+   *
+   * The timeline is what folding the records one at a time would hold, and the one publish
+   * announces it, so a listener never sees a half-folded batch and a backlog of thousands is
+   * one render. A batch that changes nothing (empty, or every slot already held) returns the
+   * same snapshot and publishes nothing. What a listener throws on the publish is rethrown
+   * after the timeline and the rows have moved.
+   */
+  readonly acceptMany: (records: ReadonlyArray<StoredRecord>) => void;
+  /** Folds one record in: a batch of one. */
   readonly accept: (record: StoredRecord) => void;
   /** Empties the **view**. It does not reach back to any sink's own log. */
   readonly clear: () => void;
@@ -94,6 +104,18 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
   // What is rendered: the live timeline, or the one the pause froze.
   const view = makeExternalStore<Timeline>(timeline);
 
+  const acceptMany = (records: ReadonlyArray<StoredRecord>): void => {
+    const change = ingestMany(timeline, records);
+    // A batch of duplicates returns the identical timeline, which changes nothing and costs no
+    // render for a replaying feed.
+    if (change.timeline === timeline) return;
+    index = applyChange(index, change);
+    timeline = change.timeline;
+    if (frozen !== undefined) return;
+    liveRows = pairedRows(index, timeline);
+    view.set(timeline);
+  };
+
   return {
     subscribe: view.subscribe,
 
@@ -101,17 +123,9 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
 
     paired: () => frozen?.rows ?? liveRows,
 
-    accept: (record) => {
-      const next = ingest(timeline, record);
-      // A duplicate returns the identical timeline, which changes nothing and costs no
-      // render for a replaying feed.
-      if (next === timeline) return;
-      index = reindex(index, timeline, next);
-      timeline = next;
-      if (frozen !== undefined) return;
-      liveRows = pairedRows(index, timeline);
-      view.set(timeline);
-    },
+    acceptMany,
+
+    accept: (record) => acceptMany([record]),
 
     clear: () => {
       timeline = emptyTimeline({ capacity: timeline.capacity });
@@ -159,19 +173,19 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
  * wants: what already happened before what happens next, rather than rows
  * visibly rearranging under the cursor as a late backlog lands among live ones.
  * The scope closes when this is interrupted, which releases the source's
- * subscription or connection. It writes only through `accept`.
+ * subscription or connection. It writes only through `acceptMany`: the backlog is one call, so
+ * it is one publish however long it is (DVMOD-02); the live half still hands over a record at a
+ * time.
  */
 export const runSource = Effect.fn("qadi.devtools.runSource")(function* (
-  store: Pick<TimelineStore, "accept">,
+  store: Pick<TimelineStore, "acceptMany">,
   source: Source,
 ) {
   yield* Effect.scoped(
     Effect.gen(function* () {
       const { backlog, live } = yield* source.read;
-      if (backlog !== undefined) {
-        for (const record of backlog) store.accept(record);
-      }
-      yield* Stream.runForEach(live, (record) => Effect.sync(() => store.accept(record)));
+      if (backlog !== undefined) store.acceptMany(backlog);
+      yield* Stream.runForEach(live, (record) => Effect.sync(() => store.acceptMany([record])));
     }),
   );
 });

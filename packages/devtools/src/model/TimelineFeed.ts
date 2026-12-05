@@ -145,12 +145,13 @@ export function effectiveCapacity(capacity: number | undefined): number {
  * The store a reader holds on the pass before its feed is built.
  *
  * Inert, so nothing can be fed into a store several components share: `accept`,
- * `clear`, `resize` and `setPaused` change nothing, and it is never paused.
+ * `acceptMany`, `clear`, `resize` and `setPaused` change nothing, and it is never paused.
  */
 export const idleTimeline: TimelineStore = {
   ...idleStore(EMPTY_AT_DEFAULT_BOUND),
   paired: () => NO_PAIRED_ROWS,
   accept: () => {},
+  acceptMany: () => {},
   clear: () => {},
   resize: () => false,
   setPaused: () => {},
@@ -182,7 +183,10 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   const plan = (): RunPlan => ({
     starting: () => status.set(READING),
     engine: ({ guard }) =>
-      runSource({ accept: guard((record) => timeline.accept(record)) }, inputs.held().source ?? NO_SOURCE),
+      runSource(
+        { acceptMany: guard((records) => timeline.acceptMany(records)) },
+        inputs.held().source ?? NO_SOURCE,
+      ),
   });
   const restart = () => reads.start(plan());
   // Past the check an input moved, so the read starts again whichever one it was; both
