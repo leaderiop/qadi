@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 130
 current_phase_name: Built-site gates
 status: executing
-stopped_at: Completed 130-02-PLAN.md
-last_updated: "2026-12-05T07:22:45.286Z"
+stopped_at: Completed 130-03-PLAN.md
+last_updated: "2026-12-05T07:32:17.066Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-130 execution started
-state_head: 44cde60932227c6caafcf2c20d5f7f5e37c4231c
+state_head: d9412f2cfdeaa659f65aa01cd1ec5a1342c6096f
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 11
-  completed_plans: 9
+  completed_plans: 10
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-130 (Built-site gates) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Executing Phase QD-130
 Last activity: 2026-12-05 — Phase QD-130 execution started
 
@@ -1060,6 +1060,7 @@ Last activity: 2026-12-05 — Phase QD-130 execution started
 | Phase 129 P07 | 25min | 2 tasks | 5 files |
 | Phase QD-130 P01 | 11 min | 3 tasks | 6 files |
 | Phase QD-130 P02 | 8min | 2 tasks | 3 files |
+| Phase QD-130 P03 | 6 min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1930,6 +1931,7 @@ Last activity: 2026-12-05 — Phase QD-130 execution started
 - [Phase 129]: Code review: WR-01..04 and IN-07 fixed (per-package effect peer, coverage thresholds read and labelled, PRODUCT.md stops restating packages, blog wording); IN-01..06 open as hardening notes; UI review warnings applied; todo 130-product-package-set-gate closed (nothing left to guard)
 - [Phase QD-130]: 130-01: LINK_FLOOR 2500 (largest multiple of 500 not above 75% of 3369 links measured 2026-12-05); readBuiltPages lives in website-runtime.mjs; /favicon.svg fixed by shipping the landing's star mark, not allow-listed; the favicon finding is on 42 pages (41 docs + 404)
 - [Phase QD-130]: 130-02: astroFloor returns { problem } for known failures so both gates keep their own prefix and only a parsed floor can yield a skip; belowFloorNotice is pure so the boundary is planted without an old Node
+- [Phase QD-130]: Claims gate: allow-list entries are whole sentences compared exactly after the page's own normalization; the one entry is the /compliance/ negated sentence. Qadi version and Node literals are anchored to context words so unanchored history is not a claim.
 
 ### Pending Todos
 
@@ -2053,8 +2055,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T07:22:45.148Z
-Stopped at: Completed 130-02-PLAN.md
+Last session: 2026-12-05T07:32:16.825Z
+Stopped at: Completed 130-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

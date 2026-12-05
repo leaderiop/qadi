@@ -616,7 +616,7 @@ Plans:
   2. The claims gate exits non-zero on a planted landing API name no package root exports, a planted count, version or Node literal that disagrees with the facts, and a planted banned phrase (compliant, certified, validated, compliance-ready, provably, guarantee, bulletproof, battle-tested) outside the allow-list of exact negated sentences; both gates pass on the current corrected site (SGATE-01, SGATE-02).
   3. Both gates run as separate `pnpm check` steps with matching DoD rows, the README gate count and a history line; `node scripts/check-dod-table.mjs` passes, each gate's self-check feeds it planted bad input and sees it refuse, and a full `pnpm check` is green with both in the chain (SGATE-03).
 
-**Plans**: 2/4 plans executed
+**Plans**: 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -626,7 +626,7 @@ Plans:
 - [x] 130-02-PLAN.md (W2): Astro's floor lifted into `scripts/lib/website-runtime.mjs` (site build output unchanged); the link gate states the same skip, with a 6-case boundary self-check
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 130-03-PLAN.md (W3): Claims gate `pnpm spec:website-claims` (fact literals vs `readFacts`, landing API names, banned phrases with an exact-sentence allow-list, presets notice, 21-case self-check)
+- [x] 130-03-PLAN.md (W3): Claims gate `pnpm spec:website-claims` (fact literals vs `readFacts`, landing API names, banned phrases with an exact-sentence allow-list, presets notice, 21-case self-check)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 130-04-PLAN.md (W4): Non-destructive `devtools` merge check, both gates wired as steps 30-31 with DoD rows, README count, CCR and revision lines; landing names get one owner; full `pnpm check` green
@@ -752,7 +752,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
-| 130. Built-site gates | 2/4 | In Progress | - |
+| 130. Built-site gates | 3/4 | In Progress | - |
 | 131. Docs versus npm | 0/TBD | Not started | - |
 | 132. Playground core | 0/TBD | Not started | - |
 | 133. Playground depth | 0/TBD | Not started | - |
