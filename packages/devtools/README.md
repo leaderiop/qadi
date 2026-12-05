@@ -227,13 +227,13 @@ never flattened.
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import { makeDecisionLog } from "@qadi/core";
+import type { GateRegistry } from "@qadi/core";
 import {
   makeDiagnosticsFeed,
   makeGatesFeed,
   makeTimelineFeed,
   type AskedQuestionLike,
   type DiagnosticsStatus,
-  type GateRegistryLike,
   type TimelineStatus,
 } from "@qadi/devtools";
 
@@ -256,7 +256,7 @@ const diagnosticsLine: (status: DiagnosticsStatus) => string = Match.type<Diagno
 );
 
 export interface HostInputs {
-  readonly gates?: GateRegistryLike | undefined;
+  readonly gates?: GateRegistry | undefined;
   readonly questions?: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
 }
 

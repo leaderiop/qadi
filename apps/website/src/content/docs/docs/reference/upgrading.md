@@ -886,7 +886,7 @@ const Dock = () => <DevtoolsDock gates={useGateInstances()} />;
 
 After:
 
-```typescript
+```ts
 import { createElement } from "react";
 import type { GateRegistryLike } from "@qadi/devtools";
 import { DevtoolsDock } from "@qadi/devtools/react";
