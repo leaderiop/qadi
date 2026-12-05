@@ -48,3 +48,16 @@ const program = loadDocument("doc-1").pipe(
 // 4 → { id: "doc-1", title: "…" }   internalNotes is not returned
 // landing-sample: end
 ```
+
+```typescript
+import { permission, role } from "@qadi/core";
+
+const readDoc = permission("doc", "read");
+const writeDoc = permission("doc", "write");
+
+// landing-sample: roles
+const editor   = role({ name: "editor", permissions: [readDoc, writeDoc] });
+const reviewer = role({ name: "reviewer", permissions: [writeDoc] });
+const admin    = role({ name: "admin", inherits: [editor, reviewer] });
+// landing-sample: end
+```

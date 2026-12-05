@@ -204,6 +204,14 @@ export const lines = [
   { s: 4, t: [['// 4 → { id: "doc-1", title: "…" }   internalNotes is not returned', "c"]] },
 ];
 
+// The role graph the diagram and its screen-reader text describe; flattening merges the
+// diamond's doc:write once. Same token shape as `lines`, tags `k`, `s` and `p`.
+export const rolesCode = [
+  { t: [["const", "k"], [" editor   = role({ name: ", "p"], ['"editor"', "s"], [", permissions: [readDoc, writeDoc] });", "p"]] },
+  { t: [["const", "k"], [" reviewer = role({ name: ", "p"], ['"reviewer"', "s"], [", permissions: [writeDoc] });", "p"]] },
+  { t: [["const", "k"], [" admin    = role({ name: ", "p"], ['"admin"', "s"], [", inherits: [editor, reviewer] });", "p"]] },
+];
+
 export const stepInfo = [
   { n: "01", title: "Compose the policy", body: "Matchers combine with allOf: the subject must hold the editor role and the read permission, with visibility limited to id and title. Built once at module level: policies are values." },
   { n: "02", title: "Guard the Effect", body: "enforceProjected wraps loadDocument. On Deny the wrapped effect never runs; on Allow the result is projected to only the fields the policy allows." },

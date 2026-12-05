@@ -27,6 +27,7 @@ import {
   packages,
   pageSections,
   proofBars,
+  rolesCode,
   stepInfo,
 } from "../data/landing-content.js";
 
@@ -710,9 +711,13 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
       <div>
         <p style="font-size:15px;line-height:1.7;color:var(--testimony-bright);margin:0 0 20px;">Roles form a directed acyclic graph. A role inherits every permission reachable below it: <span class="mono" style="color:var(--parchment-dim);">flattenPermissions</span> resolves the closure. In-memory roles can't form a cycle by construction; <span class="mono" style="color:var(--parchment-dim);">resolveRoleGraph</span> rejects one when rebuilding a role graph from serialized (name-referenced) definitions.</p>
         <div class="mono" style="padding:16px;background:var(--ink-void);border:1px solid oklch(1 0 0 / 0.1);border-radius:8px;font-size:12.5px;line-height:1.8;color:var(--parchment-code);">
-          <div><span style="color:var(--verdict-teal-bright)">const</span> viewer = role(&#123; name: <span style="color:var(--seal-gold)">"viewer"</span>, permissions: [readDoc] &#125;);</div>
-          <div><span style="color:var(--verdict-teal-bright)">const</span> editor = role(&#123; name: <span style="color:var(--seal-gold)">"editor"</span>, permissions: [writeDoc], inherits: [viewer] &#125;);</div>
-          <div><span style="color:var(--verdict-teal-bright)">const</span> admin&nbsp;&nbsp;= role(&#123; name: <span style="color:var(--seal-gold)">"admin"</span>, inherits: [editor, reviewer] &#125;);</div>
+          {rolesCode.map((line) => (
+            <div style="white-space:pre;">
+              {line.t.map(([text, tag]) => (
+                <span style={tag === "k" ? "color:var(--verdict-teal-bright)" : tag === "s" ? "color:var(--seal-gold)" : undefined}>{text}</span>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
     </div>

@@ -99,13 +99,14 @@ try {
   console.error(`landing-samples  ${MIRROR} cannot be read: ${error.message}`);
   process.exit(1);
 }
-const { lines: heroLines } = await import(
+const { lines: heroLines, rolesCode } = await import(
   pathToFileURL(join(ROOT, "apps/website/src/data/landing-content.js")).href
 );
-const sampleProblems = compareLandingSamples(mirrorText, { hero: heroLines });
+const samples = { hero: heroLines, roles: rolesCode };
+const sampleProblems = compareLandingSamples(mirrorText, samples);
 for (const problem of sampleProblems) console.error(`landing-samples  ${problem}`);
 if (sampleProblems.length > 0) process.exit(1);
-console.log("landing-samples: 1 sample(s) match");
+console.log(`landing-samples: ${Object.keys(samples).length} sample(s) match`);
 files.push(MIRROR);
 
 // Before compiling: a fence that compiles can still render a stale allow, and
