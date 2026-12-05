@@ -16,7 +16,7 @@
 import { expect, test } from "tstyche";
 import type { obligationRecordFields, decisionRecordFields } from "../src/SinkRecordFields.ts";
 import type { CacheOutcome } from "../src/EvaluationMetrics.ts";
-import type { EvaluationOutcome, ObligationOutcome } from "../src/DecisionRecord.ts";
+import type { DecisionRecordOutcome, EvaluationOutcome, ObligationOutcome } from "../src/DecisionRecord.ts";
 import type { DecisionRecord, ObligationRecord } from "../src/DecisionRecord.ts";
 import type { ResourceId, SubjectId } from "../src/Identity.ts";
 import type { Policy } from "../src/Policy.ts";
@@ -45,7 +45,7 @@ interface DecisionRecordInput {
   readonly spanId?: string;
   readonly policyRef?: string;
   readonly erased?: ErasedInput;
-  readonly outcome: EvaluationOutcome;
+  readonly outcome: DecisionRecordOutcome;
 }
 
 /** What `new ObligationRecord(...)` accepts, written out by hand. */
@@ -80,7 +80,7 @@ test("DecisionRecord's constructor takes exactly the documented input", () => {
   expect<DecisionInput["spanId"]>().type.toBe<string | undefined>();
   expect<DecisionInput["policyRef"]>().type.toBe<string | undefined>();
   expect<DecisionInput["erased"]>().type.toBe<ErasedInput | undefined>();
-  expect<DecisionInput["outcome"]>().type.toBe<EvaluationOutcome>();
+  expect<DecisionInput["outcome"]>().type.toBe<DecisionRecordOutcome>();
 });
 
 test("DecisionRecord's optional keys are optional, and the required ones are not", () => {
