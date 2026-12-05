@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-05-PLAN.md
-last_updated: "2026-12-05T08:13:09.008Z"
+stopped_at: Completed QD-121-06-PLAN.md
+last_updated: "2026-12-05T08:37:25.565Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: bb3aee9bb4eec394d6ca281ef1af4213ff97d65c
+state_head: 88ddcb3390eb310e450fc2f53d6a26428c1eaba6
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 23
+  completed_plans: 24
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 6 of 20
+Plan: 7 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1076,6 +1076,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P03 | 35 min | 3 tasks | 13 files |
 | Phase QD-121 P04 | 14 min | 3 tasks | 29 files |
 | Phase QD-121 P05 | 12 min | 3 tasks | 13 files |
+| Phase QD-121 P06 | 24 min | 2 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -1974,6 +1975,8 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: react builds its atom set's registry with core's makeGateRegistry and leaves a non-speaking reporter out of the options (exactOptionalPropertyTypes), so core's GateRegistryOptions is unchanged
 - [Phase QD-121]: spec:website-examples is red on two fences (devtools.md block 1, reference/upgrading.md block 19) and examples/nextjs-newsroom/src/client/Dock.tsx is red alongside the two planned consumers, all until plan 05 retypes the dock to core's GateRegistry
 - [Phase QD-121]: Plan 05: Data.taggedEnum values compare structurally under Equal.equals, so the dock's grouping and asked-row join compare GatePolicy directly; a group's label Match over GatePolicy lives in gateGroups, not QuestionsPanel
+- [Phase QD-121]: Devtools' registry double keeps update(id, state: string) so property tests can move a guard to a state outside core's union through skewedState, with no cast
+- [Phase QD-121]: Devtools test fixtures keep policy?: Policy at every call site and wrap it in GatePolicy.Body once, so no pinned value changes
 
 ### Pending Todos
 
@@ -2097,8 +2100,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T08:13:08.821Z
-Stopped at: Completed QD-121-05-PLAN.md
+Last session: 2026-12-05T08:37:25.201Z
+Stopped at: Completed QD-121-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

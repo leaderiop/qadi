@@ -624,7 +624,7 @@ Plans:
   - Pairing, batching and bounded stores are standard patterns. Pre-register the two benchmark criteria (flat 500 to 5,000; backlog under 100 ms) before the code.
   - The gate registry reversal needs an ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053 plus the `react-free-write-side` rule; the writer is reachable only from the registry a binding is handed. The join becomes ref-keyed, which changes characterisation cells that pin today's structural join: the owner approves each before it changes.
   - Keep `GateRegistry.ts` a leaf (`pnpm circular`), and make `surface-diff.mjs` list exactly the moved names. `makeDockModel` going public amends ADR-QD-099.
-**Plans**: 5/20 plans executed
+**Plans**: 6/20 plans executed
 
 Plans:
 - [x] 121-01 (W1): Reserve every phase id by role and write the gate-registry and Effect UI ADRs, amending the ADRs they touch.
@@ -632,7 +632,7 @@ Plans:
 - [x] 121-03 (W3): Snapshot the surface and build the gate registry contract in `@qadi/core` as a leaf (`GateRegistry.ts`, `GatePolicy`, `gateKeyOf`, `gateWriterFor`), with its house rule.
 - [x] 121-04 (W4): Re-point `@qadi/react` to core's registry: the atom set, guards, barrel, react tests, react overview rows, gate-14 probes and doc fences.
 - [x] 121-05 (W5): Retype the dock to core's `GateInstance`/`GateRegistry` and bring the crossing consumers (gate-instances steps, nextjs example, gate 14's literal) with it.
-- [ ] 121-06 (W6): Reshape devtools' own test fixtures, helpers and type pins to core's contract, and run every gate green.
+- [x] 121-06 (W6): Reshape devtools' own test fixtures, helpers and type pins to core's contract, and run every gate green.
 - [ ] 121-07 (W7): Join guards by `gateKeyOf`, flag key collisions, and label groups from the declared catalogue.
 - [ ] 121-08 (W8): Register Effect UI's `Can`/`Cannot` into a supplied core registry through `decisionLayer({ gates })`.
 - [ ] 121-09 (W9): Count Effect UI hydration in the default registry and turn page-state refusals into two hydration drop rows.
@@ -774,7 +774,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
-| 121. Model | 5/20 | In Progress | - |
+| 121. Model | 6/20 | In Progress | - |
 | 122. Dock island | 0/TBD | Not started | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
