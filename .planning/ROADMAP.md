@@ -665,40 +665,42 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 31 plans
+**Plans**: 33 plans
 
 Plans:
 - [ ] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
 - [ ] 122-02 (W2): Snapshot the phase's surface and publish every model name the island reads that is not public today.
 - [ ] 122-03 (W3): Give the model a public `connection` store read from the source's state.
 - [ ] 122-04 (W4): Compute one closed `DockExplanation` in the model, with its text, fix and alert.
-- [ ] 122-05 (W5): Add `GateInstance.decisionId`, written by both bindings from the read their render uses.
+- [ ] 122-05 (W5): Add `GateInstance.decisionId` and `decisionIdOf`, written by both bindings from the read their render uses, with core, react and effect-ui green.
 - [ ] 122-06 (W6): Make registered Effect UI gates locatable through a marker, stopping for the owner if the unregistered render would change.
-- [ ] 122-07 (W6): Link a gate to its decision and detect re-decided gates in the model.
+- [ ] 122-32 (W6): Publish `decisionIdOf` through gates 13 and 14, give every remaining `GateInstance` literal its `decisionId`, and run the full gate.
+- [ ] 122-07 (W7): Link a gate to its decision and detect re-decided gates in the model.
 - [ ] 122-08 (W3): Scaffold `@qadi/devtools-ui`: both build graphs, test and mutation configs, options, and the renderer seam.
 - [ ] 122-09 (W4): Add the island's tokens, adopted stylesheet, preferences and keyboard toggle.
 - [ ] 122-10 (W5): Write the shell, tabs, pill and status strip as pure state.
 - [ ] 122-11 (W5): Write the log grid's window, focus and follow rules and the throttled announcer as pure state.
-- [ ] 122-12 (W7): Close the island's import set with `devtools-ui-imports` and make it a gated public package.
-- [ ] 122-13 (W7): Build the renderer-free lens: shadow-root geometry, top-layer overlay, flash and driver.
-- [ ] 122-14 (W8): Spike A: verify `@axe-core/playwright`, build the harness, and the Effect UI candidate with Story/Play coverage.
-- [ ] 122-15 (W9): Spike B: the React candidate and both bundles' gzip measurement.
-- [ ] 122-16 (W10): Spike C: real-browser measurements, the mechanical verdict, the ADR addendum, and the spike's deletion.
-- [ ] 122-17 (W11): The chosen renderer's shell, with `mountDevtools` public.
-- [ ] 122-18 (W12): The log tab as a virtualized grid with the self-explaining empty state.
-- [ ] 122-19 (W13): The Inspector, Policies, Roles and Services panels and the stop cards.
-- [ ] 122-20 (W14): The Simulator and Guards panels, the lens toggle, and the pick popover.
-- [ ] 122-21 (W15): Port the shell, log, stop and announcement tests, with a mapping table.
-- [ ] 122-22 (W16): Port the panel tests, with a mapping table.
-- [ ] 122-23 (W16): Port the Guards, lens and questions tests and the devtools-screens steps, with a mapping table.
-- [ ] 122-24 (W17): Close the renderer's import set, refuse `runSync` and HTML sinks, and on Effect UI write the kit ADR and canary.
-- [ ] 122-25 (W18): The thin wrappers `QadiDevtools` and `devtoolsMount`, and the invariant that every host mounts through `mountDevtools`.
-- [ ] 122-26 (W19): The Next.js example on `QadiDevtools` with no spacer, shadow-piercing e2e, and the UI-review leftovers audit.
-- [ ] 122-27 (W20): The Effect UI example serves a decision stream and mounts the dock; e2e proves the lens on a `Can`.
-- [ ] 122-28 (W21): A plain hostile page proves isolation, CSP, keyboard, axe and the host-modal behaviour.
-- [ ] 122-29 (W22): Remove the old React dock, its views and mapped tests, and rewrite the compiled fences.
-- [ ] 122-30 (W23): Write the island's behaviours, invariants, traceability, devtools-spec claims and AGENTS.md §13b.
-- [ ] 122-31 (W24): READMEs, website page, changesets, the surface compare, and `pnpm check:pr`.
+- [ ] 122-12 (W8): Close the island's import set with `devtools-ui-imports` and make it a gated public package.
+- [ ] 122-13 (W8): Build the renderer-free lens: shadow-root geometry, top-layer overlay, its stylesheet rules, flash and driver.
+- [ ] 122-14 (W9): Spike A: verify `@axe-core/playwright`, build the harness with proven dev and prod builds, and the Effect UI candidate with Story/Play coverage.
+- [ ] 122-15 (W10): Spike B: the React candidate and both bundles' gzip measurement.
+- [ ] 122-16 (W11): Spike C: real-browser measurements, the mechanical verdict, the ADR addendum, and the spike's deletion.
+- [ ] 122-17 (W12): The chosen renderer's shell and its stylesheet rules, with `mountDevtools` public.
+- [ ] 122-18 (W13): The log tab as a virtualized grid with the self-explaining empty state.
+- [ ] 122-19 (W14): The Inspector panel and the stop cards.
+- [ ] 122-33 (W15): The Policies, Roles and Services panels with the card, spacing and wrap leftovers.
+- [ ] 122-20 (W16): The Simulator and Guards panels, the lens toggle, and the pick popover.
+- [ ] 122-21 (W17): Port the shell, log, stop and announcement tests, with a mapping table.
+- [ ] 122-22 (W18): Port the panel tests, with a mapping table.
+- [ ] 122-23 (W18): Port the Guards, lens and questions tests and the devtools-screens steps, with a mapping table.
+- [ ] 122-24 (W19): Close the renderer's import set, refuse `runSync` and HTML sinks, and on Effect UI write the kit ADR and canary.
+- [ ] 122-25 (W20): The thin wrappers `QadiDevtools` and `devtoolsMount`, and the invariant that every host mounts through `mountDevtools`.
+- [ ] 122-26 (W21): The Next.js example on `QadiDevtools` with no spacer, shadow-piercing e2e, and the UI-review leftovers audit.
+- [ ] 122-27 (W22): The Effect UI example serves a decision stream and mounts the dock; e2e proves the lens on a `Can`.
+- [ ] 122-28 (W23): A plain hostile page proves isolation, CSP, keyboard, axe, the computed styles and the host-modal behaviour.
+- [ ] 122-29 (W24): Remove the old React dock, its views and mapped tests, and rewrite the compiled fences.
+- [ ] 122-30 (W25): Write the island's behaviours, invariants, traceability, devtools-spec claims and AGENTS.md §13b.
+- [ ] 122-31 (W26): READMEs, website page, changesets, the surface compare, and `pnpm check:pr`.
 **UI hint**: yes
 
 ### Phase 123: Presets and production
