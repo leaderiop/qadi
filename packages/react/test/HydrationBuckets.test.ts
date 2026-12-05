@@ -36,13 +36,17 @@ describe("each side's bucket constructor", () => {
     expect(dehydrationBuckets().ForeignSubject).not.toBe(dehydrationBuckets().ForeignSubject);
   });
 
-  it("with the producer record, holds every reason core states exactly once", () => {
+  it("with the producer record, holds every reason core states that this package can receive, exactly once", () => {
     const stated = [
       ...Object.keys(entryBuckets()),
       ...Object.keys(dehydrationBuckets()),
       ...Object.keys(PAYLOAD_PRODUCERS),
     ];
-    expect(stated.sort()).toEqual([...hydrationDropReasons].sort());
+    // Core also states the two reasons only `@qadi/effect-ui` raises; this package's payload never receives them.
+    const received = hydrationDropReasons.filter(
+      (reason) => reason !== "StaticPayload" && reason !== "PayloadWithFailure",
+    );
+    expect(stated.sort()).toEqual([...received].sort());
   });
 });
 

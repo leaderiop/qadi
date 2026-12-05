@@ -54,8 +54,12 @@ test("one HydrationDrop shape for both ends' onDropped (ARCH-60)", () => {
 });
 
 test("the client's reasons are partitioned into whole-payload and per-entry", () => {
-  expect<PayloadRefusalReason | EntryDropReason>().type.toBe<ClientHydrationDropReason>();
+  // The two reasons only `@qadi/effect-ui` raises are the exclusion, and no others.
+  expect<
+    PayloadRefusalReason | EntryDropReason | "StaticPayload" | "PayloadWithFailure"
+  >().type.toBe<ClientHydrationDropReason>();
   expect<Extract<PayloadRefusalReason, EntryDropReason>>().type.toBe<never>();
+  expect<Extract<PayloadRefusalReason, "StaticPayload" | "PayloadWithFailure">>().type.toBe<never>();
 });
 
 test("the payload and entry groups, written out", () => {

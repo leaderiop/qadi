@@ -168,6 +168,8 @@ describe("HydrationMetrics", () => {
       "UnsupportedPayloadVersion",
       "MalformedPayload",
       "PayloadTooDeep",
+      "StaticPayload",
+      "PayloadWithFailure",
     ] as const;
 
     it.effect("names every drop reason, in order", () =>
@@ -234,6 +236,8 @@ describe("HydrationMetrics", () => {
       ["UnsupportedPayloadVersion", "deploy in flight", "different @qadi/react releases"],
       ["MalformedPayload", "dehydrated payload", "unmodified"],
       ["PayloadTooDeep", "outside its entries", "something between the server and the client changed it"],
+      ["StaticPayload", "static page", "every gate asks for itself"],
+      ["PayloadWithFailure", "decision that failed", "tampered page state"],
     ];
 
     for (const [reason, summary, remedy] of pinned) {
@@ -244,7 +248,7 @@ describe("HydrationMetrics", () => {
     }
 
     it("covers every reason, with a distinct non-empty sentence of each kind", () => {
-      assert.strictEqual(pinned.length, 9);
+      assert.strictEqual(pinned.length, 11);
       assert.strictEqual(pinned.length, hydrationDropReasons.length);
       const summaries = hydrationDropReasons.map((reason) => hydrationDropMeaning(reason).summary);
       const remedies = hydrationDropReasons.map((reason) => hydrationDropMeaning(reason).remedy);
@@ -263,7 +267,7 @@ describe("HydrationMetrics", () => {
   });
 
   /**
-   * The nine drop reasons written out by hand, in the order the metric's snapshot holds them.
+   * The eleven drop reasons written out by hand, in the order the metric's snapshot holds them.
    *
    * The order is observable: it is the metric's preregistered order and the rows
    * of the devtools panel, and an oracle read from the list under test cannot
@@ -272,7 +276,7 @@ describe("HydrationMetrics", () => {
    * rather than a delta (ADR-QD-052). The inherited names guard the own-key
    * test, which a prototype lookup would fail.
    */
-  describe("the drop reasons, written out: nine words in their order and no others", () => {
+  describe("the drop reasons, written out: eleven words in their order and no others", () => {
     const NINE = [
       "ForeignSubject",
       "UnencodablePolicy",
@@ -283,9 +287,11 @@ describe("HydrationMetrics", () => {
       "UnsupportedPayloadVersion",
       "MalformedPayload",
       "PayloadTooDeep",
+      "StaticPayload",
+      "PayloadWithFailure",
     ] as const;
 
-    it.effect("the metric preregisters the nine words, in order, at zero", () =>
+    it.effect("the metric preregisters the eleven words, in order, at zero", () =>
       Effect.gen(function* () {
         const state = yield* isolatedMetrics(Metric.value(hydrationDroppedTotal));
         assert.deepStrictEqual(

@@ -103,10 +103,10 @@ describe("hydrationActivity", () => {
         read.drops.slice(0, hydrationDropReasons.length).map((drop) => drop.reason),
         [...hydrationDropReasons],
       );
-      // Nine, written out: a reason core adds reaches this panel at zero with no
-      // edit here (BEH-QD-232). `PayloadTooDeep` is the ninth, and nothing in
+      // Eleven, written out: a reason core adds reaches this panel at zero with no
+      // edit here (BEH-QD-232). `PayloadWithFailure` is the eleventh, and nothing in
       // this suite raises it; `UnencodablePolicy` is the other that stays at zero.
-      assert.strictEqual(hydrationDropReasons.length, 9);
+      assert.strictEqual(hydrationDropReasons.length, 11);
       assert.strictEqual(read.drops.find((drop) => drop.reason === "UnencodablePolicy")?.count, 0);
     }));
 

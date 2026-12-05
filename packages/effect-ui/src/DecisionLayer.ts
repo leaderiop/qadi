@@ -22,8 +22,6 @@ import {
   SeededAllow,
   SeededDeny,
   currentDecision,
-  hydrationMismatchesTotal,
-  hydrationRechecksTotal,
   isSeeded,
   permits,
   thrownName,
@@ -35,6 +33,7 @@ import { QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import type { DecisionEvaluation } from "./Evaluation.ts";
 import { gateRegistrationLayer } from "./GateRegistration.ts";
+import { countDehydrated, countMismatch, countRecheck } from "./HydrationCounts.ts";
 import { recheckLayer } from "./Recheck.ts";
 import type { HydrationMarker, RecheckDecisions, StartupRecheck } from "./Recheck.ts";
 import { currentSubjectState, SetSubject, setSubjectLayer } from "./Subject.ts";
@@ -118,8 +117,9 @@ const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecisio
  * key. `disclose` puts the trace in a server seed and is ignored in the client role.
  *
  * The client role also reports a re-check of a hydrated seed: it reads the seed the entry holds
- * before evaluating, and once its own answer is in it counts `hydrationRechecksTotal`, and when the
- * verdict differs counts `hydrationMismatchesTotal` and calls `onSeedSuperseded`, whose throw is
+ * before evaluating, and once its own answer is in it counts a re-check, and when the
+ * verdict differs counts a mismatch (both through `HydrationCounts.ts`, into the default registry
+ * the dock reads) and calls `onSeedSuperseded`, whose throw is
  * contained and logged as one warning naming the thrown value: the entry keeps the decision it
  * evaluated. What causes the re-check is the start-up re-check every `Can` and `Cannot` issues, or
  * `RecheckOnAdoption` on a page with no gate (BEH-QD-895). A hydrated seed re-checked before any
@@ -162,9 +162,9 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
                   "place a Can, a Cannot or RecheckOnAdoption on the page so every seed is re-checked once it is adopted",
               );
             }
-            yield* Metric.update(hydrationRechecksTotal, 1);
+            yield* Effect.sync(countRecheck);
             if (verdictOf(AsyncResult.success(held.value), args.subject) !== verdictOf(AsyncResult.success(seed))) {
-              yield* Metric.update(hydrationMismatchesTotal, 1);
+              yield* Effect.sync(countMismatch);
               // A host's callback that throws must not turn the evaluation it reports into a defect.
               // Only the thrown value's name or type is logged: its message may carry the host's own
               // data (INV-QD-104, ADR-QD-182).
@@ -181,7 +181,10 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
               );
             }
           }
-          return server ? keyedFor(seed, args.subject) : seed;
+          if (!server) return seed;
+          // A server seed is a dehydrated entry once the page ships it, so it is counted as one.
+          yield* Effect.sync(countDehydrated);
+          return keyedFor(seed, args.subject);
         });
         return server ? (args: DecisionArgs) => fetch(args).pipe(Effect.catchCause(() => Effect.interrupt)) : fetch;
       }),
