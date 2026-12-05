@@ -18,6 +18,9 @@ import { join, relative, sep } from "node:path";
 
 export const COMPILED_EXTENSIONS = { typescript: "ts", tsx: "tsx" };
 
+// The same bound pack-sandbox.mjs puts on each of its children.
+const COMPILE_TIMEOUT_MS = 600_000;
+
 /**
  * The compiled fences in a Markdown source: each one's extension, its text, and
  * the 1-based line of the source its first line sits on (so a checker reading
@@ -117,9 +120,15 @@ export const compileScratch = ({ root, outDir, sources, paths = PACKAGE_PATHS })
       cwd: root,
       stdio: "pipe",
       encoding: "utf8",
+      // A hung compiler fails the gate instead of hanging `pnpm check`.
+      timeout: COMPILE_TIMEOUT_MS,
+      maxBuffer: 64 * 1024 * 1024,
     });
     return { ok: true, output: "" };
   } catch (error) {
+    if (error.code === "ETIMEDOUT") {
+      return { ok: false, output: `tsc did not finish within ${COMPILE_TIMEOUT_MS / 1000} s` };
+    }
     return { ok: false, output: error.stdout ?? String(error.message) };
   }
 };
