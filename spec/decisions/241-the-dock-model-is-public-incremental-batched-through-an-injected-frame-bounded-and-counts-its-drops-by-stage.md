@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-241                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
+> | Change History | 1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
 
 ---
 
@@ -314,7 +314,8 @@ states what the record said less exactly than the code does. The behaviours are 
 - **The flusher is per read, and a read in frame mode never ends by itself (point 4).** One flusher is forked inside each read, with
   the source's run, and not once into the feed's scope: a flusher outside the read cannot end it when a listener throws on a
   flush, and a read that outlived its source's scope would hold a connection open. The flusher keeps the read alive after the
-  source's stream ends so records still pending are flushed, so the status never reads `Ended` on its own in frame mode
+  source's stream ends so records still pending are flushed, so the read itself never ends on its own in frame mode; the status is
+  `Reading` or `Stopped` either way, and a source that ends by itself with no frame leaves it at `Reading` too
   (BEH-QD-925).
 - **`ModelBounds` has seventeen rows, and its name union is written out (point 5).** The thirteen stores and the four accumulators
   `pendingBatch`, `pairIndex`, `sightings` and `portCalls`. `ModelStoreName` is not derived from `DockModel`, because a type
