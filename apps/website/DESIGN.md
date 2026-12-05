@@ -241,7 +241,7 @@ Every homepage section opens with the same ornament instead of a plain rule: two
 - **Mobile:** the same bar, condensed; no separate mobile nav pattern exists yet.
 
 ### Docs Chrome (Starlight)
-Docs pages keep Starlight's own header, sidebar, and right-rail TOC structure — the chrome itself is intentionally more conventional and utilitarian than the marketing pages, since its job is wayfinding through 39 pages, not persuasion. But every color and font in it is Qadi's own: the full `--sl-color-*` set (background, text, hairline, and accent scales) carries the Ink/Void/Chamber/Parchment neutrals and Verdict Teal accent, `--sl-font`/`--sl-font-mono` carry IBM Plex Sans/Mono, and every heading inside the content area (`main :is(h1..h6)`) is set in Marcellus — the same "ruling vs. citation" split as the marketing pages, just applied to a Starlight-templated page instead of a hand-built one. Docs are **dark-only**, matching the marketing pages, which never had a light variant: the theme toggle is removed rather than left offering an undesigned mode, and the same dark values apply regardless of `[data-theme]` or system preference. The header keeps the same gold-to-teal hairline the marketing nav uses along its bottom edge — the one ornamental touch borrowed directly from the rest of the site.
+Docs pages keep Starlight's own header, sidebar, and right-rail TOC structure — the chrome itself is intentionally more conventional and utilitarian than the marketing pages, since its job is wayfinding through the docs, not persuasion. But every color and font in it is Qadi's own: the full `--sl-color-*` set (background, text, hairline, and accent scales) carries the Ink/Void/Chamber/Parchment neutrals and Verdict Teal accent, `--sl-font`/`--sl-font-mono` carry IBM Plex Sans/Mono, and every heading inside the content area (`main :is(h1..h6)`) is set in Marcellus — the same "ruling vs. citation" split as the marketing pages, just applied to a Starlight-templated page instead of a hand-built one. Docs are **dark-only**, matching the marketing pages, which never had a light variant: the theme toggle is removed rather than left offering an undesigned mode, and the same dark values apply regardless of `[data-theme]` or system preference. The header keeps the same gold-to-teal hairline the marketing nav uses along its bottom edge — the one ornamental touch borrowed directly from the rest of the site.
 
 ## Do's and Don'ts
 
@@ -250,7 +250,7 @@ Docs pages keep Starlight's own header, sidebar, and right-rail TOC structure �
 - **Do** reveal a card's ornament (corner bracket, top-edge hairline) only on hover or focus, never at rest.
 - **Do** pair every H2 with a mono eyebrow label and a numbered, near-invisible watermark — the numbering is real (it matches the page's actual section order), never decorative filler.
 - **Do** use the eight-point star and its diamond satellites as the one recurring geometric signature, in dividers, logos, and watermarks alike.
-- **Do** cite a real number (coverage, mutation score, gate count) wherever the copy would otherwise reach for an adjective.
+- **Do** cite a real number wherever the copy would otherwise reach for an adjective — one the build renders from its source or a gate checks (coverage threshold, mutation floor, merge-gate step count), never a hand-typed one.
 
 ### Don't:
 - **Don't** use a circle, blob, or curved medallion as a decorative shape anywhere. This was an explicit, deliberate correction during this project's design phase and is a hard invariant.
