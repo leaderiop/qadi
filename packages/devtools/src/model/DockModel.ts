@@ -60,6 +60,7 @@ import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.t
 import {
   joinQuestions,
   type AskedQuestionLike,
+  type GatesSnapshot,
   type QuestionsSnapshot,
 } from "./Gates.ts";
 import { makeGatesFeed, type GatesFeedInputs } from "./GatesFeed.ts";
@@ -295,6 +296,12 @@ interface RailKey {
   readonly catalogue: Catalogue | undefined;
 }
 
+/** What the questions join is computed from, compared by identity. */
+interface QuestionsKey {
+  readonly feed: GatesSnapshot;
+  readonly declared: Catalogue["policies"];
+}
+
 /** One list for every absent catalogue, so the role store keeps one identity. */
 const NO_ROLES: ReadonlyArray<Role> = [];
 
@@ -351,10 +358,12 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // supplied list and the thunk, so no snapshot pairs a question from one moment with a guard
   // from another and the poll's status cannot move it. Built after the feeds and before any
   // host listener, so the join moves before the cards.
+  // The declared names reach the groups' labels and nothing else, so the key holds the declared
+  // policies and not the whole catalogue: a roles-only change recomputes nothing.
   const questions = yield* makeDerivedStore({
     parents: [gatesFeed],
-    key: () => gatesFeed.getSnapshot(),
-    compute: joinQuestions,
+    key: (): QuestionsKey => ({ feed: gatesFeed.getSnapshot(), declared: held.catalogue?.policies }),
+    compute: ({ feed, declared }) => joinQuestions(feed, declared),
   });
   // The port cards are a function of the shown reading alone: no host code is read, so nothing here is guarded.
   const services = yield* makeDerivedStore({
@@ -395,6 +404,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         // `configure` reads no registry the host has just handed away, and publishes one
         // gates snapshot.
         () => gatesFeed.configure(feedInputsOf(held).gates),
+        // A catalogue that moved alone relabels the groups; a feed that moved has recomputed already.
+        () => questions.refresh(),
         () => diagnosticsFeed.configure(feedInputsOf(held).diagnostics),
         // A reading that moved is a new shown reading, which the cards follow through
         // their parent.
