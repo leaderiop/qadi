@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 129
 current_phase_name: Facts foundation and truth corrections
 status: executing
-stopped_at: Completed 129-03-PLAN.md
-last_updated: "2026-12-05T05:37:48.533Z"
+stopped_at: Completed 129-04-PLAN.md
+last_updated: "2026-12-05T05:44:52.965Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 129 execution started
-state_head: 75df10441bb2aa1db577e25f0d7205ffdad2c966
+state_head: d9ca0bcf2339758410782067f224e1337dbdf179
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 7
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 129 (Facts foundation and truth corrections) — EXECUTING
-Plan: 4 of 7
+Plan: 5 of 7
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 129 execution started
 
@@ -1053,6 +1053,7 @@ Last activity: 2026-12-05 — Phase 129 execution started
 | Phase 129 P01 | 15 min | 3 tasks | 6 files |
 | Phase QD-129 P02 | 15 min | 2 tasks | 2 files |
 | Phase 129 P03 | 10 min | 2 tasks | 3 files |
+| Phase QD-129 P04 | 20 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1917,6 +1918,7 @@ Last activity: 2026-12-05 — Phase 129 execution started
 - [Phase QD-119.1]: 119.1-11: the port routes' missing content-type check is recorded as an open owner observation in STATE.md, not as a review-ledger row (ledgers stay open: 0)
 - [Phase 129]: Readers lifted into scripts/lib with a root parameter and imported back; gates keep their own fail so output is unchanged (129-01)
 - [Phase 129]: Publish-status gate reads four Markdown documents only; homepage version renders from website-facts (CCR-QD-534)
+- [Phase QD-129]: 129-04: the gate count reaches the browser-shipped landing-content.js as proofBars(gateCount); facts enter only through index.astro frontmatter
 
 ### Pending Todos
 
@@ -2040,8 +2042,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T05:37:48.480Z
-Stopped at: Completed 129-03-PLAN.md
+Last session: 2026-12-05T05:44:52.918Z
+Stopped at: Completed 129-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
