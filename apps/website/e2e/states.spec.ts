@@ -306,9 +306,7 @@ test.describe("every lifecycle state, capped and recovered", () => {
   }) => {
     await page.goto("/playground/", { waitUntil: "load" });
     await page.locator("#preset").focus();
-    const expected = ["preset", "policy", "subject", "resource", "action", "run"];
-    if (await page.locator("#copy").isVisible()) expected.push("copy");
-    expected.push("explanation", "trace");
+    const expected = ["preset", "policy", "subject", "resource", "action", "run", "copy", "explanation", "trace"];
     const seen = [await activeId(page)];
     for (let index = 1; index < expected.length; index += 1) {
       await page.keyboard.press("Tab");

@@ -405,6 +405,26 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         display: none;
       }
 
+      /* A notice or status line carries visitor text (a preset id, an engine message): it wraps, never widens. */
+      #share-status,
+      .notice {
+        overflow-wrap: anywhere;
+      }
+
+      /* The fallback field holds a link of up to 32,768 characters: it scrolls inside itself. */
+      #share-fallback {
+        margin-top: 16px;
+      }
+
+      #share-fallback label {
+        margin-top: 0;
+      }
+
+      #share-field {
+        font-family: var(--font-mono);
+        text-overflow: clip;
+      }
+
       /* ---------- result ---------- */
 
       .notice {

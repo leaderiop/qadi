@@ -8,8 +8,16 @@
  * because policy names, roles and engine messages are visitor text.
  */
 import presets from "../data/playground-presets.json";
-import { decodeFragment, presetFragment } from "./share.js";
-import { lifecyclePanels, lifecycleView, panelsView, presetTexts, verdictView } from "./view.js";
+import { decodeFragment, encodeState, presetFragment } from "./share.js";
+import {
+  lifecyclePanels,
+  lifecycleView,
+  linkNotice as linkNoticeText,
+  panelsView,
+  presetTexts,
+  shareStatus,
+  verdictView,
+} from "./view.js";
 
 /** @param {string} id */
 const byId = (id) => {
@@ -60,8 +68,12 @@ const RUN_CAP_MILLIS = 3_000;
 const result = byId("result");
 const retry = byId("retry");
 const copy = byId("copy");
-const shareStatus = byId("share-status");
+const shareLine = byId("share-status");
+const shareFallback = byId("share-fallback");
+const shareField = fieldById("share-field");
 const linkNotice = byId("link-notice");
+/** The run a shared link started, so a refusal of one of its fields falls back to the default preset. */
+let linkRun = 0;
 const narrow = matchMedia("(max-width: 59.99rem)");
 
 /** @type {Worker | undefined} */
@@ -153,6 +165,10 @@ const markRefused = (outcome) => {
  */
 const show = (id, outcome) => {
   if (id !== runId) return;
+  if (id === linkRun && outcome._tag === "Refused") {
+    fallBack({ _tag: "FieldRefused", input: outcome.input, message: outcome.message });
+    return;
+  }
   clearTimeout(runTimer);
   retry.toggleAttribute("hidden", true);
   setCard(verdictView(outcome));
@@ -311,8 +327,25 @@ const currentFields = () => ({
 let openToken = 0;
 
 /**
- * Opens the address's fragment through the guarded decode: the worker starts at once, a preset loads and runs,
- * and an unknown preset falls back to the first one with its cause in the notice.
+ * Loads the first preset and names why a shared link was not opened. The notice is written after the run,
+ * because a run clears it.
+ *
+ * @param {import("./view.js").LinkCause} cause
+ */
+const fallBack = (cause) => {
+  const first = presets[0];
+  if (first === undefined) return;
+  linkRun = 0;
+  select.value = first.id;
+  fillPreset(first.id);
+  run(false);
+  linkNotice.textContent = linkNoticeText(cause);
+};
+
+/**
+ * Opens the address's fragment through the guarded decode: the worker starts at once, a preset or a decoded
+ * state fills the fields and runs, and any refusal falls back to the first preset with its cause in the notice.
+ * A decoded state is read only by the engine in the worker, and a field it refuses falls back the same way.
  */
 const openFragment = async () => {
   if (location.hash === "") return;
@@ -320,28 +353,50 @@ const openFragment = async () => {
   const token = ++openToken;
   const opened = await decodeFragment(location.hash, presets);
   if (token !== openToken) return;
-  if (opened._tag === "Preset") {
+  if (opened._tag === "Rejected") {
+    fallBack(opened.cause);
+  } else if (opened._tag === "Preset") {
+    linkRun = 0;
     select.value = opened.id;
     fillPreset(opened.id);
     run(false);
-    return;
+  } else {
+    resetFields();
+    for (const name of FIELD_IDS) fieldById(name).value = opened.fields[name];
+    select.value = "custom";
+    summary.textContent = CUSTOM_SUMMARY;
+    run(false);
+    linkRun = runId;
   }
-  const first = presets[0];
-  if (first === undefined) return;
-  select.value = first.id;
-  fillPreset(first.id);
-  run(false);
-  linkNotice.textContent = `Could not open the shared link: no preset is named "${opened._tag === "Rejected" && opened.cause._tag === "UnknownPreset" ? opened.cause.id : ""}". Showing the default preset instead.`;
 };
 
 copy.removeAttribute("hidden");
 copy.addEventListener("click", async () => {
   warm();
-  const fragment = presetFragment(currentFields(), presets);
-  if (fragment === undefined) return;
+  shareLine.textContent = "";
+  shareFallback.toggleAttribute("hidden", true);
+  const current = currentFields();
+  let fragment = presetFragment(current, presets);
+  if (fragment === undefined) {
+    const encoded = await encodeState(current);
+    if (encoded._tag === "NotEncoded") {
+      shareLine.textContent = shareStatus(encoded.cause === "TooLarge" ? "too-large" : "no-compression");
+      return;
+    }
+    fragment = encoded.fragment;
+  }
   history.replaceState(null, "", `#${fragment}`);
-  await navigator.clipboard.writeText(location.href);
-  shareStatus.textContent = "Link copied to the clipboard.";
+  try {
+    await navigator.clipboard.writeText(location.href);
+    shareLine.textContent = shareStatus("copied");
+  } catch {
+    // The one focus move the page makes: selecting the link needs focus, so the visitor can copy it by hand.
+    shareField.value = location.href;
+    shareFallback.toggleAttribute("hidden", false);
+    shareField.focus();
+    shareField.select();
+    shareLine.textContent = shareStatus("clipboard-refused");
+  }
 });
 
 addEventListener("hashchange", () => void openFragment());

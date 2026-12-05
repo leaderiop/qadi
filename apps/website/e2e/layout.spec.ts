@@ -90,8 +90,6 @@ test("the longest preset title fits the select at 16px without widening the page
 
 test("Run policy and Copy link sit side by side, 44px tall and unclipped", async ({ page }) => {
   await page.goto("/playground/", { waitUntil: "load" });
-  // Copy link is hidden until its own behaviour ships; show it here so its layout is pinned with the pair.
-  await page.locator("#copy").evaluate((element) => element.removeAttribute("hidden"));
   const boxes = await page.evaluate(() =>
     ["run", "copy"].map((id) => {
       const element = document.getElementById(id);

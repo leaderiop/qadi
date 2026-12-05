@@ -178,6 +178,88 @@ export const panelsView = (outcome) => {
   };
 };
 
+/** The longest visitor or engine text a notice carries before it is cut. */
+const NOTICE_TEXT_LIMIT = 60;
+
+/**
+ * Cuts visitor or engine text to 60 characters (code points, so no pair is split) and an ellipsis.
+ *
+ * @param {string} text
+ */
+const cutForNotice = (text) => {
+  const characters = Array.from(text);
+  return characters.length > NOTICE_TEXT_LIMIT ? `${characters.slice(0, NOTICE_TEXT_LIMIT).join("")}…` : text;
+};
+
+/**
+ * @typedef {import("./share.js").Refusal | { readonly _tag: "FieldRefused", readonly input: "policy" | "subject" | "resource" | "action", readonly message: string }} LinkCause
+ */
+
+/**
+ * The cause clause of the opening-failed notice, a total mapping over the refusal tags and the engine's refusal.
+ *
+ * @param {LinkCause} cause
+ * @returns {string}
+ */
+const causeText = (cause) => {
+  switch (cause._tag) {
+    case "TooLong":
+      return "the link is longer than 32,768 characters";
+    case "BadEncoding":
+      return "the link is not correctly encoded";
+    case "Unpack":
+      return "the link's data could not be unpacked";
+    case "TooLargeUnpacked":
+      return "the link unpacks to more than 270,000 bytes";
+    case "UnknownVersion":
+      return "the link uses a version this page does not know";
+    case "BadKeys":
+      return "the link has an unknown, missing or repeated field";
+    case "UnknownPreset":
+      return `no preset is named "${cutForNotice(cause.id)}"`;
+    case "FieldRefused":
+      return `the ${cause.input} in the link was refused: ${cutForNotice(cause.message)}`;
+    default: {
+      /** @type {never} */
+      const unreachable = cause;
+      return unreachable;
+    }
+  }
+};
+
+/**
+ * The sentence `#link-notice` shows when a shared link could not be opened.
+ *
+ * @param {LinkCause} cause
+ * @returns {string}
+ */
+export const linkNotice = (cause) =>
+  `Could not open the shared link: ${causeText(cause)}. Showing the default preset instead.`;
+
+/**
+ * The line `#share-status` shows for a Copy link outcome.
+ *
+ * @param {"copied" | "clipboard-refused" | "too-large" | "no-compression"} kind
+ * @returns {string}
+ */
+export const shareStatus = (kind) => {
+  switch (kind) {
+    case "copied":
+      return "Link copied to the clipboard.";
+    case "clipboard-refused":
+      return "Your browser did not allow copying. The link is selected below: press Ctrl+C (Cmd+C on macOS) to copy it.";
+    case "too-large":
+      return "This state is too large to share as a link. The limit is 32,768 characters; shorten the policy, subject or resource and try again.";
+    case "no-compression":
+      return "This browser cannot build a share link.";
+    default: {
+      /** @type {never} */
+      const unreachable = kind;
+      return unreachable;
+    }
+  }
+};
+
 /**
  * The four field texts a preset loads: its JSON values pretty-printed, and its action as written.
  *
