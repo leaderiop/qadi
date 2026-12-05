@@ -287,6 +287,14 @@ const startWorker = () => {
   });
 };
 
+/** The four fields as typed, in the shape the engine and the share codec both read. */
+const currentFields = () => ({
+  policy: fieldById("policy").value,
+  subject: fieldById("subject").value,
+  resource: fieldById("resource").value,
+  action: fieldById("action").value,
+});
+
 /**
  * Starts a run of the four fields; a newer run supersedes an older one, whose reply is dropped, so Run policy
  * is never disabled. Before the worker is ready the run waits and the card says Loading.
@@ -304,15 +312,7 @@ const run = (byVisitor = true) => {
   }
   startWorker();
   if (worker === undefined) return;
-  const request = {
-    id,
-    input: {
-      policy: fieldById("policy").value,
-      subject: fieldById("subject").value,
-      resource: fieldById("resource").value,
-      action: fieldById("action").value,
-    },
-  };
+  const request = { id, input: currentFields() };
   if (isReady) {
     post(request);
   } else {
@@ -346,14 +346,6 @@ const warm = () => {
 retry.addEventListener("click", () => run());
 form.addEventListener("focusin", warm, { once: true });
 form.addEventListener("input", warm, { once: true });
-
-/** The four fields as typed, in the shape the engine and the share codec both read. */
-const currentFields = () => ({
-  policy: fieldById("policy").value,
-  subject: fieldById("subject").value,
-  resource: fieldById("resource").value,
-  action: fieldById("action").value,
-});
 
 /** Newest first: a slower decode of an older link never overwrites the page a newer one opened. */
 let openToken = 0;

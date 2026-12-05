@@ -283,7 +283,7 @@ export const readFacts = (root) => {
 };
 
 export const CHANGESET_FOLDER_URL = "https://github.com/leaderiop/qadi/tree/main/.changeset";
-const RELEASE_VERSION_FORM = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
+export const RELEASE_VERSION_FORM = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
 
 /**
  * The HTML of the "docs track main" banner for the facts, or `undefined` when nothing is pending.

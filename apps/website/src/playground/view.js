@@ -33,7 +33,7 @@ export const NO_DECISION = "No decision was made, so there is nothing to show.";
 export const BUILT_CAPTION = "Computed when this page was built.";
 
 /** @param {string} input */
-const capitalized = (input) => `${input.charAt(0).toUpperCase()}${input.slice(1)}`;
+export const capitalized = (input) => `${input.charAt(0).toUpperCase()}${input.slice(1)}`;
 
 /** @type {Readonly<Record<import("./engine.js").RefusalReason, string>>} */
 const REFUSAL_SENTENCE = {

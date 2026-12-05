@@ -30,6 +30,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
+import { capitalized } from "./view.js";
 
 /**
  * @typedef {object} PlaygroundInput
@@ -93,9 +94,6 @@ const resourceDecoder = untrustedDecoder(ResourceWire, { unknownKeys: "refuse" }
  * @returns {Refused}
  */
 const refused = (input, reason, message) => ({ _tag: "Refused", input, reason, message });
-
-/** @param {PlaygroundField} input */
-const capitalized = (input) => `${input.charAt(0).toUpperCase()}${input.slice(1)}`;
 
 /**
  * @param {PlaygroundField} input
