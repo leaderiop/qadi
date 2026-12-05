@@ -1,367 +1,260 @@
 # Project Research Summary
 
-**Project:** Qadi, milestone v1.15 Effect UI Binding (`@qadi/effect-ui`)
-**Domain:** Effect-native authorization library gaining a second UI binding (Effect UI, `effect/ui` in `effect@4.2.0`), plus core and HTTP additions and an example app
-**Researched:** 2026-12-02
-**Confidence:** HIGH (every repo fact and every `effect/ui` behaviour was read from source with file:line). MEDIUM for five runtime-ordering behaviours that no source read can settle; they are named as prototypes below.
+**Project:** Qadi website, milestone v1.17 "Website: Value and Truth"
+**Domain:** Marketing and docs site for a pre-1.0 TypeScript authorization library (Astro 7.3.5, Starlight 0.42.10, pnpm monorepo, merge gate `pnpm check`)
+**Researched:** 2026-12-05
+**Confidence:** MEDIUM-HIGH. HIGH for stack, architecture and repo-derived pitfalls (read from the worktree, several measured). MEDIUM for features (competitor claims, one page each). Playground runtime behaviour and the Starlight banner key are unexercised.
 
-Detail lives in `STACK.md`, `FEATURES.md`, `ARCHITECTURE.md` and `PITFALLS.md` in `.planning/research/`. The settled design is `.planning/milestones/v1.15-CONTEXT.md`. The research validates it and does not reopen it. Phases: **115** Effect 4.2, **116** Core, **117** HTTP, **118** Binding (`@qadi/effect-ui`), **119** Example app.
+**Fixed owner decisions (not re-litigated):** docs-vs-npm is solved by a "docs track main" banner plus doc fences compiled against packed tarballs. A live in-browser playground is in scope. Phases start at 129. The docs-content phase goes last, after v1.16 (branch `devtools`, QD-120..128) merges.
 
 ## Executive Summary
 
-The settled design holds. No fact in the context file is wrong. Four need a nuance that changes how they are built: page state still holds `restore: false` results, headless children read queries through `parts`, `given` throws at render time on a missing shared key, and `HtmlServerHttp` is reachable only through the `./*` export wildcard. Effect UI is an Elm-architecture host with no guard concept, so Qadi's binding is a `Query.Service` (a decision), a shared atom (the subject), pure readers over `AsyncResult` (all through core's `outcomeOf`) and headless `Can`/`Cannot`. Core ships the wire codecs, projection and batching, so the browser never evaluates policies by default.
+v1.17 is a truth pass and a value pass on a site whose brand is "measured, not asserted". The site hard-types facts that have already drifted: "24 checks" (29 expanded steps), "all nine packages" (ten; `@qadi/effect-ui` is missing), "Node 20+" (floor is `>=22.12.0`), "No Effect required" (`effect` is a required peer of `@qadi/promise`), "provably agree" (property-tested, not proven), and a quickstart that uses `declare const loadDocument` and cannot run. The research converges on one rule: a fact has one reader, and the site either renders from it or a gate compares built output against it. A `readFacts` module (version, package set, Node floor, gate count) feeds the templates. A scan of built `dist/` HTML catches numbers that live in prose. Gates precede copy, so the hero rewrite and the new sections are checked as they land.
 
-The recommended approach is the design as written, built bottom-up. Lift Effect to 4.2.0 (a lockfile move, no code change). Land the core moves and additions. Add `decisionsRoute`. Then build the binding spec-first, with five prototypes before the structures they affect, and finish with the example app. The research found no blocker but several things the design does not say. Most of it is implementation shape: `SetSubject` must be a `Command.Service`, `ResourceWire` must keep a missing field distinct from `null`, `invalidates` replaces `reactivityKeys` as the primary path, and core needs one more module (`DecisionsWire`) so `@qadi/http` stays an adapter.
+The value work follows what the best library sites do (Effect, Zod, tRPC): an outcome-led hero in the reader's terms ("access rules in three places that disagree" becomes one policy for route, UI and SQL), an install pill, a "Get started" primary CTA, and a runnable quickstart with Effect and Promise tabs. The substitute for logos, which do not exist and must not be faked, is derived measured evidence. The two real differentiators are a live in-browser playground (JSON policy and subject, decision, trace, presets, URL-hash share, running the real `@qadi/core` build) and a Part 11 "Qadi provides / you provide" table with no certification wording. The playground edits JSON through core's own codec, not TypeScript. That avoids an in-browser compiler and `eval`, and it shows the product's one-schema differentiator. Measured cost is about 68 KB gzip for core and effect on the playground path. Lean CodeMirror would add 113 KB, so a textarea baseline is the cheap start.
 
-The top risks are all variations of one failure: a stale or foreign allow becoming visible. There are four ways in:
-- a seed from another subject promoted by the covered re-check (P1a);
-- a failed re-check carrying `previousSuccess` (P1c);
-- a late-mounted gate trusting a seed inside the fetch-free window (P7);
-- a page or cache outliving a sign-out (P2e/P4).
+The main risks are the gates ending up red or lying, and merge collisions with v1.16. The risks are: hero edits deleting the string anchors `check-publish-status.mjs` reads, DoD, `package.json` and README edits colliding with v1.16 (the DoD change-history is one long line both branches prepend), a tarball gate that passes while npm is behind (`@qadi/core` is 0.12.0 on npm, `@qadi/effect-ui` is a 404), the playground disagreeing with what npm ships, and a compliance table that reads as a compliance claim. Mitigations: new files over edits to v1.16-touched files, all shared-file edits in the last plan of their phase, markers instead of prose anchors, a banner that states the gap honestly, and an owner read of the compliance table before it ships.
 
-The mitigations are structural: one constructor for decision entries, one reader (`outcomeOf`), subject-key checks on both the seed and the reply, per-request registries, and `Cache-Control: private, no-store`. Six decisions need the owner (below).
+## Reconciled Disagreements
 
-## Open decisions for the owner
+Each item gives my recommendation. Items 1 and 5 need owner confirmation.
 
-Resolve 1-4 before Phase 116 planning, 5 before Phase 118, and 6 before Phase 117.
+### 1. New gates: append rows 30-31, or fold into steps 25-27?
 
-### 1. The `DecisionOutcome` name collision with core's sink type
-- **Finding:** `packages/core/src/DecisionRecord.ts:59` already exports `DecisionOutcome = Decided | Failed`, the sink record's outcome, wire-coded in `SinkCodec.ts`. The `DecisionOutcome<E>` moving from react is an unrelated five-case enum with a value half. Two exports of one name from one barrel do not compile.
-- **Options:**
-  - (a) Rename the sink type to `EvaluationOutcome`.
-  - (b) Rename the moved type, for example `GateOutcome`, and break the names the design already uses.
-- **Recommendation: (a).** About 25 files (core src/bench/tests, devtools model and tests, one BDD step file), no behaviour change, one type-checked commit. Do it as Phase 116 plan 1 so every later move lands on a clean namespace. Rename the module-private `outcomeOf` in `SinkCodec.ts:186` in the same pass. Record it in the ADR that amends 017/093.
+ARCHITECTURE appends `spec:website-links` and `spec:website-claims` as rows 30-31. PITFALLS folds the checks into existing steps (links and API-names into step 26, counts into step 27, tarballs into step 25), so `check` and the DoD row count do not change. AGENTS.md §15 requires the DoD table and `check` to change together either way, and the gate already enforces it.
 
-### 2. Covered re-check (F1) versus react's `awaitingSubject` (ADR-QD-218), and whether `outcomeOf` checks the subject key itself
-- **Finding:** the covered re-check reads a waiting server seed as its own verdict. React has no `dropPrevious`. Its `awaitingSubject` (`DecisionOutcome.ts:155-156`) marks a settled result `waiting` while the registry still holds the previous subject. If that held value is the previous subject's `Success(SeededAllow)`, the new rule reads `Allowed` for one render. That is the ADR-QD-217/218 over-permission. Effect UI is safe only because `dropPrevious: true` is an optional flag. `decisions()` (a `queryMany`) cannot set the flag and is safe only because the subject is in every row's args.
-- **Tests that go red by design (need owner approval to amend):**
-  - `packages/react/test/DecisionOutcome.test.ts:267`;
-  - `DecisionOutcome.test.ts:364-368`;
-  - the table rows at `DecisionOutcome.test.ts:186-193`;
-  - likely `HydrationConformance.test.ts`, `Hydration.lifetime.test.ts` and `QadiProvider.pending.test.tsx`.
-- **Options:**
-  - A. Rely on the `dropPrevious` entry flag; react's `awaitingSubject` drops the seed, mapping a `Success(seed)` to waiting-initial, which reads `Pending`.
-  - B. The seed carries its subject key and `outcomeOf` reads a waiting seed as its verdict only when the key equals the current one. A mismatch reads `Pending`.
-  - C. A plus B.
-- **Recommendation: C.** One string comparison removes dependence on a flag the caller can omit (P1a, P1b, P7). It also makes the stale-key self-interrupt loop unreadable as `Allowed`. The seed needs the key as a field on the seed wire, decided in Phase 116 plan 3 together with the `ClientDecisionWire` allow-list. The amended property tests need one `AskUserQuestion` approval before editing. `awaitingSubject` and `subjectPending` stay in react.
+**Recommendation: write them as separate scripts and append them as rows 30-31 (ARCHITECTURE), with the wiring confined to the last plan of phase 130.**
+- Folding makes step 26 do three jobs (build, link scan, claim scan). A red step then names none of them. Step 26 is also runtime-scoped (skips below Astro's Node floor), which every folded check would inherit by accident. `check-publish-status.mjs` (step 27) is deliberately offline and reads literals, so putting a `dist/` scan in it is the wrong coupling.
+- Separate scripts keep the house skeleton (named checks, `[check-name]` prefixes, empty-input failure, planted-bad-input self-check) and can run alone (`pnpm spec:website-links`).
+- Conflict risk is real but bounded: one `check` line, two table rows, one README count word and the history line. Contain it. Build and test the scripts first as standalone commands. Do the `check`, DoD, README and history edit as the final plan of phase 130, right after `git fetch` and a dry-run merge of `devtools`. If v1.16 has already appended rows, take the next numbers and re-run `node scripts/check-dod-table.mjs`. Never insert mid-chain.
+- Fallback if the owner wants zero conflict surface: fold, but as a call from `check-website-build.mjs` into the same two script modules after its build. The scripts stay separate and no row is added. Record this as the decided alternative.
+- Whichever route: ids come from `scripts/next-id.mjs`, never hand-picked.
 
-### 3. The policy content hash
-- **Finding (the research files conflict):**
-  - ARCHITECTURE.md F-E: a sync 32-bit `Hash.string` over `canonicalKey` text, memoised in a `const WeakMap`.
-  - PITFALLS.md P2f/P5c: SHA-256 from `effect/crypto`, truncated to at least 128 bits, over canonical encoded JSON.
-- **Options:**
-  - A. Sync 32-bit hash. `definePolicies` and `ref(name)` stay sync, as settled. The hash only detects client/server catalog drift and authenticates nothing: the server always resolves a ref to its own policy, and a mismatch fails closed.
-  - B. A crypto digest via `effect/crypto`. This is collision-resistant, but `definePolicies` or its hashing becomes an `Effect` needing `Digest`. That contradicts the settled sync API, and `effect/crypto` is `@stability unstable`.
-- **Recommendation: A.** Hash the canonical policy text, not object identity. Memoise per policy object. State in the spec that the hash is a drift detector and not a security boundary. `resolve` recomputes and compares, and fails closed on an unknown name or a mismatch. Take B only if the hash should carry a security claim. `subjectKeyOf` is separate: it is an Effect in both files (HMAC via `effect/crypto`, computed once where the identity enters and stored in `QadiSubject` state).
+### 2. Tarball fences: own pack, or reuse gate 14's tarballs?
 
-### 4. Where `subjectsEqual` lives
-- **Finding (the research files conflict):** ARCHITECTURE.md keeps it in react (`SubjectAtom.ts:97`), used only by `subjectPending` and `awaitingSubject`, which stay. PITFALLS.md P12.13 warns the moved `outcomeOf` would otherwise import react or create a cycle.
-- **Options:**
-  - (a) Leave it in react.
-  - (b) Move it to core beside `AuthSubject`.
-  - (c) Re-derive an equality in core.
-- **Recommendation: (a).** Once the seed carries a key (decision 2), `outcomeOf` compares `SubjectKey` strings and never needs it. Run `pnpm circular` first in Phase 116 plan 3. Choose (b) only if decision 2 lands as A and something in core still needs subject equality.
+STACK and ARCHITECTURE: extract a shared lib and pack again. PITFALLS: read `.package-check/` from gate 14.
 
-### 5. The import form for `effect/ui`
-- **Finding:** AGENTS.md §1 says namespace imports. The `no-barrel-effect-import` rule matches only the exact string `"effect"`, so `from "effect/ui"` passes. The 4.2.0 guide's 64 imports are all named barrel imports. Deep paths such as `effect/ui/Query` resolve only through the `./*` wildcard and are undocumented.
-- **Options:**
-  - (a) The named barrel import.
-  - (b) A namespace import per §1.
-- **Recommendation: (a).** It matches the guide and the context file. Encode it in the spec and the import-list rule together. The rule should allow ordinary `effect/<Module>` imports, `effect/ui` and `effect/ui/testing`. It should forbid `effect/ui/html*`, `effect/ui/kit*`, `effect/ui/internal*` and any `effect/ui/<Module>` deep path. The rule engine matches `files` by exact path (`check-house-style.mjs:1631`), so it needs a prefix form and a planted self-test. Add a one-line exception note to AGENTS.md §1.
+**Recommendation: one shared lib (`scripts/lib/pack-sandbox.mjs`; ARCHITECTURE's name, STACK's contents), and the fences gate packs into its own sandbox. Do not read gate 14's.**
+- Gate 14 `rmSync`s `.package-check` at the end (line about 1681). Reuse would be an ordering contract between two steps, and `pnpm spec:website-examples` run alone would find nothing.
+- Gate 14 is edited by v1.16 (a `sourceFromStream` probe, commit `5b75b424`). Do not edit it in phases 129-133. Adopt the shared lib in gate 14 in the docs-content phase, after the merge, so a duplicated pack routine does not live forever. The plan that creates `pack-sandbox.mjs` must say it is a temporary second copy.
+- Cost: pack time roughly doubles because each `pnpm pack` runs `prepack`, which runs the build. It is incremental `tsc -b` after gate 14, so likely tens of seconds. Measure it in phase 131 and add a git-HEAD freshness stamp inside the lib only if it hurts.
+- One sandbox location (`.website-doc-examples/`), git-ignored.
+- PITFALLS' deeper point is accepted: a tarball of main is not npm, and the banner discloses this. Add two cheap supports. First, a one-off manual `npm i @qadi/core@0.12.0 effect` compile of the Getting Started fences in phase 131, to size the gap. Second, the quickstart avoids unreleased API, and `@qadi/effect-ui` pages say "not yet on npm" with no copy-paste install line that 404s. A committed released-baseline compile per fence is deferred. Revisit it only if the one-off shows a large gap.
+- Resolution: `resolution: "installed"` in `compileFencedExamples` (default stays `"src"`, so the spec checker is untouched), no `paths`, `moduleResolution: Bundler`. Link `@types/node`, `react`, `react-dom` in the sandbox. `refuseRawDecisionReads` stays unchanged; extend its import pattern to `@qadi/promise` if a fence imports it. If a v1.16-owned page (devtools.md) fails against `lib/*.d.ts`, defer the switch to phase 134 rather than leaving the gate red or opting fences out.
 
-### 6. `decisionsRoute` registration
-- **Finding:** `decisionsRoute(catalog)` is presentation-only with no edge policy, the same mode as `portRoutesUnguarded`. `unguardedRoutes` requires a `reason` and logs a once-only "serving unguarded" warning, which the settled signature lacks.
-- **Options:**
-  - (a) `HttpRouter.add` directly, wrapped in `enforceSubject`.
-  - (b) Go through `unguardedRoutes` and add a `reason`.
-- **Recommendation: (a).** State in the behaviour doc and AGENTS.md that the route is presentation-only by design, so nobody gates a mutation on its answer. Set `Cache-Control: private, no-store` and `Vary: Cookie` on every response, errors included. Register nothing in `PermissionRegistry`.
+### 3. Banner source: package version plus changeset count, or per-page `availableIn`?
 
-## Design corrections absorbed without a decision
+STACK: core `package.json` version plus the count of pending `.changeset/*.md`, injected by Starlight `routeMiddleware`. PITFALLS: required per-page `availableIn` frontmatter plus a committed release baseline, because a blanket banner is false on some pages.
 
-These are facts that force an implementation shape the owner already implied.
+**Recommendation: STACK's global banner, plus an optional (not required) per-page marker for wholly unreleased pages.**
+- The owner decided on a "docs track main" banner. A global banner is true by construction ("these docs follow `main`; npm has X; N changes are pending"). It carries the number that makes it honest: `packages/core/package.json` version (the fixed group, which gate 27 already trusts) and the `.changeset/*.md` count (136 today). `0` means docs equal the release. No registry call, because the merge gate takes no live input.
+- A required `availableIn` on about 40 pages means touching every page, including v1.16-owned ones, and adds a second hand-maintained version literal. Do not require it. Add an optional `unreleased: true` flag on pages that are entirely unreleased (`effect-ui`, the 0.13 upgrade notes), rendering a stronger inline note. This captures PITFALLS' point at the cost of a handful of pages.
+- Do not use `git describe --tags` (shallow CI checkouts have no tags). Commit SHA falls back to `GITHUB_SHA`, `CF_PAGES_COMMIT_SHA` or `VERCEL_GIT_COMMIT_SHA` when there is no `.git`.
+- Mechanism: `routeMiddleware` setting `starlightRoute.entry.data.banner` (STACK), with ARCHITECTURE's `components.Banner` override as the fallback. Neither is exercised on Starlight 0.42.10, so the first plan of phase 131 verifies the working one. Use one rendering path for the landing footer too. Fix the "Upgrading to 0.11" sidebar label (the page has 0.13 sections) only in phase 134, because it is a v1.16-touched line.
 
-| Correction | What forces it | Resulting shape | Phase |
-|---|---|---|---|
-| `SetSubject` is a `Command.Service` (D1) | `Command.make` bodies may require only framework services. `AtomRegistry` is not one (`UnsupportedServices`, `Command.ts:1219-1221`). | `Command.Service` whose `toLayer` captures `AtomRegistry` at layer build, writing a private writable atom. Share a read-only projection. Use `Atom.keepAlive` or the subject resets when the last reader unmounts. Add a tstyche pin that `QadiSubject.set` does not exist (P18). | 118 |
-| `ResourceWire` keeps missing distinct from `null` (D5) | A nested type admitting both `undefined` and `null` encodes both as `null`, so two resources share one Query key (`Query.ts:411-418`). A policy leaf can answer differently for each. | JSON-bounded record that omits `undefined`, never `NullOr` plus optional. `-0` maps to `0`. Non-finite numbers and non-JSON leaves give a typed `Result`, never a throw inside `args`. Property test that `undefined` and `null` resources never share a key. | 116 |
-| `invalidates` over `reactivityKeys` (D2) | The guide says to pick one per query. No `effect/ui` host provides `Reactivity`, so a query declaring `reactivityKeys` reports `ReactivityMissing` once and registers nothing. | `invalidates` is the primary path on every mutation `Command.Service`. `reactivityKeys` is opt-in and exclusive per query. `Query.invalidatesEntry` is pure, so "every mutation covers `QadiDecision`" is cheap to assert. | 118 |
-| Startup invalidation timing, and prototypes (c), (d), (e) (D3, P7, P3e, P2c) | A hydrated entry sits in a fetch-free window. A by-query `invalidate` does not reach undecoded raw entries (only a tag does). `closeWindow` does not refetch stale hydrated entries, so a gate first watched inside the window shows its seed as settled. | Fire the invalidation after the tree has adopted (a root `init` Command). Re-check on first watch, or hydrate decision entries as static. Prototype (c): late-mounted gate inside the window. (d): a `Redacted` in a component Model. (e): strictness of Effect's own hydrate decode. The third, fourth and fifth prototypes join (a) and (b), all in Phase 118. | 118 |
-| Explicit 5 ms batch window and per-row completion (P6) | `makeGrouped` defaults to `Effect.yieldNow`, not a window. A batch completes every entry with the same failing exit. An uncompleted entry becomes a defect that fails the instance. | `setDelay("5 millis")` and `batchN(100)` in the one place that builds the resolver. String group key `subjectKey\|policyRef`. One resolver per layer. Every entry completed with `Exit.succeed` or a typed `DecisionUnavailable`. Rows matched by explicit id and decoded one by one. Tests use `TestClock.adjust`. | 118 (reply shape in 117) |
-| `Redacted` args drop the server-rendered seeds (P3b) | Any `Schema.Redacted` in args, success or error drops the whole query from dehydration with no diagnostic. | Args carry only the `SubjectKey`. The subject for `localEvaluation` comes from `reads` or a service. SSR tests assert entry counts, not "the page rendered". A shared problem collector fails on `EncodeFailed`, `HydrationDecodeFailed` and `HydrationMalformed`. | 118, 119 |
-| New core `DecisionsWire` envelope (F-D) | The design lists three codecs but not the batch request/reply, the refusal union or the route path. Without them `@qadi/http` stops being an adapter (ADR-QD-036, the `PortRoutes.ts` precedent). | A fourth core module: request, reply, closed refusal union, `DECISIONS_ROUTE_PATH`, plus `answerDecisions(catalog)(body)` that never fails. `decisionsRoute` and `remoteEvaluation` are the two adapters, and effect-ui does not depend on `@qadi/http`. Replies carry the evaluated subject key (P2g). | 116, 117 |
-| `VERDICTS`/`entryAgrees` move (F-C) | `HydrationEngine.ts:343-386,479,497` holds the verdict-to-seed table and the INV-QD-170 agreement rule. Without extraction, effect-ui writes a second copy. | Extract to core `SeededDecision.ts` (or `ClientDecisionWire.ts`). React's engine and effect-ui both call it. `AllowSeedFields`, `DenySeedFields`, `ALLOW_WITHHELD` and `DENY_WITHHELD` become core public names (barrel line, overview row and surface line each). `ClientDecisionWire` is built from an allow-list `pick`. A test fails when a `DecisionWire` field is neither picked nor listed as withheld (P3c). | 116 |
-| `.changeset` `fixed` group | `check-publish-status.mjs` `[fixed-group]` requires every public package in `fixed`. A new package starts at `0.12.0`. | Add `@qadi/effect-ui` to `.changeset/config.json` `fixed`. One changeset per touched package (core, react **Breaking.**, http, testing, effect-ui). Add an upgrade-guide section with compiled before/after fences. | 116, 118 |
-| `SCHEMA_ERROR_BUDGET` in `Errors.ts` (P12.3) | The budget is `{ "packages/core/src/Errors.ts": 12 }` and `[schema-error-table]` reads classes declared there. A 13th declared in effect-ui is uncounted. | Declare `DecisionUnavailable` (`"Evaluation" \| "UnknownPolicy"`) in core `Errors.ts`. Budget goes 12 to 13. Update the AGENTS.md §4 table row and the "Twelve" prose together. | 116 |
-| `peerUi` drift and its canary | `effect: latest` in `catalog:` and `peerUi: ~4.2.0` are independent. When 4.3.0 ships, dev installs move while the peer range stays `~4.2`. Nothing in `pnpm check` compares them, and a second definition of "done" is forbidden (§15). | `packages/effect-ui/test/v4-ui-smoke.test.ts` pins every `effect/ui` behaviour used, plus one line asserting the installed `effect` satisfies `peerUi`. The catalog comment says widening it is part of any `latest` move past 4.2.x. No `catalog:peerUi` dev dependency, which would give two effect copies after 4.3. | 115 (skeleton), 118 |
-| The 4.2.0 move is lockfile-only | `catalog:` is `latest` and npm `latest` is already 4.2.0. Writing a literal `4.2.0` would break the no-pin rule (CCR-QD-384). Zero export removals across about 80 imported modules. A scratch copy on 4.2.0 passed 8694 tests, 512 type tests, 570 BDD tests and 126 doc fences. | `pnpm update -r --no-save effect @effect/vitest @effect/platform-node @effect/atom-react`. `--no-save` is mandatory or pnpm rewrites the catalog. Only the `peerUi` catalog is added to `pnpm-workspace.yaml`. The expected diff is `pnpm-lock.yaml` only. Record a CCR row (precedent CCR-QD-383), no changeset. | 115 |
+### 4. What "gate count" means
 
-Smaller shapes to carry through:
-- `SubjectState` in `@qadi/testing` returns the structural object, with a tstyche equality pin in effect-ui (F-F).
-- `Hydration.tst.ts` splits and its negative-pin budget row moves to core (F-G).
-- The example gate becomes one `pnpm --filter A --filter B check` command so the DoD table is not renumbered.
-- `Cookies.cookies[name]` is gone in 4.2.0; use `Cookies.get` or `Cookies.getValue`.
-- Never run the effect-ui suite with `NODE_ENV=production`, because `#ui/dev` flips off.
+**Recommendation: the expanded step count (29 today, 31 after the new rows).**
+- It is what the DoD table rows, the README ("all twenty-nine gates") and `check-dod-table.mjs` check 4 already use. It is the only definition a gate already enforces. The 19 top-level `&&` parts are not a thing anything checks.
+- Compute it with `expandCheck`, extracted from `check-dod-table.mjs` into `scripts/lib/merge-gate.mjs` (ARCHITECTURE). If the extraction is unwelcome, count the DoD table rows (gate 11 already guarantees rows equal steps).
+- Word it as "N merge gates (the steps `pnpm check` runs)". The landing's `24 / 24` goes away, and any quoted count renders from facts.
+
+### 5. Full visibility of features, models, packages versus page length (FLAG FOR OWNER)
+
+The review wants everything visible (the "+N more" hides 11 of 14 features, 12 of 16 models, 6 of 9 packages) and a shorter page (8,234 px desktop, 14,383 px mobile).
+
+**Recommendation: dedicated index pages with counts derived from the `landing-content.js` arrays (`/features`, `/models`, a packages index). The landing keeps a curated set plus a derived "All N features" link.**
+- Inlining everything recreates the page-length finding. Keeping "+N" recreates the visibility finding. Making N a link resolves both.
+- The same answer fits the comparison and the Part 11 table: depth on pages (`/compare/`, Compliance, `/playground/`), a one-screen summary plus a link per topic on the landing.
+- **Owner confirmation needed before phase 133:** it adds three or four routes and changes the landing's information architecture. Decide the landing section list and a section and animated-region budget in the first plan of phase 133, before any copy. The landing has six auto-animated regions today. Target two, each with a pause control.
+
+### Smaller conflicts, settled
+
+- **Playground editor.** STACK measured lean CodeMirror (113 KB gzip). FEATURES says a textarea is enough for v1. PITFALLS says custom editors trap Tab and have weak screen-reader semantics. Ship labelled `<textarea>`s with a Run button, Ctrl+Enter, `aria-live` errors and the decoder's JSON path. CodeMirror is a post-v1 enhancement, only if the Tab trap is solved. This keeps the route near 70 KB gzip against a 200 KB budget.
+- **Worker versus main thread.** PITFALLS wants a Web Worker with a terminate timeout. STACK uses a lazy dynamic import. Do the lazy dynamic import on its own route, cap input (about 20 KB), and decode only through core's `fromJson` (which routes through `untrustedDecoder`). Add the worker only if the phase's first plan shows a pathological policy can freeze the page. Test a 50,000-level nesting and a multi-megabyte string: each must give an error row, not a hang or a `RangeError`.
+- **Playground state in the URL.** FEATURES wants share links. PITFALLS flags `#policy=` as XSS-shaped. Share by preset id plus subject JSON, or decode any fragment through the same guarded path and fall back to the default. Render all output as text nodes, never `innerHTML`, and ship no `unsafe-eval`.
+- **Preset source of truth.** ARCHITECTURE: `playground-presets.json` with `expect`. PITFALLS: one TypeScript builder per example, serialised to JSON. Do ARCHITECTURE's version now (JSON with `expect`, evaluated in Node by the claims gate). Add PITFALLS' stronger form (a compiled builder fence whose `toJson` equals the preset) for presets that also appear in docs, as a should-have in phase 132.
+- **Phrase gate.** Only PITFALLS has it. Adopt it inside `check-website-claims.mjs`: fail on `compliant|certified|validated|compliance-ready|provably|guarantee|bulletproof|battle-tested` outside an allow-list of exact negated sentences.
 
 ## Key Findings
 
-### Recommended Stack
-No new dependency anywhere. `effect/ui` ships inside `effect@4.2.0`; `@effect/ui` does not exist on npm. `effect/ui` and `effect/ui/testing` are DOM-free. `@qadi/effect-ui` extends `tsconfig.base.json` like core, with no DOM lib, no JSX and not `react-base`. The named catalog `peerUi: ~4.2.0` works on pnpm 10.17.1 and expands verbatim at pack time. Gate 14's `UNRESOLVED` prefix match already catches an unexpanded `catalog:peerUi`.
+### Recommended Stack (STACK.md)
+
+No framework integration, no Astro or Starlight bump (latest are 7.4.14 and 0.43.2; a bump would hide the 0.42 to 0.43 change inside this milestone), no registry call in the build, no new dependency for fences.
 
 **Core technologies:**
-- `effect` 4.2.0 (dev, `catalog:` = `latest`): the only version with `effect/ui`.
-- `effect` `~4.2.0` (peer of `@qadi/effect-ui` only, `catalog:peerUi`): tilde because every `effect/ui` export is unstable.
-- `effect` `^4.0.0` (peer of the nine existing packages, `catalog:peer`): unchanged.
-- `@effect/vitest`, `@effect/atom-react`, `@effect/platform-node` 4.2.0: require `effect ^4.2.0`, so all four move together.
-- `effect/crypto` (`Mac.hmacSha256`, `Digest.sha256`, `WebCrypto`): runtime-neutral HMAC for `SubjectKey`, with no `node:crypto`. It is unstable, so pin it in `v4-api-smoke`.
-- Leave `@effect/tsgo`, `vitest` and `fast-check` alone.
+- `@qadi/core` (`workspace:*`) and `effect` (`catalog:`, 4.2.0): the real evaluator in the browser (`fromJson`, `decodeAuthSubject`, `decide`, `foldTrace`/`renderTrace`). It bundles for `platform=browser` with no `node:*` imports (verified). Set `resolve.dedupe: ["effect"]` so Vite resolves one copy.
+- Vanilla TypeScript island, dynamic `import()` on `/playground` only: about 204 KB minified and 68 KB gzip for core and effect on the playground path. Budget at or under 200 KB gzip, lazy. Never load effect from a CDN or importmap.
+- `scripts/lib/pack-sandbox.mjs`: gate 14's pack, extract and link blocks (about lines 288-315 and 376-407) as one shared lib.
+- `apps/website/src/data/release.ts` plus `routeMiddleware`: version, changeset count, commit SHA, read at build with `node:fs` (legal in `apps/website`; the §6 ban is `packages/*/src` only).
+- `linkinator` 8.1.0: crawls `dist/` for broken links and fragments. Never pass `--skip '^https?://'`: that also skips the local server's own URL and scans zero links with exit 0. Use the negative-lookahead skip, parse the JSON, and fail below a link floor. Not `starlight-links-validator` (docs Markdown only, errors on links to custom pages) and not `lychee` in the gate.
+- `astro-og-canvas` 0.13.3 with `@fontsource` Marcellus, IBM Plex Sans and IBM Plex Sans Arabic: build-time 1200x630 per page. The loaded family name includes its weight ("IBM Plex Sans Arabic SemiBold"), and the Latin family must come first in the stack.
+- Arabic wordmark: `<span lang="ar" dir="rtl" class="ar">` with `letter-spacing: 0` and IBM Plex Sans Arabic 500, added to the two Google Fonts URLs. A fourth face breaks DESIGN.md's "three faces, three fixed jobs", so record the exception or use an inline SVG path with `role="img"`.
 
-### Expected Features
+### Expected Features (FEATURES.md)
+
 **Must have (table stakes):**
-- Subject as shared state (`QadiSubject`, `SetSubject`, `subjectInitialValue`, `qadiReads`).
-- Keyed, cached decision query (`QadiDecision`, `decision`, `decisions`).
-- `gate`, `decisionAt`, `isAllowed`, `visibleOf` and `isVisible`, all through `outcomeOf`.
-- Headless `Can`/`Cannot`.
-- `RecheckDecisions` and `invalidates`.
-- `readPageState`.
-- `@qadi/testing` fixtures (`makeSeededAllow`, `makeSeededDeny`, `subjectState`).
-- Fail-closed everywhere, and server render with the trace withheld.
+- Outcome-led hero with install and "Get started" as the primary CTA, and the reader's problem as section 01.
+- Runnable quickstart (Effect and Promise tabs, a printed result, a Deny path), compiled against tarballs.
+- Requirements stated (Node `>=22.12`, `effect@^4` also for Promise users).
+- Full inventory of features, models and packages through index pages with derived counts, with `@qadi/effect-ui` and the Promise path visible.
+- Ordered Concepts sidebar (explicit `slug:` list, not alphabetical autogenerate).
+- Wider comparison by architecture category (tri-state matrix, footnotes, date stamp, "choose X when", rows where Qadi loses) and "when not to use".
+- Honest status: the banner, pre-1.0, no logos or testimonials.
+- Gates before copy: derived counts, API-name check, built-site link check.
+- Guides (error handling, multi-tenancy, performance/caching, persisting policies, testing, migration, FAQ) and an example walkthrough from `examples/nextjs-newsroom`, excerpted from the real files at build time (last phase).
+- Spec ids (`ADR-QD-`, `INV-QD-`, `BEH-QD-`) out of docs prose (about 90 lines cite them inline).
 
 **Should have (differentiators):**
-- Policy references (114 B and about 0.6 µs per key, against 737 B and 56 µs for a tree).
-- Remote evaluation by default (no 39 KB gzip evaluator in the browser).
-- `decisions()` over `queryMany` with `decideEach` and 5 ms/100-row batching.
-- Resource projection in keys.
-- Subject key `id#digest` (HMAC when keyed).
-- Redacted subject in logs.
-- Covered re-check, so there is no hydration flash.
-- `obligated` arm.
+- Live in-browser playground v1: JSON policy, subject, resource, decision, trace, `renderExplanation`, 4-6 presets, URL share, version label, "evaluates main" disclosure. The two landing `arch` traces become presets 1-2 and stop being hand-typed.
+- "One policy, three surfaces" (route guard, `<Can>`, SQL `WHERE`) as a static, derived panel.
+- Part 11 control table (provides / you provide), with owner review before it ships.
+- Measured evidence strip, derived at build.
+- Competitor cells verified on the day they ship.
 
-**Defer:**
-- `reactivityKeys` opt-in path.
-- `localEvaluation` hardening.
-- Devtools for Effect UI (next milestone).
-- Never build: route guards in the binding, `persist`, structural policies in args, `reactivityKeys` as the main path, hooks-style `useCan`, `/html` or `/kit` imports in the package.
+**Defer (v1.17.x and later):**
+- Playground assertions table and `diffTraces` view, reverse-query and SQL tabs, port-fixture editor, visual graph trace.
+- `llms.txt` (cheap, optional), versioned docs (at 1.0), CodeMirror.
+- Anti-features, never: a playground that executes TypeScript, a second simplified evaluator, accounts or server-side runs, benchmark numbers without command, hardware and date, "compliant/validated/certified" wording, an unqualified "only Effect-native", pricing or "book a demo" CTAs, an AI policy generator.
 
-### Architecture Approach
-Core is the hub. It owns codecs and answering logic, and adapters only carry bytes (the `PortRemote`/`PortRoutes` precedent).
-- Two new core leaves: `SeededDecision.ts` and `DecisionOutcome.ts`. The second is core's first `effect/reactivity` import, which no rule forbids.
-- New core modules: `PolicyCatalog`, `SubjectKey`, `ResourceProjection` (plus `resourcePathsOf` in `Matcher.ts`, since matcher resource paths are unreachable today), the wire codecs, `DecisionsWire`.
-- `decideEach` goes beside `decide`/`check` in `Qadi.ts`. It is a reporting function, not `filter`.
-- `@qadi/http` gets `decisionsRoute` beside `PortRoutes.ts`.
-- `@qadi/effect-ui` depends on core only. The example app is the sole consumer of `effect/ui/html`.
+### Architecture Approach (ARCHITECTURE.md)
+
+One idea: a fact has one reader, and the site renders from it or a gate compares against it. Two mechanisms: render from `readFacts` where a template owns the number (landing, banner, footer, packages table), and scan built `dist/` HTML where prose owns the number (docs, compliance; blog excluded as dated history). Facts enter through `index.astro` frontmatter only, never through `landing-content.js`, which is bundled into the browser by `landing.js`.
 
 **Major components:**
-1. Core seeds and `outcomeOf<E>`: the one read of a decision result.
-2. Core catalog, subject key, projection, codecs, `decideEach`, `DecisionsWire`.
-3. `@qadi/http` `decisionsRoute`.
-4. `@qadi/effect-ui`: subject, decision query and layer, asking, reading, `Can`/`Cannot`, recheck, page state.
-5. `@qadi/react`: keeps `subjectPending` and `awaitingSubject`, and imports the moved names from core.
-6. `@qadi/testing`: fixtures.
+1. `scripts/lib/website-facts.mjs`: `readFacts(root)` returns `{ version, nodeFloor, packages[], gateCount }`, pure `node:fs`. Shared by Astro frontmatter and the gates.
+2. `scripts/lib/merge-gate.mjs` and `scripts/lib/public-surface.mjs`: `expandCheck` and `surfaceOf`, lifted verbatim from `check-dod-table.mjs` and `check-api-surface.mjs` (behaviour identical; run both gates to prove it). The API-name check reuses the gate-13 surface scan and never keeps a second list.
+3. `scripts/check-website-links.mjs`: internal hrefs and src resolve, every `#fragment` exists as an id, every docs page is reachable from the sidebar (orphan check). Fails on an empty `dist/`. Skips by runtime the way gate 26 does (extract the floor test; do not write a third parser, ADR-QD-059).
+4. `scripts/check-website-claims.mjs`: API-NAME, COUNT (scan `dist/` for `Node \d+`, `(nine|ten|\d+) packages`, `\d+ gates`, version literals), PRESETS (decode and evaluate each preset), plus the phrase gate.
+5. `scripts/lib/pack-sandbox.mjs` and `compileFencedExamples({ resolution })`: tarball fences.
+6. The banner via `routeData.ts` (or a `components.Banner` override), `playground.astro`, `playground/engine.ts` (the only module importing `@qadi/core`; a pure function of `(policyText, subjectText)` so the claims gate can call it in Node), `playground-presets.json`.
+7. `index.astro` split into `components/landing/*.astro`, one per `pageSections` entry, as a mechanical no-behaviour-change first plan of the landing phase.
 
-### Critical Pitfalls
-1. **A previous or foreign allow is visible (P1, P7).** Use one constructor for entries (`dropPrevious: true`, `restore: false`). Have `outcomeOf` check the seed's subject key. Derive the args key inside `decision()` from `reads.qadiSubject` only. Make the self-interrupt path emit a signal and never read `Allowed`. Record every frame across a subject switch.
-2. **A seed served to another subject, or a cached page (P2, P4).** The key comes from the `qadi_subject` cookie only. `readPageState` refuses the whole payload on any disagreement. The reply carries the evaluated key and the client discards a mismatch. Use a per-request `AtomRegistry`, `private, no-store` and `Vary: Cookie`, and refuse `~static` payloads.
-3. **Subject or trace leaks (P3).** Use `Redacted<AuthSubject>` from first appearance and an allow-list `ClientDecisionWire`. Run a canary-sentinel test over page state, MessageLog, history and every `AsyncResult` snapshot.
-4. **Key mismatch and batching (P5, P6).** Use one canonicalising `ResourceWire`. The args constructor takes the projection result, not the resource. Build the resolver once, with explicit delay, cap and per-row completion.
-5. **The decisions endpoint trusts the browser (P8).** The subject comes only from the session. A mismatched body key is refused with no evaluation. A presentation allow is not authorization. No retry storm on `UnknownPolicy`.
-6. **Blast radius of the move (P11, P12).** Delete the export from react first and let `pnpm typecheck` drive the sweep. Leave no deprecated re-export. Add the moved file to core's Stryker set in the same commit. Front-load budget and table edits into the first plan of Phases 116 and 118.
+`check-publish-status.mjs` shrinks, it does not duplicate. Once `index.astro` renders the version from facts there is no literal for gate 27 to check, so drop `index.astro` from its list and its `--fix` rewrite and amend DoD row 27, in the same plan.
+
+### Critical Pitfalls (PITFALLS.md)
+
+1. **Hero rewrite deletes `check-publish-status.mjs`'s prose anchors** (`class="mono hero-in d5"` through `>merge gate<`) and fails step 27 late in a long run. Replace the anchors with explicit markers or render the version from facts before touching copy, and run the gate on every landing commit.
+2. **Derived counts that are not derivable.** Only what the repo states can be derived: package count, version, gate count, Node floor, thresholds. The achieved mutation score (92%) has no committed source, because Stryker reports are gitignored. Cite the enforced threshold or a dated, labelled measurement, and have the facts module throw on a missing source (an empty derivation is a failure, not zero).
+3. **New gates colliding with v1.16** (DoD change-history line, `package.json`, README count). Contain with last-plan-of-phase wiring and `node scripts/check-dod-table.mjs` after every `scripts/` or `package.json` edit (see Reconciled item 1).
+4. **Tarball green, npm behind.** `@qadi/core` is 0.12.0 on npm, `@qadi/effect-ui` is a 404, and docs already describe 0.13 (wire version 3). The banner discloses this. The quickstart must not use unreleased API.
+5. **The playground disagrees with production or runs hostile input.** Version skew (main evaluates a deny rule whose condition cannot be established differently from 0.12.0), a full deny trace shown where `@qadi/http` withholds it, faked resolvers that hide the fail-closed default, and hand-rolled decoding that reopens INV-QD-305. Call the public evaluator with no logic of its own, label the trace as the developer view, include an "unwired resolver" toggle that shows deny, decode only through core, execute no code, and pin a Node-versus-browser decision equality test.
+6. **Two milestones editing the same files.** Docs-content last, `git fetch && git diff main...origin/devtools --name-only` at each phase start, treat `STATE.md` and `ROADMAP.md` conflicts as append-only, take ids from `scripts/next-id.mjs`.
+7. **The compliance table reads as a claim.** Use "supports" and "records", never an empty "you provide" cell, no check glyphs or green (Allow Green is meaning-locked to verdicts), regulation section numbers exact and re-checked against eCFR, and every "provides" cell cites an invariant. `INV-QD-054` detects sequence gaps and duplicates, which is not tamper-evidence, so imply no hash chain.
+
+## Truth Catches Carried Forward
+
+| Claim | Reality | Fix and gate |
+|-------|---------|--------------|
+| "24 / 24" checks (`landing-content.js` `bars`) | 29 expanded steps | Render from `gateCount`; COUNT scan |
+| "all nine packages" (hero badge, "Where it stands", PRODUCT.md) | Ten; `@qadi/effect-ui` missing from `packageBase` | Set from facts, both-direction check against `landing-content.js` entries |
+| "Node.js 20+" | Floor is `>=22.12.0` | Render from `engines.node`; state the workspace floor, never Astro's floor or the CI matrix legs |
+| "No Effect required" | `effect` is a required peer of `@qadi/promise` | Reword to "no Effect knowledge needed"; state the peer in requirements and the FAQ |
+| "provably agree" (`toPredicate` card) | Property-tested, not proven | Reword; banned-word phrase gate |
+| Quickstart with `declare const loadDocument` | Cannot run | Real runnable quickstart, executed and not only compiled (run in Node against the tarball, assert the printed decision) |
+| `check-publish-status.mjs` literal hero anchors | A hero rewrite breaks it | Markers or facts-rendered version in phase 129, before the hero is touched |
+| `apps/website/PRODUCT.md` / `DESIGN.md` | Stale: Starlight "0.41.7" (installed 0.42.10), "nine packages", "39 pages", "no live in-browser evaluator exists yet", "three faces" | Edit in the same commit as each behaviour change; do not restate dependency versions in prose; include PRODUCT.md in the facts check |
+| `92% mutation` | No committed source | Cite the threshold from `stryker*.mjs` or a dated measurement |
+| "the only Effect-native authorization library" | Absence is unverifiable | "Built for Effect" unless a search proves "only" |
+| Sidebar "Upgrading to 0.11" | Page has 0.13 sections | Unversioned label, in phase 134 |
+| og:image / favicon with baked numbers or a circular star | Unreachable copy of a derived fact; breaks Angles-Not-Circles | Wordmark and tagline only, absolute URL from `site`, `twitter:card=summary_large_image`, SVG favicon plus 180px apple-touch |
 
 ## Implications for Roadmap
 
-Five phases, forced by dependency: effect-ui needs `effect/ui`, the binding needs every core export, the route needs the core envelope, and the example needs all three.
+Six phases, numbered 129-134. Order: facts before gates (gates read facts), gates before content (content is checked as written), banner/tarball and playground independent of each other (new or non-v1.16 files, so they run now), landing after gates and playground, and every edit to a v1.16-touched file in the last phase.
 
-### Phase 115: Effect 4.2
-**Rationale:** nothing else can start before it.
-**Must include:**
-- The `--no-save` update command, the `catalogs.peerUi` entry with its drift comment, and no `package.json` edit.
-- A CCR row for the bump and no changeset.
-- `v4-api-smoke` pins for `effect/crypto` (`Mac`/`Digest`/`WebCrypto`), `AsyncResult.success(_, { waiting })`, `Hash.string` and the `Cookies` 4.2.0 shape.
-- Run what the scratch probe could not: `oxlint`, house-style, `madge`, coverage thresholds, Stryker, `spec:verify:strict`, gates 11-14, website build, `next build`, Playwright and `pnpm bench`. Full `pnpm check` is green before anything else lands.
+### Phase 129: Facts foundation and truth corrections
+**Rationale:** Every later phase reads a fact, so the single reader comes first. The visible change is only corrected numbers, so it ships safely alone. The hero-anchor trap (Pitfall 1) must be defused before any copy moves.
+**Delivers:** `merge-gate.mjs`, `public-surface.mjs` and `website-facts.mjs`; `index.astro` hero badge, "Where it stands", packages set and `bars` rendered from facts; `@qadi/effect-ui` added and the Node floor corrected; `index.astro` removed from `check-publish-status.mjs` and `--fix`, and DoD row 27 text amended, in the same plan; PRODUCT.md and DESIGN.md stale claims corrected.
+**Addresses:** derived counts, status honesty, truth catches 1-3 and 8.
+**Avoids:** Pitfalls 1, 2, 25; hard-typed counts; `node:*` in the client bundle.
+**Close first:** the deploy root question.
 
-**Prototypes:** none.
-**Proves it:** `pnpm check` green, a lockfile-only diff, and the smoke pins.
-**Avoids:** P10.
+### Phase 130: Built-site gates (links, claims)
+**Rationale:** Gates precede copy. Both need `dist/`, so they come after step 26 anyway.
+**Delivers:** `check-website-links.mjs` and `check-website-claims.mjs` (API-NAME, COUNT, phrase gate; PRESETS reports "no presets file, skipped" until phase 132, stated and not silent); fixes to what they find on the current site; last plan: rows 30-31 appended to `check`, DoD, README count word and history line (Reconciled item 1).
+**Uses:** `linkinator` 8.1.0 (zero-link false-pass guard and link floor), `readFacts`, `public-surface`.
+**Avoids:** Pitfalls 3, 11 (phrase gate), 17, 18. External links are not gated.
 
-### Phase 116: Core
-**Rationale:** the moves precede the new exports. The rename goes first because every later commit names the moved type. Plans 5-8 are independent.
-**Must include, in order:**
-1. Rename the sink `DecisionOutcome` to `EvaluationOutcome` (decision 1) as its own commit. Front-load the budget and table edits here.
-2. Move `SeededDecision.ts` with its tests. Extract `VERDICTS` and `entryAgrees`. Split `Hydration.tst.ts` and move its pin-budget row and AGENTS.md §6 row. Update barrels, `spec/overview.md` rows (7 values and 5 types leave react), both `surface.test.ts` files and the `stryker.react.mjs` mutate list. All in one commit.
-3. Move `DecisionOutcome.ts` (`outcomeOf<E>`, `currentDecision`, `DecisionResult<E>`) with the covered re-check per decisions 2 and 4.
-   - Re-key and split `DECISION_READ_BUDGET` and its names, counting the new reads.
-   - Widen the doc-fence trigger to `@qadi/(react|core|effect-ui)`. Simulated over existing fences: 0 hits.
-   - Amend the red react tests only after owner approval.
-   - Amend ADRs 017, 028, 039, 093, 143, 217 and 218.
-   - Add core Stryker coverage for the moved file.
-4. `ClientDecisionWire` (allow-list `pick`, field-classification test, `UNTRUSTED_DECODE_BUDGET` row and names, AGENTS.md §7a row), `AuthSubjectWire` and `ResourceWire` (D5). Add round-trip property tests.
-5. `PolicyCatalog` per decision 3, with own-key lookup via `Object.hasOwn`.
-6. `SubjectKey` via `requestKey`/`canonicalKey` plus `effect/crypto` HMAC, keyed when a secret is configured, compared with `Mac.timingSafeEqual`.
-7. `resourcePathsOf` in `Matcher.ts`, then `ResourceProjection`. `HasCustom` is an explicit `Whole` arm. `{}` is not `undefined`.
-8. `decideEach` and `decideEachSpan` in `Qadi.ts`.
-   - Declare the new `qadi.resource_count` key once.
-   - Update the `SPAN_KEY_LITERAL_BUDGET` row (96 plus n) and its AGENTS.md §6 row together.
-   - Bound concurrency, use `Effect.result` per row, and never `orDie`.
-9. `DecisionsWire` and `answerDecisions`. `DecisionUnavailable` in `Errors.ts` with `SCHEMA_ERROR_BUDGET` 12 to 13 and AGENTS.md §4. This depends on 4-8.
-10. `@qadi/testing`: `makeSeededAllow` and `makeSeededDeny`. `subjectState` follows in Phase 118.
+### Phase 131: Docs vs npm (banner and tarball fences)
+**Rationale:** Resolves the milestone's headline goal before the quickstart and hero point at anything. Independent of 132.
+**Delivers:** the global banner (with the `unreleased` flag on unreleased pages); `pack-sandbox.mjs`, `resolution: "installed"`, `check-website-doc-examples.mjs` switched; the one-off 0.12.0 scratch compile that sizes the gap; fences fixed on pages v1.16 does not touch.
+**Uses:** Starlight `routeMiddleware`. A knowingly temporary second pack copy, stated in the plan.
+**Avoids:** Pitfalls 4, 5, 16; gate 14 edits.
+**Flags:** verify the banner key on 0.42.10; expect new type errors from compiling against `lib/*.d.ts`.
 
-**Avoids:** P1a, P1c, P2f, P3c, P5a-d, P6d, P9, P11, P12.3/4/8/13.
-**Proof:**
-- Property tests:
-  - `outcomeOf` over `{Initial, Success(seed|client), Failure+previousSuccess} x {waiting} x {key equal|differs}`.
-  - Subject key (order-independent, changes on any attribute, differs keyed versus unkeyed).
-  - Projection never under-reads.
-  - `args(r) === args(JSON.parse(JSON.stringify(r)))`.
-  - `undefined` versus `null` resources never share a key.
-  - Ref stability, with a tampered hash failing closed.
-  - Codec round trip for every verdict shape.
-- Gates: `DECISION_READ_BUDGET` in both directions, the `UNTRUSTED_DECODE_BUDGET`, `SCHEMA_ERROR_BUDGET`, `SPAN_KEY_LITERAL_BUDGET` and `NOT_CALLABLE_PIN_BUDGET` rows, gates 13 and 14, `pnpm circular`, `surface:self-test`, `spec:examples`, `spec:website-examples`, `pnpm test:bdd`, and `pnpm example`.
+### Phase 132: Playground
+**Rationale:** The headline differentiator, on its own route, so it ships independent of the landing. It needs the browser-bundle spike first, because a failed spike changes the fallback (a pre-computed scenario viewer from the real evaluator).
+**Delivers:** website deps (`@qadi/core`, `effect`) and a `prebuild`/`predev` workspace build; `engine.ts`, `playground-presets.json` with `expect`, `playground.astro`, nav link; PRESETS check goes live; recorded chunk size; PRODUCT.md updated (it says no evaluator exists).
+**Uses:** `fromJson`, `decodeAuthSubject`, `decide`, `renderTrace`; labelled textareas; the lazy `/playground` island.
+**Avoids:** Pitfalls 6, 7, 12, 13, 14, 15.
+**Flags:** spike first: bundle and cold start, whether `fromJson` plus `decide` plus the subject layer yields a renderable trace, and whether `@qadi/devtools`' headless `makeSimulationSession` imports without React.
 
-**Research flag:** needs `/gsd-plan-phase --research-phase` for plan 3 only (covered re-check against ADR-QD-218, and the raw-read count). The other plans follow precedents.
+### Phase 133: Landing value and UX
+**Rationale:** Depends on the gates (129-130) and the playground link (132); touches no v1.16 files. The first plan decides the section list and budget (Reconciled item 5), because adding sections and cutting length in separate plans is how the page gets worse.
+**Delivers:** mechanical split of `index.astro` into `components/landing/*`; outcome-led hero with server-rendered headline, sample and CTA; reader's problem as 01 with renumbered watermarks, `SiteNav` and scroll-spy ids; `/features`, `/models` and packages index pages with derived counts; Promise path and `@qadi/effect-ui` visible; wider comparison and "when not to use"; Part 11 table on Compliance (owner review); scroll-spy overlap, hero code wrap, header, fonts, favicon, og:image, Arabic wordmark; reduced-motion CSS.
+**Avoids:** Pitfalls 9, 10, 11, 20-24, 26.
+**Note:** if the roadmapper judges this too large, split value (hero, sections, comparison, compliance) from UX polish (fonts, wordmark, favicon, og, motion), which pushes docs content to 135.
 
-### Phase 117: HTTP
-**Rationale:** needs 116.9, and is a small adapter by design.
-**Must include:**
-- `DecisionsRoute.ts` beside `PortRoutes.ts`, per decision 6.
-- A session-only subject. A body key that differs from the session's is refused with no evaluation.
-- A row cap, a body cap and `ResourceWire` bounds through `untrustedDecoder`.
-- Replies carrying the evaluated key and per-row ids.
-- `no-store` and `Vary: Cookie` on 200, 4xx and 5xx.
-- The path imported from core, a barrel line and overview rows.
-- A behaviour-doc note that a decisions allow is presentation, not enforcement.
-
-**Proof:**
-- A route test through `HttpRouter.toWebHandler` for headers on all statuses.
-- A body key of user B under session A is refused, with the evaluator spy uncalled.
-- 101 rows, an oversize body and a 10 000-deep resource give typed refusals, never `RangeError` or 500.
-- `answerDecisions` is unit-tested without HTTP.
-
-**Avoids:** P4c, P6c/e, P8a, P2g.
-**Research flag:** standard patterns, skip research-phase.
-
-### Phase 118: Binding (`@qadi/effect-ui`)
-**Rationale:** spec first. Scaffold with a first real export so gates 13/14 and the barrel rule are green from the first commit. Run prototypes before any structure that depends on them.
-**Must include, in order:**
-1. Spec and ADRs.
-   - `spec/behaviors/35-effect-ui.md` plus `index.yaml`.
-   - The binding ADR and the policy-reference keying ADR, which reverses the structural-policy decision.
-   - INV-QD-006, 011, 022, 028, 045 and 305 evidence rows, traceability, and `@REQ-QD-NNN` features with ids from `scripts/next-id.mjs`.
-   - AGENTS.md edits (§4, §7a, §13, §16 and an Effect UI section).
-2. Scaffold.
-   - `package.json` at `0.12.0` with `catalog:peerUi`.
-   - Both tsconfig graphs plus `paths`, the vitest config and coverage entry, and the named barrel in `NAMED_BARRELS`.
-   - `PACKAGE_PATHS`, `surface.test.ts`, the `.changeset` `fixed` entry and `stryker.effect-ui.mjs` with its mutation chain, DoD row and workflow artifact path.
-   - The import-list rule with prefix support and a planted self-test, added now and not at the end. It also forbids `effect/ui*` in core, http, react and testing, and forbids `runSync` in effect-ui src (P17).
-3. **Prototypes before building `decision()`/`decisions()`:**
-   - (a) Do a page's fetches land in one `RequestResolver` window? Assert with `TestQuery.fetches`.
-   - (b) `decisionAt`'s Pending rule for `queryMany`. Static reading says it reduces to `None`/`Initial` giving Pending, else `outcomeOf`. Keep it as a one-test pin, with the lookup key including the current subject key.
-   - (c) A late-mounted gate inside the fetch-free window, and when the startup invalidation runs relative to adoption.
-   - (d) What a `Redacted` in a component Model does to SSR adoption.
-   - (e) Strictness of Effect's own hydrate decode on non-qadi entries.
-   - Also confirm the headless invocation against the guide's `03_headless`.
-4. `QadiSubject` and `subjectState` (D1).
-5. `QadiDecision` and `decisionLayer` (server role with `localEvaluation` first, then `remoteEvaluation` and the batcher, the self-interrupt signal, and no retry storm on `UnknownPolicy`).
-6. `decision`/`decisions` as the only constructors. Then the readers, headless `Can`/`Cannot`, `RecheckDecisions` and the `invalidates` convention. Then `readPageState` (branded return, whole-payload refusal, refuses `~static`, calls `untrustedDecoder`, holds no counted token).
-7. Docs: website page and sidebar, README row, upgrade guide.
-
-**Avoids:** P1a-d, P2a-d, P3a/b/e, P4b/d, P5d, P6a-c, P7, P8c, P9, P10, P12, P13, P16-P23.
-**Proof:**
-- tstyche pins, each with a positive twin and a `NOT_CALLABLE_PIN_BUDGET` row:
-  - `decision()` refuses a missing `reads.qadiSubject`.
-  - `Cannot` requires `denied`.
-  - `gate` requires `allowed`.
-  - The projected-resource parameter refuses the full resource.
-  - `QadiSubject.set` does not exist.
-  - A `Command.make` over `AtomRegistry` is refused.
-  - `QadiDecision` is not given both `invalidates` and `reactivityKeys`.
-- Story/Scene/Play through the real `decisionLayer` with scripted evaluators (`scriptedPort`/`PortReply`):
-  - No `Allowed` frame after `SetSubject(B)`.
-  - The `queryMany` subject switch reads `Pending` for every row.
-  - A stale-key entry reads `Pending` and fires the reporter without a fetch loop.
-  - A `gate` table over all outcomes and arm presence, including obligated-without-arm.
-  - A 200-row table issues two requests.
-  - Resolver tests for a missing, extra, reversed, malformed and failing row, a 500 and an interrupt. Only the affected entries fail, and none become defects.
-  - A catalog swap gives one `UnknownPolicy` and no storm.
-  - A failing server over a `TestClock` hour counts requests.
-  - Sign-out holds no `Allowed` frame.
-- Canary: a sentinel is absent from `serializeState`, MessageLog, `history.state` and every `AsyncResult` snapshot.
-- Other checks: `v4-ui-smoke.test.ts` including the `peerUi` line, a 50 000-level deep `readPageState` payload giving a typed refusal, a one-in-200 entry disagreement refused wholesale, the import-list rule's planted self-test, `DECISION_READ_BUDGET` (a raw read in effect-ui fails), gates 13 and 14 with a consumer slice, and Stryker at 80% on `Reading.ts`, `PageState.ts` and `DecisionBatcher.ts`.
-
-**Research flag:** needs `/gsd-plan-phase --research-phase`. The prototypes are the research, so run them first.
-
-### Phase 119: Example app
-**Rationale:** after 118. It is the sole consumer of `effect/ui/html`, `/html/testing` and `HtmlServerHttp`.
-**Must include:**
-- Server render through an own per-request handler around `renderToHtml`. That handler uses a per-request `AtomRegistry.layerOptions({ initialValues })`, `subjectKeyOf`, and the `qadi_subject` cookie (`Secure`, `SameSite=Lax`, a path, cleared on sign-out). It sets `Cache-Control: private, no-store`, `Vary: Cookie` and `static: false`.
-- `decisionsRoute`, and a route guarded by `addGuardedRoute`/`guardApi`.
-- `readPageState`, then hydrate without flash.
-- A hidden denied action, a 200-row table and a Vite client bundle.
-- Play and SSR tests.
-- A navigation-based or atom-first sign-out (P1d).
-- The newsroom example moved to core imports.
-- `pnpm example` changed to the two-filter command, with DoD row 15 edited last. No `hasCustom` outside the budgeted step file.
-
-**Proof:**
-- A concurrent-request SSR test (two subjects, each page holds only its own decisions).
-- A page for A with a cookie for B adopts no seed and the first frame is `Pending`.
-- SSR counts dehydrated decision entries, shows zero client fetches for a seeded decision inside the window and a fetch for a late-mounted gate.
-- Headers asserted on every seeded route.
-- A canary in a denied article body is absent from `serializeState` (P14).
-- Back-after-switch re-fetches under B.
-- A forged projection is allowed by `/qadi/decisions` and still gets 403 from the guarded route (P8b).
-- `pnpm example` runs inside `pnpm check`.
-
-**Avoids:** P2d/e, P4a, P8b, P14.
-**Research flag:** standard patterns after 118, skip research-phase.
-
-### Phase Ordering Rationale
-- Effect 4.2 is first because the package, gate 14's sandbox and the `effect/crypto` pins all need it.
-- Core precedes HTTP, which precedes the binding. The covered re-check, the wire and `decideEach` are the contracts the binding builds on.
-- The sink rename leads Phase 116. Budget and table edits go in the first plan of Phases 116 and 118, not the last, because a missing row fails `pnpm check:pr` at once.
-- The prototypes open Phase 118 because (a), (c) and (e) decide the batcher, the invalidation and `readPageState`'s shape.
-- Run `pnpm check:pr` early in Phases 116 and 118. Run a full `pnpm check` (including mutation) before the PR, because mutation runs only on release PRs and a moved file silently leaves react's mutation set.
+### Phase 134: Docs content (LAST, after v1.16 merges into `website`)
+**Rationale:** Owner decision. It holds every v1.16-touched file edit so there is one conflict-resolution point.
+**Delivers:** merge `devtools` first and re-run `pnpm check`; ordered Concepts sidebar (explicit `slug:`); "Upgrading" label fix; quickstart (Effect and Promise tabs) and example walkthrough from `examples/nextjs-newsroom` excerpted from the real files; the seven guides; spec ids moved out of prose; wrong-example fixes (devtools fences included); the tarball switch if deferred from 131; gate 14 adopts `pack-sandbox.mjs`; gate count and DoD history recomputed; final orphan pass.
+**Avoids:** Pitfalls 8, 19.
 
 ### Research Flags
-- Needs deeper research: Phase 118 (five prototypes plus the headless invocation) and Phase 116 plan 3 only.
-- Skip research-phase: Phases 115, 117 and 119.
+
+Needs deeper research or a spike during planning:
+- **Phase 129:** deploy root (no `vercel.json` or `netlify.toml` in the repo). If the host builds with root `apps/website` only, `readFacts` cannot read `packages/*`. Fallback is a committed `facts.generated.json` written by the same function and compared to a fresh read by the claims gate.
+- **Phase 131:** Starlight 0.42.10 banner key (`banner` through `routeMiddleware` versus `components.Banner`); the 0.12.0 scratch compile; pack time.
+- **Phase 132:** bundle and cold-start spike; Vite resolving `@qadi/core` to built `lib/` (the `exports` map points `import` at `./lib/index.js` and Vite ignores the `bun` condition, so a fresh clone needs `pnpm build` before `dev`; a dev-only alias to `src` would show unshipped behaviour, so prefer the `prebuild`/`predev` build); a public untrusted-decode seam confirmed for policy JSON; Vite `server.fs.allow` reaching `examples/` if excerpts use `?raw`.
+- **Phase 133:** competitor facts (CASL, Casbin, Cedar, OPA, Cerbos, Oso, SpiceDB, OpenFGA) re-verified the day the comparison ships, Oso's open-source status in particular; owner read of the Part 11 table; section and animated-region budget.
+
+Standard patterns (skip research-phase):
+- **Phase 130** (house gate skeleton; the COUNT pattern table needs tuning on the real `dist/`, false positives such as "the first nine"), **Phase 134** (content plus conflict resolution), and the polish items inside **Phase 133**.
+
+## Open Questions
+
+1. **Deploy root.** Which host and build root? Needed before phase 129 relies on `readFacts` at build time.
+2. **Starlight `Banner` on 0.42.10.** `routeMiddleware` banner data or `components.Banner`: unexercised.
+3. **Vite and `@qadi/core`.** Does it resolve `lib/` as expected under `astro check` and `dev`, and does a fresh clone need the workspace build first? The worktree has no `node_modules`, so this was not run.
+4. **Pack time.** How much does a second `pnpm pack` pass add to `pnpm check`, and is a freshness stamp needed?
+5. **Owner decisions still open:** index pages versus page length (item 5); fold versus append for gates (item 1); Arabic font (Plex Sans Arabic versus Noto Naskh) and whether a fourth face is an accepted DESIGN.md exception; who reads and approves the Part 11 table.
+6. **v1.16 overlap list.** The full diff of `devtools` was not read; re-run `git diff main...origin/devtools --name-only` at the start of each phase.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
-|---|---|---|
-| Stack | HIGH | Reproduced for the 4.2.0 move, export map, catalog expansion and tsconfig facts. MEDIUM only for what was not run: mutation, coverage, lint, gate 14, `next build`, Playwright. |
-| Features | HIGH | Read from the 4.2.0 source and guide. The measured byte and microsecond figures are the owner's and unverifiable here. |
-| Architecture | HIGH for repo facts, MEDIUM for `effect/ui` API names beyond spot-checks | The two conflicts between the files (hash, `subjectsEqual`) are posed as owner decisions above. |
-| Pitfalls | HIGH for source-backed claims, MEDIUM for the five prototype items | Prototypes (a)-(e) need running code. |
+|------|------------|-------|
+| Stack | HIGH | Versions checked against npm on 2026-12-05. Bundle sizes, linkinator behaviour (including the zero-link false pass) and the Arabic OG render were measured. Not exercised: the Starlight banner on 0.42.10, Vite resolving `lib/`, a browser run of the playground. |
+| Features | MEDIUM | Qadi capability claims are HIGH (read from `index.ts` and the docs tree). Competitor patterns are MEDIUM (one page each; CASL, Casbin and Cedar are LOW). Every competitor cell needs re-verification when published. |
+| Architecture | HIGH | Read from the worktree (gate scripts, `astro.config.mjs`, `landing-content.js`, exports maps). The v1.16 collision list is MEDIUM (inferred from commits, not a full diff). |
+| Pitfalls | HIGH for repo-tied items, MEDIUM for playground and Astro behaviour | Playground bundle, worker handling and WCAG criterion numbers were not measured or re-read from W3C. |
 
-**Overall confidence:** HIGH
+**Overall confidence:** MEDIUM-HIGH. The truth work is well-grounded. The playground and the banner are the two places a spike can change the plan, and both have a stated fallback.
 
 ### Gaps to Address
-- The exact raw-read count `n` in the new core `outcomeOf`: count it from the written code.
-- Whether `AuthSubjectWire` can avoid `Schema.decodeTo`, which sets the number of `UNTRUSTED_DECODE_BUDGET` rows.
-- Prototypes (a)-(e): run them in Phase 118.
-- The unrun gates: run them in Phase 115.
-- `effect/crypto` is unstable. Browsers expose `crypto.subtle` only in secure contexts, which matters only for `localEvaluation` over plain HTTP outside localhost.
-- The `peerUi` drift check: a smoke-test line is recommended over a catalog comment alone.
-- Mutation for the binding assumes a `stryker.effect-ui.mjs`. Skip only if the owner declines.
-- The upgrade-guide version heading is the owner's call.
-- The 737 B / 56 µs and 39 KB gzip figures are the owner's measurements.
+
+- Browser behaviour of the Arabic wordmark per engine: not observed. Check Chromium, Firefox and Safari in phase 133.
+- Achieved mutation score has no committed source: cite the threshold or a dated measurement.
+- A published-baseline compile of docs fences is deferred. Revisit if the one-off 0.12.0 compile shows a large gap.
+- Part 11 section titles were written from memory: re-check against eCFR before the table ships.
+- Whether `pnpm check`'s total time stays acceptable after two new gates and a second pack.
 
 ## Sources
 
-### Primary (HIGH confidence)
-- The unpacked `effect@4.2.0` package: `package.json` exports and imports, `src/ui/**`, `src/RequestResolver.ts`, `src/Hash.ts`, `src/crypto/*`, `src/reactivity/*`, and `ai-docs/src/90_ui/**`. Treated as data.
-- `npm view` for the `effect` packages and `@effect/*` siblings on 2026-12-02, plus the GitHub release notes for 4.2.0 and 4.1.3 to 4.1.7.
-- The repo: AGENTS.md, `scripts/check-house-style.mjs` and `scripts/lib/*`, the gate scripts, `packages/{react,core,http,testing}/src/**`, workspace and tsconfig files, `spec/overview.md`.
-- `.planning/milestones/v1.15-CONTEXT.md`.
-- Scratch-copy probes on 4.2.0: the full suite, the DOM/`lib` matrix, `pnpm pack` catalog expansion and the vitest `TestHost.layer()` load.
+### Primary (HIGH)
+- Worktree reads: `apps/website/astro.config.mjs`, `src/data/landing-content.js`, `src/pages/index.astro`, `compliance.astro`, `SiteNav.astro`, `HeadFonts.astro`, `src/scripts/landing.js`, `apps/website/PRODUCT.md` and `DESIGN.md`; `scripts/check-package-install.mjs`, `check-website-doc-examples.mjs`, `check-website-build.mjs`, `check-publish-status.mjs`, `check-dod-table.mjs`, `check-api-surface.mjs`, `scripts/lib/extract-code-fences.mjs`, `scripts/next-id.mjs`; `spec/process/definitions-of-done.md`; root and `packages/core` `package.json`; `packages/core/src/index.ts`; `AGENTS.md` §6, §7a, §11, §12, §15, §16; `.planning/PROJECT.md` (v1.17).
+- npm registry, 2026-12-05: `@qadi/core` 0.12.0, `@qadi/effect-ui` 404, astro 7.4.14, Starlight 0.43.2, astro-og-canvas 0.13.3, linkinator 8.1.0, the CodeMirror packages, `@fontsource` 5.3.0.
+- Local measurements: esbuild browser bundles of core and effect 4.2.0, linkinator broken-link, fragment and false-pass behaviour, astro-og-canvas Arabic render.
+- Context7 `/withastro/starlight`: `routeMiddleware`, `defineRouteMiddleware`, overrides reference.
 
-### Secondary (MEDIUM confidence)
-- `effect/ui` API names in ARCHITECTURE.md were spot-checked, not exercised.
-- The owner-private design artifacts (draft 2 and the F1-F24 report) were not read by the researchers.
+### Secondary (MEDIUM)
+- Fetched 2026-12-05: effect.website, trpc.io, zod.dev, orm.drizzle.team, openfga.dev, cerbos.dev, osohq.com, permit.io, the TanStack Query comparison, Prisma "Why Prisma", the OPA, Cerbos and OpenFGA playgrounds.
+- `git diff main...devtools --name-only` snapshot for the v1.16 overlap.
 
-### Tertiary (LOW confidence)
-- Nothing relies on a single unverified source. Runtime-ordering claims (D3, P6b, P7) are labelled prototypes.
+### Tertiary (LOW)
+- CASL, Casbin, Cedar and Oso current status (search snippets or memory). WCAG criterion numbers cited from memory.
 
 ---
-*Research completed: 2026-12-02*
-*Ready for roadmap: yes, after owner decisions 1-4 (before Phase 116 planning), 5 (before Phase 118) and 6 (before Phase 117)*
+*Research completed: 2026-12-05*
+*Ready for roadmap: yes*
