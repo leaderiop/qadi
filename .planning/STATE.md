@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 129 — Facts foundation and truth corrections
+**Current focus:** Phase 130 — Built-site gates
 
 ## Current Position
 
@@ -1925,6 +1925,7 @@ Last activity: 2026-12-05 — Phase 129 complete, transitioned to Phase 130
 - [Phase QD-129]: 129-04: the gate count reaches the browser-shipped landing-content.js as proofBars(gateCount); facts enter only through index.astro frontmatter
 - [Phase QD-129]: 129-05: blog heading 'What was in the box'; PRODUCT.md drops step numbers outright
 - [Phase 129]: Landing name check runs inside check-website-doc-examples.mjs; DoD row 25 amended in place (Revision 1.30, CCR-QD-535), no step or row added
+- [Phase 129]: Code review: WR-01..04 and IN-07 fixed (per-package effect peer, coverage thresholds read and labelled, PRODUCT.md stops restating packages, blog wording); IN-01..06 open as hardening notes; UI review warnings applied; todo 130-product-package-set-gate closed (nothing left to guard)
 
 ### Pending Todos
 
@@ -2060,4 +2061,4 @@ Resume file: None
 
 
 
-- Plan Phase 129 with /gsd-plan-phase 129 (or /gsd-discuss-phase 129 first). Do not start Phases 136-137 until `devtools` (v1.16) has merged into `website`.
+- Phase 130 next under /gsd-autonomous (discuss, UI contract, plan, execute). Do not start Phases 136-137 until `devtools` (v1.16) has merged into `website`.
