@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 132
 current_phase_name: Playground core
 status: executing
-stopped_at: Completed 132-09-PLAN.md
-last_updated: "2026-12-05T19:50:49.274Z"
+stopped_at: Completed 132-10-PLAN.md
+last_updated: "2026-12-05T20:52:11.987Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-132 execution started
-state_head: fdd7eb7e327e242ae0d1da4a84174245c2167359
+state_head: 42b543f478e7a01dd0198d11f18f48996f263eab
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 28
-  completed_plans: 27
+  completed_plans: 28
   percent: 33
 ---
 
@@ -1080,6 +1080,7 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 | Phase QD-132 P07 | 12 min | 3 tasks | 6 files |
 | Phase QD-132 P08 | 25 min | 3 tasks | 8 files |
 | Phase QD-132 P09 | 20 min | 2 tasks | 3 files |
+| Phase QD-132 P10 | 66 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1973,6 +1974,7 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 - [Phase QD-132]: 132-08: a shared link's engine-refused field falls back to preset 1 by tracking the link's own run id; the notice is written after the fallback run because a run clears it
 - [Phase QD-132]: 132-08: the one fragment-length comparison lives in withinFragmentLimit with the # counted; encode refuses what decode would (32,768 chars, 270,000 bytes)
 - [Phase QD-132]: 132-09: [presets] runs before the astro-floor skip over @qadi/core lib/; [effect-isolation] scans the any-closure of every other page; PLAYGROUND_MEASURED is recorded not enforced (2026-12-05: initial 6569, total 69698, worker 63129 B gzip)
+- [Phase QD-132]: 132-10: one Revision (1.34) and one CCR (CCR-QD-543) cover DoD rows 26 and 31; PLAY-01..05 marked on CHECK_PR_EXIT=0 plus MUTATION_EXIT=0 (path A, 2766s)
 
 ### Pending Todos
 
@@ -2098,8 +2100,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T19:50:49.045Z
-Stopped at: Completed 132-09-PLAN.md
+Last session: 2026-12-05T20:52:03.733Z
+Stopped at: Completed 132-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
