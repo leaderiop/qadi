@@ -50,8 +50,9 @@
  *   3. STALE-CLAIM — none of those paragraphs still says a package is
  *      unpublished, once every package is.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { readFixedGroup } from "./lib/fixed-group.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -60,34 +61,10 @@ const FIX = process.argv.includes("--fix");
 const failures = [];
 const fail = (where, message) => failures.push(`${where}  ${message}`);
 
-const PACKAGES_DIR = join(ROOT, "packages");
-const packageNames = readdirSync(PACKAGES_DIR, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name)
-  .sort();
-
-const packageVersions = packageNames.map((name) => {
-  const pkgPath = join(PACKAGES_DIR, name, "package.json");
-  const { version: packageVersion } = JSON.parse(readFileSync(pkgPath, "utf8"));
-  return { name, version: packageVersion };
-});
-
-const [firstPackage] = packageVersions;
-if (firstPackage === undefined) {
-  fail("packages/", "[fixed-group] no packages found under packages/ — is the workspace intact?");
-}
-const version = firstPackage?.version;
-
-for (const { name, version: memberVersion } of packageVersions) {
-  if (memberVersion !== version) {
-    fail(
-      `packages/${name}/package.json`,
-      `[fixed-group] version \`${memberVersion}\` disagrees with \`${version}\` — every package ` +
-        "under packages/* is one changesets `fixed` group (.changeset/config.json) and must " +
-        "move together.",
-    );
-  }
-}
+const group = readFixedGroup(ROOT);
+for (const { where, message } of group.problems) fail(where, message);
+const version = group.version;
+const packageVersions = group.members;
 
 /**
  * The publish-status paragraph in each document, identified the same way
