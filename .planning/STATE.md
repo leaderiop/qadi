@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 131
 current_phase_name: Docs versus npm
 status: executing
-stopped_at: Completed QD-131-01-PLAN.md
-last_updated: "2026-12-05T15:01:05.554Z"
+stopped_at: Completed QD-131-02-PLAN.md
+last_updated: "2026-12-05T15:06:11.895Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-131 execution started
-state_head: 0453b47b9e5dfa7ae5e8188de2a8c2c55aaae58e
+state_head: 4ed0c92b992c6bb4320e5f1b09991a3dfa02f7d5
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 17
-  completed_plans: 12
+  completed_plans: 13
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-131 (Docs versus npm) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Executing Phase QD-131
 Last activity: 2026-12-05 — Phase QD-131 execution started
 
@@ -1064,6 +1064,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 | Phase QD-130 P03 | 6 min | 3 tasks | 3 files |
 | Phase QD-130 P04 | 35min | 3 tasks | 8 files |
 | Phase QD-131 P01 | 3 min | 2 tasks | 3 files |
+| Phase QD-131 P131-02 | 4 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1937,6 +1938,8 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 - [Phase QD-130]: Claims gate: allow-list entries are whole sentences compared exactly after the page's own normalization; the one entry is the /compliance/ negated sentence. Qadi version and Node literals are anchored to context words so unanchored history is not a claim.
 - [Phase QD-130]: Built-site gates are steps 30 and 31 on this branch; devtools appended step 30 (bench:criteria:self-test, K=1), so the Phase 136 merge renumbers these to 31 and 32 — Dry-run merge-tree showed one appended step; check-dod-table.mjs only accepts the branch's own numbering. Merge note is in 130-04-SUMMARY.md.
 - [Phase QD-131]: 131-01: the docs banner is set by Starlight routeMiddleware (works on 0.42.10, no Banner override needed); formatDocsBanner validates X.Y.Z before the zero check
+- [Phase 131]: 131-02: D-16 contingency taken: 5 effect-ui fences fail TS2883 against the packed declarations (barrel omits HydrationMarker and StartupRecheck), so NPMD-03's gate switch moves to Phase 136
+- [Phase 131]: 131-02: no HEAD stamp for packSandbox: warm pack 7.11 s, under the 60 s rule; sandbox and gate outDir must not share .website-doc-examples
 
 ### Pending Todos
 
@@ -2061,8 +2064,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T15:01:05.369Z
-Stopped at: Completed QD-131-01-PLAN.md
+Last session: 2026-12-05T15:06:11.806Z
+Stopped at: Completed QD-131-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

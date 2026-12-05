@@ -645,12 +645,12 @@ Plans:
   3. The doc-examples gate compiles every fence against tarballs packed from the commit, in its own sandbox, and fails on a planted fence that uses a name present in `packages/*/src` but absent from the packed declarations; it passes on the current docs (NPMD-03).
   4. The Getting Started examples are compiled once against `@qadi/core@0.12.0` and the result (which compile, which do not, the command and the date) is recorded in the phase summary (NPMD-04).
 
-**Plans**: 1/6 plans executed
+**Plans**: 2/6 plans executed
 
 Plans:
 **Wave 1**
 - [x] 131-01-PLAN.md (W1): Docs banner from `readFacts` (`pendingChanges` from `.changeset/`, last npm release) through Starlight `routeMiddleware`, hidden at zero; facts self-check to 17 cases
-- [ ] 131-02-PLAN.md (W1): `scripts/lib/pack-sandbox.mjs` (temporary copy of gate 14's pack routine) and a non-exiting `compileScratch`; pack time measured, trial compile of every website fence against the tarballs, the contingency verdict recorded
+- [x] 131-02-PLAN.md (W1): `scripts/lib/pack-sandbox.mjs` (temporary copy of gate 14's pack routine) and a non-exiting `compileScratch`; pack time measured, trial compile of every website fence against the tarballs, the contingency verdict recorded
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 131-03-PLAN.md (W2): `PageTitle` override adds a derived "Not on npm yet" caution notice on unreleased package pages; the effect-ui install fence becomes prose; banner and notice in the site palette (NPMD-02 package-page half only)
@@ -768,7 +768,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 |-------|----------------|--------|-----------|
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
-| 131. Docs versus npm | 1/6 | In Progress | - |
+| 131. Docs versus npm | 2/6 | In Progress | - |
 | 132. Playground core | 0/TBD | Not started | - |
 | 133. Playground depth | 0/TBD | Not started | - |
 | 134. Landing value | 0/TBD | Not started | - |
