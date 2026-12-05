@@ -786,3 +786,7 @@ entries:
     file: "239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md"
     title: "The gate registry contract lives in core, keyed by the policy's reference identity"
     status: "Accepted — amends ADR-QD-080, ADR-QD-140, ADR-QD-053, ADR-QD-209, ADR-QD-204"
+  - id: "ADR-QD-240"
+    file: "240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md"
+    title: "Effect UI registers its gates and counts its hydration where the dock reads it"
+    status: "Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183"

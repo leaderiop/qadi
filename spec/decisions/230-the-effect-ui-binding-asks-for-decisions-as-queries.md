@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-230                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-03                                                         |
-> | Status         | Accepted                                                           |
+> | Status         | Accepted; amended 2026-12-05 (ADR-QD-240: the layer's `gates` option and the two gates' registration) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-03): accepted (CCR-QD-511)                            |
+> | Change History | 1.1 (2026-12-05): Amendment note: Effect UI registers its gates and writes its hydration counters to the default registry, with two payload drop rows (ADR-QD-240, CCR-QD-536)<br>1.0 (2026-12-03): accepted (CCR-QD-511)                            |
 
 ---
 
@@ -103,3 +103,10 @@ apply to them, and their layers are top-level constants (§3), never `static lay
 ---
 
 _Related: [ADR-QD-231](231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md) · [ADR-QD-229](229-the-decisions-route-answers-only-the-sessions-own-decisions.md) · [ADR-QD-228](228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md) · [ADR-QD-099](099-entry-points-are-a-closed-list.md) · [ADR-QD-001](001-effect-v4-as-effect-system.md) · INV-QD-463 · INV-QD-464 · INV-QD-465_
+
+> **Note (2026-12-05, ADR-QD-240, CCR-QD-536).** `decisionLayer` takes an optional `gates: GateRegistry`, and each mounted `Can` or
+> `Cannot` registers once in it, as an `"effect-ui"` instance holding `GatePolicy.Ref({ ref: props.policy })`, with its state read
+> from the same `outcomeOf` the gate reads; the server role never registers and nothing registers when the option is absent. Effect UI
+> also writes core's five hydration counters through one module, `HydrationCounts.ts`, into the default registry, and a refused page
+> state is counted as a hydration drop in place of `pageStateRefusalsTotal`, which is deleted. The text above is history and stays as
+> written ([ADR-QD-240](./240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md)).
