@@ -19,8 +19,8 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [x] **DVDATA-05**: A redaction that fails yields a minimal record, never the unredacted one.
 - [x] **DVDATA-06**: A decision stream re-authorizes its open connections by default (Breaking, with a changeset and an upgrade note).
 - [ ] **DVDATA-07**: A viewer sees how many records it lost and at which stage (server queue from cursor `seq` gaps, disconnect gap, client ring, backgrounded batch), and "unknown" after an unrecoverable gap, never "0 dropped"; retention eviction is not counted as a drop.
-- [ ] **DVDATA-08**: A browser or CLI subscribes with a fetch-based `sourceFromStream` that sends headers, reports `Refused { status }` (terminal) apart from `Disconnected { cause }` (retried with capped backoff and `Last-Event-ID`), and decodes frames through `untrustedDecoder`.
-- [ ] **DVDATA-09**: `devtoolsRoutes` takes an exact-origin CORS allowlist answered by middleware ahead of the guard (`Vary: Origin`, no wildcard with credentials, no registered `OPTIONS` route).
+- [x] **DVDATA-08**: A browser or CLI subscribes with a fetch-based `sourceFromStream` that sends headers, reports `Refused { status }` (terminal) apart from `Disconnected { cause }` (retried with capped backoff and `Last-Event-ID`), and decodes frames through `untrustedDecoder`.
+- [x] **DVDATA-09**: `devtoolsRoutes` takes an exact-origin CORS allowlist answered by middleware ahead of the guard (`Vary: Origin`, no wildcard with credentials, no registered `OPTIONS` route).
 - [x] **DVDATA-10**: The server's diagnostics reading (wiring, port activity, port calls) is served on a guarded devtools route, and the client decodes it through `untrustedDecoder`.
 - [x] **DVDATA-11**: Port calls correlate to their decision by parent span; a cache hit or a coalesced waiter shows "calls not retained", never an empty list.
 
@@ -138,8 +138,8 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVDATA-05 | Phase 120 | Complete |
 | DVDATA-06 | Phase 120 | Complete |
 | DVDATA-07 | Phase 121 | Pending |
-| DVDATA-08 | Phase 120 | Pending |
-| DVDATA-09 | Phase 120 | Pending |
+| DVDATA-08 | Phase 120 | Complete |
+| DVDATA-09 | Phase 120 | Complete |
 | DVDATA-10 | Phase 120 | Complete |
 | DVDATA-11 | Phase 120 | Complete |
 | DVMOD-01 | Phase 121 | Pending |
