@@ -299,7 +299,7 @@ describe("sourceFromStream — states, retry and resume (beh-source, inv-refused
 
   describe("a refusal is terminal (inv-refused-terminal)", () => {
     for (const status of [401, 403, 404, 410]) {
-      it.effect(`${status}: Refused, the live half ends, and no request follows after any amount of time`, () =>
+      it.effect(`${status}: Refused, the live half ends, and there is no request after Refused however far the clock runs`, () =>
         Effect.scoped(
           Effect.gen(function* () {
             const { script, source } = unsynced([{ status }, { status: 200, open: true }]);

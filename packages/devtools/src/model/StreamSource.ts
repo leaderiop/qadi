@@ -22,6 +22,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Queue from "effect/Queue";
+import * as Random from "effect/Random";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as Sse from "effect/encoding/Sse";
@@ -65,6 +66,38 @@ export interface StreamSourceOptions {
 /** The one media type a stream is requested as. */
 const EVENT_STREAM = "text/event-stream";
 
+/**
+ * The first step of the retry wait's ceiling, in milliseconds: the ceiling doubles with each failed
+ * attempt in a row (ADR-QD-237).
+ */
+export const BACKOFF_BASE_MILLIS = 500;
+
+/**
+ * The most a retry ever waits, in milliseconds, however many attempts have failed in a row
+ * (ADR-QD-237): a stream a deploy has taken down is asked again at least this often, and never in
+ * a storm.
+ */
+export const BACKOFF_CAP_MILLIS = 30_000;
+
+/**
+ * The wait before the retry that follows `failures` attempts in a row that did not reach
+ * `Connected`: full jitter, uniform in `[0, min(cap, base * 2^failures))`, drawn from effect's
+ * `Random` so a test pins it. Full jitter rather than a fixed step so a fleet of readers whose
+ * server restarted does not come back together.
+ */
+const backoffMillis = (failures: number): Effect.Effect<number> =>
+  Random.nextBetween(0, Math.min(BACKOFF_CAP_MILLIS, BACKOFF_BASE_MILLIS * 2 ** failures));
+
+/** Where the connection loop stands between attempts; changed only by the loop and its attempt. */
+interface Position {
+  /** The next attempt's label: frames of one attempt are one connection (BEH-QD-911). */
+  connection: number;
+  /** Attempts in a row that did not reach `Connected`. */
+  failures: number;
+  /** The id of the last record frame received on any connection: what a resume sends back. */
+  lastEventId: string | undefined;
+}
+
 /** How a response status is met: served, worth another attempt, or an answer that will not change. */
 type StatusClass = "Served" | "Retried" | "Refused";
 
@@ -95,15 +128,22 @@ const decisionEventOf = (name: string): DecisionStreamEvent | undefined =>
 const connect = (
   options: StreamSourceOptions,
   frames: Queue.Enqueue<ReceivedFrame, Cause.Done>,
-  connection: number,
+  position: Position,
   onConnected: Effect.Effect<void>,
 ): Effect.Effect<SourceState, never, HttpClient.HttpClient> =>
   Effect.scoped(
     Effect.gen(function* () {
+      const connection = position.connection;
+      position.connection += 1;
+      // Run again for every attempt, so a token refreshed since the last one is this request's.
       const headers = yield* options.headers ?? Effect.succeed({});
       const request = HttpClientRequest.get(options.url).pipe(
         HttpClientRequest.setHeader("accept", EVENT_STREAM),
         HttpClientRequest.setHeaders(headers),
+        // The resume position is this source's to state, so it comes after the host's headers.
+        position.lastEventId === undefined
+          ? (self) => self
+          : HttpClientRequest.setHeader("last-event-id", position.lastEventId),
       );
       // Each attempt owns its own scope, so ending it aborts the request and releases the body.
       const client = HttpClient.withScope(yield* HttpClient.HttpClient);
@@ -126,7 +166,11 @@ const connect = (
             Effect.sync(() => {
               const name = decisionEventOf(event.event);
               if (name === undefined) return;
-              Queue.offerUnsafe(frames, { event: name, data: event.data, id: event.id, connection });
+              // An empty id is no id, as the browser's `EventSource` reads it.
+              const id = event.id === undefined || event.id === "" ? undefined : event.id;
+              // `synced` has no position of its own: the last id is always a record's.
+              if (name !== "synced" && id !== undefined) position.lastEventId = id;
+              Queue.offerUnsafe(frames, { event: name, data: event.data, id, connection });
             })),
         ),
       );
@@ -158,12 +202,29 @@ export const sourceFromStream = (options: StreamSourceOptions): Source => {
       const frames = yield* Queue.unbounded<ReceivedFrame, Cause.Done>();
       const state = yield* SubscriptionRef.make<SourceState>(SourceState.Connecting());
       const set = (next: SourceState) => SubscriptionRef.set(state, next);
+      const position: Position = { connection: 0, failures: 0, lastEventId: undefined };
+      // Served: the wait after this connection starts from the first step again.
+      const connected = Effect.andThen(
+        Effect.sync(() => {
+          position.failures = 0;
+        }),
+        set(SourceState.Connected()),
+      );
+      // The loop ends only on a refusal; the read's scope interrupts it, mid-request or mid-sleep.
+      // Every connection's frames go to the one queue, so a connection cut mid-prelude resumes into
+      // the same prelude, as the `EventSource` source's did.
+      const loop = Effect.gen(function* () {
+        while (true) {
+          const ended = yield* connect(options, frames, position, connected);
+          yield* set(ended);
+          if (ended._tag === "Refused") return;
+          yield* Effect.sleep(yield* backoffMillis(position.failures));
+          position.failures += 1;
+          yield* set(SourceState.Connecting());
+        }
+      });
       yield* Effect.forkScoped(
-        connect(options, frames, 0, set(SourceState.Connected())).pipe(
-          Effect.flatMap(set),
-          Effect.ensuring(Queue.end(frames)),
-          Effect.provideContext(context),
-        ),
+        loop.pipe(Effect.ensuring(Queue.end(frames)), Effect.provideContext(context)),
         { startImmediately: true },
       );
       const read = yield* decodeDecisionStream(Stream.fromQueue(frames), { syncTimeout, capacity, decodeRecord });
