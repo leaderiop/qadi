@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-08-PLAN.md
-last_updated: "2026-12-05T01:44:01.220Z"
+stopped_at: Completed QD-120-09-PLAN.md
+last_updated: "2026-12-05T01:54:52.028Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: dcc47fe226b06716a6088084b0c591a94cc8f34b
+state_head: f34dfcbce64467cc0ac66213ba8e705ba88daaa0
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 8
+  completed_plans: 9
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 9 of 17
+Plan: 10 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1060,6 +1060,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P06 | 25 min | 3 tasks | 17 files |
 | Phase QD-120 P07 | 11 min | 3 tasks | 6 files |
 | Phase QD-120 P08 | 9 min | 3 tasks | 7 files |
+| Phase QD-120 P09 | 30 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1938,6 +1939,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: 120-07: Whole with Dropped is a redaction other than NO_REDACTION: resource by reference, host text replaced whole
 - [Phase QD-120]: A composite sink's own redaction is applied by the emitter's deliverRecord on the composite's shape, then each member projects again; one projection and one report per record
 - [Phase QD-120]: DecisionLog.ingest projects through projectForSink, sharing the one fixed redaction-failed report with sink delivery
+- [Phase QD-120]: Dropped counts: resume gap computed eagerly from the lowest backlog seq so queue and resume counts never overlap; live tap counts per batch to keep chunking; Unknown absorbs and is never 0
 
 ### Pending Todos
 
@@ -2061,8 +2063,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:44:01.169Z
-Stopped at: Completed QD-120-08-PLAN.md
+Last session: 2026-12-05T01:54:51.981Z
+Stopped at: Completed QD-120-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
