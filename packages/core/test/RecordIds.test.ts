@@ -10,6 +10,7 @@ import * as M from "../src/Matcher.ts";
 import { obligation } from "../src/Obligation.ts";
 import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
+import { declaredPolicies, definePolicies } from "../src/PolicyCatalog.ts";
 import { PortReply } from "../src/PortDescription.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import * as Qadi from "../src/Qadi.ts";
@@ -123,5 +124,64 @@ describe("a record names the span it was made under (BEH-QD-903)", () => {
       assert.strictEqual(row.evaluationId, decided.evaluationId);
       const idKeys = Object.keys(row).filter((k) => /id$/i.test(k) && k !== "subjectId");
       assert.deepStrictEqual(idKeys.sort(), ["evaluationId", "spanId", "traceId"]);
+    }));
+});
+
+describe("a decision record names its policy only from declared catalogs (BEH-QD-904)", () => {
+  // The policy the enforcing entry point decides is the obliged one, so that is what a catalog declares.
+  const policy = P.obliged(audit, P.hasPermission(read));
+  const catalog = definePolicies({ readDoc: policy });
+
+  const recordsFor = (declared: ReturnType<typeof declaredPolicies> | undefined, subject = owner) =>
+    Effect.gen(function* () {
+      const { rows, sink } = collecting();
+      yield* Effect.void.pipe(
+        Qadi.enforce(policy, { onObligations: () => Effect.void }),
+        Effect.provide(
+          Layer.mergeAll(sink, testLayer(subject), ...(declared === undefined ? [] : [declared])),
+        ),
+      );
+      return rows;
+    });
+
+  it.effect("a declared policy's decision record carries the catalog's ref, and the obligation record none", () =>
+    Effect.gen(function* () {
+      const rows = yield* recordsFor(declaredPolicies(catalog));
+      const decision = rows.find((r) => r._tag === "Decision");
+      const obligations = rows.find((r) => r._tag === "Obligations");
+      assert.strictEqual(decision?._tag === "Decision" ? decision.policyRef : undefined, catalog.ref("readDoc"));
+      assert.isDefined(obligations);
+      assert.isFalse(Object.hasOwn(obligations ?? {}, "policyRef"));
+    }));
+
+  it.effect("with no DeclaredPolicies a decision record has no policyRef key", () =>
+    Effect.gen(function* () {
+      const rows = yield* recordsFor(undefined);
+      assert.strictEqual(rows.length, 2);
+      for (const row of rows) assert.isFalse(Object.hasOwn(row, "policyRef"));
+    }));
+
+  it.effect("an ambiguous declaration leaves the key off", () =>
+    Effect.gen(function* () {
+      const twice = definePolicies({ first: policy, second: policy });
+      const rows = yield* recordsFor(declaredPolicies(twice));
+      for (const row of rows) assert.isFalse(Object.hasOwn(row, "policyRef"));
+    }));
+
+  it.effect("a failed evaluation's record carries the ref as well", () =>
+    Effect.gen(function* () {
+      const { rows, sink } = collecting();
+      const attribute = P.hasAttribute("risk", M.gte(1));
+      const broken = scriptedPort(attributeResolverPort, () => PortReply.fail("down")).layer;
+      const named = definePolicies({ risk: attribute });
+      yield* Effect.result(
+        evaluate(attribute).pipe(
+          Effect.provide(
+            Layer.mergeAll(sink, declaredPolicies(named), testLayer(owner, { AttributeResolver: broken })),
+          ),
+        ),
+      );
+      const [row] = rows;
+      assert.strictEqual(row?._tag === "Decision" ? row.policyRef : undefined, named.ref("risk"));
     }));
 });

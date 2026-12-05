@@ -20,6 +20,8 @@ import { DecisionRecord, ObligationRecord } from "./DecisionRecord.ts";
 import type { EvaluationOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
 import { DecisionSink } from "./DecisionSink.ts";
 import type { CacheOutcome } from "./EvaluationMetrics.ts";
+import { DeclaredPolicies } from "./PolicyCatalog.ts";
+import type { DeclaredPoliciesShape } from "./PolicyCatalog.ts";
 import type { Question } from "./Question.ts";
 import { resourceIdOf } from "./Resource.ts";
 import { handedOver, reportSinkFailure } from "./SinkReport.ts";
@@ -76,18 +78,35 @@ const SINK_FAILED = "qadi: a decision sink failed; the record was not delivered"
  * must never be able to deny.
  */
 export const sinkEmitter: Effect.Effect<(record: SinkRecord) => Effect.Effect<void>> = Effect.map(
-  Effect.serviceOption(DecisionSink),
-  (sink) =>
+  Effect.all([Effect.serviceOption(DecisionSink), Effect.serviceOption(DeclaredPolicies)]),
+  ([sink, declared]) =>
     Option.isSome(sink)
       ? (record) => {
           const handed = handedOver(record);
           return Effect.catchCause(
-            Effect.suspend(() => sink.value.record(record)),
+            // Inside the suspend, so a host `refOf` that throws is a contained sink failure, not a defect.
+            Effect.suspend(() => sink.value.record(withPolicyRef(record, declared))),
             (cause) => reportSinkFailure(SINK_FAILED, sink.value, handed, cause),
           );
         }
       : () => Effect.void,
 );
+
+/**
+ * A decision record with the `policyRef` the host's declared catalogs give its policy, or the record itself.
+ *
+ * Stamped here, beside the sink, so no evaluate entry point or `Question` carries a ref. With no
+ * {@link DeclaredPolicies}, or when it names no one ref for the policy, the record is returned untouched and
+ * has no `policyRef` key. An obligation record is returned untouched: it carries no policy (ADR-QD-234).
+ */
+const withPolicyRef = (
+  record: SinkRecord,
+  declared: Option.Option<DeclaredPoliciesShape>,
+): SinkRecord => {
+  if (record._tag !== "Decision" || Option.isNone(declared)) return record;
+  const ref = declared.value.refOf(record.policy);
+  return Option.isNone(ref) ? record : new DecisionRecord({ ...record, policyRef: ref.value });
+};
 
 /**
  * Projects a {@link Question}, a {@link Stamp} and an outcome into the decision
