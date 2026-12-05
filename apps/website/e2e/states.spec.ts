@@ -321,6 +321,33 @@ test.describe("every lifecycle state, capped and recovered", () => {
     await expect(page.locator("#run")).toHaveText("Run policy");
   });
 
+  test("a reply to a superseded run, arriving after the newest run's reply, never repaints the page", async ({
+    page,
+  }) => {
+    // The worker holds the first request and answers the second, then the first: a Deny that must not show.
+    await stubWorker(
+      page,
+      `postMessage({ type: "ready" });
+       const held = [];
+       const reply = (id, verdict, text) => postMessage({ type: "outcome", id, outcome: { _tag: "Decided", verdict, reason: text, trace: text, explanation: text } });
+       onmessage = (event) => {
+         held.push(event.data.id);
+         if (held.length === 2) { reply(held[1], "Allow", "newest reply"); reply(held[0], "Deny", "stale reply"); }
+       };`,
+    );
+    await page.goto("/playground/", { waitUntil: "load" });
+    const verdict = page.locator("#verdict");
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "running");
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "allow");
+    await expect(page.locator("#explanation")).toHaveText("newest reply");
+    // Let the stale reply, queued behind the newest one, be delivered before asserting it changed nothing.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await expect(verdict).toHaveAttribute("data-state", "allow");
+    await expect(page.locator("#explanation")).toHaveText("newest reply");
+  });
+
   test("Tab moves through the controls in the documented order with no trap and no positive tabindex", async ({
     page,
   }) => {
