@@ -17,17 +17,28 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as PubSub from "effect/PubSub";
 import type * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
 import { makeDockModel } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
-import { validateMountOptions } from "./Options.ts";
-import { adoptIslandStyles } from "./styles/Stylesheet.ts";
+import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
+import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
+import type { Preferences } from "./Preferences.ts";
+import { adoptIslandStyles } from "./styles/Stylesheet.ts";
+import { toggleListener } from "./ToggleKey.ts";
 
 /** What the renderer shares across its screens; plans that add a member add it here. */
 export interface IslandSessions {
   /** A fresh id, unique within this mount's root. */
   readonly ids: (name: string) => string;
+  /** What the page's storage held at mount, or `undefined` when nothing usable was stored. */
+  readonly preferences: Preferences | undefined;
+  /** One element per press of the toggle key; the shell opens or collapses on each. */
+  readonly toggles: Stream.Stream<void>;
+  /** Stores placement, size and theme; a storage that refuses is ignored. */
+  readonly writePreferences: (preferences: Preferences) => Effect.Effect<void>;
 }
 
 /** What a renderer is handed: the open root, the model, and the mount's sessions. */
@@ -85,7 +96,6 @@ export const mountIsland = (
   element.appendChild(host);
   const root = host.attachShadow({ mode: "open" });
   let nextId = 0;
-  const sessions: IslandSessions = { ids: (name) => `${name}-${nextId++}` };
   let model: DockModel | undefined;
   // The model's refusal of its inputs, kept so the synchronous mount can throw it.
   const refusals: Array<unknown> = [];
@@ -96,6 +106,18 @@ export const mountIsland = (
     yield* Effect.try({ try: () => built.configure(modelInputsOf(options)), catch: (error) => new ModelRefusedInputs({ error }) });
     model = built;
     yield* adoptIslandStyles(root, options.shell?.styleNonce);
+    const storage = yield* pageStorage;
+    const toggles = yield* Effect.acquireRelease(PubSub.unbounded<void>(), PubSub.shutdown);
+    yield* toggleListener(
+      () => void PubSub.publishUnsafe(toggles, undefined),
+      options.shell?.toggleKey ?? DEFAULT_SHELL.toggleKey,
+    );
+    const sessions: IslandSessions = {
+      ids: (name) => `${name}-${nextId++}`,
+      preferences: yield* readPreferences(storage),
+      toggles: Stream.fromPubSub(toggles),
+      writePreferences: (preferences) => writePreferences(storage, preferences),
+    };
     yield* renderer.render({ root, model: built, sessions });
     return yield* Effect.never;
   }).pipe(

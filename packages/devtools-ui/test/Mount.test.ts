@@ -1,7 +1,9 @@
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import { describe, expect, it, vi } from "vitest";
+import * as Stream from "effect/Stream";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountIsland, nextFrame } from "../src/Mount.ts";
+import { PREFERENCES_KEY } from "../src/Preferences.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
 
 describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
@@ -162,5 +164,119 @@ describe("nextFrame (ADR-QD-242, DVISL-02)", () => {
     expect(cancel).toHaveBeenCalledWith(42);
     frame.mockRestore();
     cancel.mockRestore();
+  });
+});
+
+describe("the mount's sessions: preferences and the toggle (DVISL-02, ADR-QD-242)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  const mountedWith = (options: Parameters<typeof mountIsland>[1] = {}) => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const handle = mountIsland(element, options, renderer);
+    const sessions = renderer.inputs[0]?.sessions;
+    if (sessions === undefined) throw new Error("the renderer was not handed its sessions");
+    return { handle, sessions, element };
+  };
+
+  const countToggles = (stream: Stream.Stream<void>) => {
+    const seen = { count: 0 };
+    const fiber = Effect.runFork(Stream.runForEach(stream, () => Effect.sync(() => void (seen.count += 1))));
+    return { seen, stop: () => Effect.runFork(Fiber.interrupt(fiber)) };
+  };
+
+  it("hands the renderer the preferences the storage held at mount", () => {
+    localStorage.setItem(PREFERENCES_KEY, '{"v":1,"placement":"right","size":400,"theme":"light"}');
+
+    const { handle, sessions } = mountedWith();
+
+    expect(sessions.preferences).toEqual({ placement: "right", size: 400, theme: "light" });
+    handle.unmount();
+  });
+
+  it("mounts with no preferences when nothing, or something unusable, is stored", () => {
+    const empty = mountedWith();
+    expect(empty.sessions.preferences).toBeUndefined();
+    empty.handle.unmount();
+    localStorage.setItem(PREFERENCES_KEY, '{"v":9}');
+
+    const { handle, sessions } = mountedWith();
+
+    expect(sessions.preferences).toBeUndefined();
+    handle.unmount();
+  });
+
+  it("still mounts when reading or writing the storage throws", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    });
+
+    const { handle, sessions, element } = mountedWith();
+
+    expect(element.children.length).toBe(1);
+    expect(sessions.preferences).toBeUndefined();
+    expect(() => Effect.runSync(sessions.writePreferences({ placement: "bottom", size: 320, theme: "dark" }))).not.toThrow();
+    handle.unmount();
+  });
+
+  it("writes the three preferences to the one key", () => {
+    const { handle, sessions } = mountedWith();
+
+    Effect.runSync(sessions.writePreferences({ placement: "right", size: 512, theme: "dark" }));
+
+    expect(JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? "null")).toEqual({
+      v: 1,
+      placement: "right",
+      size: 512,
+      theme: "dark",
+    });
+    handle.unmount();
+  });
+
+  it("publishes one toggle per press of the default chord, and none for another key", async () => {
+    const { handle, sessions } = mountedWith();
+    const { seen, stop } = countToggles(sessions.toggles);
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyQ", altKey: true, shiftKey: true, bubbles: true }));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW", altKey: true, shiftKey: true, bubbles: true }));
+
+    await vi.waitFor(() => expect(seen.count).toBe(1));
+    stop();
+    handle.unmount();
+  });
+
+  it("uses the host's toggle key instead of the default", async () => {
+    const { handle, sessions } = mountedWith({ shell: { toggleKey: { code: "KeyD", ctrl: true } } });
+    const { seen, stop } = countToggles(sessions.toggles);
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyQ", altKey: true, shiftKey: true, bubbles: true }));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyD", ctrlKey: true, bubbles: true }));
+
+    await vi.waitFor(() => expect(seen.count).toBe(1));
+    stop();
+    handle.unmount();
+  });
+
+  it("releases the key listener on unmount", async () => {
+    const { handle, sessions } = mountedWith();
+    const { seen, stop } = countToggles(sessions.toggles);
+    handle.unmount();
+
+    const event = new KeyboardEvent("keydown", { code: "KeyQ", altKey: true, shiftKey: true, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    await Promise.resolve();
+
+    expect(seen.count).toBe(0);
+    expect(event.defaultPrevented).toBe(false);
+    stop();
   });
 });
