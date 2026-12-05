@@ -21,11 +21,13 @@ import { vi } from "vitest";
 import type { ReactElement } from "react";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { hasPermission, hasRole, permission } from "@qadi/core";
-import type { GateInstanceLike, PortCallCollector } from "../../src/index.ts";
+import { GatePolicy, hasPermission, hasRole, permission } from "@qadi/core";
+import type { GateInstance, Policy } from "@qadi/core";
+import type { PortCallCollector } from "../../src/index.ts";
 import { DevtoolsDock } from "../../src/react/index.ts";
 import type { DevtoolsDockProps, DiagnosticsOptions } from "../../src/react/index.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
+import { skewedState } from "../helpers.ts";
 import { questionsProp } from "./questionsProp.ts";
 
 const canRead = hasPermission(permission("doc", "read"));
@@ -39,17 +41,20 @@ const marker = (): HTMLElement => {
 };
 
 const gate = (
-  fields: Partial<GateInstanceLike> & { readonly id: string },
-): GateInstanceLike => ({
+  fields: Omit<Partial<GateInstance>, "policy"> & { readonly id: string; readonly policy?: Policy },
+): GateInstance => ({
+  binding: "react",
   kind: "Can",
-  policy: canRead,
   state: "Allowed",
+  resource: undefined,
+  element: undefined,
   ...fields,
+  policy: GatePolicy.Body({ policy: fields.policy ?? canRead }),
 });
 
 /** A hook asks and has no element, so it is listed and cannot be pointed at. */
-const hook = (id: string, state: string): GateInstanceLike =>
-  gate({ id, kind: "useCan", state });
+const hook = (id: string, state: string): GateInstance =>
+  skewedState(gate({ id, kind: "useCan" }), state);
 
 /** A diagnostics layer that never builds, so the feed stays `Starting`: unsampled. */
 const neverBuilt = { layer: Layer.effectDiscard(Effect.never) };
@@ -81,7 +86,7 @@ const dying = (after: number): PortCallCollector => {
 
 const a = gate({ id: "a", element: marker() });
 const b = gate({ id: "b", resource: { id: "doc-1" }, element: marker() });
-const c = { ...hook("c", "Denied"), policy: isAdmin };
+const c = { ...hook("c", "Denied"), policy: GatePolicy.Body({ policy: isAdmin }) };
 
 /** The panel root, once the dock has built its model and the React tab is open. */
 const openPanel = async (ui: ReactElement) => {

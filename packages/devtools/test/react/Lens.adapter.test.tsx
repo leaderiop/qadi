@@ -9,7 +9,8 @@
  * questions store likewise.
  */
 import { afterEach, assert, describe, it } from "@effect/vitest";
-import { hasPermission, permission } from "@qadi/core";
+import { GatePolicy, hasPermission, permission } from "@qadi/core";
+import type { GateInstance } from "@qadi/core";
 import { act, fireEvent, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
@@ -17,7 +18,6 @@ import {
   AskedRead,
   joinQuestions,
   RegistryRead,
-  type GateInstanceLike,
 } from "../../src/model/Gates.ts";
 import { makeLensSession, pickedOf, type LensSession } from "../../src/model/LensSession.ts";
 import { QuestionsPanel } from "../../src/react/QuestionsPanel.tsx";
@@ -28,11 +28,13 @@ import { panelInput } from "./questionsPanelInput.ts";
 const read = permission("doc", "read");
 const originalElementFromPoint = document.elementFromPoint;
 
-const guard = (id: string, element: HTMLElement): GateInstanceLike => ({
+const guard = (id: string, element: HTMLElement): GateInstance => ({
   id,
+  binding: "react",
   kind: "Can",
-  policy: hasPermission(read),
+  policy: GatePolicy.Body({ policy: hasPermission(read) }),
   state: "Allowed",
+  resource: undefined,
   element,
 });
 
@@ -43,7 +45,7 @@ const control = (parent: HTMLElement = document.body): HTMLButtonElement => {
 };
 
 /** The adapter alone, over a session and the one guard list it is given. */
-const mount = (instances: ReadonlyArray<GateInstanceLike>) => {
+const mount = (instances: ReadonlyArray<GateInstance>) => {
   const lens = makeLensSession();
   const questions = makeExternalStore(
     joinQuestions({ registry: RegistryRead.Read({ instances }), asked: AskedRead.Read({ questions: [] }) }),

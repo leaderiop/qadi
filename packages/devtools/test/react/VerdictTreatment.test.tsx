@@ -25,7 +25,7 @@ import { QuestionsPanel } from "../../src/react/QuestionsPanel.tsx";
 import { colors } from "../../src/react/theme.ts";
 import { VerdictTag } from "../../src/react/VerdictTag.tsx";
 import { treatmentOf } from "../../src/react/VerdictTreatment.ts";
-import { liveNotice } from "../helpers.ts";
+import { guard, liveNotice, skewedState } from "../helpers.ts";
 import { panelInput } from "./questionsPanelInput.ts";
 
 const node = (status: InspectNode["status"]): InspectNode => ({
@@ -247,8 +247,8 @@ describe("QuestionsPanel", () => {
         {...panelInput({
           questions: [{ policy: canRead }],
           gates: [
-            { id: "a", kind: "Can", policy: canRead, state: "Failed" },
-            { id: "b", kind: "Can", policy: canRead, state: "Suspended" },
+            guard("a", canRead, { state: "Failed" }),
+            skewedState(guard("b", canRead), "Suspended"),
           ],
         })}
       />,

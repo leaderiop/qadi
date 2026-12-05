@@ -8,7 +8,8 @@
  * rows hold however the lens is handed the guards it lists.
  */
 import { afterEach, assert, describe, it } from "@effect/vitest";
-import { hasPermission, permission } from "@qadi/core";
+import { GatePolicy, hasPermission, permission } from "@qadi/core";
+import type { GateInstance } from "@qadi/core";
 import { act, fireEvent, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
@@ -16,7 +17,6 @@ import {
   AskedRead,
   joinQuestions,
   RegistryRead,
-  type GateInstanceLike,
 } from "../../src/model/Gates.ts";
 import { isPicking, makeLensSession, pickedOf, type LensSession } from "../../src/model/LensSession.ts";
 import { QuestionsPanel } from "../../src/react/QuestionsPanel.tsx";
@@ -26,11 +26,13 @@ const read = permission("doc", "read");
 const originalElementFromPoint = document.elementFromPoint;
 const originalRangeRect = Range.prototype.getBoundingClientRect;
 
-const guard = (id: string, element: HTMLElement): GateInstanceLike => ({
+const guard = (id: string, element: HTMLElement): GateInstance => ({
   id,
+  binding: "react",
   kind: "Can",
-  policy: hasPermission(read),
+  policy: GatePolicy.Body({ policy: hasPermission(read) }),
   state: "Allowed",
+  resource: undefined,
   element,
 });
 
@@ -40,7 +42,7 @@ const control = (): HTMLButtonElement => {
   return element;
 };
 
-const snapshotOf = (gates: ReadonlyArray<GateInstanceLike>) =>
+const snapshotOf = (gates: ReadonlyArray<GateInstance>) =>
   joinQuestions({ registry: RegistryRead.Read({ instances: gates }), asked: AskedRead.Read({ questions: [] }) });
 
 /** Each element measures to the rect its top names, so the overlay's `top` says which element is drawn. */
@@ -71,7 +73,7 @@ const overlayIds = (): ReadonlyArray<string | null> =>
     overlay.getAttribute("data-qadi-lens"),
   );
 
-const mount = (gates: ReadonlyArray<GateInstanceLike>) => {
+const mount = (gates: ReadonlyArray<GateInstance>) => {
   const lens = makeLensSession();
   const questions = makeExternalStore(snapshotOf(gates));
   const view = render(<QuestionsPanel diagnostics={liveNotice} questions={questions} lens={lens} />);

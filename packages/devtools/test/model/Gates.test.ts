@@ -8,7 +8,8 @@
  * increment preserves it rather than abandoning it.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { hasPermission, hasRole, permission } from "@qadi/core";
+import { GatePolicy, hasPermission, hasRole, permission } from "@qadi/core";
+import type { GateInstance, GateState, Policy } from "@qadi/core";
 import {
   GATE_STATES,
   displayOfGateState,
@@ -23,12 +24,11 @@ import {
 import type {
   AskedQuestionLike,
   GateGroup,
-  GateInstanceLike,
   GatesSnapshot,
   QuestionsSnapshot,
 } from "../../src/model/Gates.ts";
 import { displayOfNodeStatus, displayOfVerdict } from "../../src/model/Verdict.ts";
-import { readPolicy } from "../helpers.ts";
+import { readPolicy, skewedState } from "../helpers.ts";
 
 /** AGENTS.md §6 leaves no `!`, and an absent group is a failure worth naming. */
 const only = (groups: ReadonlyArray<GateGroup>): GateGroup => {
@@ -39,11 +39,16 @@ const only = (groups: ReadonlyArray<GateGroup>): GateGroup => {
 
 const isAdmin = hasRole("admin");
 
-const instance = (fields: Partial<GateInstanceLike> & { readonly id: string }): GateInstanceLike => ({
+const instance = (
+  fields: Omit<Partial<GateInstance>, "policy"> & { readonly id: string; readonly policy?: Policy },
+): GateInstance => ({
+  binding: "react",
   kind: "Can",
-  policy: readPolicy,
   state: "Allowed",
+  resource: undefined,
+  element: undefined,
   ...fields,
+  policy: GatePolicy.Body({ policy: fields.policy ?? readPolicy }),
 });
 
 describe("gateGroups", () => {
@@ -131,11 +136,10 @@ describe("gateGroups", () => {
     });
 
     it("orders worst news first", () => {
+      const orderedStates: ReadonlyArray<GateState> = ["Allowed", "Pending", "Rechecking", "Denied", "Failed"];
       // A reader opens this panel because something is missing.
       const groups = gateGroups(
-        ["Allowed", "Pending", "Rechecking", "Denied", "Failed"].map((state, index) =>
-          instance({ id: String(index), state }),
-        ),
+        orderedStates.map((state, index) => instance({ id: String(index), state })),
       );
       assert.deepStrictEqual(
         groups[0]?.counts.map((count) => count.state),
@@ -147,7 +151,7 @@ describe("gateGroups", () => {
       // This package reads a structure it does not own. An unknown value is
       // shown as itself — a wrong label is visible, a missing row is not.
       const groups = gateGroups([
-        instance({ id: "a", state: "Somersault" }),
+        skewedState(instance({ id: "a" }), "Somersault"),
         instance({ id: "b", state: "Failed" }),
       ]);
       assert.deepStrictEqual(
@@ -170,7 +174,8 @@ describe("isLocatable", () => {
   it("is false for a ref that was never attached", () => {
     // A ref holds `null`; the registry's type says absent. Both must read the
     // same way here or the panel offers a highlight that does nothing.
-    assert.isFalse(isLocatable(instance({ id: "a", element: null })));
+    // Core's type refuses `null` there, so a skewed registry's instance is built by intersection.
+    assert.isFalse(isLocatable(Object.assign({}, instance({ id: "a" }), { element: null })));
   });
 });
 
@@ -290,7 +295,7 @@ describe("joinQuestions: the panel's rows, decided once", () => {
   });
 
   it("an empty registry is Empty, not Absent, and its instances are that very array", () => {
-    const none: ReadonlyArray<GateInstanceLike> = [];
+    const none: ReadonlyArray<GateInstance> = [];
     const snapshot = joinQuestions(feedWith({ registry: RegistryRead.Read({ instances: none }) }));
 
     assert.strictEqual(snapshot.gates._tag, "Empty");
@@ -325,7 +330,7 @@ describe("joinQuestions: the panel's rows, decided once", () => {
       // Built separately, equal by structure: the same question as `a`.
       instance({ id: "b", policy: hasPermission(permission("doc", "read")) }),
       // A state this build does not know is listed, not dropped.
-      instance({ id: "c", policy: isAdmin, state: "Suspended" }),
+      skewedState(instance({ id: "c", policy: isAdmin }), "Suspended"),
       instance({ id: "d", policy: readPolicy, resource: { id: "x" } }),
     ];
 

@@ -15,8 +15,9 @@ import { assert, describe, it } from "@effect/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { ReactElement } from "react";
-import { hasPermission, hasRole, permission } from "@qadi/core";
-import type { AskedQuestionLike, GateInstanceLike } from "../../src/index.ts";
+import { GatePolicy, hasPermission, hasRole, permission } from "@qadi/core";
+import type { GateInstance } from "@qadi/core";
+import type { AskedQuestionLike } from "../../src/index.ts";
 import { DevtoolsDock } from "../../src/react/index.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
 import { questionsProp } from "./questionsProp.ts";
@@ -34,11 +35,13 @@ const marker = (): HTMLElement => {
   return element;
 };
 
-const guardA: GateInstanceLike = {
+const guardA: GateInstance = {
   id: "a",
+  binding: "react",
   kind: "Can",
-  policy: canRead,
+  policy: GatePolicy.Body({ policy: canRead }),
   state: "Allowed",
+  resource: undefined,
   element: marker(),
 };
 

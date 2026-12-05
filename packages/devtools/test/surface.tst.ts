@@ -11,7 +11,7 @@ import type * as Layer from "effect/Layer";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { expect, test } from "tstyche";
-import type { Redaction } from "@qadi/core";
+import type { GateRegistry, Redaction } from "@qadi/core";
 import {
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
@@ -24,8 +24,6 @@ import {
   type DiagnosticsReadOptions,
   type DiagnosticsReading,
   type DiagnosticsReadout,
-  type GateInstanceLike,
-  type GateRegistryLike,
   type GatesFeed,
   type GatesSnapshot,
   type PortCallCollector,
@@ -33,6 +31,7 @@ import {
   type TimelineStatusReadout,
   type TimelineStore,
 } from "../src/index.ts";
+import type { DockModelInputs } from "../src/model/DockModel.ts";
 import type {
   AskedQuestionLike as ReactAskedQuestionLike,
   DevtoolsDockProps,
@@ -73,8 +72,6 @@ export type {
   EvaluationPortsLayer,
   FieldView,
   Filters,
-  GateInstanceLike,
-  GateRegistryLike,
   GatesFeed,
   GatesFeedInputs,
   GatesSnapshot,
@@ -359,11 +356,9 @@ test("the React entry's AskedQuestionLike is the model's", () => {
   expect<ReactAskedQuestionLike>().type.toBe<AskedQuestionLike>();
 });
 
-test("GateRegistryLike is the two methods react's registry has, and no more", () => {
-  expect<GateRegistryLike>().type.toBe<{
-    readonly instances: () => ReadonlyArray<GateInstanceLike>;
-    readonly subscribe: (listener: () => void) => () => void;
-  }>();
+test("the dock model reads core's GateRegistry, and the dock's prop is the same type", () => {
+  expect<DockModelInputs["gates"]>().type.toBe<GateRegistry | undefined>();
+  expect<DevtoolsDockProps["gates"]>().type.toBe<GateRegistry | undefined>();
 });
 
 test("React's DiagnosticsOptions is the root's", () => {

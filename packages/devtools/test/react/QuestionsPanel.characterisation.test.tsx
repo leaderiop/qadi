@@ -16,10 +16,11 @@ import { assert, describe, it } from "@effect/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { hasPermission, hasRole, permission } from "@qadi/core";
-import type { GateInstanceLike } from "../../src/index.ts";
+import { GatePolicy, hasPermission, hasRole, permission } from "@qadi/core";
+import type { GateInstance, Policy } from "@qadi/core";
 import { DevtoolsDock } from "../../src/react/index.ts";
 import type { DevtoolsDockProps } from "../../src/react/index.ts";
+import { skewedState } from "../helpers.ts";
 import { gatesProp } from "./gatesProp.ts";
 
 const canRead = hasPermission(permission("doc", "read"));
@@ -33,17 +34,20 @@ const marker = (): HTMLElement => {
 };
 
 const gate = (
-  fields: Partial<GateInstanceLike> & { readonly id: string },
-): GateInstanceLike => ({
+  fields: Omit<Partial<GateInstance>, "policy"> & { readonly id: string; readonly policy?: Policy },
+): GateInstance => ({
+  binding: "react",
   kind: "Can",
-  policy: canRead,
   state: "Allowed",
+  resource: undefined,
+  element: undefined,
   ...fields,
+  policy: GatePolicy.Body({ policy: fields.policy ?? canRead }),
 });
 
 /** A hook asks and has no element, so it is listed and cannot be pointed at. */
-const hook = (id: string, state: string): GateInstanceLike =>
-  gate({ id, kind: "useCan", state });
+const hook = (id: string, state: string): GateInstance =>
+  skewedState(gate({ id, kind: "useCan" }), state);
 
 /** A diagnostics layer that never builds, so the feed stays `Starting`: unsampled. */
 const neverBuilt = { layer: Layer.effectDiscard(Effect.never) };
@@ -56,7 +60,7 @@ const neverBuilt = { layer: Layer.effectDiscard(Effect.never) };
  */
 const panelMarkup = (
   props: DevtoolsDockProps,
-  guards?: ReadonlyArray<GateInstanceLike>,
+  guards?: ReadonlyArray<GateInstance>,
 ): string => {
   render(<DevtoolsDock {...props} {...(guards === undefined ? {} : { gates: gatesProp(guards) })} />);
   act(() => {

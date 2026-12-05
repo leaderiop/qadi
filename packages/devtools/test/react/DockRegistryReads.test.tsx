@@ -15,9 +15,9 @@
 import { assert, describe, it } from "@effect/vitest";
 import { act, render } from "@testing-library/react";
 import { StrictMode, useEffect } from "react";
-import { hasPermission, permission } from "@qadi/core";
+import { GatePolicy, hasPermission, permission } from "@qadi/core";
 import type { DockModel } from "../../src/model/DockModel.ts";
-import type { GateInstanceLike, GateRegistryLike } from "../../src/model/Gates.ts";
+import type { GateInstance, GateRegistry } from "@qadi/core";
 import { useDockModel } from "../../src/react/useDockModel.ts";
 
 const canRead = hasPermission(permission("doc", "read"));
@@ -29,9 +29,19 @@ const canRead = hasPermission(permission("doc", "read"));
  */
 const makeRegistry = (failing: boolean) => {
   const refusing = { on: failing };
-  const held: ReadonlyArray<GateInstanceLike> = [{ id: "a", kind: "Can", policy: canRead, state: "Allowed" }];
+  const held: ReadonlyArray<GateInstance> = [
+    {
+      id: "a",
+      binding: "react",
+      kind: "Can",
+      policy: GatePolicy.Body({ policy: canRead }),
+      state: "Allowed",
+      resource: undefined,
+      element: undefined,
+    },
+  ];
   const counts = { reads: 0, subscribes: 0 };
-  const registry: GateRegistryLike = {
+  const registry: GateRegistry = {
     instances: () => {
       counts.reads += 1;
       return held;
@@ -67,7 +77,7 @@ const settle = () =>
 
 const asked = () => [{ policy: canRead }];
 
-const mount = async (registry: GateRegistryLike, strict: boolean) => {
+const mount = async (registry: GateRegistry, strict: boolean) => {
   const inputs = (interval?: number): DockInputs => ({
     gates: registry,
     questions: asked,

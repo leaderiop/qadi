@@ -17,14 +17,18 @@
  * throw, `mendReads` stops it (`mendReadsQuietly` stops it without announcing), `failSubscribe` makes the next `subscribe` calls throw and
  * `failRelease` makes the unsubscribe functions it hands out throw, leaving the listener live.
  */
-import type { GateInstance, GateRegistry, GateState } from "@qadi/core";
+import type { GateInstance, GateRegistry } from "@qadi/core";
+import { skewedState } from "./helpers.ts";
 
 export interface GateRegistryDouble {
   readonly registry: GateRegistry;
   readonly add: (instance: GateInstance) => void;
   readonly remove: (id: string) => void;
-  /** Moves one guard to another render state; nothing when it already is there. */
-  readonly update: (id: string, state: GateState) => void;
+  /**
+   * Moves one guard to another render state; nothing when it already is there. The state is a string
+   * because a property test moves a guard to one core does not know, as a skewed core would.
+   */
+  readonly update: (id: string, state: string) => void;
   /** Listeners subscribed right now. */
   readonly listeners: () => number;
   /** `subscribe` calls ever made, released or not. */
@@ -114,7 +118,7 @@ export const makeGateRegistryDouble = (
     update: (id, state) => {
       const existing = entries.get(id);
       if (existing === undefined || existing.state === state) return;
-      entries.set(id, { ...existing, state });
+      entries.set(id, skewedState(existing, state));
       changed();
     },
     listeners: () => live.size,

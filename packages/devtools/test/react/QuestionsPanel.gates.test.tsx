@@ -13,9 +13,10 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { hasRole } from "@qadi/core";
+import { GatePolicy, hasRole } from "@qadi/core";
+import type { GateInstance, Policy } from "@qadi/core";
 import { GatesView, QuestionsView } from "../../src/model/Gates.ts";
-import type { GateInstanceLike, QuestionsSnapshot } from "../../src/model/Gates.ts";
+import type { QuestionsSnapshot } from "../../src/model/Gates.ts";
 import { makeLensSession } from "../../src/model/LensSession.ts";
 import { QuestionsPanel } from "../../src/react/QuestionsPanel.tsx";
 import type { AskedQuestionLike } from "../../src/react/QuestionsPanel.tsx";
@@ -33,12 +34,15 @@ const marker = (): HTMLElement => {
 };
 
 const gate = (
-  fields: Partial<GateInstanceLike> & { readonly id: string },
-): GateInstanceLike => ({
+  fields: Omit<Partial<GateInstance>, "policy"> & { readonly id: string; readonly policy?: Policy },
+): GateInstance => ({
+  binding: "react",
   kind: "Can",
-  policy: readPolicy,
   state: "Allowed",
+  resource: undefined,
+  element: undefined,
   ...fields,
+  policy: GatePolicy.Body({ policy: fields.policy ?? readPolicy }),
 });
 
 describe("the two views, side by side", () => {

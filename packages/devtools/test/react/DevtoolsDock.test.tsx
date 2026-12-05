@@ -26,6 +26,7 @@ import {
   EvaluationServicesNone,
   Failed,
   fromRoles,
+  GatePolicy,
   hasPermission,
   MissingResource,
   obligation,
@@ -33,14 +34,13 @@ import {
   permission,
   role,
 } from "@qadi/core";
-import type { Decision, Policy, StoredRecord } from "@qadi/core";
+import type { Decision, GateInstance, Policy, StoredRecord } from "@qadi/core";
 import { DevtoolsDock } from "../../src/react/DevtoolsDock.tsx";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import type { PortCallCollector, PortCallLog } from "../../src/model/PortCalls.ts";
 import { WiringRead } from "../../src/model/Diagnostics.ts";
 import type { WiringReport } from "../../src/model/Wiring.ts";
-import type { GateInstanceLike } from "../../src/model/Gates.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
 import { decisionRecord, obligationRecord, read } from "../helpers.ts";
 import { questionsProp } from "./questionsProp.ts";
@@ -1243,11 +1243,14 @@ describe("screen 6 — the port calls the dock threads through", () => {
  */
 describe("the gate registry lives as long as the dock", () => {
   const asked = [{ policy: hasPermission(read) }];
-  const guard = (id: string): GateInstanceLike => ({
+  const guard = (id: string): GateInstance => ({
     id,
+    binding: "react",
     kind: "Can",
-    policy: hasPermission(read),
+    policy: GatePolicy.Body({ policy: hasPermission(read) }),
     state: "Allowed",
+    resource: undefined,
+    element: undefined,
   });
   const guardIds = () => screen.queryAllByTestId("qadi-instance").length;
 

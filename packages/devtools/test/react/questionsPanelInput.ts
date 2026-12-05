@@ -15,13 +15,15 @@
  * re-renders and keeps its pick passes the same session.
  */
 import * as Equal from "effect/Equal";
-import type { AskedQuestionLike, GateInstanceLike } from "../../src/index.ts";
+import { GatePolicy } from "@qadi/core";
+import type { GateInstance } from "@qadi/core";
+import type { AskedQuestionLike } from "../../src/index.ts";
 import { GatesView, QuestionsView, type QuestionsSnapshot } from "../../src/model/Gates.ts";
 import { makeLensSession, type LensSession } from "../../src/model/LensSession.ts";
 
 export const panelInput = (input: {
   readonly questions: ReadonlyArray<AskedQuestionLike> | undefined;
-  readonly gates?: ReadonlyArray<GateInstanceLike> | undefined;
+  readonly gates?: ReadonlyArray<GateInstance> | undefined;
   readonly lens?: LensSession | undefined;
 }): {
   readonly questions: {
@@ -43,7 +45,7 @@ export const panelInput = (input: {
               rows: questions.map((question) => ({
                 question,
                 asking: (gates ?? []).filter(
-                  (one) => Equal.equals(one.policy, question.policy) && Equal.equals(one.resource, question.resource),
+                  (one) => Equal.equals(one.policy, GatePolicy.Body({ policy: question.policy })) && Equal.equals(one.resource, question.resource),
                 ),
               })),
             }),

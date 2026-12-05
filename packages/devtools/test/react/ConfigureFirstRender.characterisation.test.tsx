@@ -23,6 +23,7 @@ import {
   Allow,
   Decided,
   DecisionRecord,
+  GatePolicy,
   hasPermission,
   makeSubjectId,
   permission,
@@ -30,7 +31,7 @@ import {
 } from "@qadi/core";
 import { isUnsampled } from "../../src/model/DiagnosticsFeed.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
-import type { GateInstanceLike, GateRegistryLike } from "../../src/model/Gates.ts";
+import type { GateInstance, GateRegistry } from "@qadi/core";
 import { sourceFromRecords } from "../../src/index.ts";
 import { useDiagnostics, useTimeline } from "../../src/react/index.ts";
 import { useDockModel } from "../../src/react/useDockModel.ts";
@@ -39,7 +40,15 @@ import { useStoreSnapshot } from "../../src/react/useStoreSnapshot.ts";
 
 const canRead = hasPermission(permission("doc", "read"));
 
-const guard = (id: string): GateInstanceLike => ({ id, kind: "Can", policy: canRead, state: "Allowed" });
+const guard = (id: string): GateInstance => ({
+  id,
+  binding: "react",
+  kind: "Can",
+  policy: GatePolicy.Body({ policy: canRead }),
+  state: "Allowed",
+  resource: undefined,
+  element: undefined,
+});
 
 /** A diagnostics layer that never finishes building, so the poll stays `Starting`. */
 const neverBuilt = () => ({ layer: Layer.effectDiscard(Effect.never) });
@@ -51,7 +60,7 @@ const makeRegistry = (ids: ReadonlyArray<string>) => {
   const instances = ids.map(guard);
   const live = new Set<() => void>();
   const counts = { subscribes: 0, failing: false };
-  const registry: GateRegistryLike = {
+  const registry: GateRegistry = {
     instances: () => instances,
     subscribe: (listener) => {
       counts.subscribes += 1;
@@ -265,7 +274,7 @@ describe("the first commit after a reveal", () => {
     const b = makeRegistry(["b"]);
     const lines: Array<string> = [];
     const diagnostics = neverBuilt();
-    const App = ({ mode, gates }: { readonly mode: "visible" | "hidden"; readonly gates: GateRegistryLike }) => (
+    const App = ({ mode, gates }: { readonly mode: "visible" | "hidden"; readonly gates: GateRegistry }) => (
       <Activity mode={mode}>
         <Dock inputs={{ diagnostics, gates, questions: asked }} lines={lines} />
       </Activity>

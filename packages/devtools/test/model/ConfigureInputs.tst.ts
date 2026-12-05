@@ -21,7 +21,8 @@ import type { DockModelInputs } from "../../src/model/DockModel.ts";
 import type { EvaluationPortsLayer } from "../../src/model/SimulationInput.ts";
 import type { PortCallCollector } from "../../src/model/PortCalls.ts";
 import type { Source } from "../../src/model/Source.ts";
-import type { AskedQuestionLike, GateRegistryLike } from "../../src/model/Gates.ts";
+import type { GateRegistry } from "@qadi/core";
+import type { AskedQuestionLike } from "../../src/model/Gates.ts";
 import { completeDiagnosticsOptions } from "../../src/model/DiagnosticsFeed.ts";
 import { completeGatesInputs } from "../../src/model/GatesFeed.ts";
 import type { GatesFeedInputs } from "../../src/model/GatesFeed.ts";
@@ -40,7 +41,7 @@ type DiagnosticsRecord = {
 };
 
 type GatesRecord = {
-  readonly gates: GateRegistryLike | undefined;
+  readonly gates: GateRegistry | undefined;
   readonly questions: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
   readonly supplied: ReadonlyArray<AskedQuestionLike> | undefined;
   readonly intervalMillis: number | undefined;
@@ -91,7 +92,7 @@ type DockRecord = {
   readonly capacity: number | undefined;
   readonly catalogue: Catalogue | undefined;
   readonly diagnostics: DiagnosticsOptions | undefined;
-  readonly gates: GateRegistryLike | undefined;
+  readonly gates: GateRegistry | undefined;
   readonly questions: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
   readonly questionsIntervalMillis: number | undefined;
   readonly reading: DiagnosticsReading | undefined;

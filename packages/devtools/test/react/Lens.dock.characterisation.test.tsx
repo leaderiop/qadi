@@ -13,21 +13,21 @@
  */
 import { afterEach, assert, beforeEach, describe, it } from "@effect/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { hasPermission, permission } from "@qadi/core";
-import type { GateInstanceLike, GateRegistryLike } from "../../src/model/Gates.ts";
+import { GatePolicy, hasPermission, permission } from "@qadi/core";
+import type { GateInstance, GateRegistry } from "@qadi/core";
 import { DevtoolsDock } from "../../src/react/DevtoolsDock.tsx";
 
 const read = permission("doc", "read");
 const asked = [{ policy: hasPermission(read) }];
 
 /** A registry over an array: one snapshot per change, every listener called by the change. */
-const makeRegistry = (initial: ReadonlyArray<GateInstanceLike>) => {
+const makeRegistry = (initial: ReadonlyArray<GateInstance>) => {
   let snapshot = initial;
   const listeners = new Set<() => void>();
   const announce = () => {
     for (const listener of listeners) listener();
   };
-  const registry: GateRegistryLike = {
+  const registry: GateRegistry = {
     instances: () => snapshot,
     subscribe: (listener) => {
       listeners.add(listener);
@@ -38,7 +38,7 @@ const makeRegistry = (initial: ReadonlyArray<GateInstanceLike>) => {
   };
   return {
     registry,
-    add: (instance: GateInstanceLike) => {
+    add: (instance: GateInstance) => {
       snapshot = [...snapshot, instance];
       announce();
     },
@@ -56,11 +56,13 @@ const marker = (): HTMLElement => {
   return element;
 };
 
-const guard = (id: string, element: HTMLElement): GateInstanceLike => ({
+const guard = (id: string, element: HTMLElement): GateInstance => ({
   id,
+  binding: "react",
   kind: "Can",
-  policy: hasPermission(read),
+  policy: GatePolicy.Body({ policy: hasPermission(read) }),
   state: "Allowed",
+  resource: undefined,
   element,
 });
 
@@ -97,7 +99,7 @@ const clickDocument = async () => {
   });
 };
 
-const mount = async (registry: GateRegistryLike) => {
+const mount = async (registry: GateRegistry) => {
   render(<DevtoolsDock gates={registry} reading={{ questions: asked }} />);
   await act(async () => {});
   await toReact();
