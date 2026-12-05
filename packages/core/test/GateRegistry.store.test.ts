@@ -256,6 +256,21 @@ describe("scope and collisions", () => {
     expect(reported).toEqual(["x"]);
   });
 
+  it("a disambiguated key never overwrites a live entry whose own id looks like one", () => {
+    const registry = makeGateRegistry();
+    const writer = writerOf(registry);
+    const first = writer.register(instance("x~1", "Allowed"));
+    writer.register(instance("x", "Denied"));
+    writer.register(instance("x", "Pending"));
+
+    expect(registry.instances()).toHaveLength(3);
+    expect(registry.instances().map((one) => one.state)).toEqual(["Allowed", "Denied", "Pending"]);
+
+    first.unregister();
+
+    expect(registry.instances().map((one) => one.state)).toEqual(["Denied", "Pending"]);
+  });
+
   it("a disambiguated entry updates and unregisters under its own handle", () => {
     const registry = makeGateRegistry();
     const writer = writerOf(registry);

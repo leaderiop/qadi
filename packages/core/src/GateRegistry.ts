@@ -218,7 +218,8 @@ const buildGateRegistry = (
   const register = (instance: GateInstance): GateHandle => {
     let key = instance.id;
     if (entries.has(key)) {
-      key = `${instance.id}~${++collisions}`;
+      // The suffixed key is itself checked: an id that already reads `x~1` may hold it.
+      while (entries.has(key)) key = `${instance.id}~${++collisions}`;
       if (!reported.has(instance.id)) {
         reported.add(instance.id);
         report?.(instance.id);
