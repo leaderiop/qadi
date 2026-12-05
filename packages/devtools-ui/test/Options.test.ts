@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SHELL, validateMountOptions } from "../src/Options.ts";
+import type { DockPlacement, MountDevtoolsOptions, ThemeChoice } from "../src/Options.ts";
+
+/** Hands `validateMountOptions` a value the types would refuse, as untyped host code can. */
+const validateUntyped = (options: unknown): void => Reflect.apply(validateMountOptions, undefined, [options]);
+
+describe("validateMountOptions (DVISL-02, ADR-QD-242)", () => {
+  it("accepts the defaults, an empty record and every placement and theme", () => {
+    const placements: ReadonlyArray<DockPlacement> = ["bottom", "right"];
+    const themes: ReadonlyArray<ThemeChoice> = ["system", "light", "dark"];
+    const accepted: ReadonlyArray<MountDevtoolsOptions> = [
+      {},
+      { shell: DEFAULT_SHELL },
+      ...placements.map((placement) => ({ shell: { placement } })),
+      ...themes.map((theme) => ({ shell: { theme } })),
+      { shell: { styleNonce: "n0nce", toggleKey: { code: "KeyD", ctrl: true, meta: false } } },
+    ];
+    for (const options of accepted) expect(() => validateMountOptions(options)).not.toThrow();
+  });
+
+  it("freezes the defaults to the dock's pre-agreed placement, key and theme", () => {
+    expect(DEFAULT_SHELL).toEqual({
+      placement: "bottom",
+      toggleKey: { code: "KeyQ", alt: true, shift: true },
+      theme: "system",
+    });
+    expect(Object.isFrozen(DEFAULT_SHELL)).toBe(true);
+    expect(Object.isFrozen(DEFAULT_SHELL.toggleKey)).toBe(true);
+  });
+
+  it("refuses an empty toggle code and one that is not a KeyboardEvent.code shape, naming the field", () => {
+    for (const code of ["", "q", "key q", "1Q", "Key-Q", 81, undefined]) {
+      expect(() => validateUntyped({ shell: { toggleKey: { code } } })).toThrow(/shell\.toggleKey\.code/);
+    }
+  });
+
+  it("refuses a modifier that is not a boolean", () => {
+    expect(() => validateUntyped({ shell: { toggleKey: { code: "KeyQ", alt: "yes" } } })).toThrow(
+      /shell\.toggleKey\.alt/,
+    );
+  });
+
+  it("refuses a non-string styleNonce, a placement or theme outside the unions, and a shell that is not a record", () => {
+    expect(() => validateUntyped({ shell: { styleNonce: 7 } })).toThrow(/shell\.styleNonce/);
+    expect(() => validateUntyped({ shell: { placement: "left" } })).toThrow(/shell\.placement/);
+    expect(() => validateUntyped({ shell: { theme: "sepia" } })).toThrow(/shell\.theme/);
+    expect(() => validateUntyped({ shell: "bottom" })).toThrow(/shell/);
+    expect(() => validateUntyped({ shell: null })).toThrow(/shell/);
+  });
+
+  it("refuses an inherited placement name, which a plain property read would admit", () => {
+    expect(() => validateUntyped({ shell: { placement: "toString" } })).toThrow(/shell\.placement/);
+  });
+});
