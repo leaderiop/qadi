@@ -31,10 +31,10 @@
  * It also reads the website's facts (`scripts/lib/website-facts.mjs`) so a broken
  * source of one fails here on every run, including where the site build is skipped.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { cpSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { compileFencedExamples } from "./lib/extract-code-fences.mjs";
+import { compileFencedExamples, compileScratch } from "./lib/extract-code-fences.mjs";
 import {
   LANDING_SAMPLES_SELF_CHECK,
   compareLandingSamples,
@@ -141,6 +141,69 @@ console.log(
     ? `website-doc-examples: reused ${packed.installed.length} package(s) packed from this HEAD`
     : `website-doc-examples: packed ${packed.installed.length} package(s) into .website-doc-examples/node_modules (pnpm build, pnpm pack, tar; offline)`,
 );
+
+/**
+ * Proves the fences resolve to the packed declarations: a name present in the sources but absent from a planted
+ * copy of the packed `@qadi/react` must fail to import (NPMD-03).
+ *
+ * The name is a root export of `@qadi/react`, so source resolution would compile it; only a compile that reads the
+ * packed declarations can fail. Each check exits 1 before the real scan, so a gate that drifted back to the sources
+ * cannot report green.
+ */
+const PLANTED_NAME = "makeQadiAtoms";
+const PLANTED_PACKAGE = "@qadi/react";
+const PLANTED_SOURCE = "packages/react/src/index.ts";
+const PLANTED_ROOT = join(SANDBOX, "planted");
+
+const refusePlanted = (reason) => {
+  console.error(`website-doc-examples  [src-only-self-check] ${reason}`);
+  process.exit(1);
+};
+const namesIt = (line) => new RegExp(`\\b${PLANTED_NAME}\\b`).test(line);
+
+if (!readFileSync(join(ROOT, PLANTED_SOURCE), "utf8").split("\n").some((line) => /^\s*export\s*\{/.test(line) && namesIt(line))) {
+  refusePlanted(`${PLANTED_NAME} is no longer a root export of ${PLANTED_SOURCE}; pick another root export`);
+}
+
+const packedPackage = join(packed.modules, PLANTED_PACKAGE);
+const packedTypes = JSON.parse(readFileSync(join(packedPackage, "package.json"), "utf8")).exports?.["."]?.types;
+if (typeof packedTypes !== "string") refusePlanted(`the packed ${PLANTED_PACKAGE} manifest has no exports["."].types`);
+const entryLines = readFileSync(join(packedPackage, packedTypes), "utf8").split("\n");
+if (entryLines.filter(namesIt).length !== 1) {
+  refusePlanted(
+    `the packed ${PLANTED_PACKAGE} entry declaration ${packedTypes} must name ${PLANTED_NAME} on exactly one line, found ${entryLines.filter(namesIt).length}`,
+  );
+}
+
+rmSync(PLANTED_ROOT, { recursive: true, force: true });
+const plantedPackage = join(PLANTED_ROOT, "node_modules", PLANTED_PACKAGE);
+cpSync(packedPackage, plantedPackage, { recursive: true });
+writeFileSync(join(plantedPackage, packedTypes), entryLines.filter((line) => !namesIt(line)).join("\n"));
+if (readFileSync(join(plantedPackage, packedTypes), "utf8").split("\n").some(namesIt)) {
+  refusePlanted(`the planted copy of ${PLANTED_PACKAGE} still names ${PLANTED_NAME}`);
+}
+
+const planted = compileScratch({
+  root: ROOT,
+  outDir: join(PLANTED_ROOT, "fences"),
+  sources: [
+    {
+      name: "planted.ts",
+      text: `import { ${PLANTED_NAME} } from "${PLANTED_PACKAGE}";\nexport const planted = ${PLANTED_NAME};\n`,
+    },
+  ],
+  paths: {},
+});
+if (planted.ok) {
+  refusePlanted(`the fence importing ${PLANTED_NAME} compiled beside a copy of ${PLANTED_PACKAGE} that does not name it: the gate is not reading the packed declarations`);
+}
+const diagnostics = planted.output.split("\n").filter((line) => /error TS\d+:/.test(line));
+const code = /error TS(\d+):/.exec(diagnostics[0] ?? "")?.[1];
+if (diagnostics.length !== 1 || (code !== "2305" && code !== "2724") || !namesIt(diagnostics[0])) {
+  refusePlanted(`expected exactly one TS2305 or TS2724 naming ${PLANTED_NAME}, got:\n${planted.output}`);
+}
+rmSync(PLANTED_ROOT, { recursive: true, force: true });
+console.log(`website-doc-examples: src-only self-check passed (${PLANTED_NAME}, TS${code})`);
 
 // The examples get their own directory: the compile empties and removes its outDir, and that
 // must never be the sandbox the tarballs were just extracted into.
