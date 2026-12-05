@@ -146,6 +146,7 @@ Contrast, one method for every row, 2026-12-05. Method: take each token's OKLCH 
 | Parchment, Dim on Ink Void / Ink / Ink, Raised | 12.73 / 12.10 / 11.68 | Field labels, `kbd` |
 | Testimony on Ink / Ink Void / Ink, Raised | 6.64 / 6.98 / 6.41 | Lead, hints, notes on the page ground |
 | Testimony, Bright on Ink / Ink, Raised | 7.71 / 7.45 | Verdict detail, notices, panel notes |
+| Footnote on Ink (Copy link and Retry loading border) | 4.85 | Non-text, needs 3:1. Both buttons sit on the page ground. The `oklch(1 0 0 / 0.16)` border this replaced composited to 1.57 on Ink (white at 0.16 over Ink, mixed in sRGB-encoded space as the browser does, then the method above) and failed |
 | Footnote on Ink / Ink Void / Ink, Raised | 4.85 / 5.10 / 4.68 | Small print on the ground; also the control border (non-text, needs 3:1, clears it on every surface). On Raised the text margin over 4.5 is 0.18, so Testimony, Bright is used there instead |
 | Verdict Teal, Bright on Ink / Ink, Raised | 10.07 / 9.72 | Links, eyebrow, section numbers |
 | Ink Void text on Verdict Teal | 8.95 | Run policy button label |
@@ -181,7 +182,7 @@ Rules these figures settle. (a) The `Deny` word keeps Deny Red, Emphasis, not be
 
 **Controls (shared):** border `1px solid footnote`, radius 6px (DESIGN.md buttons and inputs), padding 12px 16px, background `ink-void`, text Parchment, Code, caret teal-bright. Hover: border Testimony, Bright. Focus-visible: `outline: 2px solid seal-gold; outline-offset: 2px` (the same ring `starlight.css` gives the docs header). `aria-invalid="true"`: border `seal-gold`, the ring still shows on focus.
 
-**Buttons (DESIGN.md Buttons).** Run policy: Verdict Teal fill, Ink Void text, 600, radius 6px, `min-height: 44px`, padding 12px 20px; hover lifts 2px with `box-shadow: 0 10px 28px oklch(0.72 0.15 195 / 0.35)`; active returns to 0. Copy link and Retry loading: transparent, `oklch(1 0 0 / 0.16)` border, Parchment text; hover border `seal-gold` and 2px lift. Under `prefers-reduced-motion: reduce`: no transform and no transition anywhere on the page. No spinner and no animation exists on this page (decided autonomously: the running state is text).
+**Buttons (DESIGN.md Buttons).** Run policy: Verdict Teal fill, Ink Void text, 600, radius 6px, `min-height: 44px`, padding 12px 20px; hover lifts 2px with `box-shadow: 0 10px 28px oklch(0.72 0.15 195 / 0.35)`; active returns to 0. Copy link and Retry loading: transparent, `1px solid footnote` (`oklch(0.6 0.01 260)`) border, Parchment text (a control boundary must reach 3:1, so not the 0.16 alpha line, which measured 1.57:1 on Ink); hover border `seal-gold` and 2px lift. Under `prefers-reduced-motion: reduce`: no transform and no transition anywhere on the page. No spinner and no animation exists on this page (decided autonomously: the running state is text).
 
 **Panels (`.panel`).** `ink-void` background, 1px `oklch(1 0 0 / 0.1)` border, 8px radius, padding 16px. Header row: Label-role heading, then the optional one-sentence note in Body at Testimony, Bright. The `<pre>` inside scrolls; a `<pre>` that can overflow has `tabindex="0"`, `role="region"` and an `aria-label` equal to its heading, so a keyboard user can scroll it.
 

@@ -506,8 +506,16 @@ const measure = (page: Page, pairs: ReadonlyArray<Pair>) =>
       throw new Error(`no opaque background behind ${selector}`);
     };
     return items.map((item) => {
-      const foreground = rgba(read(item.fg[0], item.fg[1]));
+      const painted = rgba(read(item.fg[0], item.fg[1]));
       const background = item.bg === undefined ? behind(item.fg[0]) : rgba(read(item.bg[0], item.bg[1]));
+      // A translucent foreground (an alpha border) is seen over its background, so it is composited before it is rated.
+      const alpha = painted[3] / 255;
+      const foreground: [number, number, number, number] = [
+        painted[0] * alpha + background[0] * (1 - alpha),
+        painted[1] * alpha + background[1] * (1 - alpha),
+        painted[2] * alpha + background[2] * (1 - alpha),
+        255,
+      ];
       const a = luminance(foreground);
       const b = luminance(background);
       const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
@@ -553,6 +561,8 @@ test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built
     { name: "control border on void", fg: ["#policy", "border-top-color"], bg: ["#policy", "background-color"], min: 3 },
     { name: "select border on ink", fg: ["#preset", "border-top-color"], bg: INK, min: 3 },
     { name: "Run policy fill on ink", fg: ["#run", "background-color"], bg: INK, min: 3 },
+    { name: "Copy link border on ink", fg: ["#copy", "border-top-color"], bg: INK, min: 3 },
+    { name: "Retry loading border on ink", fg: ["#retry", "border-top-color"], bg: INK, min: 3 },
   ]));
 
   // Keyboard focus ring.
