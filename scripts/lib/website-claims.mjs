@@ -123,6 +123,10 @@ const nodeLiteral = (raw, { nodeFloor }) => {
   return { fact: "nodeFloor", value: raw, expected, agrees: raw === expected || raw === formatNodeFloor(nodeFloor).slice(1) };
 };
 
+// The noun a gate count is written with. Families two and three share it, so a figure family
+// two leaves to "all N ..." is always one family three reads.
+const GATE_NOUN = "gate(?:s| steps| gates)\\b";
+
 /**
  * The shapes in which a page states a figure, each with the facts it is read against.
  *
@@ -135,11 +139,11 @@ const FAMILIES = [
     read: (m, facts) => [count("gateCount", m[1], facts.gateCount)],
   },
   {
-    re: new RegExp(`(?<![\\w.-])(?<!\\ball )(${NUMBER}) merge[- ]gate (?:steps|gates)\\b`, "gi"),
+    re: new RegExp(`(?<![\\w.-])(?<!\\ball )(${NUMBER}) merge[- ]${GATE_NOUN}`, "gi"),
     read: (m, facts) => [count("gateCount", m[1], facts.gateCount)],
   },
   {
-    re: new RegExp(`\\ball (${NUMBER}) (?:merge[- ])?gates\\b`, "gi"),
+    re: new RegExp(`\\ball (${NUMBER}) (?:merge[- ])?${GATE_NOUN}`, "gi"),
     read: (m, facts) => [count("gateCount", m[1], facts.gateCount)],
   },
   {
@@ -270,6 +274,7 @@ const CONTROL_BODY =
     `merge-gate steps ${GATES}`,
     `${GATES} merge-gate steps`,
     `all ${GATES} gates`,
+    `all ${GATES} merge-gate steps`,
     "seven merge-gate steps",
     "compliance",
   ) + '<script>var a = "compliant 99 packages";</script>';
@@ -291,7 +296,7 @@ const planted = (label, expect, patch, allowList = new Set([NEGATED])) => ({
 const withText = (...texts) => ({ body: paragraphs(...texts) });
 
 /**
- * One control that must pass and twenty planted pages, each with the tag the problems must
+ * One control that must pass and the planted pages, each with the tag the problems must
  * carry; the gate runs them every time, so a check that stops refusing a bad claim fails
  * there rather than quietly passing the site.
  */
@@ -309,6 +314,8 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a node@ range of another major", "[fact-literal]", withText("node@20")),
   planted("a gate count one too many", "[fact-literal]", withText(`merge gate ${GATES + 1} steps`)),
   planted("a gate count in words", "[fact-literal]", withText("eight merge-gate steps")),
+  planted("all N merge-gate steps, one off", "[fact-literal]", withText(`all ${GATES + 1} merge-gate steps`)),
+  planted("all N merge-gate steps in words, one off", "[fact-literal]", withText("all eight merge-gate steps")),
   planted("a description with a wrong count", "[fact-literal]", { head: '<meta name="description" content="4 packages">' }),
   planted("a banned word", "[banned-phrase]", withText("It is bulletproof.")),
   planted("a banned word, inflected", "[banned-phrase]", withText("Access is guaranteed.")),
