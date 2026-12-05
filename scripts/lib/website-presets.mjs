@@ -93,20 +93,18 @@ export const checkPresets = ({ presets, outcomes = [], arch }) => {
 };
 
 /**
- * Reads the presets at `path`, evaluates each with `run`, and judges them: `{ problems, count }`.
+ * Judges the presets file's `text` (read from `source`): `{ problems, count }`.
  *
- * `run` is the engine's `runPlaygroundPromise`, passed in so this file imports neither `effect` nor the engine. A preset the engine
- * cannot be asked (a key missing, or an action that is not text) has no outcome and is reported by
- * `checkPresets` for that cause; a
- * defect thrown by the engine is reported as a failed outcome, never swallowed.
+ * `run` is the engine's `runPlaygroundPromise`, passed in so this file imports neither `effect` nor the engine. A
+ * preset the engine cannot be asked (a key missing, or an action that is not text) has no outcome and is reported
+ * by `checkPresets` for that cause; a defect thrown by the engine is reported as a failed outcome, never swallowed.
  */
-export const loadAndCheckPresets = async ({ path, arch, run }) => {
-  if (!existsSync(path)) return { problems: checkPresets({ presets: undefined, arch }), count: 0 };
+export const checkPresetText = async ({ text, source, arch, run }) => {
   let presets;
   try {
-    presets = JSON.parse(readFileSync(path, "utf8"));
+    presets = JSON.parse(text);
   } catch (error) {
-    return { problems: [`[presets] ${path} is not JSON: ${error.message}`], count: 0 };
+    return { problems: [`[presets] ${source} is not JSON: ${error.message}`], count: 0 };
   }
   if (!Array.isArray(presets)) return { problems: checkPresets({ presets, arch }), count: 0 };
   const outcomes = [];
@@ -131,6 +129,12 @@ export const loadAndCheckPresets = async ({ path, arch, run }) => {
   }
   return { problems: checkPresets({ presets, outcomes, arch }), count: presets.length };
 };
+
+/** Reads the presets at `path` and judges them with `checkPresetText`; a missing file is `checkPresets`' own problem. */
+export const loadAndCheckPresets = async ({ path, arch, run }) =>
+  existsSync(path)
+    ? checkPresetText({ text: readFileSync(path, "utf8"), source: path, arch, run })
+    : { problems: checkPresets({ presets: undefined, arch }), count: 0 };
 
 const ARCH = Object.freeze([{ allow: true }, { allow: false }]);
 const preset = (id, expect) => ({
@@ -208,6 +212,11 @@ export const PRESETS_SELF_CHECK = Object.freeze([
     presets: set.presets.map((p) => ({ ...p, expect: "Deny" })),
     outcomes: set.outcomes.map(() => decided("Deny")),
   })),
+  planted("an entry that is not an object", "entry is not an object", (set) => {
+    set.presets[3] = 5;
+    set.outcomes[3] = undefined;
+    return set;
+  }),
   planted("an action that is not text", "action is 5, not a string", (set) => {
     set.presets[3].action = 5;
     set.outcomes[3] = undefined;
@@ -256,3 +265,32 @@ export const runPresetsSelfCheck = () =>
           ? problems.length !== 0
           : !problems.some((p) => p.startsWith("[presets]") && p.includes(expect));
       }).map(({ label }) => label);
+
+/**
+ * The file-reading half, judged through `checkPresetText` and `loadAndCheckPresets`: a case whose `text` is
+ * `undefined` reads a path that does not exist. Each branch of the loader is planted here, not only the checker.
+ */
+export const LOADER_SELF_CHECK = Object.freeze([
+  { label: "text that is not JSON", text: "{", expect: "is not JSON" },
+  { label: "JSON that is not an array", text: "{}", expect: "missing or is not an array" },
+  { label: "a file that does not exist", text: undefined, expect: "missing or is not an array" },
+  {
+    label: "an engine that throws",
+    text: JSON.stringify(clean().presets),
+    run: () => Promise.reject(new Error("engine down")),
+    expect: "engine failed (Defect): engine down",
+  },
+]);
+
+/** The labels of the loader cases that were not judged as expected; an emptied table is itself one. */
+export const runLoaderSelfCheck = async () => {
+  const misjudged = [];
+  for (const { label, text, run = () => Promise.reject(new Error("not run")), expect } of LOADER_SELF_CHECK) {
+    const { problems } =
+      text === undefined
+        ? await loadAndCheckPresets({ path: "/nonexistent/presets.json", arch: ARCH, run })
+        : await checkPresetText({ text, source: "presets.json", arch: ARCH, run });
+    if (!problems.some((p) => p.startsWith("[presets]") && p.includes(expect))) misjudged.push(label);
+  }
+  return LOADER_SELF_CHECK.length === 0 ? ["no loader case"] : misjudged;
+};

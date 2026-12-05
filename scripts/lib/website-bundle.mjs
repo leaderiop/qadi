@@ -395,10 +395,14 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
     s.pages.delete("/index.html");
     return s;
   }),
-  planted("Effect in the playground's initial chunk", "(initial)", (s) => {
-    s.chunks.set(PLAY, `const a="${FINGERPRINT}";new Worker(new URL("worker-CCC.js",import.meta.url))`);
-    return s;
-  }),
+  planted(
+    "Effect in the playground's initial chunk",
+    `Effect found in ${PLAY} reached from ${PLAYGROUND_PAGE} (initial)`,
+    (s) => {
+      s.chunks.set(PLAY, `const a="${FINGERPRINT}";new Worker(new URL("worker-CCC.js",import.meta.url))`);
+      return s;
+    },
+  ),
   planted("Effect in a chunk the playground script import()s on the main thread", "by a dynamic import", (s) => {
     s.chunks.set(PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url));import("./eff.js")');
     s.chunks.set("/_astro/eff.js", `const a="${FINGERPRINT}"`);

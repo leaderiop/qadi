@@ -42,7 +42,13 @@ import {
   runBundleSelfCheck,
 } from "./lib/website-bundle.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
-import { PRESETS_SELF_CHECK, loadAndCheckPresets, runPresetsSelfCheck } from "./lib/website-presets.mjs";
+import {
+  LOADER_SELF_CHECK,
+  PRESETS_SELF_CHECK,
+  loadAndCheckPresets,
+  runLoaderSelfCheck,
+  runPresetsSelfCheck,
+} from "./lib/website-presets.mjs";
 import {
   astroFloor,
   belowFloorNotice,
@@ -129,14 +135,14 @@ console.log(`landing-names: ${nameItems.length} name(s) checked, ${landing.arch.
 
 // Every playground preset is evaluated by the real engine in Node and compared with its `expect`.
 // Like the names above this reads sources, not `dist/`, so it runs before the stated skip.
-const presetsMisjudged = runPresetsSelfCheck();
+const presetsMisjudged = [...runPresetsSelfCheck(), ...(await runLoaderSelfCheck())];
 for (const label of presetsMisjudged) {
   console.error(
-    `website-claims  [presets] [presets-self-check] planted case "${label}" was not judged as planted (${PRESETS_SELF_CHECK.length} cases)`,
+    `website-claims  [presets] [presets-self-check] planted case "${label}" was not judged as planted (${PRESETS_SELF_CHECK.length + LOADER_SELF_CHECK.length} cases)`,
   );
 }
 if (presetsMisjudged.length > 0) process.exit(1);
-console.log(`website-presets: self-check passed (${PRESETS_SELF_CHECK.length} cases)`);
+console.log(`website-presets: self-check passed (${PRESETS_SELF_CHECK.length + LOADER_SELF_CHECK.length} cases)`);
 let engine;
 try {
   engine = await import(pathToFileURL(join(ROOT, "apps/website/src/playground/engine.js")).href);
