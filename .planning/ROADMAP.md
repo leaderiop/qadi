@@ -557,7 +557,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
 
 ### Phases
 
-- [ ] **Phase 129: Facts foundation and truth corrections** - Every version, package list, Node floor and gate count the site shows renders from one reader of its repo source, and every false claim the review found is corrected
+- [x] **Phase 129: Facts foundation and truth corrections** - Every version, package list, Node floor and gate count the site shows renders from one reader of its repo source, and every false claim the review found is corrected (completed 2026-12-05)
 - [ ] **Phase 130: Built-site gates** - A link gate and a claims gate over the built site run as `pnpm check` steps, so a broken link or a false claim fails before anyone reads it
 - [ ] **Phase 131: Docs versus npm** - A "docs track main" banner on every docs page and doc examples compiled against the packed tarballs, with the gap to npm 0.12.0 measured once
 - [ ] **Phase 132: Playground core** - On `/playground` a visitor edits a policy, a subject and a resource and sees the real `@qadi/core` decision, trace and explanation, safely, lazily and shareable by URL
@@ -583,7 +583,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
   4. Rewording the hero leaves `pnpm spec:publish-status` green because the gate no longer matches literal hero text, and DoD row 27 describes what the gate now checks; `node scripts/check-dod-table.mjs` passes (FACT-05).
   5. `apps/website/PRODUCT.md` and `DESIGN.md` match the repo as it stands when this phase closes: the ten-package set, no restated dependency version, no claim a later phase has to unmake (FACT-06).
 
-**Plans**: 7/7 plans executed
+**Plans**: 7/7 plans complete
 
 Plans:
 **Wave 1**
@@ -738,7 +738,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 129. Facts foundation and truth corrections | 7/7 | In Progress | - |
+| 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
 | 130. Built-site gates | 0/TBD | Not started | - |
 | 131. Docs versus npm | 0/TBD | Not started | - |
 | 132. Playground core | 0/TBD | Not started | - |

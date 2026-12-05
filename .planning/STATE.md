@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.17
 milestone_name: Website — Value and Truth
-current_phase: 129
-current_phase_name: Facts foundation and truth corrections
-status: verifying
-stopped_at: Completed 129-07-PLAN.md
-last_updated: "2026-12-05T06:03:20.915Z"
+current_phase: 130
+current_phase_name: Built-site gates
+status: planning
+stopped_at: Phase 129 complete, ready to plan Phase 130
+last_updated: "2026-12-05T06:19:20.660Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 129 execution started
-state_head: 5faf7d86d8349e3962de48cbf482b41676af6f7e
+last_activity_desc: Phase 129 complete, transitioned to Phase 130
+state_head: d392733d08b968689648bbd49ef1c073e2118b21
 progress:
   total_phases: 9
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 7
   completed_plans: 7
-  percent: 0
+  percent: 11
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 ## Current Position
 
-Phase: 129 (Facts foundation and truth corrections) — EXECUTING
-Plan: 7 of 7
-Status: Phase complete — ready for verification
-Last activity: 2026-12-05 — Phase 129 execution started
+Phase: 130 — Built-site gates
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-05 — Phase 129 complete, transitioned to Phase 130
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1001
+- Total plans completed: 1008
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -158,6 +158,7 @@ Last activity: 2026-12-05 — Phase 129 execution started
 | 118 | 19 | - | - |
 | QD-119 | 9 | - | - |
 | QD-119.1 | 11 | - | - |
+| 129 | 7 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -2048,7 +2049,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 ## Session Continuity
 
 Last session: 2026-12-05T06:03:20.869Z
-Stopped at: Completed 129-07-PLAN.md
+Stopped at: Phase 129 complete, ready to plan Phase 130
 Resume file: None
 
 ## Operator Next Steps
