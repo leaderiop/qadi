@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-09-PLAN.md
-last_updated: "2026-12-05T01:54:52.028Z"
+stopped_at: Completed 120-10-PLAN.md
+last_updated: "2026-12-05T02:05:32.497Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: f34dfcbce64467cc0ac66213ba8e705ba88daaa0
+state_head: b4dd46f8669a67a90121c539e6b57af21377e8ac
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 9
+  completed_plans: 10
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 10 of 17
+Plan: 11 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1061,6 +1061,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P07 | 11 min | 3 tasks | 6 files |
 | Phase QD-120 P08 | 9 min | 3 tasks | 7 files |
 | Phase QD-120 P09 | 30 min | 3 tasks | 11 files |
+| Phase QD-120 P10 | 25min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -1940,6 +1941,8 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: A composite sink's own redaction is applied by the emitter's deliverRecord on the composite's shape, then each member projects again; one projection and one report per record
 - [Phase QD-120]: DecisionLog.ingest projects through projectForSink, sharing the one fixed redaction-failed report with sink delivery
 - [Phase QD-120]: Dropped counts: resume gap computed eagerly from the lowest backlog seq so queue and resume counts never overlap; live tap counts per batch to keep chunking; Unknown absorbs and is never 0
+- [Phase QD-120]: 120-10: default reauth interval is 60 seconds (DEFAULT_REAUTH_INTERVAL); "off" is the only opt-out
+- [Phase QD-120]: 120-10: sentinel judge for HTTP exits delivers through real evaluations, since sink.record alone does not project
 
 ### Pending Todos
 
@@ -2063,8 +2066,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:54:51.981Z
-Stopped at: Completed QD-120-09-PLAN.md
+Last session: 2026-12-05T02:05:32.452Z
+Stopped at: Completed 120-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

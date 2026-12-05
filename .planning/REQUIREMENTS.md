@@ -15,13 +15,13 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [x] **DVDATA-01**: A denial reason never reaches a span event: core's denial line and `@qadi/http`'s `logDenial` emit without `Logger.tracerLogger`, pinned by a collecting-tracer test at `MinimumLogLevel` Debug under the default loggers, with a `v4-api-smoke` canary on `tracerLogger`'s behaviour.
 - [ ] **DVDATA-02**: Every decision record carries its decision id, trace id, the evaluate span id and the policy's `name#hash` ref, as additive optional keys in `SinkRecordFields.ts`; whether `WIRE_VERSION` moves is answered once against ADR-QD-096 and ARCH-85 and recorded.
 - [x] **DVDATA-03**: A host declares redaction once per sink (resource `whole | id | paths` as an allowlist, subject attributes kept or dropped), applied in `SinkEmit` before any sink sees the record, while the evaluator and the decision cache still see the real question.
-- [ ] **DVDATA-04**: A redacted record states what it erased (classes and counts; path names only where declared policy-public), and one projection covers every exit: the record, reason and failure text, port spans, the HTTP body and every devtools export. A generative test finds no erased value anywhere in an encoded record.
+- [x] **DVDATA-04**: A redacted record states what it erased (classes and counts; path names only where declared policy-public), and one projection covers every exit: the record, reason and failure text, port spans, the HTTP body and every devtools export. A generative test finds no erased value anywhere in an encoded record.
 - [x] **DVDATA-05**: A redaction that fails yields a minimal record, never the unredacted one.
-- [ ] **DVDATA-06**: A decision stream re-authorizes its open connections by default (Breaking, with a changeset and an upgrade note).
+- [x] **DVDATA-06**: A decision stream re-authorizes its open connections by default (Breaking, with a changeset and an upgrade note).
 - [ ] **DVDATA-07**: A viewer sees how many records it lost and at which stage (server queue from cursor `seq` gaps, disconnect gap, client ring, backgrounded batch), and "unknown" after an unrecoverable gap, never "0 dropped"; retention eviction is not counted as a drop.
 - [ ] **DVDATA-08**: A browser or CLI subscribes with a fetch-based `sourceFromStream` that sends headers, reports `Refused { status }` (terminal) apart from `Disconnected { cause }` (retried with capped backoff and `Last-Event-ID`), and decodes frames through `untrustedDecoder`.
 - [ ] **DVDATA-09**: `devtoolsRoutes` takes an exact-origin CORS allowlist answered by middleware ahead of the guard (`Vary: Origin`, no wildcard with credentials, no registered `OPTIONS` route).
-- [ ] **DVDATA-10**: The server's diagnostics reading (wiring, port activity, port calls) is served on a guarded devtools route, and the client decodes it through `untrustedDecoder`.
+- [x] **DVDATA-10**: The server's diagnostics reading (wiring, port activity, port calls) is served on a guarded devtools route, and the client decodes it through `untrustedDecoder`.
 - [ ] **DVDATA-11**: Port calls correlate to their decision by parent span; a cache hit or a coalesced waiter shows "calls not retained", never an empty list.
 
 ### Model (DVMOD)
@@ -134,13 +134,13 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVDATA-01 | Phase 120 | Complete |
 | DVDATA-02 | Phase 120 | Pending |
 | DVDATA-03 | Phase 120 | Complete |
-| DVDATA-04 | Phase 120 | Pending |
+| DVDATA-04 | Phase 120 | Complete |
 | DVDATA-05 | Phase 120 | Complete |
-| DVDATA-06 | Phase 120 | Pending |
+| DVDATA-06 | Phase 120 | Complete |
 | DVDATA-07 | Phase 121 | Pending |
 | DVDATA-08 | Phase 120 | Pending |
 | DVDATA-09 | Phase 120 | Pending |
-| DVDATA-10 | Phase 120 | Pending |
+| DVDATA-10 | Phase 120 | Complete |
 | DVDATA-11 | Phase 120 | Pending |
 | DVMOD-01 | Phase 121 | Pending |
 | DVMOD-02 | Phase 121 | Pending |
