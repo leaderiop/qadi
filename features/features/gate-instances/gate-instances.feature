@@ -80,3 +80,9 @@ Feature: Finding the component a missing control belongs to
     When both pages render with instrumentation
     Then the first atom set lists 1 guard on "doc:read"
     And the second atom set lists 1 guard on "admin"
+
+  Scenario: A react guard and an Effect UI gate on one question are one question in the dock's model
+    Given one core gate registry that a React page and an Effect UI page both register in
+    When a React guard and an Effect UI gate ask the same question and a dock model reads the registry
+    Then the dock model holds 1 question asked by 2 guards
+    And the guards are registered by the "react" and the "effect-ui" binding

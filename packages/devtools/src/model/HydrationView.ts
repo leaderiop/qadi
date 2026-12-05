@@ -11,7 +11,8 @@
  * status, because the decision reads only those two. The fixed advice of the unwired state
  * and the pending phrase are not rules and stay beside the markup.
  *
- * Package-private: the dock model holds the result, a panel rendered alone reads
+ * The view's type is public through the model's `hydration` member (ADR-QD-241); the rule is
+ * package-private: the dock model holds the result, a panel rendered alone reads
  * `unwiredHydration`, and no barrel exports either. Every sentence is built inside a function
  * body, so no literal runs once at import; the two views built at import are nullary and
  * carry no sentence.

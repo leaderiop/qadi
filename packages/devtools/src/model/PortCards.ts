@@ -13,7 +13,8 @@
  * other wired services (`EvaluationId`, `CurrentSubject`, `DecisionCache`,
  * `DecisionSink`) are not ports, and `isPortName` is what tells the join so.
  *
- * Package-private (ADR-QD-099): the dock model holds the result and nothing exports it.
+ * The view's type is public through the model's `services` member (ADR-QD-241); the rule is
+ * package-private (ADR-QD-099): the dock model holds the result and nothing else exports it.
  */
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";

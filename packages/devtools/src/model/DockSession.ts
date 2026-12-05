@@ -16,7 +16,8 @@
  * replay is carried out. The tab, like every screen's state the dock owns,
  * survives leaving a screen and coming back (INV-QD-107; ADR-QD-047).
  *
- * Package-private (ADR-QD-099): the dock is the one thing that drives it.
+ * The session's types are public through the model's `dock` member (ADR-QD-241); `makeDockSession`
+ * is package-private (ADR-QD-099), and the dock model is the one thing that builds it.
  */
 import { applyFilters, environmentsOf, noFilters, type Filters } from "./Filters.ts";
 import { makeExternalStore } from "./ExternalStore.ts";

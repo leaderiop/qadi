@@ -198,6 +198,9 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "DiagnosticsWire",
   "DisconnectCause",
   "DropTotal",
+  "GatesView",
+  "LensSnapshot",
+  "QuestionsView",
   "RecordCalls",
   "SourceState",
   "StoreBound",
@@ -205,7 +208,10 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "decodeDiagnostics",
   "describeDrops",
   "dropTotal",
+  "isPicking",
   "makeDiagnosticsRead",
+  "makeDockModel",
+  "pickedOf",
   "sourceFromStream",
 ];
 
@@ -783,22 +789,41 @@ import {
   DiagnosticsWire,
   DisconnectCause,
   describeDrops,
+  type DockModel,
+  type DockModelInputs,
+  type DockModelOptions,
+  type DockSession,
   type DropLedger,
   DropTotal,
   dropTotal,
   emptyTimeline,
+  type ExplorerSession,
+  type GateGroup,
+  GatesView,
+  type HeldChoiceStore,
+  type HydrationView,
   ingest,
   inspect,
+  isPicking,
+  LensSnapshot,
+  type LensSession,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
+  makeDockModel,
   makeGatesFeed,
   makeTimelineFeed,
   MAX_INTERVAL_MILLIS,
   MIN_INTERVAL_MILLIS,
   type ModelBounds,
   type NotRetainedReason,
+  pickedOf,
   type PortCallLog,
+  type QuestionRow,
+  type QuestionsSnapshot,
+  QuestionsView,
+  type ReadableStore,
   RecordCalls,
+  type ServicesView,
   type SourceConnection,
   sourceFromRecords,
   sourceFromStream,
@@ -1039,6 +1064,57 @@ const timelineBound: ModelBounds["timeline"] = StoreBound.Ring({ capacity: 10, o
 const rolesBound: ModelBounds["roles"] = StoreBound.Mirror({ occupancy: 2 });
 expect("a ring states its capacity", StoreBound.$is("Ring")(timelineBound) ? timelineBound.capacity : 0, 10);
 expect("a mirror states no capacity", StoreBound.$is("Ring")(rolesBound), false);
+
+// The dock model is public (ADR-QD-241): a consumer builds it in a scope, hands it a source through \`configure\` and
+// reads three of its stores with nothing rendered, and drives the lens it owns through the public session. The
+// annotations name every member's type from the packed declaration, so a member whose type the root stopped
+// exporting is a compile error here and not a private path in a consumer's editor.
+type RolesAreAHeldChoiceStore = DockModel["roles"] extends HeldChoiceStore<infer _Role> ? true : false;
+const rolesAreAHeldChoiceStore: RolesAreAHeldChoiceStore = true;
+const modelOptions: DockModelOptions = {};
+const modelInputs: DockModelInputs = {};
+const modelRead = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const model = yield* makeDockModel(modelOptions);
+      model.configure({ ...modelInputs, source: sourceFromRecords([stored]) });
+      for (let i = 0; i < 20; i++) yield* Effect.yieldNow;
+      const dock: DockSession = model.dock;
+      const explorer: ExplorerSession = model.explorer;
+      const lens: LensSession = model.lens;
+      const questions: ReadableStore<QuestionsSnapshot> = model.questions;
+      const services: ReadableStore<ServicesView> = model.services;
+      const hydration: ReadableStore<HydrationView> = model.hydration;
+      const rows: ReadonlyArray<QuestionRow> = [];
+      const groups: ReadonlyArray<GateGroup> = questions.getSnapshot().groups;
+      const bound = model.bounds.getSnapshot().timeline;
+      lens.toggle();
+      const picking = isPicking(lens.getSnapshot());
+      lens.choose("g1");
+      return {
+        entries: model.timeline.getSnapshot().entries.length,
+        exact: DropTotal.$is("Exact")(dropTotal(model.drops.getSnapshot())),
+        ring: StoreBound.$is("Ring")(bound) ? bound.occupancy : -1,
+        picking,
+        picked: pickedOf(lens.getSnapshot()),
+        idle: LensSnapshot.$is("Idle")(lens.getSnapshot()),
+        gatesAbsent: GatesView.$is("Absent")(questions.getSnapshot().gates),
+        questionsAbsent: QuestionsView.$is("Absent")(questions.getSnapshot().questions),
+        members: [dock, explorer, services, hydration].length + rows.length + groups.length,
+      };
+    }),
+  ),
+);
+expect("a packed model holds the record its source read", modelRead.entries, 1);
+expect("a packed model's drops are exact when nothing was lost", modelRead.exact, true);
+expect("a packed model's timeline is a ring holding the record", modelRead.ring, 1);
+expect("a packed model's lens is picking after a toggle", modelRead.picking, true);
+expect("a pick leaves picking holding the guard", modelRead.picked, "g1");
+expect("a pick leaves the lens idle", modelRead.idle, true);
+expect("a packed model with no registry says its gates are absent", modelRead.gatesAbsent, true);
+expect("a packed model with no thunk says its questions are absent", modelRead.questionsAbsent, true);
+expect("a packed model's members are nameable", modelRead.members, 4);
+expect("a packed model's roles are a held-choice store", rolesAreAHeldChoiceStore, true);
 
 // Both readers of a decision stream bound their live half by \`capacity\` and never the prelude, and refuse a
 // capacity that is not a positive integer at the call. Five live frames follow a \`synced\`; a capacity of two

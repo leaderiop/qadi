@@ -20,7 +20,8 @@
  * policy shown and survives a view switch, and a refusal belongs to the text it
  * refused.
  *
- * Package-private (ADR-QD-099): the dock is the one thing that drives it.
+ * The session's types are public through the model's `explorer` member (ADR-QD-241);
+ * `makeExplorerSession` is package-private (ADR-QD-099), and the dock model is the one thing that builds it.
  */
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
