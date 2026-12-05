@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-07-PLAN.md
-last_updated: "2026-12-05T09:03:21.898Z"
+stopped_at: Completed QD-121-08-PLAN.md
+last_updated: "2026-12-05T09:21:26.911Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: 2f10fd82e844458167ebd3b88a3afbab2983ec89
+state_head: 9e709d39079b6a4f7903963610cc3b65038620e6
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 25
+  completed_plans: 26
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 8 of 20
+Plan: 9 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1078,6 +1078,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P05 | 12 min | 3 tasks | 13 files |
 | Phase QD-121 P06 | 24 min | 2 tasks | 22 files |
 | Phase QD-121 P07 | 38 min | 2 tasks | 8 files |
+| Phase QD-121 P08 | 16 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1980,6 +1981,7 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: Devtools test fixtures keep policy?: Policy at every call site and wrap it in GatePolicy.Body once, so no pinned value changes
 - [Phase QD-121]: Plan 07: QuestionsSnapshot carries groups so the panel can show an unkeyable or collided group; an unkeyable guard joins no asked row and would otherwise be listed nowhere — D-03 says the view flags both; the panel rendered only asked rows
 - [Phase QD-121]: Plan 07: the questions store's key holds the declared policies only while a guard is listed — Labels cannot move with no guard, and DL16 expects a catalogue change to notify no questions listener
+- [Phase QD-121]: Effect UI gates register through a keyed Subscription; the gate Model holds the subject key so the registered state is read through readKeyed (ADR-QD-240 note)
 
 ### Pending Todos
 
@@ -2103,8 +2105,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T09:03:21.601Z
-Stopped at: Completed QD-121-07-PLAN.md
+Last session: 2026-12-05T09:21:26.634Z
+Stopped at: Completed QD-121-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
