@@ -61,7 +61,7 @@ const attributesOf = (text) => {
 export const visibleBlocks = (html) =>
   html
     .replace(INERT, " ")
-    .replace(TAG, (whole, close, name, attrText) => {
+    .replace(TAG, (_whole, close, name, attrText) => {
       const tag = name.toLowerCase();
       if (tag === "meta" && close === "") {
         const attrs = attributesOf(attrText);
