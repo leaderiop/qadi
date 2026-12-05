@@ -586,12 +586,21 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
 **Plans**: 7 plans
 
 Plans:
+**Wave 1**
 - [ ] 129-01-PLAN.md (W1): Lift `expand`, the fixed-group reader and the root-surface reader into `scripts/lib/`, imported back by their gates with byte-identical output
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 129-02-PLAN.md (W2): `scripts/lib/website-facts.mjs` (`readFacts`) with a planted-input self-check, run inside `check-website-doc-examples.mjs`
 - [ ] 129-03-PLAN.md (W2): `check-publish-status.mjs` stops reading the homepage; DoD row 27 amended in the same commit
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 129-04-PLAN.md (W3): The homepage renders version, ten packages, requirements and gate count from facts; landing false claims corrected
 - [ ] 129-05-PLAN.md (W3): Compliance page, launch blog post, PRODUCT.md and DESIGN.md corrected
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 129-06-PLAN.md (W4): Compiled mirror for the hero and roles samples (`EvaluationServicesNone`, roles match the diagram)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 129-07-PLAN.md (W5): Landing name check, obligations label and deny scenario fixed, DoD row 25 amended, built-site claim search
 **UI hint**: no
 
