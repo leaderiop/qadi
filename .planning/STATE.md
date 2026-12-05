@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-04-PLAN.md
-last_updated: "2026-12-05T21:52:48.163Z"
+stopped_at: Completed QD-122-09-PLAN.md
+last_updated: "2026-12-05T22:04:20.461Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 0d339d778fc87fe38a82cf518636a0d23a82333d
+state_head: e6cf1883fb57af617b00570915ba30fdba01bf72
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 43
+  completed_plans: 44
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 6 of 35
+Plan: 7 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1097,6 +1097,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P03 | 40 min | 2 tasks | 14 files |
 | Phase QD-122 P08 | 55 min | 3 tasks | 30 files |
 | Phase QD-122 P04 | 45 min | 3 tasks | 14 files |
+| Phase QD-122 P09 | 40 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -2027,6 +2028,9 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: A stream's SinkAbsent reads the supplied reading only, and a record log in this process reads this page's sampled wiring
 - [Phase QD-122]: The explanation's environment names are the constants browser and server, because neither a wiring report nor a reading carries one; phase 123's diagnostics client should supply the real name
 - [Phase QD-122]: explanationAlert is a total match over the nine DockExplanation cases, so a new case must say whether it alerts
+- [Phase QD-122]: Island styles: closed TokenName dark and light sets, one adopted stylesheet with a nonce-carrying style fallback, system theme follows the page unless data-theme names light or dark
+- [Phase QD-122]: Preferences: an unusable stored value reads as undefined so the shell can tell a stored choice from the host option; only placement, size and theme are written
+- [Phase QD-122]: The toggle key is read once at mount; a later configure validates a new shell but does not rebind the listener
 
 ### Pending Todos
 
@@ -2150,8 +2154,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T21:52:47.970Z
-Stopped at: Completed QD-122-04-PLAN.md
+Last session: 2026-12-05T22:04:20.021Z
+Stopped at: Completed QD-122-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

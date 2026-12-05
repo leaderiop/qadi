@@ -665,7 +665,7 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 5/35 plans executed
+**Plans**: 6/35 plans executed
 
 Plans:
 - [x] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
@@ -677,7 +677,7 @@ Plans:
 - [ ] 122-32 (W6): Publish `decisionIdOf` through gates 13 and 14, give every remaining `GateInstance` literal its `decisionId`, and run the full gate.
 - [ ] 122-07 (W7): Link a gate to its decision and detect re-decided gates in the model.
 - [x] 122-08 (W3): Scaffold `@qadi/devtools-ui`: both build graphs, test and mutation configs, options, and the renderer seam.
-- [ ] 122-09 (W4): Add the island's tokens, adopted stylesheet, preferences and keyboard toggle.
+- [x] 122-09 (W4): Add the island's tokens, adopted stylesheet, preferences and keyboard toggle.
 - [ ] 122-10 (W5): Write the shell, tabs, pill and status strip as pure state.
 - [ ] 122-11 (W5): Write the log grid's window, focus and follow rules and the throttled announcer as pure state.
 - [ ] 122-12 (W8): Close the island's import set with `devtools-ui-imports` and make it a gated public package.
@@ -816,7 +816,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
-| 122. Dock island | 5/35 | In Progress | - |
+| 122. Dock island | 6/35 | In Progress | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
