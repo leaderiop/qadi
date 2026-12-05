@@ -420,6 +420,8 @@ const description =
       .doc-links a {
         font-family: var(--font-mono);
         font-size: 0.92rem;
+        /* A long path must wrap at 320 px with the fallback mono font, which is wider than the web font. */
+        overflow-wrap: anywhere;
       }
 
       footer.site-footer {
