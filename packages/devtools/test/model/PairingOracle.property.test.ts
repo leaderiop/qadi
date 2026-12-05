@@ -52,9 +52,11 @@ describe("the store agrees with the pre-phase oracle (ADR-QD-241, DVMOD-01)", ()
     assert.isTrue(paired.some((row) => row.role === "Origin" && row.disagrees));
     assert.deepStrictEqual(store.getSnapshot(), oracle);
     assert.deepStrictEqual(pairedEntries(store.getSnapshot()), paired);
+    // The store's own rows, built as each record arrived, are the oracle's.
+    assert.deepStrictEqual(store.paired(), paired);
   });
 
-  it("a store fed any generated sequence, with replays, evictions and a resize, holds the oracle's timeline and pairing after every record", () => {
+  it("a store fed any generated sequence, with replays, evictions and a resize, holds the oracle's timeline and pairing, whole and incremental, after every record", () => {
     const numRuns = 1000;
     let runs = 0;
     let comparisons = 0;
@@ -75,7 +77,11 @@ describe("the store agrees with the pre-phase oracle (ADR-QD-241, DVMOD-01)", ()
           }
           assert.deepStrictEqual(store.getSnapshot(), oracle);
           assert.deepStrictEqual(pairedEntries(store.getSnapshot()), oraclePairedEntries(oracle));
-          comparisons += 2;
+          // The incremental index agrees with the oracle after every step, and answers one array
+          // until the next publish.
+          assert.deepStrictEqual(store.paired(), oraclePairedEntries(oracle));
+          assert.strictEqual(store.paired(), store.paired());
+          comparisons += 3;
         }
       }),
       { numRuns },
