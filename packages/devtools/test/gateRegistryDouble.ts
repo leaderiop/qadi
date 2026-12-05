@@ -10,7 +10,7 @@
  * subscriptions and can fail on demand. One difference from core's registry is the default:
  * a listener that throws is not swallowed, so an assertion made inside a
  * subscriber fails the command that triggered it. `swallowListenerErrors` turns that
- * off and gives react's `makeGateRegistry.changed()` behaviour, where each listener
+ * off and gives core's `makeGateRegistry.changed()` behaviour, where each listener
  * runs in a try/catch, for the tests that must see what production does.
  *
  * It can also be made to fail like a host's registry: `failReads` makes `instances()`
