@@ -144,9 +144,16 @@ const GATE_NOUN = "gate(?:s| steps| gates)\\b";
  * A pattern is anchored to the words that make it a claim about Qadi, so an unrelated number
  * (an effect version, a history note) is not one.
  */
-// The words that lead a package figure that picks a subset ("the two packages you need", "plus two packages").
-const SUBSET_LEAD =
-  /\b(?:the|these|those|any|other|another|which|your|our|its|their|plus|at least|at most|just|only|or|with|of|add|install|first|last|next) $/i;
+// The words that always lead a package figure picking a subset ("plus two packages", "start with 2 packages").
+const PICK_LEAD = /\b(?:any|other|another|which|plus|at least|at most|just|only|or|start with|add|install|first|last|next) $/i;
+// A determiner usually leads the total ("our 9 packages", "ships with 9 packages"); it picks a subset only when a
+// restrictive clause follows the noun ("the two packages you need").
+const TOTAL_LEAD = /\b(?:the|these|those|your|our|its|their|with|of) $/i;
+const RESTRICTED = /^ (?:you|that|which|we|this|listed|below|above|here)\b/i;
+const picksSubset = (m) => {
+  const before = m.input.slice(0, m.index);
+  return PICK_LEAD.test(before) || (TOTAL_LEAD.test(before) && RESTRICTED.test(m.input.slice(m.index + m[0].length)));
+};
 const FAMILIES = [
   {
     // A figure after "merge gate" is a count only as "merge-gate steps N" or "merge gate N steps"; a figure
@@ -176,11 +183,11 @@ const FAMILIES = [
     re: new RegExp(`(?<![\\w.-])(${NUMBER}) (?:public )?packages\\b(?! (?:are )?on npm)`, "gi"),
     // After a word that picks a subset the figure is a subset, which is never above the count, so only a figure
     // above it is wrong there ("our twelve packages"); anywhere else it must be the count.
-    // shortcut: a stale count below the real one, written after such a word ("our two packages"), passes, and
-    // a subset lead outside the list is read as a count. Upgrade when copy needs one of them.
+    // shortcut: a stale count below the real one, written as a subset ("just two packages"), passes, and a
+    // subset lead outside the lists is read as a count. Upgrade when copy needs one of them.
     read: (m, facts) => {
       const read = count("packageCount", m[1], facts.packageCount);
-      return SUBSET_LEAD.test(m.input.slice(0, m.index)) && read.value <= facts.packageCount ? [] : [read];
+      return picksSubset(m) && read.value <= facts.packageCount ? [] : [read];
     },
   },
   {
@@ -289,7 +296,8 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
     }
     // A post is framed in its own time, so its figures are not held to today's facts.
     if (!page.startsWith("/blog/")) {
-      const text = blocks.join(" ");
+      // A newline, not a space, between blocks: no pattern or lead reads across a heading into its paragraph.
+      const text = blocks.join("\n");
       for (const { re, read } of FAMILIES) {
         for (const m of text.matchAll(re)) {
           for (const { fact, value, expected, agrees } of read(m, facts)) {
@@ -403,6 +411,10 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a package count after our", "[fact-literal]", withText("our twelve packages")),
   planted("a package count after the, public", "[fact-literal]", withText("the twelve public packages")),
   planted("a package subset above the count", "[fact-literal]", withText("plus four packages")),
+  planted("a stale count after our", "[fact-literal]", withText("our 2 packages")),
+  planted("a stale count after ships with", "[fact-literal]", withText("Qadi ships with 2 packages")),
+  planted("a stale count after a family of", "[fact-literal]", withText("a family of two packages")),
+  planted("a heading word is no lead", "[fact-literal]", { body: "<h2>Install</h2><p>2 packages, one enforcement path</p>" }),
   planted("a Node major below the floor, with a plus", "[fact-literal]", withText("The CLI needs Node 18+")),
   planted("a Node major below the floor, or later", "[fact-literal]", withText("Requires Node 20 or later")),
   planted("a node@ range of another major", "[fact-literal]", withText("node@20")),
