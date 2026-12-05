@@ -144,7 +144,9 @@ const GATE_NOUN = "gate(?:s| steps| gates)\\b";
  * A pattern is anchored to the words that make it a claim about Qadi, so an unrelated number
  * (an effect version, a history note) is not one.
  */
-const DETERMINED = /\b(?:the|these|those|any|other|which|your|our) $/i;
+// The words that lead a package figure that picks a subset ("the two packages you need", "plus two packages").
+const SUBSET_LEAD =
+  /\b(?:the|these|those|any|other|another|which|your|our|its|their|plus|at least|at most|just|only|or|with|of|add|install|first|last|next) $/i;
 const FAMILIES = [
   {
     // A figure after "merge gate" is a count only as "merge-gate steps N" or "merge gate N steps"; a figure
@@ -172,12 +174,14 @@ const FAMILIES = [
   {
     // Not "N packages on npm": that one is a released count, read below.
     re: new RegExp(`(?<![\\w.-])(${NUMBER}) (?:public )?packages\\b(?! (?:are )?on npm)`, "gi"),
-    // shortcut: a number word after a determiner ("the two packages you need") picks a subset, so it is not the
-    // count; the same figure in digits is still read. Upgrade when copy needs "the 4 packages" for a subset.
-    read: (m, facts) =>
-      !/^\d+$/.test(m[1]) && DETERMINED.test(m.input.slice(0, m.index))
-        ? []
-        : [count("packageCount", m[1], facts.packageCount)],
+    // After a word that picks a subset the figure is a subset, which is never above the count, so only a figure
+    // above it is wrong there ("our twelve packages"); anywhere else it must be the count.
+    // shortcut: a stale count below the real one, written after such a word ("our two packages"), passes, and
+    // a subset lead outside the list is read as a count. Upgrade when copy needs one of them.
+    read: (m, facts) => {
+      const read = count("packageCount", m[1], facts.packageCount);
+      return SUBSET_LEAD.test(m.input.slice(0, m.index)) && read.value <= facts.packageCount ? [] : [read];
+    },
   },
   {
     re: new RegExp(`(?<![\\w.-])(${NUMBER}) of (${NUMBER}) (?:public )?packages (?:are )?on npm\\b`, "gi"),
@@ -212,6 +216,9 @@ const FAMILIES = [
   },
   {
     // "Node 22 or later" states a major floor, read against the floor's major.
+    // shortcut: a compatibility note about another tool ("needs Node 18+") reads as Qadi's floor and is refused,
+    // because a lower floor cannot be told from a stale one; reword it ("Node 18 is not supported"), or anchor
+    // the form to "Qadi requires" if such notes become common.
     re: /(?<![\w.-])Node(?:\.js)?\s+(\d+)(?:\+| or (?:later|newer|above|higher)\b)/g,
     read: (m, facts) => {
       const expected = facts.nodeFloor.slice(2).split(".")[0];
@@ -343,6 +350,9 @@ const CONTROL_BODY =
     "seven merge-gate steps",
     "compliance",
     "Install the two packages you need",
+    "Add the core plus two packages for http",
+    "at least two packages, or just two packages, or one or two packages",
+    "Start with 2 packages",
     `merge gate ${GATES + 1} builds the site`,
     "Requires Node 22 or later",
     "Node 20 is not supported",
@@ -390,6 +400,10 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a minor off by one", "[fact-literal]", withText("v0.5")),
   planted("a Node minor below the floor", "[fact-literal]", withText("Node ≥22.11")),
   planted("a Node patch above the floor", "[fact-literal]", withText("Node &gt;=22.12.1")),
+  planted("a package count after our", "[fact-literal]", withText("our twelve packages")),
+  planted("a package count after the, public", "[fact-literal]", withText("the twelve public packages")),
+  planted("a package subset above the count", "[fact-literal]", withText("plus four packages")),
+  planted("a Node major below the floor, with a plus", "[fact-literal]", withText("The CLI needs Node 18+")),
   planted("a Node major below the floor, or later", "[fact-literal]", withText("Requires Node 20 or later")),
   planted("a node@ range of another major", "[fact-literal]", withText("node@20")),
   planted("a gate count one too many", "[fact-literal]", withText(`merge gate ${GATES + 1} steps`)),
