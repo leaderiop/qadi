@@ -17,7 +17,13 @@ import { callAll, idleStore, makeExternalStore, sameFields } from "./ExternalSto
 import { sourceFromRecords, type Source } from "./Source.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
 import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline } from "./Timeline.ts";
-import { EMPTY_AT_DEFAULT_BOUND, makeTimelineStore, runSource, type TimelineStore } from "./TimelineStore.ts";
+import {
+  EMPTY_AT_DEFAULT_BOUND,
+  makeTimelineStore,
+  NO_PAIRED_ROWS,
+  runSource,
+  type TimelineStore,
+} from "./TimelineStore.ts";
 
 /**
  * What a feed reads and how much it keeps.
@@ -143,6 +149,7 @@ export function effectiveCapacity(capacity: number | undefined): number {
  */
 export const idleTimeline: TimelineStore = {
   ...idleStore(EMPTY_AT_DEFAULT_BOUND),
+  paired: () => NO_PAIRED_ROWS,
   accept: () => {},
   clear: () => {},
   resize: () => false,

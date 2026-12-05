@@ -335,12 +335,16 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot() });
   const explorer = makeExplorerSession({ sightings: rail.getSnapshot() });
   const roles = makeHeldChoiceStore(NO_ROLES, sameRole);
-  const dock = makeDockSession({ timeline: timeline.getSnapshot(), simulation });
+  const dock = makeDockSession({
+    timeline: timeline.getSnapshot(),
+    paired: timeline.paired(),
+    simulation,
+  });
   const lens = makeLensSession();
 
   rail.subscribe(() => explorer.setSightings(rail.getSnapshot()));
   rail.subscribe(() => simulation.setSightings(rail.getSnapshot()));
-  timeline.subscribe(() => dock.setTimeline(timeline.getSnapshot()));
+  timeline.subscribe(() => dock.setTimeline(timeline.getSnapshot(), timeline.paired()));
 
   // Forks the poll and never waits on it, so an asynchronous layer leaves it `Starting` after the build.
   const diagnosticsFeed = yield* makeDiagnosticsFeed();

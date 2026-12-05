@@ -23,36 +23,9 @@
 import * as Arr from "effect/Array";
 import * as Record from "effect/Record";
 import type { Timeline, TimelineEntry } from "./Timeline.ts";
-import { verdictOf } from "./Verdict.ts";
+import { pairedRows, pairIndexOf, type PairedEntry } from "./PairIndex.ts";
 
-/**
- * `Alone` is the common case and gets no badge at all — not an "unpaired" one.
- * A column full of "unpaired" says nothing and costs a glance per row.
- */
-export type PairRole = "Alone" | "Origin" | "Continuation";
-
-/**
- * A plain interface, not a `Data.TaggedClass`: this is one shape rather than a
- * member of a union, so a `_tag` on it would be a field nothing reads. The
- * mutation gate is what noticed — the tag's own literal was the one mutant in
- * this package with no test covering it at all.
- */
-export interface PairedEntry {
-  readonly entry: TimelineEntry;
-  readonly role: PairRole;
-  /** The other rows for this evaluation, in timeline order. Empty when `Alone`. */
-  readonly partners: ReadonlyArray<TimelineEntry>;
-  /**
-   * The partners do not agree on the verdict.
-   *
-   * The single most interesting thing this tool can show: a server `Allow` that
-   * no longer holds client-side is a hydration mismatch, and the reviewer wants
-   * it to be impossible to miss. An `Error` disagrees with a verdict — one row
-   * decided something and the other never got to — but not with another
-   * `Error`, since both say the same thing happened.
-   */
-  readonly disagrees: boolean;
-}
+export type { PairedEntry, PairRole } from "./PairIndex.ts";
 
 /**
  * Every entry, told what else shares its evaluation.
@@ -61,28 +34,12 @@ export interface PairedEntry {
  * regroup it. A view that clustered pairs together would break the one property
  * a chronological log has.
  *
- * A scan per entry rather than a grouping pass, and the trade is deliberate.
- * Grouping needs a lookup back out of the map, and that lookup has a branch
- * nothing can reach — every entry is in the map by construction, so the
- * `undefined` case is dead code the type system still demands a value for.
- * Scanning is quadratic in the number of entries, which is bounded by the
- * timeline's capacity (500 by default), and every branch of it is reachable
- * from a test.
+ * One grouping pass, then a lookup per entry: linear in the timeline. The rule for a row
+ * is `PairIndex.ts`'s, the one the timeline store keeps up to date as records arrive, so a
+ * timeline paired whole and one paired incrementally cannot read differently (DVMOD-01).
  */
 export const pairedEntries = (timeline: Timeline): ReadonlyArray<PairedEntry> =>
-  timeline.entries.map((entry) => {
-    const family = timeline.entries.filter(
-      (other) => other.evaluationId === entry.evaluationId,
-    );
-    return {
-      entry,
-      role: roleOf(entry, family),
-      partners: family.filter((other) => other !== entry),
-      // Compared across the whole family rather than pairwise: three replicas
-      // where one disagrees is a disagreement on every row, not on two of them.
-      disagrees: new Set(family.map(verdictOf)).size > 1,
-    };
-  });
+  pairedRows(pairIndexOf(timeline.entries), timeline);
 
 /**
  * The rows of every evaluation that has more than one.
@@ -101,17 +58,3 @@ const groupByEvaluation = (
   entries: ReadonlyArray<TimelineEntry>,
 ): ReadonlyMap<string, ReadonlyArray<TimelineEntry>> =>
   new Map(Record.toEntries(Arr.groupBy(entries, (entry) => entry.evaluationId)));
-
-/**
- * The first row of a family started the story; the rest continue it.
- *
- * `family` is in timeline order, so "first" is "earliest" — and where two rows
- * genuinely share an instant, whichever reached the reader first. That tie is
- * arbitrary and it is *supposed* to be: two processes claiming the same
- * millisecond have no fact between them that could decide it, and picking one
- * deterministically beats rendering the pair differently on every reload.
- */
-const roleOf = (entry: TimelineEntry, family: ReadonlyArray<TimelineEntry>): PairRole => {
-  if (family.length < 2) return "Alone";
-  return family[0] === entry ? "Origin" : "Continuation";
-};

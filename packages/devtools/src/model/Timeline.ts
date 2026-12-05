@@ -201,9 +201,11 @@ const recordOf = (entry: TimelineEntry): SinkRecord =>
  * times are equal, so neither is after the other and the newcomer lands after
  * its equals, in arrival order.
  *
- * Hoisted to module scope: `insert` runs once per ingested record.
+ * Hoisted to module scope: `insert` runs once per ingested record. Exported from this
+ * module only, not from a barrel, so the pair index places an entry in its family by the
+ * rule the timeline placed it in the whole (DVMOD-01).
  */
-const isAfter = Order.isGreaterThan(Order.mapInput(sinkRecordOrder, recordOf));
+export const isAfter = Order.isGreaterThan(Order.mapInput(sinkRecordOrder, recordOf));
 
 /**
  * Places one entry in an already-ordered list.

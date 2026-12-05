@@ -20,7 +20,7 @@
  */
 import { applyFilters, environmentsOf, noFilters, type Filters } from "./Filters.ts";
 import { makeExternalStore } from "./ExternalStore.ts";
-import { pairedEntries, type PairedEntry } from "./Pairing.ts";
+import type { PairedEntry } from "./Pairing.ts";
 import { selectionOf, type Selection } from "./Selection.ts";
 import type { Timeline, TimelineEntry } from "./Timeline.ts";
 import { countsOf, type Counts } from "./Verdict.ts";
@@ -43,7 +43,8 @@ export interface DockSnapshot {
 export interface DockSession {
   readonly subscribe: (listener: () => void) => () => void;
   readonly getSnapshot: () => DockSnapshot;
-  readonly setTimeline: (timeline: Timeline) => void;
+  /** A new shown timeline with its paired rows, which the timeline store built in the same step. */
+  readonly setTimeline: (timeline: Timeline, paired: ReadonlyArray<PairedEntry>) => void;
   readonly setTab: (tab: TabId) => void;
   readonly setFilters: (filters: Filters) => void;
   /** Holds the row's key and moves to the inspector. */
@@ -54,6 +55,8 @@ export interface DockSession {
 
 export interface DockSessionInit {
   readonly timeline: Timeline;
+  /** The rows of `timeline`, each told what else shares its evaluation. */
+  readonly paired: ReadonlyArray<PairedEntry>;
   readonly simulation: { readonly replay: (entry: TimelineEntry) => void };
 }
 
@@ -66,9 +69,8 @@ export const makeDockSession = (init: DockSessionInit): DockSession => {
   let filters: Filters = noFilters;
   let selectedKey: string | undefined;
 
-  // Read once per timeline, not per filter keystroke: pairing scans the whole
-  // timeline per entry.
-  let paired = pairedEntries(timeline);
+  // Read once per timeline, not per filter keystroke; the store pairs, the session only reads.
+  let paired = init.paired;
   let counts = countsOf(timeline.entries);
   let environments = environmentsOf(timeline.entries);
 
@@ -95,10 +97,10 @@ export const makeDockSession = (init: DockSessionInit): DockSession => {
     subscribe: store.subscribe,
     getSnapshot: store.getSnapshot,
 
-    setTimeline: (next) => {
+    setTimeline: (next, nextPaired) => {
       if (next === timeline) return;
       timeline = next;
-      paired = pairedEntries(timeline);
+      paired = nextPaired;
       counts = countsOf(timeline.entries);
       environments = environmentsOf(timeline.entries);
       rows = filtered();

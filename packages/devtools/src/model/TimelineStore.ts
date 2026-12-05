@@ -22,6 +22,8 @@ import * as Stream from "effect/Stream";
 import type { StoredRecord } from "@qadi/core";
 import type { Source } from "./Source.ts";
 import { makeExternalStore } from "./ExternalStore.ts";
+import { emptyPairIndex, pairedRows, reindex } from "./PairIndex.ts";
+import type { PairedEntry } from "./Pairing.ts";
 import { emptyTimeline, ingest, type Timeline } from "./Timeline.ts";
 
 export interface TimelineStore {
@@ -35,6 +37,15 @@ export interface TimelineStore {
    * identity and would otherwise re-render on every replayed frame.
    */
   readonly getSnapshot: () => Timeline;
+  /**
+   * The rows of `getSnapshot()`, each told what else shares its evaluation (DVMOD-01).
+   *
+   * Built in the same step as the timeline, before the publish that announces it, so a
+   * listener reads rows of the timeline it was told about, and the same array is returned
+   * until the next publish. Paused, they are the frozen view's rows, so the two never disagree.
+   * Deep-equal to `pairedEntries(getSnapshot())`.
+   */
+  readonly paired: () => ReadonlyArray<PairedEntry>;
   /** Folds one record in. */
   readonly accept: (record: StoredRecord) => void;
   /** Empties the **view**. It does not reach back to any sink's own log. */
@@ -70,9 +81,16 @@ export const EMPTY_AT_DEFAULT_BOUND: Timeline = emptyTimeline();
 Object.freeze(EMPTY_AT_DEFAULT_BOUND.entries);
 Object.freeze(EMPTY_AT_DEFAULT_BOUND);
 
+/** The rows of an empty timeline: one value, for the store before it holds anything and the idle one. */
+export const NO_PAIRED_ROWS: ReadonlyArray<PairedEntry> = Object.freeze([]);
+
 export const makeTimelineStore = (options?: { readonly capacity?: number }): TimelineStore => {
   let timeline = options?.capacity === undefined ? EMPTY_AT_DEFAULT_BOUND : emptyTimeline(options);
-  let frozen: Timeline | undefined;
+  // The pair index follows the live timeline, and moves in the step that moves it: a publish
+  // between the two would show a pair whose partner is gone.
+  let index = emptyPairIndex;
+  let liveRows = NO_PAIRED_ROWS;
+  let frozen: { readonly timeline: Timeline; readonly rows: ReadonlyArray<PairedEntry> } | undefined;
   // What is rendered: the live timeline, or the one the pause froze.
   const view = makeExternalStore<Timeline>(timeline);
 
@@ -81,15 +99,24 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
 
     getSnapshot: view.getSnapshot,
 
+    paired: () => frozen?.rows ?? liveRows,
+
     accept: (record) => {
-      timeline = ingest(timeline, record);
-      // A duplicate returns the identical timeline and `set` notifies only for a new
-      // reference, so a replaying feed costs no render.
-      if (frozen === undefined) view.set(timeline);
+      const next = ingest(timeline, record);
+      // A duplicate returns the identical timeline, which changes nothing and costs no
+      // render for a replaying feed.
+      if (next === timeline) return;
+      index = reindex(index, timeline, next);
+      timeline = next;
+      if (frozen !== undefined) return;
+      liveRows = pairedRows(index, timeline);
+      view.set(timeline);
     },
 
     clear: () => {
       timeline = emptyTimeline({ capacity: timeline.capacity });
+      index = emptyPairIndex;
+      liveRows = NO_PAIRED_ROWS;
       frozen = undefined;
       view.publish(timeline);
     },
@@ -98,6 +125,8 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
       const next = emptyTimeline({ capacity });
       if (next.capacity === timeline.capacity) return false;
       timeline = next;
+      index = emptyPairIndex;
+      liveRows = NO_PAIRED_ROWS;
       frozen = undefined;
       // `publish`, not `set`: a capacity change notifies whatever the value's identity.
       view.publish(next);
@@ -106,10 +135,15 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
 
     setPaused: (paused) => {
       if (paused === (frozen !== undefined)) return;
-      frozen = paused ? timeline : undefined;
+      if (paused) frozen = { timeline, rows: liveRows };
+      else {
+        // The live rows stood still while the view was frozen.
+        frozen = undefined;
+        liveRows = pairedRows(index, timeline);
+      }
       // The view may not have moved (pausing freezes what is shown), but
       // `isPaused` is read by a second subscription that must hear of it.
-      view.publish(frozen ?? timeline);
+      view.publish(frozen?.timeline ?? timeline);
     },
 
     isPaused: () => frozen !== undefined,
