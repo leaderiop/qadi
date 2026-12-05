@@ -645,7 +645,22 @@ Plans:
   3. The doc-examples gate compiles every fence against tarballs packed from the commit, in its own sandbox, and fails on a planted fence that uses a name present in `packages/*/src` but absent from the packed declarations; it passes on the current docs (NPMD-03).
   4. The Getting Started examples are compiled once against `@qadi/core@0.12.0` and the result (which compile, which do not, the command and the date) is recorded in the phase summary (NPMD-04).
 
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+**Wave 1**
+- [ ] 131-01-PLAN.md (W1): Docs banner from `readFacts` (`pendingChanges` from `.changeset/`, last npm release) through Starlight `routeMiddleware`, hidden at zero; facts self-check to 17 cases
+- [ ] 131-02-PLAN.md (W1): `scripts/lib/pack-sandbox.mjs` (temporary copy of gate 14's pack routine) and a non-exiting `compileScratch`; pack time measured, trial compile of every website fence against the tarballs, the contingency verdict recorded
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 131-03-PLAN.md (W2): `PageTitle` override adds a derived "Not on npm yet" caution notice on unreleased package pages; the effect-ui install fence becomes prose; banner and notice in the site palette (NPMD-02 package-page half only)
+- [ ] 131-04-PLAN.md (W2): Claims gate reads the banner's pending-change count and last-release version against the facts; three planted cases (56) and a stale-page proof
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 131-05-PLAN.md (W3): Step 25 compiles every website fence against the ten packed tarballs with a planted src-only self-check; DoD rows 25 and 31 under Revision 1.32 and a reserved CCR
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 131-06-PLAN.md (W4): Getting Started compiled once against `@qadi/core@0.12.0`, each fence recorded; full `pnpm check` (or the stated fallback) and requirements marked on that evidence, NPMD-02 left for Phase 136
 **UI hint**: yes
 
 ### Phase 132: Playground core

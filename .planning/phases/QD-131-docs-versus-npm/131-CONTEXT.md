@@ -70,7 +70,7 @@ CONTRIBUTING.md, `scripts/check-house-style.mjs`); spec/'s own fence checker; th
   sandbox's `node_modules`, never through `paths` into `packages/*/src`. spec/'s checker (`check-doc-examples.mjs`) stays
   on src: spec/ is normative for `main` and is not what a consumer installs. The shared compile helper in
   `scripts/lib/extract-code-fences.mjs` takes the resolution as a parameter rather than being forked.
-- **D-13 All ten packages** are packed, `@qadi/effect-ui` included: its page's fences must compile against what its
+- **D-13 All ten packages:** all ten are packed, `@qadi/effect-ui` included; its page's fences must compile against what its
   tarball will ship.
 - **D-14 Planted proof that it bites:** the gate's self-check compiles a planted fence importing a name that exists in
   `packages/*/src` but not in the packed declarations, and requires it to fail; the case first asserts the name really is
