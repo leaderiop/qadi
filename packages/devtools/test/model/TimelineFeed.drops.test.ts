@@ -335,4 +335,49 @@ describe("a timeline feed's drops", () => {
       assert.deepStrictEqual(feed.drops.getSnapshot().clientRing, GapCount.Exact({ count: 6 }));
     }),
   );
+
+  it.effect("DD16 a listener that reconfigures during a live chunk that loses six leaves the new read's ledger at exact zero", () =>
+    Effect.gen(function* () {
+      const feed = yield* timelineFeedOf({
+        capacity: 4,
+        source: answering({ live: Stream.concat(Stream.make(...run(10)), Stream.never), dropped: Effect.succeed(NO_DROPS) }),
+      });
+      const seen = watch(feed);
+      let reconfigured = false;
+      feed.timeline.subscribe(() => {
+        if (reconfigured) return;
+        reconfigured = true;
+        feed.configure({ capacity: 4, source: answering({ live: Stream.never, dropped: Effect.succeed(NO_DROPS) }) });
+      });
+
+      yield* flush;
+
+      assert.isTrue(reconfigured);
+      assert.isTrue(sameLedger(feed.drops.getSnapshot(), NO_LEDGER));
+      assert.strictEqual(seen.length, 0);
+    }),
+  );
+
+  it.effect("DD17 a listener that reconfigures to a source whose backlog loses six counts those six once", () =>
+    Effect.gen(function* () {
+      const feed = yield* timelineFeedOf({
+        capacity: 4,
+        source: answering({ live: Stream.concat(Stream.make(...run(10)), Stream.never), dropped: Effect.succeed(NO_DROPS) }),
+      });
+      let reconfigured = false;
+      feed.timeline.subscribe(() => {
+        if (reconfigured) return;
+        reconfigured = true;
+        feed.configure({
+          capacity: 4,
+          source: { read: Effect.succeed({ backlog: run(10, 100), live: Stream.never, dropped: Effect.succeed(NO_DROPS) }) },
+        });
+      });
+
+      yield* flush;
+
+      assert.isTrue(reconfigured);
+      assert.deepStrictEqual(feed.drops.getSnapshot().clientRing, GapCount.Exact({ count: 6 }));
+    }),
+  );
 });

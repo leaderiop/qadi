@@ -241,16 +241,20 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
       callAll([() => drops.set(NO_LEDGER), () => status.set(READING)], "More than one step of the timeline feed's start threw.");
     },
     engine: ({ current, guard }) => {
-      // The timeline folds first, and the ledger follows whatever a listener threw on that publish.
+      // The timeline folds first, and the ledger follows whatever a listener threw on that publish. A
+      // listener may reconfigure from inside that publish (ADR-QD-194): this read is then no longer
+      // current and its loss belongs to no ledger, so neither count nor publish reaches the new read's.
       const accept = guard((records: ReadonlyArray<StoredRecord>) => {
         const before = timeline.lost();
         callAll(
           [
             () => timeline.acceptMany(records),
             () => {
-              lostToRing += timeline.lost() - before;
+              if (current()) lostToRing += timeline.lost() - before;
             },
-            publishDrops,
+            () => {
+              if (current()) publishDrops();
+            },
           ],
           "More than one step of the timeline feed's fold threw.",
         );
