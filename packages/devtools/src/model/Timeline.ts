@@ -201,11 +201,13 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
     }
     return low;
   };
-  // The entry is among those that tie with it, which all precede the first one after it.
+  // The entry is among those that tie with it, which all precede the first one after it. `-1` when it is not
+  // in the live window: no input reaches that today, because `forget` takes an evicted entry out of its family
+  // before a lookup can name it, but a `-1` handed to `splice` would remove the last entry silently.
   const positionOf = (entry: TimelineEntry): number => {
     let at = firstAfter(entry) - 1;
     while (at >= head && list[at] !== entry) at -= 1;
-    return at;
+    return at < head ? -1 : at;
   };
   const place = (entry: TimelineEntry): void => {
     list.splice(firstAfter(entry), 0, entry);
@@ -243,7 +245,8 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
       // An outcome that arrived before its decision is waiting for exactly this.
       const orphan = family.orphans[0];
       if (orphan !== undefined) {
-        list.splice(positionOf(orphan), 1);
+        const at = positionOf(orphan);
+        if (at !== -1) list.splice(at, 1);
         family.orphans.shift();
       }
       const entry = new TimelineDecision({
@@ -281,8 +284,10 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
     // Same outcome delivered twice by a replaying feed.
     if (target.obligations?.at === record.at) continue;
     // In place: the outcome does not move the row it belongs to.
+    const at = positionOf(target);
+    if (at === -1) continue;
     const merged = new TimelineDecision({ ...target, obligations: record });
-    list.splice(positionOf(target), 1, merged);
+    list.splice(at, 1, merged);
     weights.set(merged, 1 + (weights.get(target) ?? 0));
     family.decisions[family.decisions.length - 1] = merged;
     const origin = retained.has(target) ? target : origins.get(target);
