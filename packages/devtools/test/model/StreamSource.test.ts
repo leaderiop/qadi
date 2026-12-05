@@ -11,62 +11,103 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
+import * as Random from "effect/Random";
+import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import type { DecodeRefusal, DecisionStreamFrame, StoredRecord } from "@qadi/core";
 import { sourceFromStream } from "../../src/model/StreamSource.ts";
-import type { Source } from "../../src/model/Source.ts";
+import type { Source, SourceConnection, SourceState } from "../../src/model/Source.ts";
 import { decisionRecord } from "../helpers.ts";
 import { backlogFramesOf, liveFrame, sseBody } from "./sseText.ts";
 
 const URL_ = "http://devtools.test/__decisions";
 
-/** One scripted answer: a response (`status`, SSE `frames`, and whether the body stays `open`), or a transport failure. */
+/**
+ * One scripted answer: a response (`status`, SSE `frames`, whether the body stays `open`, and a
+ * `hold` the answer waits for), or a transport failure.
+ */
 type Reply =
   | {
     readonly status: number;
     readonly frames?: ReadonlyArray<DecisionStreamFrame> | undefined;
     readonly open?: boolean | undefined;
+    readonly hold?: Latch.Latch | undefined;
   }
   | "transport";
 
 /** A body of `text`, ended unless `open`: a connection a server keeps writing to never ends. */
-const webBody = (text: string, open: boolean): ReadableStream<Uint8Array> =>
+const webBody = (
+  text: string,
+  open: boolean,
+  onController: (controller: ReadableStreamDefaultController<Uint8Array>) => void,
+): ReadableStream<Uint8Array> =>
   new ReadableStream({
     start: (controller) => {
       controller.enqueue(new TextEncoder().encode(text));
+      onController(controller);
       if (!open) controller.close();
     },
   });
 
 /**
  * A client that answers each request with the next scripted reply and records it; a request past the
- * script never answers, so a test sees exactly what was asked.
+ * script never answers, so a test sees exactly what was asked. `endBody(n)` ends the nth open body,
+ * and `interrupted()` counts requests cut short before they answered.
  */
 const scriptedClient = (replies: ReadonlyArray<Reply>) => {
   const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+  const bodies: Array<ReadableStreamDefaultController<Uint8Array>> = [];
+  let interrupted = 0;
   const client = HttpClient.make((request) => {
     requests.push(request);
-    const reply = replies[requests.length - 1];
-    if (reply === undefined) return Effect.never;
-    if (reply === "transport") {
-      return Effect.fail(
-        new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) }),
-      );
-    }
-    return Effect.succeed(
-      HttpClientResponse.fromWeb(
-        request,
-        new Response(webBody(sseBody(reply.frames ?? []), reply.open ?? false), { status: reply.status }),
-      ),
-    );
+    const index = requests.length - 1;
+    const reply = replies[index];
+    const answer: Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError> =
+      reply === undefined
+        ? Effect.never
+        : reply === "transport"
+        ? Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) }))
+        : Effect.sync(() =>
+          HttpClientResponse.fromWeb(
+            request,
+            new Response(
+              webBody(sseBody(reply.frames ?? []), reply.open ?? false, (controller) => {
+                bodies[index] = controller;
+              }),
+              { status: reply.status },
+            ),
+          )
+        );
+    const held = reply === undefined || reply === "transport" || reply.hold === undefined
+      ? answer
+      : Effect.andThen(reply.hold.await, answer);
+    return Effect.onInterrupt(held, () => Effect.sync(() => void (interrupted += 1)));
   });
-  return { layer: Layer.succeed(HttpClient.HttpClient, client), requests };
+  return {
+    layer: Layer.succeed(HttpClient.HttpClient, client),
+    requests,
+    endBody: (index: number) => bodies[index]?.close(),
+    interrupted: () => interrupted,
+  };
 };
+
+/** A few real turns, so bodies and fibers that wait on promises make the progress they can. */
+const settle = Effect.promise(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
+
+/** `Random` pinned to a value in [0, 1). */
+const randomAt = (value: number) =>
+  Effect.provideService(Random.Random, { nextIntUnsafe: () => 0, nextDoubleUnsafe: () => value });
+/** Just under 1: a full-jitter delay drawn at its ceiling. */
+const AT_MAX = 1 - 1e-9;
 
 const idsOf = (records: ReadonlyArray<StoredRecord> | undefined) =>
   (records ?? []).map((stored) => stored.record.evaluationId);
@@ -175,7 +216,7 @@ describe("sourceFromStream — one connection (beh-source)", () => {
       const text = `event: ping\ndata: x\n\n${sseBody(frames)}`;
       const client = HttpClient.make((request) =>
         Effect.succeed(
-          HttpClientResponse.fromWeb(request, new Response(webBody(text, true), { status: 200 })),
+          HttpClientResponse.fromWeb(request, new Response(webBody(text, true, () => undefined), { status: 200 })),
         )
       );
       const source = sourceFromStream({ url: URL_, httpClient: Layer.succeed(HttpClient.HttpClient, client) });
@@ -197,5 +238,257 @@ describe("sourceFromStream — one connection (beh-source)", () => {
       assert.throws(() => make({ syncTimeout: Number.NaN }), /syncTimeout must be a finite/);
       make({ syncTimeout: 0 });
     });
+  });
+});
+
+/** The state's tag with what it carries, for comparing a history. */
+const describeState = (state: SourceState): string =>
+  state._tag === "Refused"
+    ? `Refused ${state.status}`
+    : state._tag === "Disconnected"
+    ? `Disconnected ${state.cause._tag}${state.cause._tag === "Status" ? ` ${state.cause.status}` : ""}`
+    : state._tag;
+
+/** Records every state `connection` reports from now on, current one first. */
+const watch = (connection: SourceConnection) =>
+  Effect.gen(function* () {
+    const seen: Array<string> = [];
+    yield* Effect.forkScoped(
+      Stream.runForEach(connection.changes, (state) => Effect.sync(() => void seen.push(describeState(state)))),
+      { startImmediately: true },
+    );
+    yield* Effect.yieldNow;
+    return seen;
+  });
+
+/** The one connection of a read, or a failed test. */
+const connectionOf = (read: { readonly connections?: ReadonlyArray<SourceConnection> | undefined }) => {
+  const connection = read.connections?.[0];
+  return connection === undefined ? Effect.die("a stream source's read has a connection") : Effect.succeed(connection);
+};
+
+/** A source over `replies` that does not wait for a prelude, so a read returns at once. */
+const unsynced = (
+  replies: ReadonlyArray<Reply>,
+  extra?: { readonly headers?: Effect.Effect<Record<string, string>> },
+) => {
+  const script = scriptedClient(replies);
+  return { script, source: sourceFromStream({ url: URL_, httpClient: script.layer, syncTimeout: 0, ...extra }) };
+};
+
+describe("sourceFromStream — states, retry and resume (beh-source, inv-refused-terminal)", () => {
+  it.effect("a served connection that ends passes through Connecting, Connected, Disconnected Ended, Connecting", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const hold = Latch.makeUnsafe(false);
+        const { script, source } = unsynced([
+          { status: 200, open: true, hold },
+          { status: 200, open: true },
+        ]);
+        const read = yield* source.read;
+        const seen = yield* watch(yield* connectionOf(read));
+        yield* hold.open;
+        yield* settle;
+        script.endBody(0);
+        yield* settle;
+        yield* TestClock.adjust("500 millis");
+        yield* settle;
+        assert.deepStrictEqual(seen, ["Connecting", "Connected", "Disconnected Ended", "Connecting", "Connected"]);
+      }).pipe(randomAt(AT_MAX)),
+    ));
+
+  describe("a refusal is terminal (inv-refused-terminal)", () => {
+    for (const status of [401, 403, 404, 410]) {
+      it.effect(`${status}: Refused, the live half ends, and no request follows after any amount of time`, () =>
+        Effect.scoped(
+          Effect.gen(function* () {
+            const { script, source } = unsynced([{ status }, { status: 200, open: true }]);
+            const read = yield* source.read;
+            const live = yield* Stream.runCollect(read.live);
+            yield* TestClock.adjust("24 hours");
+            yield* settle;
+            const state = yield* (yield* connectionOf(read)).current;
+            assert.strictEqual(describeState(state), `Refused ${status}`);
+            assert.strictEqual(live.length, 0);
+            assert.strictEqual(script.requests.length, 1);
+          }),
+        ));
+    }
+  });
+
+  describe("a failure that may pass is retried", () => {
+    const cases: ReadonlyArray<readonly [string, Reply, string]> = [
+      ["408", { status: 408 }, "Disconnected Status 408"],
+      ["429", { status: 429 }, "Disconnected Status 429"],
+      ["500", { status: 500 }, "Disconnected Status 500"],
+      ["503", { status: 503 }, "Disconnected Status 503"],
+      ["a transport failure", "transport", "Disconnected Transport"],
+    ];
+    for (const [title, reply, expected] of cases) {
+      it.effect(`${title}: ${expected}, then a second request`, () =>
+        Effect.scoped(
+          Effect.gen(function* () {
+            const { script, source } = unsynced([reply, { status: 200, open: true }]);
+            const read = yield* source.read;
+            const connection = yield* connectionOf(read);
+            assert.strictEqual(describeState(yield* connection.current), expected);
+            assert.strictEqual(script.requests.length, 1);
+            yield* TestClock.adjust("500 millis");
+            yield* settle;
+            assert.strictEqual(script.requests.length, 2);
+            assert.strictEqual(describeState(yield* connection.current), "Connected");
+          }).pipe(randomAt(AT_MAX)),
+        ));
+    }
+  });
+
+  describe("the wait before a retry is full jitter, capped (inv-refused-terminal's counterpart)", () => {
+    it.effect("with Random at its ceiling the waits just under 500, 1000, … 16000 ms, then 30000 ms", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { script, source } = unsynced(Array.from({ length: 10 }, () => ({ status: 503 })));
+          yield* source.read;
+          for (const [index, cap] of [500, 1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000].entries()) {
+            yield* TestClock.adjust(cap - 1);
+            yield* settle;
+            assert.strictEqual(script.requests.length, index + 1, `no request before ${cap} ms`);
+            yield* TestClock.adjust(1);
+            yield* settle;
+            assert.strictEqual(script.requests.length, index + 2, `a request by ${cap} ms`);
+          }
+        }).pipe(randomAt(AT_MAX)),
+      ));
+
+    it.effect("with Random at zero the retry is immediate", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { script, source } = unsynced([{ status: 503 }, { status: 200, open: true }]);
+          yield* source.read;
+          yield* TestClock.adjust(0);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 2);
+        }).pipe(randomAt(0)),
+      ));
+
+    it.effect("a connection that reaches Connected resets the wait to the first step", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { script, source } = unsynced([
+            { status: 503 },
+            { status: 503 },
+            { status: 200, open: true },
+            { status: 503 },
+          ]);
+          yield* source.read;
+          yield* TestClock.adjust(500);
+          yield* settle;
+          yield* TestClock.adjust(1_000);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 3);
+          script.endBody(2);
+          yield* settle;
+          yield* TestClock.adjust(499);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 3, "the next wait is the first step, not the fourth");
+          yield* TestClock.adjust(1);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 4);
+        }).pipe(randomAt(AT_MAX)),
+      ));
+  });
+
+  describe("a reconnect resumes where the last connection stopped", () => {
+    const [a, b, c] = ["a", "b", "c"].map((id) => decisionRecord({ evaluationId: id }));
+
+    it.effect("sends Last-Event-ID, the last record frame's id, and none on the first attempt", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const frames = yield* backlogFramesOf([a, b].flatMap((r) => (r === undefined ? [] : [r])));
+          const second = yield* backlogFramesOf([c].flatMap((r) => (r === undefined ? [] : [r])));
+          const { script, source } = unsynced([
+            { status: 200, frames },
+            { status: 200, frames: second, open: true },
+          ]);
+          yield* source.read;
+          yield* settle;
+          yield* TestClock.adjust(500);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 2);
+          assert.strictEqual(script.requests[0]?.headers["last-event-id"], undefined);
+          assert.strictEqual(script.requests[1]?.headers["last-event-id"], frames[1]?.id);
+          assert.isString(frames[1]?.id);
+        }).pipe(randomAt(AT_MAX)),
+      ));
+
+    it.effect("a connection cut mid-prelude resumes into the same prelude", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const frames = yield* backlogFramesOf([a, b].flatMap((r) => (r === undefined ? [] : [r])));
+          const [first, second, synced] = frames;
+          const script = scriptedClient([
+            { status: 200, frames: first === undefined ? [] : [first] },
+            { status: 200, frames: [second, synced].flatMap((f) => (f === undefined ? [] : [f])), open: true },
+          ]);
+          const source = sourceFromStream({ url: URL_, httpClient: script.layer });
+          const reading = yield* Effect.forkScoped(source.read, { startImmediately: true });
+          yield* settle;
+          yield* TestClock.adjust(500);
+          yield* settle;
+          const read = yield* Fiber.await(reading);
+          assert.isTrue(Exit.isSuccess(read));
+          if (Exit.isSuccess(read)) assert.deepStrictEqual(idsOf(read.value.backlog), ["a", "b"]);
+        }).pipe(randomAt(AT_MAX)),
+      ));
+  });
+
+  it.effect("headers run once per attempt, and each request carries that attempt's value", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        let issued = 0;
+        const { script, source } = unsynced(
+          [{ status: 503 }, { status: 503 }, { status: 200, open: true }],
+          { headers: Effect.sync(() => ({ authorization: `Bearer ${(issued += 1)}` })) },
+        );
+        yield* source.read;
+        yield* TestClock.adjust(500);
+        yield* settle;
+        yield* TestClock.adjust(1_000);
+        yield* settle;
+        assert.deepStrictEqual(
+          script.requests.map((request) => request.headers["authorization"]),
+          ["Bearer 1", "Bearer 2", "Bearer 3"],
+        );
+        assert.isTrue(script.requests.every((request) => request.url === URL_));
+      }).pipe(randomAt(AT_MAX)),
+    ));
+
+  describe("closing the read's scope ends everything it started", () => {
+    it.effect("during a backoff sleep: no request follows", () =>
+      Effect.gen(function* () {
+        const scope = yield* Scope.make();
+        const { script, source } = unsynced([{ status: 503 }, { status: 200, open: true }]);
+        yield* Scope.provide(source.read, scope);
+        yield* Scope.close(scope, Exit.void);
+        yield* TestClock.adjust("1 hour");
+        yield* settle;
+        assert.strictEqual(script.requests.length, 1);
+      }).pipe(randomAt(AT_MAX)));
+
+    it.effect("during an open request: it is interrupted and no request follows", () =>
+      Effect.gen(function* () {
+        const scope = yield* Scope.make();
+        const never = Latch.makeUnsafe(false);
+        const { script, source } = unsynced([{ status: 200, hold: never }, { status: 200, open: true }]);
+        yield* Scope.provide(source.read, scope);
+        yield* settle;
+        assert.strictEqual(script.requests.length, 1);
+        assert.strictEqual(script.interrupted(), 0);
+        yield* Scope.close(scope, Exit.void);
+        yield* settle;
+        assert.strictEqual(script.interrupted(), 1);
+        yield* TestClock.adjust("1 hour");
+        yield* settle;
+        assert.strictEqual(script.requests.length, 1);
+      }).pipe(randomAt(AT_MAX)));
   });
 });
