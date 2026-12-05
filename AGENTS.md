@@ -699,6 +699,22 @@ tests build it directly. A new row is a reviewed edit to the budget and this tab
 | `packages/audit/src/CircuitBreaker.ts` | 1 | The constructor's declaration, `makeCircuitBreaker`. |
 | `packages/audit/src/GuardedStoreCall.ts` | 3 | The constructor's import and its one call, and the one `Effect.timeoutOrElse` that bounds a store call by the deadline the breaker's probe bound is made of. |
 
+**A record reaches a sink through one function: `SINK_DELIVER_BUDGET`**
+(ADR-QD-235, INV-QD-467). A sink declares the `Redaction` its audience may see, and
+`deliverRecord` (`SinkEmit.ts`) is the one place that projects a record by it before it hands the
+record to the sink's `record`; `sinkEmitter` and `decisionSinkAll`, per member, both go through it.
+A second `.record(` call is a second delivery path that skips the projection, so a sink would see
+what its audience may not. In `packages/*/src`, every `.record(` token (a call of a method named
+`record`, on any value) is counted per file and allowed only in the files below, checked in both
+directions (`[sink-deliver-once]`): a call anywhere else fails, and so does a count silently
+moving. Test scope is exempt, because a test calls a sink's `record` on purpose to pin what it does
+with a record. A new row is a reviewed edit to the budget and this table together.
+
+| Delivery call | Count | Why |
+| ------------- | ----- | --- |
+| `packages/core/src/SinkEmit.ts` | 1 | `deliverRecord`'s one `shape.record(projected)`, the only call that hands a sink a record. |
+| `packages/devtools/src/react/StoppedBox.tsx` | 1 | An announcer's `record`, not a sink's: it hands a sink nothing, and counts only because the token is a method name. |
+
 ## 7. Schema
 
 Domain types are ordinarily **hand-written interfaces** with template-literal
