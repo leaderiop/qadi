@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-05-PLAN.md
-last_updated: "2026-12-05T01:10:04.742Z"
+stopped_at: Completed QD-120-06-PLAN.md
+last_updated: "2026-12-05T01:22:35.115Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: ed931a93048643bf2e298b8e0d5bcaf07cbafef1
+state_head: f5f8f0743b6a77c600a888ade97720613eb12a84
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 6 of 17
+Plan: 7 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1057,6 +1057,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P03 | 15min | 3 tasks | 9 files |
 | Phase QD-120 P04 | 50 min | 3 tasks | 20 files |
 | Phase QD-120 P05 | 25 min | 3 tasks | 12 files |
+| Phase QD-120 P06 | 25 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -1929,6 +1930,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: Tests comparing written bytes to a version-3 fixture compare to asV4(fixture); version-2 and version-3 read fixtures are untouched
 - [Phase QD-120]: policyRef is a plain string in SinkRecordFields.ts to avoid a PolicyCatalog import cycle
 - [Phase QD-120]: 120-05: currentSpanIds skips the native tracer; refOf answers by canonical key text and none for two names; policyRef is stamped inside the contained sink call
+- [Phase QD-120]: A withheld baseline is answered with a Baseline NotCompared arm carrying the BaselineWithheld caveat; Withheld.kept is a closed Record table over verdicts and EvaluationError tags
 
 ### Pending Todos
 
@@ -2052,8 +2054,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:10:04.644Z
-Stopped at: Completed QD-120-05-PLAN.md
+Last session: 2026-12-05T01:22:34.064Z
+Stopped at: Completed QD-120-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
