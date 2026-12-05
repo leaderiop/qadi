@@ -14,6 +14,7 @@
     "preview": "astro preview",
     "pretypecheck": "pnpm --filter @qadi/core build",
     "typecheck": "astro check",
+    "e2e": "node scripts/e2e.mjs",
     "check": "pnpm typecheck && pnpm build"
   },
   "dependencies": {
