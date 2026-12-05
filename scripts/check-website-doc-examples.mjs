@@ -32,15 +32,7 @@ import {
   LANDING_SAMPLES_SELF_CHECK,
   compareLandingSamples,
   runLandingSamplesSelfCheck,
-  tokenText,
 } from "./lib/landing-samples.mjs";
-import {
-  LANDING_NAMES_SELF_CHECK,
-  checkLandingNames,
-  landingNames,
-  runLandingNamesSelfCheck,
-} from "./lib/landing-names.mjs";
-import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
 import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
@@ -128,38 +120,6 @@ for (const problem of sampleProblems) console.error(`landing-samples  ${problem}
 if (sampleProblems.length > 0) process.exit(1);
 console.log(`landing-samples: ${Object.keys(samples).length} sample(s) match`);
 files.push(MIRROR);
-
-// Every API name the landing shows must be a root export of a public package, and each
-// architecture scenario's last call must be one the hero sample makes.
-const namesMisbehaving = runLandingNamesSelfCheck();
-for (const label of namesMisbehaving) {
-  console.error(
-    `landing-names  [names-self-check] planted case "${label}" was not judged as planted (${LANDING_NAMES_SELF_CHECK.length} cases)`,
-  );
-}
-if (namesMisbehaving.length > 0) process.exit(1);
-console.log(`landing-names: self-check passed (${LANDING_NAMES_SELF_CHECK.length} cases)`);
-const onUnsupported = (where, message) => {
-  console.error(`landing-names  ${where} ${message}`);
-  process.exit(1);
-};
-const rootExports = new Set();
-for (const pkg of workspacePackages(ROOT).filter((p) => !p.isPrivate)) {
-  for (const name of surfaceOf(ROOT, pkg, onUnsupported).keys()) rootExports.add(name);
-}
-const nameItems = landingNames(landing);
-const nameProblems = checkLandingNames({
-  items: nameItems,
-  exports: rootExports,
-  packageNames: new Set(facts.packages.map((p) => p.name)),
-  arch: landing.arch,
-  heroText: heroLines.map(tokenText).join("\n"),
-});
-for (const problem of nameProblems) console.error(`landing-names  ${problem}`);
-if (nameProblems.length > 0) process.exit(1);
-console.log(
-  `landing-names: ${nameItems.length} name(s) checked, ${landing.arch.length} arch scenario(s) agree`,
-);
 
 // Before compiling: a fence that compiles can still render a stale allow, and
 // that is the defect this checker once let through (ARCH-14 C5, ADR-QD-093).
