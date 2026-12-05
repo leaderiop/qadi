@@ -221,6 +221,26 @@ test.describe("every lifecycle state, capped and recovered", () => {
     await expect(verdict).toHaveAttribute("data-state", "allow");
   });
 
+  test("a hung worker is stopped 3 s after the first unanswered run, however often the visitor submits again", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: 0 });
+    await stubWorker(page, 'postMessage({ type: "ready" });');
+    await page.goto("/playground/", { waitUntil: "load" });
+    // Freeze the page's clock: time then moves only by `runFor`, so real elapsed time cannot fire the cap.
+    await page.clock.pauseAt(1_000);
+    const verdict = page.locator("#verdict");
+
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "running");
+    await page.clock.runFor(2_000);
+    // A newer run queues behind the hung one; it must not buy the evaluator another 3 s.
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "running");
+    await page.clock.runFor(1_000);
+    await expect(verdict).toHaveAttribute("data-state", "stopped");
+  });
+
   test("a throw inside the worker is Crashed with its message, and the next run respawns it", async ({ page }) => {
     await stubWorker(
       page,

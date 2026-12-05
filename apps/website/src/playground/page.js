@@ -89,6 +89,11 @@ let loadTimer;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let runTimer;
 
+const clearRunTimer = () => {
+  clearTimeout(runTimer);
+  runTimer = undefined;
+};
+
 /**
  * Writes the card: each child's text and `hidden`, the state the CSS keys off, and `aria-busy` on the result
  * while the card says Loading or Running. Under 60rem a visitor's run brings the card into view when it is
@@ -165,11 +170,11 @@ const markRefused = (outcome) => {
  */
 const show = (id, outcome) => {
   if (id !== runId) return;
+  clearRunTimer();
   if (id === linkRun && outcome._tag === "Refused") {
     fallBack({ _tag: "FieldRefused", input: outcome.input, message: outcome.message });
     return;
   }
-  clearTimeout(runTimer);
   retry.toggleAttribute("hidden", true);
   setCard(verdictView(outcome));
   setPanels(panelsView(outcome));
@@ -193,7 +198,7 @@ const showLifecycle = (kind, message) => {
 /** Drops the worker and both timers; the next run starts a new one. */
 const stopWorker = () => {
   clearTimeout(loadTimer);
-  clearTimeout(runTimer);
+  clearRunTimer();
   worker?.terminate();
   worker = undefined;
   isReady = false;
@@ -206,9 +211,11 @@ const post = (request) => {
   if (posted === undefined) return;
   posted.postMessage(request);
   showLifecycle("running");
-  clearTimeout(runTimer);
+  // Arm once, when the worker goes from idle to busy: a newer run queues behind a hung one and buys it no time.
+  if (runTimer !== undefined) return;
   runTimer = setTimeout(() => {
-    if (worker !== posted || request.id !== runId) return;
+    runTimer = undefined;
+    if (worker !== posted) return;
     stopWorker();
     showLifecycle("stopped");
   }, RUN_CAP_MILLIS);
@@ -248,7 +255,7 @@ const startWorker = () => {
     } else if (data?.type === "outcome") {
       show(data.id, data.outcome);
     } else if (data?.type === "defect" && data.id === runId) {
-      clearTimeout(runTimer);
+      clearRunTimer();
       showLifecycle("crashed", String(data.message));
     }
   });
@@ -265,7 +272,6 @@ const run = (byVisitor = true) => {
   linkNotice.textContent = "";
   const id = ++runId;
   visitorRun = byVisitor;
-  clearTimeout(runTimer);
   if (typeof Worker === "undefined") {
     showLifecycle("not-loaded-unsupported");
     return;
