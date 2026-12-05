@@ -53,7 +53,7 @@ const replayable = (self: Replay) => {
 };
 
 const checked = (self: Baseline) => {
-  if (self._tag !== "Checked") throw new Error(`expected Checked: ${self.reason}`);
+  if (self._tag !== "Checked") throw new Error(`expected Checked, got ${self._tag}`);
   return self;
 };
 

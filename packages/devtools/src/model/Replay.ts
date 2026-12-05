@@ -101,7 +101,8 @@ export const replayInput = (entry: TimelineEntry): Replay => {
 /** Why a comparison against a logged row cannot be taken at face value. */
 export type BaselineCaveat =
   | { readonly _tag: "TraceUndisclosed"; readonly reason: string }
-  | { readonly _tag: "BaselineFailed"; readonly reason: string };
+  | { readonly _tag: "BaselineFailed"; readonly reason: string }
+  | { readonly _tag: "BaselineWithheld"; readonly reason: string };
 
 /** A baseline in one line, with the one bit a view colours it by. */
 export interface BaselineReading {
@@ -111,6 +112,12 @@ export interface BaselineReading {
 
 export type Baseline =
   | { readonly _tag: "Unavailable"; readonly reason: string }
+  | {
+      /** A withheld record has no trace, so no comparison was run (BEH-QD-909). */
+      readonly _tag: "NotCompared";
+      readonly evaluationId: string;
+      readonly caveat: Extract<BaselineCaveat, { readonly _tag: "BaselineWithheld" }>;
+    }
   | {
       readonly _tag: "Checked";
       readonly evaluationId: string;
@@ -140,9 +147,23 @@ export const baselineDiff = (entry: TimelineEntry, simulated: EvaluationOutcome)
   }
 
   const decision = entry.decision;
+  const logged = decision.outcome;
+  // A withheld baseline kept only a verdict or a failure tag, so comparing it would
+  // report differences that are the redaction's, not the evaluator's.
+  if (logged._tag === "Withheld") {
+    return {
+      _tag: "NotCompared",
+      evaluationId: entry.evaluationId,
+      caveat: {
+        _tag: "BaselineWithheld",
+        reason:
+          "the logged record was withheld by its sink's redaction, so there is no trace to compare against",
+      },
+    };
+  }
   const compared: Compared = {
-    comparison: compareOutcomes(decision.outcome, simulated),
-    caveat: caveatOf(decision.policy, decision.outcome),
+    comparison: compareOutcomes(logged, simulated),
+    caveat: caveatOf(decision.policy, logged),
   };
   return { _tag: "Checked", evaluationId: entry.evaluationId, ...compared, reading: readBaseline(compared) };
 };

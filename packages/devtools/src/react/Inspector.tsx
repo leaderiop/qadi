@@ -22,7 +22,7 @@ import {
 } from "../model/Inspect.ts";
 import type { Selection } from "../model/Selection.ts";
 import type { TimelineDecision, TimelineEntry, TimelineOrphan } from "../model/Timeline.ts";
-import { FAILURE_IS_NOT_A_DENIAL, verdictOf } from "../model/Verdict.ts";
+import { FAILURE_IS_NOT_A_DENIAL, verdictOf, withheldSentence } from "../model/Verdict.ts";
 import { button, colors, heading, muted, panel } from "./theme.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
@@ -135,7 +135,7 @@ const DecisionPanels: FC<{ readonly entry: TimelineDecision }> = ({ entry }) => 
  *
  * Only an allow has a field set or duties: `Deny` carries neither — a denial
  * permits nothing, so there is nothing for it to narrow and nothing it can
- * oblige — and a failure has no tree at all. A gate report is shown whatever
+ * oblige — and a failure or a withheld record has no tree at all. A gate report is shown whatever
  * the outcome, because one that arrived is a fact.
  */
 const outcomePanels: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>().pipe(
@@ -143,6 +143,15 @@ const outcomePanels: (self: RecordOutcome) => ReactNode = Match.type<RecordOutco
     Failed: ({ error, obligation }) => (
       <>
         <FailurePanel error={error} />
+        <ObligationsPanel duties={[]} obligation={obligation} />
+      </>
+    ),
+    Withheld: ({ kept, obligation }) => (
+      <>
+        <section style={panel} data-testid="qadi-withheld">
+          <div style={heading}>withheld</div>
+          <p style={{ ...muted, marginTop: 0, marginBottom: 0 }}>{withheldSentence(kept)}</p>
+        </section>
         <ObligationsPanel duties={[]} obligation={obligation} />
       </>
     ),

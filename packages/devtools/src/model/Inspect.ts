@@ -31,7 +31,7 @@ import * as Schema from "effect/Schema";
 import { Combining, explain, FieldStrategy, foldAligned, tracePathKey } from "@qadi/core";
 import type {
   Allow,
-  EvaluationOutcome,
+  DecisionRecordOutcome,
   EvaluationError,
   Explanation,
   Obligation,
@@ -40,6 +40,7 @@ import type {
   Policy,
   RuleEffect,
   Trace,
+  WithheldKept,
 } from "@qadi/core";
 import type { TimelineEntry } from "./Timeline.ts";
 
@@ -147,7 +148,7 @@ export const describeTracePath = (path: ReadonlyArray<number>): string =>
 /**
  * The tree for a timeline row, or nothing.
  *
- * **Nothing** for an orphan and for a failed evaluation, and the caller must
+ * **Nothing** for an orphan, for a failed evaluation and for a withheld record, and the caller must
  * render that as an error panel rather than as an empty tree. An empty
  * requirement tree reads as "no requirements", which reads as "allowed" — the
  * exact inversion INV-QD-006 exists to prevent.
@@ -184,10 +185,12 @@ export const ObligationState = Data.taggedEnum<ObligationState>();
  * readings of one record are two places that can disagree (ARCH-67). A
  * failure carries no tree, because an empty one would read as "allowed"
  * (INV-QD-006); an allow's `fields` of `undefined` means every field
- * (INV-QD-004).
+ * (INV-QD-004). A withheld record is its own reading, with no tree for the same
+ * reason: what it kept is `kept` and nothing else (BEH-QD-909).
  */
 export type RecordOutcome = Data.TaggedEnum<{
   Failed: { readonly error: EvaluationError; readonly obligation: ObligationState };
+  Withheld: { readonly kept: WithheldKept; readonly obligation: ObligationState };
   Denied: { readonly tree: InspectNode; readonly obligation: ObligationState };
   Allowed: {
     readonly tree: InspectNode;
@@ -219,13 +222,15 @@ const obligationState = (
  */
 export const readOutcome = (
   policy: Policy,
-  outcome: EvaluationOutcome,
+  outcome: DecisionRecordOutcome,
   reported: ObligationRecord | undefined,
 ): RecordOutcome =>
   Match.value(outcome).pipe(
     Match.tagsExhaustive({
       Failed: ({ error }) =>
         RecordOutcome.Failed({ error, obligation: obligationState([], reported) }),
+      Withheld: ({ kept }) =>
+        RecordOutcome.Withheld({ kept, obligation: obligationState([], reported) }),
       Decided: ({ decision }) =>
         Match.value(decision).pipe(
           Match.tagsExhaustive({

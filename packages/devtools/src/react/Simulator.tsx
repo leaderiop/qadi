@@ -33,7 +33,7 @@ import type {
   SimulationSnapshot,
 } from "../model/SimulationSession.ts";
 import type { SourceChoice, SourceOption, SourceRefusal } from "../model/SimulationSource.ts";
-import { FAILURE_IS_NOT_A_DENIAL, verdictOfOutcome } from "../model/Verdict.ts";
+import { FAILURE_IS_NOT_A_DENIAL, verdictOfOutcome, withheldSentence } from "../model/Verdict.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
 import { useSimulationSnapshot } from "./useSimulationSession.ts";
@@ -405,6 +405,8 @@ const ResultCard: FC<{
 const resultBody: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>().pipe(
   Match.tagsExhaustive({
     Failed: ({ error }) => <SimulatedFailure error={error} />,
+    // A simulation never withholds; the arm exists so the reading stays one closed union.
+    Withheld: ({ kept }) => <span>{withheldSentence(kept)}</span>,
     Denied: ({ tree }) => <PolicyTree node={tree} showStatus />,
     Allowed: ({ tree }) => <PolicyTree node={tree} showStatus />,
   }),
@@ -414,6 +416,7 @@ const resultBody: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>
 const resultGrant: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>().pipe(
   Match.tagsExhaustive({
     Failed: () => null,
+    Withheld: () => null,
     Denied: () => null,
     Allowed: ({ fields, duties, obligation }) => (
       <>
@@ -472,11 +475,13 @@ const Duration: FC<{
 
 /** Whether the reconstruction reproduces the row it was seeded from. */
 const BaselineCard: FC<{ readonly baseline: Baseline }> = ({ baseline }) => {
-  if (baseline._tag === "Unavailable") {
+  if (baseline._tag !== "Checked") {
     return (
       <section style={panel} data-testid="qadi-baseline">
         <div style={heading}>baseline</div>
-        <span style={muted}>{baseline.reason}</span>
+        <span style={muted}>
+          {baseline._tag === "Unavailable" ? baseline.reason : baseline.caveat.reason}
+        </span>
       </section>
     );
   }

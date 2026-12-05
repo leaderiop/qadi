@@ -205,5 +205,7 @@ const resourceOf = (entry: TimelineEntry): string => {
 const durationOf = (entry: TimelineEntry): string => {
   if (entry._tag !== "TimelineDecision") return "";
   const outcome = entry.decision.outcome;
+  // A withheld record kept no duration either; saying so is not the same as blank.
+  if (outcome._tag === "Withheld") return "withheld";
   return outcome._tag === "Decided" ? String(outcome.decision.durationMillis) : "";
 };
