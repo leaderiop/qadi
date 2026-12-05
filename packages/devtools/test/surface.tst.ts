@@ -23,12 +23,14 @@ import {
   makeTimelineFeed,
   pickedOf,
   type AskedQuestionLike,
+  type CardTone,
   type Diagnostics,
   type DiagnosticsFeed,
   type DiagnosticsOptions,
   type DiagnosticsReadOptions,
   type DiagnosticsReading,
   type DiagnosticsReadout,
+  type DisplayState,
   type DockModel,
   type DockModelInputs,
   type DockModelOptions,
@@ -36,6 +38,7 @@ import {
   type DropLedger,
   type DropTotal,
   type ExplorerSession,
+  type ExternalStore,
   type GatesFeed,
   type GatesSnapshot,
   type HeldChoiceStore,
@@ -47,6 +50,7 @@ import {
   type QuestionsSnapshot,
   type ReadableStore,
   type ServicesView,
+  type StopLedger,
   type StoreBound,
   type TimelineFeed,
   type TimelineFeedInputs,
@@ -71,7 +75,9 @@ export type {
   BaselineReading,
   BecameError,
   CacheReport,
+  CallsView,
   CapturedAnswers,
+  CardTone,
   Catalogue,
   ChipAdded,
   ChipView,
@@ -89,6 +95,7 @@ export type {
   DiagnosticsSnapshot,
   DiagnosticsStatus,
   DisconnectCause,
+  DisplayState,
   DockModel,
   DockModelInputs,
   DockModelOptions,
@@ -105,6 +112,7 @@ export type {
   ExplorerShown,
   ExplorerSnapshot,
   ExplorerView,
+  ExternalStore,
   FieldView,
   Filters,
   GateGroup,
@@ -118,6 +126,7 @@ export type {
   HeldChoiceStore,
   HydrationActivity,
   HydrationDrops,
+  HydrationDropsView,
   HydrationView,
   InspectKind,
   InspectNode,
@@ -143,6 +152,7 @@ export type {
   PortCallLog,
   PortCallOf,
   PortCallPort,
+  PortCardRow,
   PortReport,
   QuestionRow,
   QuestionsSnapshot,
@@ -177,6 +187,7 @@ export type {
   SourceRefusal,
   SourceState,
   StillFailed,
+  StopLedger,
   StoreBound,
   StreamSourceOptions,
   SweepCost,
@@ -584,4 +595,19 @@ test("the dock takes nine model inputs and two host props, each accepting undefi
     readonly unknownParents: undefined;
     readonly onInvalidate: undefined;
   }>().type.toBeAssignableTo<DevtoolsDockProps>();
+});
+
+test("the display vocabulary a renderer paints with is public (ADR-QD-242)", () => {
+  expect<DisplayState>().type.toBe<
+    "Allow" | "Deny" | "Error" | "Unknown" | "Pending" | "Rechecking" | "NotReached" | "Unrecognised"
+  >();
+  expect<CardTone>().type.toBe<"Warning" | "Plain">();
+  expect<StopLedger<string>["count"]>().type.toBe<number>();
+  expect<StopLedger<string>["stop"]>().type.toBe<string | undefined>();
+});
+
+test("an external store is a readable store with two writes, so an island's sessions reuse the model's mechanics", () => {
+  expect<ExternalStore<number>>().type.toBeAssignableTo<ReadableStore<number>>();
+  expect<ExternalStore<number>["set"]>().type.toBe<(next: number) => void>();
+  expect<ExternalStore<number>["publish"]>().type.toBe<(next: number) => void>();
 });

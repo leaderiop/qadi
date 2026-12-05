@@ -18,13 +18,16 @@ import {
 } from "@qadi/core";
 import {
   DropTotal,
+  FAILURE_IS_NOT_A_DENIAL,
   LensSnapshot,
   StoreBound,
   dropTotal,
   isPicking,
   makeDockModel,
+  noStops,
   pickedOf,
   sourceFromRecords,
+  unwiredHydration,
   type LensSession,
 } from "../../src/index.ts";
 
@@ -114,4 +117,17 @@ describe("the public dock model (DVMOD-04, ADR-QD-241)", () => {
       assert.strictEqual(model.lens.getSnapshot(), before);
     }),
   );
+});
+
+describe("the constants the model shares are frozen or primitive (ADR-QD-242)", () => {
+  // Every dock reads these, so a consumer that wrote to one would change what every other consumer reads.
+  it("an empty stop ledger, and the store of a panel rendered alone, cannot be written to", () => {
+    assert.isTrue(Object.isFrozen(noStops));
+    assert.isTrue(Object.isFrozen(unwiredHydration));
+    assert.isTrue(Object.isFrozen(unwiredHydration.getSnapshot()));
+  });
+
+  it("the sentence a failed evaluation shows is a string", () => {
+    assert.strictEqual(typeof FAILURE_IS_NOT_A_DENIAL, "string");
+  });
 });
