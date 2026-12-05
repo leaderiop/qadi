@@ -145,14 +145,79 @@ Owner decisions:
 
 ## Traceability
 
+Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROADMAP.md`.
+
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (filled by the roadmap) | | |
+| FACT-01 | Phase 129 | Pending |
+| FACT-02 | Phase 129 | Pending |
+| FACT-03 | Phase 129 | Pending |
+| FACT-04 | Phase 129 | Pending |
+| FACT-05 | Phase 129 | Pending |
+| FACT-06 | Phase 129 | Pending |
+| SGATE-01 | Phase 130 | Pending |
+| SGATE-02 | Phase 130 | Pending |
+| SGATE-03 | Phase 130 | Pending |
+| NPMD-01 | Phase 131 | Pending |
+| NPMD-02 | Phase 131 | Pending |
+| NPMD-03 | Phase 131 | Pending |
+| NPMD-04 | Phase 131 | Pending |
+| PLAY-01 | Phase 132 | Pending |
+| PLAY-02 | Phase 132 | Pending |
+| PLAY-03 | Phase 132 | Pending |
+| PLAY-04 | Phase 132 | Pending |
+| PLAY-05 | Phase 132 | Pending |
+| PLAY-06 | Phase 133 | Pending |
+| PLAY-07 | Phase 133 | Pending |
+| PLAY-08 | Phase 133 | Pending |
+| PLAY-09 | Phase 133 | Pending |
+| PLAY-10 | Phase 133 | Pending |
+| LAND-01 | Phase 134 | Pending |
+| LAND-02 | Phase 134 | Pending |
+| LAND-03 | Phase 134 | Pending |
+| LAND-04 | Phase 134 | Pending |
+| LAND-05 | Phase 134 | Pending |
+| LAND-06 | Phase 134 | Pending |
+| LAND-07 | Phase 134 | Pending |
+| DEVX-01 | Phase 137 | Pending |
+| DEVX-02 | Phase 137 | Pending |
+| SUX-01 | Phase 135 | Pending |
+| SUX-02 | Phase 135 | Pending |
+| SUX-03 | Phase 135 | Pending |
+| SUX-04 | Phase 135 | Pending |
+| SUX-05 | Phase 135 | Pending |
+| SUX-06 | Phase 135 | Pending |
+| LEARN-01 | Phase 136 | Pending |
+| LEARN-02 | Phase 136 | Pending |
+| LEARN-03 | Phase 136 | Pending |
+| LEARN-04 | Phase 136 | Pending |
+| LEARN-05 | Phase 136 | Pending |
+| LEARN-06 | Phase 136 | Pending |
+| LEARN-07 | Phase 136 | Pending |
+| LEARN-08 | Phase 136 | Pending |
+| LEARN-09 | Phase 136 | Pending |
 
 **Coverage:**
 - v1 requirements: 47 total
-- Mapped to phases: 0 (pending roadmap)
+- Mapped to phases: 47
+- Unmapped: 0
+
+Per phase:
+- Phase 129: 6
+- Phase 130: 3
+- Phase 131: 4
+- Phase 132: 5
+- Phase 133: 5
+- Phase 134: 7
+- Phase 135: 6
+- Phase 136: 9
+- Phase 137: 2
+
+Cross-phase notes (recorded in the roadmap, not extra mappings):
+- FACT-06 is verified in Phase 129 for the package set and for restated dependency versions. Its two later clauses are written in the same change as the behaviour they describe and appear in those phases' success criteria: the playground sentence in Phase 132 (PLAY-05), the Plex Sans Arabic exception in Phase 135 (SUX-04).
+- NPMD-03 moves to Phase 136 only if a v1.16-owned page (`docs/packages/devtools.md`) fails against the packed declarations in Phase 131; the table is updated then.
+- SUX-03's page-length budget is set in Phase 134's first plan and verified in Phase 135.
 
 ---
 *Requirements defined: 2026-12-05*
-*Last updated: 2026-12-05 after initial definition*
+*Last updated: 2026-12-05 after roadmap creation (Phases 129-137)*

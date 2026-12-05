@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.17
 milestone_name: Website — Value and Truth
 status: planning
-last_updated: "2026-12-05T02:54:01.162Z"
+last_updated: "2026-12-05T03:30:18.000Z"
 last_activity: 2026-12-05
 progress:
-  total_phases: 0
+  total_phases: 9
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -17,17 +17,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-04)
+See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning the next milestone (queued: the devtools enhancement, `.planning/MILESTONE-CONTEXT.devtools.md`). v1.15 closed 2026-12-04 as an override closeout (phases 115–119 stale-but-passed; 119.1 passed).
+**Current focus:** v1.17 Website — Value and Truth (worktree `../qadi-website`, branch `website`): roadmap created, Phases 129-137. Next: Phase 129, Facts foundation and truth corrections. v1.16 Devtools Enhancement runs in parallel on `devtools` (phases 120-128); Phases 136 and 137 wait for it to merge into `website`.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: Not started (roadmap created; Phase 129 is next)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-12-05 — Milestone v1.17 started
+Status: Ready to plan
+Last activity: 2026-12-05 — v1.17 roadmap created (9 phases, 47/47 requirements mapped)
 
 
 ## Performance Metrics
@@ -2010,6 +2010,7 @@ Last activity: 2026-12-05 — Milestone v1.17 started
 - v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
 - v1.14 roadmap created 2026-12-01: Phases 109-114, one per review candidate (ARCH-147 to ARCH-152), strictly serial (decision D3); 30 of 30 requirements mapped (23 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research skipped (owner); Phase 109 is a live defect with an owner-approved characterisation change (D5), Phase 113 may close as a recorded decision (D7) and Phase 114 as a recorded rejection (D6)
 - Phase 119.1 inserted after Phase 119: Address tech debt: v1.15 review items (the 21 items in .planning/v1.15-MILESTONE-AUDIT.md) (URGENT)
+- v1.17 roadmap created 2026-12-05: Phases 129-137 (129 facts and truth corrections, 130 built-site gates, 131 docs versus npm, 132 playground core, 133 playground depth, 134 landing value, 135 site UX, 136 docs that teach, 137 devtools showcase); 47 of 47 requirements mapped; runs in parallel with v1.16 (phases 120-128 on `devtools`) in the `website` worktree; 136 and 137 hold every edit to a file v1.16 touches and start only after `devtools` merges into `website`; research flags (spike or verification as plan 1) on 131, 132, 133 and 134
 
 ## Deferred Items
 
@@ -2030,7 +2031,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 ## Session Continuity
 
 Last session: 2026-12-04T05:18:27.000Z
-Stopped at: Phase QD-119.1 complete — milestone v1.15 ready to audit and complete
+Stopped at: v1.17 roadmap created — ready to plan Phase 129
 Resume file: None
 
 ## Operator Next Steps
@@ -2041,4 +2042,4 @@ Resume file: None
 
 
 
-- Start the next milestone with /gsd-new-milestone
+- Plan Phase 129 with /gsd-plan-phase 129 (or /gsd-discuss-phase 129 first). Do not start Phases 136-137 until `devtools` (v1.16) has merged into `website`.

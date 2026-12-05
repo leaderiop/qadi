@@ -18,6 +18,7 @@
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
 - ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; merged to `main` in #174; not released) — [archive](milestones/v1.14-ROADMAP.md)
 - ✅ **v1.15 Effect UI Binding** — Phases 115-119, plus inserted 119.1 (completed 2026-12-04; branch `effect-ui` off `main` at `9c85c380`; not merged, not released) — [archive](milestones/v1.15-ROADMAP.md)
+- 🚧 **v1.17 Website — Value and Truth** — Phases 129-137 (in progress; branch `website` off `main`, worktree `../qadi-website`; runs in parallel with v1.16 Devtools Enhancement on `devtools`, which owns phases 120-128)
 
 ## Phases
 
@@ -526,3 +527,205 @@ Full details: [milestones/v1.15-ROADMAP.md](milestones/v1.15-ROADMAP.md) · requ
 [milestones/v1.15-MILESTONE-AUDIT.md](milestones/v1.15-MILESTONE-AUDIT.md)
 
 </details>
+
+## 🚧 v1.17 Website — Value and Truth (Phases 129-137)
+
+### Overview
+
+A developer who lands on qadi.dev learns within the hero what problem Qadi removes for them, can run a working authorized request from the docs (or a live playground) in minutes, and never meets a claim, version or code sample that is false against what npm ships. The milestone has four strands: a truth pass (every fact has one reader, and gates check the built site against it), a value pass (outcome-led landing, full inventory, an honest comparison, a Part 11 table), a live in-browser policy playground running the real `@qadi/core` build, and a docs pass that teaches. The 47 requirements are in `.planning/REQUIREMENTS.md`, with the owner's decisions of 2026-12-05 at its head; the research is `.planning/research/SUMMARY.md`.
+
+Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) in parallel with v1.16 Devtools Enhancement on branch `devtools`, which owns phases QD-120..128. Phases start at 129 so ids never collide; never reuse 120-128 on this branch. No push, merge, release or publish without the owner's request.
+
+**Execution order: numeric (129 → 137), with one relaxation and one hard gate.**
+- 131 (docs versus npm) and 132 (playground core) do not depend on each other and may swap.
+- **Phases 136 and 137 run only after v1.16 (branch `devtools`) has merged into `website`.** Plan 120-14 and the 0.13 upgrade notes edit the same pages, so every edit to a file v1.16 touches is held for that block, with one conflict-resolution point at the start of 136. The files known to overlap (`git diff main...devtools --name-only`, 2026-12-05): `apps/website/src/content/docs/docs/packages/devtools.md`, `apps/website/src/content/docs/docs/reference/upgrading.md` (and its sidebar label), `scripts/check-package-install.mjs`, `scripts/check-house-style.mjs`. Re-run that diff at the start of each phase.
+- Shared files that both milestones append to (`package.json`'s `check`, the DoD table and its one-line change history, the README gate word, `STATE.md`, `ROADMAP.md`) are edited only in the last plan of the phase that needs them, right after `git fetch` and a dry-run merge of `devtools`. If v1.16 has already appended rows or steps, take the next free numbers and re-run `node scripts/check-dod-table.mjs`. `STATE.md` and `ROADMAP.md` conflicts resolve as append-only. Spec ids come from `scripts/next-id.mjs`, never hand-picked.
+
+**Standing rules for every phase** (from the research, not requirements): a doc changes in the same commit as the behaviour it describes (`apps/website/PRODUCT.md`, `DESIGN.md`); no hand-typed count, version or package list in new copy (read it through `readFacts`); no copy that says "compliant", "certified" or "validated"; the site keeps a static build with no registry call and no `eval`.
+
+| Phase | Area | v1.16-touched files edited | Research / spike |
+|-------|------|----------------------------|------------------|
+| 129 | `scripts/lib`, landing, `PRODUCT.md`, `DESIGN.md` | none | none; deploy root settled by the owner (monorepo root, facts read live at build) |
+| 130 | `scripts/`, `package.json`, DoD, README | none beyond the shared append lines in the last plan | none (house gate skeleton; the count patterns are tuned on the real `dist/`) |
+| 131 | Starlight banner, `scripts/lib/pack-sandbox.mjs`, doc-examples gate | none (`devtools.md` fences are only compiled, gate 14 is untouched) | banner mechanism on Starlight 0.42.10; pack time; the one-off 0.12.0 compile |
+| 132 | `apps/website` playground route and engine | none | bundle and cold-start spike first |
+| 133 | playground tabs and editor | none | where `diffTraces` lives; `@qadi/predicate-sql` and CodeMirror weight against the 200 KB budget |
+| 134 | landing, `/compare`, `/features`, `/models`, packages index, Compliance | none | competitor cells re-verified on ship day; eCFR section numbers; the owner reads the Part 11 table |
+| 135 | header, fonts, head, favicon, og:image, motion | none | browser check: Chromium, Firefox, Safari |
+| 136 | docs content, gate 14 pack routine | `upgrading.md` and its sidebar label, `devtools.md` fences, `check-package-install.mjs` | none |
+| 137 | devtools showcase | `devtools.md` | real dock captures from the example app |
+
+### Phases
+
+- [ ] **Phase 129: Facts foundation and truth corrections** - Every version, package list, Node floor and gate count the site shows renders from one reader of its repo source, and every false claim the review found is corrected
+- [ ] **Phase 130: Built-site gates** - A link gate and a claims gate over the built site run as `pnpm check` steps, so a broken link or a false claim fails before anyone reads it
+- [ ] **Phase 131: Docs versus npm** - A "docs track main" banner on every docs page and doc examples compiled against the packed tarballs, with the gap to npm 0.12.0 measured once
+- [ ] **Phase 132: Playground core** - On `/playground` a visitor edits a policy, a subject and a resource and sees the real `@qadi/core` decision, trace and explanation, safely, lazily and shareable by URL
+- [ ] **Phase 133: Playground depth** - Assertions, a trace diff, a "who can do this?" tab, the compiled SQL `WHERE`, and an accessible highlighted editor
+- [ ] **Phase 134: Landing value** - An outcome-led hero, the reader's problem first, everything visible through index pages, an honest `/compare`, one policy on three surfaces, and a Part 11 control table
+- [ ] **Phase 135: Site UX** - No overlap at any width, readable hero code, bounded motion, a joined Arabic wordmark, one header everywhere, and a favicon and og:image on every page
+- [ ] **Phase 136: Docs that teach** - After v1.16 merges: a runnable quickstart, the example walkthrough, an ordered Concepts sidebar, the missing guides, fixed examples and one pack routine
+- [ ] **Phase 137: Devtools showcase** - After v1.16 merges: concrete debugging stories told with real captures of the dock, linked from the landing and from the devtools page
+
+### Phase Details
+
+### Phase 129: Facts foundation and truth corrections
+
+**Goal**: Every fact the site states (version, package set, Node floor, merge-gate count) renders from one reader of the repo source that owns it, and every false claim the 2026-12-05 review found is corrected, so a visitor never reads a number the repo contradicts and later copy has a single place to read facts from.
+**Depends on**: Nothing (first phase of v1.17)
+**Requirements**: FACT-01, FACT-02, FACT-03, FACT-04, FACT-05, FACT-06
+**Research**: none. The deploy root is settled (the site builds from the monorepo root, so `readFacts` reads `packages/*` live); a missing source throws, and an empty derivation is a failure, not zero.
+**Plan order (required)**: the shared readers first (`merge-gate.mjs`, `public-surface.mjs`, `website-facts.mjs`, lifted verbatim from the gates that own them, with both gates re-run to prove no behaviour change), then the hero-anchor fix in `check-publish-status.mjs` (and DoD row 27 in the same change) before any hero copy moves, then the landing and the corrections.
+**Success Criteria** (what must be TRUE):
+  1. The built landing shows the published version, all ten packages with `@qadi/effect-ui` marked "not yet on npm", the requirements (Node ≥22.12 and `effect@^4`, stated as needed by Promise users too) and the merge-gate count (the expanded step count of `pnpm check`); changing a source (a package's `engines`, a `check` step) and rebuilding changes the page, and a missing source fails the build instead of rendering zero (FACT-01, FACT-02).
+  2. A text search of the built site finds none of the review's false claims: "24 checks" and "24 / 24", "nine packages", "Node 20+", "every roadmap item shipped", "No Effect required", "provably agree", the blog's "0.0.0 unpublished", and the compliance page's "five capabilities", "nothing silently lost" and its mutation-gate citation (FACT-03).
+  3. Every landing code sample uses only real package-root exports and the samples agree: the hero uses `EvaluationServicesNone`, the obligations card drops `onObligations`, the roles code, its diagram and the screen-reader text describe the same graph, and the architecture deny scenario names the call its policy uses (FACT-04).
+  4. Rewording the hero leaves `pnpm spec:publish-status` green because the gate no longer matches literal hero text, and DoD row 27 describes what the gate now checks; `node scripts/check-dod-table.mjs` passes (FACT-05).
+  5. `apps/website/PRODUCT.md` and `DESIGN.md` match the repo as it stands when this phase closes: the ten-package set, no restated dependency version, no claim a later phase has to unmake (FACT-06).
+
+**Plans**: TBD
+**UI hint**: no
+
+### Phase 130: Built-site gates
+
+**Goal**: A broken link or a false claim in the built site fails `pnpm check` before anyone reads it, so the copy that phases 131-137 write is checked as it lands.
+**Depends on**: Phase 129 (the claims gate compares the built site against `readFacts`)
+**Requirements**: SGATE-01, SGATE-02, SGATE-03
+**Research**: none. Both gates follow the house skeleton (named checks, `[check-name]` prefixes, empty-input failure, a planted-bad-input self-check); the count patterns are tuned on the real `dist/` for false positives. External links are not gated. The claims gate prints "no presets file, skipped" until Phase 132 adds its preset check, stated rather than silent.
+**Plan order (required)**: the two scripts first, each runnable alone (`pnpm spec:website-links`, `pnpm spec:website-claims`) with anything they find on the current site fixed, never allow-listed; the wiring is the last plan of the phase and opens with `git fetch` and a (dry-run) merge of `devtools` so the new steps take the next free numbers (30 and 31 if v1.16 has appended nothing).
+**Success Criteria** (what must be TRUE):
+  1. The link gate exits non-zero, naming page and target, on a planted broken internal link, a planted missing `#fragment` and a planted docs page the sidebar does not reach; a built site that scans fewer links than a floor fails, so a zero-link run cannot pass (SGATE-01).
+  2. The claims gate exits non-zero on a planted landing API name no package root exports, a planted count, version or Node literal that disagrees with the facts, and a planted banned phrase (compliant, certified, validated, compliance-ready, provably, guarantee, bulletproof, battle-tested) outside the allow-list of exact negated sentences; both gates pass on the current corrected site (SGATE-01, SGATE-02).
+  3. Both gates run as separate `pnpm check` steps with matching DoD rows, the README gate count and a history line; `node scripts/check-dod-table.mjs` passes, each gate's self-check feeds it planted bad input and sees it refuse, and a full `pnpm check` is green with both in the chain (SGATE-03).
+
+**Plans**: TBD
+**UI hint**: no
+
+### Phase 131: Docs versus npm
+
+**Goal**: A reader of the docs can tell what npm ships from what `main` does, and every compiled doc example is checked against what a consumer would install from the packed tarballs, not against the source tree.
+**Depends on**: Phase 129 (the banner reads the release facts). Independent of Phase 132.
+**Requirements**: NPMD-01, NPMD-02, NPMD-03, NPMD-04
+**Research**: yes. The first plan verifies which banner mechanism works on Starlight 0.42.10 (`routeMiddleware` banner data, with a `components.Banner` override as the fallback); pack time is measured here and a git-HEAD freshness stamp is added to the lib only if it hurts. `pack-sandbox.mjs` is a knowingly temporary second copy of gate 14's pack routine; gate 14 itself is not edited before Phase 136.
+**Contingency (decided now)**: if a fence on `docs/packages/devtools.md` (a v1.16 page) fails against the packed `lib/*.d.ts`, the switch for that gate lands in Phase 136's first plan instead, NPMD-03 moves there with it, and the traceability table is updated. The gate is never left red and no fence is opted out.
+**Success Criteria** (what must be TRUE):
+  1. Every docs page shows a "docs track main" banner giving the last npm release (the fixed-group version) and the count of pending changes (changeset count); it disappears when the count is zero, and building makes no registry call (NPMD-01).
+  2. The `@qadi/effect-ui` pages and the unreleased upgrade notes carry an "unreleased" notice and no copy-paste install line that would 404 on npm (NPMD-02).
+  3. The doc-examples gate compiles every fence against tarballs packed from the commit, in its own sandbox, and fails on a planted fence that uses a name present in `packages/*/src` but absent from the packed declarations; it passes on the current docs (NPMD-03).
+  4. The Getting Started examples are compiled once against `@qadi/core@0.12.0` and the result (which compile, which do not, the command and the date) is recorded in the phase summary (NPMD-04).
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 132: Playground core
+
+**Goal**: A visitor on `/playground` edits a policy, a subject and a resource and sees the decision, the trace and the explanation computed by the real `@qadi/core` build in the browser, with hostile input handled safely, the route loaded lazily within budget, and a state a visitor can share.
+**Depends on**: Phase 130 (the claims gate evaluates the presets), Phase 129 (facts feed the version label). Independent of Phase 131.
+**Requirements**: PLAY-01, PLAY-02, PLAY-03, PLAY-04, PLAY-05
+**Research**: yes, and a spike opens the phase: the browser bundle and cold start; whether `fromJson`, `decide` and the subject layer yield a renderable trace; Vite resolving the built `@qadi/core` `lib/` (a `prebuild`/`predev` workspace build, not a dev alias to `src`); the public untrusted-decode seam for policy JSON. If the spike fails, the fallback is a viewer of scenarios pre-computed by the real evaluator.
+**Plan order (required)**: spike, then the engine (a pure function of the policy text and the subject text that decodes only through core's untrusted-decode path and has no logic of its own), then the route, presets and share link, then the claims gate's preset check and the budget measurement.
+**Success Criteria** (what must be TRUE):
+  1. A visitor edits policy JSON, a subject and a resource, runs it (button or Ctrl+Enter) and sees the decision, the trace and the explanation; a test pins that the browser path returns the same decision as Node evaluation for every preset (PLAY-01).
+  2. A wrong field, a policy nested 50,000 levels deep and a multi-megabyte string each produce a readable decode error, never a hang, a crash, a raw `RangeError` or code execution, and all output renders as text nodes (PLAY-02).
+  3. Four to six presets are offered, including the landing's editor and anonymous scenarios and an "unwired resolver denies" case; the claims gate evaluates each preset in Node and fails when its expected decision differs (PLAY-03).
+  4. A playground state can be shared by URL; opening a shared URL decodes it through the same guarded path, and a hostile or malformed fragment falls back to the default with a readable error (PLAY-04).
+  5. The playground loads lazily on its own route within a 200 KB gzip budget and the landing bundle contains no Effect (both measured and recorded); the page labels the trace as the developer view and says it evaluates `main`; `PRODUCT.md` no longer says no evaluator exists (PLAY-05).
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 133: Playground depth
+
+**Goal**: The playground grows from one decision into a policy workbench: several subjects checked at once, a diff of two traces, a "who can do this?" answer, the SQL a policy compiles to, and an editor that highlights JSON without trapping the keyboard.
+**Depends on**: Phase 132
+**Requirements**: PLAY-06, PLAY-07, PLAY-08, PLAY-09, PLAY-10
+**Research**: yes. Where `diffTraces` lives and whether it imports without React; whether `@qadi/predicate-sql` bundles for the browser; what CodeMirror adds (lean CodeMirror measured at about 113 KB gzip) against the 200 KB budget, with loading the heavy pieces on demand as the stated option.
+**Success Criteria** (what must be TRUE):
+  1. An assertions table runs several subject and expected-decision rows at once and marks each row as matching or differing from the real decision (PLAY-06).
+  2. A diff view compares two traces (`diffTraces`) and shows what changed between them (PLAY-07).
+  3. A reverse-query tab answers "who can do this?" over a list of subjects through `decideSubjects` (PLAY-08).
+  4. A SQL tab shows the policy compiled to a `WHERE` fragment through `toPredicate` and `@qadi/predicate-sql`; a policy that cannot compile shows a readable message, not a blank tab (PLAY-09).
+  5. A CodeMirror editor highlights JSON and stays keyboard-accessible (Esc then Tab leaves it), the plain textarea remains the fallback, and the route still loads within Phase 132's 200 KB gzip budget with every tab and the editor, the recorded size showing it (PLAY-10).
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 134: Landing value
+
+**Goal**: A developer who lands on qadi.dev learns from the hero what problem Qadi removes, sees everything that ships without a longer page, can compare Qadi honestly with the alternatives, and finds the Part 11 control table on the Compliance page.
+**Depends on**: Phase 129 and Phase 130 (the gates check the new copy as it lands), Phase 132 (the hero and the panel link the playground)
+**Requirements**: LAND-01, LAND-02, LAND-03, LAND-04, LAND-05, LAND-06, LAND-07
+**Research**: yes. Every competitor cell (CASL, Casbin, Oso, OPA, Cerbos, SpiceDB, OpenFGA) is re-verified the day it ships, Oso's open-source status in particular; Part 11 section numbers are re-checked against eCFR; the owner reads and approves the Part 11 table before it ships (a checkpoint).
+**Plan order (required)**: plan 1 decides the landing section list, the page-length budget and the animated-region budget (target two, each with a pause control) before any copy, because adding sections and cutting length in separate plans is how the page gets worse; plan 2 is the mechanical, no-behaviour-change split of `index.astro` into one component per section; then the copy and the new routes. Phase 135 verifies the budgets.
+**Success Criteria** (what must be TRUE):
+  1. The hero states the outcome for the reader, with "Get started" (to the quickstart) as the main button, an install line and a link to the playground; section 01 is the reader's problem (checks scattered across handlers, denials nobody can explain, fields leaking, the UI and the API disagreeing), and the predecessor story has moved to the proof section or the blog (LAND-01, LAND-02).
+  2. `/features`, `/models` and a packages index list everything with counts derived from the data; the landing shows a curated set with "All N" links and no "+N more" collapse remains; the Promise path is visible ("no Effect knowledge needed", `effect` still stated as a peer dependency) and `@qadi/effect-ui` is on the page; the landing stays within the page-length budget plan 1 set (LAND-03, LAND-04).
+  3. `/compare` groups alternatives by architecture (embedded library: CASL, Casbin, Oso; sidecar decision service: OPA, Cerbos; Zanzibar-style service: SpiceDB, OpenFGA), each cell yes, partial or no with footnotes, carries a date stamp, includes rows where Qadi loses and ends with "when not to use Qadi" (LAND-05).
+  4. A "one policy, three surfaces" panel shows one policy guarding a route, gating `<Can>` and compiling to SQL, using only exports a package root exports (LAND-06).
+  5. The Compliance page has a Part 11 "control → Qadi supports / you provide" table with no empty "you provide" cell and no certification wording, check glyph or verdict green; it states that there is no tamper-evidence, that timestamps come from the host clock and that row immutability belongs to the store; the owner has reviewed it (LAND-07).
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 135: Site UX
+
+**Goal**: The site looks and behaves as one product at every viewport width, in every engine and in every share preview.
+**Depends on**: Phase 134 (the landing's final sections and hero code must exist before overlap, contrast, motion and length are fixed)
+**Requirements**: SUX-01, SUX-02, SUX-03, SUX-04, SUX-05, SUX-06
+**Research**: none. Browser behaviour of the Arabic wordmark is checked in Chromium, Firefox and Safari (not yet observed). The Arabic wordmark uses IBM Plex Sans Arabic; the exception to "three faces, three jobs" is recorded in `DESIGN.md` in the same change.
+**Success Criteria** (what must be TRUE):
+  1. From 360px to 1920px the scroll-spy label and the section rail never overlap content, every line of the hero code meets WCAG AA contrast, and no hero line wraps mid-token on mobile (SUX-01, SUX-02).
+  2. The landing has at most two auto-animated regions, each with a pause control, honours `prefers-reduced-motion`, and its page length is within the budget Phase 134's first plan set (SUX-03).
+  3. The Arabic wordmark قاضي renders with joined letters in Chromium, Firefox and Safari (IBM Plex Sans Arabic, `lang="ar"`, no letter-spacing), and `DESIGN.md` records it as the one exception (SUX-04).
+  4. The header, with Home and Search, is the same on the landing, docs, blog and compliance pages, and the blog uses the brand fonts (SUX-05).
+  5. `/favicon.svg` resolves, every page has an og:image showing the wordmark and title with no numbers baked in, and the site builds with no Starlight 404 warning (SUX-06).
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 136: Docs that teach
+
+**Goal**: After v1.16 (branch `devtools`) has merged into `website`, a new reader can run the quickstart, follow the example app, and find every concept, guide and term in teaching order. The phase opens with that merge (`git fetch`, merge `devtools`, resolve once, re-run the full `pnpm check`), so every edit to a file v1.16 touches happens here, after it and never before.
+**Depends on**: v1.16 merged into `website` (hard dependency; this phase does not start without it), Phase 131 (the tarball gate and `pack-sandbox.mjs` that LEARN-01 and LEARN-08 use), Phase 135
+**Requirements**: LEARN-01, LEARN-02, LEARN-03, LEARN-04, LEARN-05, LEARN-06, LEARN-07, LEARN-08, LEARN-09
+**Research**: none (content plus conflict resolution). Gate 14 adopts the shared pack routine here; if Phase 131 took the contingency, the tarball switch for the doc-examples gate lands in this phase's first plan after the merge.
+**Success Criteria** (what must be TRUE):
+  1. Getting Started is a runnable quickstart with Effect and Promise tabs that prints an allow and a deny, and the gate runs it against the tarball and asserts the printed decisions, so a quickstart that compiles but fails to run turns the gate red (LEARN-01).
+  2. A walkthrough of `examples/nextjs-newsroom` is excerpted from the real files at build time (changing the example changes the page) and links `examples/http-advanced` as the next step, and the Concepts sidebar is in teaching order through explicit slugs, not alphabetical (LEARN-02, LEARN-03).
+  3. Guides exist for error handling (`EvaluationError` versus `AccessDenied` and how each maps to HTTP), multi-tenancy, performance and caching, persisting policies (`fromJson`, roles live in code), testing, migration from hand-rolled checks, CASL or OPA, and an FAQ; every wrong example from the review is corrected, runnable-looking ` ```ts ` blocks are compiled examples, and every package page has an install line with peer ranges and opens with a minimal example (LEARN-04, LEARN-05).
+  4. Spec ids and predecessor history are out of user prose (design-note asides or footer links), jargon links to the glossary on first use with port, obligation, sink and enforce versus report added, and "Upgrading to 0.11" is an unversioned "Upgrading" page split per version with unreleased versions marked and its sidebar label fixed (LEARN-06, LEARN-07).
+  5. Gate 14 uses the shared pack-sandbox library so one pack routine remains, `llms.txt` is generated from the docs at build time, and a full `pnpm check` is green on the merged tree (LEARN-08, LEARN-09).
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 137: Devtools showcase
+
+**Goal**: A developer can see what Qadi's devtools do in concrete debugging stories told with real captures of the dock in the example app. It runs after v1.16 has merged into `website` (through Phase 136), because the dock it shows and `docs/packages/devtools.md` are v1.16's.
+**Depends on**: Phase 136 (v1.16 merged and settled; the example walkthrough exists to link)
+**Requirements**: DEVX-01, DEVX-02
+**Research**: none. The captures come from running the example app with the merged devtools, with the command and date recorded.
+**Success Criteria** (what must be TRUE):
+  1. A devtools showcase page walks through four stories with real dock captures from the example app: "why was this denied?", "which port was slow or failed?", "what did the server render, and what did hydration change?" and "replay this decision with a different subject" (DEVX-01).
+  2. The landing links to the showcase, and the devtools docs page opens with one of those stories before the reference material (DEVX-02).
+  3. Every devtools feature the page names exists in the merged `@qadi/devtools`, and the page passes the link and claims gates (DEVX-01, DEVX-02).
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Progress (v1.17)
+
+**Execution Order:**
+Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 → 135 → 136 → 137 (131 and 132 may swap; 136 and 137 wait for the v1.16 merge)
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 129. Facts foundation and truth corrections | 0/TBD | Not started | - |
+| 130. Built-site gates | 0/TBD | Not started | - |
+| 131. Docs versus npm | 0/TBD | Not started | - |
+| 132. Playground core | 0/TBD | Not started | - |
+| 133. Playground depth | 0/TBD | Not started | - |
+| 134. Landing value | 0/TBD | Not started | - |
+| 135. Site UX | 0/TBD | Not started | - |
+| 136. Docs that teach | 0/TBD | Not started | - |
+| 137. Devtools showcase | 0/TBD | Not started | - |
