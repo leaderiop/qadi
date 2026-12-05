@@ -174,18 +174,23 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
  * visibly rearranging under the cursor as a late backlog lands among live ones.
  * The scope closes when this is interrupted, which releases the source's
  * subscription or connection. It writes only through `acceptMany`: the backlog is one call, so
- * it is one publish however long it is (DVMOD-02); the live half still hands over a record at a
- * time.
+ * it is one publish however long it is (DVMOD-02), and the live half hands over each chunk the
+ * stream yields as one call, so a chunk is one publish and delivery stays synchronous with the
+ * pull. A host that paces delivery by frame passes `live` to take the chunks instead.
+ *
+ * The chunk is `Stream.runForEachArray` in effect@4.2.0, the name `runForEachChunk` had
+ * in the decision that chose it.
  */
 export const runSource = Effect.fn("qadi.devtools.runSource")(function* (
   store: Pick<TimelineStore, "acceptMany">,
   source: Source,
+  live: (records: ReadonlyArray<StoredRecord>) => void = store.acceptMany,
 ) {
   yield* Effect.scoped(
     Effect.gen(function* () {
-      const { backlog, live } = yield* source.read;
-      if (backlog !== undefined) store.acceptMany(backlog);
-      yield* Stream.runForEach(live, (record) => Effect.sync(() => store.acceptMany([record])));
+      const read = yield* source.read;
+      if (read.backlog !== undefined) store.acceptMany(read.backlog);
+      yield* Stream.runForEachArray(read.live, (records) => Effect.sync(() => live(records)));
     }),
   );
 });
