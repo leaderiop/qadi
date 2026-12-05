@@ -111,6 +111,13 @@ export interface TimelineFeed {
    */
   readonly drops: ReadableStore<DropLedger>;
   /**
+   * How many live records wait for a frame, or `undefined` when the feed was built with no frame
+   * (DVMOD-03). Read when the model's `bounds` recomputes; it publishes nothing of its own.
+   */
+  readonly pendingCount: () => number | undefined;
+  /** The most records the pending batch holds: the capacity of the read in progress, or `undefined` with no frame. */
+  readonly pendingBound: () => number | undefined;
+  /**
    * Re-reads only when the effective capacity or the source moved: a configure in which
    * no field moved changes nothing. An omitted capacity and `DEFAULT_TIMELINE_CAPACITY`
    * are one bound. A capacity the timeline refuses throws
@@ -176,6 +183,7 @@ export function effectiveCapacity(capacity: number | undefined): number {
 export const idleTimeline: TimelineStore = {
   ...idleStore(EMPTY_AT_DEFAULT_BOUND),
   paired: () => NO_PAIRED_ROWS,
+  pairCount: () => 0,
   accept: () => {},
   acceptMany: () => {},
   lost: () => 0,
@@ -294,6 +302,8 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
     timeline,
     status: { subscribe: status.subscribe, getSnapshot: status.getSnapshot, restart },
     drops: { subscribe: drops.subscribe, getSnapshot: drops.getSnapshot },
+    pendingCount: () => batch?.pending(),
+    pendingBound: () => batch?.bound(),
     configure: inputs.configure,
   };
 });

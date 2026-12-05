@@ -28,6 +28,8 @@ export interface FrameBatch {
   readonly overflow: () => number;
   /** How many records are pending. */
   readonly pending: () => number;
+  /** How many records the batch holds at most: the capacity of the read it belongs to. */
+  readonly bound: () => number;
   /** Empties the batch and sets the capacity for the read that follows; the overflow count stays. */
   readonly reset: (capacity: number) => void;
   /** Suspends until the batch is non-empty. */
@@ -62,6 +64,8 @@ export const makeFrameBatchUnsafe = (capacity: number): FrameBatch => {
     overflow: () => dropped,
 
     pending: () => held.length,
+
+    bound: () => bound,
 
     reset: (next) => {
       bound = next;

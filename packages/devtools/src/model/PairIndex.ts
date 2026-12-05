@@ -62,6 +62,10 @@ export interface PairIndex {
 
 export const emptyPairIndex: PairIndex = { families: HashMap.empty() };
 
+/** How many entries the index holds across its families. */
+export const indexedCount = (index: PairIndex): number =>
+  HashMap.reduce(index.families, 0, (total, family) => total + family.entries.length);
+
 /**
  * A family of rows, with the one fact the rows share.
  *

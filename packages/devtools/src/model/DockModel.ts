@@ -30,9 +30,9 @@
  *
  * **Its stores.** The stores are listed once, in BEH-QD-700. A test of a built model
  * lists its members that have `subscribe` and `getSnapshot` and fails when one is added
- * or removed, and review keeps that list equal to BEH-QD-700's. The model has five
+ * or removed, and review keeps that list equal to BEH-QD-700's. The model has six
  * derived stores (ADR-QD-185): the sightings rail, the shown reading, `questions`,
- * `services` and `hydration`, each recomputed from its key when a field of it changes identity and
+ * `services`, `hydration` and `bounds`, each recomputed from its key when a field of it changes identity and
  * stopped with the model's scope. The rail is not a member: `sightings` is a thunk
  * reading it, and not a store.
  *
@@ -60,6 +60,7 @@ import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts"
 import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.ts";
 import {
   joinQuestions,
+  QuestionsView,
   RegistryRead,
   type AskedQuestionLike,
   type GatesSnapshot,
@@ -69,6 +70,13 @@ import { makeGatesFeed, type GatesFeedInputs } from "./GatesFeed.ts";
 import { makeHeldChoiceStore, type HeldChoiceStore } from "./HeldChoice.ts";
 import { hydrationView, type HydrationInput, type HydrationView } from "./HydrationView.ts";
 import { makeLensSession, type LensSession } from "./LensSession.ts";
+import {
+  boundsOf,
+  type BoundsKey,
+  type ModelBounds,
+  type StoreBound,
+  type StoreMembers,
+} from "./ModelBounds.ts";
 import { portCards, type ServicesInput, type ServicesView } from "./PortCards.ts";
 import { sameRole } from "./RoleTree.ts";
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
@@ -245,6 +253,13 @@ export interface DockModel {
    * feed (DVDATA-07). Starts at zero in every stage with each read; `timeline.clear` does not reset it.
    */
   readonly drops: ReadableStore<DropLedger>;
+  /**
+   * What every store of the model keeps and how full it is (DVMOD-03): one row per store, a `Ring`
+   * for a buffer the model owns, a `Mirror` for a store that holds one host input, a `Fixed` for one
+   * with no collection. Recomputed once per publish of the stores it reports, never per pending record,
+   * so a frame-paced batch's size is the one at the last publish.
+   */
+  readonly bounds: ReadableStore<ModelBounds>;
   /** The asked questions joined to the guards asking them, both read at one moment; holds guards and questions, never a verdict. */
   readonly questions: ReadableStore<QuestionsSnapshot>;
   /** The Services tab's port cards of the shown reading, recomputed only when one of its four inputs changes identity. */
@@ -338,10 +353,16 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // The sightings rail, a function of the shown timeline and the held catalogue. Built right
   // after the timeline and before any other subscription, so it moves first; a pause toggle
   // publishes the same timeline, which reaches the host but not the rail.
+  // The policies the catalogue declared when the rail was last computed: `bounds` states the rail's
+  // capacity against the rows it holds, so it reads the declaration those rows were made from.
+  let railDeclared = 0;
   const rail = yield* makeDerivedStore({
     parents: [timeline],
     key: (): RailKey => ({ shown: timeline.getSnapshot(), catalogue: held.catalogue }),
-    compute: (key) => catalogueOf(key.shown, key.catalogue),
+    compute: (key) => {
+      railDeclared = Object.keys(key.catalogue?.policies ?? {}).length;
+      return catalogueOf(key.shown, key.catalogue);
+    },
   });
 
   const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot() });
@@ -410,6 +431,33 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     },
     compute: hydrationView,
   });
+  // Built last, so it follows every store it reports: the rail moves before it on a timeline publish.
+  // Each parent publishes once per change, so this is computed once per publish and never per pending record.
+  const bounds = yield* makeDerivedStore({
+    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions],
+    key: (): BoundsKey => {
+      const shown = timeline.getSnapshot();
+      const log = shownReading.getSnapshot().reading.portCalls;
+      const asked = questions.getSnapshot();
+      return {
+        entries: shown.entries.length,
+        capacity: shown.capacity,
+        pairs: timeline.pairCount(),
+        pending: timelineFeed.pendingCount(),
+        pendingBound: timelineFeed.pendingBound(),
+        sightings: rail.getSnapshot().length,
+        declared: railDeclared,
+        portCalls: log?.calls.length,
+        portCallCapacity: log?.capacity,
+        questions:
+          asked.instances.length +
+          (QuestionsView.$is("Rows")(asked.questions) ? asked.questions.rows.length : 0),
+        roles: roles.getSnapshot().list.length,
+      };
+    },
+    // The return type is a row for every member of the model that is a store: one added without a row does not compile.
+    compute: (key): ModelBounds & Record<StoreMembers<DockModel>, StoreBound> => boundsOf(key),
+  });
 
   const configure = (next: DockModelInputs) => {
     // A capacity the timeline refuses throws here, before anything moves.
@@ -451,6 +499,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     },
     timelineStatus: timelineFeed.status,
     drops: timelineFeed.drops,
+    bounds: { subscribe: bounds.subscribe, getSnapshot: bounds.getSnapshot },
     questions: { subscribe: questions.subscribe, getSnapshot: questions.getSnapshot },
     services: { subscribe: services.subscribe, getSnapshot: services.getSnapshot },
     hydration: { subscribe: hydration.subscribe, getSnapshot: hydration.getSnapshot },

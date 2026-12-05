@@ -22,7 +22,7 @@ import * as Stream from "effect/Stream";
 import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import type { Source } from "./Source.ts";
 import { makeExternalStore } from "./ExternalStore.ts";
-import { applyChange, emptyPairIndex, pairedRows } from "./PairIndex.ts";
+import { applyChange, emptyPairIndex, indexedCount, pairedRows } from "./PairIndex.ts";
 import type { PairedEntry } from "./Pairing.ts";
 import { emptyTimeline, ingestMany, type Timeline } from "./Timeline.ts";
 
@@ -46,6 +46,13 @@ export interface TimelineStore {
    * Deep-equal to `pairedEntries(getSnapshot())`.
    */
   readonly paired: () => ReadonlyArray<PairedEntry>;
+  /**
+   * How many entries the pair index holds (DVMOD-03).
+   *
+   * The live timeline's entries, a pause included, and never more than its capacity. Read when the
+   * model's `bounds` recomputes; it publishes nothing of its own.
+   */
+  readonly pairCount: () => number;
   /**
    * Folds a batch in as one pass, and publishes once (DVMOD-02).
    *
@@ -134,6 +141,8 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
     getSnapshot: view.getSnapshot,
 
     paired: () => frozen?.rows ?? liveRows,
+
+    pairCount: () => indexedCount(index),
 
     acceptMany,
 

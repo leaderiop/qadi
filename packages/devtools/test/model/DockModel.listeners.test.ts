@@ -61,7 +61,7 @@ const asking = (calls: { count: number }, policy: Policy) => (): ReadonlyArray<A
   return [{ policy }];
 };
 
-/** The twelve stores of a dock, by the names the model gives them. */
+/** The thirteen stores of a dock, by the names the model gives them. */
 const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> => ({
   timeline: model.timeline,
   dock: model.dock,
@@ -75,6 +75,7 @@ const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> =
   services: model.services,
   hydration: model.hydration,
   lens: model.lens,
+  bounds: model.bounds,
 });
 
 const storeNames = [
@@ -90,6 +91,7 @@ const storeNames = [
   "services",
   "hydration",
   "lens",
+  "bounds",
 ] as const;
 type StoreName = (typeof storeNames)[number];
 
@@ -102,7 +104,7 @@ const snapshotsOf = (model: DockModel): ReadonlyArray<unknown> => {
 const movedBetween = (before: ReadonlyArray<unknown>, after: ReadonlyArray<unknown>): ReadonlyArray<StoreName> =>
   storeNames.filter((_, index) => before[index] !== after[index]);
 
-/** One listener on each of the twelve stores, counting what each hears. */
+/** One listener on each of the thirteen stores, counting what each hears. */
 const heardOnEach = (model: DockModel) => {
   const stores = storesOf(model);
   const heard = storeNames.map((name) => [name, heardOn(stores[name])] as const);
@@ -464,6 +466,7 @@ describe("a dock whose host listener throws", () => {
         services: 0,
         hydration: 0,
         lens: 0,
+        bounds: 1,
       });
     }),
   );
@@ -582,6 +585,10 @@ describe("a dock whose host listener throws", () => {
 
   it.effect("DL23 with a throwing drops listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
     throwingRow("drops", { heard: true }),
+  );
+
+  it.effect("DL24 with a throwing bounds listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
+    throwingRow("bounds", { heard: true }),
   );
 
   it.effect("DL22 when a services listener and a hydration listener both throw in one configure, the last step's aggregate holds the services error before the hydration error", () =>
