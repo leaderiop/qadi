@@ -5,6 +5,7 @@
  * included, is only caught by reading the text a visitor reads. The functions are pure over
  * an in-memory page set (`Map<site path, html>`), so a planted page needs no disk.
  */
+import { formatNodeFloor } from "./website-facts.mjs";
 
 // A comment, a script body, a style body or a template body, none of which a visitor reads.
 const INERT =
@@ -87,9 +88,39 @@ for (const [tens, base] of Object.entries(TENS)) {
 const NUMBER = `\\d+|${[...WORDS.keys()].sort((a, b) => b.length - a.length || compareCodeUnits(a, b)).join("|")}`;
 const valueOf = (raw) => (/^\d+$/.test(raw) ? Number(raw) : WORDS.get(raw.toLowerCase()));
 
+/**
+ * The words the brand does not use outside the docs: each says a property the library cannot
+ * prove by being wired and tested. Inflections are listed, not stemmed, so `compliance` alone
+ * is not matched while `compliant` and the phrase `compliance-ready` are.
+ */
+export const BANNED_WORDS = Object.freeze([
+  "compliant",
+  "certified",
+  "validated",
+  "compliance-ready",
+  "provably",
+  "guarantee",
+  "guarantees",
+  "guaranteed",
+  "guaranteeing",
+  "bulletproof",
+  "battle-tested",
+]);
+// A whole word, any case: a letter, digit or underscore on either side is part of another word.
+const BANNED = BANNED_WORDS.map((word) => ({
+  word,
+  re: new RegExp(`(?<![\\p{L}\\p{N}_])${word}(?![\\p{L}\\p{N}_])`, "iu"),
+}));
+
 const count = (fact, raw, expected) => {
   const value = valueOf(raw);
   return { fact, value, expected, agrees: value === expected };
+};
+
+// The floor as the footer states it (`22.12`, a zero patch dropped) or whole (`22.12.0`).
+const nodeLiteral = (raw, { nodeFloor }) => {
+  const expected = nodeFloor.slice(2);
+  return { fact: "nodeFloor", value: raw, expected, agrees: raw === expected || raw === formatNodeFloor(nodeFloor).slice(1) };
 };
 
 /**
@@ -111,6 +142,44 @@ const FAMILIES = [
     re: new RegExp(`\\ball (${NUMBER}) (?:merge[- ])?gates\\b`, "gi"),
     read: (m, facts) => [count("gateCount", m[1], facts.gateCount)],
   },
+  {
+    // Not "N packages on npm": that one is a released count, read below.
+    re: new RegExp(`(?<![\\w.-])(${NUMBER}) (?:public )?packages\\b(?! (?:are )?on npm)`, "gi"),
+    read: (m, facts) => [count("packageCount", m[1], facts.packageCount)],
+  },
+  {
+    re: new RegExp(`(?<![\\w.-])(${NUMBER}) of (${NUMBER}) (?:public )?packages (?:are )?on npm\\b`, "gi"),
+    read: (m, facts) => [
+      count("releasedCount", m[1], facts.releasedCount),
+      count("packageCount", m[2], facts.packageCount),
+    ],
+  },
+  {
+    // Not preceded by "of ", so the "N of M" form above is not read a second time as "M on npm".
+    re: new RegExp(`(?<![\\w.-])(?<!\\bof )(${NUMBER}) (?:public )?(?:packages )?(?:are )?on npm\\b`, "gi"),
+    read: (m, facts) => [count("releasedCount", m[1], facts.releasedCount)],
+  },
+  {
+    // A Qadi version is 0.X.Y after a word that makes it one; an unanchored 0.11.0 is history.
+    re: /(?<![\w.-])(?:v|version |release |npm at |@qadi\/[a-z0-9-]+@)(0\.\d+\.\d+)(?!\w|\.\d)/gi,
+    read: (m, facts) => [{ fact: "version", value: m[1], expected: facts.version, agrees: m[1] === facts.version }],
+  },
+  {
+    // `v0.X` not followed by another `.digit`, so it never re-reads the prefix of `v0.X.Y`.
+    re: /(?<![\w.-])v(0\.\d+)(?!\w|\.\d)/gi,
+    read: (m, facts) => {
+      const expected = facts.version.split(".").slice(0, 2).join(".");
+      return [{ fact: "version", value: m[1], expected, agrees: m[1] === expected }];
+    },
+  },
+  {
+    re: /(?<![\w.-])Node(?:\.js)?\s+(?:(?:>=|≥)\s*)?(\d+(?:\.\d+)*)(?!\w|\.\d)/g,
+    read: (m, facts) => [nodeLiteral(m[1], facts)],
+  },
+  {
+    re: /(?<![\w.-])node@(?:>=|≥|\^|~)?(\d+(?:\.\d+)*)(?!\w|\.\d)/g,
+    read: (m, facts) => [nodeLiteral(m[1], facts)],
+  },
 ];
 
 /**
@@ -120,15 +189,38 @@ const FAMILIES = [
  * releasedCount, gateCount }`, and `allowList` a set of whole sentences. A problem is
  * `[tag] <page>: <detail>`, sorted by page and then by position, so two runs print alike.
  */
-export const checkClaims = ({ pages, facts }) => {
+export const checkClaims = ({ pages, facts, allowList }) => {
   if (pages.size === 0) return { problems: ["[empty-input] no built page"], literals: 0, allowed: 0 };
+  // An entry is one whole sentence as it renders, so it is read the way a page is, then compared exactly.
+  const admitted = new Set([...allowList].map(normalize));
   const problems = [];
   let literals = 0;
+  let allowed = 0;
   for (const page of [...pages.keys()].sort(compareCodeUnits)) {
     const found = [];
+    const blocks = visibleBlocks(pages.get(page));
+    // The docs keep terms of art (the Clark-Wilson model's certified procedures), so the brand
+    // rule is not held there.
+    if (!page.startsWith("/docs/")) {
+      let start = 0;
+      for (const block of blocks) {
+        let offset = 0;
+        for (const sentence of block.split(/(?<=[.!?])\s+/)) {
+          const words = BANNED.filter(({ re }) => re.test(sentence));
+          if (words.length > 0 && admitted.has(sentence)) allowed += 1;
+          else {
+            for (const { word } of words) {
+              found.push({ at: start + offset, problem: `[banned-phrase] ${page}: "${word}" in "${sentence}"` });
+            }
+          }
+          offset += sentence.length + 1;
+        }
+        start += block.length + 1;
+      }
+    }
     // A post is framed in its own time, so its figures are not held to today's facts.
     if (!page.startsWith("/blog/")) {
-      const text = visibleBlocks(pages.get(page)).join(" ");
+      const text = blocks.join(" ");
       for (const { re, read } of FAMILIES) {
         for (const m of text.matchAll(re)) {
           for (const { fact, value, expected, agrees } of read(m, facts)) {
@@ -146,5 +238,94 @@ export const checkClaims = ({ pages, facts }) => {
     found.sort((a, b) => a.at - b.at);
     problems.push(...found.map(({ problem }) => problem));
   }
-  return { problems, literals, allowed: 0 };
+  return { problems, literals, allowed };
 };
+
+const GATES = 7;
+const FACTS = Object.freeze({
+  version: "0.4.2",
+  nodeFloor: ">=22.12.0",
+  packageCount: 3,
+  releasedCount: 2,
+  gateCount: GATES,
+});
+// A sentence that names a banned word to deny it: the one kind the allow-list admits.
+const NEGATED = 'The gap between "wired" and "compliant" is exactly the gap this page is honest about.';
+const page = (head, body) => `<html><head>${head}</head><body>${body}</body></html>`;
+const paragraphs = (...texts) => texts.map((text) => `<p>${text}</p>`).join("");
+// The control: every form the checks must accept, and every look-alike they must leave alone.
+const CONTROL_HEAD = '<title>Qadi</title><meta name="description" content="3 packages">';
+const CONTROL_BODY =
+  paragraphs(
+    "3 packages",
+    "2 of 3 packages on npm",
+    "2 on npm at 0.4.2",
+    "v0.4.2",
+    "version 0.4.2",
+    "@qadi/core@0.4.2",
+    "v0.4",
+    "Node ≥22.12",
+    "Node &gt;=22.12.0",
+    `merge gate ${GATES} steps`,
+    `merge-gate steps ${GATES}`,
+    `${GATES} merge-gate steps`,
+    `all ${GATES} gates`,
+    "seven merge-gate steps",
+    "compliance",
+  ) + '<script>var a = "compliant 99 packages";</script>';
+const site = ({ head = "", body = "", compliance = NEGATED } = {}) =>
+  new Map(
+    Object.entries({
+      "/index.html": page(CONTROL_HEAD + head, CONTROL_BODY + body),
+      "/compliance/index.html": page("", `<p class="section-lede">${compliance}</p>`),
+      "/docs/x/index.html": page("", paragraphs("A term of art: guarantee.")),
+      "/blog/x/index.html": page("", paragraphs("99 packages")),
+      "/empty/index.html": page("", ""),
+    }),
+  );
+const planted = (label, expect, patch, allowList = new Set([NEGATED])) => ({
+  label,
+  input: { pages: patch === null ? new Map() : site(patch), facts: FACTS, allowList },
+  expect,
+});
+const withText = (...texts) => ({ body: paragraphs(...texts) });
+
+/**
+ * One control that must pass and twenty planted pages, each with the tag the problems must
+ * carry; the gate runs them every time, so a check that stops refusing a bad claim fails
+ * there rather than quietly passing the site.
+ */
+export const CLAIMS_SELF_CHECK = Object.freeze([
+  planted("every claim agrees", [], {}),
+  planted("one package too many", "[fact-literal]", withText("4 packages")),
+  planted("a package count in words", "[fact-literal]", withText("four packages")),
+  planted("a released count off by one", "[fact-literal]", withText("3 on npm")),
+  planted("a total off by one in a released count", "[fact-literal]", withText("2 of 4 packages on npm")),
+  planted("a patch off by one", "[fact-literal]", withText("v0.4.3")),
+  planted("a version after the word", "[fact-literal]", withText("version 0.4.1")),
+  planted("a minor off by one", "[fact-literal]", withText("v0.5")),
+  planted("a Node minor below the floor", "[fact-literal]", withText("Node ≥22.11")),
+  planted("a Node patch above the floor", "[fact-literal]", withText("Node &gt;=22.12.1")),
+  planted("a node@ range of another major", "[fact-literal]", withText("node@20")),
+  planted("a gate count one too many", "[fact-literal]", withText(`merge gate ${GATES + 1} steps`)),
+  planted("a gate count in words", "[fact-literal]", withText("eight merge-gate steps")),
+  planted("a description with a wrong count", "[fact-literal]", { head: '<meta name="description" content="4 packages">' }),
+  planted("a banned word", "[banned-phrase]", withText("It is bulletproof.")),
+  planted("a banned word, inflected", "[banned-phrase]", withText("Access is guaranteed.")),
+  planted("a banned phrase", "[banned-phrase]", withText("Qadi is compliance-ready.")),
+  planted("a banned word spelled with an entity", "[banned-phrase]", withText("It is comp&#108;iant.")),
+  planted("an allow-listed sentence with one word changed", "[banned-phrase]", {
+    compliance: NEGATED.replace("exactly", "precisely"),
+  }),
+  planted("the negated sentence with an empty allow-list", "[banned-phrase]", {}, new Set()),
+  planted("no page at all", "[empty-input]", null),
+]);
+
+/** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
+export const runClaimsSelfCheck = () =>
+  CLAIMS_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : CLAIMS_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkClaims(input);
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);

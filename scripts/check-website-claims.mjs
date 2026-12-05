@@ -9,7 +9,7 @@
  * skip and exits 0.
  */
 import { join } from "node:path";
-import { checkClaims } from "./lib/website-claims.mjs";
+import { CLAIMS_SELF_CHECK, checkClaims, runClaimsSelfCheck } from "./lib/website-claims.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
 import {
   astroFloor,
@@ -22,6 +22,25 @@ import {
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIST = join(ROOT, "apps/website/dist");
+
+// A banned word may stand on a page outside the docs only in a sentence that negates the claim.
+// An entry is added only for such a sentence, and is the whole sentence as it renders, one per
+// line: it is compared exactly, so it cannot shelter a different claim beside it.
+const NEGATED_SENTENCES = Object.freeze(
+  new Set([
+    // /compliance/, under "What this explicitly is not": it disclaims the word it names.
+    'Stated plainly rather than left implicit, because the gap between "wired and tested" and "compliant" is exactly the gap this page exists to be honest about.',
+  ]),
+);
+
+const claimsMisjudged = runClaimsSelfCheck();
+for (const label of claimsMisjudged) {
+  console.error(
+    `website-claims  [claims-self-check] planted case "${label}" was not judged as planted (${CLAIMS_SELF_CHECK.length} cases)`,
+  );
+}
+if (claimsMisjudged.length > 0) process.exit(1);
+console.log(`website-claims: self-check passed (${CLAIMS_SELF_CHECK.length} cases)`);
 
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
@@ -68,7 +87,7 @@ const { problems, literals, allowed } = checkClaims({
     releasedCount: facts.packages.filter((p) => p.released).length,
     gateCount: facts.gateCount,
   },
-  allowList: new Set(),
+  allowList: NEGATED_SENTENCES,
 });
 for (const problem of problems) console.error(`website-claims  ${problem}`);
 if (problems.length > 0) process.exit(1);
