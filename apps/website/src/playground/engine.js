@@ -235,3 +235,12 @@ export const runPlayground = Effect.fn("playground.run")(
     );
   },
 );
+
+/**
+ * `runPlayground` run to its outcome by this module's own `effect`, so a caller outside the app (the claims
+ * gate) never runs the Effect with a copy it resolved itself.
+ *
+ * @param {PlaygroundInput} input
+ * @returns {Promise<PlaygroundOutcome>}
+ */
+export const runPlaygroundPromise = (input) => Effect.runPromise(runPlayground(input));

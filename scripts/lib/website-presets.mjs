@@ -2,7 +2,7 @@
  * Checks the playground's presets against what the real engine returns for them (PLAY-03).
  *
  * `checkPresets` judges already-computed outcomes, so its planted cases need no engine; the gate
- * computes the outcomes with `runPlayground` over `@qadi/core`'s built `lib/` (`loadAndCheckPresets`)
+ * computes the outcomes with `runPlaygroundPromise` over `@qadi/core`'s built `lib/` (`loadAndCheckPresets`)
  * and hands them in. A preset is a promise: its `expect` must be the verdict the engine decides, and
  * the first two must agree with the landing's two architecture scenarios, so the site never shows one
  * answer on the landing and another in the playground.
@@ -93,14 +93,14 @@ export const checkPresets = ({ presets, outcomes = [], arch }) => {
 };
 
 /**
- * Reads the presets at `path`, evaluates each with `runPlayground`, and judges them: `{ problems, count }`.
+ * Reads the presets at `path`, evaluates each with `run`, and judges them: `{ problems, count }`.
  *
- * `runPromise` is `Effect.runPromise`, passed in so this file imports no `effect`. A preset the engine
+ * `run` is the engine's `runPlaygroundPromise`, passed in so this file imports neither `effect` nor the engine. A preset the engine
  * cannot be asked (a key missing, or an action that is not text) has no outcome and is reported by
  * `checkPresets` for that cause; a
  * defect thrown by the engine is reported as a failed outcome, never swallowed.
  */
-export const loadAndCheckPresets = async ({ path, arch, runPlayground, runPromise }) => {
+export const loadAndCheckPresets = async ({ path, arch, run }) => {
   if (!existsSync(path)) return { problems: checkPresets({ presets: undefined, arch }), count: 0 };
   let presets;
   try {
@@ -118,14 +118,12 @@ export const loadAndCheckPresets = async ({ path, arch, runPlayground, runPromis
     }
     try {
       outcomes.push(
-        await runPromise(
-          runPlayground({
-            policy: JSON.stringify(preset.policy, null, 2),
-            subject: JSON.stringify(preset.subject, null, 2),
-            resource: JSON.stringify(preset.resource, null, 2),
-            action: preset.action,
-          }),
-        ),
+        await run({
+          policy: JSON.stringify(preset.policy, null, 2),
+          subject: JSON.stringify(preset.subject, null, 2),
+          resource: JSON.stringify(preset.resource, null, 2),
+          action: preset.action,
+        }),
       );
     } catch (error) {
       outcomes.push({ _tag: "Failed", error: "Defect", message: String(error?.message ?? error) });

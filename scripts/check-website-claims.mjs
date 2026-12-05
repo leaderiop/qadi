@@ -138,10 +138,8 @@ for (const label of presetsMisjudged) {
 if (presetsMisjudged.length > 0) process.exit(1);
 console.log(`website-presets: self-check passed (${PRESETS_SELF_CHECK.length} cases)`);
 let engine;
-let effect;
 try {
   engine = await import(pathToFileURL(join(ROOT, "apps/website/src/playground/engine.js")).href);
-  effect = await import("effect/Effect");
 } catch (error) {
   console.error(
     `website-claims  [presets] cannot import the playground engine (${String(error.message).split("\n")[0]}); build @qadi/core's lib/ first (pnpm typecheck)`,
@@ -151,8 +149,7 @@ try {
 const presetResult = await loadAndCheckPresets({
   path: join(ROOT, "apps/website/src/data/playground-presets.json"),
   arch: landing.arch,
-  runPlayground: engine.runPlayground,
-  runPromise: effect.runPromise,
+  run: engine.runPlaygroundPromise,
 });
 for (const problem of presetResult.problems) console.error(`website-claims  ${problem}`);
 if (presetResult.problems.length > 0) process.exit(1);
