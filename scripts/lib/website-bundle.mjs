@@ -15,6 +15,9 @@
  * chunk's text, which also reaches a dynamic import and a worker's `new URL(...)`. That
  * over-approximates, which is safe for a budget: a file named in a chunk but never loaded is
  * counted. A chunk referenced but absent from `dist/` is reported in `missing`, never skipped.
+ * `main` is `total` without the worker: it follows the same names, but not the ones inside a
+ * `new Worker(new URL(...))` expression, so a chunk the page script `import()`s on the main thread
+ * is in it, and a chunk only the worker's own graph names is not.
  *
  * Node built-ins are allowed here: this is `scripts/`, not `packages/*`.
  */
@@ -102,6 +105,9 @@ export const readChunks = (distDir, files) => {
  */
 const STATIC_SPECIFIER = /(?:^|[^.\w$])(?:import|export)\s*(?:[\w$\s,{}*]*?\bfrom\s*)?(["'`])([^"'`]+)\1/g;
 
+/** The `new Worker(new URL("chunk.js", import.meta.url)` head of a worker start, whatever the quotes. */
+const WORKER_START = /new Worker\(\s*new URL\(\s*(["'`])[^"'`]*\1\s*,[^)]*?import\.meta\.url\s*\)/g;
+
 const stripSuffix = (specifier) => specifier.replace(/[?#].*$/, "");
 
 /**
@@ -114,9 +120,10 @@ const stripSuffix = (specifier) => specifier.replace(/[?#].*$/, "");
  */
 const referencesIn = (text, { chunks, follow, from }) => {
   const found = new Set();
-  if (follow === "any") {
+  if (follow === "any" || follow === "main") {
+    const seen = follow === "main" ? text.replace(WORKER_START, "") : text;
     for (const path of chunks.keys()) {
-      if (path !== from && text.includes(posix.basename(path))) found.add(path);
+      if (path !== from && seen.includes(posix.basename(path))) found.add(path);
     }
     return { found, missing: new Set() };
   }
@@ -137,7 +144,7 @@ const referencesIn = (text, { chunks, follow, from }) => {
 };
 
 /**
- * Every chunk reachable from `roots` (site paths), by `follow`: `"static"` or `"any"`.
+ * Every chunk reachable from `roots` (site paths), by `follow`: `"static"`, `"any"` or `"main"`.
  *
  * Answers `{ files, missing }`: the unique reachable site paths in code-unit order, and the
  * referenced paths that are not in `chunks`. A root absent from `chunks` is `missing` too, so an
@@ -193,8 +200,10 @@ export const bundleFigures = ({ pages, chunks }) => {
   };
   const initialRoots = rootsFor("static");
   const totalRoots = rootsFor("any");
+  const mainRoots = rootsFor("main");
   const initial = closure({ chunks, roots: initialRoots.roots, follow: "static" });
   const total = closure({ chunks, roots: totalRoots.roots, follow: "any" });
+  const main = closure({ chunks, roots: mainRoots.roots, follow: "main" });
   const initialSet = new Set(initial.files);
   const worker = total.files.filter((path) => !initialSet.has(path));
   const missing = [
@@ -204,7 +213,7 @@ export const bundleFigures = ({ pages, chunks }) => {
     initial: sumGzip(initial.files, chunks, inline),
     total: sumGzip(total.files, chunks, inline),
     worker: sumGzip(worker, chunks, []),
-    files: { initial: initial.files, total: total.files, worker, inline: inline.length },
+    files: { initial: initial.files, total: total.files, main: main.files, worker, inline: inline.length },
     missing,
   };
 };
@@ -256,6 +265,13 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
   }
   for (const path of figures.files.initial.filter(holds)) {
     problems.push(`[effect-isolation] Effect found in ${path} reached from ${PLAYGROUND_PAGE} (initial)`);
+  }
+  // `worker` is `total` minus `initial`, so it also holds a chunk the page script loads with `import()`.
+  const initialSet = new Set(figures.files.initial);
+  for (const path of figures.files.main.filter((file) => holds(file) && !initialSet.has(file))) {
+    problems.push(
+      `[effect-isolation] Effect found in ${path} reached from ${PLAYGROUND_PAGE} on the main thread by a dynamic import`,
+    );
   }
   if (pageRoots(html).inline.some((body) => body.includes(fingerprint))) {
     problems.push(`[effect-isolation] Effect found in an inline script of ${PLAYGROUND_PAGE} (initial)`);
@@ -354,6 +370,17 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
   }),
   planted("Effect in the playground's initial chunk", "(initial)", (s) => {
     s.chunks.set(PLAY, `const a="${FINGERPRINT}";new Worker(new URL("worker-CCC.js",import.meta.url))`);
+    return s;
+  }),
+  planted("Effect in a chunk the playground script import()s on the main thread", "by a dynamic import", (s) => {
+    s.chunks.set(PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url));import("./eff.js")');
+    s.chunks.set("/_astro/eff.js", `const a="${FINGERPRINT}"`);
+    return s;
+  }),
+  planted("Effect in a chunk both the worker and a main-thread import() reach", "by a dynamic import", (s) => {
+    s.chunks.set(PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url));import("./shared.js")');
+    s.chunks.set(WORKER, 'import"./shared.js"');
+    s.chunks.set("/_astro/shared.js", `const a="${FINGERPRINT}"`);
     return s;
   }),
   planted("Effect in the playground's inline script", "inline script of /playground/index.html", (s) => {
