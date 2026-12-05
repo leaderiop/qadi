@@ -122,7 +122,9 @@ const discharge = Effect.fn("qadi.discharge")(function* <E, R>(
   const emit = yield* sinkEmitter;
   const at = yield* Clock.currentTimeMillis;
   // Projected once, before the handler runs, so the row carries the identity
-  // the allow was decided for however the handler treats the caller's resource.
+  // the allow was decided for however the handler treats the caller's resource. Its span ids
+  // are `qadi.discharge`'s, the span this gate runs in, so they join the decision's by
+  // `evaluationId` and not by `spanId`.
   const record = obligationRecordFor(question, decision, at, yield* currentSpanIds);
 
   // The handler sees advisory obligations too: advice is information the caller

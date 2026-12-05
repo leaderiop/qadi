@@ -176,9 +176,15 @@ export const obligationRecordFields = Schema.Struct({
   action: Schema.optional(Schema.String),
   /** The question's resource id, when its resource had a string `id`. */
   resourceId: Schema.optional(ResourceIdSchema),
-  /** The trace id of the decision's span, stamped as on `DecisionRecord` (ADR-QD-234). */
+  /**
+   * The trace id of the span the obligation gate ran in, stamped as on `DecisionRecord` (ADR-QD-234).
+   * The same trace as the decision's, a different span: join to the decision by `evaluationId`.
+   */
   traceId: Schema.optionalKey(Schema.String),
-  /** The span id of the decision's span (ADR-QD-234). */
+  /**
+   * The span id of the `qadi.discharge` span the obligation gate ran in, not the decision's
+   * `qadi.evaluate` span (ADR-QD-234). Join an obligation to its decision by `evaluationId`.
+   */
   spanId: Schema.optionalKey(Schema.String),
   /** What a sink's redaction took out of this record, by class (ADR-QD-235). */
   erased: Schema.optionalKey(ErasedSchema),
