@@ -30,7 +30,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [ ] **DVMOD-02**: The model accepts records in per-frame batches through an injected scheduler and opens a 5,000-record backlog in one bulk insert under 100 ms.
 - [ ] **DVMOD-03**: Every model store is bounded and reports its capacity and occupancy.
 - [ ] **DVMOD-04**: `makeDockModel` is a public export (ADR-QD-099 amendment); ADR-QD-193's lens-session rule is respected or amended in the same change.
-- [ ] **DVMOD-05**: The gate registry contract lives in `@qadi/core`, keyed by `PolicyRef`; `@qadi/react` and `@qadi/effect-ui` implement it, the writer is reachable only from the registry a binding is handed (ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053), and any changed characterisation expectation of the ref-keyed join is approved by the owner first.
+- [x] **DVMOD-05**: The gate registry contract lives in `@qadi/core`, keyed by `PolicyRef`; `@qadi/react` and `@qadi/effect-ui` implement it, the writer is reachable only from the registry a binding is handed (ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053), and any changed characterisation expectation of the ref-keyed join is approved by the owner first.
 - [ ] **DVMOD-06**: Effect UI's `Can`/`Cannot` gates register in the registry, and `@qadi/effect-ui` writes hydration counters the dock reads.
 - [ ] **DVMOD-07**: `questionsIntervalMillis` is bounded, and a value outside its range is refused.
 - [ ] **DVMOD-08**: An agreement corpus asserts that every devtools feature's verdict equals `evaluate`'s for the same question; later features join it.
@@ -146,7 +146,7 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVMOD-02 | Phase 121 | Pending |
 | DVMOD-03 | Phase 121 | Pending |
 | DVMOD-04 | Phase 121 | Pending |
-| DVMOD-05 | Phase 121 | Pending |
+| DVMOD-05 | Phase 121 | Complete |
 | DVMOD-06 | Phase 121 | Pending |
 | DVMOD-07 | Phase 121 | Pending |
 | DVMOD-08 | Phase 121 | Pending |
