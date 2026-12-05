@@ -151,7 +151,9 @@ export interface DockModelInputs {
   /**
    * How often the gates feed reads `questions`, in milliseconds.
    *
-   * Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`. It does not pace the diagnostics poll, and
+   * Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`; an integer in `[MIN_INTERVAL_MILLIS,
+   * MAX_INTERVAL_MILLIS]`, and `configure` throws for anything else before anything moves
+   * (DVMOD-07). It does not pace the diagnostics poll, and
    * `diagnostics.intervalMillis` does not pace the questions: the two sources keep their own cadences.
    */
   readonly questionsIntervalMillis?: number | undefined;

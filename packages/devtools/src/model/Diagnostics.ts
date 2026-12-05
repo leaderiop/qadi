@@ -204,7 +204,8 @@ export interface DiagnosticsOptions {
   /** The collector whose `layer` is wired where evaluations run, for the recent port calls. */
   readonly collector?: PortCallCollector | undefined;
   /**
-   * How often to sample, in milliseconds. Defaults to `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`.
+   * How often to sample, in milliseconds: an integer in `[MIN_INTERVAL_MILLIS, MAX_INTERVAL_MILLIS]`
+   * that `configure` refuses outside it. Defaults to `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`.
    *
    * A changed value restarts the poll, which is why a cadence is a number and not a `Schedule`.
    */

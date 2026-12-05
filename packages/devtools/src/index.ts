@@ -74,6 +74,7 @@ export type {
   ObligationState,
   RecordOutcome,
 } from "./model/Inspect.ts";
+export { MAX_INTERVAL_MILLIS, MIN_INTERVAL_MILLIS } from "./model/IntervalBound.ts";
 export { StoreBound } from "./model/ModelBounds.ts";
 export type { ModelBounds } from "./model/ModelBounds.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";

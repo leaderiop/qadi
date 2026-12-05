@@ -793,6 +793,8 @@ import {
   makeDiagnosticsRead,
   makeGatesFeed,
   makeTimelineFeed,
+  MAX_INTERVAL_MILLIS,
+  MIN_INTERVAL_MILLIS,
   type ModelBounds,
   type NotRetainedReason,
   type PortCallLog,
@@ -1252,6 +1254,25 @@ expect("gates feed releases on close", gateListeners.size, 0);
 expect("gates feed reads a supplied list", gated.supplied, "Read");
 expect("gates feed does not read the thunk beside a supplied list", gated.thunkCalls, 0);
 expect("questions default cadence", DEFAULT_QUESTIONS_INTERVAL_MILLIS, 2000);
+
+// An interval outside the range is refused at \`configure\`, naming the option, and the two bounds are the numbers
+// the refusal states. A bounded poll cannot be a hot loop (zero) or one that never fires.
+const refusedInterval = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const feed = yield* makeGatesFeed();
+      try {
+        feed.configure({ intervalMillis: 0 });
+        return undefined;
+      } catch (thrown) {
+        return thrown instanceof Error ? thrown.message : String(thrown);
+      }
+    }),
+  ),
+);
+expect("gates feed refuses an interval of zero, naming the option", refusedInterval?.includes("intervalMillis"), true);
+expect("the smallest interval", MIN_INTERVAL_MILLIS, 1);
+expect("the largest interval", MAX_INTERVAL_MILLIS, 600000);
 
 // \`Live\` is set only by an accepted first sample, so a feed that read nothing stays \`Starting\`. A bounded
 // yield loop, no clock, that also ends on \`Stopped\` so its reason is reported; closing the scope interrupts

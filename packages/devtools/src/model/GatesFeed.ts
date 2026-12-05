@@ -65,7 +65,10 @@ export interface GatesFeedInputs {
    * what the join shows.
    */
   readonly supplied?: ReadonlyArray<AskedQuestionLike> | undefined;
-  /** The thunk's cadence. Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`. */
+  /**
+   * The thunk's cadence, an integer in `[MIN_INTERVAL_MILLIS, MAX_INTERVAL_MILLIS]` that `configure`
+   * refuses outside it. Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`.
+   */
   readonly intervalMillis?: number | undefined;
 }
 

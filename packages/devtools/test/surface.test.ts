@@ -27,6 +27,8 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "DisconnectCause",
   "DropTotal",
   "Evicted",
+  "MAX_INTERVAL_MILLIS",
+  "MIN_INTERVAL_MILLIS",
   "NoSelection",
   "RecordCalls",
   "RegistryRead",
