@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-241                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
+> | Change History | 1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
 
 ---
 
@@ -300,6 +300,40 @@ stores gain `bounds`), [ADR-QD-191](./191-a-timeline-store-owns-its-capacity.md)
 [ADR-QD-222](./222-the-gates-feed-alone-owns-what-has-been-asked.md) (the cadence is bounded, and the join keys by `gateKeyOf`)
 and [ADR-QD-237](./237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md) (two stages complete
 into four). BEH-QD-700's list of stores grows by `drops` and `bounds`.
+
+## Amendment, as built (2026-12-05, CCR-QD-539)
+
+Eight points differ from the wording above, each found by building it and each pinned by a test. None reverses a decision; each
+states what the record said less exactly than the code does. The behaviours are BEH-QD-923 to BEH-QD-932.
+
+- **The batch is not sorted ahead of its fold (point 3).** "Sort the batch with `sinkRecordOrder`, merge into the retained
+  entries, bound once" answers a different timeline for a batch where one record's fate depends on an earlier one's, and fails
+  the oracle property within three runs (a capacity of one, two records of one instant). The bulk insert walks the batch once, in
+  arrival order, against indexes of the evaluations it names, and each newcomer lands by a binary search on a working list with
+  an eviction cursor: one pass of the same order of work, and the same timeline the per-record fold gives (BEH-QD-923).
+- **The flusher is per read, and a read in frame mode never ends by itself (point 4).** One flusher is forked inside each read, with
+  the source's run, and not once into the feed's scope: a flusher outside the read cannot end it when a listener throws on a
+  flush, and a read that outlived its source's scope would hold a connection open. The flusher keeps the read alive after the
+  source's stream ends so records still pending are flushed, so the status never reads `Ended` on its own in frame mode
+  (BEH-QD-925).
+- **`ModelBounds` has seventeen rows, and its name union is written out (point 5).** The thirteen stores and the four accumulators
+  `pendingBatch`, `pairIndex`, `sightings` and `portCalls`. `ModelStoreName` is not derived from `DockModel`, because a type
+  import back is a cycle `madge` counts; a store without a row is a compile error at the `bounds` compute, whose return type is a
+  row for every store member, and a test pins the union against the model's members in both directions. The pending batch is
+  stated against its own bound, and `configure` has nine steps and ends with `bounds.refresh()` (BEH-QD-926).
+- **The ledger is read as a difference (point 7).** The feed keeps a baseline of the store's cumulative `lost()` and the batch's
+  `overflow()` at each read's start and states the difference, so a restart, a `clear` or a host calling the public store cannot
+  corrupt a read's ledger. `ingestMany` reports `lost` even when no entry changed (BEH-QD-927).
+- **The public types are twenty-nine names, not the starting list (point 8).** The list was found by walking the members' types
+  with the compiler API until no package-private name was left; thirteen names beyond the starting list are public, two of them
+  needing an `export` in their own modules (BEH-QD-930).
+- **The interval check runs at five sites (point 9).** `completeDockInputs` (the questions interval, then the diagnostics one,
+  before any step runs), `makeGatesFeed`'s configure, `makeDiagnosticsFeed`'s configure and `runDiagnostics`, the poll itself;
+  there is no `pollDiagnostics`. The poll's refusal is a defect of the run, raised ahead of the layer's build, and every path the
+  dock takes is refused earlier (BEH-QD-929).
+- **Agreement with `evaluate` is a test-scope corpus (BEH-QD-932).** A closed `AgreementFeature` union with a `Record` of runners
+  over it, so a new verdict-producing feature without a runner does not compile.
+- **A guard's key is held by INV-QD-474, a drop total by INV-QD-475.**
 
 ## Alternatives considered
 

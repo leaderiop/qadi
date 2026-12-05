@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-27                                    |
-> | Revision       | 1.22                                           |
+> | Revision       | 1.23                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.22 (2026-12-05): CCR-QD-533: review fixes for the data plane<br>1.21 (2026-12-05): BEH-QD-916's listing: onMalformed takes (frame, refusal) as the code does (CCR-QD-530)<br>1.20 (2026-12-05): BEH-QD-204: a frame of wire version 1 decodes and every other version is UnsupportedVersion (ADR-QD-238, CCR-QD-531)<br>1.19 (2026-12-05): BEH-QD-916 new (sourceFromStream states its connection and fetches with its headers); sourceFromEventSource removed, BEH-QD-203 amended (CCR-QD-529)<br>1.18 (2026-11-29): BEH-QD-203: core's one collector drains the handoff (ADR-QD-220 1.1, CCR-QD-500)<br>1.17 (2026-11-29): BEH-QD-203: sourceFromEventSource takes capacity (ADR-QD-220, CCR-QD-500)<br>1.16 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.15 (2026-11-24): BEH-QD-729 new, and BEH-QD-205 points to it: a record a zero-capacity timeline cannot keep changes nothing (ADR-QD-191, CCR-QD-470)<br>1.14 (2026-11-19): BEH-QD-629; ingest takes the envelope (ARCH-105, CCR-QD-449)<br>1.13 (2026-11-14): BEH-QD-204: a throwing onMalformed leaves the stream running and is logged by the thrown value's name or type only (ADR-QD-153, CCR-QD-431)<br>1.12 (2026-11-14): BEH-QD-204 amended: onMalformed receives DecodeRefusal, the default warning annotated by decodeRefusalAnnotations (ADR-QD-153, CCR-QD-431)<br>1.11 (2026-11-10): BEH-QD-203 — the prelude rules are @qadi/core's decodeDecisionStream and sourceFromEventSource is the EventSource adapter over it; no requirement changes (ARCH-60, CCR-QD-397)<br>1.10 (2026-10-08): BEH-QD-204 — `onMalformed` also distinguishes `"inconsistent"`, a record that contradicts its own trace or envelope (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.9 (2026-10-08): BEH-QD-209 — an orphan shows its subject, action and resource id when the record carries them, and its filter text includes them; the handler wording follows `ObligationDischarge` (ADR-QD-105, CCR-QD-220)<br>1.8 (2026-10-07): BEH-QD-208 — the alignment is core's (`foldAligned`, INV-QD-103) and the devtools `TreeFold.ts` twin is deleted; `describeTracePath` words a path for a screen; the stale `dehydrateDecisions` clause is corrected (ADR-QD-101, CCR-QD-191)<br>1.7 (2026-10-06): BEH-QD-208 — a node whose `fieldStrategy` or `combining` is outside its closed union shows the value verbatim and says it is evaluated fail-closed (ADR-QD-092 amendment, CCR-QD-183)<br>1.6 (2026-10-06): BEH-QD-203 — an absent backlog is a prelude that did not arrive in time, not an older server, and the reader stamps nothing (`legacyEnvironment` removed); BEH-QD-204 — version 2 is the one version a frame decodes from, a pre-0.10 record is `"unsupported-version"` and a bare frame `"not-a-record"` (ADR-QD-096/097 amendments, CCR-QD-182)<br>1.5 (2026-10-05): ARCH-11 — BEH-QD-203's `Source` is one scoped `read` returning `SourceRead`, and its third requirement is replaced (the environment is stamped once, by the producing log, and carried on the wire); BEH-QD-235's backlog requirements name `SourceRead.backlog` and `storedRecordOrder`; BEH-QD-204 reads the envelope; BEH-QD-205's capacity is `DEFAULT_LOG_CAPACITY` (ADR-QD-097, CCR-QD-181)<br>1.4 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"unsupported-version"`, and a frame of either wire version decodes (ADR-QD-096, CCR-QD-180)<br>1.3 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"too-deep"`, read from `decodeSinkRecordString`'s `DecodeRefusal` (ADR-QD-095, CCR-QD-179)<br>1.2 (2026-10-04): BEH-QD-208 — `inspect` and `flattenTree` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.1 (2026-08-25): BEH-QD-235 — several sources are one source, so a server's decisions and a browser's re-checks reach one timeline and can be paired (CCR-QD-076)<br>1.0 (2026-08-24): Initial release (CCR-QD-067) |
+> | Change History | 1.23 (2026-12-05): BEH-QD-923 to BEH-QD-925, BEH-QD-927 and BEH-QD-928 new: a batch is one fold, the pair index, frame batching, the drop ledger and its total (ADR-QD-241, CCR-QD-539)<br>1.22 (2026-12-05): CCR-QD-533: review fixes for the data plane<br>1.21 (2026-12-05): BEH-QD-916's listing: onMalformed takes (frame, refusal) as the code does (CCR-QD-530)<br>1.20 (2026-12-05): BEH-QD-204: a frame of wire version 1 decodes and every other version is UnsupportedVersion (ADR-QD-238, CCR-QD-531)<br>1.19 (2026-12-05): BEH-QD-916 new (sourceFromStream states its connection and fetches with its headers); sourceFromEventSource removed, BEH-QD-203 amended (CCR-QD-529)<br>1.18 (2026-11-29): BEH-QD-203: core's one collector drains the handoff (ADR-QD-220 1.1, CCR-QD-500)<br>1.17 (2026-11-29): BEH-QD-203: sourceFromEventSource takes capacity (ADR-QD-220, CCR-QD-500)<br>1.16 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.15 (2026-11-24): BEH-QD-729 new, and BEH-QD-205 points to it: a record a zero-capacity timeline cannot keep changes nothing (ADR-QD-191, CCR-QD-470)<br>1.14 (2026-11-19): BEH-QD-629; ingest takes the envelope (ARCH-105, CCR-QD-449)<br>1.13 (2026-11-14): BEH-QD-204: a throwing onMalformed leaves the stream running and is logged by the thrown value's name or type only (ADR-QD-153, CCR-QD-431)<br>1.12 (2026-11-14): BEH-QD-204 amended: onMalformed receives DecodeRefusal, the default warning annotated by decodeRefusalAnnotations (ADR-QD-153, CCR-QD-431)<br>1.11 (2026-11-10): BEH-QD-203 — the prelude rules are @qadi/core's decodeDecisionStream and sourceFromEventSource is the EventSource adapter over it; no requirement changes (ARCH-60, CCR-QD-397)<br>1.10 (2026-10-08): BEH-QD-204 — `onMalformed` also distinguishes `"inconsistent"`, a record that contradicts its own trace or envelope (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.9 (2026-10-08): BEH-QD-209 — an orphan shows its subject, action and resource id when the record carries them, and its filter text includes them; the handler wording follows `ObligationDischarge` (ADR-QD-105, CCR-QD-220)<br>1.8 (2026-10-07): BEH-QD-208 — the alignment is core's (`foldAligned`, INV-QD-103) and the devtools `TreeFold.ts` twin is deleted; `describeTracePath` words a path for a screen; the stale `dehydrateDecisions` clause is corrected (ADR-QD-101, CCR-QD-191)<br>1.7 (2026-10-06): BEH-QD-208 — a node whose `fieldStrategy` or `combining` is outside its closed union shows the value verbatim and says it is evaluated fail-closed (ADR-QD-092 amendment, CCR-QD-183)<br>1.6 (2026-10-06): BEH-QD-203 — an absent backlog is a prelude that did not arrive in time, not an older server, and the reader stamps nothing (`legacyEnvironment` removed); BEH-QD-204 — version 2 is the one version a frame decodes from, a pre-0.10 record is `"unsupported-version"` and a bare frame `"not-a-record"` (ADR-QD-096/097 amendments, CCR-QD-182)<br>1.5 (2026-10-05): ARCH-11 — BEH-QD-203's `Source` is one scoped `read` returning `SourceRead`, and its third requirement is replaced (the environment is stamped once, by the producing log, and carried on the wire); BEH-QD-235's backlog requirements name `SourceRead.backlog` and `storedRecordOrder`; BEH-QD-204 reads the envelope; BEH-QD-205's capacity is `DEFAULT_LOG_CAPACITY` (ADR-QD-097, CCR-QD-181)<br>1.4 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"unsupported-version"`, and a frame of either wire version decodes (ADR-QD-096, CCR-QD-180)<br>1.3 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"too-deep"`, read from `decodeSinkRecordString`'s `DecodeRefusal` (ADR-QD-095, CCR-QD-179)<br>1.2 (2026-10-04): BEH-QD-208 — `inspect` and `flattenTree` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.1 (2026-08-25): BEH-QD-235 — several sources are one source, so a server's decisions and a browser's re-checks reach one timeline and can be paired (CCR-QD-076)<br>1.0 (2026-08-24): Initial release (CCR-QD-067) |
 
 _Previous: [26 — The Decision Stream](./26-decision-stream.md)_
 
@@ -731,6 +731,308 @@ over `SourceState`.
 > requirement that `sourceFromEventSource` throw for an invalid `syncTimeout` is `sourceFromStream`'s,
 > thrown at construction as before. Its prelude, sync-timeout, capacity and merge rules are unchanged and are carried
 > into the requirements above.
+
+## BEH-QD-923: A batch of records is one fold and one publish
+
+> **Decision:** [ADR-QD-241](../decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md)
+> **See:** [BEH-QD-924](#beh-qd-924-the-store-keeps-the-pairing-of-its-entries-and-hands-it-out-by-reference),
+> [BEH-QD-925](#beh-qd-925-live-delivery-is-one-fold-per-chunk-or-one-per-frame-when-a-host-injects-one)
+
+```ts
+// @qadi/devtools (TimelineStore.ts, Timeline.ts)
+export interface TimelineStore {
+  // … the existing members …
+  readonly accept: (record: StoredRecord) => void; // acceptMany([record])
+  readonly acceptMany: (records: ReadonlyArray<StoredRecord>) => void;
+}
+// package-private
+export interface TimelineChange {
+  readonly timeline: Timeline;
+  readonly removed: ReadonlyArray<TimelineEntry>;
+  readonly added: ReadonlyArray<TimelineEntry>;
+  readonly replaced: ReadonlyArray<readonly [TimelineEntry, TimelineEntry]>;
+  readonly lost: number;
+}
+export const ingestMany: (self: Timeline, records: ReadonlyArray<StoredRecord>) => TimelineChange;
+```
+
+```
+REQUIREMENT: `acceptMany(records)` MUST give the timeline that folding the records in arrival order, one at a time,
+             gives: the same entries in the same order, the same slot kept for a repeat, the same eviction. `accept`,
+             `ingest` and `ingestAll` MUST be the same fold, so there is one.
+
+REQUIREMENT: `acceptMany` MUST publish at most once: once when the snapshot's reference moved, and not at all for an
+             empty batch or one that changes nothing. A subscriber MUST be told once for a 5,000-record backlog, and
+             MUST read one snapshot holding the whole batch and no intermediate one.
+
+REQUIREMENT: `runSource` MUST hand a source's backlog to `acceptMany` in one call. A listener that throws on that
+             publish MUST end the read as it ends it for a record, with the whole batch already in the snapshot, and
+             the status MUST say it stopped.
+
+REQUIREMENT: A batch that loses records and leaves the entries as they were (all sorted below a full ring's window)
+             MUST return the timeline it was given and MUST still report `lost`.
+```
+
+**The batch is not sorted ahead of its fold.** ADR-QD-241 described the bulk insert as a sort followed by a merge. That
+answers a different timeline for a batch where one record's fate depends on an earlier one's: whether a record joins an
+orphan, merges into a decision or repeats a slot depends on what the batch left before it and on what the bound had already
+evicted. The fold walks the batch once against indexes of the evaluations it names, and each newcomer lands by a binary search
+on a working list with an eviction cursor, so it is one pass of the same order of work. Reading "bound once, at the end" the
+way the first draft did fails the oracle property within three runs (a capacity of one, two records of one instant).
+
+**The old per-record fold is the oracle.** `packages/devtools/test/oracle/` holds today's quadratic pairing and today's
+`ingest`, `ingestAll`, `insert` and `bound`, copied verbatim, and a fast-check property compares the store with them after
+every operation: 1,000 runs, over random arrival orders, duplicate slots, a replayed prefix, capacities 1 to 12, orphan
+obligations, three environments and a resize part way, and over random splits of one sequence into batches
+([ADR-QD-241](../decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md)).
+If a later change alters `verdictOf`, `sameElements` or an entry class, the old one is copied into the oracle first.
+
+**What a reader will meet.** A multi-record backlog or live chunk publishes once, so a listener sees no intermediate snapshot.
+A listener that throws on a batch used to end the read after the first record; it ends it after the batch. A read
+replaced while it delivers its backlog can no longer cut the backlog partway, because the backlog lands in one step, and
+nothing is written after the replacement (the cut during delivery is pinned for live chunks, BEH-QD-925). Existing
+expectations that moved for this reason, each approved in the phase's record: `TimelineFeed.listeners.test.ts` LF1 and LF2,
+`TimelineFeed.test.ts` TF9 and `DockModel.listeners.test.ts` DL20.
+
+Pinned by `packages/devtools/test/model/TimelineStore.acceptMany.test.ts` (a 5,000-record backlog notifies once, a batch over
+capacity keeps the newest, a slot twice, held slots re-sent, an empty batch, an outcome before its decision in one batch, an
+orphan that stays, `NaN` instants, a slot evicted and re-sent in one batch, `accept` equal to `acceptMany([record])`),
+`packages/devtools/test/model/PairingOracle.property.test.ts` (the properties against the oracle),
+`packages/devtools/test/model/TimelineFeed.listeners.test.ts` (LF1), `packages/devtools/test/model/TimelineFeed.test.ts` (TF9),
+`packages/devtools/test/model/DockModel.listeners.test.ts` (DL20) and `packages/devtools/bench/Backlog.bench.ts` (5,000 records
+fold and publish in 5.852 ms against a bound of 100 ms, ADR-QD-241's Measured addendum).
+
+## BEH-QD-924: The store keeps the pairing of its entries and hands it out by reference
+
+> **Decision:** [ADR-QD-241](../decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md)
+> **See:** [BEH-QD-207](#beh-qd-207-rows-are-paired-by-evaluation-and-roles-come-from-time), [BEH-QD-923](#beh-qd-923-a-batch-of-records-is-one-fold-and-one-publish)
+
+```ts
+// @qadi/devtools
+export interface TimelineStore {
+  readonly paired: () => ReadonlyArray<PairedEntry>;
+  readonly pairCount: () => number; // the entries the pair index holds, read when `bounds` recomputes
+}
+// package-private (PairIndex.ts)
+export interface PairIndex { /* an immutable HashMap from evaluationId to its family in timeline order, with disagrees */ }
+export const applyChange: (index: PairIndex, change: TimelineChange) => PairIndex;
+export const indexedCount: (index: PairIndex) => number;
+```
+
+```
+REQUIREMENT: Pairing MUST be keyed by the decision's identity, `evaluationId` (and the environment, as the pairing always
+             was), and MUST NOT be keyed by policy, resource or subject: two repeats of one question are two decisions
+             and MUST stay apart.
+
+REQUIREMENT: The store MUST move its pair index in the same step as the entries it describes, on every accept, eviction,
+             merge, resize, clear and unpause, using the change the fold itself reported (`removed`, `added`, `replaced`),
+             so no publish shows a pair whose partner is gone.
+
+REQUIREMENT: `paired()` MUST be the rows of `getSnapshot()` and MUST be the same array until the next publish, and a
+             paused store MUST hand out the frozen view's rows. `DockSession` MUST read them and MUST NOT pair.
+
+REQUIREMENT: An obligation outcome merged into its decision MUST replace the decision in place, so a row it ties with
+             on `at` keeps its place.
+
+REQUIREMENT: `pairedEntries` and `pairsOf` MUST keep their signatures and their outputs, as one linear grouping pass over
+             the one row rule the index uses.
+```
+
+The index is a persistent `HashMap`, so a change costs the changed family and not the size of the timeline, which is what the
+first benchmark measures: one decision into a full store costs 1.250 us at 500 entries and 1.292 us at 5,000, a ratio of
+1.034 against a bound of 1.5, where the oracle's `pairedEntries` it replaces grows about 104-fold over the same range. The
+index is advanced by the fold's own report and not by comparing two timelines, because a slot evicted and re-sent in one batch
+looks like an in-place replacement in a comparison. `PairedEntry` and `PairRole` are declared in `PairIndex.ts` and
+re-exported by `Pairing.ts`, because `madge` counts type-only imports and `PairIndex.ts` cannot import `Pairing.ts` while
+`Pairing.ts` calls it. A row the index lacks reads `Alone`, a reachable and tested branch.
+
+Pinned by `packages/devtools/test/model/PairIndex.test.ts` (an `Origin` handed on at eviction, `disagrees` clearing, clear
+and resize, pause, an in-place merge on a tie, an orphan joined, the index's own functions),
+`packages/devtools/test/model/PairingOracle.property.test.ts` (`paired()` equals the oracle's rows after every operation, 1,000
+runs, and is the same reference between publishes), `packages/devtools/test/model/DockSession.test.ts` (the session takes the
+rows) and `packages/devtools/bench/Pairing.bench.ts` (B1).
+
+## BEH-QD-925: Live delivery is one fold per chunk, or one per frame when a host injects one
+
+> **Decision:** [ADR-QD-241](../decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md)
+> **See:** [BEH-QD-923](#beh-qd-923-a-batch-of-records-is-one-fold-and-one-publish),
+> [BEH-QD-927](#beh-qd-927-every-lost-record-is-counted-by-the-stage-that-lost-it)
+
+```ts
+// @qadi/devtools
+export interface TimelineFeedOptions {
+  /** One frame of the host's scheduler. Absent: a live chunk is folded as it arrives. */
+  readonly nextFrame?: Effect.Effect<void> | undefined;
+}
+export const makeTimelineFeed: (options?: TimelineFeedOptions) => Effect.Effect<TimelineFeed, never, Scope.Scope>;
+export interface DockModelOptions {
+  readonly nextFrame?: Effect.Effect<void> | undefined;
+}
+// package-private (FrameBatch.ts)
+export interface FrameBatch {
+  readonly offer: (records: ReadonlyArray<StoredRecord>) => void;
+  readonly take: () => ReadonlyArray<StoredRecord>;
+  readonly overflow: () => number;
+  readonly pending: () => number;
+  readonly bound: () => number;
+  readonly reset: (capacity: number) => void;
+  readonly ready: Effect.Effect<void>;
+}
+```
+
+```
+REQUIREMENT: With no `nextFrame`, every chunk a source's live stream yields MUST be one `acceptMany` and one publish,
+             synchronous with the pull.
+
+REQUIREMENT: With `nextFrame`, live records MUST go to a pending batch bounded at the timeline's capacity; one flusher
+             per read MUST wait for a non-empty batch, then for `nextFrame`, then fold the whole batch in one
+             `acceptMany`. With nothing pending the flusher MUST be suspended, calling `nextFrame` never and holding no
+             timer. A batch over its bound MUST drop the oldest pending records and count each (BEH-QD-927).
+
+REQUIREMENT: A backlog MUST NOT wait for a frame: it is one fold already, so with a frame it still lands at once and
+             only live chunks are paced.
+
+REQUIREMENT: The scheduler MUST be a construction option and not an input, because a scheduler does not change across
+             `configure`. The model MUST call no `setTimeout`, no `requestAnimationFrame` and no `Date.now`, and MUST be
+             deterministic under `TestClock`.
+
+REQUIREMENT: A read replaced during its frame MUST take nothing from the new read's batch, and a read replaced while it is
+             delivering live chunks MUST write nothing after the replacement. A new source, a capacity change and a
+             restart MUST empty the batch and set its bound for the read that follows.
+
+REQUIREMENT: A listener that throws on a flush MUST end the read, and the status MUST say it stopped. Closing the feed's
+             scope with a batch waiting MUST publish nothing afterwards.
+```
+
+**With a frame, a read never ends by itself.** The flusher keeps the engine alive after a source's live stream ends, so records
+still pending at that moment are flushed; the read's status therefore never reads `Ended` on its own in frame mode, and
+the source's own scope still closes when its stream ends. The flusher is forked inside each read (`Effect.all` of the
+source's run and the flusher), not once into the feed's scope: a flusher outside the read cannot end it when a listener throws
+on a flush, and a read that outlived its source's scope would hold an SSE connection open. Closing the feed's scope still
+interrupts it, because the read lives in that scope. The wake signal is an Effect `Latch`, opened by the offer that makes the
+batch non-empty and closed by `take` and `reset`. The batch's constructor is `makeFrameBatchUnsafe`, named for it: the offer
+is called from inside a stream's `Effect.sync` and from the flusher.
+
+**The overflow count survives `reset`.** A record the batch dropped stays dropped, so the ledger reads it as a difference
+against a baseline taken at each read's start (BEH-QD-927).
+
+Rejected: a `Context.Reference` scheduler (§2 forbids it); `Stream.groupedWithin` (clock-paced, not frame-aligned); batching on
+by default (it would change every headless host's timing for nothing).
+
+Pinned by `packages/devtools/test/model/FrameBatch.test.ts` (the batch alone) and
+`packages/devtools/test/model/TimelineFeed.frames.test.ts` (a two-record chunk with no frame is one notification; three
+chunks before a frame are one `acceptMany`; nothing pending means no `nextFrame` call however long `TestClock` runs; a frame that
+never fires is awaited once; a batch over capacity keeps the newest; a new source empties the batch; a listener that throws on a
+flush ends the read; closing the scope publishes nothing; "a read replaced while it is delivering live chunks writes nothing
+after the replacement"), `packages/devtools/test/model/TimelineFeed.listeners.test.ts` (LF2) and
+`packages/devtools/test/surface.tst.ts` (the timeline feed's parameter is exactly `[options?: TimelineFeedOptions]`, and the
+diagnostics and gates feeds take none).
+
+## BEH-QD-927: Every lost record is counted by the stage that lost it
+
+> **Decision:** [ADR-QD-241](../decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md),
+> [ADR-QD-237](../decisions/237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md)
+> **Invariant:** [INV-QD-475](../invariants.md#inv-qd-475-a-drop-total-is-exact-or-at-least-never-an-unknown-zero)
+> **See:** [BEH-QD-911](./26-decision-stream.md#beh-qd-911-a-reader-counts-the-records-it-lost-and-an-unknown-gap-is-never-zero)
+
+```ts
+// @qadi/devtools (DropLedger.ts)
+export interface DropLedger {
+  readonly serverQueue: GapCount;
+  readonly disconnectGap: GapCount;
+  readonly clientRing: GapCount;
+  readonly backgrounded: GapCount;
+}
+// TimelineFeed.drops and DockModel.drops: ReadableStore<DropLedger>
+// TimelineStore.lost(): the cumulative count of batch records no snapshot ever held
+```
+
+```
+REQUIREMENT: `DropLedger` MUST have exactly the four stages above, each core's `GapCount`. `serverQueue` and
+             `disconnectGap` MUST be carried from `SourceRead.dropped` and never recomputed; a source that gave no
+             `dropped` MUST read `Unknown` in both, never nothing lost. `clientRing` and `backgrounded` MUST always be
+             `Exact`.
+
+REQUIREMENT: `clientRing` MUST count the records a batch handed to the timeline that no published snapshot ever held:
+             evicted inside the batch that delivered them, or sorted below the retained window of a full ring. A record
+             MUST be counted by what it was folded into: a decision or an orphan the batch made is one record, an outcome
+             merged into a batch-made decision adds one to that entry, an orphan a decision takes over hands its weight
+             on, and an entry the timeline already held weighs none.
+
+REQUIREMENT: `backgrounded` MUST count the records the pending batch dropped while it waited for a frame (BEH-QD-925).
+
+REQUIREMENT: A retention eviction (an entry a published snapshot held and a newer one pushed out) and a duplicate slot MUST
+             be counted nowhere. A record folded record by record into a full ring MUST leave every stage `Exact { 0 }` at
+             every step and announce nothing.
+
+REQUIREMENT: The source's two stages MUST be read after the backlog and after each live chunk (with a frame, after each
+             chunk offered) and MUST NOT be polled.
+
+REQUIREMENT: A new source, a capacity change and a restart MUST each start the ledger at zero; `timeline.clear` MUST NOT
+             reset it, because emptying the view recovers nothing.
+```
+
+**Where the counts live.** Core's `DroppedRecords` stays the two source stages: the model's buffers are invisible to core, so
+`clientRing` and `backgrounded` are added here and never to core's value. `TimelineStore` and the frame batch each keep a
+cumulative counter (`lost()`, `overflow()`), and the feed reads the difference across one read, so a restart, a `clear` or a host
+calling the public store directly cannot corrupt a read's ledger. `lost()` is a separate reading and not `acceptMany`'s answer,
+because a listener that throws on the publish loses an answer and the feed must still fold the count. `ingestMany` reports
+`lost` even when no entry changed. `timelineStatus` is untouched.
+
+The dock's timeline notice renders `describeDrops` beside the stop, on the four timeline tabs and no other, only when the total
+is not an exact zero, with no `role` and no polite region, like the stop notice beside it. A lossless dock is unchanged.
+
+Pinned by `packages/devtools/test/model/DropLedger.test.ts` (DL8 to DL16: a batch of ten into a ring of four loses six, a
+batch of four older than a full ring's window loses four and the snapshot does not move, filling a ring one record at a time
+loses nothing at any step, held slots re-sent lose nothing, an outcome merged into a batch-made decision, an outcome before its
+decision, the count is cumulative and `clear` and `resize` leave it, and over any batch of distinct decisions the records lost
+and the entries added are the batch),
+`packages/devtools/test/model/TimelineFeed.drops.test.ts` (a slow-reader drop with an unknown gap reads at least that many;
+a feed that has read nothing says nothing was lost; a source that counts nothing is unknown in both stages; a known gap; the
+source's count read after the backlog and each chunk and never polled; the client ring; retention eviction leaves exact zero in
+every stage at every step; a frame that never fires counts two backgrounded; a new source, a capacity change and a restart reset
+the ledger; `clear` does not; a pending batch's overflow outlives a reset),
+`packages/devtools/test/model/DockModel.test.ts` and `packages/devtools/test/model/DockModel.listeners.test.ts` (the model's
+`drops` is a store with a row in every store-wide table) and `packages/devtools/test/react/TimelineNotice.drops.test.tsx` (the
+notice shows the words on the four timeline tabs and only for a loss).
+
+## BEH-QD-928: A drop total is exact or at least, and its words never read a zero for an unknown
+
+> **Decision:** [ADR-QD-241](../decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md)
+> **Invariant:** [INV-QD-475](../invariants.md#inv-qd-475-a-drop-total-is-exact-or-at-least-never-an-unknown-zero)
+> **See:** [BEH-QD-927](#beh-qd-927-every-lost-record-is-counted-by-the-stage-that-lost-it)
+
+```ts
+// @qadi/devtools (DropLedger.ts)
+export type DropTotal = Data.TaggedEnum<{
+  Exact: { readonly count: number };
+  AtLeast: { readonly count: number };
+}>;
+export const DropTotal: Data.TaggedEnum.Constructor<DropTotal>;
+export const dropTotal: (ledger: DropLedger) => DropTotal;
+export const describeDrops: (ledger: DropLedger) => string;
+```
+
+```
+REQUIREMENT: `dropTotal` MUST answer `Exact { count }` when every stage is `Exact`, and otherwise `AtLeast { count }` with the
+             sum of the exact stages.
+
+REQUIREMENT: `describeDrops` MUST read an `Exact { 0 }` total as "no records lost", an `AtLeast { 0 }` total as unknown
+             ("records lost: unknown …"), and an `AtLeast { n }` total as "at least n records lost, and a gap of unknown size",
+             naming each stage that lost something and each stage that is unknown. A stage that lost nothing MUST be left
+             out of the words, so no word of a ledger that cannot say reads as a zero.
+
+REQUIREMENT: One lost record MUST read as a record, not a plural.
+```
+
+A plain number could only understate an unrecoverable gap or claim a zero, which is why the total is a closed union. Across all
+81 combinations of exact zero, exact two and unknown in the four stages, the total is exact exactly when no stage is unknown and
+no unknown ledger's words contain a standalone zero.
+
+Pinned by `packages/devtools/test/model/DropLedger.test.ts` (DL1 to DL7: the total over every combination, no unknown reads a
+zero over every combination, the words for each of the four shapes, one record, the builders) and
+`packages/devtools/test/model/TimelineFeed.drops.test.ts` (a source reporting a slow-reader drop and an unknown gap reads
+"at least 3 records lost, and a gap of unknown size (server queue 3, disconnect gap unknown)").
 
 ---
 
