@@ -3,7 +3,8 @@
  *
  * Each fact is read from the file that owns it: the version from the changesets fixed
  * group, the Node floor from the packages' `engines`, the effect peer range from the
- * workspace's `peer` catalog, the gate count from what `pnpm check` expands to. A missing,
+ * workspace's `peer` catalog and, per package, from the catalog its own `peerDependencies`
+ * names, the gate count from what `pnpm check` expands to. A missing,
  * empty or disagreeing source throws, naming that file, so the site never prints a number
  * its repository contradicts. `released` is derived from a package's own `CHANGELOG.md`
  * and never from the npm registry, so a merge gate takes no live input.
@@ -76,8 +77,13 @@ const blockUnder = (lines, header, headerIndent) => {
   return block;
 };
 
-/** `catalogs.peer.effect`, verbatim. The key is matched exactly: `peerUi` is another catalog. */
-const readEffectPeer = (root) => {
+/**
+ * A reader of `catalogs.<name>.effect` in pnpm-workspace.yaml, verbatim.
+ *
+ * The catalog name is matched exactly: `peerUi` is not `peer`. Throws, naming the file,
+ * when the file cannot be read or the catalog has no `effect` entry.
+ */
+const catalogEffectReader = (root) => {
   const rel = "pnpm-workspace.yaml";
   let text;
   try {
@@ -87,12 +93,29 @@ const readEffectPeer = (root) => {
   }
   const lines = text.split("\n").map((line) => line.trimEnd());
   const catalogs = blockUnder(lines, "catalogs:", 0);
-  const peer = catalogs === undefined ? undefined : blockUnder(catalogs, "  peer:", 2);
-  const entry = peer?.map((line) => /^ {4}effect:\s+(\S.*)$/.exec(line)).find(Boolean);
-  if (entry === undefined) {
-    throw new Error(`${rel}  [facts] no catalogs.peer.effect entry`);
+  return (name) => {
+    const block = catalogs === undefined ? undefined : blockUnder(catalogs, `  ${name}:`, 2);
+    const entry = block?.map((line) => /^ {4}effect:\s+(\S.*)$/.exec(line)).find(Boolean);
+    if (entry === undefined) {
+      throw new Error(`${rel}  [facts] no catalogs.${name}.effect entry`);
+    }
+    return entry[1].replace(/^(['"])(.*)\1$/, "$2");
+  };
+};
+
+/** The range a package's `peerDependencies.effect` asks for: a literal range, or the named catalog's entry. */
+const peerRangeOf = ({ dir, manifest }, catalogEffect) => {
+  const spec = manifest.peerDependencies?.effect;
+  const where = `packages/${dir}/package.json`;
+  if (typeof spec !== "string") {
+    throw new Error(`${where}  [facts] no peerDependencies.effect`);
   }
-  return entry[1].replace(/^(['"])(.*)\1$/, "$2");
+  const named = /^catalog:(.*)$/.exec(spec);
+  if (named === null) return spec;
+  if (named[1] === "") {
+    throw new Error(`${where}  [facts] peerDependencies.effect "catalog:" names no catalog`);
+  }
+  return catalogEffect(named[1]);
 };
 
 /** Whether `packages/<dir>/CHANGELOG.md` has a `## <version>` heading. A missing file means not released. */
@@ -113,12 +136,14 @@ const isReleased = (root, dir, version) => {
  *
  * Throws, naming the file, when a source is missing, empty or disagrees; never returns a
  * default. Counts such as how many packages are released are computed from the result,
- * not stored in it.
+ * not stored in it. `effectPeer` is the `peer` catalog's range, the one most packages
+ * share; a package whose own `effectPeer` differs is an exception the page must name.
  *
  * @param {string} root repository root
  * @returns {{
  *   version: string, nodeFloor: string, effectPeer: string,
- *   packages: Array<{ name: string, dir: string, released: boolean }>, gateCount: number,
+ *   packages: Array<{ name: string, dir: string, effectPeer: string, released: boolean }>,
+ *   gateCount: number,
  * }}
  */
 export const readFacts = (root) => {
@@ -163,7 +188,8 @@ export const readFacts = (root) => {
     }
   }
 
-  const effectPeer = readEffectPeer(root);
+  const catalogEffect = catalogEffectReader(root);
+  const effectPeer = catalogEffect("peer");
 
   const rootManifest = readJson(root, "package.json");
   if (typeof rootManifest.scripts?.check !== "string") {
@@ -181,6 +207,7 @@ export const readFacts = (root) => {
     packages: manifests.map(({ dir, manifest }) => ({
       name: manifest.name,
       dir,
+      effectPeer: peerRangeOf({ dir, manifest }, catalogEffect),
       released: isReleased(root, dir, group.version),
     })),
     gateCount: steps.length,
@@ -188,7 +215,13 @@ export const readFacts = (root) => {
 };
 
 const manifest = (name, extra = {}) =>
-  JSON.stringify({ name, version: "1.2.3", engines: { node: ">=22.12.0" }, ...extra });
+  JSON.stringify({
+    name,
+    version: "1.2.3",
+    engines: { node: ">=22.12.0" },
+    peerDependencies: { effect: "catalog:peer" },
+    ...extra,
+  });
 
 const WORKSPACE = [
   "catalogs:",
@@ -207,7 +240,8 @@ const CONTROL_FILES = {
   "pnpm-workspace.yaml": WORKSPACE,
   "packages/a/package.json": manifest("@fx/a"),
   "packages/a/CHANGELOG.md": "# @fx/a\n\n## 1.2.3\n",
-  "packages/b/package.json": manifest("@fx/b"),
+  // `b` peers the `peerUi` catalog: the exception a page must name, not hide behind `effectPeer`.
+  "packages/b/package.json": manifest("@fx/b", { peerDependencies: { effect: "catalog:peerUi" } }),
   // `## 1.2.30` is not `## 1.2.3`: headings are compared whole-line, never by substring.
   "packages/b/CHANGELOG.md": "# @fx/b\n\n## 1.2.30\n",
   "packages/c/package.json": manifest("@fx/c", { private: true }),
@@ -222,7 +256,7 @@ const planted = (changes) =>
 const refused = (label, changes, throws) => ({ label, files: planted(changes), expect: { throws } });
 
 /**
- * The positive control and eight planted bad inputs, each judged by `runFactsSelfCheck`.
+ * The positive control and eleven planted bad inputs, each judged by `runFactsSelfCheck`.
  *
  * `files` maps a fixture-relative path to its content. A planted case differs from the
  * control by exactly one change and must make `readFacts` throw a message naming the file.
@@ -237,8 +271,8 @@ export const FACTS_SELF_CHECK = Object.freeze([
         nodeFloor: ">=22.12.0",
         effectPeer: "^4.0.0",
         packages: [
-          { name: "@fx/a", dir: "a", released: true },
-          { name: "@fx/b", dir: "b", released: false },
+          { name: "@fx/a", dir: "a", effectPeer: "^4.0.0", released: true },
+          { name: "@fx/b", dir: "b", effectPeer: "~4.2.0", released: false },
         ],
         gateCount: 3,
       },
@@ -266,6 +300,9 @@ export const FACTS_SELF_CHECK = Object.freeze([
   ),
   refused("an empty check script", { "package.json": JSON.stringify({ scripts: { check: "" } }) }, "package.json"),
   refused("a workspace file holding only the peerUi catalog", { "pnpm-workspace.yaml": "catalogs:\n  peerUi:\n    effect: ~4.2.0\n" }, "pnpm-workspace.yaml"),
+  refused("a package with no effect peer", { "packages/b/package.json": manifest("@fx/b", { peerDependencies: {} }) }, "packages/b/package.json"),
+  refused("a package peering a catalog that does not exist", { "packages/b/package.json": manifest("@fx/b", { peerDependencies: { effect: "catalog:nope" } }) }, "pnpm-workspace.yaml"),
+  refused("a package peering a bare catalog:", { "packages/b/package.json": manifest("@fx/b", { peerDependencies: { effect: "catalog:" } }) }, "packages/b/package.json"),
   refused("an unparseable package.json", { "packages/b/package.json": "{" }, "packages/b/package.json"),
 ]);
 

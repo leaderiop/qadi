@@ -69,6 +69,8 @@ for (const p of facts.packages) {
     throw new Error(`[facts] public package ${p.name} has no card in apps/website/src/data/landing-content.js`);
   }
 }
+// A package whose own peer range differs from the shared one is named beside it, never hidden behind it.
+const peerExceptions = facts.packages.filter((p) => p.effectPeer !== facts.effectPeer);
 const releasedCount = packageRows.filter((p) => p.released).length;
 const releasedNames = packageRows.filter((p) => p.released).map((p) => p.name);
 const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name);
@@ -241,7 +243,7 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
               the button's own text already carries the sighted-user feedback. */}
           <span id="copy-install-status" class="sr-only" role="status" aria-live="polite"></span>
         </div>
-        <p class="mono hero-in d4" style="font-size:12px;color:var(--footnote);max-width:340px;margin:0 0 16px;">Requires Node {nodeFloor} and <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span> as a peer dependency, for <span style="color:var(--parchment-dim);">@qadi/promise</span> too.</p>
+        <p class="mono hero-in d4" style="font-size:12px;color:var(--footnote);max-width:340px;margin:0 0 16px;">Requires Node {nodeFloor} and <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span> as a peer dependency, for <span style="color:var(--parchment-dim);">@qadi/promise</span> too.{peerExceptions.map((p) => <>{" "}<span style="color:var(--parchment-dim);">{p.name}</span> takes effect@{p.effectPeer}.</>)}</p>
         <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:12px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
           <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>
           v{facts.version} · pre-1.0, API may move · {releasedCount} of {facts.packages.length} packages on npm
@@ -803,11 +805,17 @@ const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name
         </div>
         {/* The runtime, version and merge-gate values come from `readFacts`:
             `engines.node` of every public package, `catalogs.peer.effect`
-            and the expanded `pnpm check`. */}
+            (plus each package that peers another catalog) and the expanded `pnpm check`. */}
         <div style="display:flex;justify-content:space-between;" class="mono">
           <span style="font-size:12px;color:var(--footnote);">runtime</span>
           <span style="font-size:12px;color:var(--parchment-dim);">Node {nodeFloor} · effect {facts.effectPeer} (peer)</span>
         </div>
+        {peerExceptions.map((p) => (
+          <div style="display:flex;justify-content:space-between;" class="mono">
+            <span style="font-size:12px;color:var(--footnote);">{p.name.replace("@qadi/", "")} peer</span>
+            <span style="font-size:12px;color:var(--parchment-dim);">effect {p.effectPeer}</span>
+          </div>
+        ))}
         <div style="display:flex;justify-content:space-between;" class="mono">
           <span style="font-size:12px;color:var(--footnote);">merge gate</span>
           <span style="font-size:12px;color:var(--parchment-dim);">{facts.gateCount} steps</span>
