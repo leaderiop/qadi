@@ -11,7 +11,9 @@ import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
+import { NO_DROPS } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
+import { NO_LEDGER, sameLedger } from "../../src/model/DropLedger.ts";
 import type { Source, SourceRead } from "../../src/model/Source.ts";
 import type { TimelineFeed } from "../../src/index.ts";
 import { makeTimelineFeed } from "../../src/model/TimelineFeed.ts";
@@ -21,6 +23,8 @@ import { decisionRecord } from "../helpers.ts";
 const flush = Effect.andThen(Effect.yieldNow, TestClock.adjust("10 millis"));
 
 const record = (evaluationId: string, at: number): StoredRecord => decisionRecord({ evaluationId, at });
+
+const ten = Array.from({ length: 10 }, (_, index) => record(`t${index}`, 1 + index));
 
 const idsOf = (feed: TimelineFeed): ReadonlyArray<string> =>
   feed.timeline.getSnapshot().entries.map((entry) => entry.evaluationId);
@@ -257,6 +261,26 @@ describe("a timeline feed's live delivery", () => {
     }),
   );
 
+  it.effect("DVMOD-02 a finite source's pending records are folded when the frame fires after its stream ended, and the status stays Reading", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const feed = yield* framedFeed(frame.nextFrame, {
+        source: answering({ backlog: [], live: Stream.make(record("r1", 100), record("r2", 200)) }),
+      });
+
+      yield* flush;
+      assert.deepStrictEqual(idsOf(feed), []);
+      assert.strictEqual(feed.pendingCount(), 2);
+
+      yield* frame.fire;
+      yield* flush;
+
+      assert.deepStrictEqual(idsOf(feed), ["r1", "r2"]);
+      assert.strictEqual(feed.pendingCount(), 0);
+      assert.strictEqual(feed.status.getSnapshot()._tag, "Reading");
+    }),
+  );
+
   it.effect("DVMOD-02 a live stream that fails with records pending folds them, and the status says it stopped", () =>
     Effect.gen(function* () {
       const frame = controlledFrame();
@@ -273,6 +297,29 @@ describe("a timeline feed's live delivery", () => {
       // The frame never fired, and what the source delivered is neither lost nor left waiting.
       assert.deepStrictEqual(idsOf(feed), ["r1", "r2"]);
       assert.strictEqual(feed.pendingCount(), 0);
+    }),
+  );
+
+  it.effect("DVMOD-02 a listener's reconfigure on a flush leaves the new read's ledger at exact zero", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const feed = yield* framedFeed(frame.nextFrame, {
+        capacity: 4,
+        source: answering({ backlog: [], live: Stream.concat(Stream.make(...ten), Stream.never), dropped: Effect.succeed(NO_DROPS) }),
+      });
+      let reconfigured = false;
+      feed.timeline.subscribe(() => {
+        if (reconfigured) return;
+        reconfigured = true;
+        feed.configure({ capacity: 4, source: answering({ backlog: [], live: Stream.never, dropped: Effect.succeed(NO_DROPS) }) });
+      });
+
+      yield* flush;
+      yield* frame.fire;
+      yield* flush;
+
+      assert.isTrue(reconfigured);
+      assert.isTrue(sameLedger(feed.drops.getSnapshot(), NO_LEDGER));
     }),
   );
 });
