@@ -895,7 +895,7 @@ export interface DeclaredPoliciesShape {
 export class DeclaredPolicies extends Context.Service<DeclaredPolicies, DeclaredPoliciesShape>()("qadi/DeclaredPolicies") {}
 export const declaredPolicies: (...catalogs: ReadonlyArray<PolicyCatalog>) => Layer.Layer<DeclaredPolicies>;
 export const policyHashOf: (policy: Policy) => Option.Option<string>;
-// PolicyCatalog gains refOf(policy): Option<PolicyRefWire>
+// PolicyCatalog gains refOf(policy): Option<PolicyRefWire> and refsOf(policy): ReadonlyArray<PolicyRefWire>
 ```
 
 ```
@@ -910,7 +910,9 @@ REQUIREMENT: Comparison MUST be on canonical key text, not on object identity an
              not on the hash: a structurally equal policy built elsewhere gets the
              declared ref, and a hash collision cannot name another policy.
 REQUIREMENT: Across several declared catalogs, one distinct ref MUST be given and two
-             distinct refs MUST give none.
+             distinct refs MUST give none. A catalog that holds the policy under two
+             names counts both refs, so its ambiguity MUST veto and another catalog's
+             single ref MUST NOT stand over it.
 REQUIREMENT: `policyHashOf(policy)` MUST be the eight-hex hash of any keyable policy,
              and `None` for one `canonicalKey` refuses.
 REQUIREMENT: `policyRef` MUST NOT be threaded through `Question` or any evaluate

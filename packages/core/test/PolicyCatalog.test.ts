@@ -161,6 +161,13 @@ describe("refOf names a policy only when the declaration is unambiguous (BEH-QD-
     expect(twice.refOf(both)).toStrictEqual(Option.some(twice.ref("other")));
   });
 
+  it("refsOf lists every ref the catalog's names give a policy, in declaration order", () => {
+    const twice = definePolicies({ first: hasRole("admin"), second: hasRole("admin"), other: both });
+    expect(twice.refsOf(hasRole("admin"))).toStrictEqual([twice.ref("first"), twice.ref("second")]);
+    expect(twice.refsOf(both)).toStrictEqual([twice.ref("other")]);
+    expect(twice.refsOf(hasRole("nobody"))).toStrictEqual([]);
+  });
+
   it("answers none for an undeclared policy", () => {
     expect(Option.isNone(catalog.refOf(hasRole("nobody")))).toBe(true);
   });
@@ -215,6 +222,13 @@ describe("declaredPolicies answers a ref only when exactly one distinct ref resu
     const a = definePolicies({ admin });
     const b = definePolicies({ boss: admin });
     expect(Option.isNone(ask(declaredPolicies(a, b), admin))).toBe(true);
+  });
+
+  it("gives none when one catalog holds the policy under two names, whatever another catalog names it", () => {
+    const ambiguous = definePolicies({ a: admin, b: admin });
+    const single = definePolicies({ c: admin });
+    expect(Option.isNone(ask(declaredPolicies(ambiguous, single), admin))).toBe(true);
+    expect(Option.isNone(ask(declaredPolicies(single, ambiguous), admin))).toBe(true);
   });
 
   it("gives none for an undeclared policy and with no catalog", () => {

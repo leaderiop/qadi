@@ -28,6 +28,10 @@ test("a ref for one policy is no ref for another, and a plain ref names none", (
   expect<PolicyRefOf<"present">>().type.toBeAssignableTo<PolicyRefWire>();
 });
 
+test("refsOf answers every wire ref", () => {
+  expect(catalog.refsOf).type.toBe<(policy: Policy) => ReadonlyArray<PolicyRefWire>>();
+});
+
 test("refOf answers an optional wire ref", () => {
   expect(catalog.refOf).type.toBe<(policy: Policy) => Option<PolicyRefWire>>();
 });

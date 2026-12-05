@@ -84,6 +84,14 @@ export interface PolicyCatalog<R extends Readonly<Record<string, Policy>>> {
    * a name is never invented or picked, and `#00000000` is never returned (ADR-QD-234).
    */
   readonly refOf: (policy: Policy) => Option.Option<PolicyRefWire>;
+  /**
+   * Every reference the catalog gives a policy, in the order the names were declared, found as {@link refOf} finds it.
+   *
+   * Empty for an undeclared policy and for one `canonicalKey` refuses; more than one for a policy two names
+   * declare. {@link declaredPolicies} reads it so that a catalog's ambiguity vetoes a name instead of abstaining
+   * (ADR-QD-234); `refOf` is the one-ref case of it.
+   */
+  readonly refsOf: (policy: Policy) => ReadonlyArray<PolicyRefWire>;
 }
 
 /** What an unkeyable policy's ref carries in place of a hash; `resolve` refuses it before comparing. */
@@ -121,29 +129,41 @@ export const definePolicies = <const R extends Readonly<Record<string, Policy>>>
   const table: Readonly<Record<string, Policy>> = Object.fromEntries(Object.entries(record));
   const entry = (name: string): Policy | undefined =>
     Object.hasOwn(table, name) ? table[name] : undefined;
-  // Canonical key text to the ref its name gives it; `undefined` marks a key two names declare.
+  // Canonical key text to every ref its names give it; two names for one key make two refs.
   // Built lazily and once per catalog: a catalog that is never asked pays nothing.
-  let byKey: Map<string, string | undefined> | undefined;
-  const refsByKey = (): Map<string, string | undefined> => {
+  let byKey: Map<string, ReadonlyArray<PolicyRefWire>> | undefined;
+  const refsByKey = (): Map<string, ReadonlyArray<PolicyRefWire>> => {
     if (byKey !== undefined) return byKey;
-    const built = new Map<string, string | undefined>();
+    const built = new Map<string, ReadonlyArray<PolicyRefWire>>();
     for (const [name, policy] of Object.entries(table)) {
       const key = canonicalKey(policy);
       if (Result.isFailure(key)) continue;
-      built.set(key.success, built.has(key.success) ? undefined : `${name}#${render(key.success)}`);
+      built.set(key.success, [
+        ...(built.get(key.success) ?? []),
+        brandPolicyRef(`${name}#${render(key.success)}`),
+      ]);
     }
     byKey = built;
     return built;
   };
-  const answers = new WeakMap<Policy, Option.Option<PolicyRefWire>>();
+  const answers = new WeakMap<Policy, ReadonlyArray<PolicyRefWire>>();
+  const refsOf = (policy: Policy): ReadonlyArray<PolicyRefWire> => {
+    const known = answers.get(policy);
+    if (known !== undefined) return known;
+    const key = canonicalKey(policy);
+    const refs = Result.isSuccess(key) ? (refsByKey().get(key.success) ?? []) : [];
+    answers.set(policy, refs);
+    return refs;
+  };
+  const answerOf = new WeakMap<Policy, Option.Option<PolicyRefWire>>();
   return {
+    refsOf,
     refOf: (policy) => {
-      const known = answers.get(policy);
+      const known = answerOf.get(policy);
       if (known !== undefined) return known;
-      const key = canonicalKey(policy);
-      const ref = Result.isSuccess(key) ? refsByKey().get(key.success) : undefined;
-      const answer = ref === undefined ? Option.none() : Option.some(brandPolicyRef(ref));
-      answers.set(policy, answer);
+      const [only, ...rest] = refsOf(policy);
+      const answer = only !== undefined && rest.length === 0 ? Option.some(only) : Option.none();
+      answerOf.set(policy, answer);
       return answer;
     },
     ref: <N extends keyof R & string>(name: N) => {
@@ -183,20 +203,16 @@ export class DeclaredPolicies extends Context.Service<DeclaredPolicies, Declared
 
 /**
  * The {@link DeclaredPolicies} layer over some catalogs: a policy gets a ref only when exactly one distinct
- * ref text results from asking every catalog, so two names for one policy, across catalogs or inside one,
- * name nothing rather than the wrong one. A catalog that holds a policy under two names answers none for it,
- * so it adds no ref and another catalog's single ref stands.
+ * ref text results from asking every catalog for every ref it gives, so two names for one policy, across
+ * catalogs or inside one, name nothing rather than the wrong one. A catalog that holds a policy under two
+ * names counts both, so it vetoes: no other catalog's single ref stands over it (ADR-QD-234).
  */
 export const declaredPolicies = (
-  ...catalogs: ReadonlyArray<DeclaredPoliciesShape>
+  ...catalogs: ReadonlyArray<Pick<PolicyCatalog<Readonly<Record<string, Policy>>>, "refsOf">>
 ): Layer.Layer<DeclaredPolicies> =>
   Layer.succeed(DeclaredPolicies, {
     refOf: (policy) => {
-      const refs = new Set<PolicyRefWire>();
-      for (const catalog of catalogs) {
-        const ref = catalog.refOf(policy);
-        if (Option.isSome(ref)) refs.add(ref.value);
-      }
+      const refs = new Set<PolicyRefWire>(catalogs.flatMap((catalog) => catalog.refsOf(policy)));
       const [only, ...rest] = refs;
       return only !== undefined && rest.length === 0 ? Option.some(only) : Option.none();
     },
