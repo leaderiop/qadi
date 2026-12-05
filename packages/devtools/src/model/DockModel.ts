@@ -49,6 +49,7 @@ import {
   type DiagnosticsSnapshot,
 } from "./DiagnosticsFeed.ts";
 import {
+  DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
   mergeReading,
   type Diagnostics,
   type DiagnosticsOptions,
@@ -66,8 +67,9 @@ import {
   type GatesSnapshot,
   type QuestionsSnapshot,
 } from "./Gates.ts";
-import { makeGatesFeed, type GatesFeedInputs } from "./GatesFeed.ts";
+import { DEFAULT_QUESTIONS_INTERVAL_MILLIS, makeGatesFeed, type GatesFeedInputs } from "./GatesFeed.ts";
 import { makeHeldChoiceStore, type HeldChoiceStore } from "./HeldChoice.ts";
+import { checkedIntervalMillis } from "./IntervalBound.ts";
 import { hydrationView, type HydrationInput, type HydrationView } from "./HydrationView.ts";
 import { makeLensSession, type LensSession } from "./LensSession.ts";
 import {
@@ -187,21 +189,37 @@ export interface DockModelInputs {
 /**
  * The one normaliser of the dock model's inputs.
  *
- * A capacity the timeline refuses throws here, before anything moves, and a field added to
- * `DockModelInputs` is a compile error until it is listed, so it cannot be left out of the
- * comparison (ADR-QD-192).
+ * A capacity the timeline refuses throws here, before anything moves, and so does an interval
+ * outside `IntervalBound.ts`'s range, `questionsIntervalMillis` checked first and the diagnostics'
+ * `intervalMillis` second (DVMOD-07). A field added to `DockModelInputs` is a compile error until it
+ * is listed, so it cannot be left out of the comparison (ADR-QD-192).
  */
-export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelInputs> => ({
-  capacity: effectiveCapacity(inputs.capacity),
-  catalogue: inputs.catalogue,
-  diagnostics: inputs.diagnostics,
-  gates: inputs.gates,
-  questions: inputs.questions,
-  questionsIntervalMillis: inputs.questionsIntervalMillis,
-  reading: inputs.reading,
-  ports: inputs.ports,
-  source: inputs.source,
-});
+export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelInputs> => {
+  const capacity = effectiveCapacity(inputs.capacity);
+  checkedIntervalMillis(
+    "DockModel.configure",
+    "questionsIntervalMillis",
+    inputs.questionsIntervalMillis,
+    DEFAULT_QUESTIONS_INTERVAL_MILLIS,
+  );
+  checkedIntervalMillis(
+    "DockModel.configure",
+    "diagnostics.intervalMillis",
+    inputs.diagnostics?.intervalMillis,
+    DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
+  );
+  return {
+    capacity,
+    catalogue: inputs.catalogue,
+    diagnostics: inputs.diagnostics,
+    gates: inputs.gates,
+    questions: inputs.questions,
+    questionsIntervalMillis: inputs.questionsIntervalMillis,
+    reading: inputs.reading,
+    ports: inputs.ports,
+    source: inputs.source,
+  };
+};
 
 /**
  * What the dock hands each of its three feeds: the timeline's and the gates' records, and the
