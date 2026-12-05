@@ -43,7 +43,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [ ] **DVISL-04**: Tabs are a `tablist` with arrow keys; the log is a virtualized `grid` with roving focus, `aria-rowcount`/`aria-rowindex` and a throttled live region.
 - [x] **DVISL-05**: The dock follows `prefers-color-scheme` (light and dark), and the earlier UI-review leftovers are fixed.
 - [x] **DVISL-06**: Empty and error states explain themselves from the `Wiring` report: no source, connected but silent, refused 403, sink absent, another process's log.
-- [ ] **DVISL-07**: The lens is finished: toolbar toggle, hover outline by verdict, pick popover with the verdict and the top of the explanation, "Open in inspector", gate-to-decision link, a flash when a guard re-decides; its overlay paints outside the dock's shadow root and hit-tests through open shadow roots.
+- [x] **DVISL-07**: The lens is finished: toolbar toggle, hover outline by verdict, pick popover with the verdict and the top of the explanation, "Open in inspector", gate-to-decision link, a flash when a guard re-decides; its overlay paints outside the dock's shadow root and hit-tests through open shadow roots.
 - [ ] **DVISL-08**: `@qadi/devtools-ui/react` holds a thin `<QadiDevtools>` wrapper over `mountDevtools`, and `@qadi/devtools-ui/effect-ui` holds an Effect UI wrapper; `@qadi/devtools/react` keeps only the hooks over the feeds.
 - [ ] **DVISL-09**: The island's `effect/ui` imports are a closed set enforced by a house-style rule (with an ADR for any `kit` widening), and no `effect/ui` import reaches the headless model.
 
@@ -156,7 +156,7 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVISL-04 | Phase 122 | Pending |
 | DVISL-05 | Phase 122 | Complete |
 | DVISL-06 | Phase 122 | Complete |
-| DVISL-07 | Phase 122 | Pending |
+| DVISL-07 | Phase 122 | Complete |
 | DVISL-08 | Phase 122 | Pending |
 | DVISL-09 | Phase 122 | Pending |
 | DVPRE-01 | Phase 123 | Pending |

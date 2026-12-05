@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-09-PLAN.md
-last_updated: "2026-12-05T22:04:20.461Z"
+stopped_at: Completed QD-122-05-PLAN.md
+last_updated: "2026-12-05T23:54:10.707Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: e6cf1883fb57af617b00570915ba30fdba01bf72
+state_head: 32a3d61d98bcaabe3fbc732caa8506cc8a8bc8db
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 44
+  completed_plans: 45
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 7 of 35
+Plan: 8 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1098,6 +1098,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P08 | 55 min | 3 tasks | 30 files |
 | Phase QD-122 P04 | 45 min | 3 tasks | 14 files |
 | Phase QD-122 P09 | 40 min | 3 tasks | 12 files |
+| Phase QD-122 P05 | 25 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2031,6 +2032,8 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Island styles: closed TokenName dark and light sets, one adopted stylesheet with a nonce-carrying style fallback, system theme follows the page unless data-theme names light or dark
 - [Phase QD-122]: Preferences: an unusable stored value reads as undefined so the shell can tell a stored choice from the host option; only placement, size and theme are written
 - [Phase QD-122]: The toggle key is read once at mount; a later configure validates a new shell but does not rebind the listener
+- [Phase QD-122]: GateHandle.update takes (state, decisionId), both required; a change of either is a registry write (plan 05)
+- [Phase QD-122]: FINDING for owner: effect-ui gates only hold seeds, so decisionIdOf (seed -> undefined) leaves an effect-ui gate's decisionId always undefined; rule left as the ADR states it (plan 05)
 
 ### Pending Todos
 
@@ -2154,8 +2157,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T22:04:20.021Z
-Stopped at: Completed QD-122-09-PLAN.md
+Last session: 2026-12-05T23:54:10.492Z
+Stopped at: Completed QD-122-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
