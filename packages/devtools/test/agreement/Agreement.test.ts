@@ -2,32 +2,159 @@
  * Every verdict-producing devtools feature agrees with `@qadi/core`'s `evaluate` (DVMOD-08).
  *
  * Each runner in `runners.ts` asks its feature every corpus question and this file compares what
- * the feature said with `evaluate`'s verdict for the question the row answers. A runner that
- * yields no comparison fails, so no feature agrees vacuously.
+ * the feature said with `evaluate`'s verdict for the question the row answers, through the sealed
+ * `evaluationEnvironment`. A verdict is compared on its decision tag, its failure tag and its
+ * obligations in `evaluate`'s order, and control rows prove the comparison can fail. A runner
+ * that yields no comparison fails, and each feature's count is pinned, so a runner that quietly
+ * stops asking cannot agree vacuously.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import { CORPUS } from "./corpus.ts";
+import * as Exit from "effect/Exit";
+import type { AgreementFeature } from "./AgreementFeature.ts";
+import { CORPUS, DENIED, FAILED, LEAF_QUESTIONS, OWES, OWES_TWICE, UNKEYABLE } from "./corpus.ts";
 import { reference, runners } from "./runners.ts";
+import type { Runner, Verdict } from "./runners.ts";
+
+/** A runner and how many comparisons it makes over `CORPUS`, a `Record` so a feature has both. */
+const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly comparisons: number }> = {
+  simulation: { runner: runners.simulation, comparisons: 20 },
+  whatIf: { runner: runners.whatIf, comparisons: 59 },
+  replay: { runner: runners.replay, comparisons: 19 },
+  remedies: { runner: runners.remedies, comparisons: 7 },
+};
+
+/** Each row of `runner` over `CORPUS`, in order, that disagrees with `evaluate`, and how many rows there were. */
+const compare = (runner: Runner) =>
+  Effect.gen(function* () {
+    const mismatches: Array<string> = [];
+    let compared = 0;
+    for (const question of CORPUS) {
+      for (const row of yield* runner(question)) {
+        compared += 1;
+        if (!Equal.equals(row.verdict, yield* reference(row.question))) {
+          mismatches.push(`${question.name} | ${row.name}`);
+        }
+      }
+    }
+    return { compared, mismatches };
+  });
+
+/** The one check every feature passes: nothing disagrees, and something was compared. */
+const agrees = (feature: string, runner: Runner, comparisons: number) =>
+  Effect.gen(function* () {
+    const { compared, mismatches } = yield* compare(runner);
+    assert.deepStrictEqual(mismatches, [], `${feature}\n${mismatches.join("\n")}`);
+    assert.isAbove(compared, 0, `${feature} compared nothing`);
+    assert.strictEqual(compared, comparisons, `${feature}'s comparisons`);
+  });
 
 describe("DVMOD-08 a devtools verdict is evaluate's verdict", () => {
-  for (const [feature, runner] of Object.entries(runners)) {
+  for (const [feature, { runner, comparisons }] of Object.entries(AGREEMENT)) {
     it.effect(`DVMOD-08 ${feature} agrees with evaluate on every corpus question`, () =>
-      Effect.gen(function* () {
-        const mismatches: Array<string> = [];
-        let compared = 0;
-        for (const question of CORPUS) {
-          for (const row of yield* runner(question)) {
-            compared += 1;
-            if (!Equal.equals(row.verdict, yield* reference(row.question))) {
-              mismatches.push(`${feature} | ${question.name} | ${row.name}`);
-            }
-          }
-        }
-        assert.isAbove(compared, 0, `${feature} compared nothing`);
-        assert.deepStrictEqual(mismatches, [], mismatches.join("\n"));
-      }),
+      agrees(feature, runner, comparisons),
     );
   }
+});
+
+describe("DVMOD-08 the corpus", () => {
+  it("holds a question for every leaf kind, under its own tag", () => {
+    for (const [tag, question] of Object.entries(LEAF_QUESTIONS)) {
+      assert.strictEqual(question.policy._tag, tag);
+    }
+  });
+
+  it("names every question once, so a failure names one", () => {
+    const names = CORPUS.map((question) => question.name);
+    assert.strictEqual(new Set(names).size, names.length);
+  });
+
+  it.effect("holds an allow, a deny, a duty and two kinds of failure, so agreement is not one verdict", () =>
+    Effect.gen(function* () {
+      const verdicts = yield* Effect.forEach(CORPUS, reference);
+      assert.isTrue(verdicts.some((v) => v.decision === "Allow"));
+      assert.isTrue(verdicts.some((v) => v.decision === "Deny"));
+      assert.isTrue(verdicts.some((v) => v.obligations.length > 0));
+      const failures = new Set(verdicts.flatMap((v) => (v.failure === undefined ? [] : [v.failure])));
+      assert.deepStrictEqual([...failures].sort(), ["AttributeResolveError", "DecisionHistoryUnavailable"]);
+    }),
+  );
+
+  it.effect("states an unkeyable subject and a failing port as failures, not denials", () =>
+    Effect.gen(function* () {
+      assert.strictEqual((yield* reference(UNKEYABLE)).failure, "DecisionHistoryUnavailable");
+      assert.strictEqual((yield* reference(FAILED)).failure, "AttributeResolveError");
+    }),
+  );
+});
+
+describe("DVMOD-08 a verdict is compared on all three parts", () => {
+  it.effect("an Allow with obligations never equals an Allow without", () =>
+    Effect.gen(function* () {
+      const owing = yield* reference(OWES.with);
+      const free = yield* reference(OWES.without);
+      assert.strictEqual(owing.decision, "Allow");
+      assert.strictEqual(free.decision, "Allow");
+      assert.deepStrictEqual(owing.obligations.map((o) => o.id), ["audit"]);
+      assert.isFalse(Equal.equals(owing, free));
+    }),
+  );
+
+  it.effect("a Deny never equals a failure", () =>
+    Effect.gen(function* () {
+      const denied = yield* reference(DENIED);
+      const failed = yield* reference(FAILED);
+      assert.strictEqual(denied.decision, "Deny");
+      assert.strictEqual(failed.decision, undefined);
+      assert.isFalse(Equal.equals(denied, failed));
+    }),
+  );
+
+  it.effect("obligations are compared in the order evaluate produces them", () =>
+    Effect.gen(function* () {
+      const both = yield* reference(OWES_TWICE);
+      assert.deepStrictEqual(both.obligations.map((o) => o.id), ["audit", "notify"]);
+      const reversed: Verdict = { ...both, obligations: [...both.obligations].reverse() };
+      assert.isFalse(Equal.equals(both, reversed));
+      assert.isTrue(Equal.equals(both, { ...both, obligations: [...both.obligations] }));
+    }),
+  );
+});
+
+describe("DVMOD-08 a runner that is wrong or silent fails", () => {
+  const silent: Runner = () => Effect.succeed([]);
+  /** Says every question is denied, whatever evaluate decides. */
+  const denying: Runner = (question) =>
+    Effect.succeed([
+      { name: "lie", question, verdict: { decision: "Deny", failure: undefined, obligations: [] } },
+    ]);
+
+  it.effect("a runner that yields zero comparisons fails, so no feature agrees vacuously", () =>
+    Effect.gen(function* () {
+      assert.strictEqual((yield* compare(silent)).compared, 0);
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(agrees("silent", silent, 0))));
+    }),
+  );
+
+  it.effect("a runner whose verdict differs from evaluate's fails, naming the questions it got wrong", () =>
+    Effect.gen(function* () {
+      const lied = yield* compare(denying);
+      assert.isAbove(lied.mismatches.length, 0);
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(agrees("denying", denying, CORPUS.length))));
+    }),
+  );
+
+  it.effect("the corpus runs in its declared order, so a failure names the same question on every run", () =>
+    Effect.gen(function* () {
+      const first = (yield* compare(denying)).mismatches;
+      const second = (yield* compare(denying)).mismatches;
+      assert.deepStrictEqual(first, second);
+      const declared = CORPUS.map((question) => `${question.name} | lie`);
+      assert.deepStrictEqual(
+        declared.filter((line) => first.includes(line)),
+        first,
+      );
+    }),
+  );
 });

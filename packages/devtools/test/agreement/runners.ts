@@ -19,9 +19,14 @@ import {
   makeSubject,
 } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Obligation } from "@qadi/core";
+import { remedyEdits } from "../../src/model/Remedies.ts";
+import { replayInput } from "../../src/model/Replay.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import type { SimulationOptions } from "../../src/model/Simulation.ts";
 import { live } from "../../src/model/SimulationSource.ts";
+import { whatIf } from "../../src/model/WhatIf.ts";
+import { decisionRecord } from "../helpers.ts";
+import { entryOf } from "../simulationFixtures.ts";
 import type { AgreementFeature } from "./AgreementFeature.ts";
 import type { Question } from "./corpus.ts";
 
@@ -100,4 +105,75 @@ const simulation: Runner = (question) =>
     Effect.map((outcome) => [{ name: "run", question, verdict: verdictOf(outcome) }]),
   );
 
-export const runners: Record<AgreementFeature, Runner> = { simulation };
+/** The baseline, then each edited row, which answers the edited input and not the corpus one. */
+const whatIfRows: Runner = (question) =>
+  whatIf(question.policy, question.input, optionsOf(question)).pipe(
+    Effect.map((report) => [
+      { name: "baseline", question, verdict: verdictOf(report.baseline) },
+      ...report.rows.map((row) => ({
+        name: row.edit.label,
+        question: { ...question, input: row.input },
+        verdict: verdictOf(row.outcome),
+      })),
+    ]),
+  );
+
+/**
+ * A logged record of the question, replayed. The question the row answers is built from the
+ * record's own fields, not from `replayInput`'s answer, so a field `replayInput` drops or
+ * garbles disagrees with `evaluate` of what the record says was asked. A record carries the
+ * subject's id and nothing else about them, so the replay asks as that bare subject.
+ */
+const replay: Runner = (question) => {
+  if (question.unkeyable === true) return Effect.succeed([]);
+  const { subject, action, resource } = question.input;
+  const record = decisionRecord({
+    policy: question.policy,
+    subjectId: subject.id,
+    ...(action === undefined ? {} : { action }),
+    ...(resource === undefined ? {} : { resource }),
+  });
+  const replayed = replayInput(entryOf(record));
+  if (replayed._tag !== "Replayable") return Effect.die("a decision record was not replayable");
+  return simulate(replayed.policy, replayed.input, optionsOf(question)).pipe(
+    Effect.map((outcome) => [
+      {
+        name: "replay",
+        question: {
+          ...question,
+          input: {
+            subject: { id: subject.id },
+            ...(action === undefined ? {} : { action }),
+            ...(resource === undefined ? {} : { resource }),
+          },
+        },
+        verdict: verdictOf(outcome),
+      },
+    ]),
+  );
+};
+
+/** What the remedy table claims of an input a remedy built: it decides Allow, owing nothing. */
+const REMEDIED: Verdict = { decision: "Allow", failure: undefined, obligations: [] };
+
+/**
+ * One row per remedy the table offers. A question on a replaced port has none: a remedy edits
+ * the fixture data and a replacement ignores it.
+ */
+const remedies: Runner = (question) =>
+  Effect.succeed(
+    question.ports === undefined
+      ? remedyEdits(question.policy, question.input).edits.map((edit) => ({
+          name: edit.label,
+          question: { ...question, input: edit.apply(question.input) },
+          verdict: REMEDIED,
+        }))
+      : [],
+  );
+
+export const runners: Record<AgreementFeature, Runner> = {
+  simulation,
+  whatIf: whatIfRows,
+  replay,
+  remedies,
+};
