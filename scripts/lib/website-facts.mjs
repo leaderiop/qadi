@@ -374,35 +374,60 @@ const planted = (changes) =>
 
 const refused = (label, changes, throws) => ({ label, files: planted(changes), expect: { throws } });
 
+/** A planted case that must still return: the control's expectation with `patch` laid over its facts. */
+const returning = (label, changes, patch) => ({
+  label,
+  files: planted(changes),
+  expect: { ...CONTROL_EXPECT, returns: { ...CONTROL_EXPECT.returns, ...patch } },
+});
+
+const BANNER_ONE =
+  'These docs track <code>main</code>. The last npm release is <code>1.2.3</code>; <a href="https://github.com/leaderiop/qadi/tree/main/.changeset"><code>1</code> pending change</a> will ship in the next release.';
+const BANNER_MANY = BANNER_ONE.replace("<code>1</code> pending change<", "<code>2</code> pending changes<");
+
+/** The positive control's expectation: the facts it returns, the Node floor labels and the banner branches. */
+const CONTROL_EXPECT = {
+  returns: {
+    version: "1.2.3",
+    nodeFloor: ">=22.12.0",
+    effectPeer: "^4.0.0",
+    packages: [
+      { name: "@fx/a", dir: "a", effectPeer: "^4.0.0", released: true },
+      { name: "@fx/b", dir: "b", effectPeer: "~4.2.0", released: false },
+    ],
+    coverage: { workspace: 90, core: 95 },
+    gateCount: 3,
+    pendingChanges: 2,
+  },
+  floors: [
+    [">=22.12.0", "≥22.12"],
+    [">=22.12.1", "≥22.12.1"],
+  ],
+  // `[input, expected]`: `undefined` is the zero branch, `"throws"` a refused version.
+  banners: [
+    [{ version: "1.2.3", pendingChanges: 0 }, undefined],
+    [{ version: "1.2.3", pendingChanges: 1 }, BANNER_ONE],
+    [{ version: "1.2.3", pendingChanges: 2 }, BANNER_MANY],
+    [{ version: "1.2.3<b>", pendingChanges: 1 }, "throws"],
+  ],
+};
+
 /**
- * The positive control and fourteen planted bad inputs, each judged by `runFactsSelfCheck`.
+ * The positive control, fifteen planted bad inputs and one planted edge input (the empty
+ * `.changeset/` folder), each judged by `runFactsSelfCheck`.
  *
  * `files` maps a fixture-relative path to its content. A planted case differs from the
- * control by exactly one change and must make `readFacts` throw a message naming the file.
+ * control by exactly one change; a bad input must make `readFacts` throw a message naming
+ * the file, and the edge input must still return, with its one fact changed.
  */
 export const FACTS_SELF_CHECK = Object.freeze([
   {
     label: "the positive control",
     files: CONTROL_FILES,
-    expect: {
-      returns: {
-        version: "1.2.3",
-        nodeFloor: ">=22.12.0",
-        effectPeer: "^4.0.0",
-        packages: [
-          { name: "@fx/a", dir: "a", effectPeer: "^4.0.0", released: true },
-          { name: "@fx/b", dir: "b", effectPeer: "~4.2.0", released: false },
-        ],
-        coverage: { workspace: 90, core: 95 },
-        gateCount: 3,
-        pendingChanges: 2,
-      },
-      floors: [
-        [">=22.12.0", "≥22.12"],
-        [">=22.12.1", "≥22.12.1"],
-      ],
-    },
+    expect: CONTROL_EXPECT,
   },
+  refused("no .changeset folder", { ".changeset/a.md": null, ".changeset/b.md": null, ".changeset/README.md": null, ".changeset/config.json": null }, ".changeset/"),
+  returning("an empty .changeset folder", { ".changeset/a.md": null, ".changeset/b.md": null }, { pendingChanges: 0 }),
   refused("a package at another version", { "packages/b/package.json": manifest("@fx/b", { version: "1.2.4" }) }, "packages/b/package.json"),
   refused("a package with no engines", { "packages/b/package.json": JSON.stringify({ name: "@fx/b", version: "1.2.3" }) }, "packages/b/package.json"),
   refused("a package with another Node floor", { "packages/b/package.json": manifest("@fx/b", { engines: { node: ">=24.0.0" } }) }, "packages/b/package.json"),
@@ -434,6 +459,15 @@ export const FACTS_SELF_CHECK = Object.freeze([
   refused("an unparseable package.json", { "packages/b/package.json": "{" }, "packages/b/package.json"),
 ]);
 
+/** Whether `formatDocsBanner(input)` gave `expected` (`"throws"` meaning it refused the input). */
+const bannerHolds = ([input, expected]) => {
+  try {
+    return formatDocsBanner(input) === expected;
+  } catch {
+    return expected === "throws";
+  }
+};
+
 /** Whether `readFacts` on `root` behaved as `expect` says. */
 const behaves = (root, expect) => {
   let result;
@@ -445,7 +479,8 @@ const behaves = (root, expect) => {
   return (
     expect.returns !== undefined &&
     JSON.stringify(result) === JSON.stringify(expect.returns) &&
-    expect.floors.every(([range, label]) => formatNodeFloor(range) === label)
+    expect.floors.every(([range, label]) => formatNodeFloor(range) === label) &&
+    (expect.banners ?? []).every(bannerHolds)
   );
 };
 
