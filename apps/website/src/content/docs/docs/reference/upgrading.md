@@ -888,14 +888,14 @@ After:
 
 ```ts
 import { createElement } from "react";
-import type { GateRegistryLike } from "@qadi/devtools";
+import type { GateRegistry } from "@qadi/core";
 import { DevtoolsDock } from "@qadi/devtools/react";
 import type { QadiAtoms } from "@qadi/react";
 
 export const Dock = ({ atoms }: { readonly atoms: QadiAtoms }) => {
-  // The registry satisfies the dock's structural type, with no import of @qadi/react in devtools.
-  const fits: GateRegistryLike = atoms.gates;
-  return createElement(DevtoolsDock, { gates: fits });
+  // The dock reads core's registry type, the one an atom set's `gates` already is.
+  const registry: GateRegistry = atoms.gates;
+  return createElement(DevtoolsDock, { gates: registry });
 };
 ```
 
@@ -1299,10 +1299,14 @@ import type { TimelineStore } from "@qadi/devtools";
 export const traced = (inner: TimelineStore, log: (what: string) => void): TimelineStore => ({
   subscribe: inner.subscribe,
   getSnapshot: inner.getSnapshot,
+  paired: inner.paired,
+  pairCount: inner.pairCount,
+  acceptMany: inner.acceptMany,
   accept: (record) => {
     log("accept");
     inner.accept(record);
   },
+  lost: inner.lost,
   clear: inner.clear,
   resize: (capacity) => {
     log("resize");
@@ -1312,6 +1316,8 @@ export const traced = (inner: TimelineStore, log: (what: string) => void): Timel
   isPaused: inner.isPaused,
 });
 ```
+
+(`paired`, `pairCount`, `acceptMany` and `lost` are from [0.13: the timeline store takes a batch and keeps its pairing](#013-the-timeline-store-takes-a-batch-and-keeps-its-pairing).)
 
 To change a feed's capacity, call `configure` rather than `feed.timeline.resize`. `configure` resizes the one store and then reads the source again, so the timeline refills at the new bound; `resize` alone empties the timeline and starts no read. An omitted capacity is `DEFAULT_TIMELINE_CAPACITY`, and a capacity the timeline refuses throws before anything moves, in the feed and in the dock.
 
@@ -2089,3 +2095,136 @@ export const source = sourceFromStream({
 Three things differ. A cross-origin stream that must send the session cookie asks for it through the `FetchHttpClient.RequestInit` service, `credentials: "include"`, where `EventSource` took `withCredentials`. A construction refusal, a `capacity` that is not a positive integer for one, is now prefixed `sourceFromStream:`. And the read gains `connections`, each a `SourceConnection` whose `current` and `changes` are a `SourceState`: `Connecting`, `Connected`, `Refused{ status }` (terminal, never retried: 401, 403 and every other 4xx but 408 and 429) or `Disconnected{ cause }` (retried with a capped, jittered backoff and `Last-Event-ID`: 408, 429, 5xx and network errors), so a status strip can match over them. `onMalformed(frame, refusal)` is unchanged.
 
 The decision is [ADR-QD-237](https://github.com/leaderiop/qadi/blob/main/spec/decisions/237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md).
+
+## 0.13: the gate registry contract is `@qadi/core`'s
+
+`@qadi/react`, `@qadi/effect-ui` and `@qadi/devtools` now share one gate registry contract, and it lives in `@qadi/core` so no binding depends on another. `@qadi/react` no longer exports `makeGateRegistry`, `GateRegistryOptions`, `GateInstance`, `GateKind`, `GateRegistry` or `GateRenderState`; `@qadi/devtools` no longer exports `GateInstanceLike` or `GateRegistryLike`. The names a consumer reaches for are the same, imported from core:
+
+| Was | Is |
+| --- | --- |
+| `makeGateRegistry`, `GateRegistry`, `GateRegistryOptions`, `GateInstance`, `GateKind` from `@qadi/react` | the same names from `@qadi/core` |
+| `GateRenderState` from `@qadi/react` | `GateState` from `@qadi/core` (the same five words) |
+| `GateRegistryLike`, `GateInstanceLike` from `@qadi/devtools` | `GateRegistry`, `GateInstance` from `@qadi/core` |
+| `instance.policy` is a `Policy` | `instance.policy` is a `GatePolicy`: `Body` holding the policy (every React guard), or `Ref` holding the reference an Effect UI gate names |
+| `instance.element` is an `Element \| undefined` | `object \| undefined` (core compiles with no DOM) |
+
+A registry you build yourself reports nothing by default, because core has no console. An atom set's own registry keeps its development warnings, resolved from `onGateIdCollision` and `onGateListenerThrew`; a registry you pass as `QadiProvider`'s `gates` takes its reporters from you.
+
+Before:
+
+```ts
+import { makeGateRegistry } from "@qadi/react";
+
+export const gates = makeGateRegistry();
+```
+
+After:
+
+```typescript
+import { makeGateRegistry } from "@qadi/core";
+import type { GateRegistry } from "@qadi/core";
+
+const collisions: Array<string> = [];
+
+export const gates: GateRegistry = makeGateRegistry({
+  onIdCollision: (id) => {
+    collisions.push(id);
+  },
+  onListenerThrew: () => {},
+});
+```
+
+The dock groups guards by `gateKeyOf` (the policy's reference identity joined with the resource's canonical key) and no longer by `Equal.equals` on the policy body, so a gate that holds only a reference joins the guard that holds the body when they ask the same question on the same resource. The decisions are [ADR-QD-239](https://github.com/leaderiop/qadi/blob/main/spec/decisions/239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md) and [ADR-QD-240](https://github.com/leaderiop/qadi/blob/main/spec/decisions/240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md).
+
+## 0.13: the timeline store takes a batch and keeps its pairing
+
+A backlog or a live chunk is one fold and one publish. `TimelineStore.acceptMany(records)` folds a batch in the order it arrived and tells each subscriber once, so a 5,000-record backlog is one notification and a listener sees no intermediate snapshot. A listener that throws on a batch ends the read with the whole batch already in the snapshot; it used to end it after the first record.
+
+A `TimelineStore` a host writes names four more members, `paired()` (the rows of the snapshot, the same array until the next publish), `pairCount()`, `acceptMany(records)` and `lost()` (the cumulative count of batch records no snapshot ever held). A wrapper forwards them, and `accept(record)` is `acceptMany([record])`. The wrapper in [0.13: a timeline store owns its capacity](#013-a-timeline-store-owns-its-capacity) shows the full list.
+
+Before, a wrapper that logged a record reached the store through `accept` alone:
+
+```ts
+export const traced = (inner: TimelineStore): TimelineStore => ({
+  ...inner,
+  accept: (record) => inner.accept(record),
+});
+```
+
+After, a wrapper that logs a batch wraps `acceptMany`:
+
+```typescript
+import type { TimelineStore } from "@qadi/devtools";
+
+export const traced = (inner: TimelineStore, log: (count: number) => void): TimelineStore => ({
+  ...inner,
+  acceptMany: (records) => {
+    log(records.length);
+    inner.acceptMany(records);
+  },
+});
+```
+
+Pairing is kept by the store and no longer recomputed per publish, so `DockSession` reads `store.paired()` and `pairedEntries` is one linear pass; neither changes its output. The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+
+## 0.13: a polling interval is a whole number of milliseconds from 1 to 600000
+
+`questionsIntervalMillis` and the diagnostics poll's `intervalMillis` are an integer in `[MIN_INTERVAL_MILLIS, MAX_INTERVAL_MILLIS]`, that is `[1, 600000]`, or absent. Zero, a negative, a fraction, `NaN`, `Infinity` and anything over ten minutes throw at `configure`, naming the option, the value and the range, before any store moves or any read starts. They used to be accepted: zero and a fraction polled in a hot loop, and an interval over the timer's own limit never fired.
+
+Before:
+
+```ts
+model.configure({ questionsIntervalMillis: 0 });
+```
+
+After, clamp an interval you do not control to the range:
+
+```typescript
+import { MAX_INTERVAL_MILLIS, MIN_INTERVAL_MILLIS } from "@qadi/devtools";
+
+export const withinRange = (millis: number): number =>
+  Math.min(MAX_INTERVAL_MILLIS, Math.max(MIN_INTERVAL_MILLIS, Math.round(millis)));
+```
+
+An absent interval is still the default (two seconds for the questions cadence). The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+
+## 0.13: a questions snapshot carries its groups
+
+`QuestionsSnapshot` has a required `groups: ReadonlyArray<GateGroup>`: the live guards grouped by `gateKeyOf`, each group with its key (`None` for a guard that cannot be keyed, which is listed alone and joins no asked question), its label, its guards, their state counts and a `collided` flag for two different policies that share one hash. A host that builds a `QuestionsSnapshot` by hand, in a test double or a custom panel, adds the field; one that reads a snapshot from the model or the feed has nothing to change.
+
+Before, a panel listed guards from `instances` and grouped them itself:
+
+```ts
+const rows = snapshot.instances.map((instance) => instance.id);
+```
+
+After, it reads the groups the model already made:
+
+```typescript
+import type { QuestionsSnapshot } from "@qadi/devtools";
+
+export const labels = (snapshot: QuestionsSnapshot): ReadonlyArray<string> =>
+  snapshot.groups.map((group) => (group.collided ? `${group.label} (hash collision)` : group.label));
+```
+
+`instances` is unchanged and is still the registry's own array. The decision is [ADR-QD-239](https://github.com/leaderiop/qadi/blob/main/spec/decisions/239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md).
+
+## 0.13: the dock model is public, and states what it lost and how full it is
+
+`makeDockModel(options?)` is exported from `@qadi/devtools`, with every type its members name, so a host or an island builds the model in a `Scope`, drives it with `configure` and reads its stores with nothing rendered. A `DockModel` a host writes as a test double names two more stores, `drops` (what the timeline read lost, by stage) and `bounds` (what each store keeps and how full it is); a host that only reads a model built by `makeDockModel` has nothing to change.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { makeDockModel, sourceFromRecords } from "@qadi/devtools";
+
+export const lostNothing = Effect.gen(function* () {
+  const model = yield* makeDockModel();
+  model.configure({ source: sourceFromRecords([]) });
+  yield* Effect.yieldNow;
+  return model.drops.getSnapshot().serverQueue._tag === "Exact";
+}).pipe(Effect.scoped);
+```
+
+`makeTimelineFeed` and `makeDockModel` also take `{ nextFrame }`, an effect that completes at the host's next frame. Absent, a live chunk is folded as it arrives, as before. Present, live records wait in a pending batch bounded at the timeline's capacity and fold once per frame, so a burst re-renders once; a record the batch drops while it waits is counted as `backgrounded`. With a frame, a read never ends by itself, because its flusher keeps running until the feed's scope closes.
+
+`DockModel.drops` is a `DropLedger` with four stages (`serverQueue`, `disconnectGap`, `clientRing`, `backgrounded`), and `dropTotal` and `describeDrops` read it: the total is `Exact` only when every stage is, and an unknown stage reads "at least", never as zero. A retention eviction is not a loss and is counted nowhere. `bounds` has a row for each of seventeen names, `Ring`, `Mirror` or `Fixed`. The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).

@@ -983,10 +983,14 @@ state-management layer of its own. The rules that keep it that way:
   nothing — caching, sharing and invalidation are properties of the atoms, and
   proving them through components only makes the test slower and vaguer.
 - **A guard may record that it exists, what it renders now, and where — never
-  a retained verdict** (ADR-QD-053). Each atom set's `gates` registry
-  (`makeGateRegistry`, ADR-QD-080) is what a guard writes to from an effect,
-  through a handle only `@qadi/react` can reach — carrying its policy, its
-  resource, its current render state, and a ref React filled in. One rebindable
+  a retained verdict** (ADR-QD-053). Each atom set's `gates` registry is what a
+  guard writes to from an effect. The registry contract, its store and its writer
+  slot are `@qadi/core`'s (`makeGateRegistry`, `gateWriterFor`, ADR-QD-239, which
+  reverses ADR-QD-080's package-private writer): a guard reaches the writer
+  through `gateWriterFor(registry)` alone, carrying its policy as a
+  `GatePolicy.Body`, its resource, its current render state, and a ref React
+  filled in, and `@qadi/effect-ui` writes the same registry with a
+  `GatePolicy.Ref`. The dock joins both by `gateKeyOf`. One rebindable
   module-scope name is left in this package, and it is counted: the latch in
   `DeveloperSignals.ts` that prints the production-instrumentation line once per
   process however many providers mount (ADR-QD-184, `MODULE_STATE_BUDGET` in §6).
@@ -1003,7 +1007,7 @@ state-management layer of its own. The rules that keep it that way:
   twice over."* It would not, and the two rules it was said to breach are both
   still intact. Decisions are still not in React state, and the React glue in
   `QadiProvider.tsx` is `@effect/atom-react`'s `useAtomValue` (CCR-QD-150), not
-  a hand-rolled subscription of its own — `makeGateRegistry` exposes its own,
+  a hand-rolled subscription of its own — core's `makeGateRegistry` exposes its own,
   separate `subscribe`/`instances` pair for exactly the instance-registry
   purpose this bullet describes.
 
@@ -1052,6 +1056,11 @@ Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-
 - **`Query.Service` and `Command.Service` are Effect UI's own constructors.** §2's `Context.Service` shape does not apply to them,
   and their layers are top-level constants (§3), never `static layer`.
 - **A gate registers only through `decisionLayer({ gates })`, only on the client, and only through `GateRegistration.ts`.** Absent the option, with a registry that has no writer (`gateWriterFor`) or under the server role, the registration service is absent and no gate registers; a gate reads it with `Effect.serviceOption`, and its registered state is read through the same `readKeyed` its render uses (ADR-QD-240).
+- **Hydration is counted in one module.** `HydrationCounts.ts` is the only file in `packages/effect-ui/src` that names one of core's five
+  hydration counters, and it writes them off-fiber into the default registry, where `@qadi/devtools`' `hydrationActivity` reads
+  (ADR-QD-052, ADR-QD-240). A refused page state is a hydration drop through `PageState.ts`'s one closed `dropReasonOf` table, so a
+  new refusal is a compile error there and none goes uncounted. The house-style rule is `effect-ui-hydration-counts`, which plants
+  its own violations on every run.
 - **Never run the suite under `NODE_ENV=production`.** `effect/ui`'s `#ui/dev` condition turns its development checks off, and the
   suite's refusals depend on them.
 
