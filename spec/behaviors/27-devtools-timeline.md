@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-27                                    |
-> | Revision       | 1.18                                           |
+> | Revision       | 1.19                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.18 (2026-11-29): BEH-QD-203: core's one collector drains the handoff (ADR-QD-220 1.1, CCR-QD-500)<br>1.17 (2026-11-29): BEH-QD-203: sourceFromEventSource takes capacity (ADR-QD-220, CCR-QD-500)<br>1.16 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.15 (2026-11-24): BEH-QD-729 new, and BEH-QD-205 points to it: a record a zero-capacity timeline cannot keep changes nothing (ADR-QD-191, CCR-QD-470)<br>1.14 (2026-11-19): BEH-QD-629; ingest takes the envelope (ARCH-105, CCR-QD-449)<br>1.13 (2026-11-14): BEH-QD-204: a throwing onMalformed leaves the stream running and is logged by the thrown value's name or type only (ADR-QD-153, CCR-QD-431)<br>1.12 (2026-11-14): BEH-QD-204 amended: onMalformed receives DecodeRefusal, the default warning annotated by decodeRefusalAnnotations (ADR-QD-153, CCR-QD-431)<br>1.11 (2026-11-10): BEH-QD-203 — the prelude rules are @qadi/core's decodeDecisionStream and sourceFromEventSource is the EventSource adapter over it; no requirement changes (ARCH-60, CCR-QD-397)<br>1.10 (2026-10-08): BEH-QD-204 — `onMalformed` also distinguishes `"inconsistent"`, a record that contradicts its own trace or envelope (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.9 (2026-10-08): BEH-QD-209 — an orphan shows its subject, action and resource id when the record carries them, and its filter text includes them; the handler wording follows `ObligationDischarge` (ADR-QD-105, CCR-QD-220)<br>1.8 (2026-10-07): BEH-QD-208 — the alignment is core's (`foldAligned`, INV-QD-103) and the devtools `TreeFold.ts` twin is deleted; `describeTracePath` words a path for a screen; the stale `dehydrateDecisions` clause is corrected (ADR-QD-101, CCR-QD-191)<br>1.7 (2026-10-06): BEH-QD-208 — a node whose `fieldStrategy` or `combining` is outside its closed union shows the value verbatim and says it is evaluated fail-closed (ADR-QD-092 amendment, CCR-QD-183)<br>1.6 (2026-10-06): BEH-QD-203 — an absent backlog is a prelude that did not arrive in time, not an older server, and the reader stamps nothing (`legacyEnvironment` removed); BEH-QD-204 — version 2 is the one version a frame decodes from, a pre-0.10 record is `"unsupported-version"` and a bare frame `"not-a-record"` (ADR-QD-096/097 amendments, CCR-QD-182)<br>1.5 (2026-10-05): ARCH-11 — BEH-QD-203's `Source` is one scoped `read` returning `SourceRead`, and its third requirement is replaced (the environment is stamped once, by the producing log, and carried on the wire); BEH-QD-235's backlog requirements name `SourceRead.backlog` and `storedRecordOrder`; BEH-QD-204 reads the envelope; BEH-QD-205's capacity is `DEFAULT_LOG_CAPACITY` (ADR-QD-097, CCR-QD-181)<br>1.4 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"unsupported-version"`, and a frame of either wire version decodes (ADR-QD-096, CCR-QD-180)<br>1.3 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"too-deep"`, read from `decodeSinkRecordString`'s `DecodeRefusal` (ADR-QD-095, CCR-QD-179)<br>1.2 (2026-10-04): BEH-QD-208 — `inspect` and `flattenTree` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.1 (2026-08-25): BEH-QD-235 — several sources are one source, so a server's decisions and a browser's re-checks reach one timeline and can be paired (CCR-QD-076)<br>1.0 (2026-08-24): Initial release (CCR-QD-067) |
+> | Change History | 1.19 (2026-12-05): BEH-QD-916 new (sourceFromStream states its connection and fetches with its headers); sourceFromEventSource removed, BEH-QD-203 amended (CCR-QD-529)<br>1.18 (2026-11-29): BEH-QD-203: core's one collector drains the handoff (ADR-QD-220 1.1, CCR-QD-500)<br>1.17 (2026-11-29): BEH-QD-203: sourceFromEventSource takes capacity (ADR-QD-220, CCR-QD-500)<br>1.16 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.15 (2026-11-24): BEH-QD-729 new, and BEH-QD-205 points to it: a record a zero-capacity timeline cannot keep changes nothing (ADR-QD-191, CCR-QD-470)<br>1.14 (2026-11-19): BEH-QD-629; ingest takes the envelope (ARCH-105, CCR-QD-449)<br>1.13 (2026-11-14): BEH-QD-204: a throwing onMalformed leaves the stream running and is logged by the thrown value's name or type only (ADR-QD-153, CCR-QD-431)<br>1.12 (2026-11-14): BEH-QD-204 amended: onMalformed receives DecodeRefusal, the default warning annotated by decodeRefusalAnnotations (ADR-QD-153, CCR-QD-431)<br>1.11 (2026-11-10): BEH-QD-203 — the prelude rules are @qadi/core's decodeDecisionStream and sourceFromEventSource is the EventSource adapter over it; no requirement changes (ARCH-60, CCR-QD-397)<br>1.10 (2026-10-08): BEH-QD-204 — `onMalformed` also distinguishes `"inconsistent"`, a record that contradicts its own trace or envelope (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.9 (2026-10-08): BEH-QD-209 — an orphan shows its subject, action and resource id when the record carries them, and its filter text includes them; the handler wording follows `ObligationDischarge` (ADR-QD-105, CCR-QD-220)<br>1.8 (2026-10-07): BEH-QD-208 — the alignment is core's (`foldAligned`, INV-QD-103) and the devtools `TreeFold.ts` twin is deleted; `describeTracePath` words a path for a screen; the stale `dehydrateDecisions` clause is corrected (ADR-QD-101, CCR-QD-191)<br>1.7 (2026-10-06): BEH-QD-208 — a node whose `fieldStrategy` or `combining` is outside its closed union shows the value verbatim and says it is evaluated fail-closed (ADR-QD-092 amendment, CCR-QD-183)<br>1.6 (2026-10-06): BEH-QD-203 — an absent backlog is a prelude that did not arrive in time, not an older server, and the reader stamps nothing (`legacyEnvironment` removed); BEH-QD-204 — version 2 is the one version a frame decodes from, a pre-0.10 record is `"unsupported-version"` and a bare frame `"not-a-record"` (ADR-QD-096/097 amendments, CCR-QD-182)<br>1.5 (2026-10-05): ARCH-11 — BEH-QD-203's `Source` is one scoped `read` returning `SourceRead`, and its third requirement is replaced (the environment is stamped once, by the producing log, and carried on the wire); BEH-QD-235's backlog requirements name `SourceRead.backlog` and `storedRecordOrder`; BEH-QD-204 reads the envelope; BEH-QD-205's capacity is `DEFAULT_LOG_CAPACITY` (ADR-QD-097, CCR-QD-181)<br>1.4 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"unsupported-version"`, and a frame of either wire version decodes (ADR-QD-096, CCR-QD-180)<br>1.3 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"too-deep"`, read from `decodeSinkRecordString`'s `DecodeRefusal` (ADR-QD-095, CCR-QD-179)<br>1.2 (2026-10-04): BEH-QD-208 — `inspect` and `flattenTree` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.1 (2026-08-25): BEH-QD-235 — several sources are one source, so a server's decisions and a browser's re-checks reach one timeline and can be paired (CCR-QD-076)<br>1.0 (2026-08-24): Initial release (CCR-QD-067) |
 
 _Previous: [26 — The Decision Stream](./26-decision-stream.md)_
 
@@ -121,6 +121,12 @@ older than 0.10 carries no label and is refused, never labelled.
 > Its handoff queue has no bound of its own, because core's one collector fiber
 > drains it while the reader waits for the prelude and after; an absent backlog still means
 > what it meant.
+
+> **Amended in CCR-QD-529.** `sourceFromEventSource` is removed. The three sources that exist are
+> `sourceFromRecords`, a `DecisionLog` passed as is, and `sourceFromStream`, which carries every rule
+> above over a fetch ([BEH-QD-916](#beh-qd-916-a-stream-source-states-its-connection-and-fetches-with-its-headers)).
+> `SourceRead` gains `dropped?` ([BEH-QD-911](./26-decision-stream.md#beh-qd-911-a-reader-counts-the-records-it-lost-and-an-unknown-gap-is-never-zero))
+> and `connections?`, both optional, so a source that states neither is read as it was.
 
 ## BEH-QD-235: Several sources are one source
 
@@ -612,6 +618,101 @@ Pinned by `packages/devtools/test/model/Timeline.test.ts` ("a record a zero-capa
 identical timeline", "a timeline holding entries over a zero bound is emptied by the next record"),
 `packages/devtools/test/model/TimelineStore.test.ts` ("a record at a capacity of zero notifies no subscriber and keeps
 the snapshot") and `packages/devtools/test/model/TimelineFeed.test.ts` (TF32). Specified in ADR-QD-191 (CCR-QD-470).
+
+## BEH-QD-916: A stream source states its connection and fetches with its headers
+
+> **Invariant:** [INV-QD-471](../invariants.md#inv-qd-471-a-refused-source-opens-no-further-connection)
+>
+> **See:** [ADR-QD-237](../decisions/237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md),
+> [BEH-QD-203](#beh-qd-203-a-source-is-what-the-devtools-reads-never-a-transport),
+> [BEH-QD-911](./26-decision-stream.md#beh-qd-911-a-reader-counts-the-records-it-lost-and-an-unknown-gap-is-never-zero)
+
+```ts
+// @qadi/devtools (StreamSource.ts)
+export const sourceFromStream: (options: {
+  readonly url: string;
+  readonly httpClient: Layer.Layer<HttpClient.HttpClient>;
+  readonly headers?: Effect.Effect<Headers.Input>;
+  readonly syncTimeout?: Duration.Input;
+  readonly capacity?: number;
+  readonly onMalformed?: (refusal: DecodeRefusal) => void;
+}) => Source;
+export type SourceState = Data.TaggedEnum<{
+  Connecting: {};
+  Connected: {};
+  Refused: { readonly status: number };
+  Disconnected: { readonly cause: DisconnectCause };
+}>;
+export type DisconnectCause = Data.TaggedEnum<{
+  Status: { readonly status: number };
+  Transport: {};
+  Ended: {};
+}>;
+export interface SourceConnection {
+  readonly current: Effect.Effect<SourceState>;
+  readonly changes: Stream.Stream<SourceState>;
+}
+// SourceRead gains `connections?: ReadonlyArray<SourceConnection>`; sourceFromEventSource is removed
+```
+
+```
+REQUIREMENT: `sourceFromStream` MUST fetch `options.url`, exactly, through the host's
+             `HttpClient` layer with tracer propagation off, parse the body with
+             `effect/encoding/Sse`, and hand each frame's event, id and data to core's
+             `decodeDecisionStream`. It MUST add no decode site, and MUST NOT use
+             `Sse.decodeDataSchema`.
+REQUIREMENT: `headers` MUST be resolved once per connection attempt, so a refreshed token
+             is used on the next attempt, and no header value MUST ever be placed in the URL.
+REQUIREMENT: `SourceState` MUST be the closed four states above, and `DisconnectCause`
+             MUST carry no raw error or response text.
+REQUIREMENT: A response of 401, 403 or any other 4xx but 408 and 429 MUST be `Refused`,
+             and terminal: the live half ends and no further request is made.
+REQUIREMENT: A response of 408, 429 or 5xx, a transport failure and a body that ends
+             MUST be `Disconnected` and retried.
+REQUIREMENT: A retry MUST wait a full-jitter delay drawn from effect's `Random`, uniform in
+             `[0, min(30 s, 500 ms * 2^attempt))`, with the attempt count reset after a
+             connection reaches `Connected`, and MUST send `Last-Event-ID` set to the last
+             record cursor received.
+REQUIREMENT: The source MUST carry over the old source's prelude, sync-timeout and capacity
+             rules: every connection's frames feed one queue read by one
+             `decodeDecisionStream`, so a connection cut mid-prelude resumes into the same
+             prelude, and a `syncTimeout` or a `capacity` that is invalid MUST throw when
+             the source is built.
+REQUIREMENT: Each frame MUST be labelled with its connection attempt, so core counts a gap
+             within one connection as `serverQueue` and across connections as
+             `disconnectGap` (BEH-QD-911), and the read's `dropped` MUST be the decoder's.
+REQUIREMENT: The read MUST carry `connections`, whose `current` and `changes` state the
+             connection; it MUST be absent for an in-process source, and `mergeSources`
+             MUST concatenate its parts'.
+REQUIREMENT: Closing the read's scope MUST interrupt the in-flight request and any backoff
+             sleep, and no request MAY be made after it.
+REQUIREMENT: `sourceFromEventSource` MUST NOT exist: `@qadi/devtools` has one HTTP source.
+```
+
+This is **Breaking.** `EventSource` cannot send an `Authorization` header, cannot be driven from a
+CLI, and reports a refusal and a dropped connection as the same silent `error`. So a viewer could
+not tell "you were refused" from "the network blinked", and a token had nowhere to go but the URL,
+where it leaks to logs, history and `Referer`. One fetch-based source does everything the old one
+did: cookies go through `credentials: "include"` (the host's `FetchHttpClient.RequestInit`), and the
+host provides the `HttpClient` layer (`FetchHttpClient.layer` in a browser), so the model stays
+runtime-neutral. Keeping both was rejected, because it is two reconnection and resume
+implementations of one seam.
+
+**Refused is terminal, and not every error is.** A refusal that was retried would be a loop
+against a guard: the stream route ends a revoked session by closing it
+([BEH-QD-912](./26-decision-stream.md#beh-qd-912-a-stream-re-authorizes-by-default)), the
+reconnect meets the guard's 403, and the source is `Refused`. Treating every non-2xx as terminal
+was rejected, because a 503 during a deploy would end the session; it is `Disconnected` and
+retried. `Retry-After` is not honoured, which is deferred: the capped, jittered backoff covers the
+need. The states are observable so that a later status strip and its empty states are a total match
+over `SourceState`.
+
+> **Amended in CCR-QD-529.** `sourceFromEventSource` is removed, and every mention of it in these
+> documents reads `sourceFromStream`: BEH-QD-203's list of the three sources that exist is
+> `sourceFromRecords`, a `DecisionLog` passed as is, and `sourceFromStream`; and BEH-QD-349's
+> requirement that `sourceFromEventSource` throw for an invalid `syncTimeout` is `sourceFromStream`'s,
+> thrown at construction as before. Its prelude, sync-timeout, capacity and merge rules are unchanged and are carried
+> into the requirements above.
 
 ---
 
