@@ -42,8 +42,8 @@
  *
  * **The seam for the wire's shape.** How the outcome is carried and the wire
  * version check live behind `decodeSinkRecord`, so they change in this module
- * and nowhere else. Version 3 is written and versions 2 and 3 are read (ADR-QD-096,
- * ADR-QD-214; the version-1 reader was removed in 0.11.0).
+ * and nowhere else. Version 4 is written and versions 2, 3 and 4 are read (ADR-QD-096,
+ * ADR-QD-214, ADR-QD-234; the version-1 reader was removed in 0.11.0).
  *
  * **A stored record's envelope** ({@link StoredRecordJson}, ARCH-11). A decision
  * log's reader — `/__decisions`'s frames, `/__decisions/backlog`'s elements —
@@ -124,7 +124,7 @@ const EvaluationErrorSchema = Schema.Union([
 ]);
 
 // ---------------------------------------------------------------------------
-// Versions 2 and 3 (ADR-QD-096, ADR-QD-214) — version 3 written, both read
+// Versions 2, 3 and 4 (ADR-QD-096, ADR-QD-214, ADR-QD-234) — version 4 written, all read
 // ---------------------------------------------------------------------------
 
 /**
@@ -145,7 +145,7 @@ type OutcomeWire = typeof OutcomeWire.Type;
  * documents `at`'s finiteness) and the outcome as the wire carries it.
  *
  * `version` reads every {@link WIRE_VERSIONS} member and the encoder writes
- * {@link WIRE_VERSION}. One struct serves both versions with no per-version check: a
+ * {@link WIRE_VERSION}. One struct serves every version with no per-version check: a
  * version-3 trace differs from a version-2 one only by the optional `undetermined`
  * mark, so a version-2 record has no mark and reads as established. A version-2
  * record that did carry the mark (no released writer produced one) is read as
@@ -167,11 +167,11 @@ const obligationsWireFields = {
 };
 
 /**
- * The wire form of a {@link SinkRecord}, versions 2 and 3: the one wire type.
+ * The wire form of a {@link SinkRecord}, versions 2, 3 and 4: the one wire type.
  *
  * Module-private: callers see only `SinkRecordJson`, its encoded side, and the
- * four operations. Version 3 is the one this module writes and versions 2 and 3
- * are the ones it reads (ADR-QD-214): the version-1 reader, which upgraded
+ * four operations. Version 4 is the one this module writes and versions 2, 3 and 4
+ * are the ones it reads (ADR-QD-214, ADR-QD-234): the version-1 reader, which upgraded
  * pre-0.10 bytes into this type, was removed in 0.11.0 (ADR-QD-096's 2026-10-06
  * amendment).
  */
@@ -304,8 +304,8 @@ const rebuild: (wire: SinkRecordWire) => Result.Result<SinkRecord, DecisionDisag
   );
 
 /**
- * The encoded form of a record: what {@link encodeSinkRecord} writes (version 3),
- * what {@link decodeSinkRecord} reads (versions 2 and 3), what an audit row holds
+ * The encoded form of a record: what {@link encodeSinkRecord} writes (version 4),
+ * what {@link decodeSinkRecord} reads (versions 2, 3 and 4), what an audit row holds
  * and what forwarding's `send` receives.
  *
  * One struct whose `version` is the read set, not a union of two structs (ADR-QD-214).
@@ -374,8 +374,8 @@ const encodeFailed = (thrown: unknown): EncodeRefusal =>
 /**
  * A record as a verified JSON wire value, or the reason it cannot be one.
  *
- * Written as wire version 3 (ADR-QD-214), which a reader of this release reads
- * beside version 2; an older reader refuses it as `UnsupportedVersion` by its
+ * Written as wire version 4 (ADR-QD-234), which a reader of this release reads
+ * beside versions 2 and 3; an older reader refuses it as `UnsupportedVersion` by its
  * version rather than by an excess key (ADR-QD-096).
  *
  * Runs the depth pre-checks, the schema encode (so every resolver error's
@@ -456,7 +456,7 @@ type UnsupportedVersion = Extract<DecodeRefusal, { readonly _tag: "UnsupportedVe
  *
  * It reads the envelope the decoder's `ignore` projection built, so `version` is
  * an own key of a fresh object and a deep unknown key was never in its way
- * (ADR-QD-096, ADR-QD-170). Versions 2 and 3 are read; any other value, **or none**,
+ * (ADR-QD-096, ADR-QD-170). Versions 2, 3 and 4 are read; any other value, **or none**,
  * is `UnsupportedVersion` rather than `Malformed` (the same convention ADR-QD-078
  * gives the hydration payload). A value that is not a JSON object passes through
  * unchanged, so the strict decode reports it `Malformed`: it is not a record of

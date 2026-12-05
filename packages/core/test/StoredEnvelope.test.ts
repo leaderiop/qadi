@@ -7,7 +7,7 @@
  * `decodeDecisionStream`, and read none of its fields. The goldens compose the
  * hand-written `V2_*` fixtures, never the encoder's own output, so the bytes are
  * checked against the ADR rather than against themselves. A retained version-2
- * record is read and written back as version 3 (ADR-QD-214), so the text one
+ * record is read and written back as version 4 (ADR-QD-214, ADR-QD-234), so the text one
  * must encode to is its fixture with only the version changed.
  *
  * The rows at the end, N1 to N4, read the envelope itself: the stored record is
@@ -35,7 +35,7 @@ import {
 import type { ReceivedFrame, SinkRecord, StoredRecord } from "../src/index.ts";
 import { collectingLogger } from "./helpers.ts";
 import * as V2 from "./fixtures/sinkWireV2.ts";
-import { asV3 } from "./fixtures/sinkWireV3.ts";
+import { asV4 } from "./fixtures/sinkWireV4.ts";
 
 /** The label every log here carries itself, so an ingest's own label is told from it. */
 const LOG_OWN = "log-own";
@@ -56,7 +56,7 @@ const FIXTURES = [
 
 /** The stored bytes a record decoded from the version-2 `fixture` must encode to under `environment`. */
 const composed = (environment: string, fixture: string): string =>
-  `{"environment":${JSON.stringify(environment)},"record":${asV3(fixture)}}`;
+  `{"environment":${JSON.stringify(environment)},"record":${asV4(fixture)}}`;
 
 const recordOf = (fixture: string): SinkRecord =>
   Result.getOrElse(decodeSinkRecordString(fixture), () => assert.fail("a fixture did not decode"));

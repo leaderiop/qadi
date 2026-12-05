@@ -58,6 +58,7 @@ import {
 import type { SinkRecordJson } from "../src/SinkCodec.ts";
 import * as V2 from "./fixtures/sinkWireV2.ts";
 import * as V3 from "./fixtures/sinkWireV3.ts";
+import * as V4 from "./fixtures/sinkWireV4.ts";
 
 /**
  * Pre-0.10 record bytes — wire version 1, no `version` key, the outcome as
@@ -1185,7 +1186,7 @@ describe("encodeSinkRecord — the outbound operation (ARCH-09)", () => {
       });
       assert.strictEqual(
         stringOf(record),
-        '{"_tag":"Obligations","version":3,"evaluationId":"o","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}',
+        '{"_tag":"Obligations","version":4,"evaluationId":"o","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}',
       );
     });
   });
@@ -1844,13 +1845,13 @@ const goldenFullEnvelope: SinkRecord = new DecisionRecord({
 });
 
 /**
- * The bytes a record puts on the wire: version 3, against the hand-written
- * `fixtures/sinkWireV3.ts` and, for the records version 2 also had, against
- * `fixtures/sinkWireV2.ts` with only the version changed (an established record's
- * version-3 bytes are its version-2 bytes, ADR-QD-214).
+ * The bytes a record puts on the wire: version 4, the hand-written
+ * `fixtures/sinkWireV3.ts` and `fixtures/sinkWireV2.ts` bytes with only the version
+ * changed (a record with none of the version-4 keys writes the bytes of version 3,
+ * which are version 2's for an established record, ADR-QD-214, ADR-QD-234).
  */
-describe("v3 bytes: the writer writes the version-3 goldens", () => {
-  const v3Of = stringOf;
+describe("v4 bytes: the writer writes the version-4 form of the earlier goldens", () => {
+  const v4Of = stringOf;
 
   it("a decided record", () => {
     const record = new DecisionRecord({
@@ -1867,32 +1868,32 @@ describe("v3 bytes: the writer writes the version-3 goldens", () => {
         }),
       }),
     });
-    assert.strictEqual(v3Of(record), V3.V3_DECIDED_ALLOW);
-    assert.strictEqual(v3Of(record), V3.asV3(V2.V2_DECIDED_ALLOW));
+    assert.strictEqual(v4Of(record), V4.asV4(V3.V3_DECIDED_ALLOW));
+    assert.strictEqual(v4Of(record), V4.asV4(V2.V2_DECIDED_ALLOW));
   });
 
   it("a Failed record", () => {
-    assert.strictEqual(v3Of(goldenFailed(new MissingResource({ attribute: "owner" }))), V3.V3_FAILED_MISSING_RESOURCE);
+    assert.strictEqual(v4Of(goldenFailed(new MissingResource({ attribute: "owner" }))), V4.asV4(V3.V3_FAILED_MISSING_RESOURCE));
     assert.strictEqual(V3.V3_FAILED_MISSING_RESOURCE, V3.asV3(V2.V2_FAILED_MISSING_RESOURCE));
   });
 
   it("a Failed record whose resolver cause is an Error", () => {
-    assert.strictEqual(v3Of(goldenFailedCause), V3.asV3(V2.V2_FAILED_ATTRIBUTE_ERROR_CAUSE));
+    assert.strictEqual(v4Of(goldenFailedCause), V4.asV4(V2.V2_FAILED_ATTRIBUTE_ERROR_CAUSE));
   });
 
   it("an obligation record", () => {
-    assert.strictEqual(v3Of(goldenObligations), V3.asV3(V2.V2_OBLIGATIONS));
+    assert.strictEqual(v4Of(goldenObligations), V4.asV4(V2.V2_OBLIGATIONS));
   });
 
   it("an obligation record carrying subjectId, action and resourceId", () => {
-    assert.strictEqual(v3Of(goldenObligationsFull), V3.asV3(V2.V2_OBLIGATIONS_FULL_ENVELOPE));
+    assert.strictEqual(v4Of(goldenObligationsFull), V4.asV4(V2.V2_OBLIGATIONS_FULL_ENVELOPE));
   });
 
   it("a decision carrying resource, action and cache", () => {
-    assert.strictEqual(v3Of(goldenFullEnvelope), V3.asV3(V2.V2_DECISION_FULL_ENVELOPE));
+    assert.strictEqual(v4Of(goldenFullEnvelope), V4.asV4(V2.V2_DECISION_FULL_ENVELOPE));
   });
 
-  it("an established deny: the same bytes as version 2 with only the version changed", () => {
+  it("an established deny: the same bytes as version 2 with only the version changed (4)", () => {
     const record = new DecisionRecord({
       evaluationId: "g",
       at: 1,
@@ -1907,7 +1908,7 @@ describe("v3 bytes: the writer writes the version-3 goldens", () => {
         }),
       }),
     });
-    assert.strictEqual(v3Of(record), V3.V3_DECIDED_DENY);
+    assert.strictEqual(v4Of(record), V4.asV4(V3.V3_DECIDED_DENY));
     assert.strictEqual(V3.V3_DECIDED_DENY, V3.asV3(V2.V2_DECIDED_DENY));
   });
 });
@@ -1950,8 +1951,8 @@ describe("wire version 3 carries the undetermined mark", () => {
     }),
   });
 
-  it("a marked deny is written as version 3 with the key on the marked nodes only", () => {
-    assert.strictEqual(stringOf(marked), V3.V3_DECIDED_DENY_UNDETERMINED);
+  it("a marked deny is written as version 4 with the key on the marked nodes only", () => {
+    assert.strictEqual(stringOf(marked), V4.asV4(V3.V3_DECIDED_DENY_UNDETERMINED));
   });
 
   it("the written bytes decode back to the record, mark included", () => {
@@ -1990,7 +1991,7 @@ describe("wire version 3 carries the undetermined mark", () => {
     assert.strictEqual(refusalOfText(strayRoot)?._tag, "Malformed");
   });
 
-  it("each retained version-2 golden decodes to a record with no mark anywhere, and re-encodes as version 3", () => {
+  it("each retained version-2 golden decodes to a record with no mark anywhere, and re-encodes as version 4", () => {
     for (const v2 of [
       V2.V2_DECIDED_ALLOW,
       V2.V2_DECIDED_ALLOW_ALL_FIELDS,
@@ -2003,7 +2004,7 @@ describe("wire version 3 carries the undetermined mark", () => {
     ]) {
       const record = recordOf(v2);
       assert.notInclude(JSON.stringify(record), "undetermined");
-      assert.strictEqual(stringOf(record), V3.asV3(v2));
+      assert.strictEqual(stringOf(record), V4.asV4(v2));
     }
   });
 });
@@ -2014,7 +2015,7 @@ describe("wire version 3 carries the undetermined mark", () => {
  * version-2 golden decodes to the record the writer encoded. Version 1 — no `version` key, the outcome as
  * `decided`/`failed`, written before 0.10 — is refused as `UnsupportedVersion`.
  */
-describe("decodeSinkRecord reads wire versions 2 and 3, and only them", () => {
+describe("decodeSinkRecord reads wire versions 2, 3 and 4, and only them", () => {
   const decided = (decision: Allow | Deny): SinkRecord =>
     new DecisionRecord({
       evaluationId: "g",
@@ -2083,13 +2084,13 @@ describe("decodeSinkRecord reads wire versions 2 and 3, and only them", () => {
     });
   }
 
-  it("a row written before the identity keys decodes with them absent, and re-encodes as version 3", () => {
+  it("a row written before the identity keys decodes with them absent, and re-encodes as version 4", () => {
     const decoded = recordOf(V2.V2_OBLIGATIONS);
     assert.strictEqual(decoded._tag, "Obligations");
     for (const key of ["subjectId", "action", "resourceId"]) {
       assert.isFalse(Object.hasOwn(decoded, key), key);
     }
-    assert.strictEqual(stringOf(decoded), V3.asV3(V2.V2_OBLIGATIONS));
+    assert.strictEqual(stringOf(decoded), V4.asV4(V2.V2_OBLIGATIONS));
   });
 
   it("an obligation row's identity keys survive a round trip as typed values", () => {
@@ -2099,7 +2100,7 @@ describe("decodeSinkRecord reads wire versions 2 and 3, and only them", () => {
     assert.strictEqual(decoded.subjectId, "u1");
     assert.strictEqual(decoded.action, "approve");
     assert.strictEqual(decoded.resourceId, "doc-1");
-    assert.strictEqual(stringOf(decoded), V3.asV3(V2.V2_OBLIGATIONS_FULL_ENVELOPE));
+    assert.strictEqual(stringOf(decoded), V4.asV4(V2.V2_OBLIGATIONS_FULL_ENVELOPE));
   });
 
   it("a v2 record with an unknown top-level key decodes; a stray pre-0.10 `decided` beside `outcome` is one", () => {
@@ -2125,14 +2126,14 @@ describe("decodeSinkRecord reads wire versions 2 and 3, and only them", () => {
       });
     }
 
-    it("no subjectId: required in versions 2 and 3", () => {
+    it("no subjectId: required in versions 2, 3 and 4", () => {
       const text = JSON.stringify({ ...JSON.parse(V2.V2_FAILED_MISSING_RESOURCE), subjectId: undefined });
       assert.strictEqual(refusalOfText(text)?._tag, "Malformed");
     });
   });
 
   describe("any other version, or none, is UnsupportedVersion, naming what was sent and what is read", () => {
-    const versions: ReadonlyArray<unknown> = [1, 4, "2", "3", null, 2.5, { major: 3 }];
+    const versions: ReadonlyArray<unknown> = [1, 5, "2", "3", null, 2.5, { major: 3 }];
     for (const version of versions) {
       it(`version: ${JSON.stringify(version)}`, () => {
         const text = JSON.stringify({ ...JSON.parse(V2.V2_FAILED_MISSING_RESOURCE), version });
@@ -2145,52 +2146,53 @@ describe("decodeSinkRecord reads wire versions 2 and 3, and only them", () => {
       assert.deepStrictEqual(refusalOfText(JSON.stringify(unversioned)), UNVERSIONED);
     });
 
-    it("the supported versions are 2 and 3", () => {
-      assert.deepStrictEqual(WIRE_VERSIONS, [2, 3]);
+    it("the supported versions are 2, 3 and 4", () => {
+      assert.deepStrictEqual(WIRE_VERSIONS, [2, 3, 4]);
     });
   });
 
   /**
-   * The read set written out as `[2, 3]`, not read back from `WIRE_VERSIONS`.
+   * The read set written out as `[2, 3, 4]`, not read back from `WIRE_VERSIONS`.
    *
    * The rows above compare `supported` with `WIRE_VERSIONS` itself, so a retyped version moves both
-   * sides and still passes; these state `[2, 3]` and the accepted `2` and `3` by hand (ADR-QD-096).
+   * sides and still passes; these state `[2, 3, 4]` and the accepted `2`, `3` and `4` by hand (ADR-QD-096).
    */
-  describe("the read set, written out: supported is [2, 3], and versions 2 and 3 decode", () => {
+  describe("the read set, written out: supported is [2, 3, 4], and versions 2, 3 and 4 decode", () => {
     const parsed = JSON.parse(V2.V2_FAILED_MISSING_RESOURCE);
 
-    it("no version key: supported is [2, 3], written out", () => {
+    it("no version key: supported is [2, 3, 4], written out", () => {
       const { version: _version, ...unversioned } = parsed;
       assert.deepStrictEqual(
         refusalOfText(JSON.stringify(unversioned)),
-        DecodeRefusal.UnsupportedVersion({ version: undefined, supported: [2, 3] }),
+        DecodeRefusal.UnsupportedVersion({ version: undefined, supported: [2, 3, 4] }),
       );
     });
 
-    it("version 1: supported is [2, 3], written out", () => {
+    it("version 1: supported is [2, 3, 4], written out", () => {
       assert.deepStrictEqual(
         refusalOfText(JSON.stringify({ ...parsed, version: 1 })),
-        DecodeRefusal.UnsupportedVersion({ version: 1, supported: [2, 3] }),
+        DecodeRefusal.UnsupportedVersion({ version: 1, supported: [2, 3, 4] }),
       );
     });
 
-    it("version 4: supported is [2, 3], written out", () => {
+    it("version 5: supported is [2, 3, 4], written out", () => {
       assert.deepStrictEqual(
-        refusalOfText(JSON.stringify({ ...parsed, version: 4 })),
-        DecodeRefusal.UnsupportedVersion({ version: 4, supported: [2, 3] }),
+        refusalOfText(JSON.stringify({ ...parsed, version: 5 })),
+        DecodeRefusal.UnsupportedVersion({ version: 5, supported: [2, 3, 4] }),
       );
     });
 
-    it("the string 2: supported is [2, 3], written out", () => {
+    it("the string 2: supported is [2, 3, 4], written out", () => {
       assert.deepStrictEqual(
         refusalOfText(JSON.stringify({ ...parsed, version: "2" })),
-        DecodeRefusal.UnsupportedVersion({ version: "2", supported: [2, 3] }),
+        DecodeRefusal.UnsupportedVersion({ version: "2", supported: [2, 3, 4] }),
       );
     });
 
-    it("versions 2 and 3, written out, decode", () => {
+    it("versions 2, 3 and 4, written out, decode", () => {
       assert.strictEqual(refusalOfText(JSON.stringify({ ...parsed, version: 2 })), undefined);
       assert.strictEqual(refusalOfText(JSON.stringify({ ...parsed, version: 3 })), undefined);
+      assert.strictEqual(refusalOfText(JSON.stringify({ ...parsed, version: 4 })), undefined);
     });
 
     // A version added to WIRE_VERSIONS without a schema would fail the strict decode as Malformed.
@@ -2336,7 +2338,7 @@ describe("the stored-record envelope (ARCH-11)", () => {
   it("pins the encoded envelope", () => {
     assert.strictEqual(
       Result.getOrThrow(encodeStoredRecordString(obligations("Edge"))),
-      '{"environment":"Edge","record":{"_tag":"Obligations","version":3,"evaluationId":"e-3","at":3,"outcome":"Discharged","obligationIds":["o"]}}',
+      '{"environment":"Edge","record":{"_tag":"Obligations","version":4,"evaluationId":"e-3","at":3,"outcome":"Discharged","obligationIds":["o"]}}',
     );
   });
 
@@ -2376,7 +2378,7 @@ describe("the stored-record envelope (ARCH-11)", () => {
   });
 
   it("a record the envelope carries is decoded by decodeSinkRecord's rules", () => {
-    const unsupported = decodeStoredRecord({ environment: "E", record: { ...JSON.parse(V2.V2_OBLIGATIONS), version: 4 } });
+    const unsupported = decodeStoredRecord({ environment: "E", record: { ...JSON.parse(V2.V2_OBLIGATIONS), version: 5 } });
     assert.isTrue(Result.isFailure(unsupported) && unsupported.failure.refusal._tag === "UnsupportedVersion");
     const pre010 = decodeStoredRecord({ environment: "E", record: JSON.parse(PRE_010.obligations) });
     assert.deepStrictEqual(Result.isFailure(pre010) ? pre010.failure.refusal : undefined, UNVERSIONED);
@@ -2668,7 +2670,7 @@ describe("decodeSinkRecordWithJson: the record and its JSON form from one decode
     const { version: _version, ...unversioned } = base;
     for (const [input, refusal] of [
       [{ ...base, policy: deep }, DecodeRefusal.TooDeep({ maxDepth: MAX_DECODE_DEPTH })],
-      [{ ...base, version: 4 }, DecodeRefusal.UnsupportedVersion({ version: 4, supported: WIRE_VERSIONS })],
+      [{ ...base, version: 5 }, DecodeRefusal.UnsupportedVersion({ version: 5, supported: WIRE_VERSIONS })],
       [unversioned, UNVERSIONED],
       [noOutcome, DecodeRefusal.Malformed({ message: 'Missing key\n  at ["outcome"]' })],
     ] as const) {
@@ -2805,4 +2807,99 @@ without one",
         }
       }),
   );
+});
+
+/**
+ * Wire version 4 adds the optional `traceId`, `spanId`, `policyRef` and `erased` keys
+ * (ADR-QD-234, ADR-QD-235, BEH-QD-905): each absent unless set, in a stable place, and
+ * `erased` a closed struct of counts.
+ */
+describe("wire version 4 carries the span, policy and erased keys (BEH-QD-905)", () => {
+  const failed = (extra: Record<string, unknown>): SinkRecord =>
+    new DecisionRecord({
+      evaluationId: "g",
+      at: 1,
+      subjectId: makeSubjectId("u1"),
+      policy: P.hasPermission(read),
+      outcome: new Failed({ error: new MissingResource({ attribute: "owner" }) }),
+      ...extra,
+    });
+
+  const allKeys: SinkRecord = failed({
+    resource: { id: "doc-1" },
+    action: "read",
+    cache: "miss",
+    traceId: "0af7651916cd43dd8448eb211c80319c",
+    spanId: "b7ad6b7169203331",
+    policyRef: "docs.read",
+    erased: { resourceFields: 2, resourceId: 1, text: 3, paths: ["owner.email"], total: true },
+  });
+
+  it("a decision with every new key is written as version 4, the keys after cache", () => {
+    assert.strictEqual(stringOf(allKeys), V4.V4_FAILED_ALL_KEYS);
+  });
+
+  it("the version-4 bytes decode back Equal to the record", () => {
+    assert.isTrue(Equal.equals(recordOf(V4.V4_FAILED_ALL_KEYS), allKeys));
+  });
+
+  it("a decision with none of the new keys round-trips Equal, and writes no key for them", () => {
+    const bare = failed({});
+    assert.strictEqual(stringOf(bare), V4.V4_FAILED_NO_NEW_KEYS);
+    assert.isTrue(Equal.equals(recordOf(V4.V4_FAILED_NO_NEW_KEYS), bare));
+    for (const key of ["traceId", "spanId", "policyRef", "erased"]) {
+      assert.notInclude(V4.V4_FAILED_NO_NEW_KEYS, key);
+    }
+  });
+
+  it("a version-3 record still decodes, with no new key", () => {
+    const back = recordOf(V3.V3_FAILED_MISSING_RESOURCE);
+    assert.strictEqual(back._tag, "Decision");
+    if (back._tag !== "Decision") return;
+    assert.isUndefined(back.traceId);
+    assert.isUndefined(back.erased);
+  });
+
+  it("an obligation record carries traceId, spanId and erased after resourceId", () => {
+    const record: SinkRecord = new ObligationRecord({
+      evaluationId: "o",
+      at: 1,
+      outcome: "Discharged",
+      obligationIds: ["audit.log"],
+      subjectId: makeSubjectId("u1"),
+      action: "read",
+      resourceId: makeResourceId("doc-1"),
+      traceId: "0af7651916cd43dd8448eb211c80319c",
+      spanId: "b7ad6b7169203331",
+      erased: { text: 1 },
+    });
+    assert.strictEqual(stringOf(record), V4.V4_OBLIGATIONS_ALL_KEYS);
+    assert.isTrue(Equal.equals(recordOf(V4.V4_OBLIGATIONS_ALL_KEYS), record));
+  });
+
+  describe("erased is a closed struct of counts", () => {
+    const withErased = (erased: string): string =>
+      V4.V4_FAILED_ALL_KEYS.replace(/"erased":\{[^}]*\}/, `"erased":${erased}`);
+
+    it("a key it does not declare is Malformed", () => {
+      assert.strictEqual(refusalOfText(withErased('{"extra":1}'))?._tag, "Malformed");
+    });
+
+    for (const bad of ['{"resourceFields":-1}', '{"resourceFields":1.5}', '{"total":false}', '{"paths":[1]}']) {
+      it(`${bad} is Malformed`, () => {
+        assert.strictEqual(refusalOfText(withErased(bad))?._tag, "Malformed");
+      });
+    }
+
+    it("an empty erased is admitted", () => {
+      assert.strictEqual(refusalOfText(withErased("{}")), undefined);
+    });
+  });
+
+  it("version 5 is UnsupportedVersion with supported [2, 3, 4], written out", () => {
+    assert.deepStrictEqual(
+      refusalOfText(V4.V4_FAILED_NO_NEW_KEYS.replace('"version":4', '"version":5')),
+      DecodeRefusal.UnsupportedVersion({ version: 5, supported: [2, 3, 4] }),
+    );
+  });
 });
