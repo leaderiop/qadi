@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 131
 current_phase_name: Docs versus npm
 status: executing
-stopped_at: Completed QD-131-02-PLAN.md
-last_updated: "2026-12-05T15:06:11.895Z"
+stopped_at: Completed QD-131-03-PLAN.md
+last_updated: "2026-12-05T15:28:26.280Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-131 execution started
-state_head: 4ed0c92b992c6bb4320e5f1b09991a3dfa02f7d5
+state_head: 7b5f421e7f4d0076af441b6b5e5cc55cf6de7698
 progress:
   total_phases: 9
   completed_phases: 2
-  total_plans: 17
-  completed_plans: 13
+  total_plans: 18
+  completed_plans: 14
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-131 (Docs versus npm) — EXECUTING
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Executing Phase QD-131
 Last activity: 2026-12-05 — Phase QD-131 execution started
 
@@ -1065,6 +1065,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 | Phase QD-130 P04 | 35min | 3 tasks | 8 files |
 | Phase QD-131 P01 | 3 min | 2 tasks | 3 files |
 | Phase QD-131 P131-02 | 4 min | 2 tasks | 3 files |
+| Phase QD-131 P03 | 10 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1940,6 +1941,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 - [Phase QD-131]: 131-01: the docs banner is set by Starlight routeMiddleware (works on 0.42.10, no Banner override needed); formatDocsBanner validates X.Y.Z before the zero check
 - [Phase 131]: 131-02: D-16 contingency taken: 5 effect-ui fences fail TS2883 against the packed declarations (barrel omits HydrationMarker and StartupRecheck), so NPMD-03's gate switch moves to Phase 136
 - [Phase 131]: 131-02: no HEAD stamp for packSandbox: warm pack 7.11 s, under the 60 s rule; sandbox and gate outDir must not share .website-doc-examples
+- [Phase QD-131]: 131-03: unreleased notice derived from packages[].released via PageTitle override; effect-ui install fence replaced by time-independent prose
 
 ### Pending Todos
 
@@ -2064,8 +2066,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T15:06:11.806Z
-Stopped at: Completed QD-131-02-PLAN.md
+Last session: 2026-12-05T15:28:26.186Z
+Stopped at: Completed QD-131-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
