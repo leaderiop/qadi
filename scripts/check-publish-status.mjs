@@ -1,9 +1,16 @@
 #!/usr/bin/env node
 /**
- * Fails when README.md, CONTRIBUTING.md, spec/roadmap.md,
- * apps/website/PRODUCT.md or apps/website/src/pages/index.astro quote a
- * package version, or a "not published" claim, that disagrees with
- * `package.json`.
+ * Fails when README.md, CONTRIBUTING.md, spec/roadmap.md or
+ * apps/website/PRODUCT.md quote a package version, or a "not published" claim,
+ * that disagrees with `package.json`.
+ *
+ * The homepage was a fifth target until its copy was rewritten: its version and
+ * package facts now render at build time from `scripts/lib/website-facts.mjs`,
+ * which reads the same fixed group through `scripts/lib/fixed-group.mjs`, so it
+ * holds no literal for this script to compare and its copy can change without
+ * touching this gate. A package not yet released is described as "not yet on
+ * npm", a wording `STALE_PHRASES` does not list, while that list still refuses
+ * the older phrases.
  *
  * This exists because it already happened: commit `22c19f0` bumped the root
  * and every package's `package.json` under `packages/` to `0.4.0` via
@@ -78,18 +85,10 @@ const TARGETS = [
   { file: "CONTRIBUTING.md", start: "**State as of this writing**", end: "\n\n## Why the rules read the way they do" },
   { file: "spec/roadmap.md", start: "\n## Current state", end: "\n\n| Gate | Status |" },
   { file: "apps/website/PRODUCT.md", start: "## Capabilities and Constraints", end: "\n\n## Brand Commitments" },
-  // The homepage states the same publish facts in prose, not Markdown, so
-  // its version literals are never backticked — the hero badge and the
-  // "Where it stands" status card. Two anchors rather than one: the two
-  // paragraphs sit ~500 lines apart, and matching them separately keeps an
-  // unrelated version-shaped token in between out of scope.
-  { file: "apps/website/src/pages/index.astro", start: 'class="mono hero-in d5"', end: "{/* The hero's ambient star-field canvas" },
-  { file: "apps/website/src/pages/index.astro", start: "Every item the roadmap committed to has shipped", end: ">merge gate<" },
 ];
 
 /**
- * A version literal, backticked or not, with an optional leading `v`
- * (`` `v0.2.0` `` in Markdown prose, `v0.4.0` in `index.astro`'s hero badge).
+ * A version literal, backticked or not, with or without a leading `v`.
  */
 const VERSION = /`?v?(\d+\.\d+\.\d+)`?/g;
 
@@ -172,7 +171,7 @@ if (failures.length > 0) {
   console.error(
     `\n${failures.length} publish-status drift(s). Every packages/*/package.json must agree with ` +
       "every other one (the changesets fixed group), and README.md, CONTRIBUTING.md, " +
-      "spec/roadmap.md, apps/website/PRODUCT.md and apps/website/src/pages/index.astro must agree " +
+      "spec/roadmap.md and apps/website/PRODUCT.md must agree " +
       "with that shared version and with what is actually published.",
   );
   process.exit(1);
