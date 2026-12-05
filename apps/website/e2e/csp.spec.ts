@@ -7,7 +7,12 @@ declare global {
   }
 }
 
-/** The CSP messages Chromium logs to the console, which also covers a violation raised inside the worker. */
+/**
+ * The CSP messages Chromium logs to the console for the document. The page's policy is a `<meta>` tag, which
+ * governs the document only: a same-origin dedicated worker takes its policy from its own script response
+ * headers, so a violation raised inside the worker is neither enforced nor observed here. The worker's own code
+ * is held by the claims gate's `[worker-sinks]` scan of the built chunk instead.
+ */
 const consoleMessages: Array<string> = [];
 
 test.beforeEach(async ({ page }) => {

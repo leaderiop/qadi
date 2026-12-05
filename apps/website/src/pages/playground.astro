@@ -18,6 +18,11 @@ const description =
 
 // The CSP directive set of the page. `script-src-attr` allows exactly the one inline handler HeadFonts
 // carries (`this.media='all'`) by its SHA-256, so script-src stays 'self' with no 'unsafe-inline'.
+// A `<meta>` policy governs this document only. A same-origin dedicated worker does not inherit it (only blob:,
+// data: and about: workers do), so `worker-src` limits where the page may load the worker from and nothing
+// limits the worker's own `connect-src` or `eval`. A static host sets no response headers; the claims gate's
+// `[worker-sinks]` scan refuses `eval(`, `new Function` and `importScripts` in the built worker chunk, and
+// a response header for `/_astro/worker-*.js` is the deployment's to add.
 const csp = [
   "default-src 'self'",
   "script-src 'self'",

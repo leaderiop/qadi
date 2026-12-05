@@ -47,6 +47,17 @@ export const PLAYGROUND_BUDGET = 200_000;
  */
 export const EFFECT_FINGERPRINT = "~effect/Layer/MemoMap";
 
+/**
+ * The code sinks the worker's chunks may not hold: a `<meta>` CSP does not reach a same-origin worker, so the
+ * built text is the only guard on what the evaluator can run. Matched on the minified text, which keeps these
+ * names, so a bundled library that starts using one fails the gate instead of shipping.
+ */
+export const WORKER_SINKS = Object.freeze([
+  { name: "eval(", pattern: /(?<![\w$])eval\s*\(/ },
+  { name: "new Function", pattern: /\bnew\s+Function\b/ },
+  { name: "importScripts", pattern: /\bimportScripts\b/ },
+]);
+
 /** Gzip size of `text` as UTF-8, with zlib's defaults (level 6): the one stated method. */
 export const gzipBytes = (text) => gzipSync(Buffer.from(text, "utf8")).length;
 
@@ -258,6 +269,14 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
     );
   }
 
+  for (const path of figures.files.worker) {
+    for (const { name, pattern } of WORKER_SINKS) {
+      if (pattern.test(chunks.get(path))) {
+        problems.push(`[worker-sinks] ${path} holds ${name}; a meta CSP does not apply to the worker`);
+      }
+    }
+  }
+
   const holds = (path) => chunks.get(path).includes(fingerprint);
   const workerHolders = figures.files.worker.filter(holds);
   if (workerHolders.length === 0) {
@@ -385,6 +404,18 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
   }),
   planted("Effect in the playground's inline script", "inline script of /playground/index.html", (s) => {
     s.pages.set(PLAYGROUND_PAGE, `${scripted(PLAY)}<script type="module">const a="${FINGERPRINT}"</script>`);
+    return s;
+  }),
+  planted("eval( in a worker chunk", "[worker-sinks] /_astro/worker-CCC.js holds eval(", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";eval("1")`);
+    return s;
+  }),
+  planted("new Function in a worker chunk", "holds new Function", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";new Function("return 1")`);
+    return s;
+  }),
+  planted("importScripts in a worker chunk", "holds importScripts", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";importScripts("x.js")`);
     return s;
   }),
   planted("a fingerprint the worker lacks", "is in no worker chunk", (s) => {
