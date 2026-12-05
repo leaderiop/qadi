@@ -84,6 +84,11 @@
  * `effect/ui`. The companion `effect-ui-no-run-sync` is a line rule scoped by `under`. Both
  * carry planted self-tests.
  *
+ * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
+ * `HydrationCounts.ts` (its one `EXEMPTIONS` entry) may name core's five hydration counters, which
+ * it writes to the default registry the dock reads, so an on-fiber write cannot detach the reader
+ * (ADR-QD-240, ADR-QD-052). It carries planted self-tests in both directions.
+ *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
  * over the merged src+test file list — unlike the per-line rules above, none of
@@ -348,6 +353,21 @@ const RULES = [
     under: "packages/effect-ui/src/",
   },
   {
+    id: "effect-ui-hydration-counts",
+    // Core's five hydration counters are written by one effect-ui module, `HydrationCounts.ts`
+    // (its `EXEMPTIONS` entry), into the default registry the dock reads (ADR-QD-240). A
+    // second module naming one is a second write path, and an on-fiber `Metric.update` there
+    // would land in whatever `MetricRegistry` the fiber carries and detach the reader. A
+    // line rule over the raw text, so a name on a line of its own in a multi-line import is
+    // caught; a comment may name one.
+    re: /\bhydration(?:Dehydrated|Seeded|Dropped|Rechecks|Mismatches)Total\b/,
+    message:
+      "Core's five hydration counters are written only by packages/effect-ui/src/HydrationCounts.ts, into the default registry the dock reads (ADR-QD-240). Call countDehydrated, countSeeded, countDropped, countRecheck or countMismatch.",
+    raw: true,
+    skipLineComments: true,
+    under: "packages/effect-ui/src/",
+  },
+  {
     id: "no-refusal-annotation-outside-core",
     // A refused record's path and annotations are read once, in
     // `packages/core/src/JsonRefusal.ts` (`encodeRefusalPath`,
@@ -502,6 +522,8 @@ const EXEMPTIONS = {
   // fails the gate (`[stale-exemption]` below), so a rename cannot silently
   // ungate the new name.
   "packages/react/src/DeveloperSignals.ts": ["no-ambient-console"],
+  // The one effect-ui module that names core's five hydration counters (ADR-QD-240).
+  "packages/effect-ui/src/HydrationCounts.ts": ["effect-ui-hydration-counts"],
 };
 
 /**
@@ -4159,6 +4181,46 @@ if (spanKeyRule) {
         `scripts/check-house-style.mjs  [effect-ui-no-run-sync-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
       );
     }
+  }
+}
+
+// `effect-ui-hydration-counts` plants, in both directions: a counter named in another module is
+// refused, a comment naming one and an unrelated metric are not, and the counts file is the one
+// module the rule exempts.
+{
+  const rule = RULES.find((candidate) => candidate.id === "effect-ui-hydration-counts");
+  const plants = [
+    { raw: 'import { hydrationRechecksTotal } from "@qadi/core";', hit: true },
+    { raw: "  hydrationDroppedTotal,", hit: true },
+    { raw: "yield* Metric.update(hydrationMismatchesTotal, 1);", hit: true },
+    { raw: "const seeded = hydrationSeededTotal.valueUnsafe(registry);", hit: true },
+    { raw: "hydrationDehydratedTotal.updateUnsafe(1, registry);", hit: true },
+    { raw: "yield* Metric.update(subjectMismatchesTotal, 1);", hit: false },
+    { raw: " * counts hydrationDroppedTotal under its mapped reason", hit: false },
+    { raw: "// hydrationSeededTotal is written by HydrationCounts.ts", hit: false },
+  ];
+  for (const { raw, hit } of plants) {
+    const refused = rule !== undefined && !isCommentOnlyLine(raw) && rule.re.test(raw);
+    if (refused !== hit) {
+      failures += 1;
+      console.error(
+        `scripts/check-house-style.mjs  [effect-ui-hydration-counts-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
+      );
+    }
+  }
+  const exempted = Object.entries(EXEMPTIONS)
+    .filter(([, ids]) => ids.includes("effect-ui-hydration-counts"))
+    .map(([file]) => file);
+  if (
+    rule === undefined ||
+    rule.raw !== true ||
+    rule.under !== "packages/effect-ui/src/" ||
+    exempted.join() !== "packages/effect-ui/src/HydrationCounts.ts"
+  ) {
+    failures += 1;
+    console.error(
+      "scripts/check-house-style.mjs  [effect-ui-hydration-counts-self-test] the rule is not raw, not scoped to packages/effect-ui/src/, or exempts anything but HydrationCounts.ts.",
+    );
   }
 }
 

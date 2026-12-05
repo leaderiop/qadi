@@ -30,7 +30,7 @@
  * No `"use client"`: a server render reads it too.
  */
 import { decodeClientDecision, untrustedDecoder, UntrustedRefusal } from "@qadi/core";
-import type { SubjectKey } from "@qadi/core";
+import type { HydrationDropReason, SubjectKey } from "@qadi/core";
 import * as Arr from "effect/Array";
 import * as Brand from "effect/Brand";
 import * as Data from "effect/Data";
@@ -40,7 +40,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { Renderer } from "effect/ui";
 import { DecisionArgsSchema } from "./DecisionQuery.ts";
-import { countDropped, countSeeded, dropReasonOf } from "./HydrationCounts.ts";
+import { countDropped, countSeeded } from "./HydrationCounts.ts";
 
 /**
  * A page state `readPageState` adopted: the renderer's own state, branded.
@@ -76,6 +76,23 @@ export type PageStateRefusal = Data.TaggedEnum<{
 
 /** Constructors and guards for {@link PageStateRefusal}. */
 export const PageStateRefusal = Data.taggedEnum<PageStateRefusal>();
+
+/**
+ * The hydration drop reason a page-state refusal is counted under (ADR-QD-240).
+ *
+ * One closed table, so a seventh refusal is a compile error here and none goes uncounted. It is
+ * read only by `readPageState`, which hands the reason to `HydrationCounts.ts`.
+ */
+export const dropReasonOf: (refusal: PageStateRefusal) => HydrationDropReason = Match.type<PageStateRefusal>().pipe(
+  Match.tagsExhaustive({
+    NotJson: (): HydrationDropReason => "MalformedPayload",
+    Malformed: (): HydrationDropReason => "MalformedPayload",
+    TooDeep: (): HydrationDropReason => "PayloadTooDeep",
+    ForeignSubject: (): HydrationDropReason => "PayloadSubjectMismatch",
+    Static: (): HydrationDropReason => "StaticPayload",
+    Failure: (): HydrationDropReason => "PayloadWithFailure",
+  }),
+);
 
 /**
  * What `readPageState` answered.

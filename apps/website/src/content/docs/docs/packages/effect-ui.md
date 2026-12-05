@@ -415,7 +415,10 @@ nothing from it: any disagreement (another subject's entry, a seed naming anothe
 key than its arguments, a failure, a static render, a payload nested past the decode
 bound) refuses the whole payload. `PageStateRefusal` is closed over `NotJson`,
 `TooDeep`, `Malformed`, `Static`, `ForeignSubject` and `Failure`, and each refusal is
-counted by `qadi_effect_ui_page_state_refusals_total` before it is returned.
+counted as one `qadi_hydration_dropped_total` under the reason it maps to
+(`MalformedPayload`, `PayloadTooDeep`, `PayloadSubjectMismatch`, `StaticPayload` or
+`PayloadWithFailure`) before it is returned. An adopted page counts its decision
+entries on `qadi_hydration_seeded_total`.
 
 The app's branch is one line: hydrate with the state on `Adopt`, mount fresh on
 `Fresh`. **On a refusal the fresh branch calls `container.replaceChildren()` first**,

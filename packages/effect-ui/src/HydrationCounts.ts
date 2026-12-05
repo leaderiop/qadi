@@ -8,8 +8,10 @@
  * are named here and nowhere else in the package: the house-style rule `effect-ui-hydration-counts`
  * refuses any other `packages/effect-ui/src` file that names one (ADR-QD-240).
  *
- * A page-state refusal is a hydration drop, and {@link dropReasonOf} is the one closed table that
- * says which: a seventh refusal is a compile error there, so none goes uncounted.
+ * A page-state refusal is a hydration drop, and `PageState.ts`'s `dropReasonOf` is the one closed
+ * table that says which: a seventh refusal is a compile error there, so none goes uncounted. It
+ * lives beside `PageStateRefusal` because this module is imported by `PageState.ts`, and an import
+ * the other way is a cycle.
  *
  * Package-private and out of the barrel. No `"use client"`: a server render counts too.
  */
@@ -22,23 +24,9 @@ import {
 } from "@qadi/core";
 import type { HydrationDropReason } from "@qadi/core";
 import * as Context from "effect/Context";
-import * as Match from "effect/Match";
-import type { PageStateRefusal } from "./PageState.ts";
 
 /** The empty context, built once. Resolves every reference to its default, the default registry included. */
 const registry = Context.empty();
-
-/** The hydration drop reason a page-state refusal is counted under. */
-export const dropReasonOf: (refusal: PageStateRefusal) => HydrationDropReason = Match.type<PageStateRefusal>().pipe(
-  Match.tagsExhaustive({
-    NotJson: (): HydrationDropReason => "MalformedPayload",
-    Malformed: (): HydrationDropReason => "MalformedPayload",
-    TooDeep: (): HydrationDropReason => "PayloadTooDeep",
-    ForeignSubject: (): HydrationDropReason => "PayloadSubjectMismatch",
-    Static: (): HydrationDropReason => "StaticPayload",
-    Failure: (): HydrationDropReason => "PayloadWithFailure",
-  }),
-);
 
 /** One decision a server-role layer answered for a page, which becomes a dehydrated entry. */
 export const countDehydrated = (): void => {
