@@ -574,6 +574,11 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         white-space: pre;
       }
 
+      /* The panels' empty line is a sentence, so it wraps at 320px instead of scrolling. */
+      pre[data-empty] {
+        white-space: pre-wrap;
+      }
+
       /* ---------- wide layout ---------- */
 
       @media (min-width: 60rem) {

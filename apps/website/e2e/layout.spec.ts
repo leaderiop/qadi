@@ -136,3 +136,27 @@ test("a 64-level AllOf Allow gives a Trace panel capped at 480px, scrollable and
   await expect(trace).toHaveAttribute("aria-label", heading);
   await expectNoSidewaysScroll(page);
 });
+
+test("the empty-state line wraps inside both panels at 320px, while real trace text keeps scrolling", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  await page.locator("#policy").fill("");
+  await page.locator("#run").click();
+  await expect(page.locator("#verdict")).toHaveAttribute("data-state", "refused");
+  for (const id of ["explanation", "trace"]) {
+    const empty = page.locator(`#${id}`);
+    await expect(empty).toHaveText("No decision was made, so there is nothing to show.");
+    const box = await empty.evaluate((element) => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+    expect(box.scrollWidth, id).toBeLessThanOrEqual(box.clientWidth);
+  }
+  await expectNoSidewaysScroll(page);
+
+  // A decision's own text goes back to `white-space: pre`, so a long trace line scrolls inside its box.
+  await page.locator("#policy").fill(`{"_tag":"HasRole","role":"${"a".repeat(400)}"}`);
+  await page.locator("#run").click();
+  await expect(page.locator("#verdict")).toHaveAttribute("data-state", "deny");
+  expect(await page.locator("#explanation").evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("pre");
+  expect(await page.locator("#trace").evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("pre");
+});

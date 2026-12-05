@@ -10,6 +10,7 @@
 import presets from "../data/playground-presets.json";
 import { decodeFragment, encodeState, presetFragment } from "./share.js";
 import {
+  NO_DECISION,
   lifecyclePanels,
   lifecycleView,
   linkNotice as linkNoticeText,
@@ -130,6 +131,9 @@ const setRow = (rowId, valueId, text) => {
 const setPanels = (view) => {
   explanation.textContent = view.explanation;
   trace.textContent = view.trace;
+  // The empty line is a sentence and wraps; a decision's own text keeps `white-space: pre` and scrolls.
+  explanation.toggleAttribute("data-empty", view.explanation === NO_DECISION);
+  trace.toggleAttribute("data-empty", view.trace === NO_DECISION);
   setRow("visible-row", "visible-fields", view.visibleFields);
   setRow("obligations-row", "obligations", view.obligations);
   fields.toggleAttribute("hidden", view.visibleFields === undefined && view.obligations === undefined);
