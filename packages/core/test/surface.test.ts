@@ -200,6 +200,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "decisionHistoryPort",
   "decisionHistoryRetrying",
   "decisionHistoryTimingOut",
+  "decisionIdOf",
   "decisionSinkAll",
   "decisionSinkForwarding",
   "decisionsTotal",

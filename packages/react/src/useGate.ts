@@ -32,7 +32,7 @@ import type {
   Policy,
   Resource,
 } from "@qadi/core";
-import { bindingObligations, outcomeOf } from "@qadi/core";
+import { bindingObligations, decisionIdOf, outcomeOf } from "@qadi/core";
 import { useAtomValue } from "@effect/atom-react/Hooks";
 import * as Record from "effect/Record";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -272,6 +272,7 @@ export const useGates = <K extends string>(
             marker,
           },
           state: outcome._tag,
+          decisionId: decisionIdOf(outcome),
         },
       };
     },

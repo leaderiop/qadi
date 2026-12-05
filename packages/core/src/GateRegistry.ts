@@ -82,6 +82,15 @@ export interface GateInstance {
   readonly resource: Resource | undefined;
   readonly state: GateState;
   /**
+   * The `evaluationId` of the client decision this instance renders, the identity a panel
+   * links the guard to its record in the timeline by.
+   *
+   * `undefined` while the guard is pending or re-checking, for a seeded verdict (a seed
+   * carries no evaluation id) and for a failure. An identity for a link and never a verdict
+   * to reuse: the registry holds no decision (ADR-QD-017, ADR-QD-243).
+   */
+  readonly decisionId: string | undefined;
+  /**
    * The marker element wrapping what this instance rendered.
    *
    * Present only for a kind that wraps (`Can` and `Cannot`): a hook returns a value to a
@@ -100,8 +109,11 @@ export interface GateInstance {
  * registration for the same id can only ever touch the entry it made.
  */
 export interface GateHandle {
-  /** Replaces the render state in place. A no-op after `unregister`, or when unchanged. */
-  readonly update: (state: GateState) => void;
+  /**
+   * Replaces the render state and the decision id in place. A no-op after `unregister`, or
+   * when both are unchanged: a re-decision with the same verdict and a new id is a write.
+   */
+  readonly update: (state: GateState, decisionId: string | undefined) => void;
   /** Removes the entry. Idempotent. */
   readonly unregister: () => void;
 }
@@ -234,9 +246,9 @@ const buildGateRegistry = (
     // update reads the entry it wrote rather than looking it up again.
     let live = true;
     return {
-      update: (state: GateState) => {
-        if (!live || current.state === state) return;
-        current = { ...current, state };
+      update: (state: GateState, decisionId: string | undefined) => {
+        if (!live || (current.state === state && current.decisionId === decisionId)) return;
+        current = { ...current, state, decisionId };
         entries.set(key, current);
         changed();
       },

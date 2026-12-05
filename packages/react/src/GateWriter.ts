@@ -104,6 +104,8 @@ export interface Registered {
 export interface GateWanted {
   readonly identity: GateIdentity;
   readonly state: GateState;
+  /** The id of the decision the guard renders, from `decisionIdOf` on the same read as `state`. */
+  readonly decisionId: string | undefined;
 }
 
 /**
@@ -117,8 +119,8 @@ export interface GateWanted {
  * wanted state and the marker's element. Unregistering runs before registering, so a
  * changed identity re-registers under its own id without colliding with itself.
  *
- * It tells every kept handle its state and compares nothing: whether the state
- * changed is decided once, in the handle's `update` (core's registry). It acts
+ * It tells every kept handle its state and decision id and compares nothing: whether
+ * either changed is decided once, in the handle's `update` (core's registry). It acts
  * only through the writer and the handles it is handed.
  *
  * It relies on the {@link GateWriter} contract and handles no throw: a writer that
@@ -138,12 +140,12 @@ export const reconcile = (
     const want = wanted.get(id);
     if (want !== undefined && sameIdentity(want.identity, entry.identity)) {
       next.set(id, entry);
-      entry.handle.update(want.state);
+      entry.handle.update(want.state, want.decisionId);
     } else {
       entry.handle.unregister();
     }
   }
-  for (const [id, { identity, state }] of wanted) {
+  for (const [id, { identity, state, decisionId }] of wanted) {
     if (next.has(id)) continue;
     const handle = writer.register({
       id,
@@ -152,6 +154,7 @@ export const reconcile = (
       policy: GatePolicy.Body({ policy: identity.policy }),
       resource: identity.resource,
       state,
+      decisionId,
       // Read when React has attached it. `?? undefined` because a ref holds
       // `null` and the registry's type says absent.
       element: KIND_FACTS[identity.kind].wraps ? (identity.marker.current ?? undefined) : undefined,
