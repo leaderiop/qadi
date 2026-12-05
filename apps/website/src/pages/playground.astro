@@ -126,6 +126,11 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         text-decoration: underline;
       }
 
+      /* A code span inside a link reads as the link, so the pending-changes count is teal with its words. */
+      a code {
+        color: inherit;
+      }
+
       :focus-visible {
         outline: 2px solid var(--gold);
         outline-offset: 2px;

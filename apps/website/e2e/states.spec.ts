@@ -639,4 +639,15 @@ test.describe("the review's small copy and markup fixes", () => {
     expect(await font("#keys")).toEqual(await font("#policy-hint"));
     expect((await font("#keys")).size).toBe("13px");
   });
+
+  test("the pending-changes count in the notes link takes the link colour", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    const link = page.locator(".notes a");
+    test.skip((await link.count()) === 0, "no pending changes, so the notes line carries no link");
+    const colours = await link.evaluate((element) => ({
+      link: getComputedStyle(element).color,
+      count: getComputedStyle(element.querySelector("code") ?? element).color,
+    }));
+    expect(colours.count).toBe(colours.link);
+  });
 });
