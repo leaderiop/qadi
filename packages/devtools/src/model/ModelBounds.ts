@@ -67,6 +67,7 @@ export type ModelStoreName =
   | "timelineStatus"
   | "drops"
   | "connection"
+  | "explanation"
   | "questions"
   | "services"
   | "hydration"
@@ -118,6 +119,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   timelineStatus: FIXED,
   drops: FIXED,
   connection: FIXED,
+  explanation: FIXED,
   questions: StoreBound.Mirror({ occupancy: key.questions }),
   services: FIXED,
   hydration: FIXED,

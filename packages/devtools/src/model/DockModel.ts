@@ -13,7 +13,7 @@
  * **One push per change.** A new shown timeline, or a new catalogue, computes
  * `catalogueOf` once and reaches the explorer, the simulation and the dock
  * session synchronously, so no two screens can read different timelines.
- * `configure` is nine steps, each a no-op on inputs its target already holds through
+ * `configure` is ten steps, each a no-op on inputs its target already holds through
  * that target's own guard (ARCH-63's defect class: an unchanged prop must not wipe a
  * capture or a half-filled form). A capacity is compared by the bound it means and
  * applied whole or not at all: one the timeline refuses throws before anything moves.
@@ -30,9 +30,9 @@
  *
  * **Its stores.** The stores are listed once, in BEH-QD-700. A test of a built model
  * lists its members that have `subscribe` and `getSnapshot` and fails when one is added
- * or removed, and review keeps that list equal to BEH-QD-700's. The model has six
+ * or removed, and review keeps that list equal to BEH-QD-700's. The model has seven
  * derived stores (ADR-QD-185): the sightings rail, the shown reading, `questions`,
- * `services`, `hydration` and `bounds`, each recomputed from its key when a field of it changes identity and
+ * `services`, `hydration`, `explanation` and `bounds`, each recomputed from its key when a field of it changes identity and
  * stopped with the model's scope. The rail is not a member: `sightings` is a thunk
  * reading it, and not a store.
  *
@@ -42,6 +42,7 @@
  * The entry-points table is unchanged.
  */
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import type * as Scope from "effect/Scope";
 import type { GateRegistry, Role } from "@qadi/core";
 import { catalogueOf, type Catalogue, type PolicySighting } from "./Catalogue.ts";
@@ -56,11 +57,22 @@ import {
   mergeReading,
   type Diagnostics,
   type DiagnosticsOptions,
+  WiringRead,
   type DiagnosticsReading,
 } from "./Diagnostics.ts";
 import type { ConnectionView } from "./Connection.ts";
 import { makeDockSession, type DockSession } from "./DockSession.ts";
 import type { DropLedger } from "./DropLedger.ts";
+import {
+  deliveredSpansOf,
+  DockExplanation,
+  ELSEWHERE_ENVIRONMENT,
+  explanationOf,
+  IN_PROCESS_ENVIRONMENT,
+  isConnected,
+  makeSilenceWindow,
+  type SilenceState,
+} from "./Explanation.ts";
 import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts";
 import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.ts";
 import {
@@ -93,6 +105,7 @@ import {
   effectiveCapacity,
   makeObservedTimelineFeed,
   type TimelineFeedInputs,
+  type TimelineStatus,
   type TimelineStatusReadout,
 } from "./TimelineFeed.ts";
 import type { TimelineStore } from "./TimelineStore.ts";
@@ -283,6 +296,12 @@ export interface DockModel {
    */
   readonly connection: ReadableStore<ConnectionView>;
   /**
+   * Why the dock shows what it shows, one closed case with its words and fix (BEH-QD-947): read with
+   * `explanationText` and `explanationFix`, never composed by a view. Recomputed only when something it
+   * reads changes, and a record that leaves the case as it was publishes nothing.
+   */
+  readonly explanation: ReadableStore<DockExplanation>;
+  /**
    * What every store of the model keeps and how full it is (DVMOD-03): one row per store, a `Ring`
    * for a buffer the model owns, a `Mirror` for a store that holds one host input, a `Fixed` for one
    * with no collection. Recomputed once per publish of the stores it reports, never per pending record,
@@ -351,6 +370,17 @@ interface RailKey {
 interface QuestionsKey {
   readonly feed: GatesSnapshot;
   readonly declared: Catalogue["policies"];
+}
+
+/** What the explanation is computed from, compared by identity. */
+interface ExplanationKey {
+  readonly connection: ConnectionView;
+  readonly timeline: Timeline;
+  readonly timelineStatus: TimelineStatus;
+  readonly sampled: DiagnosticsSnapshot;
+  readonly supplied: DiagnosticsReading | undefined;
+  readonly guards: number;
+  readonly window: SilenceState;
 }
 
 /** One list for every absent catalogue, so the role store keeps one identity. */
@@ -461,6 +491,56 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     },
     compute: hydrationView,
   });
+  // The window waits on a source that is connected and has delivered nothing. It is told on every change
+  // of either, so a record, a clear, a reconnect and a new source each end or begin a wait.
+  const silence = yield* makeSilenceWindow();
+  const rearm = () =>
+    silence.waiting(isConnected(timelineFeed.connection.getSnapshot()) && timeline.getSnapshot().entries.length === 0);
+  timelineFeed.connection.subscribe(rearm);
+  timeline.subscribe(rearm);
+  // Reads the in-process reading as sampled, not as merged: a supplied reading wins the merge, and it is
+  // what names another process. A record that leaves the case as it was hands back the case already shown.
+  let shown: DockExplanation = DockExplanation.NoSource();
+  const explanation = yield* makeDerivedStore({
+    parents: [timelineFeed.connection, timeline, timelineFeed.status, diagnosticsFeed, questions, silence.state],
+    key: (): ExplanationKey => ({
+      connection: timelineFeed.connection.getSnapshot(),
+      timeline: timeline.getSnapshot(),
+      timelineStatus: timelineFeed.status.getSnapshot(),
+      sampled: diagnosticsFeed.getSnapshot(),
+      supplied: held.reading,
+      guards: questions.getSnapshot().instances.length,
+      window: silence.state.getSnapshot(),
+    }),
+    compute: (key) => {
+      const next = explanationOf({
+        connection: key.connection,
+        recordCount: key.timeline.entries.length,
+        delivered: () => deliveredSpansOf(key.timeline.entries),
+        timelineStatus: key.timelineStatus,
+        diagnosticsStatus: key.sampled.status,
+        inProcess: {
+          environment: IN_PROCESS_ENVIRONMENT,
+          wiring: key.sampled.reading.wiring,
+          portCalls: key.sampled.reading.portCalls,
+        },
+        elsewhere:
+          key.supplied === undefined
+            ? undefined
+            : {
+                environment: ELSEWHERE_ENVIRONMENT,
+                wiring: key.supplied.wiring ?? WiringRead.NotHanded(),
+                portCalls: key.supplied.portCalls,
+              },
+        guardCount: key.guards,
+        connectedAt: key.window.connectedAt,
+        silentSince: key.window.silentSince,
+      });
+      if (Equal.equals(next, shown)) return shown;
+      shown = next;
+      return next;
+    },
+  });
   // Built last, so it follows every store it reports: the rail moves before it on a timeline publish.
   // Each parent publishes once per change, so this is computed once per publish and never per pending record.
   const bounds = yield* makeDerivedStore({
@@ -510,6 +590,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         // A reading that moved is a new shown reading, which the cards follow through
         // their parent.
         () => shownReading.refresh(),
+        // The supplied reading names another process, so a reading that moved can change the explanation.
+        () => explanation.refresh(),
         // The feed's restart empties the pending batch and sets its bound without publishing a store `bounds`
         // listens to, so what the steps above left behind is read here, and moves nothing when it matches.
         () => bounds.refresh(),
@@ -533,6 +615,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     timelineStatus: timelineFeed.status,
     drops: timelineFeed.drops,
     connection: timelineFeed.connection,
+    explanation: { subscribe: explanation.subscribe, getSnapshot: explanation.getSnapshot },
     bounds: { subscribe: bounds.subscribe, getSnapshot: bounds.getSnapshot },
     questions: { subscribe: questions.subscribe, getSnapshot: questions.getSnapshot },
     services: { subscribe: services.subscribe, getSnapshot: services.getSnapshot },
