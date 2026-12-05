@@ -22,8 +22,13 @@ import {
   ERASED_TEXT,
   NO_REDACTION,
   ResourceRedaction,
+  erasesResourceId,
+  minimalRecord,
+  redactPortRow,
   redactRecord,
   redaction,
+  tryRedact,
+  unionErased,
 } from "../src/Redaction.ts";
 import { decodeSinkRecordString, encodeSinkRecordString } from "../src/SinkCodec.ts";
 
@@ -549,5 +554,152 @@ describe("a projection that fails yields the minimal record (BEH-QD-909)", () =>
     assert.include(text, '"outcome":{"_tag":"Withheld","kept":"Deny"}');
     assert.include(text, '"erased":{"total":true}');
     assert.notInclude(text, SENTINEL);
+  });
+});
+
+describe("the minimal record and tryRedact (BEH-QD-909)", () => {
+  const denied = new Decided({
+    decision: new Deny({
+      evaluationId: "eval-1",
+      subjectId: makeSubjectId("u1"),
+      durationMillis: 1,
+      trace: denyTrace("no"),
+    }),
+  });
+  const stamped = new DecisionRecord({
+    evaluationId: "eval-1",
+    at: 1000,
+    subjectId: makeSubjectId("u1"),
+    policy: P.hasPermission(read),
+    resource: document,
+    action: "read",
+    cache: "miss",
+    traceId: "trace-1",
+    spanId: "span-1",
+    policyRef: "docs/read",
+    outcome: denied,
+  });
+
+  it("a decision's minimal record carries the Qadi-minted keys, the policy by reference and Withheld", () => {
+    const minimal = minimalRecord(stamped);
+    assert.deepStrictEqual(Object.keys(minimal).sort(), [
+      "_tag",
+      "at",
+      "erased",
+      "evaluationId",
+      "outcome",
+      "policy",
+      "policyRef",
+      "spanId",
+      "subjectId",
+      "traceId",
+    ]);
+    const decision = decisionOf(minimal);
+    assert.strictEqual(decision.policy, stamped.policy);
+    assert.deepStrictEqual(decision.outcome, new Withheld({ kept: "Deny" }));
+    assert.deepStrictEqual(decision.erased, { total: true });
+  });
+
+  it("a failed record's minimal record keeps only the failure's tag", () => {
+    const minimal = decisionOf(
+      minimalRecord(failedRecord(new AttributeResolveError({ attribute: "dept", cause: "ZQSENTINEL" }))),
+    );
+    assert.deepStrictEqual(minimal.outcome, new Withheld({ kept: "AttributeResolveError" }));
+  });
+
+  it("an obligation's minimal record keeps its identity and outcome and no resource id or action", () => {
+    const minimal = minimalRecord(
+      new ObligationRecord({
+        evaluationId: "eval-1",
+        at: 1000,
+        outcome: "Refused",
+        obligationIds: ["audit.log"],
+        subjectId: makeSubjectId("u1"),
+        action: "read",
+        resourceId: makeResourceId("doc-1"),
+        traceId: "trace-1",
+        spanId: "span-1",
+      }),
+    );
+    assert.deepStrictEqual(Object.keys(minimal).sort(), [
+      "_tag",
+      "at",
+      "erased",
+      "evaluationId",
+      "obligationIds",
+      "outcome",
+      "spanId",
+      "subjectId",
+      "traceId",
+    ]);
+    assert.deepStrictEqual(minimal.erased, { total: true });
+  });
+
+  it("tryRedact reports a failed projection as the failure value, the minimal record", () => {
+    const { proxy, revoke } = Proxy.revocable<Record<string, unknown>>({ id: "doc-1" }, {});
+    revoke();
+    const hostile = new DecisionRecord({ ...stamped, resource: proxy });
+    const result = tryRedact(titleOnly, hostile);
+    assert.isTrue(Result.isFailure(result));
+    if (Result.isFailure(result)) assert.deepStrictEqual(result.failure, minimalRecord(hostile));
+  });
+
+  it("tryRedact succeeds with the projection, and with the record itself under NO_REDACTION", () => {
+    const projected = tryRedact(titleOnly, stamped);
+    assert.isTrue(Result.isSuccess(projected));
+    const identity = tryRedact(NO_REDACTION, stamped);
+    assert.isTrue(Result.isSuccess(identity));
+    if (Result.isSuccess(identity)) assert.strictEqual(identity.success, stamped);
+  });
+});
+
+describe("unionErased and erasesResourceId (BEH-QD-907, BEH-QD-910)", () => {
+  it("counts add, paths union sorted without duplicates, and total holds when either has it", () => {
+    assert.deepStrictEqual(
+      unionErased(
+        { resourceFields: 1, text: 2, paths: ["b", "a"] },
+        { resourceFields: 2, resourceId: 1, paths: ["c", "a"], total: true },
+      ),
+      { resourceFields: 3, resourceId: 1, text: 2, paths: ["a", "b", "c"], total: true },
+    );
+  });
+
+  it("an absent side is the other side, and two absent sides are absent", () => {
+    assert.deepStrictEqual(unionErased(undefined, { text: 1 }), { text: 1 });
+    assert.deepStrictEqual(unionErased({ text: 1 }, undefined), { text: 1 });
+    assert.isUndefined(unionErased(undefined, undefined));
+  });
+
+  it("only an allowlist that does not grant `id` erases the id", () => {
+    const erases = (resource: ResourceRedaction) => erasesResourceId(redaction({ resource }));
+    assert.isFalse(erases(ResourceRedaction.Whole()));
+    assert.isFalse(erases(ResourceRedaction.IdOnly()));
+    assert.isTrue(erases(ResourceRedaction.Paths({ paths: [] })));
+    assert.isTrue(erases(ResourceRedaction.Paths({ paths: ["title"] })));
+    assert.isFalse(erases(ResourceRedaction.Paths({ paths: ["id"] })));
+    assert.isFalse(erases(ResourceRedaction.Paths({ paths: ["*"] })));
+    assert.isFalse(erases(ResourceRedaction.Paths({ paths: ["**"] })));
+  });
+});
+
+describe("redactPortRow drops a row's resource id with the same redaction (BEH-QD-908)", () => {
+  const row: { span: string; relation: string; resourceId?: string } = {
+    span: "qadi.relationship.check",
+    relation: "owner",
+    resourceId: "doc-1",
+  };
+
+  it("drops resourceId when the redaction erases the id", () => {
+    const redacted = redactPortRow(titleOnly, row);
+    assert.deepStrictEqual(redacted, { span: "qadi.relationship.check", relation: "owner" });
+    assert.isFalse("resourceId" in redacted);
+    assert.strictEqual(row.resourceId, "doc-1");
+  });
+
+  it("keeps the row identical when the redaction keeps the id, or the row has none", () => {
+    assert.strictEqual(redactPortRow(redaction({ resource: ResourceRedaction.IdOnly() }), row), row);
+    assert.strictEqual(redactPortRow(NO_REDACTION, row), row);
+    const noId = { span: "qadi.attribute.resolve", attribute: "dept" };
+    assert.strictEqual(redactPortRow(titleOnly, noId), noId);
   });
 });

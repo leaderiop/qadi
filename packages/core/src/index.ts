@@ -544,6 +544,7 @@ export {
   ERASED_TEXT,
   NO_REDACTION,
   ResourceRedaction,
+  redactPortRow,
   redactRecord,
   redaction,
 } from "./Redaction.ts";

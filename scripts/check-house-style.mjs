@@ -1223,6 +1223,9 @@ const PORT_DOUBLE_BUDGET = {
   "packages/core/test/PortAccess.test.ts": 2,
   // The port's own error must survive translation as the same instance.
   "packages/core/test/Predicate.test.ts": 1,
+  // A redaction replaces an error's host `cause` and its resource id, so each error
+  // must exist as a value to be projected (ADR-QD-235).
+  "packages/core/test/Redaction.test.ts": 8,
   // The port's own error must reach the caller as the same instance.
   "packages/core/test/SignatureHistory.test.ts": 1,
   // Every error round-trips through the wire codec, and a resolver error's

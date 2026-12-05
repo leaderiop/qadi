@@ -354,6 +354,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "projectVisible",
   "questionOf",
   "recordingPort",
+  "redactPortRow",
   "redactRecord",
   "redaction",
   "referencesAction",
