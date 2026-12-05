@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-080                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-10-08                                     |
-> | Status         | Accepted — amends ADR-QD-053; amended by ADR-QD-111, ADR-QD-140 |
+> | Status         | Accepted — amends ADR-QD-053; amended by ADR-QD-111, ADR-QD-140; amended 2026-12-05 (ADR-QD-239: the contract and the writer slot move to core, and the writer is reachable from the registry) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-26): note: makeGateRegistry is declared in GateWriter.ts and the writer slot is still unnamed (ADR-QD-204, CCR-QD-483)<br>1.4 (2026-11-11): Amendment (ARCH-76, CCR-QD-418): GateScopeContext is declared in useGate.ts (ADR-QD-140)<br>1.3 (2026-11-08): Amendment (ARCH-49, CCR-QD-388): the writer is resolved once, by QadiProvider, and reaches gates through an internal context (ADR-QD-111)<br>1.2 (2026-10-08): Amendment (ARCH-43, CCR-QD-250): a registry from `makeGateRegistry()` reports collisions by default, the writer is a private slot of the registry object, and the override is kept<br>1.1 (2026-10-08): The default gate-id collision reporter now lives in `DeveloperSignals.ts`, which `HydrationWarning.ts` became; the body is history and stays (ADR-QD-041 amendment, CCR-QD-203)<br>1.0 (2026-10-04): Initial release (CCR-QD-160) |
+> | Change History | 1.6 (2026-12-05): Amendment note: the gate registry contract and the writer slot move to core, keyed by the policy's reference identity (ADR-QD-239, CCR-QD-536)<br>1.5 (2026-11-26): note: makeGateRegistry is declared in GateWriter.ts and the writer slot is still unnamed (ADR-QD-204, CCR-QD-483)<br>1.4 (2026-11-11): Amendment (ARCH-76, CCR-QD-418): GateScopeContext is declared in useGate.ts (ADR-QD-140)<br>1.3 (2026-11-08): Amendment (ARCH-49, CCR-QD-388): the writer is resolved once, by QadiProvider, and reaches gates through an internal context (ADR-QD-111)<br>1.2 (2026-10-08): Amendment (ARCH-43, CCR-QD-250): a registry from `makeGateRegistry()` reports collisions by default, the writer is a private slot of the registry object, and the override is kept<br>1.1 (2026-10-08): The default gate-id collision reporter now lives in `DeveloperSignals.ts`, which `HydrationWarning.ts` became; the body is history and stays (ADR-QD-041 amendment, CCR-QD-203)<br>1.0 (2026-10-04): Initial release (CCR-QD-160) |
 
 ---
 
@@ -164,3 +164,12 @@ of this ADR is unchanged.
 > **Note (2026-11-26, ADR-QD-204, CCR-QD-483).** `makeGateRegistry` is declared in `GateWriter.ts`,
 > with the registry's store, and the barrel names it there. The registry is still the atom set's, and
 > its writer slot stays unnamed, so nothing outside the package reaches it ([ADR-QD-204](204-named-barrels-and-visibility-only-files-folded-away.md)).
+
+> **Note (2026-12-05, ADR-QD-239, CCR-QD-536).** The registry's contract, its store and its private writer slot move to
+> `@qadi/core` (`GateRegistry.ts`), which exports `makeGateRegistry` and `gateWriterFor`; `@qadi/react` no longer declares or
+> exports either. "The writer is package-private" no longer holds: a consumer holding a registry can write a fake guard into
+> it. That is accepted because the registry feeds only a development panel, is opt-in twice (`instrument`, then handing the
+> registry over) and never decides anything. A registry from `makeGateRegistry` still owns its writer in an ES-private slot, set
+> once, and a hand-built or spread registry still yields none. Core reports nothing by default and the atom set passes its
+> `DeveloperSignals.ts` reporters. `@qadi/devtools` reads core's types and no longer restates the contract structurally. The
+> text above is history and stays as written ([ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md)).

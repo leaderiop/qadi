@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-140                                   |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-11-11                                     |
-> | Status         | Accepted — amends ADR-QD-111, ADR-QD-080; amended 2026-11-22 (ADR-QD-186); amended 2026-11-28 (ADR-QD-209: GateIdentity has no wraps, the module holds KIND_FACTS, and the React-free claim is a standing rule) |
+> | Status         | Accepted — amends ADR-QD-111, ADR-QD-080; amended 2026-11-22 (ADR-QD-186); amended 2026-11-28 (ADR-QD-209: GateIdentity has no wraps, the module holds KIND_FACTS, and the React-free claim is a standing rule); amended 2026-12-05 (ADR-QD-239: the write side's leaf is core's GateRegistry.ts) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.6 (2026-11-28): four dated notes: GateIdentity has no wraps and the React-free claim is a standing rule, a changed kind re-registers, KIND_FACTS is in GateWriter.ts again, and the amendment's item 2 reads the same (ADR-QD-209, CCR-QD-488)<br>1.5 (2026-11-26): note: the leaf imports DeveloperSignals.ts only and stays below the atom set (ADR-QD-204, CCR-QD-483)<br>1.4 (2026-11-22): Amendment item 2: reconcile relies on the writer's contract and handles no throw of its own (ADR-QD-186, CCR-QD-465)<br>1.3 (2026-11-22): Amendment: reconcile is keyed by gate id and updates each kept handle; the hook registers from one effect beside its teardown (ADR-QD-186, CCR-QD-465)<br>1.2 (2026-11-14): Amendment: the atom set's import edges gain SeededQuestion.ts and SweepScheduler.ts (ADR-QD-155, CCR-QD-433)<br>1.1 (2026-11-12): Consequences amended: the test-edit count describes the split alone (CCR-QD-427)<br>1.0 (2026-11-11): Initial (ARCH-76, CCR-QD-418) |
+> | Change History | 1.7 (2026-12-05): Amendment note: the gate registry contract and the writer slot move to core, keyed by the policy's reference identity (ADR-QD-239, CCR-QD-536)<br>1.6 (2026-11-28): four dated notes: GateIdentity has no wraps and the React-free claim is a standing rule, a changed kind re-registers, KIND_FACTS is in GateWriter.ts again, and the amendment's item 2 reads the same (ADR-QD-209, CCR-QD-488)<br>1.5 (2026-11-26): note: the leaf imports DeveloperSignals.ts only and stays below the atom set (ADR-QD-204, CCR-QD-483)<br>1.4 (2026-11-22): Amendment item 2: reconcile relies on the writer's contract and handles no throw of its own (ADR-QD-186, CCR-QD-465)<br>1.3 (2026-11-22): Amendment: reconcile is keyed by gate id and updates each kept handle; the hook registers from one effect beside its teardown (ADR-QD-186, CCR-QD-465)<br>1.2 (2026-11-14): Amendment: the atom set's import edges gain SeededQuestion.ts and SweepScheduler.ts (ADR-QD-155, CCR-QD-433)<br>1.1 (2026-11-12): Consequences amended: the test-edit count describes the split alone (CCR-QD-427)<br>1.0 (2026-11-11): Initial (ARCH-76, CCR-QD-418) |
 
 ---
 
@@ -189,3 +189,12 @@ follows now.
 > **Note (2026-11-26, ADR-QD-204, CCR-QD-483).** `makeGateRegistry` is declared in `GateWriter.ts`, so
 > where this record says `GateRegistry.ts`, read `GateWriter.ts`. The leaf's one local import is
 > `DeveloperSignals.ts`; it stays below the atom set and React-free ([ADR-QD-204](204-named-barrels-and-visibility-only-files-folded-away.md)).
+
+> **Note (2026-12-05, ADR-QD-239, CCR-QD-536).** The write side's leaf is now `packages/core/src/GateRegistry.ts`, which holds
+> `GateKind`, `GateInstance`, `GateHandle`, `GateWriter`, `GateRegistry`, `GateRegistryOptions`, the registry class with its
+> private slot, `gateWriterFor` and `makeGateRegistry`, and imports only `effect/*` and four core modules (the standing rule
+> `gate-registry-leaf`). Item 1's "it stays out of the barrel, so the writer is still unreachable from a consumer" no longer
+> holds: core's barrel names `gateWriterFor` ([ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md)
+> states why that is accepted). React's `GateWriter.ts` keeps `KIND_FACTS`, `KindFacts`, `GateIdentity`, `sameIdentity`,
+> `Registered`, `GateWanted` and `reconcile`, typed over core's `GateKind`, and stays React-free; `react-free-write-side` now
+> covers three files. The cycle this record avoids is still avoided: core imports no binding, and each binding imports core.

@@ -782,3 +782,7 @@ entries:
     file: "238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md"
     title: "The sink wire reads only its current version, renumbered to 1, before first release"
     status: "Accepted — amends ADR-QD-234, ADR-QD-096, ADR-QD-151"
+  - id: "ADR-QD-239"
+    file: "239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md"
+    title: "The gate registry contract lives in core, keyed by the policy's reference identity"
+    status: "Accepted — amends ADR-QD-080, ADR-QD-140, ADR-QD-053, ADR-QD-209, ADR-QD-204"

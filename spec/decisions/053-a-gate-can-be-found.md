@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-053                                   |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-10-07                                     |
-> | Status         | Accepted — amended by ADR-QD-080, ADR-QD-093, ADR-QD-103, ADR-QD-111, ADR-QD-140; amended 2026-10-08 (the devtools feed); amended 2026-11-16 (the dock subscribes, ADR-QD-162); amended 2026-11-28 (ADR-QD-209: KIND_FACTS is declared in GateWriter.ts beside GateKind) |
+> | Status         | Accepted — amended by ADR-QD-080, ADR-QD-093, ADR-QD-103, ADR-QD-111, ADR-QD-140; amended 2026-10-08 (the devtools feed); amended 2026-11-16 (the dock subscribes, ADR-QD-162); amended 2026-11-28 (ADR-QD-209: KIND_FACTS is declared in GateWriter.ts beside GateKind); amended 2026-12-05 (ADR-QD-239: the contract is core's, with two bindings and key-based grouping) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.9 (2026-11-28): a dated note: KIND_FACTS is declared in GateWriter.ts beside GateKind and useGates reads it there (ADR-QD-209, CCR-QD-488)<br>1.8 (2026-11-26): a dated note says GateRegistry.ts is folded into GateWriter.ts (ARCH-138, CCR-QD-483)<br>1.7 (2026-11-16): Amended: the dock's model subscribes to the registry, and the feed hands it over (ADR-QD-162, CCR-QD-440)<br>1.6 (2026-11-12): Amendment: useGates moved from GateWriter.ts to useGate.ts (ADR-QD-140, CCR-QD-427)<br>1.5 (2026-11-08): Amended by ADR-QD-111 — registration goes through one internal useGates over a writer the provider resolves once (ARCH-49, CCR-QD-388)<br>1.4 (2026-10-08): amendment — `@qadi/react` produces the devtools feed, built runtime included; devtools still consumes it structurally (BEH-QD-327, CCR-QD-240)<br>1.3 (2026-10-07): `GateKind` gains `usePolicies` and `useQuestions`; a hook asking several questions registers one instance per question (ADR-QD-103, CCR-QD-201)<br>1.2 (2026-10-05): `GateRenderState` is derived from `DecisionOutcome`'s tag, not restated; amended by ADR-QD-093 (CCR-QD-175)<br>1.1 (2026-10-04): the registry is no longer module-scope; amended by ADR-QD-080 (CCR-QD-160)<br>1.0 (2026-08-24): Initial release (CCR-QD-073) |
+> | Change History | 1.10 (2026-12-05): Amendment note: the gate registry contract and the writer slot move to core, keyed by the policy's reference identity (ADR-QD-239, CCR-QD-536)<br>1.9 (2026-11-28): a dated note: KIND_FACTS is declared in GateWriter.ts beside GateKind and useGates reads it there (ADR-QD-209, CCR-QD-488)<br>1.8 (2026-11-26): a dated note says GateRegistry.ts is folded into GateWriter.ts (ARCH-138, CCR-QD-483)<br>1.7 (2026-11-16): Amended: the dock's model subscribes to the registry, and the feed hands it over (ADR-QD-162, CCR-QD-440)<br>1.6 (2026-11-12): Amendment: useGates moved from GateWriter.ts to useGate.ts (ADR-QD-140, CCR-QD-427)<br>1.5 (2026-11-08): Amended by ADR-QD-111 — registration goes through one internal useGates over a writer the provider resolves once (ARCH-49, CCR-QD-388)<br>1.4 (2026-10-08): amendment — `@qadi/react` produces the devtools feed, built runtime included; devtools still consumes it structurally (BEH-QD-327, CCR-QD-240)<br>1.3 (2026-10-07): `GateKind` gains `usePolicies` and `useQuestions`; a hook asking several questions registers one instance per question (ADR-QD-103, CCR-QD-201)<br>1.2 (2026-10-05): `GateRenderState` is derived from `DecisionOutcome`'s tag, not restated; amended by ADR-QD-093 (CCR-QD-175)<br>1.1 (2026-10-04): the registry is no longer module-scope; amended by ADR-QD-080 (CCR-QD-160)<br>1.0 (2026-08-24): Initial release (CCR-QD-073) |
 
 ---
 
@@ -248,3 +248,13 @@ evidence, and the first draft of `gateIdAt` had already made the mistake.
 > `useGateInstances`, so the two wiring sentences above ("a plain, one-shot prop, not a subscription" and `gates` "read through
 > `useGateInstances`") are history. The decision stands: `@qadi/devtools` takes the registry structurally, as
 > `GateRegistryLike`, with no dependency on `@qadi/react`.
+
+> **Amended 2026-12-05 (ADR-QD-239, CCR-QD-536).** There are two bindings and one contract. The registry's contract lives in
+> `@qadi/core` (`GateRegistry.ts`), and each instance carries `binding` (`"react"` or `"effect-ui"`) and a `GatePolicy`: `Body`
+> when the binding holds the policy, `Ref` when it holds only the reference its prop names, as `@qadi/effect-ui`'s `Can` and
+> `Cannot` do. `@qadi/devtools` reads core's `GateInstance` and `GateRegistry` and no longer restates them as
+> `GateInstanceLike` and `GateRegistryLike`, so "takes the registry structurally" is history. The dock groups guards by
+> `gateKeyOf`, the policy's reference identity joined with the resource's canonical key, and that replaces BEH-QD-217's
+> `Equal.equals` grouping; a group of unkeyable guards is flagged and a group whose bodies are not equal is flagged collided.
+> `GateRenderState` is deleted, and the contract names core's `GateState` directly. Opt-in, and off means absent, are unchanged
+> ([ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md)).
