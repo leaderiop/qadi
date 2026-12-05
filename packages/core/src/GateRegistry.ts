@@ -182,7 +182,7 @@ class OwnedGateRegistry implements GateRegistry {
  * isolates every listener and reports the first throw once, and neither reporter throws.
  */
 const buildGateRegistry = (
-  report: ((id: string) => void) | undefined,
+  report: ((id: string, binding: GateBinding) => void) | undefined,
   reportListenerThrew: ((error: unknown) => void) | undefined,
 ): GateRegistry => {
   const entries = new Map<string, GateInstance>();
@@ -222,7 +222,7 @@ const buildGateRegistry = (
       while (entries.has(key)) key = `${instance.id}~${++collisions}`;
       if (!reported.has(instance.id)) {
         reported.add(instance.id);
-        report?.(instance.id);
+        report?.(instance.id, instance.binding);
       }
     }
     let current: GateInstance = { ...instance, id: key };
@@ -274,12 +274,13 @@ export const gateWriterFor = (registry: object): GateWriter | undefined =>
 /** What {@link makeGateRegistry} takes: how a colliding id, and a listener that throws, are reported. */
 export interface GateRegistryOptions {
   /**
-   * Told once per id when two live registrations minted the same one.
+   * Told once per id when two live registrations minted the same one, with the binding of the
+   * registration that collided (the later one), so a binding's own advice is not given for another's.
    *
    * Absent reports nothing: core has no console (ADR-QD-041), and a binding that wants a
    * development warning supplies the reporter. One that throws is contained and its throw dropped.
    */
-  readonly onIdCollision?: (id: string) => void;
+  readonly onIdCollision?: (id: string, binding: GateBinding) => void;
   /**
    * Told once per registry, with what a listener threw, the first time one throws.
    *
@@ -296,12 +297,14 @@ export interface GateRegistryOptions {
  * What it throws is dropped and not reported on: core has no console, and a writer never
  * throws (the {@link GateWriter} contract), so a reporter's own bug stops here.
  */
-const contained = <A>(report: ((value: A) => void) | undefined): ((value: A) => void) | undefined =>
+const contained = <Told extends ReadonlyArray<unknown>>(
+  report: ((...told: Told) => void) | undefined,
+): ((...told: Told) => void) | undefined =>
   report === undefined
     ? undefined
-    : (value) => {
+    : (...told) => {
         try {
-          report(value);
+          report(...told);
         } catch {
           // Dropped on purpose; see above.
         }

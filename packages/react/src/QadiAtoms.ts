@@ -30,7 +30,7 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type HydrationTarget, hydrateWith } from "./HydrationEngine.ts";
 import type { HydrationMismatchReporter } from "./HydrationEvent.ts";
-import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
+import { gateIdCollisionReporter, reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { isBookCapacity, makeQuestionBook } from "./QuestionBook.ts";
 import { type SeededQuestion, DECISIONS_KEY, makeSeededQuestion } from "./SeededQuestion.ts";
@@ -230,7 +230,7 @@ export const makeQadiAtoms = (
   );
   // Core's options leave a reporter out rather than naming it `undefined` (`exactOptionalPropertyTypes`),
   // and an absent reporter there reports nothing, so a signal that does not speak is left out.
-  const onIdCollision = reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", options?.onGateIdCollision);
+  const onIdCollision = gateIdCollisionReporter(options?.onGateIdCollision);
   const onListenerThrew = reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", options?.onGateListenerThrew);
   const gates = makeGateRegistry({
     ...(onIdCollision === undefined ? {} : { onIdCollision }),

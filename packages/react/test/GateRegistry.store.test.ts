@@ -114,6 +114,34 @@ describe("scope and collisions", () => {
     }
   });
 
+  it("an Effect UI gate's collision is explained in its own words, not as two React roots", () => {
+    const lines = inEnvironment("development", () =>
+      said(() => {
+        const writer = writerOf(atomsGates());
+        writer.register({ ...instance("qadi-effect-ui-gate-1", "Allowed"), binding: "effect-ui" });
+        writer.register({ ...instance("qadi-effect-ui-gate-1", "Denied"), binding: "effect-ui" });
+      }),
+    );
+    expect(lines).toEqual([
+      '[qadi] an Effect UI gate minted the gate id "qadi-effect-ui-gate-1" while a live gate in the same ' +
+        "registry already held it, as two decision layers sharing one registry do. Both " +
+        "gates are kept, the second under a disambiguated panel id; nothing needs fixing.",
+    ]);
+  });
+
+  it("a supplied onGateIdCollision is told an Effect UI collision too, and replaces the warning", () => {
+    const reported: Array<string> = [];
+    const lines = inEnvironment("development", () =>
+      said(() => {
+        const writer = writerOf(makeQadiAtoms(EvaluationServicesNone, { onGateIdCollision: (id) => reported.push(id) }).gates);
+        writer.register(instance("z", "Allowed"));
+        writer.register({ ...instance("z", "Denied"), binding: "effect-ui" });
+      }),
+    );
+    expect(reported).toEqual(["z"]);
+    expect(lines).toEqual([]);
+  });
+
   it("says nothing in production unless onIdCollision is supplied", () => {
     const previous = process.env.NODE_ENV;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

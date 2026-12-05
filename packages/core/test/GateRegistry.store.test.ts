@@ -271,6 +271,21 @@ describe("scope and collisions", () => {
     expect(registry.instances().map((one) => one.state)).toEqual(["Denied", "Pending"]);
   });
 
+  it("tells the collision reporter the binding of the registration that collided", () => {
+    const told: Array<readonly [string, string]> = [];
+    const registry = makeGateRegistry({ onIdCollision: (id, binding) => told.push([id, binding]) });
+    const writer = writerOf(registry);
+    writer.register(instance("x", "Allowed"));
+    writer.register({ ...instance("x", "Allowed"), binding: "effect-ui" });
+    writer.register({ ...instance("y", "Allowed"), binding: "effect-ui" });
+    writer.register(instance("y", "Allowed"));
+
+    expect(told).toEqual([
+      ["x", "effect-ui"],
+      ["y", "react"],
+    ]);
+  });
+
   it("a disambiguated entry updates and unregisters under its own handle", () => {
     const registry = makeGateRegistry();
     const writer = writerOf(registry);
