@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 131
 current_phase_name: Docs versus npm
 status: executing
-stopped_at: Completed QD-131-07-PLAN.md
-last_updated: "2026-12-05T15:38:07.564Z"
+stopped_at: Completed 131-05-PLAN.md
+last_updated: "2026-12-05T15:50:28.861Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-131 execution started
-state_head: f30bbe31d48ac2eecc709c7aa9ebbfbe95c86078
+state_head: 0cae4d40521915129d8b334d0b943e25d0dbd774
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 18
-  completed_plans: 16
+  completed_plans: 17
   percent: 22
 ---
 
@@ -1068,6 +1068,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 | Phase QD-131 P03 | 10 min | 2 tasks | 4 files |
 | Phase QD-131 P04 | 15min | 2 tasks | 2 files |
 | Phase QD-131 P07 | 14 min | 2 tasks | 5 files |
+| Phase QD-131 P05 | 10 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1945,6 +1946,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 - [Phase 131]: 131-02: no HEAD stamp for packSandbox: warm pack 7.11 s, under the 60 s rule; sandbox and gate outDir must not share .website-doc-examples
 - [Phase QD-131]: 131-03: unreleased notice derived from packages[].released via PageTitle override; effect-ui install fence replaced by time-independent prose
 - [Phase QD-131]: 131-07: HydrationMarker and StartupRecheck exported type-only from the effect-ui root (TS2883); classes stay out, runtime surface unchanged; CCR-QD-541
+- [Phase QD-131]: 131-05: step 25 compiles the website fences against the ten packed tarballs (paths {}), with a planted src-only self-check on a copy of packed @qadi/react; CCR-QD-542, DoD Revision 1.32
 
 ### Pending Todos
 
@@ -2069,8 +2071,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T15:38:07.431Z
-Stopped at: Completed QD-131-07-PLAN.md
+Last session: 2026-12-05T15:50:28.723Z
+Stopped at: Completed 131-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
