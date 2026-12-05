@@ -348,7 +348,7 @@ Each states what was rejected and why.
 - **D-25 — Breaking changes ship as changesets with upgrade notes. No release** (the owner's rule):
   - reauth on by default (D-14)
   - `sourceFromEventSource` removed (D-19)
-  - wire version 4, readers first (D-04)
+  - the wire renumbered to version 1 and read alone, so records written before this release are not readable (D-04 as amended by D-24, 2026-12-05)
 
 ### Claude's Discretion
 - Names:

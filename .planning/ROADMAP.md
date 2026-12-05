@@ -576,7 +576,7 @@ Shared rules for every phase (project conventions, not extra requirements):
 **Requirements**: DVDATA-01, DVDATA-02, DVDATA-03, DVDATA-04, DVDATA-05, DVDATA-06, DVDATA-08, DVDATA-09, DVDATA-10, DVDATA-11
 **Success Criteria** (what must be TRUE):
   1. Under the default loggers at `MinimumLogLevel` Debug, a collecting tracer sees no denial reason on any span event, from core's denial line or from `@qadi/http`'s `logDenial`; a `v4-api-smoke` canary fails if `Logger.tracerLogger` changes behaviour.
-  2. Every decision record a sink receives carries its decision id, trace id, evaluate span id and `name#hash` policy ref as additive optional keys, records written before the change still decode, and whether `WIRE_VERSION` moves is answered once and recorded.
+  2. Every decision record a sink receives carries its decision id, trace id, evaluate span id and `name#hash` policy ref as optional keys; the wire is renumbered to version 1 and read alone, every other version refused as `UnsupportedVersion` with `supported: [1]`, because nothing has been released or stored (owner decision 2026-12-05, 120-CONTEXT.md D-24).
   3. A host declares redaction once per sink; the evaluator and decision cache still see the real question, a redacted record states what it erased (classes and counts), a generative test finds no erased value in any encoded exit (record, reason and failure text, port spans, HTTP body, devtools exports), and a redaction that fails yields a minimal record, never the original.
   4. An open decision stream is re-authorized by default (Breaking, with a changeset and upgrade note), and a page on an allowlisted origin can subscribe cross-origin with headers while any other origin gets no CORS headers and preflight is answered ahead of the guard.
   5. A fetch-based source reports a 403 as a terminal `Refused { status }` and a dropped connection as `Disconnected { cause }` retried with capped backoff and `Last-Event-ID`; the diagnostics reading is served on a guarded route and decoded through `untrustedDecoder`; a port call joins its decision by parent span, and a cache hit or coalesced waiter reads "calls not retained", never an empty list.
@@ -589,7 +589,6 @@ Shared rules for every phase (project conventions, not extra requirements):
 **Plans**: 16/18 plans executed
 
 Plans:
-- [ ] 120-18-PLAN.md
 - [x] 120-01 (W1): Confirm DVDATA-01's reason-leak pins under Debug, run `pnpm example` on macOS, record the three Playwright routes and correct PROJECT.md's Fedora line.
 - [x] 120-02 (W1): Reserve every phase id by role and write the four ADRs (wire version 4, redaction, devtools routes, source), amending the ADRs they touch.
 - [x] 120-03 (W2): Write the BEH and INV text across the http, sink, inspection, stream, timeline and port-call behavior docs.
@@ -606,7 +605,8 @@ Plans:
 - [x] 120-14 (W11): Move the newsroom example, gate 14's probe, the READMEs and the website to `sourceFromStream`.
 - [x] 120-15 (W11): Join port calls to their decision by parent span; "not retained" is a reason, never an empty list.
 - [x] 120-16 (W12): Put the diagnostics reading on a closed wire, redacted per audience and decoded through `untrustedDecoder`.
-- [ ] 120-17 (W13): Overview rows, gate-14 probes, changesets with the three Breaking upgrade notes, traceability, and a green `pnpm check:pr`.
+- [ ] 120-18 (W13): Drop wire versions 2 and 3 and renumber the current wire to version 1, read alone; every other version is refused.
+- [ ] 120-17 (W14): Overview rows, gate-14 probes, changesets with the three Breaking upgrade notes, traceability, and a green `pnpm check:pr`.
 
 ### Phase 121: Model
 
