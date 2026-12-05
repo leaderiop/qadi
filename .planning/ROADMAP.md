@@ -665,10 +665,10 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 35 plans
+**Plans**: 1/35 plans executed
 
 Plans:
-- [ ] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
+- [x] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
 - [ ] 122-02 (W2): Snapshot the phase's surface and publish every model name the island reads that is not public today.
 - [ ] 122-03 (W3): Give the model a public `connection` store read from the source's state.
 - [ ] 122-04 (W4): Compute one closed `DockExplanation` in the model, with its text, fix and alert.
@@ -816,7 +816,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
-| 122. Dock island | 0/TBD | Not started | - |
+| 122. Dock island | 1/35 | In Progress | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |

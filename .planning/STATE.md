@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Phase 122 UI-SPEC approved
-last_updated: "2026-12-05T19:52:00.425Z"
+stopped_at: Completed QD-122-01-PLAN.md
+last_updated: "2026-12-05T20:11:34.353Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase QD-121 complete, transitioned to Phase 122
-state_head: 41b8035e422abc37a8962f091df3c47fe6b4203d
+last_activity_desc: Phase QD-122 execution started
+state_head: 1cacbe559b4f0da9dd042dd7650c376ee028639e
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 38
+  completed_plans: 39
   percent: 22
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 122 — Dock island
+**Current focus:** Phase QD-122 — Dock island
 
 ## Current Position
 
-Phase: 122 (Dock island) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-05 — Phase QD-121 complete, transitioned to Phase 122
+Phase: QD-122 (Dock island) — EXECUTING
+Plan: 2 of 35
+Status: Executing Phase QD-122
+Last activity: 2026-12-05 — Phase QD-122 execution started
 
 Progress: [██░░░░░░░░] 22%
 
@@ -1092,6 +1092,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-121 P18 | 21 min | 3 tasks | 17 files |
 | Phase QD-121 P19 | 24 min | 2 tasks | 5 files |
 | Phase QD-121 P20 | not measured | 3 tasks | 18 files |
+| Phase QD-122 P01 | 54 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2012,6 +2013,9 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-121]: Agreement runners return rows carrying the question each verdict answers, since what-if edits, remedies and replays answer an edited or bare input
 - [Phase QD-121]: Each feature's comparison count over the agreement corpus is pinned (simulation 20, whatIf 59, replay 19, remedies 7) so a runner cannot agree vacuously
 - [Phase QD-121]: ADR-QD-241 is amended by a dated as-built section, not rewritten: the batch is folded in arrival order, the flusher is per read, and the 29 public names are the walk of the model's member types
+- [Phase QD-122]: 122-01: 38 spec ids reserved once (ADR-QD-242 to 244, BEH-QD-933 to 958, INV-QD-476 to 480, CCR-QD-544 to 547); ADR-QD-244 is written only on the Effect UI verdict
+- [Phase QD-122]: 122-01: criteria.json judges exactly 20 measures, with the 4x throttle run and the React bundle as recorded-only records; criteria committed before any spike file (83e36c231)
+- [Phase QD-122]: 122-01: the island reads 26 @qadi/devtools names not public today, plus 10 added names; this is the list plan 31's surface compare must equal
 
 ### Pending Todos
 
@@ -2135,9 +2139,9 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T17:40:08.961Z
-Stopped at: Phase 122 UI-SPEC approved
-Resume file: .planning/phases/QD-122-dock-island/122-UI-SPEC.md
+Last session: 2026-12-05T20:11:34.077Z
+Stopped at: Completed QD-122-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
