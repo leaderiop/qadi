@@ -78,7 +78,7 @@ export const countingClient = (frames: ReadonlyArray<WireFrame>) => {
           counts.closed += 1;
         },
       });
-      return HttpClientResponse.fromWeb(request, new Response(body, { status: 200 }));
+      return HttpClientResponse.fromWeb(request, new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } }));
     })
   );
   return { counts, layer: Layer.succeed(HttpClient.HttpClient, client) };

@@ -47,6 +47,9 @@ import type { WireFrame } from "./sseText.ts";
 
 const URL_ = "http://devtools.test/__decisions";
 
+/** What a stream server sends: a 2xx that is not this media type is no stream (BEH-QD-916). */
+const EVENT_STREAM_HEADERS = { "content-type": "text/event-stream" };
+
 /**
  * One scripted answer: a response (`status`, SSE `frames`, whether the body stays `open`, and a
  * `hold` the answer waits for), or a transport failure.
@@ -57,6 +60,8 @@ type Reply =
     readonly frames?: ReadonlyArray<WireFrame> | undefined;
     readonly open?: boolean | undefined;
     readonly hold?: Latch.Latch | undefined;
+    /** The response headers; absent is a stream server's (`EVENT_STREAM_HEADERS`). */
+    readonly headers?: Record<string, string> | undefined;
   }
   | "transport";
 
@@ -99,7 +104,7 @@ const scriptedClient = (replies: ReadonlyArray<Reply>) => {
               webBody(sseBody(reply.frames ?? []), reply.open ?? false, (controller) => {
                 bodies[index] = controller;
               }),
-              { status: reply.status },
+              { status: reply.status, headers: reply.headers ?? EVENT_STREAM_HEADERS },
             ),
           )
         );
@@ -232,7 +237,7 @@ describe("sourceFromStream — one connection (beh-source)", () => {
       const text = `event: ping\ndata: x\n\n${sseBody(frames)}`;
       const client = HttpClient.make((request) =>
         Effect.succeed(
-          HttpClientResponse.fromWeb(request, new Response(webBody(text, true, () => undefined), { status: 200 })),
+          HttpClientResponse.fromWeb(request, new Response(webBody(text, true, () => undefined), { status: 200, headers: EVENT_STREAM_HEADERS })),
         )
       );
       const source = sourceFromStream({ url: URL_, httpClient: Layer.succeed(HttpClient.HttpClient, client) });
@@ -330,6 +335,39 @@ describe("sourceFromStream — states, retry and resume (beh-source, inv-refused
           }),
         ));
     }
+  });
+
+  describe("a served answer that is not an event stream is a terminal refusal (BEH-QD-916, inv-refused-terminal)", () => {
+    const cases: ReadonlyArray<readonly [string, Record<string, string>]> = [
+      ["200 text/html, a login page behind a redirect", { "content-type": "text/html; charset=utf-8" }],
+      ["200 with no content-type", {}],
+    ];
+    for (const [title, headers] of cases) {
+      it.effect(`${title}: Refused 200, the live half ends and no request follows however far the clock runs`, () =>
+        Effect.scoped(
+          Effect.gen(function* () {
+            const { script, source } = unsynced([{ status: 200, headers }, { status: 200, open: true }]);
+            const read = yield* source.read;
+            const seen = yield* watch(yield* connectionOf(read));
+            const live = yield* Stream.runCollect(read.live);
+            yield* TestClock.adjust("24 hours");
+            yield* settle;
+            assert.strictEqual(describeState(yield* (yield* connectionOf(read)).current), "Refused 200");
+            assert.strictEqual(live.length, 0);
+            assert.strictEqual(script.requests.length, 1);
+            assert.isFalse(seen.includes("Connected"));
+          }),
+        ));
+    }
+
+    it.effect("a media type with parameters and any case is a stream", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { source } = unsynced([{ status: 200, open: true, headers: { "content-type": "Text/Event-Stream; charset=utf-8" } }]);
+          const read = yield* source.read;
+          assert.strictEqual(describeState(yield* (yield* connectionOf(read)).current), "Connected");
+        }),
+      ));
   });
 
   describe("a failure that may pass is retried", () => {
@@ -716,7 +754,7 @@ describe("ported from the EventSource source", () => {
             },
           });
           const client = HttpClient.make((request) =>
-            Effect.succeed(HttpClientResponse.fromWeb(request, new Response(stream, { status: 200 })))
+            Effect.succeed(HttpClientResponse.fromWeb(request, new Response(stream, { status: 200, headers: EVENT_STREAM_HEADERS })))
           );
           const read = yield* sourceFromStream({
             url: URL_,

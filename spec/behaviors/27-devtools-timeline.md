@@ -675,6 +675,10 @@ REQUIREMENT: `SourceState` MUST be the closed four states above, and `Disconnect
              MUST carry no raw error or response text.
 REQUIREMENT: A response of 401, 403 or any other 4xx but 408 and 429 MUST be `Refused`,
              and terminal: the live half ends and no further request is made.
+REQUIREMENT: A 2xx response whose `content-type` is not `text/event-stream` (a login page a
+             redirect led to, a missing header) MUST be `Refused` with its status, and
+             terminal: it is an answer asking again will not change, and it MUST NOT be
+             `Connected` or retried.
 REQUIREMENT: A response of 408, 429 or 5xx, a transport failure and a body that ends
              MUST be `Disconnected` and retried.
 REQUIREMENT: A retry MUST wait a full-jitter delay drawn from effect's `Random`, uniform in

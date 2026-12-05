@@ -89,8 +89,9 @@ export const DisconnectCause = Data.taggedEnum<DisconnectCause>();
  * Where one HTTP connection of a source stands. A closed union, so a status strip and an empty
  * state can be a total match over it.
  *
- * `Refused` is terminal: the server answered 401, 403 or another 4xx that is not 408 or 429, and
- * the source makes no further request. `Disconnected` is retried, after a backoff that
+ * `Refused` is terminal: the server answered 401, 403 or another 4xx that is not 408 or 429, or a 2xx
+ * whose media type is not `text/event-stream` (a login page a redirect led to), and the source makes
+ * no further request. `Disconnected` is retried, after a backoff that
  * `Connecting` follows.
  */
 export type SourceState = Data.TaggedEnum<{

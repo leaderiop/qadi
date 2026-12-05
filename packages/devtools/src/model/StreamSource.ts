@@ -21,12 +21,13 @@ import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Random from "effect/Random";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as Sse from "effect/encoding/Sse";
-import type * as Headers from "effect/http/Headers";
+import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import type { DecodeRefusal, ReceivedFrame } from "@qadi/core";
@@ -85,8 +86,9 @@ export const BACKOFF_CAP_MILLIS = 30_000;
  * `Random` so a test pins it. Full jitter rather than a fixed step so a fleet of readers whose
  * server restarted does not come back together.
  */
-const backoffMillis = (failures: number): Effect.Effect<number> =>
-  Random.nextBetween(0, Math.min(BACKOFF_CAP_MILLIS, BACKOFF_BASE_MILLIS * 2 ** failures));
+const backoffMillis = Effect.fn("qadi.devtools.sourceFromStream.backoff")(function* (failures: number) {
+  return yield* Random.nextBetween(0, Math.min(BACKOFF_CAP_MILLIS, BACKOFF_BASE_MILLIS * 2 ** failures));
+});
 
 /** Where the connection loop stands between attempts; changed only by the loop and its attempt. */
 interface Position {
@@ -102,8 +104,9 @@ interface Position {
 type StatusClass = "Served" | "Retried" | "Refused";
 
 /**
- * 2xx is served; 408, 429 and 5xx are the server or the path being busy and are retried; any other
- * status is a refusal that asking again will not change, and ends the source.
+ * 2xx is served (when it is an event stream, which `connect` checks); 408, 429 and 5xx are the server
+ * or the path being busy and are retried; any other status is a refusal that asking again will not
+ * change, and ends the source.
  */
 const statusClass: (status: number) => StatusClass = Match.type<number>().pipe(
   Match.when((status) => status >= 200 && status < 300, (): StatusClass => "Served"),
@@ -125,61 +128,67 @@ const decisionEventOf = (name: string): DecisionStreamEvent | undefined =>
  * disconnect). Tracing is off for the request: a devtools request is not a decision to trace, and
  * a `traceparent` header would be one more thing for a cross-origin stream to be refused for.
  */
-const connect = (
-  options: StreamSourceOptions,
-  frames: Queue.Enqueue<ReceivedFrame, Cause.Done>,
-  position: Position,
-  onConnected: Effect.Effect<void>,
-): Effect.Effect<SourceState, never, HttpClient.HttpClient> =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const connection = position.connection;
-      position.connection += 1;
-      // Run again for every attempt, so a token refreshed since the last one is this request's.
-      const headers = yield* options.headers ?? Effect.succeed({});
-      const request = HttpClientRequest.get(options.url).pipe(
-        HttpClientRequest.setHeader("accept", EVENT_STREAM),
-        HttpClientRequest.setHeaders(headers),
-        // The resume position is this source's to state, so it comes after the host's headers.
-        position.lastEventId === undefined
-          ? (self) => self
-          : HttpClientRequest.setHeader("last-event-id", position.lastEventId),
-      );
-      // Each attempt owns its own scope, so ending it aborts the request and releases the body.
-      const client = HttpClient.withScope(yield* HttpClient.HttpClient);
-      const answered = yield* Effect.result(
-        Effect.provideService(client.execute(request), HttpClient.TracerPropagationEnabled, false),
-      );
-      if (answered._tag === "Failure") return SourceState.Disconnected({ cause: DisconnectCause.Transport() });
-      const response = answered.success;
-      const served = statusClass(response.status);
-      if (served === "Refused") return SourceState.Refused({ status: response.status });
-      if (served === "Retried") {
-        return SourceState.Disconnected({ cause: DisconnectCause.Status({ status: response.status }) });
-      }
-      yield* onConnected;
-      const body = yield* Effect.result(
-        response.stream.pipe(
-          Stream.decodeText(),
-          Stream.pipeThroughChannel(Sse.decode()),
-          Stream.runForEach((event) =>
-            Effect.sync(() => {
-              const name = decisionEventOf(event.event);
-              if (name === undefined) return;
-              // An empty id is no id, as the browser's `EventSource` reads it.
-              const id = event.id === undefined || event.id === "" ? undefined : event.id;
-              // `synced` has no position of its own: the last id is always a record's.
-              if (name !== "synced" && id !== undefined) position.lastEventId = id;
-              Queue.offerUnsafe(frames, { event: name, data: event.data, id, connection });
-            })),
-        ),
-      );
-      // A body that ends is `Ended`; one that fails is the transport's, whatever it said.
-      return SourceState.Disconnected({
-        cause: body._tag === "Success" ? DisconnectCause.Ended() : DisconnectCause.Transport(),
-      });
-    }),
-  );
+const connect = Effect.fn("qadi.devtools.sourceFromStream.connect")(
+  function* (
+    options: StreamSourceOptions,
+    frames: Queue.Enqueue<ReceivedFrame, Cause.Done>,
+    position: Position,
+    onConnected: Effect.Effect<void>,
+  ) {
+    const connection = position.connection;
+    position.connection += 1;
+    // Run again for every attempt, so a token refreshed since the last one is this request's.
+    const headers = yield* options.headers ?? Effect.succeed({});
+    const request = HttpClientRequest.get(options.url).pipe(
+      HttpClientRequest.setHeader("accept", EVENT_STREAM),
+      HttpClientRequest.setHeaders(headers),
+      // The resume position is this source's to state, so it comes after the host's headers.
+      position.lastEventId === undefined
+        ? (self) => self
+        : HttpClientRequest.setHeader("last-event-id", position.lastEventId),
+    );
+    // Each attempt owns its own scope, so ending it aborts the request and releases the body.
+    const client = HttpClient.withScope(yield* HttpClient.HttpClient);
+    const answered = yield* Effect.result(
+      Effect.provideService(client.execute(request), HttpClient.TracerPropagationEnabled, false),
+    );
+    if (answered._tag === "Failure") return SourceState.Disconnected({ cause: DisconnectCause.Transport() });
+    const response = answered.success;
+    const served = statusClass(response.status);
+    if (served === "Refused") return SourceState.Refused({ status: response.status });
+    if (served === "Retried") {
+      return SourceState.Disconnected({ cause: DisconnectCause.Status({ status: response.status }) });
+    }
+    // A served answer that is not an event stream (a login page a redirect led to, say) is an answer
+    // asking again will not change, so it is a refusal and ends the source (BEH-QD-916, INV-QD-471).
+    const mediaType = Option.getOrElse(Headers.get(response.headers, "content-type"), () => "");
+    if (!mediaType.trim().toLowerCase().startsWith(EVENT_STREAM)) {
+      return SourceState.Refused({ status: response.status });
+    }
+    yield* onConnected;
+    const body = yield* Effect.result(
+      response.stream.pipe(
+        Stream.decodeText(),
+        Stream.pipeThroughChannel(Sse.decode()),
+        Stream.runForEach((event) =>
+          Effect.sync(() => {
+            const name = decisionEventOf(event.event);
+            if (name === undefined) return;
+            // An empty id is no id, as the browser's `EventSource` reads it.
+            const id = event.id === undefined || event.id === "" ? undefined : event.id;
+            // `synced` has no position of its own: the last id is always a record's.
+            if (name !== "synced" && id !== undefined) position.lastEventId = id;
+            Queue.offerUnsafe(frames, { event: name, data: event.data, id, connection });
+          })),
+      ),
+    );
+    // A body that ends is `Ended`; one that fails is the transport's, whatever it said.
+    return SourceState.Disconnected({
+      cause: body._tag === "Success" ? DisconnectCause.Ended() : DisconnectCause.Transport(),
+    });
+  },
+  Effect.scoped,
+);
 
 /**
  * The decision stream, fetched through the host's `HttpClient`, as a {@link Source}.
