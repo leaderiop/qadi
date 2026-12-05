@@ -6,6 +6,7 @@
 export * from "./DecisionBacklogRoute.ts";
 export * from "./DecisionStreamRoute.ts";
 export * from "./DecisionsRoute.ts";
+export * from "./DevtoolsCors.ts";
 export * from "./DevtoolsRouteAddress.ts";
 export * from "./DevtoolsRoutes.ts";
 export * from "./DiagnosticsRoute.ts";

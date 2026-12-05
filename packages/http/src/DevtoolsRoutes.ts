@@ -16,6 +16,9 @@ import type { DecisionLog, Permission, Policy } from "@qadi/core";
 import { decisionBacklogRoute } from "./DecisionBacklogRoute.ts";
 import { decisionStreamRoute } from "./DecisionStreamRoute.ts";
 import type { DecisionStreamOptions } from "./DecisionStreamRoute.ts";
+import { devtoolsCors } from "./DevtoolsCors.ts";
+import type { DevtoolsCorsOptions } from "./DevtoolsCors.ts";
+import type { DevtoolsRoute } from "./DevtoolsRouteAddress.ts";
 import { diagnosticsRoute } from "./DiagnosticsRoute.ts";
 import { permissionRegistryRoute } from "./PermissionRegistryRoute.ts";
 
@@ -30,6 +33,11 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
    * same guard. Absent, no diagnostics route is mounted (see `diagnosticsRoute`).
    */
   readonly diagnostics?: Effect.Effect<Schema.Json>;
+  /**
+   * The origins that may read the routes from another origin, answered ahead of the guard by
+   * `devtoolsCors` (BEH-QD-913). Absent, no CORS header is sent.
+   */
+  readonly cors?: Pick<DevtoolsCorsOptions, "origins" | "credentials">;
 }
 
 /**
@@ -53,7 +61,13 @@ export const devtoolsRoutes = <P extends Permission>(
     decisionBacklogRoute(permission, policy, log, options),
     permissionRegistryRoute(permission, policy, options),
   );
-  return options?.diagnostics === undefined
+  const served = options?.diagnostics === undefined
     ? routes
     : Layer.merge(routes, diagnosticsRoute(permission, policy, options.diagnostics, options));
+  if (options?.cors === undefined) return served;
+  const mounted: ReadonlyArray<DevtoolsRoute> =
+    options.diagnostics === undefined
+      ? ["decisions", "backlog", "permissions"]
+      : ["decisions", "backlog", "permissions", "diagnostics"];
+  return Layer.merge(served, devtoolsCors({ ...options.cors, prefix: options.prefix, routes: mounted }));
 };
