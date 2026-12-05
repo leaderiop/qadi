@@ -5563,7 +5563,7 @@ The floor is 1 and not a frame because the danger being closed is a hot loop or 
 feeds at 5 to 20 ms under `TestClock`, and a 16 ms floor would only churn them. A typed `Result` refusal was rejected because `configure`
 is a synchronous `void` command whose capacity already throws (`effectiveCapacity`, ADR-QD-191, and `checkedReadBounds`). The model checks
 the diagnostics interval as well as the questions one so that a bad diagnostics interval alone cannot throw after the timeline step has
-started a read (`callAll` runs every step and rethrows afterwards). The two numeric bounds are not in gate 14's runtime probes (a number
+started a read (`callAll` runs every step and rethrows afterwards). The two numeric bounds are not in gate 14's (`scripts/check-package-install.mjs`) runtime probes (a number
 cannot be wrapped by the hook); the packed consumer reads both and checks their values, and refuses a gates feed configured with 0.
 
 Pinned by `packages/devtools/test/model/IntervalBound.test.ts` (a model configured with `questionsIntervalMillis` 0 throws a named refusal
@@ -5608,7 +5608,7 @@ its types by import, so a literal reading of "whatever the build names" would ha
 compiler API, descending only into types declared in the package, until no package-private name was left; the thirteen names beyond the
 phase's stated list are `DockSnapshot`, `TabId`, `ExplorerSnapshot`, `ExplorerView`, `ExplorerShown`, `DepthReading`, `DraftOrigin`,
 `JsonPane`, `Simplification`, `GateStateCount`, `HeldChoiceSnapshot`, `NotComparedCaveat` and `PortCallBase`, the last two needing an
-`export` in their own modules. Gate 14 checks 287 packed declaration files for an escaping name.
+`export` in their own modules. Gate 14 (`scripts/check-package-install.mjs`) checks 287 packed declaration files for an escaping name.
 
 **Adding a name to a `DockModel` member adds it to the public surface**, and `spec/overview.md` has a row for each, with a
 `surface.test.ts` line for each value. ADR-QD-099 is amended (the root's named list carries the model; the entry-points table is
