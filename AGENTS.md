@@ -514,7 +514,6 @@ and a new row is a reviewed edit to both together.
 | `packages/core/test/PortSpan.test.ts` | 9 | The port-span golden for the span struct: the shared subject id key |
 | `packages/core/test/Predicate.test.ts` | 3 | The port-span golden for a translation: the shared subject id key |
 | `packages/devtools/test/model/PortCalls.test.ts` | 1 | It pins the shared subject id key on a port call |
-| `packages/devtools/test/model/Source.test.ts` | 2 | It pins that devtools' own log line carries no reason key |
 | `packages/devtools/test/model/StreamSource.test.ts` | 2 | It pins that devtools' own log line carries no reason key |
 | `packages/testing/test/CollectingTracer.test.ts` | 2 | An arbitrary attribute in a tracer test |
 
