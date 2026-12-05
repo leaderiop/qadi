@@ -541,6 +541,14 @@ export type {
 export { questionOf } from "./Question.ts";
 export type { EvaluateOptions, Question, QuestionOptions } from "./Question.ts";
 export {
+  ERASED_TEXT,
+  NO_REDACTION,
+  ResourceRedaction,
+  redactRecord,
+  redaction,
+} from "./Redaction.ts";
+export type { Redaction, SubjectAttributesRedaction } from "./Redaction.ts";
+export {
   RelatedResult,
   RelationshipEdge,
   RelationshipResolver,
