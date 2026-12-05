@@ -645,7 +645,7 @@ Plans:
   3. The doc-examples gate compiles every fence against tarballs packed from the commit, in its own sandbox, and fails on a planted fence that uses a name present in `packages/*/src` but absent from the packed declarations; it passes on the current docs (NPMD-03).
   4. The Getting Started examples are compiled once against `@qadi/core@0.12.0` and the result (which compile, which do not, the command and the date) is recorded in the phase summary (NPMD-04).
 
-**Plans**: 6/7 plans executed
+**Plans**: 7/7 plans executed
 
 Plans:
 **Wave 1**
@@ -661,7 +661,7 @@ Plans:
 - [x] 131-05-PLAN.md (W3): Step 25 compiles every website fence against the ten packed tarballs with a planted src-only self-check; DoD rows 25 and 31 under Revision 1.32 and a reserved CCR
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 131-06-PLAN.md (W4): Getting Started compiled once against `@qadi/core@0.12.0`, each fence recorded; full `pnpm check` (or the stated fallback) and requirements marked on that evidence, NPMD-02 left for Phase 136
+- [x] 131-06-PLAN.md (W4): Getting Started compiled once against `@qadi/core@0.12.0`, each fence recorded; full `pnpm check` (or the stated fallback) and requirements marked on that evidence, NPMD-02 left for Phase 136
 **UI hint**: yes
 
 ### Phase 132: Playground core
@@ -769,7 +769,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 |-------|----------------|--------|-----------|
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
-| 131. Docs versus npm | 6/7 | In Progress | - |
+| 131. Docs versus npm | 7/7 | In Progress | - |
 | 132. Playground core | 0/TBD | Not started | - |
 | 133. Playground depth | 0/TBD | Not started | - |
 | 134. Landing value | 0/TBD | Not started | - |

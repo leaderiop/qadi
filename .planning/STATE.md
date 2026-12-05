@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 131
 current_phase_name: Docs versus npm
 status: executing
-stopped_at: Completed 131-05-PLAN.md
-last_updated: "2026-12-05T15:50:28.861Z"
+stopped_at: Completed 131-06-PLAN.md
+last_updated: "2026-12-05T16:06:44.912Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-131 execution started
-state_head: 0cae4d40521915129d8b334d0b943e25d0dbd774
+state_head: 85c1cc7e5596e47ba26f2528b6e3f46889c5fa8e
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 18
-  completed_plans: 17
+  completed_plans: 18
   percent: 22
 ---
 
@@ -1069,6 +1069,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 | Phase QD-131 P04 | 15min | 2 tasks | 2 files |
 | Phase QD-131 P07 | 14 min | 2 tasks | 5 files |
 | Phase QD-131 P05 | 10 min | 3 tasks | 4 files |
+| Phase QD-131 P06 | 70 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1947,6 +1948,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 - [Phase QD-131]: 131-03: unreleased notice derived from packages[].released via PageTitle override; effect-ui install fence replaced by time-independent prose
 - [Phase QD-131]: 131-07: HydrationMarker and StartupRecheck exported type-only from the effect-ui root (TS2883); classes stay out, runtime surface unchanged; CCR-QD-541
 - [Phase QD-131]: 131-05: step 25 compiles the website fences against the ten packed tarballs (paths {}), with a planted src-only self-check on a copy of packed @qadi/react; CCR-QD-542, DoD Revision 1.32
+- [Phase QD-131]: 131-06: mutation run not started with an ignore pattern the plan does not authorise; NPMD-01 and NPMD-03 stay unmarked, check:pr exit 0 is the evidence
 
 ### Pending Todos
 
@@ -2038,6 +2040,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 - [Phase 96] Review (96-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds, the last clean; 7 findings, 6 fixed, 1 skipped (an `it.each` table would rename ledgered titles). WR-01 gave the `react-free-write-side` rule a standing self-test, a backtick specifier and an empty-list refusal (7413bc20); f7f99757 pinned its `raw` flag and file list and read a comment before the specifier; f1e9f853 rewrapped two doc comments and dropped two implied type assertions. After the loop the records judge reads the deciding field, not the section (1e1918c3, plant 7 seen failing), the review fix's madge line came from a clone of its own sha (b5acb56b), and mutation and coverage re-taken equal the close (f5aec1b1). Verification passed 7/7; security 39/39 closed; validation compliant.
 - [Phase 97] Review (97-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 12 findings, 9 fixed, 1 partial, 2 skipped (a locked agreement-test header; an `AGENTS.md` paragraph split that would add a second line). WR-01 made the `signature-row-leaf` rule read the whole file (38682429), then the syntax tree through `scripts/lib/signature-leaf-scan.mjs` (429ec612) and triple-slash references (9e7b607c); 32715840 pinned the verdict table's type exactly. After the loop two phase judges were corrected through a table row (776474cb: a bare root file in the commit table, and D-09's one barrel type line), the review fixes' madge lines came from clones of their own shas (d6b291ba), and mutation and coverage re-taken equal the close (6efda868). Regression at 06852de3: `pnpm check:pr` exit 0 (7074 + 568 + 43 tests, 946 exports), `97-check.mjs close` 59, earlier checks 121; verification passed 5/5; security 26/26 closed; validation compliant. `phase.complete` left SROW-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
 - pnpm mutation fails in this worktree (Stryker ENOTSUP copying .claude/agents symlink into a socket); full pnpm check not green, SGATE-01/02/03 left unmarked until it runs
+- 131-06: pnpm mutation fails with Stryker ENOTSUP on .claude/agents symlink (environmental, as Phase 130); NPMD-01 and NPMD-03 await a mutation run exit 0
 
 ### Roadmap Evolution
 
@@ -2071,8 +2074,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T15:50:28.723Z
-Stopped at: Completed 131-05-PLAN.md
+Last session: 2026-12-05T16:06:44.779Z
+Stopped at: Completed 131-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
