@@ -18,6 +18,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Scheduler from "effect/Scheduler";
 import * as Stream from "effect/Stream";
@@ -27,12 +28,15 @@ import { isAllowed } from "../src/Decision.ts";
 import { DEFAULT_LOG_CAPACITY, makeDecisionLog } from "../src/DecisionLog.ts";
 import type { DecisionLog } from "../src/DecisionLog.ts";
 import { DecisionRecord, ObligationRecord, StoredRecord } from "../src/DecisionRecord.ts";
+import type { SinkRecord } from "../src/DecisionRecord.ts";
+import { DecisionSink } from "../src/DecisionSink.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import * as M from "../src/Matcher.ts";
 import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
 import { attributeResolverPort } from "../src/AttributeResolver.ts";
 import { PortReply } from "../src/PortDescription.ts";
+import { redaction, ResourceRedaction } from "../src/Redaction.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { subjectWith, testLayer } from "./helpers.ts";
 
@@ -406,6 +410,45 @@ describe("makeDecisionLog — ingest (C10)", () => {
       assert.instanceOf(stored, StoredRecord);
       assert.instanceOf(stored?.record, ObligationRecord);
       assert.strictEqual(typeof stored?.pipe, "function");
+    }));
+});
+
+describe("makeDecisionLog — ingest re-applies the log's redaction (BEH-QD-910, INV-QD-467)", () => {
+  const titleOnly = redaction({ resource: ResourceRedaction.Paths({ paths: ["title"] }) });
+
+  /** A full decision record, as another process with a laxer redaction would send it. */
+  const fromPeer = Effect.gen(function* () {
+    const handed: Array<SinkRecord> = [];
+    yield* evaluate(policy, { resource: { id: "doc-1", title: "Plan", clearance: "top" } }).pipe(
+      Effect.provide(
+        Layer.succeed(DecisionSink, { record: (record) => Effect.sync(() => void handed.push(record)) }),
+      ),
+    );
+    const [record] = handed;
+    if (!(record instanceof DecisionRecord)) throw new Error("no decision record handed");
+    return new DecisionRecord({ ...record, erased: { resourceFields: 3 } });
+  }).pipe(Effect.provide(testLayer(allowed)));
+
+  it.effect("ingest stores the projection, with erased unioned with what the peer already erased", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server", redaction: titleOnly });
+      yield* log.ingest(yield* fromPeer, "Edge");
+
+      const [stored] = yield* log.snapshot;
+      const record = stored?.record;
+      assert.instanceOf(record, DecisionRecord);
+      if (!(record instanceof DecisionRecord)) return;
+      assert.deepStrictEqual(record.resource, { title: "Plan" });
+      // The peer's 3 fields, this log's 1 (clearance), and the id it erases.
+      assert.deepStrictEqual(record.erased, { resourceFields: 4, resourceId: 1 });
+    }));
+
+  it.effect("a log with no redaction ingests the record as it came", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      const peer = yield* fromPeer;
+      yield* log.ingest(peer);
+      assert.strictEqual((yield* log.snapshot)[0]?.record, peer);
     }));
 });
 
