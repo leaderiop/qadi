@@ -1,0 +1,158 @@
+# Requirements: Qadi — v1.17 Website — Value and Truth
+
+**Defined:** 2026-12-05
+**Core Value:** An authorization decision is never wrong and never silent. For the website: a claim on qadi.dev is never false and never silently stale.
+
+Source: the 2026-12-05 website review, the owner's decisions of the same day, and `.planning/research/SUMMARY.md`.
+The milestone runs in parallel with v1.16 (branch `devtools`) in the `website` worktree. Phases start at 129. Everything that edits a file v1.16 touches goes in the last phase, after v1.16 merges.
+
+Owner decisions:
+- New gates are separate `pnpm check` steps 30–31.
+- The landing links to index pages instead of collapsing lists.
+- The site deploys from the monorepo root, so facts are read live at build time.
+- The Arabic wordmark uses IBM Plex Sans Arabic, recorded as the one DESIGN.md exception.
+- Docs versus npm is handled by a banner plus doc examples compiled against the tarballs.
+- The playground is in scope, including its extra tabs and CodeMirror.
+
+## v1 Requirements
+
+### Facts and truth (FACT)
+
+- [ ] **FACT-01**: Every version, package list or count, Node floor and merge-gate count shown on the site renders from one reader of its repo source (`readFacts`), never from a hand-typed literal. The gate count is the expanded step count of `pnpm check`.
+- [ ] **FACT-02**: The landing lists all ten packages, `@qadi/effect-ui` included and marked "not yet on npm". It states the requirements: Node ≥22.12, and `effect@^4`, which Promise users need too.
+- [ ] **FACT-03**: Every false claim the review found is corrected:
+  - "24 checks", "nine packages", "Node 20+"
+  - "every roadmap item shipped", "No Effect required", "provably agree"
+  - the blog's "0.0.0 unpublished"
+  - the compliance page's "five capabilities", "nothing silently lost" and its mutation-gate citation
+- [ ] **FACT-04**: Landing code samples use only real exports and agree with each other:
+  - the hero uses `EvaluationServicesNone`, not `qadiServices`
+  - the obligations card drops `onObligations`
+  - the roles code, its diagram and the screen-reader text describe the same graph
+  - the architecture deny scenario names the call the policy actually uses
+- [ ] **FACT-05**: Hero copy can change without breaking `check-publish-status.mjs`, because the gate no longer matches literal hero text. DoD row 27 is amended in the same change.
+- [ ] **FACT-06**: `apps/website/PRODUCT.md` and `DESIGN.md` match the repo: the package set, no restated dependency versions, the playground exists, and the Plex Sans Arabic wordmark is recorded as an exception.
+
+### Site gates (SGATE)
+
+- [ ] **SGATE-01**: A link gate over the built site fails on:
+  - a broken internal link or a missing `#fragment`
+  - a docs page that the sidebar does not reach
+  - fewer scanned links than a floor (guards against a zero-link false pass)
+- [ ] **SGATE-02**: A claims gate over the built site fails on:
+  - a landing API name that no package root exports
+  - a count, version or Node literal that disagrees with the facts
+  - a banned phrase (compliant, certified, validated, compliance-ready, provably, guarantee, bulletproof, battle-tested) outside an allow-list of exact negated sentences
+- [ ] **SGATE-03**: Both gates run as `pnpm check` steps 30–31. They come with matching DoD rows, the README gate count and a history line, and each has a self-check that feeds it planted bad input. This wiring lands in the last plan of its phase, right after merging `devtools`.
+
+### Docs versus npm (NPMD)
+
+- [ ] **NPMD-01**: Every docs page shows a "docs track main" banner. It gives the last npm release (the fixed-group version) and the number of pending changes (changeset count), and it disappears when that number is zero. It makes no registry call.
+- [ ] **NPMD-02**: Wholly unreleased pages (`@qadi/effect-ui`, unreleased upgrade notes) carry an "unreleased" notice and no copy-paste install line that would 404.
+- [ ] **NPMD-03**: Compiled doc examples type-check against the packed tarballs of the commit, not against `packages/*/src`.
+- [ ] **NPMD-04**: The gap between the docs and npm 0.12.0 is measured once, by compiling the Getting Started examples against `@qadi/core@0.12.0`, and the result is recorded.
+
+### Playground (PLAY)
+
+- [ ] **PLAY-01**: On `/playground` a visitor edits a policy (as JSON), a subject and a resource, runs it, and sees the decision, the trace and the explanation. All three are computed by the real `@qadi/core` build in the browser.
+- [ ] **PLAY-02**: Invalid or hostile input shows a readable decode error and never a hang, a crash or code execution. This covers a wrong field, nesting 50,000 levels deep and a multi-megabyte string. All output renders as text nodes.
+- [ ] **PLAY-03**: Four to six presets, including the landing's editor and anonymous scenarios and an "unwired resolver denies" case. The claims gate checks each preset's expected decision in Node.
+- [ ] **PLAY-04**: A playground state can be shared by URL, and a shared state is decoded through the same guarded path.
+- [ ] **PLAY-05**: The playground loads lazily on its own route within a 200 KB gzip budget and keeps Effect out of the landing bundle. It labels the trace as the developer view and says it evaluates main.
+- [ ] **PLAY-06**: An assertions table runs several subject and expected-decision rows at once.
+- [ ] **PLAY-07**: A diff view compares two traces (`diffTraces`).
+- [ ] **PLAY-08**: A reverse-query tab answers "who can do this?" over a list of subjects (`decideSubjects`).
+- [ ] **PLAY-09**: A SQL tab shows the policy compiled to a `WHERE` fragment (`toPredicate` and `@qadi/predicate-sql`).
+- [ ] **PLAY-10**: A CodeMirror editor highlights JSON and stays keyboard-accessible (Esc then Tab leaves the editor). The plain textarea remains the fallback.
+
+### Landing value (LAND)
+
+- [ ] **LAND-01**: The hero states the outcome for the reader. "Get started" (to the quickstart) is the main button, and the hero also has an install line and a link to the playground.
+- [ ] **LAND-02**: Section 01 is the reader's problem: checks scattered across handlers, denials nobody can explain, fields leaking, and the UI and API disagreeing. The predecessor story moves to the proof section or the blog.
+- [ ] **LAND-03**: `/features`, `/models` and a packages index list everything, with counts derived from the data. The landing shows a curated set with "All N" links, and no "+N more" collapse remains.
+- [ ] **LAND-04**: The Promise path is visible on the landing: "no Effect knowledge needed", with `effect` still stated as a peer dependency.
+- [ ] **LAND-05**: A `/compare` page groups alternatives by architecture:
+  - embedded library: CASL, Casbin, Oso
+  - sidecar decision service: OPA, Cerbos
+  - Zanzibar-style service: SpiceDB, OpenFGA
+
+  Each cell is yes, partial or no, with footnotes. The page carries a date stamp, includes rows where Qadi loses, and ends with "when not to use Qadi". Every competitor cell is re-verified on the day it ships.
+- [ ] **LAND-06**: A "one policy, three surfaces" panel shows one policy guarding a route, gating `<Can>` and compiling to SQL.
+- [ ] **LAND-07**: The compliance page gets a Part 11 "control → Qadi supports / you provide" table:
+  - no "you provide" cell is empty, and there is no certification wording, check glyph or verdict green
+  - it states that there is no tamper-evidence, that timestamps come from the host clock, and that row immutability belongs to the store
+  - regulation section numbers are re-checked against eCFR
+  - the owner reviews the table before it ships
+
+### Devtools showcase (DEVX)
+
+- [ ] **DEVX-01**: A devtools showcase page walks through concrete debugging stories in the example app, using real captures of the dock:
+  - "why was this denied?"
+  - "which port was slow or failed?"
+  - "what did the server render, and what did hydration change?"
+  - "replay this decision with a different subject"
+- [ ] **DEVX-02**: The landing links to the showcase. The devtools docs page opens with one of those stories before the reference material.
+
+### Site UX (SUX)
+
+- [ ] **SUX-01**: The scroll-spy label and the section rail never overlap content at any viewport width from 360px to 1920px.
+- [ ] **SUX-02**: Every line of the hero code meets WCAG AA contrast, and no line wraps mid-token on mobile.
+- [ ] **SUX-03**: The landing has at most two auto-animated regions, each with a pause control, and honours reduced motion. Page length stays within a budget set in the first plan of the landing phase.
+- [ ] **SUX-04**: The Arabic wordmark قاضي renders with joined letters in Chromium, Firefox and Safari: IBM Plex Sans Arabic, `lang="ar"`, no letter-spacing.
+- [ ] **SUX-05**: The header, with Home and Search, is the same on the landing, docs, blog and compliance pages, and the blog uses the brand fonts.
+- [ ] **SUX-06**: `/favicon.svg` resolves. Every page has an og:image showing the wordmark and title, with no numbers baked in. The site builds with no Starlight 404 warning.
+
+### Docs that teach (LEARN) — last phase, after v1.16 merges
+
+- [ ] **LEARN-01**: Getting Started is a runnable quickstart with Effect and Promise tabs that prints an allow and a deny. The gate runs it against the tarball, not only compiles it.
+- [ ] **LEARN-02**: A walkthrough of `examples/nextjs-newsroom`, excerpted from the real files at build time, with `examples/http-advanced` linked as the next step.
+- [ ] **LEARN-03**: The Concepts sidebar is in teaching order (explicit slugs, not alphabetical).
+- [ ] **LEARN-04**: Guides exist for:
+  - error handling (`EvaluationError` versus `AccessDenied`, and how each maps to HTTP)
+  - multi-tenancy
+  - performance and caching
+  - persisting policies (`fromJson`, and the fact that roles live in code)
+  - testing
+  - migration from hand-rolled checks, CASL or OPA
+  - an FAQ
+- [ ] **LEARN-05**: Docs examples and package pages are fixed:
+  - every wrong example from the review is corrected
+  - runnable-looking ` ```ts ` blocks become compiled examples
+  - every package page has an install line with peer ranges and opens with a minimal example
+- [ ] **LEARN-06**: Spec ids and predecessor history move out of user prose into design-note asides or footer links. Jargon links to the glossary on first use, and the missing entries (port, obligation, sink, enforce versus report) are added.
+- [ ] **LEARN-07**: "Upgrading to 0.11" becomes an unversioned "Upgrading" page, split per version, with unreleased versions marked.
+- [ ] **LEARN-08**: Gate 14 adopts the shared pack-sandbox library, so only one pack routine remains.
+- [ ] **LEARN-09**: `llms.txt` is generated from the docs at build time.
+
+## v2 Requirements
+
+- **FUT-01**: Versioned docs with a version switcher, at 1.0.
+- **FUT-02**: A playground port-fixture editor and a visual graph trace.
+- **FUT-03**: A released-baseline compile of every doc example against the published npm version.
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| A playground that runs TypeScript or user code | Needs an in-browser compiler and `eval`; editing JSON through core's codec shows the one-schema differentiator safely |
+| A second, simplified evaluator | It would drift from the real one, the defect class Qadi exists to remove |
+| Accounts or server-side playground runs | The site is static |
+| Logos, testimonials, case studies | None exist; PRODUCT.md forbids fabricating them |
+| "Compliant / certified / validated" wording | PRODUCT.md brand commitment, enforced by SGATE-02 |
+| Benchmark numbers without command, hardware and date | "Measured, not asserted" |
+| Astro or Starlight version bump | Would hide a framework change inside this milestone |
+| Pricing or "book a demo" calls to action, an AI policy generator | Anti-features for an open-source library |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| (filled by the roadmap) | | |
+
+**Coverage:**
+- v1 requirements: 47 total
+- Mapped to phases: 0 (pending roadmap)
+
+---
+*Requirements defined: 2026-12-05*
+*Last updated: 2026-12-05 after initial definition*
