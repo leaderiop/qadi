@@ -256,6 +256,16 @@ export type {
   RowResult,
   Table,
 } from "./Explanation.ts";
+export { GatePolicy, gateKeyOf, gateWriterFor, makeGateRegistry } from "./GateRegistry.ts";
+export type {
+  GateBinding,
+  GateHandle,
+  GateInstance,
+  GateKind,
+  GateRegistry,
+  GateRegistryOptions,
+  GateWriter,
+} from "./GateRegistry.ts";
 export { gateStates, isGateState } from "./GateState.ts";
 export type { GateState } from "./GateState.ts";
 export { createGuardHealthCheck } from "./GuardHealthCheck.ts";
