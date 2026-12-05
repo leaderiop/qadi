@@ -5,11 +5,11 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A stale package count after `the`, `our`, `with`, `of`, `only` and similar leads passes, and digits regressed"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A heading or label that ends in a lead word hides the next block's package count"
   - id: IN-01
     severity: info
@@ -51,7 +51,7 @@ findings:
     severity: warning
     disposition: fixed
     title: "Several stale-figure forms are not read"
-open: 9
+open: 7
 total: 12
 recorded: 2026-12-05T08:30:57.178Z
 ---
