@@ -61,7 +61,7 @@ const asking = (calls: { count: number }, policy: Policy) => (): ReadonlyArray<A
   return [{ policy }];
 };
 
-/** The thirteen stores of a dock, by the names the model gives them. */
+/** The fourteen stores of a dock, by the names the model gives them. */
 const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> => ({
   timeline: model.timeline,
   dock: model.dock,
@@ -71,6 +71,7 @@ const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> =
   diagnostics: model.diagnostics,
   timelineStatus: model.timelineStatus,
   drops: model.drops,
+  connection: model.connection,
   questions: model.questions,
   services: model.services,
   hydration: model.hydration,
@@ -87,6 +88,7 @@ const storeNames = [
   "diagnostics",
   "timelineStatus",
   "drops",
+  "connection",
   "questions",
   "services",
   "hydration",
@@ -104,7 +106,7 @@ const snapshotsOf = (model: DockModel): ReadonlyArray<unknown> => {
 const movedBetween = (before: ReadonlyArray<unknown>, after: ReadonlyArray<unknown>): ReadonlyArray<StoreName> =>
   storeNames.filter((_, index) => before[index] !== after[index]);
 
-/** One listener on each of the thirteen stores, counting what each hears. */
+/** One listener on each of the fourteen stores, counting what each hears. */
 const heardOnEach = (model: DockModel) => {
   const stores = storesOf(model);
   const heard = storeNames.map((name) => [name, heardOn(stores[name])] as const);
@@ -462,6 +464,7 @@ describe("a dock whose host listener throws", () => {
         diagnostics: 0,
         timelineStatus: 0,
         drops: 0,
+        connection: 0,
         questions: 0,
         services: 0,
         hydration: 0,
@@ -585,6 +588,10 @@ describe("a dock whose host listener throws", () => {
 
   it.effect("DL23 with a throwing drops listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
     throwingRow("drops", { heard: true }),
+  );
+
+  it.effect("DL25 with a throwing connection listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
+    throwingRow("connection", { heard: true }),
   );
 
   it.effect("DL24 with a throwing bounds listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>

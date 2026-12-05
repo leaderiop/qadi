@@ -24,6 +24,7 @@ import {
   pickedOf,
   type AskedQuestionLike,
   type CardTone,
+  type ConnectionView,
   type Diagnostics,
   type DiagnosticsFeed,
   type DiagnosticsOptions,
@@ -50,6 +51,7 @@ import {
   type QuestionsSnapshot,
   type ReadableStore,
   type ServicesView,
+  type SourceState,
   type StopLedger,
   type StoreBound,
   type TimelineFeed,
@@ -83,6 +85,7 @@ export type {
   ChipView,
   Compared,
   Comparison,
+  ConnectionView,
   Counts,
   CustomPredicateCall,
   DepthReading,
@@ -498,6 +501,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "diagnostics"
     | "timelineStatus"
     | "drops"
+    | "connection"
     | "questions"
     | "services"
     | "hydration"
@@ -585,4 +589,9 @@ test("an external store is a readable store with two writes, so an island's sess
   expect<ExternalStore<number>>().type.toBeAssignableTo<ReadableStore<number>>();
   expect<ExternalStore<number>["set"]>().type.toBe<(next: number) => void>();
   expect<ExternalStore<number>["publish"]>().type.toBe<(next: number) => void>();
+});
+
+test("the connection view is closed: no source, in process, or a stream in the state the source reports (ADR-QD-242)", () => {
+  expect<ConnectionView["_tag"]>().type.toBe<"NoSource" | "InProcess" | "Stream">();
+  expect<Extract<ConnectionView, { readonly _tag: "Stream" }>["state"]>().type.toBe<SourceState>();
 });

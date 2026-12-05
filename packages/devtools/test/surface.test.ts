@@ -19,6 +19,7 @@ import * as Root from "../src/index.ts";
 const ROOT_VALUES: ReadonlyArray<string> = [
   "AskedRead",
   "CallsView",
+  "ConnectionView",
   "DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS",
   "DEFAULT_PORT_CALL_CAPACITY",
   "DEFAULT_QUESTIONS_INTERVAL_MILLIS",

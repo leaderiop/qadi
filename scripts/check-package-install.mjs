@@ -124,6 +124,7 @@ const why = (error) => failureCause(error, CHILD_TIMEOUT_MS);
 const TYPE_ONLY_PROBES = [
   "CallsView",
   "CardTone",
+  "ConnectionView",
   "DecisionCacheShape",
   "DecisionRecordOutcome",
   "DeclaredPoliciesShape",
@@ -203,6 +204,7 @@ const RUNTIME_PROBES = [
  */
 const DEVTOOLS_RUNTIME_PROBES = [
   "CallsView",
+  "ConnectionView",
   "DiagnosticsWire",
   "DisconnectCause",
   "DropTotal",
@@ -814,6 +816,7 @@ import {
   CallsView,
   callsOf,
   type CardTone,
+  ConnectionView,
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
   decodeDiagnostics,
   type Diagnostics,
@@ -1381,6 +1384,8 @@ const hydrationDrops: HydrationDropsView = HydrationDropsView.None({ text: "no d
 expect("a hydration block with no drops says so", HydrationDropsView.$is("None")(hydrationDrops), true);
 const callsView: CallsView = CallsView.Hidden();
 expect("a port card with no calls says nothing", CallsView.$is("Hidden")(callsView), true);
+const noSourceView: ConnectionView = ConnectionView.NoSource();
+expect("a model with no source says so", noSourceView._tag, "NoSource");
 const cardTone: CardTone = "Plain";
 const cardRow: PortCardRow = { port: "CurrentSubject", defaulted: undefined, state: "wired", activity: "none", consequence: "none", tone: cardTone, calls: callsView };
 expect("a port card is in words", cardRow.tone, "Plain");
