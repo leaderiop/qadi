@@ -292,7 +292,7 @@ test.describe("every lifecycle state, capped and recovered", () => {
     await expect(verdict).toHaveAttribute("data-state", "allow");
   });
 
-  test("a defect reply is Crashed with the reply's message", async ({ page }) => {
+  test("a defect reply is Crashed with the reply's message, and the next run respawns the worker", async ({ page }) => {
     await stubWorker(
       page,
       'postMessage({ type: "ready" }); onmessage = (event) => postMessage({ type: "defect", id: event.data.id, message: "stub defect text" });',
@@ -302,6 +302,11 @@ test.describe("every lifecycle state, capped and recovered", () => {
     const verdict = page.locator("#verdict");
     await expect(verdict).toHaveAttribute("data-state", "crashed");
     await expect(verdict.locator(".engine-text")).toHaveText("stub defect text");
+
+    // The card promises a restart on the next run: the defective worker must be gone, not answering again.
+    await page.unroute(WORKER);
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "allow");
   });
 
   test("without Worker support it is Not loaded with the browser sentence and no Retry loading", async ({ page }) => {

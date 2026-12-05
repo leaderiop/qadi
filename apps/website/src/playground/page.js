@@ -278,7 +278,11 @@ const startWorker = () => {
       show(data.id, data.outcome);
     } else if (data?.type === "defect") {
       answered(data.id, started);
-      if (data.id === runId) showLifecycle("crashed", String(data.message));
+      if (data.id === runId) {
+        // The card promises a restart on the next run, as the `error` path does: drop the worker so it is true.
+        stopWorker();
+        showLifecycle("crashed", String(data.message));
+      }
     }
   });
 };
