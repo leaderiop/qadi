@@ -132,10 +132,8 @@ const TYPE_ONLY_PROBES = [
   "GateBinding",
   "GateHandle",
   "GateInstance",
-  "GateInstanceLike",
   "GateKind",
   "GateRegistry",
-  "GateRegistryLike",
   "GateRegistryOptions",
   "GateWriter",
   "NotRetainedReason",
@@ -781,8 +779,6 @@ import {
   DiagnosticsWire,
   DisconnectCause,
   emptyTimeline,
-  type GateInstanceLike,
-  type GateRegistryLike,
   ingest,
   inspect,
   makeDiagnosticsFeed,
@@ -1121,17 +1117,31 @@ const gatesFeedTakesNothing: GatesFeedIsBare = true;
 expect("devtools feeds take no parameter", timelineFeedTakesNothing && diagnosticsFeedTakesNothing && gatesFeedTakesNothing, true);
 
 // A feed built over a registry says what the registry holds, which is not what a feed over none says.
-// \`makeGatesFeed\` reads synchronously, so no turn is needed; the registry is a structural literal because
-// @qadi/react's real one needs a DOM. Closing the scope must release the one subscription it took.
-const gate: GateInstanceLike = { id: "gate-1", kind: "Guard", policy: hasPermission(read), state: "Allowed" };
-let registered: ReadonlyArray<GateInstanceLike> = [gate];
+// \`makeGatesFeed\` reads synchronously, so no turn is needed; the registry is core's own, which needs no DOM, and
+// a guard is written into it through \`gateWriterFor\`. The wrapper only counts the feed's subscriptions: closing
+// the scope must release the one it took.
+const gateStore: GateRegistry = makeGateRegistry();
+const gateStoreWriter = gateWriterFor(gateStore);
+if (gateStoreWriter === undefined) throw new Error("a registry core built has no writer");
+const gate: GateInstance = {
+  id: "gate-1",
+  binding: "react",
+  kind: "Can",
+  policy: GatePolicy.Body({ policy: hasPermission(read) }),
+  resource: undefined,
+  state: "Allowed",
+  element: undefined,
+};
+gateStoreWriter.register(gate);
 const gateListeners = new Set<() => void>();
-const gateRegistry: GateRegistryLike = {
-  instances: () => registered,
+const gateRegistry: GateRegistry = {
+  instances: gateStore.instances,
   subscribe: (listener) => {
     gateListeners.add(listener);
+    const release = gateStore.subscribe(listener);
     return () => {
       gateListeners.delete(listener);
+      release();
     };
   },
 };
@@ -1162,8 +1172,7 @@ const gated = await Effect.runPromise(
       feed.configure({ gates: gateRegistry });
       const read = feed.getSnapshot().registry;
       const watching = gateListeners.size;
-      registered = [gate, { ...gate, id: "gate-2" }];
-      for (const listener of gateListeners) listener();
+      gateStoreWriter.register({ ...gate, id: "gate-2" });
       const changed = feed.getSnapshot().registry;
       // A supplied list wins over the thunk, which is then not read.
       const asked = { calls: 0 };
