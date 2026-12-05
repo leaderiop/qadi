@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 132
 current_phase_name: Playground core
 status: executing
-stopped_at: Completed QD-132-08-PLAN.md
-last_updated: "2026-12-05T19:43:32.075Z"
+stopped_at: Completed 132-09-PLAN.md
+last_updated: "2026-12-05T19:50:49.274Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-132 execution started
-state_head: 6e37fff3cc44756a0b049d81e7edc0e8851a92aa
+state_head: fdd7eb7e327e242ae0d1da4a84174245c2167359
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 28
-  completed_plans: 26
+  completed_plans: 27
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-132 (Playground core) — EXECUTING
-Plan: 9 of 10
+Plan: 10 of 10
 Status: Executing Phase QD-132
 Last activity: 2026-12-05 — Phase QD-132 execution started
 
@@ -1079,6 +1079,7 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 | Phase QD-132 P06 | 9 min | 2 tasks | 6 files |
 | Phase QD-132 P07 | 12 min | 3 tasks | 6 files |
 | Phase QD-132 P08 | 25 min | 3 tasks | 8 files |
+| Phase QD-132 P09 | 20 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1971,6 +1972,7 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 - [Phase QD-132]: 132-07: lifecycle cards are a closed LifecycleKind set in view.js; a worker error terminates the worker (Crashed), a defect reply shows Crashed but keeps it — Every card is one function's output; a defect reply means the worker is healthy
 - [Phase QD-132]: 132-08: a shared link's engine-refused field falls back to preset 1 by tracking the link's own run id; the notice is written after the fallback run because a run clears it
 - [Phase QD-132]: 132-08: the one fragment-length comparison lives in withinFragmentLimit with the # counted; encode refuses what decode would (32,768 chars, 270,000 bytes)
+- [Phase QD-132]: 132-09: [presets] runs before the astro-floor skip over @qadi/core lib/; [effect-isolation] scans the any-closure of every other page; PLAYGROUND_MEASURED is recorded not enforced (2026-12-05: initial 6569, total 69698, worker 63129 B gzip)
 
 ### Pending Todos
 
@@ -2096,8 +2098,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T19:43:31.867Z
-Stopped at: Completed QD-132-08-PLAN.md
+Last session: 2026-12-05T19:50:49.045Z
+Stopped at: Completed 132-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

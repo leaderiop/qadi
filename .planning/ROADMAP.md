@@ -678,7 +678,7 @@ Plans:
   4. A playground state can be shared by URL; opening a shared URL decodes it through the same guarded path, and a hostile or malformed fragment falls back to the default with a readable error (PLAY-04).
   5. The playground loads lazily on its own route within a 200 KB gzip budget and the landing bundle contains no Effect (both measured and recorded); the page labels the trace as the developer view and says it evaluates `main`; `PRODUCT.md` no longer says no evaluator exists (PLAY-05).
 
-**Plans**: 8/10 plans executed
+**Plans**: 9/10 plans executed
 
 Plans:
 **Wave 1**
@@ -706,7 +706,7 @@ Plans:
 - [x] 132-08-PLAN.md (W8): Share by URL: `#preset=<id>` and `#v1.` (deflate-raw, URLSearchParams), the 32,768 cap counted on `location.hash` with its `#`, the guarded open with every refusal named, the clipboard fallback, and the too-large and no-compression lines
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 132-09-PLAN.md (W9): Claims gate `[presets]` (every preset evaluated in Node, the landing tie) and `[playground-budget]` / `[effect-isolation]` from `dist/`, each with planted cases and the first figures recorded
+- [x] 132-09-PLAN.md (W9): Claims gate `[presets]` (every preset evaluated in Node, the landing tie) and `[playground-budget]` / `[effect-isolation]` from `dist/`, each with planted cases and the first figures recorded
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 132-10-PLAN.md (W10): DoD rows 26 and 31 under Revision 1.34 with a reserved CCR, PRODUCT.md and DESIGN.md corrected, `pnpm check:pr` plus the separate mutation run (scratchpad script or the eight Stryker configs directly), PLAY-01 to PLAY-05 marked
@@ -802,7 +802,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
-| 132. Playground core | 8/10 | In Progress | - |
+| 132. Playground core | 9/10 | In Progress | - |
 | 133. Playground depth | 0/TBD | Not started | - |
 | 134. Landing value | 0/TBD | Not started | - |
 | 135. Site UX | 0/TBD | Not started | - |
