@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-17-PLAN.md
-last_updated: "2026-12-05T12:21:28.290Z"
+stopped_at: Completed QD-121-18-PLAN.md
+last_updated: "2026-12-05T12:42:32.577Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: fa5555ed149a02fcefb8f30a24b7f1011a7642db
+state_head: 802e1088096bce50e429687f3dc072bc40e24c54
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 35
+  completed_plans: 36
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 18 of 20
+Plan: 19 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1088,6 +1088,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P15 | 17 min | 3 tasks | 19 files |
 | Phase QD-121 P16 | 17 min | 3 tasks | 15 files |
 | Phase QD-121 P17 | 10 min | 3 tasks | 12 files |
+| Phase QD-121 P18 | 21 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2003,6 +2004,8 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: Plan 16: the bounds store's key is plain counts, drops is a parent, the pending batch is stated against the batch's own bound, and configure ends with bounds.refresh() because a restart rebounds the batch without publishing
 - [Phase QD-121]: Plan 16: ModelStoreName is written out in ModelBounds.ts, not derived from DockModel (madge counts the type import as a cycle); the bounds compute's return type is a row for every store member of DockModel, so a store without a row does not compile
 - [Phase QD-121]: Plan 17: the interval check is a throw from each normaliser and keeps held inputs as given; the model's completeDockInputs checks questionsIntervalMillis then diagnostics.intervalMillis; the poll's refusal is a defect of runDiagnostics; the two numeric bounds are read by gate 14's consumer, not hook-probed
+- [Phase QD-121]: Plan 18: every type a DockModel member names is public (29 type names, 6 values), found by walking the members' types; PortCallBase and NotComparedCaveat gained export in their modules
+- [Phase QD-121]: Plan 18: the two-binding BDD scenario runs in the acceptance suite on effect/ui's DOM-free TestHost, so the newsroom-example fallback was not needed
 
 ### Pending Todos
 
@@ -2126,8 +2129,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T12:21:27.923Z
-Stopped at: Completed QD-121-17-PLAN.md
+Last session: 2026-12-05T12:42:32.391Z
+Stopped at: Completed QD-121-18-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
