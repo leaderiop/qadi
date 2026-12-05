@@ -51,6 +51,8 @@ _Previous: [Requirement Identifier Scheme](./requirement-id-scheme.md)_
 | 27 | `node scripts/check-publish-status.mjs` | Publish-status prose in `README.md`, `CONTRIBUTING.md`, `spec/roadmap.md` and `apps/website/PRODUCT.md` matches the changesets fixed group's version (every `packages/*/package.json`); the homepage renders its version from `scripts/lib/website-facts.mjs`, so it holds no literal for this step to check |
 | 28 | `node scripts/bench/analyze.mjs --self-test` | The A/B bench analyzer's self-test passes: its gate cases, its refusals, and its exit codes (0 a passing gate, 1 a failing one, 2 input it cannot analyze) run end to end |
 | 29 | `node scripts/surface-diff.mjs --self-test` | The public-surface tool's self-test passes: a class and a const-and-type pair exported type-only, a dropped name and an added name are each reported, an identical pair passes, and a missing built entry is refused |
+| 30 | `node scripts/check-website-links.mjs` | Every internal link and `#fragment` in the built site (`apps/website/dist`) resolves, every docs page is reachable from the sidebar, and the scan reads at least its floor of links, with a planted-input self-check |
+| 31 | `node scripts/check-website-claims.mjs` | Every package count, version, Node floor and merge-gate count the built site states agrees with `scripts/lib/website-facts.mjs`, every API name the landing shows is a package-root export, and no page outside `/docs/` uses a banned claim word except in an allow-listed negated sentence, each check with a planted-input self-check |
 
 Step 25 (`node scripts/check-website-doc-examples.mjs`) is a sibling of step 9
 (`node scripts/check-doc-examples.mjs`), not an extension of it (wayfinder
@@ -367,6 +369,27 @@ here: it plants each defect in declarations it writes outside the repository and
 requires the comparison to name it. It is appended last so no step renumbers, and it
 finishes in about a second, so `pnpm check:fast` runs it too. The surface snapshot
 itself is not a gate.
+
+Step 30 (`node scripts/check-website-links.mjs`) reads the site step 26
+(`node scripts/check-website-build.mjs`) builds and does not build it. It fails on a
+broken internal link or asset, on a `#fragment` no element answers to by `id` or
+anchor `name`, on a docs page the built sidebar does not reach, and on a scan that
+reads fewer links than its dated floor, so an emptied `dist/` cannot pass. Below
+astro's floor it states the same skip step 26 does, through
+`scripts/lib/website-runtime.mjs`. External links are not gated: they depend on
+hosts this repository does not control. It plants broken input and requires every
+case refused before it reads the real site. It is appended last so no step
+renumbers, and `pnpm check:fast` leaves it out with the build it reads.
+
+Step 31 (`node scripts/check-website-claims.mjs`) compares what the built site says
+with `scripts/lib/website-facts.mjs`: the package count, the released count, the
+Qadi version, the Node floor and the merge-gate count, on every page outside the
+blog. It checks every landing API name through `scripts/lib/landing-names.mjs`
+against the package-root surfaces, and the banned claim words on every page outside
+`/docs/`, with the exact-sentence allow-list `NEGATED_SENTENCES` for a sentence that
+states the word to disclaim it. It states the presets notice, and runs its
+self-checks first. It is appended last so no step renumbers, and `pnpm check:fast`
+leaves it out with the build it reads.
 
 Step 17 is new in CCR-QD-026. It closes the gap the roadmap opened: coverage says
 which lines executed, not which assertions mean anything, and every enabler in
