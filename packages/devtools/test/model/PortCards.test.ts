@@ -382,6 +382,8 @@ const logOf = (calls: ReadonlyArray<PortCall>): PortCallLog => ({ calls, dropped
 const attributeCall = (over?: Partial<Extract<PortCall, { _tag: "AttributeResolver" }>>) => ({
   _tag: "AttributeResolver" as const,
   span: "qadi.attribute",
+  traceId: "trace-1",
+  spanId: "span-1",
   interpreter: undefined,
   at: 1_000,
   durationMillis: 1.25,
@@ -423,6 +425,8 @@ describe("portCards: recent calls", () => {
         {
           _tag: "SignatureHistory",
           span: "qadi.hasSignature",
+          traceId: "trace-1",
+          spanId: "span-1",
           at: 1,
           durationMillis: 0.1,
           meaning: "approve",
@@ -433,6 +437,8 @@ describe("portCards: recent calls", () => {
         {
           _tag: "SignatureHistory",
           span: "qadi.hasSignature",
+          traceId: "trace-1",
+          spanId: "span-1",
           at: 2,
           durationMillis: 0.1,
           meaning: "approve",
@@ -500,6 +506,8 @@ describe("portCards: recent calls", () => {
         {
           _tag: "RelationshipResolver",
           span: "qadi.hasRelationship",
+          traceId: "trace-1",
+          spanId: "span-1",
           interpreter: undefined,
           at: 1_001,
           durationMillis: 0.5,
@@ -584,6 +592,8 @@ describe("portCards: recent calls", () => {
         {
           _tag: "RelationshipResolver",
           span: "qadi.hasRelationship",
+          traceId: "trace-1",
+          spanId: "span-1",
           interpreter: undefined,
           at: 1_002,
           durationMillis: 0.4,
@@ -628,6 +638,8 @@ describe("portCards: recent calls", () => {
         {
           _tag: "CustomPredicate",
           span: "qadi.hasCustom",
+          traceId: "trace-1",
+          spanId: "span-1",
           interpreter: undefined,
           at: 1_003,
           durationMillis: 0.2,
@@ -638,6 +650,8 @@ describe("portCards: recent calls", () => {
         {
           _tag: "CustomPredicate",
           span: "qadi.hasCustom",
+          traceId: "trace-1",
+          spanId: "span-1",
           interpreter: undefined,
           at: 1_004,
           durationMillis: 0.2,
@@ -648,6 +662,8 @@ describe("portCards: recent calls", () => {
         {
           _tag: "SignatureHistory",
           span: "qadi.hasSignature",
+          traceId: "trace-1",
+          spanId: "span-1",
           interpreter: undefined,
           at: 1_005,
           durationMillis: 0.3,
@@ -659,6 +675,8 @@ describe("portCards: recent calls", () => {
         {
           _tag: "SignatureHistory",
           span: "qadi.hasSignature",
+          traceId: "trace-1",
+          spanId: "span-1",
           interpreter: undefined,
           at: 1_006,
           durationMillis: 0.3,
@@ -853,7 +871,7 @@ const readingReportFor = (port: PortCall["_tag"]): WiringReport => ({
   cache: { present: false, size: undefined },
 });
 
-const base = { span: "s", at: 1, durationMillis: 1, subjectId: "alice" };
+const base = { span: "s", traceId: "trace-1", spanId: "span-1", at: 1, durationMillis: 1, subjectId: "alice" };
 
 /** Every call-row reading, exactly: [call, the sentence the row reads]. Copied as data from `ServicesPanel.reading.test.tsx`. */
 const READINGS: ReadonlyArray<readonly [PortCall, string]> = [

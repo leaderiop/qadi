@@ -1039,6 +1039,8 @@ describe("screen 6 — the port calls the dock threads through", () => {
               {
                 _tag: "AttributeResolver",
                 span: "qadi.attribute",
+                traceId: "trace-1",
+                spanId: "span-1",
                 interpreter: undefined,
                 at: 1_000,
                 durationMillis: 0.4,
@@ -1151,6 +1153,8 @@ describe("screen 6 — the port calls the dock threads through", () => {
       const call = (attribute: string): PortCallLog["calls"][number] => ({
         _tag: "AttributeResolver",
         span: "qadi.attribute",
+        traceId: "trace-1",
+        spanId: "span-1",
         interpreter: undefined,
         at: 1_000,
         durationMillis: 0.4,

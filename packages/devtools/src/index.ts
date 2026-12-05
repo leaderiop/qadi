@@ -72,11 +72,12 @@ export type {
 } from "./model/Inspect.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";
 export type { PairRole, PairedEntry } from "./model/Pairing.ts";
-export { DEFAULT_PORT_CALL_CAPACITY, collectPortCalls } from "./model/PortCalls.ts";
+export { DEFAULT_PORT_CALL_CAPACITY, RecordCalls, callsOf, collectPortCalls } from "./model/PortCalls.ts";
 export type {
   ActedCall,
   AttributeCall,
   CustomPredicateCall,
+  NotRetainedReason,
   PortCall,
   PortCallCollector,
   PortCallInterpreter,

@@ -169,7 +169,7 @@ const SMALL_REPORT: WiringReport = {
   cache: ABSENT_CACHE,
 };
 
-const row = { span: "s", subjectId: "alice" };
+const row = { span: "s", traceId: "trace-1", spanId: "span-1", subjectId: "alice" };
 
 /**
  * C, oldest first (the panel reverses). Eight AttributeResolver calls, of which the
