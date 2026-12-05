@@ -154,6 +154,11 @@ const picksSubset = (m) => {
   const before = m.input.slice(0, m.index);
   return PICK_LEAD.test(before) || (TOTAL_LEAD.test(before) && RESTRICTED.test(m.input.slice(m.index + m[0].length)));
 };
+// The docs banner (NPMD-01) and the unreleased-package notice (NPMD-02), as a visitor reads them. A page that
+// holds one and should not, or lacks one it owes, is a problem: the fact literals alone only judge a figure that
+// is present, so a banner that vanished from the build would leave every one of them green.
+const DOCS_BANNER = /These docs track main\. The last npm release is /;
+const UNRELEASED_NOTICE = /is not on npm yet\. It ships in the next release/;
 const FAMILIES = [
   {
     // A figure after "merge gate" is a count only as "merge-gate steps N" or "merge gate N steps"; a figure
@@ -248,7 +253,7 @@ const FAMILIES = [
  * Every problem with a built site's claims, and the counts the gate prints.
  *
  * `pages` is `Map<site path, html>`, `facts` is `{ version, nodeFloor, packageCount,
- * releasedCount, gateCount, pendingChanges }`, `allowList` a set of whole sentences, and `floor` the fewest fact
+ * releasedCount, gateCount, pendingChanges, unreleasedDirs }`, `allowList` a set of whole sentences, and `floor` the fewest fact
  * literals a real scan reads. A problem is `[tag] <page>: <detail>`, sorted by page and then by
  * position, so two runs print alike.
  *
@@ -265,6 +270,7 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
   const problems = [];
   let literals = 0;
   let allowed = 0;
+  const noticeDirs = new Set();
   for (const page of [...pages.keys()].sort(compareCodeUnits)) {
     const found = [];
     const blocks = visibleBlocks(pages.get(page));
@@ -300,6 +306,27 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
         start += block.length + 1;
       }
     }
+    // Presence, derived from the facts: every docs page carries the banner exactly when changesets are pending, and
+    // the notice stands on the pages of the packages the facts say are unreleased and on no other page.
+    if (page.startsWith("/docs/")) {
+      // The joined read, where an inline `<code>` leaves no space before the sentence's full stop.
+      const text = visibleBlocks(pages.get(page), true).join("\n");
+      const banner = DOCS_BANNER.test(text);
+      if (facts.pendingChanges > 0 && !banner) {
+        found.push({ at: 0, problem: `[docs-banner] ${page}: the banner is missing (${facts.pendingChanges} pending)` });
+      } else if (facts.pendingChanges === 0 && banner) {
+        found.push({ at: 0, problem: `[docs-banner] ${page}: the banner shows with nothing pending` });
+      }
+      const dir = /^\/docs\/packages\/([^/]+)\//.exec(page)?.[1];
+      const owed = dir !== undefined && facts.unreleasedDirs.includes(dir);
+      if (owed) noticeDirs.add(dir);
+      const notice = UNRELEASED_NOTICE.test(text);
+      if (owed && !notice) {
+        found.push({ at: 0, problem: `[unreleased-notice] ${page}: "${dir}" is unreleased and the page lacks its notice` });
+      } else if (!owed && notice) {
+        found.push({ at: 0, problem: `[unreleased-notice] ${page}: the notice stands on a page of no unreleased package` });
+      }
+    }
     // A post is framed in its own time, so its figures are not held to today's facts.
     if (!page.startsWith("/blog/")) {
       // A newline, not a space, between blocks: no pattern or lead reads across a heading into its paragraph.
@@ -321,6 +348,9 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
     found.sort((a, b) => a.at - b.at);
     problems.push(...found.map(({ problem }) => problem));
   }
+  for (const dir of [...facts.unreleasedDirs].sort(compareCodeUnits)) {
+    if (!noticeDirs.has(dir)) problems.push(`[unreleased-notice] "${dir}" is unreleased and no built docs page of it was read`);
+  }
   for (const sentence of [...admitted].sort(compareCodeUnits)) {
     if (!used.has(sentence)) problems.push(`[stale-allow] allow-list: "${sentence}" admitted no sentence`);
   }
@@ -336,7 +366,16 @@ const FACTS = Object.freeze({
   releasedCount: 2,
   gateCount: GATES,
   pendingChanges: 2,
+  unreleasedDirs: Object.freeze(["new"]),
 });
+// What the docs build carries when changesets are pending (the banner), and on an unreleased package's pages.
+// Written with the inline tags the real build emits, so a plain read that spaces them would miss the sentence.
+const BANNER =
+  "These docs track <code>main</code>. The last npm release is <code>0.4.2</code>; " +
+  '<a href="/x"><code>2</code> pending changes</a> will ship in the next release.';
+const NOTICE =
+  "<code>@qadi/new</code> is not on npm yet. It ships in the next release of the Qadi packages; " +
+  "until then the examples on this page track <code>main</code>.";
 // A sentence that names a banned word to deny it: the one kind the allow-list admits.
 const NEGATED = 'The gap between "wired" and "compliant" is exactly the gap this page is honest about.';
 const page = (head, body) => `<html><head>${head}</head><body>${body}</body></html>`;
@@ -374,19 +413,28 @@ const CONTROL_BODY =
     "release 0.11.0 changed the default",
     "The last npm release is 0.4.2; 2 pending changes will ship in the next release.",
   ) +'<p>A <b>com</b>mon <img alt="A diagram of the flow" src="/x.png"></p><script>var a = "compliant 99 packages";</script>';
-const site = ({ head = "", body = "", compliance = NEGATED } = {}) =>
+const site = ({
+  head = "",
+  body = "",
+  compliance = NEGATED,
+  docs = paragraphs(BANNER, "A term of art: guarantee."),
+  unreleased = paragraphs(BANNER, NOTICE),
+  released = paragraphs(BANNER),
+} = {}) =>
   new Map(
     Object.entries({
       "/index.html": page(CONTROL_HEAD + head, CONTROL_BODY + body),
       "/compliance/index.html": page("", `<p class="section-lede">${compliance}</p>`),
-      "/docs/x/index.html": page("", paragraphs("A term of art: guarantee.")),
+      "/docs/x/index.html": page("", docs),
+      "/docs/packages/new/index.html": page("", unreleased),
+      "/docs/packages/old/index.html": page("", released),
       "/blog/x/index.html": page("", paragraphs("99 packages")),
       "/empty/index.html": page("", ""),
     }),
   );
-const planted = (label, expect, patch, allowList = new Set([NEGATED]), floor = 1) => ({
+const planted = (label, expect, patch, allowList = new Set([NEGATED]), floor = 1, facts = FACTS) => ({
   label,
-  input: { pages: patch === null ? new Map() : patch instanceof Map ? patch : site(patch), facts: FACTS, allowList, floor },
+  input: { pages: patch === null ? new Map() : patch instanceof Map ? patch : site(patch), facts, allowList, floor },
   expect,
 });
 const without = (path) => {
@@ -417,6 +465,12 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a pending count off by one", "[fact-literal]", withText("3 pending changes")),
   planted("a pending count in words", "[fact-literal]", withText("one pending change")),
   planted("a release version after last npm release is", "[fact-literal]", withText("The last npm release is 0.4.1")),
+  planted("a docs page without the banner", "[docs-banner]", { docs: paragraphs("A term of art: guarantee.") }),
+  planted("the banner on a build with nothing pending", "[docs-banner]", {}, undefined, 1, { ...FACTS, pendingChanges: 0 }),
+  planted("an unreleased package's page without its notice", "[unreleased-notice]", { unreleased: paragraphs(BANNER) }),
+  planted("the notice on a released package's page", "[unreleased-notice]", { released: paragraphs(BANNER, NOTICE) }),
+  planted("the notice on a docs page of no package", "[unreleased-notice]", { docs: paragraphs(BANNER, NOTICE) }),
+  planted("an unreleased package with no built page", "[unreleased-notice]", {}, undefined, 1, { ...FACTS, unreleasedDirs: ["gone"] }),
   planted("a Node minor below the floor", "[fact-literal]", withText("Node ≥22.11")),
   planted("a Node patch above the floor", "[fact-literal]", withText("Node &gt;=22.12.1")),
   planted("a package count after our", "[fact-literal]", withText("our twelve packages")),
