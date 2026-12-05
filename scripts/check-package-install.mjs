@@ -155,10 +155,10 @@ const RUNTIME_PROBES = [
  *
  * They share no name pattern, so they are written out, and the module hook wraps each one that the
  * packed root exports. A function is a probe here when its signature carries an option a consumer can
- * misspell or a build can drop (`sourceFromEventSource`'s `capacity`), so deleting the call, or leaving
+ * misspell or a build can drop (`sourceFromStream`'s `capacity`), so deleting the call, or leaving
  * it in code that never runs, fails the gate.
  */
-const DEVTOOLS_RUNTIME_PROBES = ["sourceFromEventSource"];
+const DEVTOOLS_RUNTIME_PROBES = ["sourceFromStream"];
 
 /**
  * The `@qadi/react` calls check 4's consumer must make when it runs, each a function name
@@ -585,10 +585,13 @@ import * as Match from "effect/Match";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Sse from "effect/encoding/Sse";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import {
@@ -675,7 +678,6 @@ import {
 } from "@qadi/react";
 import {
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
-  type DecisionEventSource,
   type Diagnostics,
   type DiagnosticsOptions,
   emptyTimeline,
@@ -686,8 +688,8 @@ import {
   makeDiagnosticsFeed,
   makeGatesFeed,
   makeTimelineFeed,
-  sourceFromEventSource,
   sourceFromRecords,
+  sourceFromStream,
   verdictOf,
   WiringRead,
 } from "@qadi/devtools";
@@ -953,59 +955,48 @@ expect(
   true,
 );
 
-// A fake EventSource that holds its frames until the adapter has attached the three event handlers and the
-// error handler, then delivers them, so nothing here is timed.
-const fakeEventSource = (): DecisionEventSource => {
-  const handlers = new Map<string, (data: string) => void>();
-  let errorHandler: (() => void) | undefined;
-  const queued = [...streamFrames];
-  const flush = () => {
-    if (handlers.size < 3 || errorHandler === undefined) return;
-    for (const frame of queued.splice(0)) handlers.get(frame.event)?.(frame.data);
-  };
-  return {
-    onEvent: (event, handler) => {
-      handlers.set(event, handler);
-      flush();
-    },
-    onError: (handler) => {
-      errorHandler = handler;
-      flush();
-    },
-    close: () => {},
-  };
-};
+// A scripted client that answers every request with the frames as one SSE body that stays open, and counts the
+// requests it was asked for, so nothing here is timed and nothing reaches a network.
+// An absolute URL, because a client resolves the request url before it executes.
+const STREAM_URL = "http://localhost/__decisions";
+let requested = 0;
+const scriptedClient = Layer.succeed(
+  HttpClient.HttpClient,
+  HttpClient.make((request) =>
+    Effect.sync(() => {
+      requested += 1;
+      const text = streamFrames.map((frame) => Sse.encoder.write({ _tag: "Event", ...frame, id: undefined })).join("");
+      const body = new ReadableStream<Uint8Array>({
+        start: (controller) => controller.enqueue(new TextEncoder().encode(text)),
+      });
+      return HttpClientResponse.fromWeb(request, new Response(body, { status: 200 }));
+    }),
+  ),
+);
 const sourcedLive = await Effect.runPromise(
   Effect.scoped(
     Effect.gen(function* () {
-      const read = yield* sourceFromEventSource({ url: "/__decisions", open: fakeEventSource, capacity: 2 }).read;
+      const read = yield* sourceFromStream({ url: STREAM_URL, httpClient: scriptedClient, capacity: 2 }).read;
       const live = yield* Stream.runCollect(Stream.take(read.live, 2));
       return Array.from(live).map((record) => record.record.evaluationId);
     }),
   ),
 );
 expect(
-  "sourceFromEventSource keeps the newest capacity live frames",
+  "sourceFromStream keeps the newest capacity live frames",
   sourcedLive.join(),
   liveDecisions.slice(3).map((decision) => decision.evaluationId).join(),
 );
-let opened = false;
+const requestedBefore = requested;
 const sourceRefusal = refusalOf(() =>
-  sourceFromEventSource({
-    url: "/__decisions",
-    open: () => {
-      opened = true;
-      return fakeEventSource();
-    },
-    capacity: 0,
-  }),
+  sourceFromStream({ url: STREAM_URL, httpClient: scriptedClient, capacity: 0 }),
 );
 expect(
-  "sourceFromEventSource refuses a capacity of zero",
-  sourceRefusal.includes("sourceFromEventSource: capacity must be a positive integer"),
+  "sourceFromStream refuses a capacity of zero",
+  sourceRefusal.includes("sourceFromStream: capacity must be a positive integer"),
   true,
 );
-expect("sourceFromEventSource refuses before it opens", opened, false);
+expect("sourceFromStream refuses before it requests anything", requested, requestedBefore);
 
 // A feed takes its inputs only through \`configure\`: each alias is \`true\` only when the packed constructor
 // has no parameter, so a constructor that takes one makes the \`true\` below a compile error.
@@ -1247,8 +1238,8 @@ const refused = await Effect.runPromise(
 expect("deny row that cannot be established refuses", refused._tag, "Deny");
 expect("the refusal names the row", refused.trace.reason, "rules[0] could not be established");
 expect("the refusal carries the mark", refused.trace.undetermined, true);
-expect("the sink wire writes version 3", WIRE_VERSION, 3);
-expect("the sink wire reads versions 2 and 3", WIRE_VERSIONS.join(","), "2,3");
+expect("the sink wire writes version 4", WIRE_VERSION, 4);
+expect("the sink wire reads versions 2, 3 and 4", WIRE_VERSIONS.join(","), "2,3,4");
 const { undetermined: refusedMark, ...unmarked } = refused.trace;
 const markDiffs = diffTraces(refused.trace, unmarked);
 expect("a mark-only change is one difference", markDiffs.map((difference) => difference._tag).join(","), "UndeterminedChanged");
