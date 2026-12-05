@@ -477,7 +477,7 @@ type UnsupportedVersion = Extract<DecodeRefusal, { readonly _tag: "UnsupportedVe
  *
  * It reads the envelope the decoder's `ignore` projection built, so `version` is
  * an own key of a fresh object and a deep unknown key was never in its way
- * (ADR-QD-096, ADR-QD-170). Versions 2, 3 and 4 are read; any other value, **or none**,
+ * (ADR-QD-096, ADR-QD-170, ADR-QD-238). Only version 1 is read; any other value, **or none**,
  * is `UnsupportedVersion` rather than `Malformed` (the same convention ADR-QD-078
  * gives the hydration payload). A value that is not a JSON object passes through
  * unchanged, so the strict decode reports it `Malformed`: it is not a record of
