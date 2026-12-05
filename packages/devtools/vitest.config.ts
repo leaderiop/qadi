@@ -31,5 +31,10 @@ export default defineConfig({
     // config had the same latent bug until `stryker.react.mjs` (ARCH-14)
     // first exercised it; it now resolves its setup file the same way.
     setupFiles: [fileURLToPath(new URL("./test/setupTests.ts", import.meta.url))],
+    // Benchmarks are measurement, not a gate: `pnpm check` does not run them. The two the model's
+    // ADR pre-registers are decided by `scripts/bench/criteria.mjs` from `bench/model.criteria.json`.
+    benchmark: {
+      include: ["bench/**/*.bench.ts"],
+    },
   },
 });
