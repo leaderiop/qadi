@@ -8,16 +8,20 @@
  */
 import type * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
+import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { expect, test } from "tstyche";
+import type { Redaction } from "@qadi/core";
 import {
   makeDiagnosticsFeed,
+  makeDiagnosticsRead,
   makeGatesFeed,
   makeTimelineFeed,
   type AskedQuestionLike,
   type Diagnostics,
   type DiagnosticsFeed,
   type DiagnosticsOptions,
+  type DiagnosticsReadOptions,
   type DiagnosticsReading,
   type DiagnosticsReadout,
   type GateInstanceLike,
@@ -57,6 +61,7 @@ export type {
   Diagnostics,
   DiagnosticsFeed,
   DiagnosticsOptions,
+  DiagnosticsReadOptions,
   DiagnosticsReading,
   DiagnosticsReadout,
   DiagnosticsSnapshot,
@@ -371,6 +376,20 @@ test("DiagnosticsOptions is a layer, a collector and an interval, and nothing el
     readonly collector?: PortCallCollector | undefined;
     readonly intervalMillis?: number | undefined;
   }>();
+});
+
+test("DiagnosticsReadOptions is the poll's layer and collector and a redaction", () => {
+  expect<DiagnosticsReadOptions>().type.toHaveProperty("layer");
+  expect<DiagnosticsReadOptions>().type.toHaveProperty("collector");
+  expect<DiagnosticsReadOptions["redaction"]>().type.toBe<Redaction | undefined>();
+  expect<DiagnosticsReadOptions["layer"]>().type.toBe<DiagnosticsOptions["layer"]>();
+  expect<DiagnosticsReadOptions["collector"]>().type.toBe<DiagnosticsOptions["collector"]>();
+});
+
+test("the diagnostics read is built in a scope and yields one JSON value per run", () => {
+  expect(makeDiagnosticsRead()).type.toBe<
+    Effect.Effect<Effect.Effect<Schema.Json>, never, Scope.Scope>
+  >();
 });
 
 test("the root's Diagnostics holds exactly the four sampled fields", () => {
