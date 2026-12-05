@@ -511,9 +511,13 @@ All decisions below were made autonomously on 2026-12-05 under the owner's stand
   other change of an existing expectation stops and the orchestrator asks. The phase 120 and 121 standing rule holds: a
   type, shape or version pin may change only to the exact shape a decision in this file states.
 
-### Owner approvals needed
+### Owner approvals
 
-Not approved by this file. Each row is an existing expectation the decisions above would change; the executor lists
+**Rows 1-17 approved by the owner on 2026-12-05** ("Approve all"). The owner also approved D-07's move of the
+`<QadiDevtools>` wrapper to `@qadi/devtools-ui/react`, which rewrites DVISL-08's location and success criterion 5's text. Any change
+outside these rows still stops for the owner.
+
+As originally listed: Each row is an existing expectation the decisions above would change; the executor lists
 every change it makes under a row in its SUMMARY (file, title, old, new). Rows marked **[React]** or **[Effect UI]**
 apply only on that verdict.
 
