@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-13-PLAN.md
-last_updated: "2026-12-05T10:28:02.885Z"
+stopped_at: Completed QD-121-14-PLAN.md
+last_updated: "2026-12-05T11:27:39.644Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: bac426c20ce4f23db0354aa61372fc1fe8252442
+state_head: e6157edfd5e13a92ec9921f7d01f13bae5916776
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 31
+  completed_plans: 32
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 14 of 20
+Plan: 15 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1084,6 +1084,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P11 | 25 min | 2 tasks | 10 files |
 | Phase QD-121 P12 | 40 min | 2 tasks | 10 files |
 | Phase QD-121 P13 | 28 min | 3 tasks | 13 files |
+| Phase QD-121 P14 | 70 min | 2 tasks | 30 files |
 
 ## Accumulated Context
 
@@ -1993,6 +1994,7 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: PairedEntry and PairRole are declared in PairIndex.ts and re-exported by Pairing.ts, because madge counts type-only imports
 - [Phase QD-121]: The bulk insert folds a batch in arrival order against a working list (binary-search placement, eviction cursor), not sorted-then-merged: the per-record oracle requires in-batch eviction to be visible to later records of the same batch
 - [Phase QD-121]: Plan 13: with a frame injected each read forks one flusher beside its live stream, so a throwing flush ends the read as Stopped; the batch is the feed's one, reset per read, overflow cumulative
+- [Phase QD-121]: B1 and B2 both pass over 5 runs each (ratio 1.034, 5.852 ms), recorded in ADR-QD-241's Measured addendum; the host was loaded (1-min load 26 to 70) and the addendum says so
 
 ### Pending Todos
 
@@ -2116,8 +2118,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T10:28:02.771Z
-Stopped at: Completed QD-121-13-PLAN.md
+Last session: 2026-12-05T11:27:39.523Z
+Stopped at: Completed QD-121-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
