@@ -10,6 +10,7 @@
  * retried) by their roles in the phase ledger.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -24,13 +25,25 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import { addDropped, encodeStoredRecordString, GapCount, NO_DROPS } from "@qadi/core";
-import type { DecodeRefusal, DecisionStreamFrame, DroppedRecords, StoredRecord } from "@qadi/core";
+import {
+  addDropped,
+  DecodeRefusal,
+  encodeSinkRecordString,
+  encodeStoredRecordString,
+  GapCount,
+  MAX_DECODE_DEPTH,
+  NO_DROPS,
+  WIRE_VERSIONS,
+} from "@qadi/core";
+import type { DecisionStreamFrame, DroppedRecords, StoredRecord } from "@qadi/core";
+import { collectingLogger } from "@qadi/testing";
 import { sourceFromStream } from "../../src/model/StreamSource.ts";
+import type { StreamSourceOptions } from "../../src/model/StreamSource.ts";
 import { mergeSources, sourceFromRecords } from "../../src/model/Source.ts";
 import type { Source, SourceConnection, SourceState } from "../../src/model/Source.ts";
 import { decisionRecord } from "../helpers.ts";
-import { backlogFramesOf, liveFrame, sseBody } from "./sseText.ts";
+import { backlogFramesOf, countingClient, liveFrame, sseBody } from "./sseText.ts";
+import type { WireFrame } from "./sseText.ts";
 
 const URL_ = "http://devtools.test/__decisions";
 
@@ -41,7 +54,7 @@ const URL_ = "http://devtools.test/__decisions";
 type Reply =
   | {
     readonly status: number;
-    readonly frames?: ReadonlyArray<DecisionStreamFrame> | undefined;
+    readonly frames?: ReadonlyArray<WireFrame> | undefined;
     readonly open?: boolean | undefined;
     readonly hold?: Latch.Latch | undefined;
   }
@@ -579,5 +592,714 @@ describe("sourceFromStream — dropped records across connections (beh-dropped, 
           assert.isFalse("connections" in read);
         }),
       ));
+  });
+});
+
+/**
+ * Every behaviour the `EventSource` source's tests pinned, on `sourceFromStream`.
+ *
+ * Ported with the inputs and expected values they had: the transport double is a scripted
+ * `HttpClient` serving the same frames as SSE text, and the only changed expectation is the
+ * construction error's name prefix. `EventSource`'s own surface (its listener registration,
+ * `withCredentials`, the global and the injected `open`) has no counterpart: the host's client layer
+ * owns credentials, and the source names no global.
+ */
+describe("ported from the EventSource source", () => {
+  type Extra = Omit<StreamSourceOptions, "url" | "httpClient">;
+  const synced0: WireFrame = { event: "synced", data: '{"backlog":0}' };
+  const message = (data: string): WireFrame => ({ event: "message", data });
+  const backlogFrame = (data: string): WireFrame => ({ event: "backlog", data });
+  const ids = (records: ReadonlyArray<StoredRecord> | undefined) => (records ?? []).map((r) => r.record.evaluationId);
+
+  /** A source over one open connection that serves `frames`. */
+  const serving = (frames: ReadonlyArray<WireFrame>, extra?: Extra): Source =>
+    sourceFromStream({
+      url: URL_,
+      httpClient: scriptedClient([{ status: 200, frames, open: true }]).layer,
+      ...extra,
+    });
+
+  /** One scoped read of `source`: its backlog (absent stays absent) and `count` live records. */
+  const readOnce = (source: Source, count: number) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const read = yield* source.read;
+        const live = Array.from(yield* Stream.runCollect(Stream.take(read.live, count)));
+        return { hasBacklog: "backlog" in read, backlog: read.backlog, live };
+      }),
+    );
+
+  /** Serves an empty prelude and `frames` as live messages, and collects exactly `count` of them. */
+  const collect = (frames: ReadonlyArray<string>, count: number, extra?: Extra) =>
+    Effect.map(readOnce(serving([synced0, ...frames.map(message)], extra), count), (got) => got.live);
+
+  /** A record as the frame data a current server emits: the stored-record envelope's text. */
+  const frameOf = (record: StoredRecord): string =>
+    Result.match(encodeStoredRecordString(record), {
+      onSuccess: (text) => text,
+      onFailure: (error) => assert.fail(`refused: ${error.refusal._tag}`),
+    });
+
+  /** Record JSON text inside an envelope, kept byte-for-byte: what a current server sends around it. */
+  const enveloped = (recordText: string, environment = "Server"): string =>
+    `{"environment":${JSON.stringify(environment)},"record":${recordText}}`;
+
+  /** Reads one log annotation without an `as`. */
+  const annotationOf = (annotations: unknown, key: string): unknown =>
+    typeof annotations === "object" && annotations !== null && key in annotations
+      ? Object.entries(annotations).find(([k]) => k === key)?.[1]
+      : undefined;
+
+  describe("the prelude (ADR-QD-097)", () => {
+    it.effect("requests at once and hands syncTimeout to the decoder: a silent server's backlog is absent", () =>
+      Effect.gen(function* () {
+        const script = scriptedClient([{ status: 200, open: true }]);
+        const source = sourceFromStream({ url: URL_, httpClient: script.layer, syncTimeout: "500 millis" });
+
+        const reading = yield* Effect.forkChild(
+          Effect.scoped(Effect.map(source.read, (read) => "backlog" in read)),
+          { startImmediately: true },
+        );
+        yield* settle;
+        assert.strictEqual(script.requests.length, 1);
+        yield* TestClock.adjust("499 millis");
+        assert.isUndefined(reading.pollUnsafe());
+        yield* TestClock.adjust("1 millis");
+        assert.isFalse(yield* Fiber.join(reading));
+      }));
+
+    it.effect("a backlog frame that does not decode is reported and left out of the backlog", () =>
+      Effect.gen(function* () {
+        const reported: Array<readonly [string, DecodeRefusal]> = [];
+        const source = serving(
+          [
+            backlogFrame("}{ not json"),
+            backlogFrame(frameOf(decisionRecord({ evaluationId: "kept" }))),
+            { event: "synced", data: '{"backlog":2}' },
+            message(frameOf(decisionRecord({ evaluationId: "live" }))),
+          ],
+          { onMalformed: (frame, refusal) => reported.push([frame, refusal]) },
+        );
+
+        const got = yield* readOnce(source, 1);
+        assert.deepStrictEqual(ids(got.backlog), ["kept"]);
+        assert.deepStrictEqual(reported, [["}{ not json", DecodeRefusal.NotJson()]]);
+      }));
+  });
+
+  describe("a reader's live lag is bounded by capacity, its prelude never", () => {
+    const LAG = "the reader kept more than capacity live frames";
+    const UNREFUSED = "a bad capacity was not refused at construction";
+    const record = (id: string, at: number) => frameOf(decisionRecord({ evaluationId: id, at }));
+
+    it.effect("a reader that has not pulled live reads only the newest capacity records", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const read = yield* serving(
+            [synced0, ...[1, 2, 3, 4, 5].map((n) => message(record(`m${n}`, n)))],
+            { capacity: 3 },
+          ).read;
+          yield* settle;
+          const live = Array.from(yield* Stream.runCollect(Stream.take(read.live, 3)));
+          assert.deepStrictEqual(ids(live), ["m3", "m4", "m5"], LAG);
+        }),
+      ));
+
+    it.effect("records arriving after the read, one at a time, to a reader that has not pulled live: it reads only the newest capacity", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          let body: ReadableStreamDefaultController<Uint8Array> | undefined;
+          const stream = new ReadableStream<Uint8Array>({
+            start: (controller) => {
+              body = controller;
+              controller.enqueue(new TextEncoder().encode(sseBody([synced0])));
+            },
+          });
+          const client = HttpClient.make((request) =>
+            Effect.succeed(HttpClientResponse.fromWeb(request, new Response(stream, { status: 200 })))
+          );
+          const read = yield* sourceFromStream({
+            url: URL_,
+            httpClient: Layer.succeed(HttpClient.HttpClient, client),
+            capacity: 3,
+          }).read;
+          for (let i = 0; i < 50; i += 1) {
+            body?.enqueue(new TextEncoder().encode(sseBody([message(record(`m${i}`, i + 1))])));
+          }
+          yield* settle;
+          const live = Array.from(yield* Stream.runCollect(Stream.take(read.live, 3)));
+          assert.deepStrictEqual(ids(live), ["m47", "m48", "m49"], LAG);
+        }),
+      ));
+
+    for (const capacity of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      it(`capacity ${capacity} is refused at construction, before anything is requested`, () => {
+        const script = scriptedClient([]);
+        const options = { url: URL_, httpClient: script.layer, capacity };
+        assert.throws(
+          () => sourceFromStream(options),
+          `sourceFromStream: capacity must be a positive integer, got ${capacity}`,
+          undefined,
+          UNREFUSED,
+        );
+        assert.strictEqual(script.requests.length, 0);
+      });
+    }
+
+    for (const syncTimeout of [
+      Number.POSITIVE_INFINITY,
+      Number.NaN,
+      -1,
+      "Infinity",
+      "-1 millis",
+      Duration.infinity,
+    ] satisfies ReadonlyArray<Duration.Input>) {
+      it(`syncTimeout ${String(syncTimeout)} is refused at construction, before anything is requested`, () => {
+        const script = scriptedClient([]);
+        const options = { url: URL_, httpClient: script.layer, syncTimeout };
+        assert.throws(
+          () => sourceFromStream(options),
+          `sourceFromStream: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)}`,
+          undefined,
+          "a bad syncTimeout was not refused at construction",
+        );
+        assert.strictEqual(script.requests.length, 0);
+      });
+    }
+
+    it("a zero syncTimeout is accepted at construction", () => {
+      assert.doesNotThrow(() => sourceFromStream({ url: URL_, httpClient: scriptedClient([]).layer, syncTimeout: 0 }));
+    });
+
+    it("a refused capacity says why zero is refused", () => {
+      assert.throws(
+        () => sourceFromStream({ url: URL_, httpClient: scriptedClient([]).layer, capacity: 0 }),
+        /zero is refused because a sliding queue of zero keeps nothing, and a reader of zero would silently stream nothing/,
+      );
+    });
+
+    it.effect("a prelude larger than capacity arrives whole, and the live records after it are intact", () =>
+      Effect.gen(function* () {
+        const frames = [
+          ...[1, 2, 3, 4, 5].map((n) => backlogFrame(record(`b${n}`, n))),
+          { event: "synced", data: '{"backlog":5}' },
+          message(record("m1", 6)),
+          message(record("m2", 7)),
+        ];
+        const got = yield* readOnce(serving(frames, { capacity: 3 }), 2);
+        assert.deepStrictEqual(ids(got.backlog), ["b1", "b2", "b3", "b4", "b5"], "the backlog was truncated");
+        assert.deepStrictEqual(ids(got.live), ["m1", "m2"]);
+      }));
+
+    it("capacity 1 and an absent capacity are accepted at construction", () => {
+      assert.doesNotThrow(() => sourceFromStream({ url: URL_, httpClient: scriptedClient([]).layer, capacity: 1 }));
+      assert.doesNotThrow(() => sourceFromStream({ url: URL_, httpClient: scriptedClient([]).layer }));
+    });
+  });
+
+  describe("the environment comes off the wire", () => {
+    it.effect("the environment is the frame's, not the reader's", () =>
+      Effect.gen(function* () {
+        const source = serving([
+          backlogFrame(frameOf(decisionRecord({ evaluationId: "edge-1", environment: "Edge" }))),
+          { event: "synced", data: '{"backlog":1}' },
+          message(frameOf(decisionRecord({ evaluationId: "srv-1", environment: "Server" }))),
+        ]);
+        const got = yield* readOnce(source, 1);
+        assert.deepStrictEqual(got.backlog?.map((r) => r.environment), ["Edge"]);
+        assert.deepStrictEqual(got.live.map((r) => r.environment), ["Server"]);
+      }));
+
+    it.effect("a bare frame — what a server older than 0.10 sends — is Malformed, never given a label", () =>
+      Effect.gen(function* () {
+        const bare = Result.getOrThrow(encodeSinkRecordString(decisionRecord({ evaluationId: "old" }).record));
+        const reported: Array<readonly [string, DecodeRefusal]> = [];
+        const source = serving(
+          [synced0, message(bare), message(frameOf(decisionRecord({ evaluationId: "after" })))],
+          { onMalformed: (frame, refusal) => reported.push([frame, refusal]) },
+        );
+        const got = yield* readOnce(source, 1);
+        assert.strictEqual(reported.length, 1);
+        assert.strictEqual(reported[0]?.[0], bare);
+        assert.strictEqual(reported[0]?.[1]._tag, "Malformed");
+        assert.deepStrictEqual(ids(got.live), ["after"]);
+      }));
+  });
+
+  it.effect("a well-formed frame becomes a stored record", () =>
+    Effect.gen(function* () {
+      const got = yield* collect([frameOf(decisionRecord({ evaluationId: "a" }))], 1);
+
+      assert.strictEqual(got.length, 1);
+      assert.strictEqual(got[0]?.record.evaluationId, "a");
+      assert.strictEqual(got[0]?.environment, "Server");
+      // Built by the decode as one `StoredRecord` (a `Data.Class`), so `.pipe`
+      // is there on the envelope and not lost to a spread.
+      assert.strictEqual(typeof got[0]?.pipe, "function");
+    }));
+
+  it.effect("a frame that is not JSON drops that row, and says the transport broke", () =>
+    Effect.gen(function* () {
+      const reported: Array<[string, DecodeRefusal]> = [];
+
+      const got = yield* collect(
+        ["}{ not json", frameOf(decisionRecord({ evaluationId: "after" }))],
+        1,
+        { onMalformed: (frame, refusal) => reported.push([frame, refusal]) },
+      );
+
+      assert.deepStrictEqual(reported, [["}{ not json", DecodeRefusal.NotJson()]]);
+      assert.strictEqual(got[0]?.record.evaluationId, "after");
+    }));
+
+  it.effect("JSON that fails to decode drops that row, and says the protocol disagreed", () =>
+    Effect.gen(function* () {
+      const reported: Array<[string, DecodeRefusal]> = [];
+
+      const got = yield* collect(
+        [
+          enveloped(JSON.stringify({ _tag: "Decision", version: 2, evaluationId: 42 })),
+          frameOf(decisionRecord({ evaluationId: "after" })),
+        ],
+        1,
+        { onMalformed: (frame, refusal) => reported.push([frame, refusal]) },
+      );
+
+      assert.strictEqual(reported.length, 1);
+      assert.strictEqual(reported[0]?.[1]._tag, "Malformed");
+      assert.strictEqual(got[0]?.record.evaluationId, "after");
+    }));
+
+  it.effect("a policy nested past MAX_DECODE_DEPTH is dropped, not a stream-killing defect", () =>
+    Effect.gen(function* () {
+      const reported: Array<[string, DecodeRefusal]> = [];
+
+      let policy: unknown = { _tag: "HasRole", role: "x" };
+      for (let i = 0; i < MAX_DECODE_DEPTH + 10; i++) {
+        policy = { _tag: "Not", policy };
+      }
+      const deepFrame = enveloped(JSON.stringify({
+        _tag: "Decision",
+        evaluationId: "too-deep",
+        at: 0,
+        subjectId: "attacker",
+        policy,
+      }));
+
+      const got = yield* collect(
+        [deepFrame, frameOf(decisionRecord({ evaluationId: "after" }))],
+        1,
+        { onMalformed: (frame, refusal) => reported.push([frame, refusal]) },
+      );
+
+      assert.strictEqual(reported.length, 1);
+      assert.deepStrictEqual(reported[0]?.[1], DecodeRefusal.TooDeep({ maxDepth: MAX_DECODE_DEPTH }));
+      assert.strictEqual(got[0]?.record.evaluationId, "after");
+    }));
+
+  it.effect("a Decision frame with no outcome is dropped as Malformed, never rebuilt", () =>
+    Effect.gen(function* () {
+      const reported: Array<readonly [string, DecodeRefusal]> = [];
+      const frame = enveloped(JSON.stringify({
+        _tag: "Decision",
+        version: 2,
+        evaluationId: "broken",
+        at: 1,
+        subjectId: "alice",
+        policy: { _tag: "HasPermission", permission: { resource: "doc", action: "read" } },
+      }));
+
+      const got = yield* collect([frame, frameOf(decisionRecord({ evaluationId: "after" }))], 1, {
+        onMalformed: (bad, refusal) => reported.push([bad, refusal]),
+      });
+
+      assert.strictEqual(reported.length, 1);
+      assert.strictEqual(reported[0]?.[0], frame);
+      assert.strictEqual(reported[0]?.[1]._tag, "Malformed");
+      assert.strictEqual(got[0]?.record.evaluationId, "after");
+    }));
+
+  /** A Decision whose own decision says allow beside a trace that says deny. */
+  const contradiction = enveloped(JSON.stringify({
+    _tag: "Decision",
+    version: 2,
+    evaluationId: "contradiction",
+    at: 1,
+    subjectId: "alice",
+    policy: { _tag: "HasPermission", permission: { resource: "doc", action: "read" } },
+    outcome: {
+      _tag: "Decided",
+      decision: {
+        _tag: "Allow",
+        evaluationId: "contradiction",
+        subjectId: "alice",
+        durationMillis: 1,
+        trace: { policyTag: "HasPermission", allowed: false, reason: "no", children: [], obligations: [] },
+        obligations: [],
+      },
+    },
+  }));
+
+  it.effect("a decision that contradicts its own trace is dropped as Inconsistent", () =>
+    Effect.gen(function* () {
+      const reported: Array<readonly [string, DecodeRefusal]> = [];
+
+      const got = yield* collect([contradiction, frameOf(decisionRecord({ evaluationId: "after" }))], 1, {
+        onMalformed: (bad, refusal) => reported.push([bad, refusal]),
+      });
+
+      assert.deepStrictEqual(reported, [[contradiction, DecodeRefusal.Inconsistent({ disagreement: "Verdict" })]]);
+      assert.strictEqual(got[0]?.record.evaluationId, "after");
+    }));
+
+  describe("wire versions", () => {
+    const record = decisionRecord({ evaluationId: "versioned" });
+    /** The record's own wire text, as a server on this release frames it. */
+    const recordText = JSON.stringify(JSON.parse(frameOf(record)).record);
+    const framed = enveloped(recordText);
+    /** A frame whose record carries one more field, or one fewer. */
+    const withField = (key: string, value: unknown): string =>
+      enveloped(JSON.stringify({ ...JSON.parse(recordText), [key]: value }));
+    /** The record as a release before 0.10 wrote it: no `version`, the decision under `decided`. */
+    const pre010 = (() => {
+      const { version: _version, outcome, ...rest } = JSON.parse(recordText);
+      return enveloped(JSON.stringify({ ...rest, decided: outcome.decision }));
+    })();
+
+    it.effect("a v4 frame, as this release writes it, decodes to the record", () =>
+      Effect.gen(function* () {
+        assert.strictEqual(JSON.parse(recordText).version, 4);
+        const got = yield* collect([framed], 1);
+        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
+      }));
+
+    it.effect("a retained v3 frame still decodes to the same record", () =>
+      Effect.gen(function* () {
+        const got = yield* collect([withField("version", 3), framed], 2);
+        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
+        assert.deepStrictEqual(got[0]?.record, got[1]?.record);
+      }));
+
+    it.effect("a retained v2 frame still decodes to the same record", () =>
+      Effect.gen(function* () {
+        const got = yield* collect([withField("version", 2), framed], 2);
+        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
+        assert.deepStrictEqual(got[0]?.record, got[1]?.record);
+      }));
+
+    it.effect("a frame with an unknown envelope key decodes (a newer server's additive metadata)", () =>
+      Effect.gen(function* () {
+        const got = yield* collect([withField("traceparent", "00-abc")], 1);
+        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
+      }));
+
+    it.effect("a pre-0.10 (version-1) record is dropped as UnsupportedVersion, never upgraded", () =>
+      Effect.gen(function* () {
+        const reported: Array<readonly [string, DecodeRefusal]> = [];
+        const got = yield* collect([pre010, framed], 1, {
+          onMalformed: (frame, refusal) => reported.push([frame, refusal]),
+        });
+        assert.strictEqual(reported.length, 1);
+        assert.strictEqual(reported[0]?.[0], pre010);
+        assert.strictEqual(reported[0]?.[1]._tag, "UnsupportedVersion");
+        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
+      }));
+
+    it.effect("a version-5 frame is dropped as UnsupportedVersion, not as Malformed", () =>
+      Effect.gen(function* () {
+        const reported: Array<readonly [string, DecodeRefusal]> = [];
+        const newer = withField("version", 5);
+        const got = yield* collect([newer, framed], 1, {
+          onMalformed: (frame, refusal) => reported.push([frame, refusal]),
+        });
+        assert.deepStrictEqual(reported, [[newer, DecodeRefusal.UnsupportedVersion({ version: 5, supported: WIRE_VERSIONS })]]);
+        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
+      }));
+  });
+
+  it.effect("without onMalformed the drop is logged, with the frame attached", () =>
+    Effect.gen(function* () {
+      const { lines: logs, layer: logger } = collectingLogger();
+
+      const got = yield* collect(["not json", frameOf(decisionRecord({ evaluationId: "after" }))], 1).pipe(
+        Effect.provide(logger),
+      );
+
+      assert.strictEqual(got[0]?.record.evaluationId, "after");
+      assert.strictEqual(logs.length, 1);
+      assert.include(String(logs[0]?.message), "not a decision record");
+      assert.include(String(annotationOf(logs[0]?.annotations, "qadi.frame")), "not json");
+      assert.strictEqual(annotationOf(logs[0]?.annotations, "qadi.refusal"), "NotJson");
+      assert.isUndefined(annotationOf(logs[0]?.annotations, "qadi.reason"));
+    }));
+
+  it.effect("the default warning says which refusal, never the decoder's message", () =>
+    Effect.gen(function* () {
+      const { lines: logs, layer: logger } = collectingLogger();
+      const frame = enveloped(JSON.stringify({
+        _tag: "Decision",
+        version: 2,
+        evaluationId: "broken",
+        at: 1,
+        subjectId: "alice",
+        policy: { _tag: "HasPermission", permission: { resource: "doc", action: "read" } },
+      }));
+
+      yield* collect([frame, frameOf(decisionRecord({ evaluationId: "after" }))], 1).pipe(
+        Effect.provide(logger),
+      );
+
+      assert.strictEqual(logs.length, 1);
+      assert.strictEqual(String(logs[0]?.message), "qadi/devtools: a frame was not a decision record");
+      assert.strictEqual(annotationOf(logs[0]?.annotations, "qadi.refusal"), "Malformed");
+      assert.isUndefined(annotationOf(logs[0]?.annotations, "qadi.reason"));
+      const others = Object.entries(Object(logs[0]?.annotations)).filter(([key]) => key !== "qadi.frame");
+      assert.isFalse(JSON.stringify(others).includes("Missing key"));
+    }));
+
+  it.effect("a throwing onMalformed is logged by name and the stream keeps running", () =>
+    Effect.gen(function* () {
+      const { lines: logs, layer: logger } = collectingLogger();
+
+      const got = yield* collect(["not json", frameOf(decisionRecord({ evaluationId: "after" }))], 1, {
+        onMalformed: () => {
+          throw new RangeError("secret sender text");
+        },
+      }).pipe(Effect.provide(logger));
+
+      assert.strictEqual(got[0]?.record.evaluationId, "after");
+      assert.strictEqual(logs.length, 1);
+      assert.strictEqual(String(logs[0]?.message), "qadi/devtools: onMalformed threw");
+      assert.strictEqual(annotationOf(logs[0]?.annotations, "qadi.thrown"), "RangeError");
+      assert.isFalse(JSON.stringify(logs[0]).includes("secret sender text"));
+    }));
+
+  it.effect("an onMalformed that throws a non-Error is logged by its type", () =>
+    Effect.gen(function* () {
+      const { lines: logs, layer: logger } = collectingLogger();
+
+      const got = yield* collect(["not json", frameOf(decisionRecord({ evaluationId: "after" }))], 1, {
+        onMalformed: () => {
+          // oxlint-disable-next-line no-throw-literal
+          throw "secret sender text";
+        },
+      }).pipe(Effect.provide(logger));
+
+      assert.strictEqual(got[0]?.record.evaluationId, "after");
+      assert.strictEqual(annotationOf(logs[0]?.annotations, "qadi.thrown"), "string");
+      assert.isFalse(JSON.stringify(logs[0]).includes("secret sender text"));
+    }));
+
+  // `thrownName` runs on a foreign value, so it must be total: a defect there would end the stream.
+  const hostileThrows: ReadonlyArray<readonly [string, () => never, string]> = [
+    [
+      "a revoked proxy",
+      () => {
+        const { proxy, revoke } = Proxy.revocable({}, {});
+        revoke();
+        throw proxy;
+      },
+      "unknown",
+    ],
+    [
+      "an Error whose name getter throws",
+      () => {
+        const error = new Error("secret sender text");
+        Object.defineProperty(error, "name", {
+          get: () => {
+            throw new Error("secret sender text");
+          },
+        });
+        throw error;
+      },
+      "unknown",
+    ],
+    [
+      "an Error whose name is not a string",
+      () => {
+        const error = new Error("secret sender text");
+        Object.defineProperty(error, "name", { value: { sender: "secret sender text" } });
+        throw error;
+      },
+      "object",
+    ],
+  ];
+  for (const [title, thrower, expected] of hostileThrows) {
+    it.effect(`an onMalformed that throws ${title} is logged as ${expected} and the stream keeps running`, () =>
+      Effect.gen(function* () {
+        const { lines: logs, layer: logger } = collectingLogger();
+
+        const got = yield* collect(["not json", frameOf(decisionRecord({ evaluationId: "after" }))], 1, {
+          onMalformed: thrower,
+        }).pipe(Effect.provide(logger));
+
+        assert.strictEqual(got[0]?.record.evaluationId, "after");
+        assert.strictEqual(logs.length, 1);
+        assert.strictEqual(annotationOf(logs[0]?.annotations, "qadi.thrown"), expected);
+        assert.isFalse(JSON.stringify(logs[0]).includes("secret sender text"));
+      }));
+  }
+
+  describe("the connection", () => {
+    const a = frameOf(decisionRecord({ evaluationId: "a" }));
+
+    // The error that preceded `EventSource`'s own reconnect is a state here: `Disconnected`, seen once.
+    it.effect("a connection error is reported and the stream keeps running", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { script, source } = unsynced(["transport", { status: 200, frames: [synced0, message(a)], open: true }]);
+          const read = yield* source.read;
+          const seen = yield* watch(yield* connectionOf(read));
+          yield* TestClock.adjust("500 millis");
+          yield* settle;
+          const live = Array.from(yield* Stream.runCollect(Stream.take(read.live, 1)));
+          assert.deepStrictEqual(seen.filter((state) => state.startsWith("Disconnected")), ["Disconnected Transport"]);
+          assert.strictEqual(script.requests.length, 2);
+          assert.strictEqual(live[0]?.record.evaluationId, "a");
+        }).pipe(randomAt(AT_MAX)),
+      ));
+
+    it.effect("a connection error that nothing watches is not a crash", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { source } = unsynced(["transport", { status: 200, frames: [synced0, message(a)], open: true }]);
+          const read = yield* source.read;
+          yield* TestClock.adjust("500 millis");
+          yield* settle;
+          const live = Array.from(yield* Stream.runCollect(Stream.take(read.live, 1)));
+          assert.strictEqual(live[0]?.record.evaluationId, "a");
+        }).pipe(randomAt(AT_MAX)),
+      ));
+
+    it.effect("the connection is closed when the stream's scope ends", () =>
+      Effect.gen(function* () {
+        const counting = countingClient([synced0, message(a)]);
+        const source = sourceFromStream({ url: URL_, httpClient: counting.layer });
+        yield* readOnce(source, 1);
+        yield* settle;
+        assert.strictEqual(counting.counts.closed, 1);
+      }));
+
+    it.effect("requests the url, forwards frames labelled by the wire, and closes with the scope", () =>
+      Effect.gen(function* () {
+        const counting = countingClient([
+          synced0,
+          message(frameOf(decisionRecord({ evaluationId: "viaStream", environment: "Edge" }))),
+        ]);
+        const got = yield* readOnce(sourceFromStream({ url: URL_, httpClient: counting.layer }), 1);
+        yield* settle;
+        assert.deepStrictEqual(counting.counts.urls, [URL_]);
+        assert.strictEqual(got.live[0]?.record.evaluationId, "viaStream");
+        // The frame's label, not one this reader stated.
+        assert.strictEqual(got.live[0]?.environment, "Edge");
+        assert.strictEqual(counting.counts.closed, 1);
+      }));
+  });
+
+  describe("dropped records (BEH-QD-911, INV-QD-470)", () => {
+    const record = (id: string) => frameOf(decisionRecord({ evaluationId: id }));
+    const at = (id: string | undefined, evaluationId: string): WireFrame => ({
+      event: "message",
+      id,
+      data: record(evaluationId),
+    });
+
+    /** Reads `count` live records from `source`, then what the read says was dropped. */
+    const droppedAfter = (source: Source, count: number) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const read = yield* source.read;
+          yield* Stream.runDrain(Stream.take(read.live, count));
+          return yield* read.dropped ?? Effect.die("a source built here sets dropped");
+        }),
+      );
+
+    it.effect("a gap between ids on one connection is the server's queue", () =>
+      Effect.gen(function* () {
+        const dropped = yield* droppedAfter(serving([synced0, at("7.1", "a"), at("7.4", "b")]), 2);
+        assert.deepStrictEqual(dropped, { serverQueue: 2, disconnectGap: GapCount.Exact({ count: 0 }) });
+      }));
+
+    it.live("a gap across a connection error is the disconnect gap", () =>
+      Effect.gen(function* () {
+        const script = scriptedClient([
+          { status: 200, frames: [synced0, at("7.1", "a")] },
+          { status: 200, frames: [at("7.4", "b")], open: true },
+        ]);
+        const dropped = yield* droppedAfter(sourceFromStream({ url: URL_, httpClient: script.layer }), 2);
+        assert.deepStrictEqual(dropped, { serverQueue: 0, disconnectGap: GapCount.Exact({ count: 2 }) });
+      }).pipe(randomAt(0)));
+
+    it.effect("an event without a last event id counts nothing", () =>
+      Effect.gen(function* () {
+        const dropped = yield* droppedAfter(serving([synced0, at("", "a"), at(undefined, "b")]), 2);
+        assert.deepStrictEqual(dropped, NO_DROPS);
+      }));
+  });
+
+  describe("what onMalformed receives, one frame per drop", () => {
+    /** The record's own wire text, as a server on this release frames it. */
+    const recordText = JSON.stringify(JSON.parse(frameOf(decisionRecord({ evaluationId: "versioned" }))).record);
+
+    /** Delivers `frame`, then one good record, and returns what `onMalformed` was told. */
+    const droppedFrame = (frame: string) =>
+      Effect.gen(function* () {
+        const reported: Array<readonly [string, DecodeRefusal]> = [];
+        const got = yield* collect([frame, frameOf(decisionRecord({ evaluationId: "after" }))], 1, {
+          onMalformed: (bad, refusal) => reported.push([bad, refusal]),
+        });
+        return { reported, delivered: got[0]?.record.evaluationId };
+      });
+
+    it.effect("a frame that is not JSON: NotJson", () =>
+      Effect.gen(function* () {
+        const frame = "}{ not json";
+        const { reported, delivered } = yield* droppedFrame(frame);
+        assert.deepStrictEqual(reported, [[frame, DecodeRefusal.NotJson()]]);
+        assert.strictEqual(delivered, "after");
+      }));
+
+    it.effect("a frame nested past the decode bound: TooDeep", () =>
+      Effect.gen(function* () {
+        let policy: unknown = { _tag: "HasRole", role: "x" };
+        for (let i = 0; i < MAX_DECODE_DEPTH + 10; i++) {
+          policy = { _tag: "Not", policy };
+        }
+        const frame = enveloped(JSON.stringify({
+          _tag: "Decision",
+          evaluationId: "too-deep",
+          at: 0,
+          subjectId: "attacker",
+          policy,
+        }));
+        const { reported, delivered } = yield* droppedFrame(frame);
+        assert.deepStrictEqual(reported, [[frame, DecodeRefusal.TooDeep({ maxDepth: MAX_DECODE_DEPTH })]]);
+        assert.strictEqual(delivered, "after");
+      }));
+
+    it.effect("a bare record, not an envelope: Malformed", () =>
+      Effect.gen(function* () {
+        const frame = Result.getOrThrow(encodeSinkRecordString(decisionRecord({ evaluationId: "old" }).record));
+        const { reported, delivered } = yield* droppedFrame(frame);
+        assert.deepStrictEqual(reported, [
+          [frame, DecodeRefusal.Malformed({ message: 'Missing key\n  at ["environment"]' })],
+        ]);
+        assert.strictEqual(delivered, "after");
+      }));
+
+    it.effect("a version-4 record: UnsupportedVersion", () =>
+      Effect.gen(function* () {
+        const frame = enveloped(JSON.stringify({ ...JSON.parse(recordText), version: 5 }));
+        const { reported, delivered } = yield* droppedFrame(frame);
+        assert.deepStrictEqual(reported, [[frame, DecodeRefusal.UnsupportedVersion({ version: 5, supported: WIRE_VERSIONS })]]);
+        assert.strictEqual(delivered, "after");
+      }));
+
+    it.effect("a record that contradicts its own trace: Inconsistent", () =>
+      Effect.gen(function* () {
+        const { reported, delivered } = yield* droppedFrame(contradiction);
+        assert.deepStrictEqual(reported, [[contradiction, DecodeRefusal.Inconsistent({ disagreement: "Verdict" })]]);
+        assert.strictEqual(delivered, "after");
+      }));
   });
 });

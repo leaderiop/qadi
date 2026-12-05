@@ -3399,6 +3399,8 @@ const SPAN_KEY_LITERAL_BUDGET = {
   "packages/devtools/test/model/PortCalls.test.ts": 1,
   // It pins that devtools' own log line carries no reason key.
   "packages/devtools/test/model/Source.test.ts": 2,
+  // It pins that devtools' own log line carries no reason key.
+  "packages/devtools/test/model/StreamSource.test.ts": 2,
   // An arbitrary attribute in a tracer test.
   "packages/testing/test/CollectingTracer.test.ts": 2,
 };

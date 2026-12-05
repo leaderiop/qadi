@@ -12,14 +12,12 @@ import { act, render, screen } from "@testing-library/react";
 import * as Result from "effect/Result";
 import { encodeStoredRecordString } from "@qadi/core";
 import { Activity, StrictMode, useState } from "react";
-import {
-  sourceFromEventSource,
-  sourceFromRecords,
-  type Source,
-} from "../../src/model/Source.ts";
+import { sourceFromRecords, type Source } from "../../src/model/Source.ts";
+import { sourceFromStream } from "../../src/model/StreamSource.ts";
 import type { TimelineStore } from "../../src/model/TimelineStore.ts";
 import { useTimeline } from "../../src/react/useTimeline.ts";
 import { decisionRecord } from "../helpers.ts";
+import { countingClient } from "../model/sseText.ts";
 
 const frame = Result.getOrElse(
   encodeStoredRecordString(decisionRecord({ evaluationId: "streamed", at: 100 })),
@@ -28,28 +26,16 @@ const frame = Result.getOrElse(
 
 /** A stream that counts its connections: a current server sends an empty prelude, then one live frame. */
 const streaming = () => {
-  const counts = { opened: 0, closed: 0 };
-  const source = sourceFromEventSource({
-    url: "/__decisions",
-    open: () => {
-      counts.opened += 1;
-      const handlers = new Map<string, (data: string) => void>();
-      return {
-        onEvent: (event, handler) => {
-          handlers.set(event, handler);
-          if (event !== "synced") return;
-          queueMicrotask(() => {
-            handlers.get("synced")?.('{"backlog":0}');
-            handlers.get("message")?.(frame);
-          });
-        },
-        onError: () => {},
-        close: () => {
-          counts.closed += 1;
-        },
-      };
+  const counting = countingClient([{ event: "synced", data: '{"backlog":0}' }, { event: "message", data: frame }]);
+  const counts = {
+    get opened() {
+      return counting.counts.urls.length;
     },
-  });
+    get closed() {
+      return counting.counts.closed;
+    },
+  };
+  const source = sourceFromStream({ url: "/__decisions", httpClient: counting.layer });
   return { counts, source };
 };
 
