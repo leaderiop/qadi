@@ -257,6 +257,12 @@ starlight-menu-button[aria-expanded="true"] button {
 }
 .sl-banner a {
   color: oklch(0.78 0.13 195); /* verdict-teal-bright */
+  /* Teal against the sentence's grey is about 1.2:1 in luminance, so the link needs a cue beyond colour. */
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sl-banner a code {
+  color: inherit; /* the count is the link, so it takes the link's teal rather than parchment */
 }
 .sl-banner a:focus-visible {
   outline: 2px solid var(--qadi-seal-gold);
