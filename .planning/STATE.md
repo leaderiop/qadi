@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-16-PLAN.md
-last_updated: "2026-12-05T12:11:18.446Z"
+stopped_at: Completed QD-121-17-PLAN.md
+last_updated: "2026-12-05T12:21:28.290Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: a5c4b280f3d2e352124c312526add05c0d9eee5c
+state_head: fa5555ed149a02fcefb8f30a24b7f1011a7642db
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 34
+  completed_plans: 35
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 17 of 20
+Plan: 18 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1087,6 +1087,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P14 | 70 min | 2 tasks | 30 files |
 | Phase QD-121 P15 | 17 min | 3 tasks | 19 files |
 | Phase QD-121 P16 | 17 min | 3 tasks | 15 files |
+| Phase QD-121 P17 | 10 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -2001,6 +2002,7 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: TimelineStore.lost() is the cumulative client-ring count, because acceptMany cannot answer when a publish listener throws; the feed reads its difference around its own calls
 - [Phase QD-121]: Plan 16: the bounds store's key is plain counts, drops is a parent, the pending batch is stated against the batch's own bound, and configure ends with bounds.refresh() because a restart rebounds the batch without publishing
 - [Phase QD-121]: Plan 16: ModelStoreName is written out in ModelBounds.ts, not derived from DockModel (madge counts the type import as a cycle); the bounds compute's return type is a row for every store member of DockModel, so a store without a row does not compile
+- [Phase QD-121]: Plan 17: the interval check is a throw from each normaliser and keeps held inputs as given; the model's completeDockInputs checks questionsIntervalMillis then diagnostics.intervalMillis; the poll's refusal is a defect of runDiagnostics; the two numeric bounds are read by gate 14's consumer, not hook-probed
 
 ### Pending Todos
 
@@ -2124,8 +2126,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T12:11:18.258Z
-Stopped at: Completed QD-121-16-PLAN.md
+Last session: 2026-12-05T12:21:27.923Z
+Stopped at: Completed QD-121-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
