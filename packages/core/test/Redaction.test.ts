@@ -1,10 +1,21 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Result from "effect/Result";
 import { Deny } from "../src/Decision.ts";
-import type { DenyingTrace } from "../src/Decision.ts";
-import { Decided, DecisionRecord } from "../src/DecisionRecord.ts";
+import type { DenyingTrace, Trace } from "../src/Decision.ts";
+import { Decided, DecisionRecord, Failed, ObligationRecord, Withheld } from "../src/DecisionRecord.ts";
 import type { SinkRecord } from "../src/DecisionRecord.ts";
-import { makeSubjectId } from "../src/Identity.ts";
+import {
+  AttributeResolveError,
+  CustomPredicateError,
+  DecisionHistoryUnavailable,
+  MissingAction,
+  MissingResource,
+  RelationshipResolveError,
+  SignatureHistoryUnavailable,
+} from "../src/Errors.ts";
+import type { EvaluationError } from "../src/Errors.ts";
+import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
+import * as M from "../src/Matcher.ts";
 import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
 import {
@@ -17,6 +28,10 @@ import {
 import { decodeSinkRecordString, encodeSinkRecordString } from "../src/SinkCodec.ts";
 
 const read = permission("doc", "read");
+
+const document = { id: "doc-1", title: "T", ssn: "S" };
+
+const titleOnly = redaction({ resource: ResourceRedaction.Paths({ paths: ["title"] }) });
 
 /** A denying trace with one root reason. */
 const denyTrace = (reason: string): DenyingTrace => ({
@@ -49,14 +64,36 @@ const record = (
     }),
   });
 
+/** A decision record over `resource` with a chosen policy and outcome. */
+const recordOf = (parts: {
+  readonly resource?: Readonly<Record<string, unknown>>;
+  readonly policy?: P.Policy;
+  readonly outcome: DecisionRecord["outcome"];
+  readonly erased?: DecisionRecord["erased"];
+}): DecisionRecord =>
+  new DecisionRecord({
+    evaluationId: "eval-1",
+    at: 1000,
+    subjectId: makeSubjectId("u1"),
+    policy: parts.policy ?? P.hasPermission(read),
+    ...(parts.resource === undefined ? {} : { resource: parts.resource }),
+    action: "read",
+    ...(parts.erased === undefined ? {} : { erased: parts.erased }),
+    outcome: parts.outcome,
+  });
+
+/** A record whose evaluation failed with `error`. */
+const failedRecord = (
+  error: EvaluationError,
+  resource: Readonly<Record<string, unknown>> = document,
+): DecisionRecord => recordOf({ resource, outcome: new Failed({ error }) });
+
 /** The decision record `redactRecord` gives, failing the test on any other kind. */
 const decisionOf = (redacted: SinkRecord): DecisionRecord => {
   assert.strictEqual(redacted._tag, "Decision");
   if (redacted._tag !== "Decision") return assert.fail("not a decision record");
   return redacted;
 };
-
-const document = { id: "doc-1", title: "T", ssn: "S" };
 
 describe("redaction(...) validates at construction (BEH-QD-906)", () => {
   it("an empty path, an empty segment and a duplicate path throw an error naming redaction", () => {
@@ -197,5 +234,320 @@ describe("a record's resource is cut to an allowlist and counts what it lost (BE
 
   it("the erased marker is the typed placeholder, spelled once", () => {
     assert.strictEqual(ERASED_TEXT, "[erased]");
+  });
+});
+
+describe("text is rewritten by provenance (BEH-QD-908, BEH-QD-907)", () => {
+  const relationReason = "subject 'u1' has no 'owner' relation to 'doc-1'";
+  const relationNode: Trace = {
+    policyTag: "HasRelationship",
+    allowed: false,
+    reason: relationReason,
+    children: [],
+    obligations: [],
+  };
+  const relationDenial = (id: string, reason: string): DecisionRecord => {
+    const node: Trace = { ...relationNode, reason };
+    return recordOf({
+      resource: { id, title: "T" },
+      outcome: new Decided({
+        decision: new Deny({
+          evaluationId: "eval-1",
+          subjectId: makeSubjectId("u1"),
+          durationMillis: 1,
+          trace: { policyTag: "AllOf", allowed: false, reason, children: [node], obligations: [] },
+        }),
+      }),
+    });
+  };
+  const reasonsOf = (redacted: DecisionRecord): ReadonlyArray<string | undefined> => {
+    assert.strictEqual(redacted.outcome._tag, "Decided");
+    if (redacted.outcome._tag !== "Decided") return [];
+    const decision = redacted.outcome.decision;
+    return [
+      decision._tag === "Deny" ? decision.reason : undefined,
+      decision.trace.reason,
+      ...decision.trace.children.map((child) => child.reason),
+    ];
+  };
+
+  it("a relationship denial's reason, and every trace node's, lose the erased id and count each position", () => {
+    const redacted = decisionOf(redactRecord(titleOnly, relationDenial("doc-1", relationReason)));
+    const expected = "subject 'u1' has no 'owner' relation to '[erased]'";
+    assert.deepStrictEqual(reasonsOf(redacted), [expected, expected, expected]);
+    assert.deepStrictEqual(redacted.erased, { resourceFields: 1, resourceId: 1, text: 3 });
+  });
+
+  it("the subject id and the policy are never erased", () => {
+    const redacted = decisionOf(redactRecord(titleOnly, relationDenial("doc-1", relationReason)));
+    assert.strictEqual(redacted.subjectId, "u1");
+    assert.deepStrictEqual(redacted.policy, P.hasPermission(read));
+  });
+
+  it("an empty resource id replaces nothing in text", () => {
+    const redacted = decisionOf(redactRecord(titleOnly, relationDenial("", relationReason)));
+    assert.deepStrictEqual(reasonsOf(redacted), [relationReason, relationReason, relationReason]);
+    assert.isUndefined(redacted.erased?.text);
+  });
+
+  it("a short resource id is replaced wherever it occurs in Qadi text, over-redacting toward safety", () => {
+    const redacted = decisionOf(
+      redactRecord(titleOnly, relationDenial("a", "subject 'u1' has no 'owner' relation to 'a'")),
+    );
+    const expected = "subject 'u1' h[erased]s no 'owner' rel[erased]tion to '[erased]'";
+    assert.deepStrictEqual(reasonsOf(redacted), [expected, expected, expected]);
+  });
+
+  it("an id the allowlist keeps is not erased from text", () => {
+    const keepsId = redaction({ resource: ResourceRedaction.Paths({ paths: ["id"] }) });
+    const redacted = decisionOf(redactRecord(keepsId, relationDenial("doc-1", relationReason)));
+    assert.deepStrictEqual(reasonsOf(redacted), [relationReason, relationReason, relationReason]);
+  });
+
+  it("a text position already holding the erased marker is not counted again", () => {
+    const once = redactRecord(titleOnly, relationDenial("doc-1", relationReason));
+    const twice = redactRecord(titleOnly, once);
+    assert.deepStrictEqual(twice, once);
+  });
+});
+
+describe("host-authored text is replaced whole (BEH-QD-908)", () => {
+  const SENTINEL = "ZQSENTINEL-cause";
+
+  it("an attribute error's cause is replaced, its attribute and tag kept", () => {
+    const redacted = decisionOf(
+      redactRecord(titleOnly, failedRecord(new AttributeResolveError({ attribute: "dept", cause: SENTINEL }))),
+    );
+    assert.strictEqual(redacted.outcome._tag, "Failed");
+    if (redacted.outcome._tag !== "Failed") return;
+    const error = redacted.outcome.error;
+    assert.strictEqual(error._tag, "AttributeResolveError");
+    if (error._tag !== "AttributeResolveError") return;
+    assert.strictEqual(error.attribute, "dept");
+    assert.strictEqual(error.cause, ERASED_TEXT);
+    assert.deepStrictEqual(redacted.erased, { resourceFields: 2, resourceId: 1, text: 1 });
+  });
+
+  it("a redaction that keeps the whole resource still replaces host text, and nothing else", () => {
+    const original = failedRecord(new AttributeResolveError({ attribute: "dept", cause: SENTINEL }));
+    const redacted = decisionOf(redactRecord(redaction({ subjectAttributes: "Dropped" }), original));
+    assert.strictEqual(redacted.resource, original.resource);
+    assert.deepStrictEqual(redacted.erased, { text: 1 });
+  });
+
+  it("under NO_REDACTION a failed record is untouched", () => {
+    const original = failedRecord(new AttributeResolveError({ attribute: "dept", cause: SENTINEL }));
+    assert.strictEqual(redactRecord(NO_REDACTION, original), original);
+  });
+
+  it("every error that carries host text loses it, and keeps its structural parts", () => {
+    const cases: ReadonlyArray<readonly [EvaluationError, (error: EvaluationError) => unknown]> = [
+      [
+        new RelationshipResolveError({
+          relation: "owner",
+          resourceId: makeResourceId("doc-1"),
+          cause: SENTINEL,
+        }),
+        (error) => error._tag === "RelationshipResolveError" && [error.relation, error.cause, error.resourceId],
+      ],
+      [
+        new DecisionHistoryUnavailable({ event: "approved", cause: SENTINEL }),
+        (error) => error._tag === "DecisionHistoryUnavailable" && [error.event, error.cause],
+      ],
+      [
+        new SignatureHistoryUnavailable({
+          subjectId: makeSubjectId("u1"),
+          resourceId: makeResourceId("doc-1"),
+          cause: SENTINEL,
+        }),
+        (error) =>
+          error._tag === "SignatureHistoryUnavailable" && [error.subjectId, error.resourceId, error.cause],
+      ],
+      [
+        new CustomPredicateError({ name: "isOwner", reason: SENTINEL }),
+        (error) => error._tag === "CustomPredicateError" && [error.name, error.reason],
+      ],
+    ];
+    const expected = [
+      ["owner", ERASED_TEXT, ERASED_TEXT],
+      ["approved", ERASED_TEXT],
+      ["u1", undefined, ERASED_TEXT],
+      ["isOwner", ERASED_TEXT],
+    ];
+    cases.forEach(([error, parts], index) => {
+      const redacted = decisionOf(redactRecord(titleOnly, failedRecord(error)));
+      assert.strictEqual(redacted.outcome._tag, "Failed");
+      if (redacted.outcome._tag !== "Failed") return;
+      assert.strictEqual(redacted.outcome.error._tag, error._tag);
+      assert.deepStrictEqual(parts(redacted.outcome.error), expected[index], error._tag);
+    });
+  });
+
+  it("an error with no host text passes through unchanged", () => {
+    for (const error of [new MissingResource({ attribute: "owner" }), new MissingAction({ expected: "read" })]) {
+      const redacted = decisionOf(redactRecord(titleOnly, failedRecord(error)));
+      assert.strictEqual(redacted.outcome._tag, "Failed");
+      if (redacted.outcome._tag !== "Failed") return;
+      assert.strictEqual(redacted.outcome.error, error);
+    }
+  });
+});
+
+describe("an obligation record loses an erased resource id (BEH-QD-908)", () => {
+  const obligations = new ObligationRecord({
+    evaluationId: "eval-1",
+    at: 1000,
+    outcome: "Discharged",
+    obligationIds: ["audit.log"],
+    subjectId: makeSubjectId("u1"),
+    action: "read",
+    resourceId: makeResourceId("doc-1"),
+  });
+
+  it("drops resourceId and counts it when the allowlist erases the id", () => {
+    const redacted = redactRecord(titleOnly, obligations);
+    assert.strictEqual(redacted._tag, "Obligations");
+    if (redacted._tag !== "Obligations") return;
+    assert.isFalse("resourceId" in redacted);
+    assert.strictEqual(redacted.subjectId, "u1");
+    assert.deepStrictEqual(redacted.erased, { resourceId: 1 });
+  });
+
+  it("is untouched under IdOnly, which keeps the id", () => {
+    assert.strictEqual(redactRecord(redaction({ resource: ResourceRedaction.IdOnly() }), obligations), obligations);
+  });
+});
+
+describe("erased names a path only where the record's policy reads it (BEH-QD-907)", () => {
+  const wide = { id: "doc-1", title: "T", ssn: "S", dept: "D", secret: "X" };
+  const reads = (...attributes: ReadonlyArray<string>) =>
+    P.allOf(attributes.map((name) => P.hasResourceAttribute(name, M.eq(M.literal("v")))));
+  const denied = new Deny({
+    evaluationId: "eval-1",
+    subjectId: makeSubjectId("u1"),
+    durationMillis: 1,
+    trace: denyTrace("no"),
+  });
+
+  it("names ssn and dept, sorted, and not the secret the policy never reads", () => {
+    const redacted = decisionOf(
+      redactRecord(
+        titleOnly,
+        recordOf({ resource: wide, policy: reads("ssn", "dept"), outcome: new Decided({ decision: denied }) }),
+      ),
+    );
+    assert.deepStrictEqual(redacted.erased, {
+      resourceFields: 4,
+      resourceId: 1,
+      paths: ["dept", "ssn"],
+    });
+  });
+
+  it("names nothing when the policy reads no resource key", () => {
+    const redacted = decisionOf(
+      redactRecord(titleOnly, recordOf({ resource: wide, outcome: new Decided({ decision: denied }) })),
+    );
+    assert.isUndefined(redacted.erased?.paths);
+  });
+
+  it("names nothing when the policy reads the whole resource", () => {
+    const redacted = decisionOf(
+      redactRecord(
+        titleOnly,
+        recordOf({ resource: wide, policy: P.hasCustom("anything"), outcome: new Decided({ decision: denied }) }),
+      ),
+    );
+    assert.isUndefined(redacted.erased?.paths);
+    assert.strictEqual(redacted.erased?.resourceFields, 4);
+  });
+});
+
+describe("a projection is idempotent and unions with what a record already states (BEH-QD-907, BEH-QD-910)", () => {
+  it("projecting an already projected record with the same redaction adds no count", () => {
+    const once = redactRecord(titleOnly, record(document));
+    assert.deepStrictEqual(redactRecord(titleOnly, once), once);
+  });
+
+  it("a record that already carries erased keeps it, unioned with the new counts", () => {
+    const upstream = recordOf({
+      resource: document,
+      erased: { resourceFields: 1, text: 2, paths: ["zzz"] },
+      outcome: new Decided({
+        decision: new Deny({
+          evaluationId: "eval-1",
+          subjectId: makeSubjectId("u1"),
+          durationMillis: 1,
+          trace: denyTrace("no"),
+        }),
+      }),
+    });
+    const redacted = decisionOf(redactRecord(titleOnly, upstream));
+    assert.deepStrictEqual(redacted.erased, {
+      resourceFields: 3,
+      resourceId: 1,
+      text: 2,
+      paths: ["zzz"],
+    });
+  });
+});
+
+describe("a projection that fails yields the minimal record (BEH-QD-909)", () => {
+  const SENTINEL = "ZQSENTINEL-hostile";
+
+  /** The Withheld outcome and total erasure a failed projection must give. */
+  const assertMinimal = (redacted: SinkRecord, original: DecisionRecord): void => {
+    const decision = decisionOf(redacted);
+    assert.deepStrictEqual(decision.outcome, new Withheld({ kept: "Deny" }));
+    assert.deepStrictEqual(decision.erased, { total: true });
+    assert.strictEqual(decision.policy, original.policy);
+    assert.isFalse("resource" in decision);
+    assert.notStrictEqual(redacted, original);
+  };
+
+  const denied = new Decided({
+    decision: new Deny({
+      evaluationId: "eval-1",
+      subjectId: makeSubjectId("u1"),
+      durationMillis: 1,
+      trace: denyTrace(`reason ${SENTINEL}`),
+    }),
+  });
+
+  it("a getter on a kept key that throws", () => {
+    const hostile = {
+      id: "doc-1",
+      get title(): string {
+        throw new Error(SENTINEL);
+      },
+    };
+    const original = recordOf({ resource: hostile, outcome: denied });
+    assertMinimal(redactRecord(titleOnly, original), original);
+  });
+
+  it("a revoked proxy as the resource", () => {
+    const { proxy, revoke } = Proxy.revocable<Record<string, unknown>>({ id: "doc-1" }, {});
+    revoke();
+    const original = recordOf({ resource: proxy, outcome: denied });
+    assertMinimal(redactRecord(titleOnly, original), original);
+  });
+
+  it("a cycle under a kept key", () => {
+    const cycle: Record<string, unknown> = { note: SENTINEL };
+    cycle["self"] = cycle;
+    const original = recordOf({ resource: { id: "doc-1", title: cycle }, outcome: denied });
+    assertMinimal(redactRecord(titleOnly, original), original);
+  });
+
+  it("the minimal record encodes, and carries none of the hostile text", () => {
+    const { proxy, revoke } = Proxy.revocable<Record<string, unknown>>({ id: "doc-1" }, {});
+    revoke();
+    const redacted = redactRecord(titleOnly, recordOf({ resource: proxy, outcome: denied }));
+    const text = Result.match(encodeSinkRecordString(redacted), {
+      onSuccess: (written) => written,
+      onFailure: (error) => assert.fail(`refused: ${JSON.stringify(error.refusal)}`),
+    });
+    assert.include(text, '"outcome":{"_tag":"Withheld","kept":"Deny"}');
+    assert.include(text, '"erased":{"total":true}');
+    assert.notInclude(text, SENTINEL);
   });
 });
