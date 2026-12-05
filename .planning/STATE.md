@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Phase 120 complete, ready to plan Phase 121
-last_updated: "2026-12-05T07:02:48.681Z"
+stopped_at: Completed QD-121-01-PLAN.md
+last_updated: "2026-12-05T07:17:16.181Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 120 complete, transitioned to Phase 121
-state_head: 6c9dcf598cf883ba461a5b63fe587a2d5ef0cde6
+last_activity_desc: Phase QD-121 execution started
+state_head: a6d3eb6a240fb07cea3c2139852459bf28d3fbf2
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 18
+  completed_plans: 19
   percent: 11
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-120 — Data plane
+**Current focus:** Phase QD-121 — Model
 
 ## Current Position
 
-Phase: 121 (Model) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-05 — Phase 120 complete, transitioned to Phase 121
+Phase: QD-121 (Model) — EXECUTING
+Plan: 2 of 20
+Status: Executing Phase QD-121
+Last activity: 2026-12-05 — Phase QD-121 execution started
 
 Progress: [█░░░░░░░░░] 11%
 
@@ -1071,6 +1071,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-120 P16 | 25 min | 3 tasks | 8 files |
 | Phase QD-120 P18 | ~60min | 3 tasks | 48 files |
 | Phase QD-120 P17 | 75min | 3 tasks | 21 files |
+| Phase QD-121 P01 | 35 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1963,6 +1964,7 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-120]: The diagnostics wire omits PortCallLog.evaluationSpans as locked by the plan; a remote callsOf reads NotCollected until Phase 123 adds an optional field
 - [Phase QD-120]: ADR-QD-238: the sink wire is version 1, read alone; every other version is UnsupportedVersion with supported [1]; the pre-0.10 form keeps no version name (CCR-QD-531)
 - [Phase QD-120]: Plan 17: gate 14 probes a string-valued export by a mention beyond its import (VALUE_PROBES), because a Proxy cannot wrap a primitive; callables are probed by call
+- [Phase QD-121]: ADR-QD-239 and ADR-QD-240 record the gate registry contract in core (keyed by gateKeyOf) and Effect UI's gate registration and hydration counters; ADR-QD-183 amended for React's payload-producer Exclude of StaticPayload and PayloadWithFailure
 
 ### Pending Todos
 
@@ -2086,8 +2088,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T03:54:03.736Z
-Stopped at: Phase 120 complete, ready to plan Phase 121
+Last session: 2026-12-05T07:17:15.882Z
+Stopped at: Completed QD-121-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
