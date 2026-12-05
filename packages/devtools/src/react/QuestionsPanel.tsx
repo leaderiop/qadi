@@ -20,14 +20,20 @@
  * A reader arrives here asking "why is this button missing", which the first
  * view cannot answer and the second can — and the lens can point at the place
  * the button is not.
+ *
+ * A group the join cannot stand behind is listed apart, under a marker that says why: a guard
+ * with no key joins no question, and guards a hash collision put together may ask different
+ * ones. Neither is merged into a question's row silently (ADR-QD-239).
  */
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import type { CSSProperties, FC, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import type { GateInstance, Resource } from "@qadi/core";
 import { policyLabel } from "../model/Catalogue.ts";
 import type { ReadableStore } from "../model/ExternalStore.ts";
 import type {
+  GateGroup,
   GatesView,
   QuestionRow,
   QuestionsSnapshot,
@@ -127,6 +133,8 @@ export const QuestionsPanel: FC<QuestionsPanelProps> = ({
 
       {gatesBlock(read.questions.gates)(view)}
 
+      <FlaggedGroups groups={read.questions.groups} lens={view} />
+
       {questionsBlock(read.questions.questions)(view)}
 
       <Hydration view={shown} />
@@ -199,6 +207,65 @@ const questionsBlock: (view: QuestionsView) => (lens: LensView) => ReactNode = M
     ),
   }),
 );
+
+/** What each flag says: the marker's visible text, and the sentence a screen reader gets. */
+interface FlagText {
+  readonly text: string;
+  readonly label: string;
+}
+
+const NOT_KEYABLE: FlagText = { text: "not keyable", label: "not keyable: joins no question" };
+const COLLIDED: FlagText = {
+  text: "hash collision",
+  label: "hash collision: these guards may ask different questions",
+};
+
+const Flag: FC<{ readonly flag: FlagText; readonly testId: string }> = ({
+  flag,
+  testId,
+}) => (
+  <span
+    role="note"
+    aria-label={flag.label}
+    title={flag.label}
+    style={{ color: colors.error, fontSize: font.sizeSmall }}
+    data-testid={testId}
+  >
+    {flag.text}
+  </span>
+);
+
+/** The groups the join cannot stand behind, each with its guards; nothing when every group is plain. */
+const FlaggedGroups: FC<{ readonly groups: ReadonlyArray<GateGroup>; readonly lens: LensView }> = ({
+  groups,
+  lens,
+}) => {
+  const flagged = groups.filter((group) => Option.isNone(group.key) || group.collided);
+  return flagged.length === 0 ? null : (
+    <div data-testid="qadi-flagged-groups">
+      {flagged.map((group, index) => (
+        <div key={`${group.label}-${index}`} data-testid="qadi-flagged-group">
+          <div style={row}>
+            <span>{group.label}</span>
+            <span style={{ ...muted, fontSize: font.sizeSmall }}>
+              {group.resource === undefined ? "no resource" : resourceOf(group.resource)}
+            </span>
+            {Option.isNone(group.key) ? <Flag flag={NOT_KEYABLE} testId="qadi-group-unkeyable" /> : null}
+            {group.collided ? <Flag flag={COLLIDED} testId="qadi-group-collided" /> : null}
+          </div>
+          {group.instances.map((instance) => (
+            <InstanceRow
+              key={instance.id}
+              instance={instance}
+              picked={pickedOf(lens.snapshot) === instance.id}
+              session={lens.session}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+};
 
 /** One question, and the guards currently asking it. */
 const Question: FC<{

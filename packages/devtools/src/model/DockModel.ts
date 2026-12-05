@@ -59,6 +59,7 @@ import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts"
 import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.ts";
 import {
   joinQuestions,
+  RegistryRead,
   type AskedQuestionLike,
   type GatesSnapshot,
   type QuestionsSnapshot,
@@ -359,10 +360,15 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // from another and the poll's status cannot move it. Built after the feeds and before any
   // host listener, so the join moves before the cards.
   // The declared names reach the groups' labels and nothing else, so the key holds the declared
-  // policies and not the whole catalogue: a roles-only change recomputes nothing.
+  // policies and not the whole catalogue (a roles-only change recomputes nothing), and only while
+  // a guard is listed: with none there is no label to move.
   const questions = yield* makeDerivedStore({
     parents: [gatesFeed],
-    key: (): QuestionsKey => ({ feed: gatesFeed.getSnapshot(), declared: held.catalogue?.policies }),
+    key: (): QuestionsKey => {
+      const feed = gatesFeed.getSnapshot();
+      const labelled = RegistryRead.$is("Read")(feed.registry) && feed.registry.instances.length > 0;
+      return { feed, declared: labelled ? held.catalogue?.policies : undefined };
+    },
     compute: ({ feed, declared }) => joinQuestions(feed, declared),
   });
   // The port cards are a function of the shown reading alone: no host code is read, so nothing here is guarded.

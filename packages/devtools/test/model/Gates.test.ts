@@ -2,14 +2,16 @@
  * Grouping live guards by the question they ask.
  *
  * The load-bearing property is that a group here is **exactly an atom** in
- * `@qadi/react`: both use `Equal.equals`, which is structural in Effect v4. If
+ * `@qadi/react`: the atom shares by `Equal.equals`, structural in Effect v4, and the group
+ * by the policy's hash, which is the same for two structurally equal policies. If
  * they disagreed, the panel would claim two questions where the evaluator sees
  * one — which is the failure BEH-QD-217 was written to prevent, and this
  * increment preserves it rather than abandoning it.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { GatePolicy, hasPermission, hasRole, permission } from "@qadi/core";
-import type { GateInstance, GateState, Policy } from "@qadi/core";
+import * as Option from "effect/Option";
+import { GatePolicy, gateKeyOf, hasPermission, hasRole, permission } from "@qadi/core";
+import type { GateInstance, GateState, Policy, Resource } from "@qadi/core";
 import {
   GATE_STATES,
   displayOfGateState,
@@ -59,10 +61,11 @@ describe("gateGroups", () => {
     assert.strictEqual(groups[0]?.instances.length, 2);
   });
 
-  it("GROUPS A POLICY BUILT TWICE, because equality is structural", () => {
+  it("GROUPS A POLICY BUILT TWICE, because the key is the policy's reference identity", () => {
     // The property that makes a group an atom. Two separately constructed but
     // equal policies share one atom in `@qadi/react`; they must share one row
-    // here, or the panel disagrees with the evaluator.
+    // here, or the panel disagrees with the evaluator. The key is the policy's hash,
+    // so a policy built twice is one key.
     const groups = gateGroups([
       instance({ id: "a", policy: hasPermission(permission("doc", "read")) }),
       instance({ id: "b", policy: hasPermission(permission("doc", "read")) }),
@@ -204,6 +207,10 @@ describe("locatableIds", () => {
   });
 });
 
+/** The key an asked row joins by, as the join computes it. */
+const keyOf = (policy: Policy, resource: Resource | undefined): string =>
+  Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy }), resource));
+
 describe("instancesAsking", () => {
   const groups = gateGroups([
     instance({ id: "a", policy: readPolicy }),
@@ -212,14 +219,14 @@ describe("instancesAsking", () => {
 
   it("finds the guards asking one question", () => {
     assert.deepStrictEqual(
-      instancesAsking(groups, readPolicy, undefined).map((one) => one.id),
+      instancesAsking(groups, keyOf(readPolicy, undefined)).map((one) => one.id),
       ["a"],
     );
   });
 
   it("distinguishes the resource-scoped question", () => {
     assert.deepStrictEqual(
-      instancesAsking(groups, readPolicy, { id: "x" }).map((one) => one.id),
+      instancesAsking(groups, keyOf(readPolicy, { id: "x" })).map((one) => one.id),
       ["b"],
     );
   });
@@ -227,7 +234,7 @@ describe("instancesAsking", () => {
   it("is empty for a question nothing is mounted for", () => {
     // A real and common state, not an error: a component that asked and then
     // unmounted leaves its question behind in the atom layer.
-    assert.deepStrictEqual(instancesAsking(groups, isAdmin, undefined), []);
+    assert.deepStrictEqual(instancesAsking(groups, keyOf(isAdmin, undefined)), []);
   });
 });
 

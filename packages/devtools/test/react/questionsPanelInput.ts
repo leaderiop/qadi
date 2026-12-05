@@ -8,8 +8,9 @@
  *
  * It does not call `joinQuestions`. The join is pinned by `Gates.test.ts` and by the model's
  * property test, and a panel test that built its input with it would take a defect in the
- * join as input and not as a failure. The snapshot is written out here: `Equal.equals` over
- * policy and resource, in registry order, which is the grouping `Gates.ts` documents.
+ * join as input and not as a failure. The snapshot is written out here: each row takes the
+ * guards whose policy and resource are `Equal.equals` to its own, in registry order, and the
+ * groups are `gateGroups` of the guards, which `Gates.test.ts` and `GatesKey.test.ts` pin.
  *
  * It also returns a lens: a fresh one per call unless the caller passes one, so a test that
  * re-renders and keeps its pick passes the same session.
@@ -18,7 +19,7 @@ import * as Equal from "effect/Equal";
 import { GatePolicy } from "@qadi/core";
 import type { GateInstance } from "@qadi/core";
 import type { AskedQuestionLike } from "../../src/index.ts";
-import { GatesView, QuestionsView, type QuestionsSnapshot } from "../../src/model/Gates.ts";
+import { GatesView, QuestionsView, gateGroups, type QuestionsSnapshot } from "../../src/model/Gates.ts";
 import { makeLensSession, type LensSession } from "../../src/model/LensSession.ts";
 
 export const panelInput = (input: {
@@ -50,6 +51,7 @@ export const panelInput = (input: {
               })),
             }),
     instances: gates ?? [],
+    groups: gateGroups(gates ?? []),
   };
   return {
     questions: { subscribe: () => () => {}, getSnapshot: () => snapshot },

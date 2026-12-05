@@ -133,6 +133,7 @@ describe("a registry that could not be read", () => {
       rows: [{ question: { policy: readPolicy }, asking: undefined }],
     }),
     instances: [],
+    groups: [],
   };
   const unreadable = {
     questions: { subscribe: () => () => {}, getSnapshot: () => snapshot },
@@ -165,6 +166,7 @@ describe("questions that could not be read", () => {
       gates,
       questions: QuestionsView.Failed({ reason }),
       instances: gates._tag === "Listed" ? [gate({ id: "a" })] : [],
+      groups: [],
     };
     return render(
       <QuestionsPanel
