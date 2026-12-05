@@ -100,12 +100,13 @@ export type {
   ActedQuery,
   DecisionHistoryShape,
 } from "./DecisionHistory.ts";
-export { DEFAULT_LOG_CAPACITY, makeDecisionLog } from "./DecisionLog.ts";
+export { DEFAULT_LOG_CAPACITY, GapCount, NO_DROPS, addDropped, makeDecisionLog } from "./DecisionLog.ts";
 export type {
   DecisionLog,
   DecisionLogEntries,
   DecisionLogRead,
   DecisionLogReader,
+  DroppedRecords,
   LogCursor,
   LogEntry,
 } from "./DecisionLog.ts";

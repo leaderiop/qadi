@@ -25,8 +25,8 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as FastCheck from "fast-check";
 import { isAllowed } from "../src/Decision.ts";
-import { DEFAULT_LOG_CAPACITY, makeDecisionLog } from "../src/DecisionLog.ts";
-import type { DecisionLog } from "../src/DecisionLog.ts";
+import { DEFAULT_LOG_CAPACITY, GapCount, NO_DROPS, addDropped, makeDecisionLog } from "../src/DecisionLog.ts";
+import type { DecisionLog, DroppedRecords } from "../src/DecisionLog.ts";
 import { DecisionRecord, ObligationRecord, StoredRecord } from "../src/DecisionRecord.ts";
 import type { SinkRecord } from "../src/DecisionRecord.ts";
 import { DecisionSink } from "../src/DecisionSink.ts";
@@ -558,4 +558,145 @@ describe("makeDecisionLog — cursors and resume", () => {
       assert.deepStrictEqual(records, entries.map((entry) => entry.record));
       assert.deepStrictEqual(ids(records), ["y", "x"]);
     }));
+});
+
+describe("makeDecisionLog — dropped records (BEH-QD-911, INV-QD-470)", () => {
+  const exact = (count: number) => GapCount.Exact({ count });
+  const ingestAll = (log: DecisionLog, names: ReadonlyArray<string>) =>
+    Effect.forEach(names, (name) => log.ingest(obligations(name)), { discard: true });
+
+  it.effect("a slow subscriber's lost entries are counted from seq gaps", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server", capacity: 2 });
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const { live, dropped } = yield* log.readEntries();
+          // Five records while nothing is pulled: the sliding queue keeps the newest two.
+          yield* ingestAll(log, ["a", "b", "c", "d", "e"]);
+          const pulled = Array.from(yield* Stream.runCollect(Stream.take(live, 2)));
+          assert.deepStrictEqual(pulled.map((entry) => entry.cursor.seq), [4, 5]);
+          assert.deepStrictEqual(yield* dropped, { serverQueue: 3, disconnectGap: exact(0) });
+        }),
+      );
+    }));
+
+  it.effect("a first live entry at highWater + 1 counts 0 and highWater + 3 counts 2", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server", capacity: 2 });
+      yield* ingestAll(log, ["a", "b"]);
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const adjacent = yield* log.readEntries();
+          yield* ingestAll(log, ["c", "d"]);
+          yield* Stream.runCollect(Stream.take(adjacent.live, 2));
+          assert.strictEqual((yield* adjacent.dropped).serverQueue, 0);
+        }),
+      );
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const behind = yield* log.readEntries();
+          // seq 5 to 8 while nothing is pulled: the queue keeps 7 and 8, so the first pulled is highWater + 3.
+          yield* ingestAll(log, ["e", "f", "g", "h"]);
+          const first = Array.from(yield* Stream.runCollect(Stream.take(behind.live, 1)));
+          assert.strictEqual(first[0]?.cursor.seq, 7);
+          assert.strictEqual((yield* behind.dropped).serverQueue, 2);
+        }),
+      );
+    }));
+
+  it.effect("equal `at` with consecutive seq is not a gap: only seq decides", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const { live, dropped } = yield* log.read;
+          yield* log.ingest(obligations("a", 5));
+          yield* log.ingest(obligations("b", 5));
+          yield* Stream.runCollect(Stream.take(live, 2));
+          assert.deepStrictEqual(yield* dropped, NO_DROPS);
+        }),
+      );
+    }));
+
+  it.effect("read maps dropped through with the same count", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server", capacity: 1 });
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const { live, dropped } = yield* log.read;
+          yield* ingestAll(log, ["a", "b", "c"]);
+          yield* Stream.runCollect(Stream.take(live, 1));
+          assert.strictEqual((yield* dropped).serverQueue, 2);
+        }),
+      );
+    }));
+
+  it.effect("no cursor: the disconnect gap is Exact(0), and eviction or clear before the read count nothing", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server", capacity: 2 });
+      yield* ingestAll(log, ["a", "b", "c", "d"]);
+      const evicted = yield* Effect.scoped(Effect.flatMap(log.readEntries(), (read) => read.dropped));
+      assert.deepStrictEqual(evicted, NO_DROPS);
+
+      yield* log.clear;
+      const cleared = yield* Effect.scoped(Effect.flatMap(log.readEntries(), (read) => read.dropped));
+      assert.deepStrictEqual(cleared, NO_DROPS);
+    }));
+
+  it.effect("a same-epoch cursor behind the oldest retained entry counts the gap exactly", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(9_000);
+      const log = yield* makeDecisionLog({ environment: "Server", capacity: 3 });
+      yield* ingestAll(log, ["a", "b", "c", "d", "e", "f", "g"]);
+      const gap = (after: { readonly epoch: number; readonly seq: number }) =>
+        Effect.scoped(Effect.flatMap(log.readEntries(after), (read) => read.dropped));
+      // Retained: 5, 6, 7. A reader that saw seq 2 missed 3 and 4.
+      assert.deepStrictEqual(yield* gap({ epoch: 9_000, seq: 2 }), { serverQueue: 0, disconnectGap: exact(2) });
+      // Seen up to 4: the next retained entry follows directly.
+      assert.deepStrictEqual((yield* gap({ epoch: 9_000, seq: 4 })).disconnectGap, exact(0));
+      // Seen everything: nothing to deliver and nothing missed.
+      assert.deepStrictEqual((yield* gap({ epoch: 9_000, seq: 7 })).disconnectGap, exact(0));
+    }));
+
+  it.effect("a same-epoch cursor on an emptied backlog counts what the clear removed", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(9_000);
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      yield* ingestAll(log, ["a", "b", "c"]);
+      yield* log.clear;
+      const read = yield* Effect.scoped(Effect.flatMap(log.readEntries({ epoch: 9_000, seq: 1 }), (r) => r.dropped));
+      assert.deepStrictEqual(read.disconnectGap, exact(2));
+    }));
+
+  it.effect("a cursor from another epoch is Unknown, never 0", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(9_000);
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      yield* ingestAll(log, ["a", "b"]);
+      const dropped = yield* Effect.scoped(Effect.flatMap(log.readEntries({ epoch: 1, seq: 2 }), (r) => r.dropped));
+      assert.strictEqual(dropped.disconnectGap._tag, "Unknown");
+    }));
+});
+
+describe("addDropped (BEH-QD-911, INV-QD-470)", () => {
+  const known = (serverQueue: number, count: number): DroppedRecords => ({
+    serverQueue,
+    disconnectGap: GapCount.Exact({ count }),
+  });
+  const unknown = (serverQueue: number): DroppedRecords => ({ serverQueue, disconnectGap: GapCount.Unknown() });
+
+  it("adds two exact counts", () => {
+    assert.deepStrictEqual(addDropped(known(1, 2), known(3, 4)), known(4, 6));
+  });
+
+  it("an unknown gap absorbs an exact one, in either order, and queue drops still add", () => {
+    assert.deepStrictEqual(addDropped(known(1, 2), unknown(5)), unknown(6));
+    assert.deepStrictEqual(addDropped(unknown(5), known(1, 2)), unknown(6));
+    assert.deepStrictEqual(addDropped(unknown(1), unknown(1)), unknown(2));
+  });
+
+  it("NO_DROPS is the identity", () => {
+    assert.deepStrictEqual(addDropped(NO_DROPS, known(2, 3)), known(2, 3));
+    assert.deepStrictEqual(addDropped(unknown(2), NO_DROPS), unknown(2));
+  });
 });

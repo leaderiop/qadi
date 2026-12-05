@@ -30,9 +30,11 @@
  */
 import * as Chunk from "effect/Chunk";
 import * as Clock from "effect/Clock";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
+import * as Ref from "effect/Ref";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { StoredRecord, storedRecordOrder } from "./DecisionRecord.ts";
@@ -53,6 +55,55 @@ import { projectForSink } from "./SinkEmit.ts";
  */
 export const DEFAULT_LOG_CAPACITY = 500;
 
+/**
+ * How many records a reader missed in one gap: a count it knows, or the fact that it cannot say.
+ *
+ * `Unknown` is never `Exact(0)`: a cursor from another epoch says nothing about how far the
+ * reader is behind, and reporting it as nothing missed would hide the loss it exists to show
+ * (BEH-QD-911, INV-QD-470).
+ */
+export type GapCount = Data.TaggedEnum<{
+  Exact: { readonly count: number };
+  Unknown: {};
+}>;
+
+/** Constructors and guards for {@link GapCount}. */
+export const GapCount = Data.taggedEnum<GapCount>();
+
+/**
+ * The records a reader lost, in the two places a reader can lose them.
+ *
+ * `serverQueue` counts entries the reader's live subscription dropped because it pulled too
+ * slowly (a `seq` gap between consecutive live entries). `disconnectGap` counts what a resume
+ * missed between the reader's cursor and the first entry it was handed. Both are computed once,
+ * in core, from cursor `seq` gaps; `@qadi/devtools` and `@qadi/http` carry and combine them
+ * and never compute one (ADR-QD-237, BEH-QD-911).
+ */
+export interface DroppedRecords {
+  readonly serverQueue: number;
+  readonly disconnectGap: GapCount;
+}
+
+/** A reader that lost nothing: no queue drops and an exactly-zero gap. */
+export const NO_DROPS: DroppedRecords = Object.freeze({
+  serverQueue: 0,
+  disconnectGap: GapCount.Exact({ count: 0 }),
+});
+
+/**
+ * Two counts as one: queue drops add, and an unknown gap absorbs whatever it is added to.
+ *
+ * Total and symmetric, so a merged source can fold any number of parts in any order
+ * (BEH-QD-911, INV-QD-470).
+ */
+export const addDropped = (a: DroppedRecords, b: DroppedRecords): DroppedRecords => ({
+  serverQueue: a.serverQueue + b.serverQueue,
+  disconnectGap:
+    GapCount.$is("Exact")(a.disconnectGap) && GapCount.$is("Exact")(b.disconnectGap)
+      ? GapCount.Exact({ count: a.disconnectGap.count + b.disconnectGap.count })
+      : GapCount.Unknown(),
+});
+
 /** What one `read` hands a reader: the past and the future, together. */
 export interface DecisionLogRead {
   /**
@@ -71,6 +122,11 @@ export interface DecisionLogRead {
    * loses the oldest it has not pulled, never the newest.
    */
   readonly live: Stream.Stream<StoredRecord>;
+  /**
+   * What this read has lost so far: entries its live subscription dropped, and what its resume
+   * missed. Read it after pulling; it never fails and counts only what the cursors prove.
+   */
+  readonly dropped: Effect.Effect<DroppedRecords>;
 }
 
 /**
@@ -99,6 +155,8 @@ export interface LogEntry {
 export interface DecisionLogEntries {
   readonly backlog: ReadonlyArray<LogEntry>;
   readonly live: Stream.Stream<LogEntry>;
+  /** `DecisionLogRead.dropped`, for the entries this read hands out. */
+  readonly dropped: Effect.Effect<DroppedRecords>;
 }
 
 export interface DecisionLog {
@@ -285,11 +343,41 @@ export const makeDecisionLog = (options: {
         const { retained, highWater } = yield* Effect.sync(() => ({ retained: presented(entries), highWater: seq }));
         // A cursor from this epoch has already seen everything at or below it.
         const resumeAfter = after !== undefined && after.epoch === epoch ? after.seq : 0;
+        const backlog = retained.filter((entry) => entry.cursor.seq > resumeAfter);
+        // The retained entries are a contiguous run ending at the high-water mark, so the first
+        // entry the reader can be handed is the lowest backlog `seq`, or the first live one. What
+        // lies between its cursor and that entry was lost to retention or `clear` while it was away.
+        // A reader with no cursor never saw anything, so it lost nothing; a foreign cursor says
+        // nothing about this log's positions, so its gap is unknown, never zero (INV-QD-470).
+        const firstAvailable = backlog.reduce((lowest, entry) => Math.min(lowest, entry.cursor.seq), highWater + 1);
+        const disconnectGap =
+          after === undefined
+            ? GapCount.Exact({ count: 0 })
+            : after.epoch === epoch
+              ? GapCount.Exact({ count: Math.max(0, firstAvailable - after.seq - 1) })
+              : GapCount.Unknown();
+        const counted = yield* Ref.make({ serverQueue: 0, expected: highWater + 1 });
         return {
-          backlog: retained.filter((entry) => entry.cursor.seq > resumeAfter),
+          backlog,
+          // A live entry above the next expected `seq` means the sliding subscription dropped the
+          // ones between: the gap is the count, from `seq` alone, never from `at`.
           live: Stream.fromSubscription(subscription).pipe(
             Stream.filter((entry) => entry.cursor.seq > highWater),
+            // Per batch, not per element, so the subscription's chunking reaches the reader unchanged.
+            Stream.mapArrayEffect((batch) =>
+              Effect.as(
+                Ref.update(counted, (state) =>
+                  batch.reduce(
+                    ({ serverQueue, expected }, entry) => ({
+                      serverQueue: serverQueue + Math.max(0, entry.cursor.seq - expected),
+                      expected: entry.cursor.seq + 1,
+                    }),
+                    state,
+                  )),
+                batch,
+              )),
           ),
+          dropped: Effect.map(Ref.get(counted), ({ serverQueue }) => ({ serverQueue, disconnectGap })),
         };
       });
 
@@ -310,9 +398,10 @@ export const makeDecisionLog = (options: {
       clear: Effect.sync(() => {
         entries = Chunk.empty();
       }),
-      read: Effect.map(readEntries(), ({ backlog, live }) => ({
+      read: Effect.map(readEntries(), ({ backlog, live, dropped }) => ({
         backlog: backlog.map((entry) => entry.record),
         live: Stream.map(live, (entry) => entry.record),
+        dropped,
       })),
       readEntries,
     };
