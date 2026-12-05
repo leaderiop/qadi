@@ -26,6 +26,7 @@ import {
   makeDecisionLog,
   makeSubject,
   makeSubjectId,
+  NO_DROPS,
   permission,
   permissionKey,
   portsLayer,
@@ -142,8 +143,8 @@ const stored = (record: SinkRecord, environment = "Server"): StoredRecord => new
 
 /** A reader that holds nothing and streams nothing: for routes this file only constructs. */
 const emptyReader: DecisionLogReader = {
-  read: Effect.succeed({ backlog: [], live: Stream.empty }),
-  readEntries: () => Effect.succeed({ backlog: [], live: Stream.empty }),
+  read: Effect.succeed({ backlog: [], live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
+  readEntries: () => Effect.succeed({ backlog: [], live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
 };
 
 /** The `data:` of a frame — the text after `data: `, up to the blank line. */
@@ -158,8 +159,11 @@ const eventOf = (framed: string): string =>
  * log that answers with `read`, each frame through the route's SSE writer — the
  * route's body, before UTF-8.
  */
-const sseOf = (read: DecisionLogEntries, options?: DecisionLogServeOptions) =>
-  encodeDecisionStream({ readEntries: () => Effect.succeed(read) }, { encodeRecord: recordData(options) }).pipe(
+const sseOf = (read: Pick<DecisionLogEntries, "backlog" | "live">, options?: DecisionLogServeOptions) =>
+  encodeDecisionStream(
+    { readEntries: () => Effect.succeed({ ...read, dropped: Effect.succeed(NO_DROPS) }) },
+    { encodeRecord: recordData(options) },
+  ).pipe(
     Stream.map(sseText),
   );
 

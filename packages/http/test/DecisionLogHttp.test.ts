@@ -22,6 +22,7 @@ import {
   encodeDecisionStream,
   hasPermission,
   makeSubjectId,
+  NO_DROPS,
   permission,
   StoredRecord,
 } from "@qadi/core";
@@ -141,10 +142,13 @@ const entriesOf = (records: ReadonlyArray<StoredRecord>): ReadonlyArray<LogEntry
  * One read through `@qadi/core`'s stream encoder with the stream's `recordData`,
  * the route's own pairing: the kept record frames' data, read back through the codec.
  */
-const streamed = (read: DecisionLogEntries, options: DecisionLogServeOptions | undefined) =>
+const streamed = (read: Pick<DecisionLogEntries, "backlog" | "live">, options: DecisionLogServeOptions | undefined) =>
   Effect.map(
     Stream.runCollect(
-      encodeDecisionStream({ readEntries: () => Effect.succeed(read) }, { encodeRecord: recordData(options) }),
+      encodeDecisionStream(
+        { readEntries: () => Effect.succeed({ ...read, dropped: Effect.succeed(NO_DROPS) }) },
+        { encodeRecord: recordData(options) },
+      ),
     ),
     (frames) =>
       idsOf(Array.from(frames).flatMap((f) => (f.event === "synced" ? [] : [decodeStoredRecordString(f.data)]))),

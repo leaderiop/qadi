@@ -24,13 +24,16 @@ import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import type { DecodeRefusal, ReceivedFrame, StoredRecord } from "@qadi/core";
+import type { DecodeRefusal, DroppedRecords, ReceivedFrame, StoredRecord } from "@qadi/core";
 import {
+  addDropped,
   decodeDecisionStream,
   DEFAULT_LOG_CAPACITY,
   decodeRefusalAnnotations,
   DecisionStreamEvent,
   decodeStoredRecordString,
+  GapCount,
+  NO_DROPS,
   storedRecordOrder,
   thrownName,
 } from "@qadi/core";
@@ -50,6 +53,14 @@ export interface SourceRead {
   readonly backlog?: ReadonlyArray<StoredRecord>;
   /** Records made after the backlog was taken. Ends when the read's scope closes. */
   readonly live: Stream.Stream<StoredRecord>;
+  /**
+   * What this read has lost so far, as `@qadi/core` counted it from cursor `seq` gaps (BEH-QD-911).
+   *
+   * Absent means a host-built source that counts nothing, which a reader takes as unknown and
+   * never as nothing lost; every source this package builds sets it. Carried and combined here,
+   * never computed (ADR-QD-237).
+   */
+  readonly dropped?: Effect.Effect<DroppedRecords> | undefined;
 }
 
 /**
@@ -74,7 +85,7 @@ export interface Source {
  * somebody exported. The whole timeline is exercisable without a transport.
  */
 export const sourceFromRecords = (records: ReadonlyArray<StoredRecord>): Source => ({
-  read: Effect.succeed({ backlog: records, live: Stream.empty }),
+  read: Effect.succeed({ backlog: records, live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
 });
 
 /**
@@ -87,7 +98,11 @@ export const sourceFromRecords = (records: ReadonlyArray<StoredRecord>): Source 
  * backlog-and-merge path is exactly what a *server-side* aggregator would run.
  */
 export interface DecisionEventSource {
-  readonly onEvent: (event: DecisionStreamEvent, handler: (data: string) => void) => void;
+  /**
+   * One listener per event; the handler gets the event's data and its `lastEventId`, the resume
+   * position the stream last named (empty before any).
+   */
+  readonly onEvent: (event: DecisionStreamEvent, handler: (data: string, lastEventId?: string) => void) => void;
   readonly onError: (handler: () => void) => void;
   readonly close: () => void;
 }
@@ -194,6 +209,9 @@ export const sourceFromEventSource = (options: {
       // while waiting for the prelude and after, so it holds only what arrived since
       // that fiber last ran; a count bound here would truncate the prelude (ADR-QD-220).
       const frames = yield* Queue.unbounded<ReceivedFrame>();
+      // Each error is the end of one connection and `EventSource`'s own reconnect starts the next,
+      // so a frame's attempt is the errors seen before it; core turns the label into a count.
+      const attempt = { connection: 0 };
       // The connection lives exactly as long as the read's scope, so closing
       // the panel closes it rather than leaving a browser retrying a stream
       // nobody reads.
@@ -201,11 +219,17 @@ export const sourceFromEventSource = (options: {
         Effect.sync(() => {
           const source = open(options.url, withCredentials);
           for (const event of DecisionStreamEvent.literals) {
-            source.onEvent(event, (data) => {
-              Queue.offerUnsafe(frames, { event, data });
+            source.onEvent(event, (data, lastEventId) => {
+              Queue.offerUnsafe(frames, {
+                event,
+                data,
+                id: lastEventId === undefined || lastEventId === "" ? undefined : lastEventId,
+                connection: attempt.connection,
+              });
             });
           }
           source.onError(() => {
+            attempt.connection += 1;
             options.onDisconnect?.();
           });
           return source;
@@ -220,6 +244,9 @@ export const sourceFromEventSource = (options: {
     }),
   };
 };
+
+/** What a source that counts nothing contributes to a merge: no queue drops, an unknown gap. */
+const UNCOUNTED: DroppedRecords = { serverQueue: 0, disconnectGap: GapCount.Unknown() };
 
 /**
  * Several sources as one.
@@ -244,8 +271,9 @@ export const sourceFromEventSource = (options: {
  * processes interleave — by core's `storedRecordOrder`, the one order a stored
 record is read in (INV-QD-039), so a merged backlog and the timeline cannot
 disagree about where an unknown (`NaN`) time goes; `sort` is stable, so two
-unknowns keep their arrival order. **Not** deduplicated: `EventSource` reconnects
- * and re-reads, and the timeline already folds by
+unknowns keep their arrival order. **`dropped` is the parts' counts added** with core's
+ * `addDropped`, a part that has none counting as an unknown gap. **Not** deduplicated: `EventSource`
+ * reconnects and re-reads, and the timeline already folds by
  * evaluation id — doing it here as well would be two places to be wrong.
  */
 export const mergeSources = (sources: ReadonlyArray<Source>): Source => ({
@@ -255,9 +283,14 @@ export const mergeSources = (sources: ReadonlyArray<Source>): Source => ({
       parts.map((part) => part.live),
       { concurrency: "unbounded" },
     );
+    // A part that counts nothing is a part whose losses are unknown, not nil (INV-QD-470).
+    const dropped = Effect.map(
+      Effect.forEach(parts, (part) => part.dropped ?? Effect.succeed(UNCOUNTED)),
+      (counts) => counts.reduce(addDropped, NO_DROPS),
+    );
     return backlogs.length === 0
-      ? { live }
-      : { backlog: backlogs.flat().sort(storedRecordOrder), live };
+      ? { live, dropped }
+      : { backlog: backlogs.flat().sort(storedRecordOrder), live, dropped };
   }),
 });
 
@@ -321,7 +354,8 @@ const malformed = (
 const openEventSource = (url: string, withCredentials: boolean): DecisionEventSource => {
   const source = new EventSource(url, { withCredentials });
   return {
-    onEvent: (event, handler) => source.addEventListener(event, (message) => handler(message.data)),
+    onEvent: (event, handler) =>
+      source.addEventListener(event, (message) => handler(message.data, message.lastEventId)),
     onError: (handler) => source.addEventListener("error", () => handler()),
     close: () => source.close(),
   };

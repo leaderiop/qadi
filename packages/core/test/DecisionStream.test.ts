@@ -98,7 +98,7 @@ const byId = (record: StoredRecord): Effect.Effect<Option.Option<string>> =>
   );
 
 /** A log that answers every read with `read`, and remembers each cursor it was asked after. */
-const fakeLog = (read: DecisionLogEntries) => {
+const fakeLog = (read: Pick<DecisionLogEntries, "backlog" | "live">) => {
   const asked: Array<LogCursor | undefined> = [];
   return {
     asked,
@@ -106,13 +106,13 @@ const fakeLog = (read: DecisionLogEntries) => {
       readEntries: (after?: LogCursor) =>
         Effect.sync(() => {
           asked.push(after);
-          return read;
+          return { ...read, dropped: Effect.succeed(NO_DROPS) };
         }),
     },
   };
 };
 
-const framesOf = (read: DecisionLogEntries, after?: string) =>
+const framesOf = (read: Pick<DecisionLogEntries, "backlog" | "live">, after?: string) =>
   Effect.map(
     Stream.runCollect(encodeDecisionStream(fakeLog(read).log, { after, encodeRecord: byId })),
     (frames) => Array.from(frames),

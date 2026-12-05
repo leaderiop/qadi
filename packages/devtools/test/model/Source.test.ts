@@ -21,6 +21,8 @@ import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 import {
   DecodeRefusal,
+  GapCount,
+  NO_DROPS,
   encodeSinkRecordString,
   encodeStoredRecordString,
   makeDecisionLog,
@@ -28,7 +30,7 @@ import {
   WIRE_VERSIONS,
 } from "@qadi/core";
 import { DecisionStreamEvent } from "@qadi/core";
-import type { StoredRecord } from "@qadi/core";
+import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import { collectingLogger } from "@qadi/testing";
 import {
   type DecisionEventSource,
@@ -57,16 +59,21 @@ import { decisionRecord, obligationRecord } from "../helpers.ts";
  * (ADR-QD-097), so the helpers below that model a server queue one first.
  */
 const fakeEventSource = () => {
-  const handlers = new Map<DecisionStreamEvent, (data: string) => void>();
+  const handlers = new Map<DecisionStreamEvent, (data: string, lastEventId?: string) => void>();
   let onError: (() => void) | undefined;
   let closed = false;
   let failFirst = false;
-  const pending: Array<{ readonly event: DecisionStreamEvent; readonly data: string }> = [];
+  const pending: Array<
+    { readonly event: DecisionStreamEvent; readonly data: string; readonly id?: string } | "error"
+  > = [];
 
   const flush = () => {
     if (handlers.size < 3 || onError === undefined) return;
     if (failFirst) onError();
-    for (const frame of pending) handlers.get(frame.event)?.(frame.data);
+    for (const frame of pending) {
+      if (frame === "error") onError();
+      else handlers.get(frame.event)?.(frame.data, frame.id);
+    }
     pending.length = 0;
   };
 
@@ -88,8 +95,11 @@ const fakeEventSource = () => {
     open: () => source,
     /** Queues `message` frames — what a server sends live, after its prelude. */
     queue: (frames: ReadonlyArray<string>) => pending.push(...frames.map((data) => ({ event: "message" as const, data }))),
-    /** Queues one frame of any event. */
-    queueEvent: (event: DecisionStreamEvent, data: string) => pending.push({ event, data }),
+    /** Queues one frame of any event, with the `lastEventId` an `EventSource` would carry. */
+    queueEvent: (event: DecisionStreamEvent, data: string, id?: string) =>
+      pending.push(id === undefined ? { event, data } : { event, data, id }),
+    /** Queues the end of a connection: the error `EventSource` reports before it reconnects. */
+    queueError: () => pending.push("error"),
     /** Sends one frame now, as a server does after its prelude; before every handler is attached it queues it. */
     emit: (event: DecisionStreamEvent, data: string) => {
       if (handlers.size >= 3 && onError !== undefined) handlers.get(event)?.(data);
@@ -176,6 +186,12 @@ describe("sourceFromRecords", () => {
 
       assert.deepStrictEqual(yield* backlogOf(source), records);
       assert.deepStrictEqual(yield* allLiveOf(source), []);
+    }));
+
+  it.effect("reports nothing dropped: a fixed set lost nothing (BEH-QD-911)", () =>
+    Effect.gen(function* () {
+      const read = yield* Effect.scoped(sourceFromRecords([decisionRecord({ evaluationId: "a" })]).read);
+      assert.deepStrictEqual(yield* read.dropped ?? Effect.die("no dropped"), NO_DROPS);
     }));
 
   // E1.7 — zero records ever.
@@ -858,6 +874,48 @@ describe("sourceFromEventSource", () => {
  * environment happens to provide: a test whose outcome depends on happy-dom's
  * feature list is a test that changes meaning when happy-dom is upgraded.
  */
+describe("sourceFromEventSource — dropped records (BEH-QD-911, INV-QD-470)", () => {
+  const record = (id: string) => frameOf(decisionRecord({ evaluationId: id }));
+
+  /** Reads `count` live records, then what the read says was dropped. */
+  const droppedAfter = (fake: ReturnType<typeof fakeEventSource>, count: number) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const read = yield* sourceFromEventSource({ url: "/__decisions", open: fake.open }).read;
+        yield* Stream.runDrain(Stream.take(read.live, count));
+        return yield* read.dropped ?? Effect.die("a source built here sets dropped");
+      }),
+    );
+
+  it.effect("a gap between ids on one connection is the server's queue", () =>
+    Effect.gen(function* () {
+      const fake = fakeEventSource();
+      fake.queueEvent("synced", '{"backlog":0}');
+      fake.queueEvent("message", record("a"), "7.1");
+      fake.queueEvent("message", record("b"), "7.4");
+      assert.deepStrictEqual(yield* droppedAfter(fake, 2), { serverQueue: 2, disconnectGap: GapCount.Exact({ count: 0 }) });
+    }));
+
+  it.effect("a gap across a connection error is the disconnect gap", () =>
+    Effect.gen(function* () {
+      const fake = fakeEventSource();
+      fake.queueEvent("synced", '{"backlog":0}');
+      fake.queueEvent("message", record("a"), "7.1");
+      fake.queueError();
+      fake.queueEvent("message", record("b"), "7.4");
+      assert.deepStrictEqual(yield* droppedAfter(fake, 2), { serverQueue: 0, disconnectGap: GapCount.Exact({ count: 2 }) });
+    }));
+
+  it.effect("an event without a last event id counts nothing", () =>
+    Effect.gen(function* () {
+      const fake = fakeEventSource();
+      fake.queueEvent("synced", '{"backlog":0}');
+      fake.queueEvent("message", record("a"), "");
+      fake.queueEvent("message", record("b"));
+      assert.deepStrictEqual(yield* droppedAfter(fake, 2), NO_DROPS);
+    }));
+});
+
 describe("the default EventSource", () => {
   const instances: Array<FakeEventSource> = [];
   let closed = 0;
@@ -1118,6 +1176,39 @@ describe("mergeSources", () => {
       // rather than an empty run the reader would have to distinguish.
       assert.deepStrictEqual(got.map((r) => r.record.evaluationId), ["kept"]);
     }));
+
+  describe("dropped (BEH-QD-911, INV-QD-470)", () => {
+    const counting = (dropped: DroppedRecords | undefined): Source => ({
+      read: Effect.succeed({
+        live: Stream.empty,
+        ...(dropped === undefined ? {} : { dropped: Effect.succeed(dropped) }),
+      }),
+    });
+    const droppedOf = (source: Source) =>
+      Effect.scoped(Effect.flatMap(source.read, (read) => read.dropped ?? Effect.die("merge sets dropped")));
+    const known = (serverQueue: number, count: number): DroppedRecords => ({
+      serverQueue,
+      disconnectGap: GapCount.Exact({ count }),
+    });
+
+    it.effect("adds each part's count with addDropped", () =>
+      Effect.gen(function* () {
+        const merged = mergeSources([counting(known(1, 2)), counting(known(3, 4)), sourceFromRecords([])]);
+        assert.deepStrictEqual(yield* droppedOf(merged), known(4, 6));
+      }));
+
+    it.effect("a part that counts nothing makes the disconnect gap unknown, never 0", () =>
+      Effect.gen(function* () {
+        const got = yield* droppedOf(mergeSources([counting(known(1, 2)), counting(undefined)]));
+        assert.strictEqual(got.serverQueue, 1);
+        assert.strictEqual(got.disconnectGap._tag, "Unknown");
+      }));
+
+    it.effect("merging nothing lost nothing", () =>
+      Effect.gen(function* () {
+        assert.deepStrictEqual(yield* droppedOf(mergeSources([])), NO_DROPS);
+      }));
+  });
 
   it.effect("merging nothing answers nothing, and does not pretend to", () =>
     Effect.gen(function* () {
