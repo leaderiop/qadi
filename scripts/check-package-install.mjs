@@ -1660,6 +1660,8 @@ writeFileSync(
         skipLibCheck: false,
         verbatimModuleSyntax: true,
         types: ["react"],
+        // A comment that names a probe is no use of it, so none reaches `mentionedBeyondImport`.
+        removeComments: true,
         outDir: "out",
       },
       files: ["consumer.ts"],
@@ -1840,7 +1842,10 @@ if (consumerReady) {
     }
     // A string value cannot be wrapped, so it counts when the compiled consumer names it beyond its import.
     const compiled = existsSync(join(SANDBOX, "out", "consumer.js")) ? readFileSync(join(SANDBOX, "out", "consumer.js"), "utf8") : "";
-    const mentionedBeyondImport = (name) => (compiled.match(new RegExp(`\\b${name}\\b`, "g")) ?? []).length >= 2;
+    // The emit has no comments (`removeComments`), and the text of a string is blanked too, so a name in an
+    // `expect` title is no use. shortcut: a template literal's text is read as code, none in the consumer names a probe.
+    const codeOnly = compiled.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""');
+    const mentionedBeyondImport = (name) => (codeOnly.match(new RegExp(`\\b${name}\\b`, "g")) ?? []).length >= 2;
     const used = (name) => called.has(name) || (VALUE_PROBES.has(name) && mentionedBeyondImport(name));
     const devtoolsUncalled = DEVTOOLS_RUNTIME_PROBES.filter((name) => !used(name));
     if (devtoolsUncalled.length > 0) {
