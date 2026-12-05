@@ -624,7 +624,29 @@ Plans:
   - Pairing, batching and bounded stores are standard patterns. Pre-register the two benchmark criteria (flat 500 to 5,000; backlog under 100 ms) before the code.
   - The gate registry reversal needs an ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053 plus the `react-free-write-side` rule; the writer is reachable only from the registry a binding is handed. The join becomes ref-keyed, which changes characterisation cells that pin today's structural join: the owner approves each before it changes.
   - Keep `GateRegistry.ts` a leaf (`pnpm circular`), and make `surface-diff.mjs` list exactly the moved names. `makeDockModel` going public amends ADR-QD-099.
-**Plans**: TBD
+**Plans**: 20 plans
+
+Plans:
+- [ ] 121-01 (W1): Reserve every phase id by role and write the gate-registry and Effect UI ADRs, amending the ADRs they touch.
+- [ ] 121-02 (W2): Write the model ADR, commit the pre-registered benchmark workloads and criteria, and add the bench criteria reader with its self-test as a gate.
+- [ ] 121-03 (W3): Snapshot the surface and build the gate registry contract in `@qadi/core` as a leaf (`GateRegistry.ts`, `GatePolicy`, `gateKeyOf`, `gateWriterFor`), with its house rule.
+- [ ] 121-04 (W4): Re-point `@qadi/react` to core's registry: the atom set, guards, barrel, react tests, react overview rows, gate-14 probes and doc fences.
+- [ ] 121-05 (W5): Retype the dock to core's `GateInstance`/`GateRegistry` and bring the crossing consumers (gate-instances steps, nextjs example, gate 14's literal) with it.
+- [ ] 121-06 (W6): Reshape devtools' own test fixtures, helpers and type pins to core's contract, and run every gate green.
+- [ ] 121-07 (W7): Join guards by `gateKeyOf`, flag key collisions, and label groups from the declared catalogue.
+- [ ] 121-08 (W8): Register Effect UI's `Can`/`Cannot` into a supplied core registry through `decisionLayer({ gates })`.
+- [ ] 121-09 (W9): Count Effect UI hydration in the default registry and turn page-state refusals into two hydration drop rows.
+- [ ] 121-10 (W10): Copy today's pairing and ingest into tests as a differential oracle with a generative property.
+- [ ] 121-11 (W11): Pair incrementally through a pair index the timeline store keeps, judged against the oracle.
+- [ ] 121-12 (W12): Insert a backlog in one `acceptMany` call that publishes once.
+- [ ] 121-13 (W13): Batch live records per frame through an injected frame effect and a bounded pending batch.
+- [ ] 121-14 (W14): Run the pairing and backlog benchmarks against the pre-registered criteria and record the verdicts in the model ADR.
+- [ ] 121-15 (W15): Count lost records by stage in a drop ledger and show it in the dock's timeline notice.
+- [ ] 121-16 (W16): Report every model store's bound and occupancy through a `bounds` store.
+- [ ] 121-17 (W17): Refuse polling intervals outside 1 to 600,000 ms at every configure.
+- [ ] 121-18 (W18): Make `makeDockModel` and every type it names public, reach the lens through the model, and prove two bindings in one question.
+- [ ] 121-19 (W19): Build the agreement corpus every verdict-producing devtools feature runs against `evaluate`.
+- [ ] 121-20 (W20): Write the behaviours, invariants, traceability, changesets and upgrade notes, compare the surface, and run `pnpm check:pr` green.
 
 ### Phase 122: Dock island
 

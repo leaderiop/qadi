@@ -426,6 +426,23 @@ Timeline expectation) are kept byte for byte.
     `GatePolicy`; a `GateInstanceLike`/`GateRegistryLike` import becomes core's). Why: D-06. Approval asked because
     several are characterisation files; a value change in any of them still stops the executor.
 
+**Rows 14 to 17, approved by the owner on 2026-12-05** (AskUserQuestion, "Approve all four"), found while planning; the
+same rules apply (the SUMMARY lists each change; any other change stops the executor):
+
+14. react's reporter-default and reporter-naming tests for the removed react `makeGateRegistry`
+    (`packages/react/test/GateRegistry.store.test.ts`, `packages/react/test/DeveloperSignalReporters.test.tsx`): each is
+    removed where a `makeQadiAtoms` test already pins the same behaviour, otherwise re-pointed at
+    `makeQadiAtoms(...).gates` with its message text unchanged. Why: D-04.
+15. react fixture literals (`packages/react/test/support/gates.ts` and the recording writer doubles) gain
+    `binding: "react"` and `GatePolicy.Body({ policy })`, every value unchanged. Why: D-01, D-06.
+16. The two new hydration drop rows `StaticPayload` and `PayloadWithFailure` (D-11) join every pin that lists the
+    reasons: core `HydrationMetrics.test.ts` and `.tst.ts`; react `Hydration.tst.ts`, `HydrationBuckets.test.ts` and
+    `.tst.ts`, and `HydrationConformance.test.ts`'s reason set and snapshots; devtools `Hydration.test.ts` (9 reasons
+    become 11). Why: D-10, D-11.
+17. The skewed-state tests (`packages/devtools/test/model/Gates.test.ts` around lines 150 and 328,
+    `VerdictTreatment.test.tsx` around line 251) keep their assertions through a `skewedState(instance, state)` helper
+    built with `Object.assign` (no `as`); gate 14's consumer literal `kind: "Guard"` becomes `"Can"`. Why: D-01.
+
 ### Claude's Discretion
 - Names: the `Unkeyable` and `collided` flags' spelling on `GateGroup`; the two new hydration drop rows (D-11); the
   interval-bound constants (D-27); the effect-ui gate id prefix (D-09); `describeDrops`' exact words within D-21's rules;
