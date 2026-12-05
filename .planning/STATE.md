@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-06-PLAN.md
-last_updated: "2026-12-05T08:37:25.565Z"
+stopped_at: Completed QD-121-07-PLAN.md
+last_updated: "2026-12-05T09:03:21.898Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: 88ddcb3390eb310e450fc2f53d6a26428c1eaba6
+state_head: 2f10fd82e844458167ebd3b88a3afbab2983ec89
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 24
+  completed_plans: 25
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 7 of 20
+Plan: 8 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1077,6 +1077,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P04 | 14 min | 3 tasks | 29 files |
 | Phase QD-121 P05 | 12 min | 3 tasks | 13 files |
 | Phase QD-121 P06 | 24 min | 2 tasks | 22 files |
+| Phase QD-121 P07 | 38 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1977,6 +1978,8 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: Plan 05: Data.taggedEnum values compare structurally under Equal.equals, so the dock's grouping and asked-row join compare GatePolicy directly; a group's label Match over GatePolicy lives in gateGroups, not QuestionsPanel
 - [Phase QD-121]: Devtools' registry double keeps update(id, state: string) so property tests can move a guard to a state outside core's union through skewedState, with no cast
 - [Phase QD-121]: Devtools test fixtures keep policy?: Policy at every call site and wrap it in GatePolicy.Body once, so no pinned value changes
+- [Phase QD-121]: Plan 07: QuestionsSnapshot carries groups so the panel can show an unkeyable or collided group; an unkeyable guard joins no asked row and would otherwise be listed nowhere — D-03 says the view flags both; the panel rendered only asked rows
+- [Phase QD-121]: Plan 07: the questions store's key holds the declared policies only while a guard is listed — Labels cannot move with no guard, and DL16 expects a catalogue change to notify no questions listener
 
 ### Pending Todos
 
@@ -2100,8 +2103,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T08:37:25.201Z
-Stopped at: Completed QD-121-06-PLAN.md
+Last session: 2026-12-05T09:03:21.601Z
+Stopped at: Completed QD-121-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
