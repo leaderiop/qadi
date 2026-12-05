@@ -2182,8 +2182,11 @@ After, clamp an interval you do not control to the range:
 ```typescript
 import { MAX_INTERVAL_MILLIS, MIN_INTERVAL_MILLIS } from "@qadi/devtools";
 
+// `Math.round(NaN)` is `NaN`, which `configure` refuses, so a value that is not a number falls back to the lowest interval.
 export const withinRange = (millis: number): number =>
-  Math.min(MAX_INTERVAL_MILLIS, Math.max(MIN_INTERVAL_MILLIS, Math.round(millis)));
+  Number.isFinite(millis)
+    ? Math.min(MAX_INTERVAL_MILLIS, Math.max(MIN_INTERVAL_MILLIS, Math.round(millis)))
+    : MIN_INTERVAL_MILLIS;
 ```
 
 An absent interval is still the default (two seconds for the questions cadence). The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
