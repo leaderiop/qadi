@@ -2,11 +2,11 @@
 /**
  * Mounts the dock, in the browser only.
  *
- * `ssr: false` because the dock opens an `EventSource` and measures elements —
- * neither exists during a server render, and `sourceFromEventSource` throws at
- * construction rather than later precisely so this is caught at the right
- * moment. Deferring the import also keeps `@qadi/devtools/react` out of the
- * server bundle entirely.
+ * `ssr: false` because the dock measures elements and opens a connection to the
+ * decision stream, and neither belongs in a server render. `sourceFromStream`
+ * names no global and requests nothing until it is read, so nothing else
+ * guards this. Deferring the import also keeps `@qadi/devtools/react` out of
+ * the server bundle entirely.
  *
  * **Nothing mounts itself.** `@qadi/devtools` declares `"sideEffects": false`
  * and runs nothing on import, so the host decides where the dock goes and

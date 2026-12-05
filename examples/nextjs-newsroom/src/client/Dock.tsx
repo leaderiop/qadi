@@ -33,9 +33,10 @@
  */
 import { useMemo } from "react";
 import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { describeDecodeRefusal, permissionKey, resolveRoleGraph } from "@qadi/core";
 import type { Role } from "@qadi/core";
-import { mergeSources, sourceFromEventSource } from "@qadi/devtools";
+import { mergeSources, sourceFromStream } from "@qadi/devtools";
 import { DevtoolsDock } from "@qadi/devtools/react";
 import { devtoolsPath } from "@qadi/http";
 import { useDevtoolsFeed, useSubject } from "@qadi/react";
@@ -50,24 +51,26 @@ import { useDrops } from "./Providers.tsx";
  * Both halves of this deployment's decisions, in one timeline.
  *
  * **Rebuilt when the subject changes, and only then.** `useTimeline` holds its
- * source by identity, so a fresh one per render would reopen the `EventSource`
+ * source by identity, so a fresh one per render would reopen the connection
  * on every keystroke in the filter box — but a source built *once* is worse in a
  * different way, and this example shipped that version first.
  *
  * `/__decisions` is guarded by a policy, so the connection is authorized as
  * whoever held the session when it opened. Open the page as a subject without
- * `devtools:read` and the stream is refused; switch to one who has it and the
- * connection is never retried, because nothing asked for a new one. The panel
- * then shows the browser's own decisions and none of the server's —
- * indistinguishable from the transport being broken, which is what it looked
- * like.
+ * `devtools:read` and the source ends in `Refused { status }`, a state the dock
+ * can show and a refusal asking again will not change; switch to one who has
+ * it and nothing asks again, because nothing asked for a new connection. The
+ * panel then shows the browser's own decisions and none of the server's, so a
+ * source built once would look like a broken transport rather than a refusal.
  */
 const makeSource = () =>
   mergeSources([
-    sourceFromEventSource({
+    sourceFromStream({
       // "/api" is where Next mounts the router, the same base the ports client uses.
       url: "/api" + devtoolsPath("decisions"),
-      withCredentials: true,
+      // Same-origin, so fetch's default credentials send the session cookie. A dock on another
+      // origin provides `FetchHttpClient.RequestInit` with `credentials: "include"` as well.
+      httpClient: FetchHttpClient.layer,
       // A frame that does not decode is one row lost, never the stream. The
       // panel is what you are looking at when something is already wrong.
       onMalformed: (frame, refusal) => {
