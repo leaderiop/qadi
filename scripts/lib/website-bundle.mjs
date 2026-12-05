@@ -208,3 +208,171 @@ export const bundleFigures = ({ pages, chunks }) => {
     missing,
   };
 };
+
+/**
+ * The first real measurement of the playground route, recorded and not enforced (PLAY-05).
+ *
+ * Like the claims gate's `CLAIM_FLOOR`, it is a dated note: the gate prints it beside the live
+ * figures so a reader sees drift at a glance, and `PLAYGROUND_BUDGET` alone decides pass or fail.
+ * Re-record it when the route's contents change on purpose.
+ */
+export const PLAYGROUND_MEASURED = Object.freeze({ date: "2026-12-05", initial: 6569, total: 69698, worker: 63129 });
+
+/**
+ * The playground route's budget and Effect isolation, judged over the built site: `{ problems, figures }`.
+ *
+ * `[playground-budget]`: the page must exist, its closure must reach JavaScript and every chunk it
+ * names must be in `chunks`, and `total` may not exceed `budget`. `[effect-isolation]`: `fingerprint`
+ * must be in at least one worker-graph chunk (a positive control, so a stale fingerprint cannot pass
+ * on nothing) and in none of the page's own initial chunks nor any chunk or inline script reachable
+ * from any other built page. `figures` is `bundleFigures`' answer plus `isolation` counts, and is
+ * `undefined` when the page is missing.
+ */
+export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
+  const html = pages.get(PLAYGROUND_PAGE);
+  if (html === undefined) {
+    return { problems: [`[playground-budget] no ${PLAYGROUND_PAGE} in dist/`], figures: undefined };
+  }
+  const figures = bundleFigures({ pages, chunks });
+  const problems = [];
+  if (figures.files.total.length === 0) {
+    problems.push(`[playground-budget] ${PLAYGROUND_PAGE} reaches no JavaScript, so the route cannot be measured`);
+  }
+  if (figures.missing.length > 0) {
+    problems.push(
+      `[playground-budget] ${PLAYGROUND_PAGE} refers to ${figures.missing.length} chunk(s) not in dist/: ${figures.missing.join(", ")}`,
+    );
+  }
+  if (figures.total > budget) {
+    problems.push(
+      `[playground-budget] total ${figures.total} B gzip is over the ${budget} B budget (initial ${figures.initial} B, worker ${figures.worker} B)`,
+    );
+  }
+
+  const holds = (path) => chunks.get(path).includes(fingerprint);
+  const workerHolders = figures.files.worker.filter(holds);
+  if (workerHolders.length === 0) {
+    problems.push(`[effect-isolation] fingerprint "${fingerprint}" is in no worker chunk; it is stale, pick a new one`);
+  }
+  for (const path of figures.files.initial.filter(holds)) {
+    problems.push(`[effect-isolation] Effect found in ${path} reached from ${PLAYGROUND_PAGE} (initial)`);
+  }
+  if (pageRoots(html).inline.some((body) => body.includes(fingerprint))) {
+    problems.push(`[effect-isolation] Effect found in an inline script of ${PLAYGROUND_PAGE} (initial)`);
+  }
+
+  const reached = new Set();
+  const reported = new Set();
+  const byRoots = new Map();
+  let otherPages = 0;
+  for (const [path, otherHtml] of pages) {
+    if (path === PLAYGROUND_PAGE) continue;
+    otherPages += 1;
+    const { srcs, inline } = pageRoots(otherHtml);
+    const roots = new Set(srcs);
+    for (const body of inline) {
+      for (const found of referencesIn(body, { chunks, follow: "any", from: undefined }).found) roots.add(found);
+      if (body.includes(fingerprint)) {
+        problems.push(`[effect-isolation] Effect found in an inline script reached from ${path}`);
+      }
+    }
+    const key = [...roots].sort().join("|");
+    if (!byRoots.has(key)) byRoots.set(key, closure({ chunks, roots: [...roots], follow: "any" }).files);
+    for (const file of byRoots.get(key)) {
+      reached.add(file);
+      if (holds(file) && !reported.has(file)) {
+        reported.add(file);
+        problems.push(`[effect-isolation] Effect found in ${file} reached from ${path}`);
+      }
+    }
+  }
+  return {
+    problems,
+    figures: { ...figures, isolation: { workerChunks: workerHolders.length, otherChunks: reached.size, otherPages } },
+  };
+};
+
+const FINGERPRINT = "~fp-test";
+const scripted = (...srcs) =>
+  `<html><body>${srcs.map((src) => `<script type="module" src="${src}"></script>`).join("")}</body></html>`;
+const PLAY = "/_astro/play.BBB.js";
+const WORKER = "/_astro/worker-CCC.js";
+/** A clean synthetic site: Effect only in the worker, which the playground script names; `patch` changes it. */
+const site = (patch = (s) => s) =>
+  patch({
+    pages: new Map([
+      ["/index.html", scripted("/_astro/landing.AAA.js")],
+      ["/docs/x/index.html", scripted("/_astro/landing.AAA.js")],
+      [PLAYGROUND_PAGE, scripted(PLAY)],
+    ]),
+    chunks: new Map([
+      ["/_astro/landing.AAA.js", 'console.log("landing")'],
+      [PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url))'],
+      [WORKER, `const a="${FINGERPRINT}";`],
+    ]),
+    fingerprint: FINGERPRINT,
+    budget: 10_000,
+  });
+const planted = (label, expect, patch) => ({ label, input: site(patch), expect });
+
+/**
+ * One control that must pass and the planted sites, each with the text a problem must carry; the
+ * gate runs them every time, so a check that stops refusing a bad site fails there rather than
+ * quietly passing the real one.
+ */
+export const BUNDLE_SELF_CHECK = Object.freeze([
+  planted("a clean site", [], undefined),
+  planted("a total over the budget", "[playground-budget] total", (s) => ({ ...s, budget: 10 })),
+  planted("no playground page", `[playground-budget] no ${PLAYGROUND_PAGE}`, (s) => {
+    s.pages.delete(PLAYGROUND_PAGE);
+    return s;
+  }),
+  planted("a playground page with no script", "reaches no JavaScript", (s) => {
+    s.pages.set(PLAYGROUND_PAGE, scripted());
+    return s;
+  }),
+  planted("a script the build does not hold", "not in dist/", (s) => {
+    s.pages.set(PLAYGROUND_PAGE, scripted(PLAY, "/_astro/gone.js"));
+    return s;
+  }),
+  planted("a static import the build does not hold", "not in dist/", (s) => {
+    s.chunks.set(PLAY, 'import"./gone.js";new Worker(new URL("worker-CCC.js",import.meta.url))');
+    return s;
+  }),
+  planted("Effect in a landing chunk", "Effect found in /_astro/landing.AAA.js reached from /index.html", (s) => {
+    s.chunks.set("/_astro/landing.AAA.js", `const a="${FINGERPRINT}"`);
+    return s;
+  }),
+  planted("Effect in a landing inline script", "Effect found in an inline script reached from /index.html", (s) => {
+    s.pages.set("/index.html", `<script type="module">const a="${FINGERPRINT}"</script>`);
+    return s;
+  }),
+  planted("the worker named by a docs page's chunk", `Effect found in ${WORKER} reached from /docs/x/index.html`, (s) => {
+    s.chunks.set("/_astro/landing.AAA.js", 'new Worker(new URL("worker-CCC.js",import.meta.url))');
+    s.pages.delete("/index.html");
+    return s;
+  }),
+  planted("Effect in the playground's initial chunk", "(initial)", (s) => {
+    s.chunks.set(PLAY, `const a="${FINGERPRINT}";new Worker(new URL("worker-CCC.js",import.meta.url))`);
+    return s;
+  }),
+  planted("Effect in the playground's inline script", "inline script of /playground/index.html", (s) => {
+    s.pages.set(PLAYGROUND_PAGE, `${scripted(PLAY)}<script type="module">const a="${FINGERPRINT}"</script>`);
+    return s;
+  }),
+  planted("a fingerprint the worker lacks", "is in no worker chunk", (s) => {
+    s.chunks.set(WORKER, 'const a="other"');
+    return s;
+  }),
+]);
+
+/** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
+export const runBundleSelfCheck = () =>
+  BUNDLE_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : BUNDLE_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkBundle(input);
+        return Array.isArray(expect)
+          ? problems.length !== 0
+          : !problems.some((p) => p.includes(expect));
+      }).map(({ label }) => label);

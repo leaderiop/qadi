@@ -16,6 +16,10 @@
  * `lib/` and must return the verdict they promise; two of them must agree with the landing. Like
  * the names check this reads sources, so it runs before the stated skip and needs core built
  * (`pnpm typecheck`).
+ *
+ * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
+ * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
+ * in no chunk reachable from any other page (PLAY-05).
  */
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -28,6 +32,15 @@ import {
 } from "./lib/landing-names.mjs";
 import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import { CLAIMS_SELF_CHECK, checkClaims, runClaimsSelfCheck } from "./lib/website-claims.mjs";
+import {
+  BUNDLE_SELF_CHECK,
+  EFFECT_FINGERPRINT,
+  PLAYGROUND_BUDGET,
+  PLAYGROUND_MEASURED,
+  checkBundle,
+  readChunks,
+  runBundleSelfCheck,
+} from "./lib/website-bundle.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
 import { PRESETS_SELF_CHECK, loadAndCheckPresets, runPresetsSelfCheck } from "./lib/website-presets.mjs";
 import {
@@ -185,4 +198,32 @@ if (problems.length > 0) process.exit(1);
 console.log(
   `website-claims: ${built.pages.size} page(s) scanned, ${literals} fact literal(s) agree with scripts/lib/website-facts.mjs (floor ${CLAIM_FLOOR}), ` +
     `${allowed} banned-phrase hit(s) allow-listed`,
+);
+
+// The playground route's JavaScript is budgeted and Effect stays in its worker graph: both read the
+// same built `dist/`, so they come after the claims scan and share its pages.
+const bundleMisjudged = runBundleSelfCheck();
+for (const label of bundleMisjudged) {
+  console.error(
+    `website-claims  [playground-budget] [bundle-self-check] planted case "${label}" was not judged as planted (${BUNDLE_SELF_CHECK.length} cases)`,
+  );
+}
+if (bundleMisjudged.length > 0) process.exit(1);
+console.log(`website-bundle: self-check passed (${BUNDLE_SELF_CHECK.length} cases)`);
+const bundle = checkBundle({
+  pages: built.pages,
+  chunks: readChunks(DIST, built.files),
+  fingerprint: EFFECT_FINGERPRINT,
+  budget: PLAYGROUND_BUDGET,
+});
+for (const problem of bundle.problems) console.error(`website-claims  ${problem}`);
+if (bundle.problems.length > 0) process.exit(1);
+const { figures } = bundle;
+console.log(
+  `website-claims: [playground-budget] initial ${figures.initial} B, total ${figures.total} B of ${PLAYGROUND_BUDGET.toLocaleString("en-US")} B gzip ` +
+    `(worker ${figures.worker} B; recorded ${PLAYGROUND_MEASURED.date}: total ${PLAYGROUND_MEASURED.total} B)`,
+);
+console.log(
+  `website-claims: [effect-isolation] fingerprint in ${figures.isolation.workerChunks} worker chunk(s), ` +
+    `in none of ${figures.isolation.otherChunks} chunk(s) reached from ${figures.isolation.otherPages} other page(s)`,
 );
