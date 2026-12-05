@@ -77,17 +77,23 @@ const attribute = (attributes, name) => {
  *
  * Only a script a browser runs as JavaScript counts (no `type`, `module` or `text/javascript`):
  * a JSON-LD or importmap block is data. A source that is not a site path (a full URL) is left out
- * of `srcs`; a page that loads one has a problem the CSP, not this budget, owns.
+ * of `srcs`; a page that loads one has a problem the CSP, not this budget, owns. A relative source
+ * is resolved against `pagePath`, so one that names no built chunk is `missing`, never dropped.
  */
-export const pageRoots = (html) => {
+export const pageRoots = (html, pagePath) => {
   const srcs = [];
   const inline = [];
+  const sitePath = (source) => {
+    if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(source)) return undefined;
+    return source.startsWith("/") ? source : posix.normalize(posix.join(posix.dirname(pagePath), source));
+  };
   for (const [, attributes, body] of html.matchAll(SCRIPT_TAG)) {
     const type = attribute(attributes, "type");
     if (type !== undefined && type !== "module" && type !== "text/javascript") continue;
     const src = attribute(attributes, "src");
     if (src !== undefined) {
-      if (src.startsWith("/")) srcs.push(src);
+      const path = sitePath(src);
+      if (path !== undefined) srcs.push(path);
     } else if (body.trim() !== "") {
       inline.push(body);
     }
@@ -95,7 +101,8 @@ export const pageRoots = (html) => {
   for (const [, attributes] of html.matchAll(LINK_TAG)) {
     if (attribute(attributes, "rel") !== "modulepreload") continue;
     const href = attribute(attributes, "href");
-    if (href !== undefined && href.startsWith("/")) srcs.push(href);
+    const path = href === undefined ? undefined : sitePath(href);
+    if (path !== undefined) srcs.push(path);
   }
   return { srcs: [...new Set(srcs)], inline };
 };
@@ -198,7 +205,7 @@ export const bundleFigures = ({ pages, chunks }) => {
   if (html === undefined) {
     throw new Error(`[empty-input] ${PLAYGROUND_PAGE} is not in the built pages; run pnpm website`);
   }
-  const { srcs, inline } = pageRoots(html);
+  const { srcs, inline } = pageRoots(html, PLAYGROUND_PAGE);
   const rootsFor = (follow) => {
     const roots = new Set(srcs);
     const missing = new Set();
@@ -293,7 +300,7 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
       `[effect-isolation] Effect found in ${path} reached from ${PLAYGROUND_PAGE} on the main thread by a dynamic import`,
     );
   }
-  if (pageRoots(html).inline.some((body) => body.includes(fingerprint))) {
+  if (pageRoots(html, PLAYGROUND_PAGE).inline.some((body) => body.includes(fingerprint))) {
     problems.push(`[effect-isolation] Effect found in an inline script of ${PLAYGROUND_PAGE} (initial)`);
   }
 
@@ -304,7 +311,7 @@ export const checkBundle = ({ pages, chunks, fingerprint, budget }) => {
   for (const [path, otherHtml] of pages) {
     if (path === PLAYGROUND_PAGE) continue;
     otherPages += 1;
-    const { srcs, inline } = pageRoots(otherHtml);
+    const { srcs, inline } = pageRoots(otherHtml, path);
     const roots = new Set(srcs);
     for (const body of inline) {
       for (const found of referencesIn(body, { chunks, follow: "any", from: undefined }).found) roots.add(found);
@@ -405,6 +412,14 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
   }),
   planted("Effect in the playground's inline script", "inline script of /playground/index.html", (s) => {
     s.pages.set(PLAYGROUND_PAGE, `${scripted(PLAY)}<script type="module">const a="${FINGERPRINT}"</script>`);
+    return s;
+  }),
+  planted("a relative script src the build holds", [], (s) => {
+    s.pages.set(PLAYGROUND_PAGE, scripted("../_astro/play.BBB.js"));
+    return s;
+  }),
+  planted("a relative script src the build does not hold", "not in dist/", (s) => {
+    s.pages.set(PLAYGROUND_PAGE, scripted(PLAY, "./gone.js"));
     return s;
   }),
   planted("eval( in a worker chunk", "[worker-sinks] /_astro/worker-CCC.js holds eval(", (s) => {
