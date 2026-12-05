@@ -129,8 +129,15 @@ const TYPE_ONLY_PROBES = [
   "DiagnosticsReadOptions",
   "DiagnosticsRouteOptions",
   "DroppedRecords",
+  "GateBinding",
+  "GateHandle",
+  "GateInstance",
   "GateInstanceLike",
+  "GateKind",
+  "GateRegistry",
   "GateRegistryLike",
+  "GateRegistryOptions",
+  "GateWriter",
   "NotRetainedReason",
   "PortDescription",
   "PortFixtureData",
@@ -157,6 +164,7 @@ const RUNTIME_PROBES = [
   "ERASED_TEXT",
   "EVALUATE_SPAN_NAME",
   "GapCount",
+  "GatePolicy",
   "NO_DROPS",
   "NO_REDACTION",
   "PORT_NAMES",
@@ -169,6 +177,9 @@ const RUNTIME_PROBES = [
   "describeKeyRefusal",
   "diffTraces",
   "effectiveEffect",
+  "gateKeyOf",
+  "gateWriterFor",
+  "makeGateRegistry",
   "policyHashOf",
   "redactPortRow",
   "redactRecord",
@@ -687,6 +698,16 @@ import {
   EvaluationServicesNone,
   fromRoles,
   GapCount,
+  type GateBinding,
+  type GateHandle,
+  type GateInstance,
+  type GateKind,
+  gateKeyOf,
+  GatePolicy,
+  type GateRegistry,
+  type GateRegistryOptions,
+  type GateWriter,
+  gateWriterFor,
   gte,
   hasActed,
   hasAttribute,
@@ -698,6 +719,7 @@ import {
   KeyRefusal,
   type LeafOutcome,
   type LeafRequests,
+  makeGateRegistry,
   makeSubjectId,
   MissingResourceId,
   NO_DROPS,
@@ -1550,6 +1572,30 @@ expect("queue drops add", lost.serverQueue, 2);
 expect("an unknown gap stays unknown", lost.disconnectGap._tag, "Unknown");
 const policyHash = policyHashOf(hasPermission(read));
 expect("a policy has an eight digit hash", Option.isSome(policyHash) && /^[0-9a-f]{8}$/.test(policyHash.value), true);
+// A gate registry core built: the one writer is reachable only through \`gateWriterFor\`, a hand-built registry has none, and a
+// guard's body joins a reference to the same policy by \`gateKeyOf\`.
+const gateRegistryOptions: GateRegistryOptions = { onIdCollision: () => undefined };
+const coreGates: GateRegistry = makeGateRegistry(gateRegistryOptions);
+const foundGateWriter = gateWriterFor(coreGates);
+if (foundGateWriter === undefined) throw new Error("a registry core built has no writer");
+const coreGateWriter: GateWriter = foundGateWriter;
+const coreGateBinding: GateBinding = "react";
+const coreGateKind: GateKind = "Can";
+const coreGate: GateInstance = {
+  id: "core-gate-1",
+  binding: coreGateBinding,
+  kind: coreGateKind,
+  policy: GatePolicy.Body({ policy: hasPermission(read) }),
+  resource: undefined,
+  state: "Allowed",
+  element: undefined,
+};
+const coreGateHandle: GateHandle = coreGateWriter.register(coreGate);
+expect("a core registry lists what its writer registered", coreGates.instances().length, 1);
+expect("a registered gate has a key", Option.isSome(gateKeyOf(coreGate.policy, coreGate.resource)), true);
+expect("a hand-built registry has no writer", gateWriterFor({ instances: () => [], subscribe: () => () => undefined }) === undefined, true);
+coreGateHandle.unregister();
+expect("an unregistered gate leaves the registry", coreGates.instances().length, 0);
 // \`declaredPolicies\` asks each catalog for every ref its names give a policy (\`refsOf\`); the service it provides is a
 // \`DeclaredPoliciesShape\`, the one question the emitter asks.
 const declaringNothing = { refsOf: () => [] };
