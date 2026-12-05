@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 132
 current_phase_name: Playground core
 status: executing
-stopped_at: Completed QD-132-07-PLAN.md
-last_updated: "2026-12-05T19:32:20.329Z"
+stopped_at: Completed QD-132-08-PLAN.md
+last_updated: "2026-12-05T19:43:32.075Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-132 execution started
-state_head: 28c3d66a0d8da081d0365eb9fde4c6d83762c544
+state_head: 6e37fff3cc44756a0b049d81e7edc0e8851a92aa
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 28
-  completed_plans: 25
+  completed_plans: 26
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-132 (Playground core) — EXECUTING
-Plan: 8 of 10
+Plan: 9 of 10
 Status: Executing Phase QD-132
 Last activity: 2026-12-05 — Phase QD-132 execution started
 
@@ -1078,6 +1078,7 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 | Phase QD-132 P05 | 14 min | 2 tasks | 8 files |
 | Phase QD-132 P06 | 9 min | 2 tasks | 6 files |
 | Phase QD-132 P07 | 12 min | 3 tasks | 6 files |
+| Phase QD-132 P08 | 25 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1968,6 +1969,8 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 - [Phase QD-132]: 132-06: the 320px document-overflow check is polled; /compliance/ is 1.3px wide with its menu closed from a pre-existing body anchor
 - [Phase QD-132]: 132-07: the first-focus warm-up starts the worker and its 20 s cap but shows no card; Loading appears only when a run waits, so focusing a field never replaces the build-time result — A card on focus would hide the result before the visitor ran anything and nothing would restore it on ready
 - [Phase QD-132]: 132-07: lifecycle cards are a closed LifecycleKind set in view.js; a worker error terminates the worker (Crashed), a defect reply shows Crashed but keeps it — Every card is one function's output; a defect reply means the worker is healthy
+- [Phase QD-132]: 132-08: a shared link's engine-refused field falls back to preset 1 by tracking the link's own run id; the notice is written after the fallback run because a run clears it
+- [Phase QD-132]: 132-08: the one fragment-length comparison lives in withinFragmentLimit with the # counted; encode refuses what decode would (32,768 chars, 270,000 bytes)
 
 ### Pending Todos
 
@@ -2093,8 +2096,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T19:32:20.111Z
-Stopped at: Completed QD-132-07-PLAN.md
+Last session: 2026-12-05T19:43:31.867Z
+Stopped at: Completed QD-132-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
