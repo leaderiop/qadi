@@ -36,12 +36,11 @@ import * as Brand from "effect/Brand";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
-import * as Metric from "effect/Metric";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { Renderer } from "effect/ui";
-import { pageStateRefusalsTotal } from "./BindingMetrics.ts";
 import { DecisionArgsSchema } from "./DecisionQuery.ts";
+import { countDropped, countSeeded, dropReasonOf } from "./HydrationCounts.ts";
 
 /**
  * A page state `readPageState` adopted: the renderer's own state, branded.
@@ -184,34 +183,37 @@ const refusalOfEntries = (list: unknown): PageStateRefusal | undefined => {
   return undefined;
 };
 
-/** What the text is, without counting it. */
-const readingOf = (text: string): PageStateReading => {
+/** What the text is, without counting it, and how many decision entries an adoption of it takes. */
+const readingOf = (text: string): { readonly reading: PageStateReading; readonly adopted: number } => {
+  const refused = (refusal: PageStateRefusal, entries: number) => ({ reading: fresh(refusal, entries), adopted: 0 });
   const decoded = envelope.decodeText(text);
-  if (Result.isFailure(decoded)) return fresh(refusalOfDecode(decoded.failure), 0);
+  if (Result.isFailure(decoded)) return refused(refusalOfDecode(decoded.failure), 0);
   const state = decoded.success;
   const list = decisionList(state);
   const entries = Arr.isArray(list) ? list.length : 0;
-  if (state["~static"] === true) return fresh(PageStateRefusal.Static(), entries);
-  if (list === undefined) return PageStateReading.Adopt({ state: brandPageState(state) });
+  if (state["~static"] === true) return refused(PageStateRefusal.Static(), entries);
+  if (list === undefined) return { reading: PageStateReading.Adopt({ state: brandPageState(state) }), adopted: 0 };
   const refusal = refusalOfEntries(list);
-  if (refusal !== undefined) return fresh(refusal, entries);
+  if (refusal !== undefined) return refused(refusal, entries);
   // Seeds with no server marker: the payload is not what the server writes, so it is not adopted.
-  if (entries > 0 && !markedByServer(state)) return fresh(PageStateRefusal.Malformed(), entries);
-  return PageStateReading.Adopt({ state: brandPageState(state) });
+  if (entries > 0 && !markedByServer(state)) return refused(PageStateRefusal.Malformed(), entries);
+  return { reading: PageStateReading.Adopt({ state: brandPageState(state) }), adopted: entries };
 };
 
 /**
  * Reads a server page's state from its text: adopt it whole, or discard it whole.
  *
- * Never fails. A `Fresh` reading adds one to `qadi_effect_ui_page_state_refusals_total` under the
- * refusal's tag before it is returned. The app's one-line branch is
+ * Never fails. A `Fresh` reading counts one `qadi_hydration_dropped_total` under the reason its refusal
+ * maps to (`dropReasonOf`) and an `Adopt` reading counts its decision entries on
+ * `qadi_hydration_seeded_total`, both into the default registry the dock reads, before the reading
+ * is returned. The app's one-line branch is
  * `reading._tag === "Adopt" ? hydrate(state: reading.state) : hydrate(no state)`.
  */
 export const readPageState = Effect.fn("qadi.effect_ui.read_page_state")(function* (text: string) {
-  const reading = readingOf(text);
+  const { reading, adopted } = readingOf(text);
   yield* PageStateReading.$match(reading, {
-    Adopt: () => Effect.void,
-    Fresh: ({ refusal }) => Metric.update(pageStateRefusalsTotal, refusal._tag),
+    Adopt: () => Effect.sync(() => countSeeded(adopted)),
+    Fresh: ({ refusal }) => Effect.sync(() => countDropped(dropReasonOf(refusal))),
   });
   return reading;
 });
