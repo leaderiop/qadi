@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-18-PLAN.md
-last_updated: "2026-12-05T12:42:32.577Z"
+stopped_at: Completed QD-121-19-PLAN.md
+last_updated: "2026-12-05T12:50:28.266Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: 802e1088096bce50e429687f3dc072bc40e24c54
+state_head: 493833af1a82874c0fc756a867cc290989d175b4
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 36
+  completed_plans: 37
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 19 of 20
+Plan: 20 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1089,6 +1089,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P16 | 17 min | 3 tasks | 15 files |
 | Phase QD-121 P17 | 10 min | 3 tasks | 12 files |
 | Phase QD-121 P18 | 21 min | 3 tasks | 17 files |
+| Phase QD-121 P19 | 24 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -2006,6 +2007,8 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: Plan 17: the interval check is a throw from each normaliser and keeps held inputs as given; the model's completeDockInputs checks questionsIntervalMillis then diagnostics.intervalMillis; the poll's refusal is a defect of runDiagnostics; the two numeric bounds are read by gate 14's consumer, not hook-probed
 - [Phase QD-121]: Plan 18: every type a DockModel member names is public (29 type names, 6 values), found by walking the members' types; PortCallBase and NotComparedCaveat gained export in their modules
 - [Phase QD-121]: Plan 18: the two-binding BDD scenario runs in the acceptance suite on effect/ui's DOM-free TestHost, so the newsroom-example fallback was not needed
+- [Phase QD-121]: Agreement runners return rows carrying the question each verdict answers, since what-if edits, remedies and replays answer an edited or bare input
+- [Phase QD-121]: Each feature's comparison count over the agreement corpus is pinned (simulation 20, whatIf 59, replay 19, remedies 7) so a runner cannot agree vacuously
 
 ### Pending Todos
 
@@ -2129,8 +2132,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T12:42:32.391Z
-Stopped at: Completed QD-121-18-PLAN.md
+Last session: 2026-12-05T12:50:28.146Z
+Stopped at: Completed QD-121-19-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
