@@ -1,10 +1,15 @@
 ---
-// Standalone top-level page — not part of the Starlight docs collection. The walking skeleton of the
-// playground (PLAY-01): one scenario, run by the real @qadi/core in a module worker. Later plans grow the
-// presets, the share link and the full layout; the default scenario is held inline until the presets file
-// exists. Nothing here decides anything: the page script posts the four fields to the worker.
+// Standalone top-level page — not part of the Starlight docs collection (PLAY-01, PLAY-03, PLAY-05). The
+// form and result card for the decided path: six presets, a result for preset 1 computed here at build
+// time, and one external page script that starts the real @qadi/core in a module worker on the first
+// interaction. Nothing on the page decides anything: the frontmatter and the worker both run
+// `runPlayground`, and `view.js` turns its outcome into text for both.
+import * as Effect from "effect/Effect";
 import HeadFonts from "../components/HeadFonts.astro";
 import SiteNav from "../components/SiteNav.astro";
+import presets from "../data/playground-presets.json";
+import { runPlayground } from "../playground/engine.js";
+import { panelsView, presetTexts, verdictView } from "../playground/view.js";
 
 const title = "Playground — Qadi";
 const description =
@@ -26,30 +31,16 @@ const csp = [
   "form-action 'self'",
 ].join("; ");
 
-// The default scenario, shown as text with `JSON.stringify` (encoding, not decoding).
-const policy = JSON.stringify(
-  {
-    _tag: "AllOf",
-    policies: [
-      { _tag: "HasRole", role: "editor" },
-      { _tag: "HasPermission", permission: { resource: "doc", action: "read" }, fields: ["id", "title"] },
-    ],
-    fieldStrategy: "Intersection",
-  },
-  null,
-  2,
-);
-const subject = JSON.stringify(
-  { id: "u1", roles: ["editor"], permissions: ["doc:read"], attributes: {} },
-  null,
-  2,
-);
-const resource = JSON.stringify(
-  { id: "doc-1", title: "Quarterly report", internalNotes: "Draft figures, not for readers" },
-  null,
-  2,
-);
-const action = "read";
+// The default preset is the first one in the file, run here with the same engine the worker runs.
+const first = presets[0];
+if (first === undefined) throw new Error("[playground] the presets file is empty");
+const texts = presetTexts(first);
+const built = await Effect.runPromise(runPlayground(texts));
+if (built._tag !== "Decided" || built.verdict !== first.expect) {
+  throw new Error(`[playground] preset "${first.id}" did not evaluate to ${first.expect} at build time`);
+}
+const card = verdictView(built, true);
+const panels = panelsView(built);
 ---
 
 <html lang="en">
@@ -67,11 +58,18 @@ const action = "read";
         --ink-raised: oklch(0.19 0.014 260);
         --parchment: oklch(0.93 0.006 260);
         --parchment-code: oklch(0.82 0.006 260);
+        --parchment-dim: oklch(0.85 0.006 260);
         --testimony: oklch(0.68 0.01 260);
+        --testimony-bright: oklch(0.72 0.01 260);
         --footnote: oklch(0.6 0.01 260);
+        --hairline: oklch(1 0 0 / 0.1);
         --teal: oklch(0.72 0.15 195);
         --teal-bright: oklch(0.78 0.13 195);
         --gold: oklch(0.75 0.13 80);
+        --gold-bright: oklch(0.85 0.08 80);
+        --allow-green: oklch(0.75 0.14 150);
+        --deny-red: oklch(0.65 0.16 25);
+        --deny-red-emphasis: oklch(0.7 0.16 25);
         --font-serif: "Marcellus", "Iowan Old Style", Georgia, serif;
         --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -96,10 +94,72 @@ const action = "read";
         -webkit-font-smoothing: antialiased;
       }
 
+      [hidden] {
+        display: none !important;
+      }
+
       main {
         max-width: 1120px;
         margin: 0 auto;
         padding: clamp(40px, 6vw, 64px) clamp(1.25rem, 4vw, 3rem) 6rem;
+      }
+
+      a {
+        color: var(--teal-bright);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+
+      code,
+      kbd,
+      pre,
+      textarea,
+      input,
+      select {
+        font-family: var(--font-mono);
+        font-variant-ligatures: none;
+        font-feature-settings: "liga" 0;
+        tab-size: 2;
+      }
+
+      code {
+        font-size: 13px;
+        color: var(--parchment-code);
+      }
+
+      kbd {
+        padding: 0 4px;
+        border: 1px solid var(--footnote);
+        border-radius: 4px;
+        font-size: 13px;
+        color: var(--parchment-dim);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* ---------- intro ---------- */
+
+      .intro {
+        max-width: 68ch;
+        margin-bottom: 32px;
       }
 
       h1 {
@@ -112,10 +172,12 @@ const action = "read";
       }
 
       .eyebrow,
+      .label,
       label {
         font-family: var(--font-mono);
         font-size: 13px;
         font-weight: 600;
+        line-height: 1.4;
         letter-spacing: 0.1em;
         text-transform: uppercase;
       }
@@ -125,24 +187,115 @@ const action = "read";
         margin: 0 0 8px;
       }
 
-      label {
-        display: block;
-        margin: 24px 0 8px;
+      .lead {
+        margin: 0 0 24px;
+      }
+
+      .notes {
+        padding: 24px;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--ink-raised);
+        color: var(--testimony-bright);
+      }
+
+      .notes .label {
+        margin: 0 0 8px;
         color: var(--parchment);
       }
 
+      .notes ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .notes li + li {
+        margin-top: 8px;
+      }
+
+      /* ---------- form ---------- */
+
+      form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 48px;
+      }
+
+      form > section {
+        min-width: 0;
+      }
+
+      h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0 0 24px;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: clamp(1.4rem, 3vw, 1.7rem);
+        line-height: 1.2;
+        color: var(--parchment);
+      }
+
+      h2 .num {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--teal-bright);
+      }
+
+      label {
+        display: block;
+        margin: 24px 0 4px;
+        color: var(--parchment-dim);
+      }
+
+      h2 + label {
+        margin-top: 0;
+      }
+
+      .hint {
+        margin: 0 0 8px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--testimony);
+      }
+
+      #preset-summary {
+        margin: 8px 0 4px;
+        color: var(--testimony-bright);
+        font-family: var(--font-sans);
+        font-size: 16px;
+      }
+
       textarea,
-      input {
+      input,
+      select {
+        display: block;
         width: 100%;
+        min-width: 0;
         min-height: 44px;
         padding: 12px 16px;
         border: 1px solid var(--footnote);
         border-radius: 6px;
         background: var(--ink-void);
         color: var(--parchment-code);
-        font-family: var(--font-mono);
-        font-size: 13px;
+        caret-color: var(--teal-bright);
+        font-size: 16px;
         line-height: 1.5;
+      }
+
+      textarea:hover,
+      input:hover,
+      select:hover {
+        border-color: var(--testimony-bright);
+      }
+
+      textarea[aria-invalid="true"],
+      input[aria-invalid="true"] {
+        border-color: var(--gold);
       }
 
       textarea {
@@ -151,47 +304,241 @@ const action = "read";
         overflow: auto;
       }
 
-      button {
+      @media (min-width: 40rem) {
+        textarea,
+        input,
+        select {
+          font-size: 13px;
+        }
+      }
+
+      .field-error {
+        margin: 8px 0 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--gold-bright);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
         margin-top: 24px;
+      }
+
+      button {
+        flex: 1 1 0;
         min-height: 44px;
         padding: 12px 20px;
-        border: 0;
         border-radius: 6px;
-        background: var(--teal);
-        color: var(--ink-void);
         font-family: var(--font-sans);
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;
       }
 
-      textarea:focus-visible,
-      input:focus-visible,
-      button:focus-visible {
-        outline: 2px solid var(--gold);
-        outline-offset: 2px;
+      #run {
+        border: 0;
+        background: var(--teal);
+        color: var(--ink-void);
       }
 
-      #verdict {
-        margin: 24px 0 16px;
+      #copy,
+      #retry {
+        border: 1px solid oklch(1 0 0 / 0.16);
+        background: transparent;
+        color: var(--parchment);
+      }
+
+      #copy:hover,
+      #retry:hover {
+        border-color: var(--gold);
+      }
+
+      #retry {
+        flex: none;
+        margin-top: 16px;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        button {
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        #run:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 28px oklch(0.72 0.15 195 / 0.35);
+        }
+
+        #copy:hover,
+        #retry:hover {
+          transform: translateY(-2px);
+        }
+      }
+
+      #keys,
+      #share-status {
+        margin: 16px 0 0;
+        font-size: 16px;
+      }
+
+      #share-status:empty {
+        display: none;
+      }
+
+      /* ---------- result ---------- */
+
+      .notice {
+        margin: 0 0 16px;
+        padding: 16px 24px;
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        background: var(--ink-raised);
+        color: var(--testimony-bright);
+      }
+
+      div.notice:empty {
+        display: none;
+      }
+
+      .verdict {
+        padding: 24px;
+        scroll-margin-top: 80px;
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        background: var(--ink-raised);
+      }
+
+      .verdict .line {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .verdict svg {
+        flex: none;
+        fill: none;
+        stroke: var(--footnote);
+        stroke-width: 2;
+      }
+
+      .verdict .word {
         font-family: var(--font-serif);
         font-size: clamp(1.4rem, 3vw, 1.7rem);
+        line-height: 1.2;
         color: var(--parchment);
-        min-height: 1.2em;
       }
 
-      pre {
-        margin: 0 0 24px;
-        padding: 16px;
-        border: 1px solid oklch(1 0 0 / 0.1);
-        border-radius: 8px;
-        background: var(--ink-void);
-        color: var(--parchment-code);
+      .verdict .detail {
+        max-width: 68ch;
+        margin: 8px 0 0;
+        color: var(--testimony-bright);
+      }
+
+      .verdict .engine-text {
+        margin: 16px 0 0;
         font-family: var(--font-mono);
         font-size: 13px;
         line-height: 1.5;
+        color: var(--parchment-code);
         white-space: pre-wrap;
         overflow-wrap: anywhere;
+      }
+
+      .verdict .caption {
+        margin: 16px 0 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--testimony-bright);
+      }
+
+      .verdict[data-state="allow"] svg {
+        fill: var(--allow-green);
+        stroke: var(--allow-green);
+      }
+
+      .verdict[data-state="allow"] .word {
+        color: var(--allow-green);
+      }
+
+      .verdict[data-state="deny"] svg {
+        fill: var(--deny-red);
+        stroke: var(--deny-red);
+      }
+
+      .verdict[data-state="deny"] .word {
+        color: var(--deny-red-emphasis);
+      }
+
+      .verdict[data-state="refused"] svg,
+      .verdict[data-state="failed"] svg,
+      .verdict[data-state="stopped"] svg,
+      .verdict[data-state="crashed"] svg,
+      .verdict[data-state="not-loaded"] svg {
+        stroke: var(--gold);
+      }
+
+      .verdict[data-state="refused"] .word,
+      .verdict[data-state="failed"] .word,
+      .verdict[data-state="stopped"] .word,
+      .verdict[data-state="crashed"] .word,
+      .verdict[data-state="not-loaded"] .word {
+        color: var(--gold-bright);
+      }
+
+      .panel {
+        margin-top: 24px;
+        padding: 16px;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--ink-void);
+      }
+
+      .panel .label {
+        margin: 0 0 8px;
+        color: var(--parchment);
+      }
+
+      .panel .note {
+        margin: 0 0 8px;
+        color: var(--testimony-bright);
+      }
+
+      .panel .row {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--parchment-code);
+      }
+
+      .panel .row + .row {
+        margin-top: 8px;
+      }
+
+      .panel .row .label {
+        display: inline;
+        margin: 0 8px 0 0;
+      }
+
+      pre {
+        max-height: 480px;
+        margin: 0;
+        overflow: auto;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--parchment-code);
+        white-space: pre;
+      }
+
+      /* ---------- wide layout ---------- */
+
+      @media (min-width: 60rem) {
+        form {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          column-gap: 32px;
+          align-items: start;
+        }
       }
 
       footer.site-footer {
@@ -200,6 +547,10 @@ const action = "read";
         text-align: center;
         color: var(--footnote);
         font-size: 0.85rem;
+      }
+
+      footer.site-footer p {
+        margin: 0;
       }
     </style>
   </head>
@@ -214,35 +565,162 @@ const action = "read";
     />
 
     <main>
-      <section>
+      <section class="intro">
         <p class="eyebrow">Playground</p>
         <h1>Evaluate a policy</h1>
-        <p>
-          Edit a policy, a subject and a resource, then run it. The decision, the trace and the
-          explanation come from the real <code>@qadi/core</code>, running in this page.
+        <p class="lead">
+          Edit a policy, a subject and a resource, then run it. The decision, the trace and the explanation come
+          from the real <code>@qadi/core</code>, running in this page.
         </p>
+        <div class="notes">
+          <p class="label">About this evaluation</p>
+          <ul>
+            <li>
+              No resolvers are wired. Every port answers with its fail-closed default, so a policy that needs a
+              resolver denies.
+            </li>
+            <li>This page evaluates. Enforcement happens on the server, which evaluates again on every request.</li>
+          </ul>
+        </div>
+        <noscript>
+          <p class="notice">
+            Editing and running need JavaScript. The result below was computed when this page was built, for the
+            default preset.
+          </p>
+        </noscript>
       </section>
 
       <form id="playground" novalidate>
-        <label for="policy">Policy (JSON)</label>
-        <textarea id="policy" rows="16" wrap="off" spellcheck="false" autocomplete="off">{policy}</textarea>
-        <label for="subject">Subject (JSON)</label>
-        <textarea id="subject" rows="8" wrap="off" spellcheck="false" autocomplete="off">{subject}</textarea>
-        <label for="resource">Resource (JSON)</label>
-        <textarea id="resource" rows="6" wrap="off" spellcheck="false" autocomplete="off">{resource}</textarea>
-        <label for="action">Action</label>
-        <input id="action" type="text" autocomplete="off" value={action} />
-        <button id="run" type="submit">Run policy</button>
+        <section aria-labelledby="input-h">
+          <h2 id="input-h"><span class="num">01</span> Input</h2>
 
-        <div id="verdict" role="status" aria-live="polite" data-state="loading"></div>
-        <h2 class="eyebrow">Explanation</h2>
-        <pre id="explanation"></pre>
-        <h2 class="eyebrow">Trace · developer view</h2>
-        <pre id="trace"></pre>
+          <label for="preset">Preset</label>
+          <select id="preset" disabled>
+            {presets.map((preset, index) => <option value={preset.id} selected={index === 0}>{preset.title}</option>)}
+            <option value="custom" hidden>Custom (edited)</option>
+          </select>
+          <p id="preset-summary" class="hint">{first.summary}</p>
+          <p class="hint">Choosing a preset replaces the four fields and runs it.</p>
+
+          <label for="policy">Policy (JSON)</label>
+          <p id="policy-hint" class="hint">A Qadi policy as JSON, as <code>fromJson</code> reads it.</p>
+          <textarea
+            id="policy"
+            rows="14"
+            wrap="off"
+            readonly
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            aria-describedby="policy-hint">{texts.policy}</textarea
+          >
+          <p id="policy-error" class="field-error" hidden></p>
+
+          <label for="subject">Subject (JSON)</label>
+          <p id="subject-hint" class="hint">
+            Who is asking: an id, roles, permissions written as <code>type:action</code>, and attributes.
+          </p>
+          <textarea
+            id="subject"
+            rows="8"
+            wrap="off"
+            readonly
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            aria-describedby="subject-hint">{texts.subject}</textarea
+          >
+          <p id="subject-error" class="field-error" hidden></p>
+
+          <label for="resource">Resource (JSON)</label>
+          <p id="resource-hint" class="hint">What they ask about: a JSON object.</p>
+          <textarea
+            id="resource"
+            rows="6"
+            wrap="off"
+            readonly
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            aria-describedby="resource-hint">{texts.resource}</textarea
+          >
+          <p id="resource-error" class="field-error" hidden></p>
+
+          <label for="action">Action</label>
+          <p id="action-hint" class="hint">Optional. Leave it empty to ask with no action.</p>
+          <input
+            id="action"
+            type="text"
+            readonly
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            aria-describedby="action-hint"
+            value={texts.action}
+          />
+          <p id="action-error" class="field-error" hidden></p>
+
+          <div class="actions">
+            <button id="run" type="submit" aria-keyshortcuts="Control+Enter Meta+Enter" hidden>Run policy</button>
+            <button id="copy" type="button" hidden>Copy link</button>
+          </div>
+          <p id="keys" class="hint">
+            Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on macOS) in any field to run the
+            policy.
+          </p>
+          <p id="share-status" role="status" aria-live="polite"></p>
+          <div id="share-fallback" hidden>
+            <label for="share-field">Share link</label>
+            <input id="share-field" type="text" readonly />
+          </div>
+        </section>
+
+        <section id="result" aria-labelledby="result-h" aria-busy="false">
+          <h2 id="result-h"><span class="num">02</span> Result</h2>
+          <div id="link-notice" class="notice" role="status" aria-live="polite"></div>
+          <div id="verdict" class="verdict" role="status" aria-live="polite" aria-atomic="true" data-state={card.state}>
+            <span class="sr-only">Result: </span>
+            <div class="line">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <polygon points="8,1 15,8 8,15 1,8"></polygon>
+              </svg>
+              <span class="word">{card.word}</span>
+            </div>
+            <p class="detail">{card.detail}</p>
+            <p class="engine-text" hidden={card.mono === undefined}>{card.mono}</p>
+            <p class="caption" hidden={card.caption === undefined}>{card.caption}</p>
+          </div>
+          <button id="retry" type="button" hidden>Retry loading</button>
+
+          <div id="fields" class="panel" hidden={panels.visibleFields === undefined && panels.obligations === undefined}>
+            <p class="row" id="visible-row" hidden={panels.visibleFields === undefined}>
+              <span class="label">Visible fields</span><span id="visible-fields">{panels.visibleFields}</span>
+            </p>
+            <p class="row" id="obligations-row" hidden={panels.obligations === undefined}>
+              <span class="label">Obligations</span><span id="obligations">{panels.obligations}</span>
+            </p>
+          </div>
+
+          <section class="panel" aria-labelledby="explanation-h">
+            <h3 id="explanation-h" class="label">Explanation</h3>
+            <pre id="explanation" tabindex="0" role="region" aria-label="Explanation">{panels.explanation}</pre>
+          </section>
+
+          <section class="panel" aria-labelledby="trace-h">
+            <h3 id="trace-h" class="label">Trace · developer view</h3>
+            <p class="note">
+              Developer view. A server built with <code>@qadi/http</code> sends a denied client
+              <code>AccessDeniedPublic</code>, without this trace.
+            </p>
+            <pre id="trace" tabindex="0" role="region" aria-label="Trace · developer view">{panels.trace}</pre>
+          </section>
+        </section>
       </form>
     </main>
 
-    <footer class="site-footer">Qadi is an Effect-native authorization library for TypeScript.</footer>
+    <footer class="site-footer">
+      <p>Qadi is an Effect-native authorization library for TypeScript.</p>
+    </footer>
 
     <script>
       import "../playground/page.js";

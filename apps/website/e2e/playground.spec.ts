@@ -1,0 +1,90 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import * as Effect from "effect/Effect";
+import { runPlayground } from "../src/playground/engine.js";
+
+interface Preset {
+  readonly id: string;
+  readonly title: string;
+  readonly policy: unknown;
+  readonly subject: unknown;
+  readonly resource: unknown;
+  readonly action: string;
+  readonly expect: "Allow" | "Deny";
+}
+
+const presets: ReadonlyArray<Preset> = JSON.parse(
+  readFileSync(new URL("../src/data/playground-presets.json", import.meta.url), "utf8"),
+);
+
+/** The text the page puts in a field for a preset: JSON values pretty-printed, the action as written. */
+const texts = (preset: Preset) => ({
+  policy: JSON.stringify(preset.policy, null, 2),
+  subject: JSON.stringify(preset.subject, null, 2),
+  resource: JSON.stringify(preset.resource, null, 2),
+  action: preset.action,
+});
+
+/** Exact text, with no whitespace normalising: a trace is compared character for character. */
+const textOf = async (page: import("@playwright/test").Page, selector: string): Promise<string> =>
+  (await page.locator(selector).textContent()) ?? "";
+
+test("each preset's browser result equals the same run in Node", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+
+  const options = await page.locator("#preset option:not([hidden])").allTextContents();
+  expect(options).toEqual(presets.map((preset) => preset.title));
+  await expect(page.locator("#preset")).toHaveValue(presets[0]?.id ?? "");
+
+  for (const [index, preset] of presets.entries()) {
+    const expected = await Effect.runPromise(runPlayground(texts(preset)));
+    if (expected._tag !== "Decided") throw new Error(`preset ${preset.id} did not decide in Node`);
+    expect(expected.verdict).toBe(preset.expect);
+
+    // The first preset is already selected, so choosing it again fires nothing: run it with the button.
+    if (index === 0) await page.locator("#run").click();
+    else await page.locator("#preset").selectOption(preset.id);
+    await expect(page.locator("#verdict")).toHaveAttribute("data-state", expected.verdict.toLowerCase());
+
+    expect(await textOf(page, "#verdict .word")).toBe(expected.verdict);
+    expect(await textOf(page, "#explanation")).toBe(expected.explanation);
+    expect(await textOf(page, "#trace")).toBe(expected.trace);
+    if (expected.visibleFields !== undefined && expected.visibleFields.length > 0) {
+      expect(await textOf(page, "#visible-fields")).toBe(expected.visibleFields.join(", "));
+    } else {
+      await expect(page.locator("#visible-row")).toBeHidden();
+    }
+    if (expected.reason !== undefined) {
+      expect(await textOf(page, "#verdict .engine-text")).toBe(`Reason: ${expected.reason}`);
+    }
+    // The fields hold exactly what the preset loads.
+    expect(await page.locator("#policy").inputValue()).toBe(texts(preset).policy);
+    expect(await page.locator("#action").inputValue()).toBe(preset.action);
+  }
+});
+
+test("the pre-rendered default equals a live run of the same preset", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  const snapshot = async () => ({
+    state: await page.locator("#verdict").getAttribute("data-state"),
+    word: await textOf(page, "#verdict .word"),
+    explanation: await textOf(page, "#explanation"),
+    trace: await textOf(page, "#trace"),
+    visible: await textOf(page, "#visible-fields"),
+  });
+  const built = await snapshot();
+  await expect(page.locator("#verdict .caption")).toHaveText("Computed when this page was built.");
+
+  await page.locator("#run").click();
+  await expect(page.locator("#verdict .caption")).toBeHidden();
+  await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
+  expect(await snapshot()).toEqual(built);
+});
+
+test("no worker starts before the first interaction", async ({ page }) => {
+  const workers: Array<string> = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
+  await page.goto("/playground/", { waitUntil: "load" });
+  await page.waitForTimeout(2_000);
+  expect(workers).toEqual([]);
+});
