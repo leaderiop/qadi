@@ -309,6 +309,20 @@ test.describe("every lifecycle state, capped and recovered", () => {
     await expect(verdict).toHaveAttribute("data-state", "allow");
   });
 
+  test("a defect reply with no run id is Crashed too, since it answers a request the worker could not read", async ({
+    page,
+  }) => {
+    await stubWorker(
+      page,
+      'postMessage({ type: "ready" }); onmessage = () => postMessage({ type: "defect", message: "stub unreadable" });',
+    );
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#run").click();
+    const verdict = page.locator("#verdict");
+    await expect(verdict).toHaveAttribute("data-state", "crashed");
+    await expect(verdict.locator(".engine-text")).toHaveText("stub unreadable");
+  });
+
   test("without Worker support it is Not loaded with the browser sentence and no Retry loading", async ({ page }) => {
     await page.addInitScript(() => {
       delete (window as { Worker?: unknown }).Worker;

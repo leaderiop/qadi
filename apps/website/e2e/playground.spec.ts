@@ -101,6 +101,34 @@ test("an advisory obligation is marked in the Obligations row, a required one is
   await expect(page.locator("#obligations")).toHaveText("audit-log (advisory), notify-owner");
 });
 
+test("the worker answers a request it cannot read with a defect, which the page shows as Crashed", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  const started = page.waitForEvent("worker");
+  await page.locator("#run").click();
+  const workerUrl = (await started).url();
+  await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
+
+  // A second worker from the same chunk, so the test speaks to the real guard directly.
+  const replies = await page.evaluate(async (url) => {
+    const probe = new Worker(url, { type: "module" });
+    const received: Array<unknown> = [];
+    const reply = () =>
+      new Promise<unknown>((resolve) => probe.addEventListener("message", (event) => resolve(event.data), { once: true }));
+    await reply();
+    for (const request of [{ id: 7, input: 5 }, "junk"]) {
+      const answer = reply();
+      probe.postMessage(request);
+      received.push(await answer);
+    }
+    probe.terminate();
+    return received;
+  }, workerUrl);
+  expect(replies).toEqual([
+    { type: "defect", id: 7, message: "The worker received a request it could not read." },
+    { type: "defect", message: "The worker received a request it could not read." },
+  ]);
+});
+
 test("no worker starts before the first interaction", async ({ page }) => {
   const workers: Array<string> = [];
   page.on("worker", (worker) => workers.push(worker.url()));

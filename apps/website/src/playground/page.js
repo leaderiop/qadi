@@ -278,7 +278,8 @@ const startWorker = () => {
       show(data.id, data.outcome);
     } else if (data?.type === "defect") {
       answered(data.id, started);
-      if (data.id === runId) {
+      // A defect with no run id answers a request the worker could not read, so it belongs to the newest run.
+      if (data.id === runId || typeof data.id !== "number") {
         // The card promises a restart on the next run, as the `error` path does: drop the worker so it is true.
         stopWorker();
         showLifecycle("crashed", String(data.message));

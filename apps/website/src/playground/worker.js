@@ -5,7 +5,9 @@
  * It is the only module graph that loads `effect` and `@qadi/core`, so the page script stays free of
  * both. It posts `ready` after its imports have run, then answers each `{ id, input }` message with
  * `{ type: "outcome", id, outcome }`, or `{ type: "defect", id, message }` when evaluation threw past
- * core's guards (a library defect, reported and never swallowed).
+ * core's guards (a library defect, reported and never swallowed). A message that is not a request is a bug in
+ * the page, the only sender, and is answered with a `defect` too (carrying the `id` when it has one), so the
+ * page shows Crashed instead of waiting out its run cap.
  */
 import * as Effect from "effect/Effect";
 import { runPlayground } from "./engine.js";
@@ -35,7 +37,16 @@ const isRequest = (data) =>
 
 globalThis.addEventListener("message", (event) => {
   const data = event.data;
-  if (!isRequest(data)) return;
+  if (!isRequest(data)) {
+    globalThis.postMessage({
+      type: "defect",
+      ...(typeof data === "object" && data !== null && "id" in data && typeof data.id === "number"
+        ? { id: data.id }
+        : {}),
+      message: "The worker received a request it could not read.",
+    });
+    return;
+  }
   const { id, input } = data;
   Effect.runPromise(runPlayground(input)).then(
     (outcome) => globalThis.postMessage({ type: "outcome", id, outcome }),
