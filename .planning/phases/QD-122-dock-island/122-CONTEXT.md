@@ -369,6 +369,13 @@ All decisions below were made autonomously on 2026-12-05 under the owner's stand
   `GateInstance`.
   - Rejected: joining by `gateKeyOf` against records (a redacted resource changes its canonical key, and a same-verdict
     re-decision would not show); flashing on a state change only.
+  - **Amended by the owner on 2026-12-06 (plan 05's finding):** the premise "a seed carries no evaluation id" is false.
+    `SeededAllow`/`SeededDeny` carry the server's `evaluationId`, and every effect-ui gate renders a seed, because
+    `localEvaluation` wraps its real decision as one. As first written, no effect-ui guard would ever link or flash. So
+    `decisionIdOf` answers a **settled seed's `evaluationId` as well**. It stays `undefined` while `Pending` or
+    `Rechecking` and for `Failed`. A hydrated seed links to the server's record when the dock's log holds it. Plan 07
+    makes the change (`decisionIdOf`, the seeded test cases in core and effect-ui, and ADR-QD-243's bullet). The
+    "seeded from the server" no-id reason is dropped.
 - **D-29 — Effect UI gates become locatable when registered.** A registered effect-ui `Can`/`Cannot` (only on the
   client, only with `decisionLayer({ gates })`, only through `GateRegistration.ts`) renders inside a `display: contents`
   marker element whose node it hands to the registry as `element`, through an `effect/ui` `Mount` (in the allowed
