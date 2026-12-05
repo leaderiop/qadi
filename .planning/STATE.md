@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.17
 milestone_name: Website — Value and Truth
-current_phase: 131
-current_phase_name: Docs versus npm
-status: executing
-stopped_at: Completed 131-06-PLAN.md
-last_updated: "2026-12-05T16:06:44.912Z"
+current_phase: 132
+current_phase_name: Playground core
+status: planning
+stopped_at: Phase QD-131 complete, ready to plan Phase 132
+last_updated: "2026-12-05T16:51:41.458Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase QD-131 execution started
-state_head: 85c1cc7e5596e47ba26f2528b6e3f46889c5fa8e
+last_activity_desc: Phase QD-131 complete, transitioned to Phase 132
+state_head: b28d261a5d8cdede1801315f2b7e9265b726d35a
 progress:
   total_phases: 9
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 18
   completed_plans: 18
-  percent: 22
+  percent: 33
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 ## Current Position
 
-Phase: QD-131 (Docs versus npm) — EXECUTING
-Plan: 6 of 6
-Status: Executing Phase QD-131
-Last activity: 2026-12-05 — Phase QD-131 execution started
+Phase: 132 — Playground core
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-05 — Phase QD-131 complete, transitioned to Phase 132
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1012
+- Total plans completed: 1019
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -160,6 +160,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 | QD-119.1 | 11 | - | - |
 | 129 | 7 | - | - |
 | QD-130 | 4 | - | - |
+| QD-131 | 7 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -2039,6 +2040,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 - [Phase 94] Review (94-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 13 findings, 12 fixed, 1 skipped by design (every commit held to its explanation). WR-01 moved the codec record's one-writer/one-reader rule into the merge gate as `AUDIT_ROW_RECORD_BUDGET`, later read from the syntax tree (35136fa7, 631c252a); WR-02 pinned the `qadi.audit.encodeAuditEntry` span name (027b5d31). Regression at 70fd1459: `pnpm check:pr` 18/19 green (7029 tests), `94-check.mjs close` 53; verification passed 5/5; security 31/31 closed; validation nyquist-compliant.
 - [Phase 96] Review (96-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds, the last clean; 7 findings, 6 fixed, 1 skipped (an `it.each` table would rename ledgered titles). WR-01 gave the `react-free-write-side` rule a standing self-test, a backtick specifier and an empty-list refusal (7413bc20); f7f99757 pinned its `raw` flag and file list and read a comment before the specifier; f1e9f853 rewrapped two doc comments and dropped two implied type assertions. After the loop the records judge reads the deciding field, not the section (1e1918c3, plant 7 seen failing), the review fix's madge line came from a clone of its own sha (b5acb56b), and mutation and coverage re-taken equal the close (f5aec1b1). Verification passed 7/7; security 39/39 closed; validation compliant.
 - [Phase 97] Review (97-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 12 findings, 9 fixed, 1 partial, 2 skipped (a locked agreement-test header; an `AGENTS.md` paragraph split that would add a second line). WR-01 made the `signature-row-leaf` rule read the whole file (38682429), then the syntax tree through `scripts/lib/signature-leaf-scan.mjs` (429ec612) and triple-slash references (9e7b607c); 32715840 pinned the verdict table's type exactly. After the loop two phase judges were corrected through a table row (776474cb: a bare root file in the commit table, and D-09's one barrel type line), the review fixes' madge lines came from clones of their own shas (d6b291ba), and mutation and coverage re-taken equal the close (6efda868). Regression at 06852de3: `pnpm check:pr` exit 0 (7074 + 568 + 43 tests, 946 exports), `97-check.mjs close` 59, earlier checks 121; verification passed 5/5; security 26/26 closed; validation compliant. `phase.complete` left SROW-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
+- [Phase 131] Review (131-REVIEW-DISPOSITION.md): 0 critical, 0 open warnings; three rounds, 5 warnings fixed (banner and notice presence rules, banner link underline, sandbox-only wipe guard, the no-built-page planted case, DoD Rev 1.33), IN-01..09 open (info). Security 27/27 closed (T-131-05 closed by bounding the `tsc` child, d970c5242); validation compliant; UI review 19/24, the install sentence fixed and the page checked in a browser at 1280 and 320px. Verification passed 4/4 on `check:pr` exit 0 plus a separate mutation run exit 0. `phase.complete` ticked NPMD-02 (split with Phase 136, D-10); returned to Pending by hand.
 - Stryker in this worktree needs `--ignorePatterns /.claude` (ENOTSUP on the .claude/agents socket); with it, the separate mutation run passed for Phase 130 (12:08) and Phase 131 (17:45, `reports/131-06-mutation-ignore-claude.log`), so SGATE-01..03 and NPMD-01/03 stand on `check:pr` plus that run
 
 ### Roadmap Evolution
@@ -2074,7 +2076,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 ## Session Continuity
 
 Last session: 2026-12-05T16:06:44.779Z
-Stopped at: Completed 131-06-PLAN.md
+Stopped at: Phase QD-131 complete, ready to plan Phase 132
 Resume file: None
 
 ## Operator Next Steps

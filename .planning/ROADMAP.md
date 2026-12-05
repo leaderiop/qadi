@@ -559,7 +559,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
 
 - [x] **Phase 129: Facts foundation and truth corrections** - Every version, package list, Node floor and gate count the site shows renders from one reader of its repo source, and every false claim the review found is corrected (completed 2026-12-05)
 - [x] **Phase 130: Built-site gates** - A link gate and a claims gate over the built site run as `pnpm check` steps, so a broken link or a false claim fails before anyone reads it (completed 2026-12-05)
-- [ ] **Phase 131: Docs versus npm** - A "docs track main" banner on every docs page and doc examples compiled against the packed tarballs, with the gap to npm 0.12.0 measured once
+- [x] **Phase 131: Docs versus npm** - A "docs track main" banner on every docs page and doc examples compiled against the packed tarballs, with the gap to npm 0.12.0 measured once (completed 2026-12-05)
 - [ ] **Phase 132: Playground core** - On `/playground` a visitor edits a policy, a subject and a resource and sees the real `@qadi/core` decision, trace and explanation, safely, lazily and shareable by URL
 - [ ] **Phase 133: Playground depth** - Assertions, a trace diff, a "who can do this?" tab, the compiled SQL `WHERE`, and an accessible highlighted editor
 - [ ] **Phase 134: Landing value** - An outcome-led hero, the reader's problem first, everything visible through index pages, an honest `/compare`, one policy on three surfaces, and a Part 11 control table
@@ -645,7 +645,7 @@ Plans:
   3. The doc-examples gate compiles every fence against tarballs packed from the commit, in its own sandbox, and fails on a planted fence that uses a name present in `packages/*/src` but absent from the packed declarations; it passes on the current docs (NPMD-03).
   4. The Getting Started examples are compiled once against `@qadi/core@0.12.0` and the result (which compile, which do not, the command and the date) is recorded in the phase summary (NPMD-04).
 
-**Plans**: 7/7 plans executed
+**Plans**: 7/7 plans complete
 
 Plans:
 **Wave 1**
@@ -770,7 +770,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 |-------|----------------|--------|-----------|
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
-| 131. Docs versus npm | 7/7 | In Progress | - |
+| 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
 | 132. Playground core | 0/TBD | Not started | - |
 | 133. Playground depth | 0/TBD | Not started | - |
 | 134. Landing value | 0/TBD | Not started | - |
