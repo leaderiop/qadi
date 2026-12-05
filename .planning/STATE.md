@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-14-PLAN.md
-last_updated: "2026-12-05T11:27:39.644Z"
+stopped_at: Completed QD-121-15-PLAN.md
+last_updated: "2026-12-05T11:46:28.556Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: e6157edfd5e13a92ec9921f7d01f13bae5916776
+state_head: 507c35ac7d22e388ab844ff7f81081741d0e535f
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 32
+  completed_plans: 33
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 15 of 20
+Plan: 16 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1085,6 +1085,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P12 | 40 min | 2 tasks | 10 files |
 | Phase QD-121 P13 | 28 min | 3 tasks | 13 files |
 | Phase QD-121 P14 | 70 min | 2 tasks | 30 files |
+| Phase QD-121 P15 | 17 min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -1995,6 +1996,8 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: The bulk insert folds a batch in arrival order against a working list (binary-search placement, eviction cursor), not sorted-then-merged: the per-record oracle requires in-batch eviction to be visible to later records of the same batch
 - [Phase QD-121]: Plan 13: with a frame injected each read forks one flusher beside its live stream, so a throwing flush ends the read as Stopped; the batch is the feed's one, reset per read, overflow cumulative
 - [Phase QD-121]: B1 and B2 both pass over 5 runs each (ratio 1.034, 5.852 ms), recorded in ADR-QD-241's Measured addendum; the host was loaded (1-min load 26 to 70) and the addendum says so
+- [Phase QD-121]: Drop ledger: backgrounded and client-ring are read against per-read baselines of the batch overflow and the store lost(); every read start (restart included) resets the ledger; describeDrops omits stages that lost nothing
+- [Phase QD-121]: TimelineStore.lost() is the cumulative client-ring count, because acceptMany cannot answer when a publish listener throws; the feed reads its difference around its own calls
 
 ### Pending Todos
 
@@ -2118,8 +2121,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T11:27:39.523Z
-Stopped at: Completed QD-121-14-PLAN.md
+Last session: 2026-12-05T11:46:28.437Z
+Stopped at: Completed QD-121-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
