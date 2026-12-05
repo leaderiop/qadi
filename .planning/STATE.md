@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-13-PLAN.md
-last_updated: "2026-12-05T02:36:54.140Z"
+stopped_at: Completed QD-120-14-PLAN.md
+last_updated: "2026-12-05T02:56:16.129Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: 5a205223b4b7f11a56fd89b20f23370cc9a836ad
+state_head: c6722245d4af5a40d9827df88c3a0f97af4ca69b
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 13
+  completed_plans: 14
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 14 of 17
+Plan: 15 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1065,6 +1065,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P11 | 25 min | 3 tasks | 7 files |
 | Phase QD-120 P12 | 8 min | 3 tasks | 4 files |
 | Phase QD-120 P13 | 20 min | 3 tasks | 14 files |
+| Phase QD-120 P14 | 25 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1951,6 +1952,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: Devtools CORS: an origin off the list or absent gets Vary: Origin only and its preflight a 204 from the layer; effect cors is called with a predicate for allowlisted origins only; first-added global CORS layer answers the preflight (both orders pinned)
 - [Phase QD-120]: Ported sourceFromEventSource tests keep inputs and expected values; transport-observing assertions (onDisconnect, listeners) are read through the source's own SourceState/requests — The old transport has no counterpart; behaviour, not the transport double, is what is pinned
 - [Phase QD-120]: The span-key literal budget row for the qadi.reason assertions moved from Source.test.ts to StreamSource.test.ts (AGENTS.md and SPAN_KEY_LITERAL_BUDGET together) — Budget follows the tests that hold the literal; checked in both directions
+- [Phase QD-120]: Plan 14: gate 14's wire-version pins follow ADR-QD-234 (4; 2,3,4); three compiled upgrading.md fences became ts fences, text unchanged
 
 ### Pending Todos
 
@@ -2074,8 +2076,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T02:36:49.005Z
-Stopped at: Completed QD-120-13-PLAN.md
+Last session: 2026-12-05T02:56:16.085Z
+Stopped at: Completed QD-120-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
