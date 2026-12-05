@@ -90,7 +90,7 @@ export type DecisionRecordOutcome = Decided | Failed | Withheld;
  * One evaluation, as a sink receives it.
  *
  * The fields are {@link decisionRecordFields}'s `Type` plus `outcome`, so the
- * record's field list and the version-2 wire's are one statement and cannot
+ * record's field list and the wire's are one statement and cannot
  * differ (ARCH-71, ADR-QD-135). Their documentation is on that struct's entries.
  * `outcome` is added here because in memory it is `Decided | Failed | Withheld`, which
  * the wire carries as its own tagged value.

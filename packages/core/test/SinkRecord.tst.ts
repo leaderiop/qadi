@@ -152,7 +152,7 @@ test("the Decision member of SinkRecordJson has exactly the documented keys", ()
     | "erased"
     | "outcome"
   >();
-  expect<DecisionJson["version"]>().type.toBe<2 | 3 | 4>();
+  expect<DecisionJson["version"]>().type.toBe<1>();
   expect<DecisionJson["subjectId"]>().type.toBe<string>();
   expect<DecisionJson["cache"]>().type.toBe<"hit" | "coalesced" | "miss" | undefined>();
 });
@@ -172,7 +172,7 @@ test("the Obligations member of SinkRecordJson has exactly the documented keys",
     | "spanId"
     | "erased"
   >();
-  expect<ObligationsJson["version"]>().type.toBe<2 | 3 | 4>();
+  expect<ObligationsJson["version"]>().type.toBe<1>();
   expect<ObligationsJson["outcome"]>().type.toBe<ObligationOutcome>();
   expect<ObligationsJson["subjectId"]>().type.toBe<string | undefined>();
   expect<ObligationsJson["resourceId"]>().type.toBe<string | undefined>();

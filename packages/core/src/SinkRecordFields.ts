@@ -2,7 +2,7 @@
  * The envelope fields of each sink record, stated once.
  *
  * `DecisionRecord`'s and `ObligationRecord`'s field types and `SinkCodec`'s
- * version-2 wire structs both derive from the two structs below, so a field is
+ * wire structs both derive from the two structs below, so a field is
  * added, renamed or retyped in one place (ARCH-71,
  * [ADR-QD-135](../../../spec/decisions/135-sink-record-fields-stated-once.md)).
  * Before, a field was written in five: the record class, the wire struct,
@@ -54,7 +54,7 @@ export const CacheOutcomeSchema = Schema.Literals(["hit", "coalesced", "miss"]);
  * resource ids replaced (0 or 1 in practice), `text` counts the free-text strings
  * replaced by the erased marker, `paths` names where text was erased, and `total`
  * is `true` when the whole record was reduced to its minimal form. **An absent
- * `erased` under version 4 means nothing was erased.** Path names appear only
+ * `erased` means nothing was erased.** Path names appear only
  * where the record's own policy reads them, so naming a path discloses nothing the
  * policy field does not already carry. Closed: an undeclared key is refused, so a
  * reader never admits a class it cannot account for.

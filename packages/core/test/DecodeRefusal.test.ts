@@ -24,7 +24,7 @@ import { MAX_DECODE_DEPTH, untrustedDecoder } from "../src/UntrustedDecode.ts";
 const unsupported = (version: unknown) => DecodeRefusal.UnsupportedVersion({ version, supported: WIRE_VERSIONS });
 
 const versionSentence = (shown: string): string =>
-  `a record of wire version ${shown}, which this reader does not read (it reads 2, 3, 4): upgrade the reader if the version is newer, or the sender if it has none`;
+  `a record of wire version ${shown}, which this reader does not read (it reads 1): read it with a build that reads that version, or have its sender write a version this reader reads`;
 
 const MALFORMED = "not a record this reader can read, so the sender and this reader disagree about the wire form: ";
 
@@ -62,15 +62,24 @@ describe("describeDecodeRefusal gives one sentence per refusal", () => {
   it("UnsupportedVersion names the version and what the reader reads", () => {
     assert.strictEqual(
       describeDecodeRefusal(unsupported(5)),
-      "a record of wire version 5, which this reader does not read (it reads 2, 3, 4): upgrade the reader if the version is newer, or the sender if it has none",
+      "a record of wire version 5, which this reader does not read (it reads 1): read it with a build that reads that version, or have its sender write a version this reader reads",
     );
   });
 
   it("UnsupportedVersion joins a longer read set with a comma and a space", () => {
     assert.strictEqual(
-      describeDecodeRefusal(DecodeRefusal.UnsupportedVersion({ version: 4, supported: [2, 2] })),
-      "a record of wire version 4, which this reader does not read (it reads 2, 2): upgrade the reader if the version is newer, or the sender if it has none",
+      describeDecodeRefusal(DecodeRefusal.UnsupportedVersion({ version: 5, supported: [1, 1] })),
+      "a record of wire version 5, which this reader does not read (it reads 1, 1): read it with a build that reads that version, or have its sender write a version this reader reads",
     );
+  });
+
+  it("UnsupportedVersion names each version this reader does not read: 2, 3, 4 and 5", () => {
+    for (const version of [2, 3, 4, 5]) {
+      assert.strictEqual(
+        describeDecodeRefusal(unsupported(version)),
+        `a record of wire version ${version}, which this reader does not read (it reads 1): read it with a build that reads that version, or have its sender write a version this reader reads`,
+      );
+    }
   });
 });
 

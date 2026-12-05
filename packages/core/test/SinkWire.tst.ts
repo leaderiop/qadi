@@ -3,7 +3,7 @@
  *
  * `ignoreStatic` keeps Stryker off module-scope constants (ADR-QD-076), so this pin
  * and the byte goldens are what fail when the version is retyped (ADR-QD-151). Each
- * expectation is written by hand (`3`, `readonly [2, 3, 4]`), never read from the source,
+ * expectation is written by hand (`1`, `readonly [1]`), never read from the source,
  * because a pin that imports its own expectation cannot disagree with it. The readers
  * (`describeDecodeRefusal`, `decodeRefusalAnnotations`, `decodeRefusalOf`) are pinned
  * the same way, so a changed signature or a widened domain fails here (ADR-QD-153).
@@ -30,24 +30,24 @@ import {
   describeDecodeRefusal,
 } from "../src/index.ts";
 
-test("WIRE_VERSION is the literal 4, not number", () => {
-  expect<typeof WIRE_VERSION>().type.toBe<4>();
+test("WIRE_VERSION is the literal 1, not number", () => {
+  expect<typeof WIRE_VERSION>().type.toBe<1>();
 });
 
-test("WireVersion is 2 | 3 | 4", () => {
-  expect<WireVersion>().type.toBe<2 | 3 | 4>();
+test("WireVersion is 1", () => {
+  expect<WireVersion>().type.toBe<1>();
 });
 
-test("WIRE_VERSIONS is the tuple readonly [2, 3, 4]", () => {
-  expect<typeof WIRE_VERSIONS>().type.toBe<readonly [2, 3, 4]>();
+test("WIRE_VERSIONS is the tuple readonly [1]", () => {
+  expect<typeof WIRE_VERSIONS>().type.toBe<readonly [1]>();
 });
 
-test("a decision record carries version 2, 3 or 4 on the wire", () => {
-  expect<Extract<SinkRecordJson, { readonly _tag: "Decision" }>["version"]>().type.toBe<2 | 3 | 4>();
+test("a decision record carries version 1 on the wire", () => {
+  expect<Extract<SinkRecordJson, { readonly _tag: "Decision" }>["version"]>().type.toBe<1>();
 });
 
-test("an obligation record carries version 2, 3 or 4 on the wire", () => {
-  expect<Extract<SinkRecordJson, { readonly _tag: "Obligations" }>["version"]>().type.toBe<2 | 3 | 4>();
+test("an obligation record carries version 1 on the wire", () => {
+  expect<Extract<SinkRecordJson, { readonly _tag: "Obligations" }>["version"]>().type.toBe<1>();
 });
 
 test("decodeRefusalAnnotations carries the refusal's tag under one key", () => {
