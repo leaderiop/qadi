@@ -159,7 +159,7 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | SGATE-02 | Phase 130 | Complete |
 | SGATE-03 | Phase 130 | Complete |
 | NPMD-01 | Phase 131 | Pending |
-| NPMD-02 | Phase 131 | Pending |
+| NPMD-02 | Phase 131 (package pages), Phase 136 (upgrade notes, install-line rule) | Pending |
 | NPMD-03 | Phase 131 | Pending |
 | NPMD-04 | Phase 131 | Pending |
 | PLAY-01 | Phase 132 | Pending |
@@ -216,6 +216,7 @@ Per phase:
 Cross-phase notes (recorded in the roadmap, not extra mappings):
 - FACT-06 is verified in Phase 129 for the package set and for restated dependency versions. Its two later clauses are written in the same change as the behaviour they describe and appear in those phases' success criteria: the playground sentence in Phase 132 (PLAY-05), the Plex Sans Arabic exception in Phase 135 (SUX-04).
 - NPMD-03 moves to Phase 136 only if a v1.16-owned page (`docs/packages/devtools.md`) fails against the packed declarations in Phase 131; the table is updated then.
+- NPMD-02 is split (decided 2026-12-05, 131-CONTEXT D-10): the package pages land in Phase 131; the unreleased upgrade notes in the v1.16-owned `upgrading.md`, its install line and the `[unpublished-install]` claims rule land in Phase 136 after the merge. NPMD-02 is checked in Phase 136.
 - SUX-03's page-length budget is set in Phase 134's first plan and verified in Phase 135.
 
 ---
