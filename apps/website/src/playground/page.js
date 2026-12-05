@@ -113,6 +113,35 @@ const setPanels = (view) => {
   fields.toggleAttribute("hidden", view.visibleFields === undefined && view.obligations === undefined);
 };
 
+/** Puts every field back to its resting state: valid, described by its hint alone, its error line hidden. */
+const resetFields = () => {
+  for (const name of FIELD_IDS) {
+    const field = fieldById(name);
+    field.removeAttribute("aria-invalid");
+    field.setAttribute("aria-describedby", `${name}-hint`);
+    byId(`${name}-error`).toggleAttribute("hidden", true);
+  }
+};
+
+/**
+ * Marks the field a `Refused` outcome names: invalid, described by its hint and its error line, the engine's
+ * message written into the line.
+ *
+ * @param {import("./engine.js").PlaygroundOutcome} outcome
+ */
+const markRefused = (outcome) => {
+  if (outcome._tag !== "Refused") return;
+  const name = outcome.input;
+  const field = fieldById(name);
+  field.setAttribute("aria-invalid", "true");
+  field.setAttribute("aria-describedby", `${name}-hint ${name}-error`);
+  const line = byId(`${name}-error`);
+  const message = line.querySelector(".message");
+  if (message === null) throw new Error(`playground: #${name}-error has no .message`);
+  message.textContent = outcome.message;
+  line.toggleAttribute("hidden", false);
+};
+
 /**
  * @param {number} id
  * @param {import("./engine.js").PlaygroundOutcome} outcome
@@ -121,10 +150,12 @@ const show = (id, outcome) => {
   if (id !== runId) return;
   setCard(verdictView(outcome));
   setPanels(panelsView(outcome));
+  markRefused(outcome);
 };
 
 /** Posts the four fields to the worker as a new run; a reply for an older run is dropped. */
 const run = () => {
+  resetFields();
   const id = ++runId;
   setCard(RUNNING_VIEW);
   spawn().then(
@@ -153,6 +184,7 @@ const selectedPreset = () => presets.find((preset) => preset.id === select.value
 const fillPreset = (id) => {
   const preset = presets.find((candidate) => candidate.id === id);
   if (preset === undefined) return;
+  resetFields();
   const texts = presetTexts(preset);
   for (const name of FIELD_IDS) fieldById(name).value = texts[name];
   summary.textContent = preset.summary;

@@ -640,7 +640,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             autocomplete="off"
             aria-describedby="policy-hint">{texts.policy}</textarea
           >
-          <p id="policy-error" class="field-error" hidden></p>
+          <p id="policy-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
           <label for="subject">Subject (JSON)</label>
           <p id="subject-hint" class="hint">
@@ -656,7 +656,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             autocomplete="off"
             aria-describedby="subject-hint">{texts.subject}</textarea
           >
-          <p id="subject-error" class="field-error" hidden></p>
+          <p id="subject-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
           <label for="resource">Resource (JSON)</label>
           <p id="resource-hint" class="hint">What they ask about: a JSON object.</p>
@@ -670,7 +670,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             autocomplete="off"
             aria-describedby="resource-hint">{texts.resource}</textarea
           >
-          <p id="resource-error" class="field-error" hidden></p>
+          <p id="resource-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
           <label for="action">Action</label>
           <p id="action-hint" class="hint">Optional. Leave it empty to ask with no action.</p>
@@ -684,7 +684,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             aria-describedby="action-hint"
             value={texts.action}
           />
-          <p id="action-error" class="field-error" hidden></p>
+          <p id="action-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
           <div class="actions">
             <button id="run" type="submit" aria-keyshortcuts="Control+Enter Meta+Enter" hidden>Run policy</button>
