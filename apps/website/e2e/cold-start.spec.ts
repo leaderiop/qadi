@@ -49,5 +49,6 @@ test("the median cold first decision is within budget", async ({ browser }) => {
   console.log(`cold-start: 4x throttled runs ms = ${throttled.map((ms) => ms.toFixed(1)).join(", ")}`);
   console.log(`cold-start: 4x throttled median ms = ${median(throttled).toFixed(1)} (information only)`);
 
-  expect(plainMedian).toBeLessThanOrEqual(BUDGET_MS);
+  // The message carries the five runs, so a failing median shows which run was slow.
+  expect(plainMedian, `unthrottled runs ms = ${plain.map((ms) => ms.toFixed(1)).join(", ")}`).toBeLessThanOrEqual(BUDGET_MS);
 });
