@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-06-PLAN.md
-last_updated: "2026-12-05T01:22:35.115Z"
+stopped_at: Completed QD-120-07-PLAN.md
+last_updated: "2026-12-05T01:36:32.055Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: f5f8f0743b6a77c600a888ade97720613eb12a84
+state_head: 8a524a3502bea1b836514b16a8e78031218ae56a
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 7 of 17
+Plan: 8 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1058,6 +1058,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P04 | 50 min | 3 tasks | 20 files |
 | Phase QD-120 P05 | 25 min | 3 tasks | 12 files |
 | Phase QD-120 P06 | 25 min | 3 tasks | 17 files |
+| Phase QD-120 P07 | 11 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1931,6 +1932,9 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: policyRef is a plain string in SinkRecordFields.ts to avoid a PolicyCatalog import cycle
 - [Phase QD-120]: 120-05: currentSpanIds skips the native tracer; refOf answers by canonical key text and none for two names; policyRef is stamped inside the contained sink call
 - [Phase QD-120]: A withheld baseline is answered with a Baseline NotCompared arm carrying the BaselineWithheld caveat; Withheld.kept is a closed Record table over verdicts and EvaluationError tags
+- [Phase QD-120]: 120-07: a required error resourceId (RelationshipResolveError) keeps a string position carrying [erased]; an optional one is dropped; both count in erased.resourceId
+- [Phase QD-120]: 120-07: a denial's reason and its root trace node's reason are two text positions, each counted in erased.text
+- [Phase QD-120]: 120-07: Whole with Dropped is a redaction other than NO_REDACTION: resource by reference, host text replaced whole
 
 ### Pending Todos
 
@@ -2054,8 +2058,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:22:34.064Z
-Stopped at: Completed QD-120-06-PLAN.md
+Last session: 2026-12-05T01:36:32.013Z
+Stopped at: Completed QD-120-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
