@@ -63,7 +63,6 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "portActivity",
   "searchTextOf",
   "selectionOf",
-  "sourceFromEventSource",
   "sourceFromRecords",
   "sourceFromStream",
   "unaccountedEntries",

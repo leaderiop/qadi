@@ -53,7 +53,7 @@ import type { StoredRecord } from "./DecisionRecord.ts";
  * `message` frames, in protocol order (ADR-QD-097).
  *
  * Declared in core because the writer (`@qadi/http`'s `/__decisions` route) and
- * the reader (`@qadi/devtools`' `sourceFromEventSource`) share only this package
+ * the reader (`@qadi/devtools`' `sourceFromStream`) share only this package
  * (ADR-QD-047), and in this module because {@link encodeDecisionStream} and
  * {@link decodeDecisionStream} are the two ends that speak it (ARCH-60). Each side
  * used to declare its own copy, so a rename compiled on both sides and was caught

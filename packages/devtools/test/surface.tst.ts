@@ -54,7 +54,6 @@ export type {
   Comparison,
   Counts,
   CustomPredicateCall,
-  DecisionEventSource,
   Diagnostics,
   DiagnosticsFeed,
   DiagnosticsOptions,

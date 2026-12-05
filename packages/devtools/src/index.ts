@@ -120,10 +120,9 @@ export {
   DisconnectCause,
   SourceState,
   mergeSources,
-  sourceFromEventSource,
   sourceFromRecords,
 } from "./model/Source.ts";
-export type { DecisionEventSource, Source, SourceConnection, SourceRead } from "./model/Source.ts";
+export type { Source, SourceConnection, SourceRead } from "./model/Source.ts";
 export { sourceFromStream } from "./model/StreamSource.ts";
 export type { StreamSourceOptions } from "./model/StreamSource.ts";
 export {
