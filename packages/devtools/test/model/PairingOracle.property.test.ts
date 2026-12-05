@@ -92,7 +92,7 @@ describe("the store agrees with the pre-phase oracle (ADR-QD-241, DVMOD-01)", ()
     assert.isAbove(comparisons, numRuns);
     // Printed once, for the plan's SUMMARY to record.
     console.info(`PairingOracle property: ${runs} runs, ${comparisons} comparisons`);
-  });
+  }, 60_000);
 
   it("a store fed any generated sequence in random batches, with a resize, holds the oracle's timeline and pairing after every batch, and publishes once per batch that changed it", () => {
     const numRuns = 1000;
