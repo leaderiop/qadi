@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-240                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183   |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-05): the registration mechanism, a keyed Subscription, recorded (CCR-QD-536)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
+> | Change History | 1.2 (2026-12-05): a mounted gate is listed as one instance at a time, and a changed state re-registers it under a fresh id<br>1.1 (2026-12-05): the registration mechanism, a keyed Subscription, recorded (CCR-QD-536)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
 
 ---
 
@@ -48,7 +48,7 @@ hydration counters to the default registry through one module.** Each point stat
 so with the option absent no gate registers and nothing else about a page changes
 ([ADR-QD-053](./053-a-gate-can-be-found.md)).
 
-Each mounted `Can` or `Cannot` registers once, with
+Each mounted `Can` or `Cannot` is listed as one instance at a time, with
 
 - `binding: "effect-ui"`, and its `kind` (`Can` or `Cannot`);
 - `GatePolicy.Ref({ ref: props.policy })`, the reference its prop names, and `props.resource`;
@@ -57,7 +57,7 @@ Each mounted `Can` or `Cannot` registers once, with
   never say something the gate did not render from;
 - `element: undefined`. The instance is enumerable and not locatable; the lens marker that locates it is the island phase's.
 
-It updates on a result change and unregisters when its scope closes. The server role never registers: a server render has no
+A change of its state ends the registration and starts the next, under a fresh id (see the mechanism below), and it unregisters when its scope closes. The server role never registers: a server render has no
 dock to feed and no mounted gate to enumerate.
 
 An id is minted by a counter held in a closure inside the layer, under a fixed prefix that React's `useId` cannot produce, so
