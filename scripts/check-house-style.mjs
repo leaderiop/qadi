@@ -404,18 +404,20 @@ const RULES = [
   },
   {
     id: "react-free-write-side",
-    // The gate write side (`GateWriter.ts`) is the lower layer both `useGate.ts`
-    // and the atom set stand on. A React import into it is a layering break no
+    // The gate write side is core's registry contract (`GateRegistry.ts`, which every
+    // binding registers into) and react's `GateWriter.ts`, the lower layer both
+    // `useGate.ts` and the atom set stand on (ADR-QD-239, ADR-QD-140). A React import
+    // into either is a layering break no
     // behaviour test sees, and this rule alone holds the claim that the leaf is
     // React-free. A fixed file list with zero allowed, and a raw per-line
     // pattern over `from` and `import` (a static, side-effect, multi-line or
     // dynamic form each carries one of the two words and the quoted specifier on
     // one line), so a `//` comment naming a module is not exempt: the rule reads
     // every line of the file.
-    files: ["packages/react/src/GateWriter.ts"],
+    files: ["packages/core/src/GateRegistry.ts", "packages/react/src/GateWriter.ts"],
     re: /\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`](?:react|react-dom|@effect\/atom-react)(?:\/[^"'`]*)?["'`]/,
     message:
-      "The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
+      "The gate write side is React-free (ADR-QD-140, ADR-QD-239): GateRegistry.ts and GateWriter.ts import nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
     raw: true,
   },
   {
@@ -439,6 +441,23 @@ const RULES = [
     re: /^(?!import type \{[^}]*\} from "\.\/(?:Policy|Signature)\.ts";$).*\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`]/,
     message:
       "SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.",
+    raw: true,
+  },
+  {
+    id: "gate-registry-leaf",
+    // `GateRegistry.ts` is the contract every binding registers into, and it imports `effect`
+    // namespaces, `GateState.ts`, `PolicyCatalog.ts` and `PortKey.ts`, and the types of
+    // `Policy.ts` and `Resource.ts`, and nothing else (ADR-QD-239, ADR-QD-140). `pnpm
+    // circular` finds a cycle only once a loop closes, and a forward import of a port or
+    // evaluation module closes none, yet it stops the module being a leaf, so this rule
+    // holds the import list itself. Built like `signature-row-leaf`: a fixed one-file list,
+    // an allow-list over the raw text (every line carrying `from` or `import` before a
+    // quoted specifier is refused unless the whole line is one allowed single-line import),
+    // and the file read as a whole through `scripts/lib/signature-leaf-scan.mjs`, below.
+    files: ["packages/core/src/GateRegistry.ts"],
+    re: /^(?!(?:import \* as \w+ from "effect\/\w+";|import (?:type )?\{[^}]*\} from "\.\/(?:GateState|PolicyCatalog|PortKey)\.ts";|import type \{[^}]*\} from "\.\/(?:Policy|Resource)\.ts";)$).*\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`]/,
+    message:
+      "GateRegistry.ts is a leaf that imports only `effect/*` namespaces, GateState.ts, PolicyCatalog.ts, PortKey.ts and the types of Policy.ts and Resource.ts, each as a single-line import. Another core module imported here passes `pnpm circular` and still ends the leaf.",
     raw: true,
   },
   {
@@ -4218,11 +4237,11 @@ for (const line of reactFreeAllowed) {
 if (
   reactFreeRule === undefined ||
   reactFreeRule.raw !== true ||
-  reactFreeRule.files?.join() !== "packages/react/src/GateWriter.ts"
+  reactFreeRule.files?.join() !== "packages/core/src/GateRegistry.ts,packages/react/src/GateWriter.ts"
 ) {
   failures += 1;
   console.error(
-    "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateWriter.ts.",
+    "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateRegistry.ts and GateWriter.ts.",
   );
 }
 
@@ -4278,8 +4297,7 @@ if (
 // opens a string that is not there and can blank an import after it: the syntax-tree reading
 // below does not have that gap, and this one is kept as a second, independent reading.
 /** Each `import`, `from` or `require` of `source` outside an allowed single-line `import type`, as `{ line, word }`. */
-const signatureLeafReaches = (source) => {
-  const allowed = /^import type \{[^}\n]*\} from "\.\/(?:Policy|Signature)\.ts";[ \t]*$/gm;
+const leafReaches = (source, allowed) => {
   const withoutAllowed = blankCode(source, { keepStrings: true }).replace(allowed, (statement) =>
     " ".repeat(statement.length),
   );
@@ -4289,6 +4307,8 @@ const signatureLeafReaches = (source) => {
     word: found[0],
   }));
 };
+const signatureLeafReaches = (source) =>
+  leafReaches(source, /^import type \{[^}\n]*\} from "\.\/(?:Policy|Signature)\.ts";[ \t]*$/gm);
 // Each source is a whole file, so a break inside a statement is a form the per-line refused
 // list above cannot hold. Every refused line above is read here too, as a one-line file.
 const signatureLeafRefusedFiles = [
@@ -4389,13 +4409,17 @@ const signatureLeafScanPlants = [
   { what: "`/// <reference lib>`, which names no module", text: '/// <reference lib="es2020" />\nexport const none = 1;\n', refused: false },
   { what: "a file with no import", text: "export const none = 1;\n", refused: false },
 ];
-{
-  const scratch = mkdtempSync(join(tmpdir(), "signature-leaf-"));
+/**
+ * Reads `rule`'s one file, and each plant, through the syntax-tree scan, and fails for a reach `mayHold`
+ * refuses in the file or for a plant the reading judges differently from `plant.refused`.
+ */
+const scanLeafSyntax = ({ rule, mayHold, plants, allowedText }) => {
+  const scratch = mkdtempSync(join(tmpdir(), `${rule.id}-`));
   try {
-    const realRels = signatureLeafRule?.files ?? [];
+    const realRels = rule.files ?? [];
     const texts = [
       ...realRels.map((rel) => (existsSync(join(ROOT, rel)) ? readFileSync(join(ROOT, rel), "utf8") : undefined)),
-      ...signatureLeafScanPlants.map((plant) => plant.text),
+      ...plants.map((plant) => plant.text),
     ];
     const names = texts.map((_, i) => `f${i}.ts`);
     texts.forEach((text, i) => {
@@ -4416,20 +4440,20 @@ const signatureLeafScanPlants = [
     realRels.forEach((rel, i) => {
       // `[rule-file-missing]` reports a listed file that is gone
       if (texts[i] === undefined) return;
-      for (const reach of reachesOf(i).filter((one) => !signatureLeafMayHold(one))) {
+      for (const reach of reachesOf(i).filter((one) => !mayHold(one))) {
         failures += 1;
         console.error(
-          `${rel}:${reach.line}  [signature-row-leaf] a ${describeSignatureLeafReach(reach)} outside a named ` +
-            `\`import type\` of Policy.ts or Signature.ts. ${signatureLeafRule.message}`,
+          `${rel}:${reach.line}  [${rule.id}] a ${describeSignatureLeafReach(reach)} outside ${allowedText}. ` +
+            rule.message,
         );
       }
     });
-    signatureLeafScanPlants.forEach((plant, j) => {
-      const refused = reachesOf(realRels.length + j).some((one) => !signatureLeafMayHold(one));
+    plants.forEach((plant, j) => {
+      const refused = reachesOf(realRels.length + j).some((one) => !mayHold(one));
       if (refused !== plant.refused) {
         failures += 1;
         console.error(
-          `${JSON.stringify(plant.text)}  [signature-row-leaf-self-test] the syntax-tree reading ` +
+          `${JSON.stringify(plant.text)}  [${rule.id}-self-test] the syntax-tree reading ` +
             `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
         );
       }
@@ -4437,12 +4461,171 @@ const signatureLeafScanPlants = [
   } catch (error) {
     failures += 1;
     console.error(
-      `scripts/lib/signature-leaf-scan.mjs  [signature-row-leaf-scan] could not read the leaf with ` +
+      `scripts/lib/signature-leaf-scan.mjs  [${rule.id}-scan] could not read the leaf with ` +
         `typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+};
+scanLeafSyntax({
+  rule: signatureLeafRule,
+  mayHold: signatureLeafMayHold,
+  plants: signatureLeafScanPlants,
+  allowedText: "a named `import type` of Policy.ts or Signature.ts",
+});
+
+// The `gate-registry-leaf` rule is an allow-list too, read three ways like `signature-row-leaf`: per
+// line over the raw text, as a whole file through the text reader, and through the syntax tree.
+// Each form that is not an allowed single-line import must be refused, and each allowed one pass.
+const gateLeafRule = RULES.find((rule) => rule.id === "gate-registry-leaf");
+const gateLeafRefused = [
+  'import { walk } from "./Walk.ts";',
+  'import type { Port } from "./PortAccess.ts";',
+  'import { isLeaf } from "./Policy.ts";',
+  'import { type Policy } from "./Policy.ts";',
+  'import { Effect } from "effect";',
+  'import { Effect } from "effect/Effect";',
+  'export { policyHashOf } from "./PolicyCatalog.ts";',
+  'const loaded = import("./Walk.ts");',
+  "const loaded = import(`./Walk.ts`);",
+  '} from "./PolicyCatalog.ts";',
+];
+const gateLeafAllowed = [
+  'import * as Option from "effect/Option";',
+  'import type { GateState } from "./GateState.ts";',
+  'import { policyHashOf } from "./PolicyCatalog.ts";',
+  'import type { PolicyRefWire } from "./PolicyCatalog.ts";',
+  'import { canonicalKey } from "./PortKey.ts";',
+  'import type { Policy } from "./Policy.ts";',
+  'import type { Resource } from "./Resource.ts";',
+];
+for (const line of gateLeafRefused) {
+  if (gateLeafRule === undefined || !gateLeafRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [gate-registry-leaf-self-test] the rule did not refuse this line.`);
+  }
+}
+for (const line of gateLeafAllowed) {
+  if (gateLeafRule === undefined || gateLeafRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [gate-registry-leaf-self-test] the rule refused this line.`);
+  }
+}
+if (
+  gateLeafRule === undefined ||
+  gateLeafRule.raw !== true ||
+  gateLeafRule.files?.join() !== "packages/core/src/GateRegistry.ts"
+) {
+  failures += 1;
+  console.error("[gate-registry-leaf-self-test] the rule is not raw, or does not list exactly GateRegistry.ts.");
+}
+const gateLeafReaches = (source) =>
+  leafReaches(
+    source,
+    /^(?:import \* as \w+ from "effect\/\w+";|import (?:type )?\{[^}\n]*\} from "\.\/(?:GateState|PolicyCatalog|PortKey)\.ts";|import type \{[^}\n]*\} from "\.\/(?:Policy|Resource)\.ts";)[ \t]*$/gm,
+  );
+const gateLeafRefusedFiles = [
+  'import { walk } from\n  "./Walk.ts";\n',
+  'const loaded = await import(\n  "./Walk.ts",\n);\n',
+  'import type {\n  Policy,\n} from "./Policy.ts";\n',
+  'import { policyHashOf,\n  canonicalKey } from "./PolicyCatalog.ts";\n',
+  'export * from\n  "./Walk.ts";\n',
+  ...gateLeafRefused.map((line) => `${line}\n`),
+];
+const gateLeafAllowedFiles = [
+  '// import { walk } from "./Walk.ts";\n/* from\n  "./Walk.ts" */\nimport type { Policy } from "./Policy.ts";\nexport const word = "import from";\n',
+  ...gateLeafAllowed.map((line) => `${line}\n`),
+];
+for (const source of gateLeafRefusedFiles) {
+  if (gateLeafReaches(source).length === 0) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(source)}  [gate-registry-leaf-self-test] the whole-file reading did not refuse this file.`,
+    );
+  }
+}
+for (const source of gateLeafAllowedFiles) {
+  if (gateLeafReaches(source).length > 0) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(source)}  [gate-registry-leaf-self-test] the whole-file reading refused this file.`,
+    );
+  }
+}
+for (const rel of gateLeafRule?.files ?? []) {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) continue; // `[rule-file-missing]` reports a listed file that is gone
+  for (const reach of gateLeafReaches(readFileSync(path, "utf8").replace(/\r\n/g, "\n"))) {
+    failures += 1;
+    console.error(
+      `${rel}:${reach.line}  [gate-registry-leaf] \`${reach.word}\` outside an allowed single-line import. ` +
+        gateLeafRule.message,
+    );
+  }
+}
+/** Whether the leaf may hold this reach: an `effect/*` namespace, a named import of its three modules, or a named type import of two. */
+const gateLeafMayHold = (reach) =>
+  reach.form === "import" &&
+  reach.attributes === false &&
+  ((reach.bindings === "other" && reach.typeOnly === false && /^effect\/\w+$/.test(reach.specifier ?? "")) ||
+    (reach.bindings === "named" &&
+      (["./GateState.ts", "./PolicyCatalog.ts", "./PortKey.ts"].includes(reach.specifier) ||
+        (reach.typeOnly === true && ["./Policy.ts", "./Resource.ts"].includes(reach.specifier)))));
+scanLeafSyntax({
+  rule: gateLeafRule,
+  mayHold: gateLeafMayHold,
+  plants: [
+    { what: "value import of an evaluation module", text: 'import { walk } from "./Walk.ts";\n', refused: true },
+    { what: "type import of a port module", text: 'import type { Port } from "./PortAccess.ts";\n', refused: true },
+    { what: "value import of Policy.ts", text: 'import { isLeaf } from "./Policy.ts";\n', refused: true },
+    { what: "inline `type` in an import of Policy.ts", text: 'import { type Policy } from "./Policy.ts";\n', refused: true },
+    { what: "namespace import of an allowed module", text: 'import * as Catalog from "./PolicyCatalog.ts";\n', refused: true },
+    { what: "named import of the `effect` barrel", text: 'import { Effect } from "effect";\n', refused: true },
+    { what: "import with attributes", text: 'import type { Policy } from "./Policy.ts" with { type: "json" };\n', refused: true },
+    { what: "`from` and its specifier on two lines", text: 'import { walk } from\n  "./Walk.ts";\n', refused: true },
+    { what: "`await import(` with the specifier on the next line", text: 'const loaded = await import(\n  "./Walk.ts",\n);\n', refused: true },
+    { what: "dynamic import of a name", text: "const loaded = import(specifier);\n", refused: true },
+    { what: "`export … from`", text: 'export { policyHashOf } from "./PolicyCatalog.ts";\n', refused: true },
+    { what: "`require`", text: 'const loaded = require("./Walk.ts");\n', refused: true },
+    { what: "`import(…)` type", text: 'type Port = import("./PortAccess.ts").Port;\n', refused: true },
+    { what: "`/// <reference path>`", text: '/// <reference path="./Walk.ts" />\nexport const none = 1;\n', refused: true },
+    {
+      what: "every allowed form, and a comment and a string that name others",
+      text: '// import { walk } from "./Walk.ts";\nimport * as Option from "effect/Option";\nimport type { GateState } from "./GateState.ts";\nimport { policyHashOf } from "./PolicyCatalog.ts";\nimport type {\n  Policy,\n} from "./Policy.ts";\nimport type { Resource } from "./Resource.ts";\nimport { canonicalKey } from "./PortKey.ts";\nexport const word = "import from ./Walk.ts";\n',
+      refused: false,
+    },
+    { what: "a file with no import", text: "export const none = 1;\n", refused: false },
+  ],
+  allowedText: "an `effect/*` namespace import, a named import of GateState.ts, PolicyCatalog.ts or PortKey.ts, or a named `import type` of Policy.ts or Resource.ts",
+});
+
+// No other core module may import `GateRegistry.ts`: the contract is the barrel's to export and a
+// binding's to build on, and a core module reaching it would put the registry under the evaluator.
+/** Whether `source` names `./GateRegistry.ts` as a module, in any quote form, however its lines are broken. */
+const importsGateRegistry = (source) => /["'`]\.\/GateRegistry\.ts["'`]/.test(blankCode(source, { keepStrings: true }));
+for (const [text, imports] of [
+  ['import { makeGateRegistry } from "./GateRegistry.ts";\n', true],
+  ['export * from\n  "./GateRegistry.ts";\n', true],
+  ["const loaded = import(`./GateRegistry.ts`);\n", true],
+  ['// import { makeGateRegistry } from "./GateRegistry.ts";\nexport const none = 1;\n', false],
+  ['import { policyHashOf } from "./PolicyCatalog.ts";\n', false],
+]) {
+  if (importsGateRegistry(text) !== imports) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(text)}  [gate-registry-importers-self-test] the reading ${imports ? "did not refuse" : "refused"} this file.`,
+    );
+  }
+}
+for (const name of readdirSync(join(ROOT, "packages", "core", "src"))) {
+  if (!name.endsWith(".ts") || name === "index.ts" || name === "GateRegistry.ts") continue;
+  if (importsGateRegistry(readFileSync(join(ROOT, "packages", "core", "src", name), "utf8"))) {
+    failures += 1;
+    console.error(
+      `packages/core/src/${name}  [gate-registry-importers] imports ./GateRegistry.ts. Only the barrel (index.ts) may: the registry is a leaf the bindings build on, and an importer inside core puts it under the evaluator.`,
+    );
   }
 }
 

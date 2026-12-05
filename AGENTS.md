@@ -862,6 +862,8 @@ non-root entry point is `@qadi/devtools/react`; adding one is an edit to that
 table. A module another package needs is exported from the barrel instead.
 `packages/core/src/SignatureMatch.ts` is a leaf that imports only types from `Policy.ts` and `Signature.ts`, because the verdict row it holds is read by the signature span and by `LEAF_VERDICTS` and a port module may not be a dependency of it; the `signature-row-leaf` rule in `scripts/check-house-style.mjs` holds the import list, which `pnpm circular` alone does not (ADR-QD-210).
 
+`packages/core/src/GateRegistry.ts` is a leaf too, the gate registry contract every binding registers into (ADR-QD-239): it imports only `effect/*` namespaces, `GateState.ts`, `PolicyCatalog.ts`, `PortKey.ts` and the types of `Policy.ts` and `Resource.ts`, each as a single-line import, and no core module but the barrel imports it; the `gate-registry-leaf` rule in `scripts/check-house-style.mjs` holds both, which `pnpm circular` alone does not.
+
 ## 10. Tests
 
 `@effect/vitest`: `it.effect`, `it.layer`, `TestClock`. `it.effect` already gives each
@@ -1022,7 +1024,7 @@ state-management layer of its own. The rules that keep it that way:
   for the pick gesture, each inside an effect so a server-rendered host never
   reaches them. `QuestionsPanel.tsx` makes one `scrollIntoView` call, from a
   ref, to bring a picked row into view.
-- **The gate write side imports nothing from React.** `GateWriter.ts` is the React-free leaf below the atom set and imports nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140).
+- **The gate write side imports nothing from React.** Core's `GateRegistry.ts`, the contract and store every binding registers into, and react's `GateWriter.ts`, the React-free leaf below the atom set, import nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140, ADR-QD-239).
 
 ## 13a. Effect UI
 
