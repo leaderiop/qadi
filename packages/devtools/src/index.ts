@@ -16,8 +16,10 @@
  * simulation session, the host wiring the dock takes, and the timeline readings
  * ADR-QD-047 lists. The model is public so a host or an island builds it in a
  * scope and reads its stores without rendering (ADR-QD-241, amending ADR-QD-099
- * and ADR-QD-173). The feeds' engines and a screen's
- * mechanics (form codecs, sweep planning, remedies, capture, replay, role trees,
+ * and ADR-QD-173). The reading vocabulary the dock island paints
+ * from (display states, a role's grants, the stop ledger, the external store) is public
+ * for the same reason (ADR-QD-242). The feeds' engines and a screen's
+ * mechanics (form codecs, sweep planning, remedies, capture, replay's seeding,
  * gate grouping) are reachable inside the package only: out of the barrel means
  * not importable (ADR-QD-099, ADR-QD-173). Adding a value is a line here, a row in
  * `spec/overview.md` and a line in `test/surface.test.ts`'s value list; adding a
@@ -25,7 +27,7 @@
  * `test/surface.tst.ts` (AGENTS.md §9).
  */
 export type { Answer, CapturedAnswers } from "./model/Capture.ts";
-export { catalogueOf } from "./model/Catalogue.ts";
+export { catalogueOf, policyLabel } from "./model/Catalogue.ts";
 export type { Catalogue, PolicySighting } from "./model/Catalogue.ts";
 export {
   DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
@@ -60,7 +62,8 @@ export type {
   JsonPane,
   Simplification,
 } from "./model/ExplorerSession.ts";
-export type { ReadableStore } from "./model/ExternalStore.ts";
+export { makeExternalStore } from "./model/ExternalStore.ts";
+export type { ExternalStore, ReadableStore } from "./model/ExternalStore.ts";
 export {
   applyFilters,
   environmentsOf,
@@ -69,7 +72,15 @@ export {
   searchTextOf,
 } from "./model/Filters.ts";
 export type { Filters } from "./model/Filters.ts";
-export { AskedRead, GatesView, QuestionsView, RegistryRead } from "./model/Gates.ts";
+export {
+  AskedRead,
+  GatesView,
+  QuestionsView,
+  RegistryRead,
+  displayOfGateState,
+  isLocatable,
+  locatableIds,
+} from "./model/Gates.ts";
 export type {
   AskedQuestionLike,
   GateGroup,
@@ -80,9 +91,11 @@ export type {
 } from "./model/Gates.ts";
 export { DEFAULT_QUESTIONS_INTERVAL_MILLIS, makeGatesFeed } from "./model/GatesFeed.ts";
 export type { GatesFeed, GatesFeedInputs } from "./model/GatesFeed.ts";
+export { heldIndex, heldValue } from "./model/HeldChoice.ts";
 export type { HeldChoice, HeldChoiceSnapshot, HeldChoiceStore } from "./model/HeldChoice.ts";
 export { hasHydrated, hydrationActivity, unaccountedEntries } from "./model/Hydration.ts";
 export type { HydrationActivity, HydrationDrops } from "./model/Hydration.ts";
+export { HydrationDropsView, unwiredHydration } from "./model/HydrationView.ts";
 export type { HydrationView } from "./model/HydrationView.ts";
 export {
   describeTracePath,
@@ -91,6 +104,7 @@ export {
   inspectEntry,
   isNeverResolved,
   isTruncated,
+  readOutcome,
 } from "./model/Inspect.ts";
 export type {
   InspectKind,
@@ -122,8 +136,10 @@ export type {
   RelationshipCall,
   SignatureHistoryCall,
 } from "./model/PortCalls.ts";
-export type { ServicesView } from "./model/PortCards.ts";
+export { CallsView } from "./model/PortCards.ts";
+export type { CardTone, PortCardRow, ServicesView } from "./model/PortCards.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
+export { erasedInputOf } from "./model/Replay.ts";
 export type {
   Baseline,
   BaselineCaveat,
@@ -131,6 +147,7 @@ export type {
   NotComparedCaveat,
   UnseededField,
 } from "./model/Replay.ts";
+export { grantPath, roleSummary } from "./model/RoleTree.ts";
 export type { PolicyChoice, PolicyMenu, PolicyMenuOption } from "./model/SeededChoice.ts";
 export { Evicted, NoSelection, Selected, selectionOf } from "./model/Selection.ts";
 export type { Selection } from "./model/Selection.ts";
@@ -161,6 +178,8 @@ export {
   sourceFromRecords,
 } from "./model/Source.ts";
 export type { Source, SourceConnection, SourceRead } from "./model/Source.ts";
+export { announcesStop, noStops, recordStop, stoppedKey } from "./model/StopLedger.ts";
+export type { StopLedger } from "./model/StopLedger.ts";
 export { sourceFromStream } from "./model/StreamSource.ts";
 export type { StreamSourceOptions } from "./model/StreamSource.ts";
 export {
@@ -181,8 +200,17 @@ export type {
   TimelineStatusReadout,
 } from "./model/TimelineFeed.ts";
 export type { TimelineStore } from "./model/TimelineStore.ts";
-export { countsOf, displayOfVerdict, verdictOf, verdictOfOutcome } from "./model/Verdict.ts";
-export type { Counts, Verdict } from "./model/Verdict.ts";
+export {
+  FAILURE_IS_NOT_A_DENIAL,
+  countsOf,
+  displayOfNodeStatus,
+  displayOfVerdict,
+  verdictOf,
+  verdictOfOutcome,
+  withheldSentence,
+} from "./model/Verdict.ts";
+export type { Counts, DisplayState, Verdict } from "./model/Verdict.ts";
+export { isChanged } from "./model/WhatIf.ts";
 export type {
   BecameError,
   Compared,

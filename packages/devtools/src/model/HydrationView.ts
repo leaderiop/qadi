@@ -133,4 +133,4 @@ export function hydrationView(input: HydrationInput): HydrationView {
 }
 
 /** The store of a panel rendered alone, outside the dock: one value, so its snapshot is stable. */
-export const unwiredHydration: ReadableStore<HydrationView> = idleStore(UNWIRED);
+export const unwiredHydration: ReadableStore<HydrationView> = Object.freeze(idleStore(UNWIRED));

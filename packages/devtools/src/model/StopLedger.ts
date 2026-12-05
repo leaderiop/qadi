@@ -20,7 +20,7 @@ export interface StopLedger<S> {
 }
 
 /** A ledger with no stop in it: what a dock starts from. */
-export const noStops: StopLedger<never> = { stop: undefined, count: 0 };
+export const noStops: StopLedger<never> = Object.freeze({ stop: undefined, count: 0 });
 
 /**
  * One key per stop, so a second stop remounts the box and its alert is announced as it arrives.

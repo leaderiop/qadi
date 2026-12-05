@@ -241,9 +241,6 @@ export { edgeCodec } from "../src/index.ts";
 export { capturing } from "../src/index.ts";
 
 // @ts-expect-error no exported member
-export { roleSummary } from "../src/index.ts";
-
-// @ts-expect-error no exported member
 export { gateGroups } from "../src/index.ts";
 
 // @ts-expect-error no exported member
@@ -265,9 +262,6 @@ export { singleEdits } from "../src/index.ts";
 export { replayInput } from "../src/index.ts";
 
 // @ts-expect-error no exported member
-export { policyLabel } from "../src/index.ts";
-
-// @ts-expect-error no exported member
 export { prepareSource } from "../src/index.ts";
 
 // @ts-expect-error no exported member
@@ -287,10 +281,6 @@ export { fieldOps } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { formOf } from "../src/index.ts";
-
-// `RecordOutcome` and `ObligationState` are public types; the read that builds them is not.
-// @ts-expect-error no exported member
-export { readOutcome } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { FIELD_ORDER } from "../src/index.ts";
@@ -388,31 +378,16 @@ export type { StopNoticeProps } from "../src/index.ts";
 export type { StopNoticeProps as ReactStopNoticeProps } from "../src/react/index.ts";
 
 // @ts-expect-error no exported member
-export type { StopLedger } from "../src/index.ts";
-
-// @ts-expect-error no exported member
 export type { StopLedger as ReactStopLedger } from "../src/react/index.ts";
-
-// @ts-expect-error no exported member
-export { noStops } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { noStops as reactNoStops } from "../src/react/index.ts";
 
 // @ts-expect-error no exported member
-export { stoppedKey } from "../src/index.ts";
-
-// @ts-expect-error no exported member
 export { stoppedKey as reactStoppedKey } from "../src/react/index.ts";
 
 // @ts-expect-error no exported member
-export { announcesStop } from "../src/index.ts";
-
-// @ts-expect-error no exported member
 export { announcesStop as reactAnnouncesStop } from "../src/react/index.ts";
-
-// @ts-expect-error no exported member
-export { recordStop } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { recordStop as reactRecordStop } from "../src/react/index.ts";

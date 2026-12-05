@@ -4,9 +4,9 @@
  * The barrels name their exports, so the list of values below *is* the
  * interface a host crosses: the three feeds a shell builds in a scope and the
  * dock model over them, the simulation session, the host wiring the dock takes, and the timeline
- * readings. The stores' engines and a screen's mechanics (form codecs, sweep
- * planning, remedies, capture, replay, role trees, gate grouping, lens
- * geometry) are package-private.
+ * readings, and the reading vocabulary the dock island paints from (ADR-QD-242). The stores'
+ * engines and a screen's mechanics (form codecs, sweep planning, remedies, capture, replay's
+ * seeding, gate grouping, lens geometry) are package-private.
  *
  * Changing the list is three deliberate edits, not one: the barrel line, a
  * `spec/overview.md` row (gate 13), and this file. The types are pinned by
