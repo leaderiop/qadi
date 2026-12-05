@@ -316,6 +316,14 @@ Each states what was rejected and why.
     reauth `"off"` and `"diagnostics"` type pins) and 120-13 (the ported `sourceFromStream` refusal prefix, the removed
     global-`EventSource` test, the moved `Source.tst.ts` pin). An expectation change outside those tables is still
     unapproved: the executor stops and reports it.
+  - **Extended by the owner on 2026-12-05 for plan 120-04** (its executor stopped on unlisted wire-v4 breakage):
+    (A) tests comparing written output to version-3 bytes or asserting `version === 3` (SinkCodec, StoredEnvelope
+    G1-G9, DecisionSinkForwarding, AuditDecisionSinkLive, devtools Source) move to the version-4 bytes; (B)
+    `DecodeRefusal.test.ts`: `supported` `[2, 3]` → `[2, 3, 4]`, the unsupported probe 4 → 5; (C) the remaining
+    "version: 4 is unsupported" row in SinkCodec → 5; (D) type pins `2 | 3` → `2 | 3 | 4` in `SinkWire.tst.ts` and
+    `SinkRecord.tst.ts`, and those files' record key lists gain the new optional keys; (E) version-3 read coverage is
+    kept: `SENT_V3` drives a new BDD scenario that decodes a version-3 record, and `StoredEnvelopeWire.test.ts` keeps a
+    version-3 decode row beside a new version-4 written row. The v2/v3 read fixtures stay untouched.
 - **D-25 — Breaking changes ship as changesets with upgrade notes. No release** (the owner's rule):
   - reauth on by default (D-14)
   - `sourceFromEventSource` removed (D-19)
