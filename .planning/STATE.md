@@ -4,17 +4,17 @@ milestone: v1.17
 milestone_name: Website — Value and Truth
 current_phase: 129
 current_phase_name: Facts foundation and truth corrections
-status: executing
-stopped_at: Completed 129-06-PLAN.md
-last_updated: "2026-12-05T05:53:08.278Z"
+status: verifying
+stopped_at: Completed 129-07-PLAN.md
+last_updated: "2026-12-05T06:03:20.915Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 129 execution started
-state_head: 2f8b6ef69d730ce80f96c3fbfae1b2b5a551f957
+state_head: 5faf7d86d8349e3962de48cbf482b41676af6f7e
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 7
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 Phase: 129 (Facts foundation and truth corrections) — EXECUTING
 Plan: 7 of 7
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-05 — Phase 129 execution started
 
 
@@ -1056,6 +1056,7 @@ Last activity: 2026-12-05 — Phase 129 execution started
 | Phase QD-129 P04 | 20 min | 3 tasks | 2 files |
 | Phase QD-129 P05 | 15 min | 3 tasks | 4 files |
 | Phase 129 P06 | 25min | 3 tasks | 5 files |
+| Phase 129 P07 | 25min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1922,6 +1923,7 @@ Last activity: 2026-12-05 — Phase 129 execution started
 - [Phase 129]: Publish-status gate reads four Markdown documents only; homepage version renders from website-facts (CCR-QD-534)
 - [Phase QD-129]: 129-04: the gate count reaches the browser-shipped landing-content.js as proofBars(gateCount); facts enter only through index.astro frontmatter
 - [Phase QD-129]: 129-05: blog heading 'What was in the box'; PRODUCT.md drops step numbers outright
+- [Phase 129]: Landing name check runs inside check-website-doc-examples.mjs; DoD row 25 amended in place (Revision 1.30, CCR-QD-535), no step or row added
 
 ### Pending Todos
 
@@ -2045,8 +2047,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T05:53:08.152Z
-Stopped at: Completed 129-06-PLAN.md
+Last session: 2026-12-05T06:03:20.869Z
+Stopped at: Completed 129-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
