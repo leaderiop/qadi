@@ -452,6 +452,16 @@ rules apply:
     file's "never edited" header), and `features/features/hydration-counts/hydration-counts.feature` line 121, "Then all
     9 drop reasons appear", which reads 11. Why: D-11.
 
+**Row 19, approved by the owner on 2026-12-05** (AskUserQuestion, "Approve"), found by plan 12's executor after it
+had committed them under row 10; the same rules apply:
+
+19. Two final-value changes that follow from a backlog being one bulk insert (D-15), beyond row 10's class:
+    `packages/devtools/test/model/DockModel.listeners.test.ts` DL20, timeline ids `["r1"]` become `["r1", "r2"]` (the
+    same reason as row 8's LF1; status unchanged); `packages/devtools/test/model/TimelineFeed.test.ts` TF9, "a read
+    replaced while it is delivering its backlog writes nothing more", `["a1", "b"]` becomes `["a1", "a2", "a3", "b"]`
+    (a backlog lands in one step, so a replacement cannot cut it partway; nothing is written after the replacement).
+    The cut during delivery is pinned for live chunks by plan 13. Why: D-15, D-16.
+
 ### Claude's Discretion
 - Names: the `Unkeyable` and `collided` flags' spelling on `GateGroup`; the two new hydration drop rows (D-11); the
   interval-bound constants (D-27); the effect-ui gate id prefix (D-09); `describeDrops`' exact words within D-21's rules;
