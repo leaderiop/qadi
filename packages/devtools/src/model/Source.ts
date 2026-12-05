@@ -340,12 +340,13 @@ const UNCOUNTED: DroppedRecords = { serverQueue: 0, disconnectGap: GapCount.Unkn
  *
  * Ordered by `at`, because the reader is one chronological table and two
  * processes interleave — by core's `storedRecordOrder`, the one order a stored
-record is read in (INV-QD-039), so a merged backlog and the timeline cannot
-disagree about where an unknown (`NaN`) time goes; `sort` is stable, so two
-unknowns keep their arrival order. **`dropped` is the parts' counts added** with core's
- * `addDropped`, a part that has none counting as an unknown gap. **Not** deduplicated: `EventSource`
- * reconnects and re-reads, and the timeline already folds by
- * evaluation id — doing it here as well would be two places to be wrong.
+ * record is read in (INV-QD-039), so a merged backlog and the timeline cannot
+ * disagree about where an unknown (`NaN`) time goes; `sort` is stable, so two
+ * unknowns keep their arrival order. **`dropped` is the parts' counts added** with core's
+ * `addDropped`, a part that has none counting as an unknown gap, and **`connections` are the
+ * parts' concatenated**, absent when no part has one. **Not** deduplicated: a reconnect
+ * re-reads, and the timeline already folds by evaluation id — doing it here as well would be
+ * two places to be wrong.
  */
 export const mergeSources = (sources: ReadonlyArray<Source>): Source => ({
   read: Effect.map(Effect.forEach(sources, (source) => source.read), (parts) => {
@@ -359,9 +360,14 @@ export const mergeSources = (sources: ReadonlyArray<Source>): Source => ({
       Effect.forEach(parts, (part) => part.dropped ?? Effect.succeed(UNCOUNTED)),
       (counts) => counts.reduce(addDropped, NO_DROPS),
     );
-    return backlogs.length === 0
-      ? { live, dropped }
-      : { backlog: backlogs.flat().sort(storedRecordOrder), live, dropped };
+    // Concatenated in part order; absent, not empty, when no part has a connection to state.
+    const connections = parts.flatMap((part) => part.connections ?? []);
+    return {
+      ...(backlogs.length === 0 ? {} : { backlog: backlogs.flat().sort(storedRecordOrder) }),
+      live,
+      dropped,
+      ...(connections.length === 0 ? {} : { connections }),
+    };
   }),
 });
 
