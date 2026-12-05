@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-04-PLAN.md
-last_updated: "2026-12-05T07:58:38.865Z"
+stopped_at: Completed QD-121-05-PLAN.md
+last_updated: "2026-12-05T08:13:09.008Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: 0ab7ce73731c7b52f102fd3b82054dd062bdda54
+state_head: bb3aee9bb4eec394d6ca281ef1af4213ff97d65c
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 22
+  completed_plans: 23
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 5 of 20
+Plan: 6 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1075,6 +1075,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-121 P02 | 20 min | 3 tasks | 21 files |
 | Phase QD-121 P03 | 35 min | 3 tasks | 13 files |
 | Phase QD-121 P04 | 14 min | 3 tasks | 29 files |
+| Phase QD-121 P05 | 12 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -1972,6 +1973,7 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-121]: gateKeyOf is the policy hash, a colon and the resource's canonical key, with the empty string for an absent resource; core's makeGateRegistry wraps a supplied reporter so a throw is dropped
 - [Phase QD-121]: react builds its atom set's registry with core's makeGateRegistry and leaves a non-speaking reporter out of the options (exactOptionalPropertyTypes), so core's GateRegistryOptions is unchanged
 - [Phase QD-121]: spec:website-examples is red on two fences (devtools.md block 1, reference/upgrading.md block 19) and examples/nextjs-newsroom/src/client/Dock.tsx is red alongside the two planned consumers, all until plan 05 retypes the dock to core's GateRegistry
+- [Phase QD-121]: Plan 05: Data.taggedEnum values compare structurally under Equal.equals, so the dock's grouping and asked-row join compare GatePolicy directly; a group's label Match over GatePolicy lives in gateGroups, not QuestionsPanel
 
 ### Pending Todos
 
@@ -2095,8 +2097,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T07:58:38.471Z
-Stopped at: Completed QD-121-04-PLAN.md
+Last session: 2026-12-05T08:13:08.821Z
+Stopped at: Completed QD-121-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
