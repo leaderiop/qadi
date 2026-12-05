@@ -451,12 +451,14 @@ describe("makeDecisionLog — ingest re-applies the log's redaction (BEH-QD-910,
       const handed: Array<SinkRecord> = [];
       yield* evaluate(policy, { resource: { id: "doc-1", meta: { owner: "ann", ssn: "S" }, title: "T" } }).pipe(
         Effect.provide(
-          Layer.succeed(DecisionSink, {
-            redaction: nested,
-            record: (record) => Effect.sync(() => void handed.push(record)),
-          }),
+          Layer.merge(
+            Layer.succeed(DecisionSink, {
+              redaction: nested,
+              record: (record) => Effect.sync(() => void handed.push(record)),
+            }),
+            testLayer(allowed),
+          ),
         ),
-        Effect.provide(testLayer(allowed)),
       );
       const [projected] = handed;
       if (!(projected instanceof DecisionRecord)) throw new Error("no decision record handed");
