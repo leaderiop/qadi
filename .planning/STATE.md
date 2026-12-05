@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-16-PLAN.md
-last_updated: "2026-12-05T03:14:58.080Z"
+stopped_at: Completed QD-120-18-PLAN.md
+last_updated: "2026-12-05T03:33:51.046Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: c7f8c0db59c7da35c79188e37840dd2af83326e8
+state_head: 5b48291f41ad6a759b9d7c491df9e8a7d87a364e
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 18
-  completed_plans: 16
+  completed_plans: 17
   percent: 0
 ---
 
@@ -1068,6 +1068,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P14 | 25 min | 3 tasks | 7 files |
 | Phase QD-120 P15 | 35 min | 3 tasks | 13 files |
 | Phase QD-120 P16 | 25 min | 3 tasks | 8 files |
+| Phase QD-120 P18 | ~60min | 3 tasks | 48 files |
 
 ## Accumulated Context
 
@@ -1958,6 +1959,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: 120-15: PortCallLog.evaluationSpans is an optional public field (a log no collector made vouches for no evaluation and reads NotCollected); a coalesced waiter's compute runs under the claimant's span on both arrival orders
 - [Phase QD-120]: wiringReader is exported from Diagnostics.ts (module-only) and shared by the poll and makeDiagnosticsRead; the wire's Failed has no members, so a host reason cannot cross
 - [Phase QD-120]: The diagnostics wire omits PortCallLog.evaluationSpans as locked by the plan; a remote callsOf reads NotCollected until Phase 123 adds an optional field
+- [Phase QD-120]: ADR-QD-238: the sink wire is version 1, read alone; every other version is UnsupportedVersion with supported [1]; the pre-0.10 form keeps no version name (CCR-QD-531)
 
 ### Pending Todos
 
@@ -2081,8 +2083,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T03:14:58.034Z
-Stopped at: Completed QD-120-16-PLAN.md
+Last session: 2026-12-05T03:33:51.001Z
+Stopped at: Completed QD-120-18-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
