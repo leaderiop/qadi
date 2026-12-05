@@ -15,14 +15,14 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync }
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { failureCause } from "./typescript-server-child.mjs";
 
-/** A child that hangs would hang `pnpm check`; each child is killed after this long (the bound step 14 uses). */
+/** A child that hangs would hang `pnpm check`; each child is killed after this long (the bound `node scripts/check-package-install.mjs` uses). */
 const CHILD_TIMEOUT_MS = 600_000;
 
 const DEPENDENCY_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
 
 const why = (error) => failureCause(error, CHILD_TIMEOUT_MS);
 
-/** Sorted `packages/*` directories with a manifest, `private: true` skipped, as step 14 discovers them. */
+/** Sorted `packages/*` directories with a manifest, `private: true` skipped, as `node scripts/check-package-install.mjs` discovers them. */
 const publicPackagesOf = (root) => {
   const packagesDir = join(root, "packages");
   const found = [];
