@@ -11,7 +11,7 @@
 
 /**
  * @typedef {object} VerdictView
- * @property {"allow" | "deny" | "refused" | "failed" | "running" | "not-loaded"} state The `data-state` the CSS keys off.
+ * @property {"allow" | "deny" | "refused" | "failed" | "loading" | "running" | "stopped" | "crashed" | "not-loaded"} state The `data-state` the CSS keys off.
  * @property {string} word
  * @property {string} detail
  * @property {string | undefined} mono Engine text, shown in a mono block; `undefined` hides the block.
@@ -81,28 +81,78 @@ export const verdictView = (outcome, builtAtBuildTime = false) => {
   };
 };
 
-/** The card while a run is in flight. @type {VerdictView} */
-export const RUNNING_VIEW = {
-  state: "running",
-  word: "Running",
-  detail: "Evaluating...",
-  mono: undefined,
+/**
+ * The states of the evaluator itself, beside the engine's outcomes: a closed set, so every card the page can
+ * show is one function's output.
+ *
+ * @typedef {"loading" | "running" | "stopped" | "crashed" | "not-loaded-timeout" | "not-loaded-unsupported"} LifecycleKind
+ */
+
+/**
+ * @param {VerdictView["state"]} state
+ * @param {string} word
+ * @param {string} detail
+ * @param {string} [engineText]
+ * @returns {VerdictView}
+ */
+const lifecycleCard = (state, word, detail, engineText = "") => ({
+  state,
+  word,
+  detail,
+  mono: engineText === "" ? undefined : engineText,
   caption: undefined,
+});
+
+/**
+ * The card for a lifecycle state; `message` is the evaluator's own error text and only `crashed` shows it.
+ *
+ * @param {LifecycleKind} kind
+ * @param {string} [message]
+ * @returns {VerdictView}
+ */
+export const lifecycleView = (kind, message = "") => {
+  switch (kind) {
+    case "loading":
+      return lifecycleCard("loading", "Loading", "Loading the evaluator...");
+    case "running":
+      return lifecycleCard("running", "Running", "Evaluating...");
+    case "stopped":
+      return lifecycleCard(
+        "stopped",
+        "Stopped",
+        "Evaluation stopped after 3 s. The evaluator restarts on your next run; try a smaller or shallower input.",
+      );
+    case "crashed":
+      return lifecycleCard("crashed", "Crashed", "The evaluator crashed. It restarts on your next run.", message);
+    case "not-loaded-timeout":
+      return lifecycleCard(
+        "not-loaded",
+        "Not loaded",
+        "The evaluator did not load. Loading took longer than 20 s; check your connection, then choose Retry loading.",
+      );
+    case "not-loaded-unsupported":
+      return lifecycleCard(
+        "not-loaded",
+        "Not loaded",
+        "The evaluator did not load. This browser does not support Web Workers, which the evaluator needs. Open this page in a current browser.",
+      );
+    default: {
+      /** @type {never} */
+      const unreachable = kind;
+      return unreachable;
+    }
+  }
 };
 
 /**
- * The card when the evaluator could not start.
+ * The panels for a lifecycle state: `undefined` keeps the previous panels (loading and running wait for a
+ * reply), and every other kind made no decision, so it shows the empty line.
  *
- * @param {string} message
- * @returns {VerdictView}
+ * @param {LifecycleKind} kind
+ * @returns {PanelsView | undefined}
  */
-export const notLoadedView = (message) => ({
-  state: "not-loaded",
-  word: "Not loaded",
-  detail: "The evaluator did not load.",
-  mono: message === "" ? undefined : message,
-  caption: undefined,
-});
+export const lifecyclePanels = (kind) =>
+  kind === "loading" || kind === "running" ? undefined : panelsView({ _tag: "Failed", error: kind, message: "" });
 
 /**
  * The panels' text for an outcome: core's explanation and trace verbatim, the visible fields and obligations

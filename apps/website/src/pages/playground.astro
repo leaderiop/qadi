@@ -385,6 +385,16 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         }
       }
 
+      /* Scoped to the page's own content: the shared nav owns its menu's motion. */
+      @media (prefers-reduced-motion: reduce) {
+        main *,
+        main *::before,
+        main *::after {
+          transition: none !important;
+          transform: none !important;
+        }
+      }
+
       #keys,
       #share-status {
         margin: 16px 0 0;

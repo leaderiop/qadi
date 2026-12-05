@@ -8,7 +8,7 @@
  * because policy names, roles and engine messages are visitor text.
  */
 import presets from "../data/playground-presets.json";
-import { RUNNING_VIEW, notLoadedView, panelsView, presetTexts, verdictView } from "./view.js";
+import { lifecyclePanels, lifecycleView, panelsView, presetTexts, verdictView } from "./view.js";
 
 /** @param {string} id */
 const byId = (id) => {
@@ -52,35 +52,31 @@ const FIELD_IDS = /** @type {const} */ (["policy", "subject", "resource", "actio
 
 const CUSTOM_SUMMARY = "Your own input. Copy link puts all four fields into the link.";
 
-/** @type {Promise<Worker> | undefined} */
-let ready;
+/** How long the worker may take to say `ready`, and how long a run may take once posted to a ready worker. */
+const LOAD_CAP_MILLIS = 20_000;
+const RUN_CAP_MILLIS = 3_000;
+
+const result = byId("result");
+const retry = byId("retry");
+const narrow = matchMedia("(max-width: 59.99rem)");
+
+/** @type {Worker | undefined} */
+let worker;
+let isReady = false;
+/** The newest run, held until the worker is ready; an older one is dropped for it. @type {{ id: number, input: import("./engine.js").PlaygroundInput } | undefined} */
+let queued;
 let runId = 0;
+/** True for a run the visitor started, which scrolls the card into view under 60rem. */
+let visitorRun = false;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let loadTimer;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let runTimer;
 
 /**
- * Starts the module worker once and resolves with it after its `ready` message.
- *
- * @returns {Promise<Worker>}
- */
-const spawn = () => {
-  if (ready !== undefined) return ready;
-  ready = new Promise((resolve, reject) => {
-    const created = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-    created.addEventListener("error", (event) => reject(new Error(event.message)));
-    created.addEventListener("message", (event) => {
-      if (event.data?.type === "ready") {
-        resolve(created);
-      } else if (event.data?.type === "outcome") {
-        show(event.data.id, event.data.outcome);
-      } else if (event.data?.type === "defect") {
-        show(event.data.id, { _tag: "Failed", error: "Defect", message: event.data.message });
-      }
-    });
-  });
-  return ready;
-};
-
-/**
- * Writes the card: each child's text and `hidden`, and the state the CSS keys off.
+ * Writes the card: each child's text and `hidden`, the state the CSS keys off, and `aria-busy` on the result
+ * while the card says Loading or Running. Under 60rem a visitor's run brings the card into view when it is
+ * outside the viewport, and never moves focus.
  *
  * @param {import("./view.js").VerdictView} view
  */
@@ -92,6 +88,11 @@ const setCard = (view) => {
   mono.toggleAttribute("hidden", view.mono === undefined);
   caption.textContent = view.caption ?? "";
   caption.toggleAttribute("hidden", view.caption === undefined);
+  result.setAttribute("aria-busy", view.state === "loading" || view.state === "running" ? "true" : "false");
+  if (visitorRun && narrow.matches) {
+    const box = verdict.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) verdict.scrollIntoView({ block: "nearest" });
+  }
 };
 
 /**
@@ -148,33 +149,123 @@ const markRefused = (outcome) => {
  */
 const show = (id, outcome) => {
   if (id !== runId) return;
+  clearTimeout(runTimer);
+  retry.toggleAttribute("hidden", true);
   setCard(verdictView(outcome));
   setPanels(panelsView(outcome));
   markRefused(outcome);
 };
 
-/** Posts the four fields to the worker as a new run; a reply for an older run is dropped. */
-const run = () => {
+/**
+ * Shows an evaluator state: its card, the empty panels when it made no decision, and Retry loading for the
+ * one cause retrying can fix.
+ *
+ * @param {import("./view.js").LifecycleKind} kind
+ * @param {string} [message]
+ */
+const showLifecycle = (kind, message) => {
+  retry.toggleAttribute("hidden", kind !== "not-loaded-timeout");
+  setCard(lifecycleView(kind, message));
+  const emptied = lifecyclePanels(kind);
+  if (emptied !== undefined) setPanels(emptied);
+};
+
+/** Drops the worker and both timers; the next run starts a new one. */
+const stopWorker = () => {
+  clearTimeout(loadTimer);
+  clearTimeout(runTimer);
+  worker?.terminate();
+  worker = undefined;
+  isReady = false;
+  queued = undefined;
+};
+
+/** @param {{ id: number, input: import("./engine.js").PlaygroundInput }} request */
+const post = (request) => {
+  const posted = worker;
+  if (posted === undefined) return;
+  posted.postMessage(request);
+  showLifecycle("running");
+  clearTimeout(runTimer);
+  runTimer = setTimeout(() => {
+    if (worker !== posted || request.id !== runId) return;
+    stopWorker();
+    showLifecycle("stopped");
+  }, RUN_CAP_MILLIS);
+};
+
+/** Starts the module worker if there is none, with the load cap; a failure to start is a crash. */
+const startWorker = () => {
+  if (worker !== undefined) return;
+  let created;
+  try {
+    created = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  } catch (error) {
+    showLifecycle("crashed", error instanceof Error ? error.message : String(error));
+    return;
+  }
+  const started = created;
+  worker = started;
+  loadTimer = setTimeout(() => {
+    if (worker !== started) return;
+    stopWorker();
+    showLifecycle("not-loaded-timeout");
+  }, LOAD_CAP_MILLIS);
+  started.addEventListener("error", (event) => {
+    if (worker !== started) return;
+    stopWorker();
+    showLifecycle("crashed", event.message);
+  });
+  started.addEventListener("message", (event) => {
+    if (worker !== started) return;
+    const data = event.data;
+    if (data?.type === "ready") {
+      isReady = true;
+      clearTimeout(loadTimer);
+      const waiting = queued;
+      queued = undefined;
+      if (waiting !== undefined && waiting.id === runId) post(waiting);
+    } else if (data?.type === "outcome") {
+      show(data.id, data.outcome);
+    } else if (data?.type === "defect" && data.id === runId) {
+      clearTimeout(runTimer);
+      showLifecycle("crashed", String(data.message));
+    }
+  });
+};
+
+/**
+ * Starts a run of the four fields; a newer run supersedes an older one, whose reply is dropped, so Run policy
+ * is never disabled. Before the worker is ready the run waits and the card says Loading.
+ *
+ * @param {boolean} [byVisitor] False for a run the page starts itself, which never scrolls.
+ */
+const run = (byVisitor = true) => {
   resetFields();
   const id = ++runId;
-  setCard(RUNNING_VIEW);
-  spawn().then(
-    (started) =>
-      started.postMessage({
-        id,
-        input: {
-          policy: fieldById("policy").value,
-          subject: fieldById("subject").value,
-          resource: fieldById("resource").value,
-          action: fieldById("action").value,
-        },
-      }),
-    (error) => {
-      if (id !== runId) return;
-      setCard(notLoadedView(error instanceof Error ? error.message : String(error)));
-      setPanels(panelsView({ _tag: "Failed", error: "NotLoaded", message: "" }));
+  visitorRun = byVisitor;
+  clearTimeout(runTimer);
+  if (typeof Worker === "undefined") {
+    showLifecycle("not-loaded-unsupported");
+    return;
+  }
+  startWorker();
+  if (worker === undefined) return;
+  const request = {
+    id,
+    input: {
+      policy: fieldById("policy").value,
+      subject: fieldById("subject").value,
+      resource: fieldById("resource").value,
+      action: fieldById("action").value,
     },
-  );
+  };
+  if (isReady) {
+    post(request);
+  } else {
+    queued = request;
+    showLifecycle("loading");
+  }
 };
 
 /** The preset the select names, or `undefined` for the hidden custom option. */
@@ -195,10 +286,11 @@ for (const name of FIELD_IDS) fieldById(name).removeAttribute("readonly");
 select.removeAttribute("disabled");
 byId("run").removeAttribute("hidden");
 
-/** Starts the worker ahead of a run, so the first evaluation does not wait for it; a failure shows on the run. */
+/** Starts the worker ahead of a run, so the first evaluation does not wait for it. */
 const warm = () => {
-  spawn().catch(() => undefined);
+  if (typeof Worker !== "undefined") startWorker();
 };
+retry.addEventListener("click", () => run());
 form.addEventListener("focusin", warm, { once: true });
 form.addEventListener("input", warm, { once: true });
 if (location.hash !== "") warm();

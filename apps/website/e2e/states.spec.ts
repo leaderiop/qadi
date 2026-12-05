@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 interface Preset {
   readonly id: string;
@@ -132,4 +132,380 @@ test.describe("a refusal is marked on its field", () => {
     await expect(page.locator("#verdict")).toHaveAttribute("data-state", "refused");
     expect(await activeId(page)).toBe("policy");
   });
+});
+
+/** The worker chunk's URL pattern: Vite names it `worker-<hash>.js`, so the test routes the pattern, not a hash. */
+const WORKER = "**/_astro/worker-*.js";
+
+const stubWorker = (page: Page, body: string) =>
+  page.route(WORKER, (route) => route.fulfill({ contentType: "text/javascript", body }));
+
+/** Holds the worker script's request until `release()`, so a test can read the page while it is loading. */
+const holdWorker = async (page: Page): Promise<() => void> => {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(WORKER, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  return release;
+};
+
+const NO_DECISION = "No decision was made, so there is nothing to show.";
+
+test.describe("every lifecycle state, capped and recovered", () => {
+  test("a worker that never says ready is Not loaded after 20 s, with Retry loading that recovers", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await stubWorker(page, "// never says ready");
+    await page.goto("/playground/", { waitUntil: "load" });
+    const verdict = page.locator("#verdict");
+    const result = page.locator("#result");
+    await expect(result).toHaveAttribute("aria-busy", "false");
+
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "loading");
+    await expect(verdict.locator(".detail")).toHaveText("Loading the evaluator...");
+    await expect(result).toHaveAttribute("aria-busy", "true");
+    // Loading keeps the previous panels.
+    await expect(page.locator("#explanation")).not.toHaveText(NO_DECISION);
+    await expect(page.locator("#retry")).toBeHidden();
+
+    await page.clock.runFor(20_000);
+    await expect(verdict).toHaveAttribute("data-state", "not-loaded");
+    await expect(verdict.locator(".word")).toHaveText("Not loaded");
+    await expect(verdict.locator(".detail")).toHaveText(
+      "The evaluator did not load. Loading took longer than 20 s; check your connection, then choose Retry loading.",
+    );
+    await expect(result).toHaveAttribute("aria-busy", "false");
+    await expect(page.locator("#retry")).toBeVisible();
+    await expect(page.locator("#explanation")).toHaveText(NO_DECISION);
+    await expect(page.locator("#trace")).toHaveText(NO_DECISION);
+
+    await page.unroute(WORKER);
+    await page.locator("#retry").click();
+    await expect(verdict).toHaveAttribute("data-state", "allow");
+    await expect(page.locator("#retry")).toBeHidden();
+    await expect(result).toHaveAttribute("aria-busy", "false");
+  });
+
+  test("a ready worker that never replies is Stopped after 3 s, and the next run respawns it", async ({ page }) => {
+    await page.clock.install();
+    await stubWorker(page, 'postMessage({ type: "ready" });');
+    await page.goto("/playground/", { waitUntil: "load" });
+    const verdict = page.locator("#verdict");
+    const result = page.locator("#result");
+
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "running");
+    await expect(verdict.locator(".detail")).toHaveText("Evaluating...");
+    await expect(result).toHaveAttribute("aria-busy", "true");
+    // Running keeps the previous panels until the reply.
+    await expect(page.locator("#explanation")).not.toHaveText(NO_DECISION);
+
+    await page.clock.runFor(3_000);
+    await expect(verdict).toHaveAttribute("data-state", "stopped");
+    await expect(verdict.locator(".word")).toHaveText("Stopped");
+    await expect(verdict.locator(".detail")).toHaveText(
+      "Evaluation stopped after 3 s. The evaluator restarts on your next run; try a smaller or shallower input.",
+    );
+    await expect(result).toHaveAttribute("aria-busy", "false");
+    await expect(page.locator("#retry")).toBeHidden();
+    await expect(page.locator("#explanation")).toHaveText(NO_DECISION);
+
+    await page.unroute(WORKER);
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "allow");
+  });
+
+  test("a throw inside the worker is Crashed with its message, and the next run respawns it", async ({ page }) => {
+    await stubWorker(
+      page,
+      'postMessage({ type: "ready" }); onmessage = () => { throw new Error("stub worker threw"); };',
+    );
+    await page.goto("/playground/", { waitUntil: "load" });
+    const verdict = page.locator("#verdict");
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "crashed");
+    await expect(verdict.locator(".word")).toHaveText("Crashed");
+    await expect(verdict.locator(".detail")).toHaveText("The evaluator crashed. It restarts on your next run.");
+    await expect(verdict.locator(".engine-text")).toContainText("stub worker threw");
+    await expect(page.locator("#result")).toHaveAttribute("aria-busy", "false");
+    await expect(page.locator("#explanation")).toHaveText(NO_DECISION);
+
+    await page.unroute(WORKER);
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "allow");
+  });
+
+  test("a defect reply is Crashed with the reply's message", async ({ page }) => {
+    await stubWorker(
+      page,
+      'postMessage({ type: "ready" }); onmessage = (event) => postMessage({ type: "defect", id: event.data.id, message: "stub defect text" });',
+    );
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#run").click();
+    const verdict = page.locator("#verdict");
+    await expect(verdict).toHaveAttribute("data-state", "crashed");
+    await expect(verdict.locator(".engine-text")).toHaveText("stub defect text");
+  });
+
+  test("without Worker support it is Not loaded with the browser sentence and no Retry loading", async ({ page }) => {
+    await page.addInitScript(() => {
+      delete (window as { Worker?: unknown }).Worker;
+    });
+    await page.goto("/playground/", { waitUntil: "load" });
+    expect(await page.evaluate(() => typeof Worker)).toBe("undefined");
+    await page.locator("#run").click();
+    const verdict = page.locator("#verdict");
+    await expect(verdict).toHaveAttribute("data-state", "not-loaded");
+    await expect(verdict.locator(".word")).toHaveText("Not loaded");
+    await expect(verdict.locator(".detail")).toHaveText(
+      "The evaluator did not load. This browser does not support Web Workers, which the evaluator needs. Open this page in a current browser.",
+    );
+    await expect(verdict.locator(".detail")).not.toContainText("20 s");
+    await expect(page.locator("#retry")).toBeHidden();
+    await expect(page.locator("#explanation")).toHaveText(NO_DECISION);
+  });
+
+  test("a preset chosen before the worker is ready shows Loading, and its run follows on ready", async ({ page }) => {
+    const release = await holdWorker(page);
+    await page.goto("/playground/", { waitUntil: "load" });
+    const verdict = page.locator("#verdict");
+    const result = page.locator("#result");
+    await page.locator("#preset").selectOption("anonymous-denied");
+    await expect(verdict).toHaveAttribute("data-state", "loading");
+    await expect(result).toHaveAttribute("aria-busy", "true");
+    // The fields and the controls stay usable while it loads.
+    for (const id of ["policy", "subject", "resource", "action", "preset", "run"]) {
+      await expect(page.locator(`#${id}`)).toBeEnabled();
+    }
+    await expect(page.locator("#policy")).toBeEditable();
+    release();
+    await expect(verdict).toHaveAttribute("data-state", "deny");
+    await expect(result).toHaveAttribute("aria-busy", "false");
+  });
+
+  test("a newer run supersedes an older one, whose reply is dropped", async ({ page }) => {
+    const release = await holdWorker(page);
+    await page.goto("/playground/", { waitUntil: "load" });
+    // Run twice while loading: the first, anonymous-denied's inputs, would Deny; the second, preset 1's, Allows.
+    await page.locator("#preset").selectOption("anonymous-denied");
+    await page.locator("#preset").selectOption(first.id);
+    await expect(page.locator("#verdict")).toHaveAttribute("data-state", "loading");
+    release();
+    await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
+    await expect(page.locator("#run")).toHaveText("Run policy");
+  });
+
+  test("Tab moves through the controls in the documented order with no trap and no positive tabindex", async ({
+    page,
+  }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#preset").focus();
+    const expected = ["preset", "policy", "subject", "resource", "action", "run"];
+    if (await page.locator("#copy").isVisible()) expected.push("copy");
+    expected.push("explanation", "trace");
+    const seen = [await activeId(page)];
+    for (let index = 1; index < expected.length; index += 1) {
+      await page.keyboard.press("Tab");
+      seen.push(await activeId(page));
+    }
+    expect(seen).toEqual(expected);
+    await expect(page.locator('[tabindex]:not([tabindex="0"]):not([tabindex="-1"])')).toHaveCount(0);
+  });
+
+  test("under 60rem a run brings the verdict into view and leaves focus where it was", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#action").focus();
+    await page.locator("#action").press("Control+Enter");
+    await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
+    await expect(page.locator("#verdict")).toBeInViewport({ ratio: 1 });
+    expect(await activeId(page)).toBe("action");
+  });
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("no transform and no transition apply to a hovered Run policy", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#run").hover();
+    const style = await page.locator("#run").evaluate((element) => {
+      const computed = getComputedStyle(element);
+      return { transform: computed.transform, duration: computed.transitionDuration };
+    });
+    expect(style).toEqual({ transform: "none", duration: "0s" });
+  });
+});
+
+test.describe("motion allowed", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("the same hover does lift Run policy, so the reduced-motion check is not vacuous", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#run").hover();
+    await expect
+      .poll(() => page.locator("#run").evaluate((element) => getComputedStyle(element).transform))
+      .not.toBe("none");
+  });
+});
+
+/** One pair to measure: a foreground read from an element's property, a background read the same way. */
+interface Pair {
+  readonly name: string;
+  readonly fg: readonly [selector: string, property: string];
+  /** Absent: the nearest opaque background behind the foreground's own element. */
+  readonly bg?: readonly [selector: string, property: string];
+  readonly min: 3 | 4.5;
+}
+
+/**
+ * Resolves each pair's colours to sRGB through a 1x1 canvas in the page, then computes the WCAG 2.1 contrast ratio
+ * on linear channels: `(Y_light + 0.05) / (Y_dark + 0.05)` with `Y = 0.2126 R + 0.7152 G + 0.0722 B`. The canvas rounds
+ * each channel to 8 bits, so a ratio can differ from the unrounded figure by about 0.01.
+ */
+const measure = (page: Page, pairs: ReadonlyArray<Pair>) =>
+  page.evaluate((items) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (context === null) throw new Error("no 2d context");
+    const rgba = (css: string): [number, number, number, number] => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = "#000000";
+      context.fillStyle = css;
+      context.fillRect(0, 0, 1, 1);
+      const data = context.getImageData(0, 0, 1, 1).data;
+      return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0];
+    };
+    const luminance = ([r, g, b]: [number, number, number, number]) => {
+      const linear = (value: number) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    };
+    const read = (selector: string, property: string) => {
+      const element = document.querySelector(selector);
+      if (element === null) throw new Error(`no element ${selector}`);
+      const value = getComputedStyle(element).getPropertyValue(property);
+      if (value === "") throw new Error(`no ${property} on ${selector}`);
+      return value;
+    };
+    const behind = (selector: string) => {
+      for (let node = document.querySelector(selector); node !== null; node = node.parentElement) {
+        const color = rgba(getComputedStyle(node).backgroundColor);
+        if (color[3] === 255) return color;
+      }
+      throw new Error(`no opaque background behind ${selector}`);
+    };
+    return items.map((item) => {
+      const foreground = rgba(read(item.fg[0], item.fg[1]));
+      const background = item.bg === undefined ? behind(item.fg[0]) : rgba(read(item.bg[0], item.bg[1]));
+      const a = luminance(foreground);
+      const b = luminance(background);
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      return { name: item.name, min: item.min, ratio: Math.round(ratio * 100) / 100 };
+    });
+  }, pairs);
+
+const expectClears = (state: string, rows: ReadonlyArray<{ name: string; min: number; ratio: number }>) => {
+  for (const row of rows) console.log(`contrast ${state} | ${row.name} | ${row.ratio} (needs ${row.min})`);
+  expect(rows.filter((row) => row.ratio < row.min)).toEqual([]);
+};
+
+const INK: readonly [string, string] = ["body", "background-color"];
+
+test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built page", async ({ page }) => {
+  const release = await holdWorker(page);
+  await page.goto("/playground/", { waitUntil: "load" });
+  const verdict = page.locator("#verdict");
+
+  // At rest: the static text on the page ground and on its raised and void surfaces.
+  expectClears("rest", await measure(page, [
+    { name: "h1 on ink", fg: ["h1", "color"], min: 4.5 },
+    { name: "eyebrow (teal bright) on ink", fg: [".eyebrow", "color"], min: 4.5 },
+    { name: "lead (testimony) on ink", fg: [".lead", "color"], min: 4.5 },
+    { name: "notes line (testimony bright) on raised", fg: [".notes li", "color"], min: 4.5 },
+    ...((await page.locator(".notes a").count()) > 0
+      ? [{ name: "notes link (teal bright) on raised", fg: [".notes a", "color"] as const, min: 4.5 as const }]
+      : []),
+    { name: "field label (parchment dim) on ink", fg: ["label[for=policy]", "color"], min: 4.5 },
+    { name: "field hint (testimony) on ink", fg: ["#policy-hint", "color"], min: 4.5 },
+    { name: "preset summary (testimony bright) on ink", fg: ["#preset-summary", "color"], min: 4.5 },
+    { name: "keyboard hint (testimony) on ink", fg: ["#keys", "color"], min: 4.5 },
+    { name: "kbd (parchment dim) on ink", fg: ["kbd", "color"], min: 4.5 },
+    { name: "policy text (parchment code) on void", fg: ["#policy", "color"], min: 4.5 },
+    { name: "preset text (parchment code) on void", fg: ["#preset", "color"], min: 4.5 },
+    { name: "panel heading (parchment) on void", fg: ["#explanation-h", "color"], min: 4.5 },
+    { name: "trace note (testimony bright) on void", fg: [".panel .note", "color"], min: 4.5 },
+    { name: "explanation text (parchment code) on void", fg: ["#explanation", "color"], min: 4.5 },
+    { name: "Run policy label (void) on teal", fg: ["#run", "color"], min: 4.5 },
+    { name: "Copy link label (parchment) on ink", fg: ["#copy", "color"], min: 4.5 },
+    { name: "footer (footnote) on ink", fg: ["footer.site-footer p", "color"], bg: INK, min: 4.5 },
+    { name: "control border on ink", fg: ["#policy", "border-top-color"], bg: INK, min: 3 },
+    { name: "control border on void", fg: ["#policy", "border-top-color"], bg: ["#policy", "background-color"], min: 3 },
+    { name: "select border on ink", fg: ["#preset", "border-top-color"], bg: INK, min: 3 },
+    { name: "Run policy fill on ink", fg: ["#run", "background-color"], bg: INK, min: 3 },
+  ]));
+
+  // Keyboard focus ring.
+  await page.locator("#policy").focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const ring = await page.locator("#policy").evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { style: computed.outlineStyle, width: computed.outlineWidth };
+  });
+  expect(ring).toEqual({ style: "solid", width: "2px" });
+  expectClears("focus", await measure(page, [
+    { name: "focus ring on ink", fg: ["#policy", "outline-color"], bg: INK, min: 3 },
+    { name: "focus ring on void", fg: ["#policy", "outline-color"], bg: ["#policy", "background-color"], min: 3 },
+  ]));
+
+  // Loading: the card is held while the worker script waits.
+  await page.locator("#run").click();
+  await expect(verdict).toHaveAttribute("data-state", "loading");
+  expectClears("loading", await measure(page, [
+    { name: "loading word (parchment) on raised", fg: ["#verdict .word", "color"], min: 4.5 },
+    { name: "loading detail (testimony bright) on raised", fg: ["#verdict .detail", "color"], min: 4.5 },
+    { name: "loading diamond (footnote) on raised", fg: ["#verdict svg", "stroke"], bg: ["#verdict", "background-color"], min: 3 },
+  ]));
+  release();
+
+  await expect(verdict).toHaveAttribute("data-state", "allow");
+  expectClears("allow", await measure(page, [
+    { name: "Allow word on raised", fg: ["#verdict .word", "color"], min: 4.5 },
+    { name: "Allow diamond on raised", fg: ["#verdict svg", "fill"], bg: ["#verdict", "background-color"], min: 3 },
+    { name: "allow detail on raised", fg: ["#verdict .detail", "color"], min: 4.5 },
+    { name: "visible fields value on void", fg: ["#visible-fields", "color"], bg: ["#fields", "background-color"], min: 4.5 },
+  ]));
+
+  await page.locator("#preset").selectOption("anonymous-denied");
+  await expect(verdict).toHaveAttribute("data-state", "deny");
+  expectClears("deny", await measure(page, [
+    { name: "Deny word (emphasis) on raised", fg: ["#verdict .word", "color"], min: 4.5 },
+    { name: "Deny diamond on raised", fg: ["#verdict svg", "fill"], bg: ["#verdict", "background-color"], min: 3 },
+    { name: "Deny reason (parchment code) on raised", fg: ["#verdict .engine-text", "color"], min: 4.5 },
+  ]));
+
+  await page.locator("#policy").fill("");
+  await page.locator("#run").click();
+  await expect(verdict).toHaveAttribute("data-state", "refused");
+  expectClears("refused", await measure(page, [
+    { name: "Refused word (gold bright) on raised", fg: ["#verdict .word", "color"], min: 4.5 },
+    { name: "Refused diamond (gold) on raised", fg: ["#verdict svg", "stroke"], bg: ["#verdict", "background-color"], min: 3 },
+    { name: "Refused detail on raised", fg: ["#verdict .detail", "color"], min: 4.5 },
+    { name: "Refused engine text on raised", fg: ["#verdict .engine-text", "color"], min: 4.5 },
+    { name: "field error label (gold bright) on ink", fg: ["#policy-error .label", "color"], min: 4.5 },
+    { name: "field error message (gold bright) on ink", fg: ["#policy-error .message", "color"], min: 4.5 },
+    { name: "invalid border (gold) on ink", fg: ["#policy", "border-top-color"], bg: INK, min: 3 },
+    { name: "invalid border (gold) on void", fg: ["#policy", "border-top-color"], bg: ["#policy", "background-color"], min: 3 },
+  ]));
 });
