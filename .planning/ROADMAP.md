@@ -624,7 +624,7 @@ Plans:
   - Pairing, batching and bounded stores are standard patterns. Pre-register the two benchmark criteria (flat 500 to 5,000; backlog under 100 ms) before the code.
   - The gate registry reversal needs an ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053 plus the `react-free-write-side` rule; the writer is reachable only from the registry a binding is handed. The join becomes ref-keyed, which changes characterisation cells that pin today's structural join: the owner approves each before it changes.
   - Keep `GateRegistry.ts` a leaf (`pnpm circular`), and make `surface-diff.mjs` list exactly the moved names. `makeDockModel` going public amends ADR-QD-099.
-**Plans**: 11/20 plans executed
+**Plans**: 12/20 plans executed
 
 Plans:
 - [x] 121-01 (W1): Reserve every phase id by role and write the gate-registry and Effect UI ADRs, amending the ADRs they touch.
@@ -638,7 +638,7 @@ Plans:
 - [x] 121-09 (W9): Count Effect UI hydration in the default registry and turn page-state refusals into two hydration drop rows.
 - [x] 121-10 (W10): Copy today's pairing and ingest into tests as a differential oracle with a generative property.
 - [x] 121-11 (W11): Pair incrementally through a pair index the timeline store keeps, judged against the oracle.
-- [ ] 121-12 (W12): Insert a backlog in one `acceptMany` call that publishes once.
+- [x] 121-12 (W12): Insert a backlog in one `acceptMany` call that publishes once.
 - [ ] 121-13 (W13): Batch live records per frame through an injected frame effect and a bounded pending batch.
 - [ ] 121-14 (W14): Run the pairing and backlog benchmarks against the pre-registered criteria and record the verdicts in the model ADR.
 - [ ] 121-15 (W15): Count lost records by stage in a drop ledger and show it in the dock's timeline notice.
@@ -774,7 +774,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
-| 121. Model | 11/20 | In Progress | - |
+| 121. Model | 12/20 | In Progress | - |
 | 122. Dock island | 0/TBD | Not started | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
