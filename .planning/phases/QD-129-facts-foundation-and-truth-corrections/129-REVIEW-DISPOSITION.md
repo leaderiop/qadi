@@ -3,6 +3,34 @@ phase: 129
 review: 129-REVIEW.md
 titles: json
 findings:
+  - id: IN-01
+    severity: info
+    disposition: open
+    title: "\"On npm\" is derived from a CHANGELOG heading, not npm"
+  - id: IN-02
+    severity: info
+    disposition: open
+    title: "A trailing YAML comment is read into the peer range"
+  - id: IN-03
+    severity: info
+    disposition: open
+    title: "A stray directory under `packages/` fails the build"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "Self-check fixtures ship in the module the page imports"
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "Landing-names demo coverage gaps; a stray end marker is ignored"
+  - id: IN-06
+    severity: info
+    disposition: open
+    title: "`readCoverage` strips only whole-line `//` comments and takes the first `thresholds: {`"
+  - id: IN-07
+    severity: info
+    disposition: fixed
+    title: "The proof grid now holds three bars in a two-column grid"
   - id: WR-01
     severity: warning
     disposition: fixed
@@ -19,44 +47,26 @@ findings:
     severity: warning
     disposition: fixed
     title: "The blog post contradicts itself on release status"
-  - id: IN-01
-    severity: info
-    disposition: open
-    title: "\"On npm\" is derived from a CHANGELOG heading, not npm"
-  - id: IN-02
-    severity: info
-    disposition: open
-    title: "`readEffectPeer` mishandles a trailing YAML comment"
-  - id: IN-03
-    severity: info
-    disposition: open
-    title: "A stray directory under `packages/` fails the build"
-  - id: IN-04
-    severity: info
-    disposition: open
-    title: "Self-check fixtures ship in the module the page imports"
-  - id: IN-05
-    severity: info
-    disposition: open
-    title: "Landing-names demo coverage gaps; a stray end marker is ignored"
-open: 5
-total: 9
-recorded: 2026-12-05T06:24:55.218Z
+open: 7
+total: 11
+recorded: 2026-12-05T06:28:50.822Z
 ---
 
 # Phase 129: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 129-REVIEW-FIX.md |
-| WR-02 | warning | fixed | 129-REVIEW-FIX.md |
-| WR-03 | warning | fixed | 129-REVIEW-FIX.md |
-| WR-04 | warning | fixed | 129-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
 | IN-04 | info | open | - |
 | IN-05 | info | open | - |
+| IN-06 | info | open | - |
+| IN-07 | info | fixed | orchestrator: proof grid laid out as three columns |
+| WR-01 | warning | fixed | 129-REVIEW-FIX.md (not in the current review) |
+| WR-02 | warning | fixed | 129-REVIEW-FIX.md (not in the current review) |
+| WR-03 | warning | fixed | 129-REVIEW-FIX.md (not in the current review) |
+| WR-04 | warning | fixed | 129-REVIEW-FIX.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
