@@ -18,7 +18,7 @@ installed, imported, or mounted.
 ## Two entry points, and the split is the point
 
 ```ts
-import { emptyTimeline, ingest, sourceFromEventSource } from "@qadi/devtools";
+import { emptyTimeline, ingest, sourceFromStream } from "@qadi/devtools";
 import { DevtoolsDock } from "@qadi/devtools/react";
 ```
 
@@ -31,7 +31,7 @@ pulling in a UI at all.
 ## The model absorbs a hostile feed
 
 Decision records arrive from several processes at once, and none of them
-promises order, uniqueness, or completeness: a reconnecting `EventSource`
+promises order, uniqueness, or completeness: a reconnecting `sourceFromStream`
 resumes after the last record it received and loses none, but one whose cursor
 the server no longer recognises reads the whole backlog again, so a record may
 arrive twice; merging two sources interleaves two
@@ -70,10 +70,10 @@ it:
 | - | - | - |
 | `sourceFromRecords` | a fixed array | — |
 | a `DecisionLog`, passed as is | its backlog | in-process |
-| `sourceFromEventSource` | the server's prelude, when it sends one | across processes, over SSE |
+| `sourceFromStream` | the server's prelude, when it sends one | across processes, over SSE |
 
-`sourceFromEventSource` is the `EventSource` adapter over `@qadi/core`'s
-`decodeDecisionStream`, which holds the prelude rules: the frames before
+`sourceFromStream` fetches the stream through your `HttpClient` layer and reads it
+through `@qadi/core`'s `decodeDecisionStream`, which holds the prelude rules: the frames before
 `synced` are the backlog, a `message` before it is live, and no `synced`
 within `syncTimeout` leaves the backlog absent. A reader keeps at most
 `capacity` live frames (default `DEFAULT_LOG_CAPACITY`, the server's own bound),
@@ -85,23 +85,38 @@ cursor order so a reconnect loses nothing; the backlog is still presented in
 decision order. Against a server older than 0.12 a reconnect during the backlog
 can still lose records, because the order is the server's.
 
-`sourceFromEventSource` takes the URL from you and builds none. Build it with
+`sourceFromStream` takes the URL from you and builds none. Build it with
 `@qadi/http`'s `devtoolsPath` and the prefix your server mounted the routes
 under, so the reader follows the server when the prefix changes:
 
 ```typescript
-import { sourceFromEventSource } from "@qadi/devtools";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { sourceFromStream } from "@qadi/devtools";
 import { devtoolsPath } from "@qadi/http";
 
 // The server mounted devtoolsRoutes(..., { prefix: "/devtools" }).
-export const source = sourceFromEventSource({
+export const source = sourceFromStream({
   url: devtoolsPath("decisions", "/devtools"),
-  withCredentials: true,
+  httpClient: FetchHttpClient.layer,
 });
 ```
 
+Its options are `url`, `httpClient` (the host's `HttpClient` layer), `headers`, `syncTimeout`,
+`capacity` and `onMalformed`. `headers` is an effect run once per connection attempt, so a
+refreshed token is the next attempt's; a token never goes in the URL, which ends up in logs and
+history. A same-origin page's session cookie rides fetch's default credentials. A page on another
+origin provides `FetchHttpClient.RequestInit` with `credentials: "include"` beside the client
+layer, and the server needs `devtoolsCors` with an exact origin.
+
+The read's `connections` carry a `SourceState` per HTTP connection: `Connecting`, `Connected`,
+`Disconnected` (a `Status`, a `Transport` failure or an `Ended` body) and `Refused` with its status.
+A disconnected source asks again after a jittered backoff and resumes with `Last-Event-ID`; a 408,
+429 or 5xx counts as a disconnect. `Refused`, any other status, is terminal: asking again will not
+change the answer, so no further request is made. `read.dropped` counts the records the reader lost,
+in the server's queue and across a disconnect.
+
 The environment label is stated once, where the log is made; over SSE it
-travels inside each frame, so `sourceFromEventSource` states none. A frame must
+travels inside each frame, so `sourceFromStream` states none. A frame must
 be a `{ environment, record }` envelope whose record is wire version 3 or 2 (0.13
 writes 3 and still reads 2). A bare
 record from a server older than 0.10 is reported as a `Malformed` refusal, and a
@@ -111,8 +126,8 @@ version-1 record as `UnsupportedVersion`; see
 A frame whose record is well-formed but contradicts itself (a decision that says allow beside a trace that says deny, or ids that are not the decision's) is reported as `Inconsistent`: it is neither version skew nor a malformed frame, and the log and the inspector would otherwise have read different copies of one evaluation.
 
 A frame that is not JSON, one that does not decode, or a server that
-disconnects each drops one row and reports why via an `onMalformed`/
-`onDisconnect` callback, rather than taking the panel down — a devtools panel
+disconnects each drops one row and reports why (an `onMalformed` callback, a `SourceState`),
+rather than taking the panel down — a devtools panel
 is what you look at when something is already wrong, so it has to survive a
 bad frame.
 

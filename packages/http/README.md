@@ -135,7 +135,7 @@ Build your client's URL with the same function and prefix, never by hand:
 
 ```ts
 devtoolsRoutes(readDevtools, canReadDevtools, log, { prefix: "/devtools" });
-sourceFromEventSource({ url: devtoolsPath("decisions", "/devtools") }); // @qadi/devtools
+sourceFromStream({ url: devtoolsPath("decisions", "/devtools"), httpClient: FetchHttpClient.layer }); // @qadi/devtools
 ```
 
 ## Answering ports for a remote client

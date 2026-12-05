@@ -12,7 +12,7 @@ something a person reads.
 ## Two entry points, and the split is the point
 
 ```ts
-import { emptyTimeline, ingest, sourceFromEventSource } from "@qadi/devtools";
+import { emptyTimeline, ingest, sourceFromStream } from "@qadi/devtools";
 import { DevtoolsDock } from "@qadi/devtools/react";
 ```
 
@@ -39,8 +39,8 @@ offer a restart.
 ## The model absorbs a hostile feed
 
 Records arrive from several processes at once, and none of them promises order,
-uniqueness or completeness. `EventSource` reconnects by itself and the server
-sends its backlog again, so the same record can arrive twice; a merge interleaves two clocks, so
+uniqueness or completeness. A reconnecting source resumes with `Last-Event-ID`,
+but a server that no longer knows the cursor sends its backlog again, so the same record can arrive twice; a merge interleaves two clocks, so
 records arrive out of order; and a decision's obligation outcome is emitted
 after `evaluate` returned, so the two halves of one story can arrive backwards.
 
@@ -74,7 +74,7 @@ const program = Effect.gen(function* () {
 | - | - | - |
 | `sourceFromRecords` | ✅ a fixed array | — |
 | a `DecisionLog` (passed as is) | ✅ its backlog | ✅ in-process |
-| `sourceFromEventSource` | ✅ the server's prelude, when it sends one | ✅ across processes, over SSE |
+| `sourceFromStream` | ✅ the server's prelude, when it sends one | ✅ across processes, over SSE |
 
 A `Source` is one scoped `read` returning both halves together, so nothing made
 between the backlog and the live stream is lost or repeated. `backlog` is
@@ -91,7 +91,37 @@ the live ones. A `capacity` that is not a positive integer throws when the
 source is built.
 
 The environment label is stated once, where the log is made. Over SSE it
-travels inside each frame, so `sourceFromEventSource` states none.
+travels inside each frame, so `sourceFromStream` states none.
+
+### The HTTP source
+
+`sourceFromStream` fetches the stream through the `HttpClient` layer you give it
+(`FetchHttpClient.layer` in a browser) and reads the body as Server-Sent Events. It
+names no transport global, so it runs wherever a client does, a CLI included.
+
+| Option | Meaning |
+| - | - |
+| `url` | The stream's URL, requested exactly as given. Build it with `@qadi/http`'s `devtoolsPath`. |
+| `httpClient` | The host's `HttpClient` layer. |
+| `headers` | An effect run once per connection attempt, so a refreshed token is the next attempt's. Absent sends only `accept`. |
+| `syncTimeout` | How long to wait for the prelude. Defaults to two seconds. |
+| `capacity` | Live frames a reader may fall behind by. Defaults to `DEFAULT_LOG_CAPACITY`. |
+| `onMalformed` | A frame that does not decode, with core's `DecodeRefusal`. Replaces the default log. |
+
+**A token never goes in the URL.** Send it in `headers`; a URL ends up in logs,
+history and referrers. Cookies need no option: a same-origin dock's session cookie
+rides fetch's default credentials, and a dock on another origin provides
+`FetchHttpClient.RequestInit` with `credentials: "include"` beside the client layer
+(the server then needs `devtoolsCors` and an exact origin).
+
+The read's `connections` carry one `SourceState` per HTTP connection: `Connecting`,
+`Connected`, `Disconnected` with its cause (a `Status`, a `Transport` failure or an
+`Ended` body) and `Refused` with its status. A `Disconnected` source is asked
+again after a jittered backoff, resuming with `Last-Event-ID`; a 408, 429 or 5xx is
+treated that way too. `Refused` (any other status, a 401 or 403 among them) is
+terminal: asking again will not change the answer, so no further request is made.
+`read.dropped` counts what the reader lost, in the server's queue and across a
+disconnect, so a gap is a number rather than a silent omission.
 
 ### Nothing here can take down the panel
 
@@ -102,10 +132,12 @@ fails exactly when it is needed.
 
 ```typescript
 import { describeDecodeRefusal } from "@qadi/core";
-import { sourceFromEventSource } from "@qadi/devtools";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { sourceFromStream } from "@qadi/devtools";
 
-export const source = sourceFromEventSource({
+export const source = sourceFromStream({
   url: "/__decisions",
+  httpClient: FetchHttpClient.layer,
   // `refusal` is @qadi/core's `DecodeRefusal`, as decoded; match its `_tag`.
   onMalformed: (frame, refusal) => {
     // NotJson            — a broken transport: a proxy truncated or injected.
@@ -121,7 +153,6 @@ export const source = sourceFromEventSource({
     //                      record's. Not skew: a hand-built record or tampering.
     console.warn(describeDecodeRefusal(refusal), frame);
   },
-  onDisconnect: () => console.info("reconnecting…"),
 });
 ```
 

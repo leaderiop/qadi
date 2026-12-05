@@ -609,7 +609,7 @@ export const describeBaseline = (baseline: Baseline): string =>
 
 After:
 
-```typescript
+```ts
 import type { Baseline } from "@qadi/devtools";
 
 export const describeBaseline = (baseline: Baseline): string =>
@@ -647,7 +647,7 @@ export const source = sourceFromEventSource({
 
 After:
 
-```typescript
+```ts
 import { describeDecodeRefusal } from "@qadi/core";
 import { sourceFromEventSource } from "@qadi/devtools";
 
@@ -1752,7 +1752,7 @@ export const source = sourceFromEventSource({ url: devtoolsPath("decisions", "/d
 
 After:
 
-```typescript
+```ts
 import { sourceFromEventSource } from "@qadi/devtools";
 import { devtoolsPath } from "@qadi/http";
 
