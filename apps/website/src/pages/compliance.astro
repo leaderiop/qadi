@@ -4,9 +4,16 @@
 // IBM Plex Sans/Mono, teal/gold accents) but is deliberately calm: prose and
 // tables, no scroll-reveal or canvas work. See AGENTS.md §12 — none of the
 // numbers on this page are invented; they trace to spec/decisions/056 and
-// spec/behaviors/33-audit-pipeline.md.
+// spec/behaviors/33-audit-pipeline.md, and the mutation floor is read from
+// stryker.audit.mjs's thresholds.break.
+import strykerAudit from "../../../../stryker.audit.mjs";
 import HeadFonts from "../components/HeadFonts.astro";
 import SiteNav from "../components/SiteNav.astro";
+
+const mutationFloor = strykerAudit.thresholds?.break;
+if (typeof mutationFloor !== "number") {
+  throw new Error("[facts] stryker.audit.mjs has no numeric thresholds.break");
+}
 
 const title = "Compliance — Qadi";
 const description =
@@ -460,7 +467,7 @@ const description =
       <section>
         <h2><span class="section-number">01</span> What Qadi assembles</h2>
         <p class="section-lede">
-          <code>@qadi/audit</code> composes five capabilities into one pipeline, hung off the
+          <code>@qadi/audit</code> composes three capabilities into one pipeline, hung off the
           same decision sink every evaluation already writes through.
         </p>
         <div class="cap-list">
@@ -471,9 +478,12 @@ const description =
               composed into one assembled pipeline reachable through a single call. You are not
               handed three individually-correct pieces to wire together yourself: encoding,
               staging (if configured), and the trail write all happen inside the one
-              <code>record()</code> call every evaluation already makes. While the breaker is
-              open, a wired staging store still receives the entry even though the trail write is
-              skipped, so nothing is silently lost if a staging backend is configured.
+              <code>record()</code> call every evaluation already makes. While the trail's
+              breaker is open, the trail write is skipped and a wired staging store is still
+              offered the entry, under its own breaker. An entry that reaches neither the trail
+              nor staging is reported by a warning naming its evaluation id and counted in
+              <code>qadi_audit_entries_lost_total</code>. A staging failure never blocks
+              <code>record()</code> and is counted in <code>qadi_audit_staging_total</code>.
             </p>
           </div>
           <div class="cap">
@@ -576,13 +586,13 @@ const description =
       <section>
         <h2><span class="section-number">04</span> Evidence</h2>
         <p class="section-lede">
-          Measured, not asserted. These are concrete numbers from the test suite, not descriptive
+          Checked, not asserted. These numbers are enforced by the test suite, not descriptive
           claims about intent.
         </p>
         <div class="evidence-stats">
           <div class="stat">
-            <span class="num">92%</span>
-            <span class="label">Mutation score on <code>packages/audit</code> — <code>pnpm check</code> gate 20</span>
+            <span class="num">{mutationFloor}%</span>
+            <span class="label">Minimum mutation score on <code>packages/audit</code> — <code>pnpm mutation</code> fails the build below it</span>
           </div>
           <div class="stat">
             <span class="num">5</span>
@@ -623,7 +633,7 @@ const description =
           </tbody>
         </table>
         <p class="measured-line">
-          <strong>92%</strong> mutation score · <strong>5</strong> invariants · <strong>1</strong> assembled pipeline
+          <strong>{mutationFloor}%</strong> minimum mutation score · <strong>5</strong> invariants · <strong>1</strong> assembled pipeline
         </p>
       </section>
 
