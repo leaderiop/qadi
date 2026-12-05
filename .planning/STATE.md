@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-02-PLAN.md
-last_updated: "2026-12-04T23:50:35.433Z"
+stopped_at: Completed QD-120-03-PLAN.md
+last_updated: "2026-12-05T00:09:27.980Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: 08da42dc910098d416bc2c69fb7d8722f14beab8
+state_head: 2f8ae6049a9720efc03fdf03060038b947c04ef3
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 3 of 17
+Plan: 4 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1054,6 +1054,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-119.1 P11 | 55min | 3 tasks | 6 files |
 | Phase QD-120 P01 | 3 min | 2 tasks | 2 files |
 | Phase QD-120 P02 | 35 min | 3 tasks | 13 files |
+| Phase QD-120 P03 | 15min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1919,6 +1920,9 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: DVDATA-01 confirmed on branch (ed48882c ancestor, pins green under Debug); no pin added, no PR
 - [Phase QD-120]: Wire version 4 (WIRE_VERSIONS [2, 3, 4]) because erased makes resource and text positions depend on a key a version-3 reader ignores (ADR-QD-234)
 - [Phase QD-120]: A failed redaction projection yields the minimal record with a Withheld outcome, never the original (ADR-QD-235)
+- [Phase QD-120]: Behaviour text states plan-level detail where the implementing plans are more concrete than the ADRs, so tests and spec agree
+- [Phase QD-120]: A cursor-holding reader counts records lost while away as disconnectGap; only a cursorless reader starts at its first record
+- [Phase QD-120]: Whole with Dropped is a non-identity redaction: host-authored text is erased, nothing else
 
 ### Pending Todos
 
@@ -2042,8 +2046,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T23:50:35.373Z
-Stopped at: Completed QD-120-02-PLAN.md
+Last session: 2026-12-05T00:09:27.701Z
+Stopped at: Completed QD-120-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

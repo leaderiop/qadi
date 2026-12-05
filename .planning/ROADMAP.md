@@ -586,12 +586,12 @@ Shared rules for every phase (project conventions, not extra requirements):
   - Verify two LOW items from research: `HttpMiddleware.cors` option names at 4.2.0, and whether `decisionCacheLayer`'s coalesced compute inherits the leader's span on every path.
   - Internal order: reason-leak pins, then ids with `policyRef` and `erased` and `Redaction` in `SinkEmit`, then core's dropped count from cursor `seq` gaps, then `@qadi/http` (reauth, CORS, diagnostics route), then the devtools source, port-call join and diagnostics client. The viewer-facing drop ledger (DVDATA-07) is Phase 121.
   - Research suggests settling the Playwright host route here: it has no requirement of its own and Phase 122's spike and Phase 128 both need it.
-**Plans**: 2/17 plans executed
+**Plans**: 3/17 plans executed
 
 Plans:
 - [x] 120-01 (W1): Confirm DVDATA-01's reason-leak pins under Debug, run `pnpm example` on macOS, record the three Playwright routes and correct PROJECT.md's Fedora line.
 - [x] 120-02 (W1): Reserve every phase id by role and write the four ADRs (wire version 4, redaction, devtools routes, source), amending the ADRs they touch.
-- [ ] 120-03 (W2): Write the BEH and INV text across the http, sink, inspection, stream, timeline and port-call behavior docs.
+- [x] 120-03 (W2): Write the BEH and INV text across the http, sink, inspection, stream, timeline and port-call behavior docs.
 - [ ] 120-04 (W3): Move the wire to version 4 with the optional id, `policyRef` and `erased` fields, and add the version-4 goldens.
 - [ ] 120-05 (W4): Stamp span ids from a host tracer and `policyRef` from declared catalogs (`DeclaredPolicies`, `policyHashOf`).
 - [ ] 120-06 (W5): Add the `Withheld` record outcome and the devtools readings of it.
@@ -750,7 +750,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 120. Data plane | 2/17 | In Progress | - |
+| 120. Data plane | 3/17 | In Progress | - |
 | 121. Model | 0/TBD | Not started | - |
 | 122. Dock island | 0/TBD | Not started | - |
 | 123. Presets and production | 0/TBD | Not started | - |
