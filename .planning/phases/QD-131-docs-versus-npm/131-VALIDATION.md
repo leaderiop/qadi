@@ -25,7 +25,7 @@ created: "2026-12-05"
 | **Framework** | Gate scripts with planted-input self-checks (`scripts/lib/website-facts.mjs`, `website-claims.mjs`, `pack-sandbox.mjs`, `scripts/check-website-doc-examples.mjs`); vitest + tstyche for the effect-ui barrel change |
 | **Config file** | `package.json` `check` (step 25 `spec:website-examples`, step 31 `spec:website-claims`); `spec/process/definitions-of-done.md` Rev 1.33 (31 steps) |
 | **Quick run command** | `node scripts/check-website-claims.mjs` (reads the existing `dist/`, ~3 s); `node scripts/check-website-doc-examples.mjs` (packs the ten packages, ~8 s warm) |
-| **Full suite command** | `pnpm check` (`pnpm check:pr` exit 0 at 131-06; the mutation leg runs separately, see Manual-Only) |
+| **Full suite command** | `pnpm check` (`pnpm check:pr` exit 0 at 131-06; separate mutation run exit 0 at 17:45, see Manual-Only) |
 | **Estimated runtime** | quick ~3-8 s; `pnpm website` ~60 s; `check:pr` ~330 s; mutation tens of minutes |
 
 ---
@@ -57,7 +57,7 @@ created: "2026-12-05"
 | 131-05-02 | 05 | 3 | NPMD-03 | T-131-13 | a name in src but absent from the packed `.d.ts` must fail | self-check | src-only self-check (`makeQadiAtoms`, TS2724) via step 25 | ✅ | ✅ green |
 | 131-05-03 | 05 | 3 | NPMD-03 | T-131-15, T-131-16 | DoD rows 25 and 31 match the gates; one CCR | gate output | `node scripts/check-dod-table.mjs` (31 steps, 237 refs), `spec-revise --check` | ✅ | ✅ green |
 | 131-06-01 | 06 | 4 | NPMD-04 | T-131-17, T-131-18 | Getting Started against npm 0.12.0, measured once, read only | one-off measurement | recorded in 131-06-SUMMARY (2/2 compile; negative probe TS2305) | ✅ | ✅ recorded (manual-only by design, D-18) |
-| 131-06-02 | 06 | 4 | NPMD-01, NPMD-03 | T-131-19 | a full `pnpm check` green with the phase's changes | full run | `pnpm check:pr` (exit 0) + `pnpm mutation` with `--ignorePatterns /.claude` | ✅ | ⬜ `check:pr` green; mutation run pending (see Manual-Only) |
+| 131-06-02 | 06 | 4 | NPMD-01, NPMD-03 | T-131-19 | a full `pnpm check` green with the phase's changes | full run | `pnpm check:pr` (exit 0) + `pnpm mutation` with `--ignorePatterns /.claude` | ✅ | ✅ green (`check:pr` exit 0; separate mutation run exit 0, scores 92.44–99.33) |
 | review WR-03 | — | — | NPMD-03 | T-131-04, T-131-24 | the wipe admits only the sandbox | self-check (12 cases) | pack-sandbox self-check via step 25, against a non-existent root | ✅ | ✅ green |
 | security T-131-05 | — | — | NPMD-03 | T-131-05 | a hung compiler fails the gate | gate output + probe | `node scripts/check-doc-examples.mjs` (126 blocks); `ETIMEDOUT` branch probed | ✅ | ✅ green |
 
@@ -85,7 +85,7 @@ Existing infrastructure covers all phase requirements.
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
 | The docs-versus-0.12.0 gap | NPMD-04 | By decision (D-18): a published release does not change, so the gap is measured once and recorded rather than gated | Re-run the commands in 131-06-SUMMARY in a scratch dir outside the repo (`npm install --ignore-scripts @qadi/core@0.12.0`, then `tsc` over the Getting Started fences) |
-| The `pnpm mutation` leg of the full `pnpm check` on this worktree | NPMD-01, NPMD-03 (Task 131-06-02) | Not a coverage gap: the step is automated. It fails here before any mutant runs because Stryker copies the gitignored `.claude/` symlinks (a socket, `ENOTSUP`), the same environmental blocker as Phase 130. The rerun excluding `/.claude` is running | `bash` the eight `stryker run` configs with `--ignorePatterns /.claude` (log: `reports/131-06-mutation-ignore-claude.log`) |
+| The `pnpm mutation` leg of the full `pnpm check` on this worktree | NPMD-01, NPMD-03 (Task 131-06-02) | Not a coverage gap: the step is automated. It fails here before any mutant runs because Stryker copies the gitignored `.claude/` symlinks (a socket, `ENOTSUP`), the same environmental blocker as Phase 130. **Resolved 2026-12-05 17:45: the rerun exited 0 (2300 s), all eight configs at or above 80.** | `bash` the eight `stryker run` configs with `--ignorePatterns /.claude` (log: `reports/131-06-mutation-ignore-claude.log`) |
 
 ---
 

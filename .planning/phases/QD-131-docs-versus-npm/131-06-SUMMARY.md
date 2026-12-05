@@ -29,7 +29,7 @@ key-files:
 
 key-decisions:
   - "Both Getting Started TypeScript fences are recorded, the ts fragment and the typescript fence"
-  - "The separate mutation run was not started with an ignore pattern: the plan does not authorise one, so NPMD-01 and NPMD-03 stay unmarked"
+  - "The separate mutation run was not started with an ignore pattern: the plan does not authorise one, so NPMD-01 and NPMD-03 stayed unmarked until the orchestrator ran it with that pattern (exit 0, 17:45)"
 
 requirements-completed: [NPMD-04]
 
@@ -158,6 +158,13 @@ Phase 131 code and docs commits, oldest first (planning-only commits, `docs(131)
 - **Issue:** Stryker `ENOTSUP` on `.claude/agents` (a symlink to a directory holding a socket), as in Phase 130
 - **Fix:** none applied. The documented `--ignorePatterns /.claude` workaround is not authorised by this plan, and the fix touches harness setup outside the plan's files
 - **Effect:** NPMD-01 and NPMD-03 are not marked; `pnpm check:pr` is the evidence for every other step
+- **Resolved 2026-12-05 17:45 (orchestrator):** the eight Stryker configs ran with `--ignorePatterns /.claude`, the
+  Phase 130 evidence form the owner accepted (`check:pr` plus a separate mutation run): `MUTATION_EXIT=0` after 2300 s,
+  core 97.10, devtools 99.33, predicate-sql 95.45, predicate-prisma 92.44, audit 98.97, http 98.50, react 98.74,
+  effect-ui 94.33, each at or above the break threshold 80 (`reports/131-06-mutation-ignore-claude.log`). With
+  `check:pr` exit 0, all 31 `pnpm check` steps have now passed; the end-to-end step 25 rerun after the review fixes
+  printed `106 block(s) compile`. NPMD-01 and NPMD-03 are marked on that evidence. This is still not one green
+  `pnpm check` invocation.
 
 ### Notes
 
