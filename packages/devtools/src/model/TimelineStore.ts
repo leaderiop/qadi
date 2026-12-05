@@ -58,6 +58,16 @@ export interface TimelineStore {
   readonly acceptMany: (records: ReadonlyArray<StoredRecord>) => void;
   /** Folds one record in: a batch of one. */
   readonly accept: (record: StoredRecord) => void;
+  /**
+   * How many records folded in so far were dropped without any snapshot ever holding them
+   * (DVDATA-07): evicted inside the batch that delivered them, or sorted below a full ring's
+   * window. Cumulative for the store's life, so `clear` and `resize` leave it, and a caller that
+   * wants one read's share takes the difference across it. A retention eviction (an entry a
+   * snapshot held, pushed out by a newer one) and a record that repeats a held slot are not
+   * counted. Kept by the store because a listener that throws on a publish loses whatever
+   * `acceptMany` would have answered.
+   */
+  readonly lost: () => number;
   /** Empties the **view**. It does not reach back to any sink's own log. */
   readonly clear: () => void;
   /**
@@ -101,11 +111,13 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
   let index = emptyPairIndex;
   let liveRows = NO_PAIRED_ROWS;
   let frozen: { readonly timeline: Timeline; readonly rows: ReadonlyArray<PairedEntry> } | undefined;
+  let lost = 0;
   // What is rendered: the live timeline, or the one the pause froze.
   const view = makeExternalStore<Timeline>(timeline);
 
   const acceptMany = (records: ReadonlyArray<StoredRecord>): void => {
     const change = ingestMany(timeline, records);
+    lost += change.lost;
     // A batch of duplicates returns the identical timeline, which changes nothing and costs no
     // render for a replaying feed.
     if (change.timeline === timeline) return;
@@ -126,6 +138,8 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
     acceptMany,
 
     accept: (record) => acceptMany([record]),
+
+    lost: () => lost,
 
     clear: () => {
       timeline = emptyTimeline({ capacity: timeline.capacity });

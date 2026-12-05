@@ -55,6 +55,7 @@ import {
   type DiagnosticsReading,
 } from "./Diagnostics.ts";
 import { makeDockSession, type DockSession } from "./DockSession.ts";
+import type { DropLedger } from "./DropLedger.ts";
 import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts";
 import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.ts";
 import {
@@ -239,6 +240,11 @@ export interface DockModel {
   readonly diagnostics: DiagnosticsReadout;
   /** The timeline read's status and its restart, passed through from the timeline feed; not merged. */
   readonly timelineStatus: TimelineStatusReadout;
+  /**
+   * Every record the timeline's current read has lost, by stage, passed through from the timeline
+   * feed (DVDATA-07). Starts at zero in every stage with each read; `timeline.clear` does not reset it.
+   */
+  readonly drops: ReadableStore<DropLedger>;
   /** The asked questions joined to the guards asking them, both read at one moment; holds guards and questions, never a verdict. */
   readonly questions: ReadableStore<QuestionsSnapshot>;
   /** The Services tab's port cards of the shown reading, recomputed only when one of its four inputs changes identity. */
@@ -444,6 +450,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
       restart: diagnosticsFeed.restart,
     },
     timelineStatus: timelineFeed.status,
+    drops: timelineFeed.drops,
     questions: { subscribe: questions.subscribe, getSnapshot: questions.getSnapshot },
     services: { subscribe: services.subscribe, getSnapshot: services.getSnapshot },
     hydration: { subscribe: hydration.subscribe, getSnapshot: hydration.getSnapshot },

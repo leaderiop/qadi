@@ -30,6 +30,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as FastCheck from "fast-check";
 import {
   Decided,
+  GapCount,
   gte,
   hasAttribute,
   hasPermission,
@@ -51,6 +52,7 @@ import { DiagnosticsStatus, diagnosticsOff } from "../../src/model/DiagnosticsFe
 import { WiringRead, noDiagnostics } from "../../src/model/Diagnostics.ts";
 import type { DiagnosticsReading } from "../../src/model/Diagnostics.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
+import { describeDrops } from "../../src/model/DropLedger.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import type { TabId } from "../../src/model/DockSession.ts";
 import { noFilters } from "../../src/model/Filters.ts";
@@ -1965,12 +1967,35 @@ describe("the stores of the model", () => {
           "simulation",
           "diagnostics",
           "timelineStatus",
+          "drops",
           "questions",
           "services",
           "hydration",
           "lens",
         ]);
       }),
+  );
+
+  it.effect("a model's drops are its timeline feed's: a source's unknown gap reads at least, and clearing the view keeps it", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({
+        capacity: 5,
+        source: {
+          read: Effect.succeed({
+            backlog: [],
+            live: Stream.empty,
+            dropped: Effect.succeed({ serverQueue: 3, disconnectGap: GapCount.Unknown() }),
+          }),
+        },
+      });
+      yield* Effect.yieldNow;
+
+      const before = model.drops.getSnapshot();
+      assert.strictEqual(describeDrops(before), "at least 3 records lost, and a gap of unknown size (server queue 3, disconnect gap unknown)");
+
+      model.timeline.clear();
+      assert.strictEqual(model.drops.getSnapshot(), before);
+    }),
   );
 
   it.effect("a bare model holds the lens idle, with nothing drawn and nothing picked", () =>

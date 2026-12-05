@@ -178,6 +178,7 @@ export const idleTimeline: TimelineStore = {
   paired: () => NO_PAIRED_ROWS,
   accept: () => {},
   acceptMany: () => {},
+  lost: () => 0,
   clear: () => {},
   resize: () => false,
   setPaused: () => {},
@@ -208,11 +209,15 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   const batch = nextFrame === undefined ? undefined : makeFrameBatchUnsafe(DEFAULT_TIMELINE_CAPACITY);
 
   const status = makeExternalStore<TimelineStatus>(READING);
-  // What the current read has lost: the source's own stages as it last said them.
+  // What the current read has lost: the source's own stages as it last said them, and the model's
+  // two counts of this read. The batch's and the store's counts are cumulative, so each read
+  // measures against the value it started from.
   const drops = makeExternalStore<DropLedger>(NO_LEDGER);
   let sourceStages: SourceStages = NO_LEDGER;
+  let lostToRing = 0;
+  let overflowBase = 0;
   const publishDrops = (): void => {
-    const next = ledgerOf(sourceStages, 0, 0);
+    const next = ledgerOf(sourceStages, lostToRing, (batch?.overflow() ?? 0) - overflowBase);
     if (!sameLedger(drops.getSnapshot(), next)) drops.set(next);
   };
   // One read at a time; a source that went away is replaced by an empty one.
@@ -221,18 +226,39 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
     starting: () => {
       // The pending batch belongs to the read that is starting, so what an older read left in it goes first.
       batch?.reset(inputs.held().capacity);
-      // The ledger belongs to the read too.
+      // The ledger belongs to the read too. The batch's overflow outlives its reset, so the read starts from it.
       sourceStages = NO_LEDGER;
+      lostToRing = 0;
+      overflowBase = batch?.overflow() ?? 0;
       callAll([() => drops.set(NO_LEDGER), () => status.set(READING)], "More than one step of the timeline feed's start threw.");
     },
     engine: ({ current, guard }) => {
-      const accept = guard((records: ReadonlyArray<StoredRecord>) => timeline.acceptMany(records));
+      // The timeline folds first, and the ledger follows whatever a listener threw on that publish.
+      const accept = guard((records: ReadonlyArray<StoredRecord>) => {
+        const before = timeline.lost();
+        callAll(
+          [
+            () => timeline.acceptMany(records),
+            () => {
+              lostToRing += timeline.lost() - before;
+            },
+            publishDrops,
+          ],
+          "More than one step of the timeline feed's fold threw.",
+        );
+      });
       const counted = guard((dropped: DroppedRecords | undefined) => {
         sourceStages = fromSource(dropped);
         publishDrops();
       });
       const source = inputs.held().source ?? NO_SOURCE;
-      if (batch === undefined || nextFrame === undefined) return runSource({ acceptMany: accept }, source, { counted });
+      if (batch === undefined || nextFrame === undefined) {
+        return runSource({ acceptMany: accept }, source, { counted });
+      }
+      const offer = guard((records: ReadonlyArray<StoredRecord>) => {
+        batch.offer(records);
+        publishDrops();
+      });
       // A flusher of a read that was replaced during its frame stops before it takes the new read's records.
       const flusher = Effect.gen(function* () {
         while (current()) {
@@ -244,7 +270,7 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
         }
       });
       return Effect.all(
-        [runSource({ acceptMany: accept }, source, { live: guard(batch.offer), counted }), flusher],
+        [runSource({ acceptMany: accept }, source, { live: offer, counted }), flusher],
         { concurrency: 2, discard: true },
       );
     },

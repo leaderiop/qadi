@@ -161,4 +161,178 @@ describe("a timeline feed's drops", () => {
       assert.strictEqual(reads, 3);
     }),
   );
+
+  it.effect("DD6 a batch of ten into a ring of four counts six in the client ring, exactly", () =>
+    Effect.gen(function* () {
+      const feed = yield* timelineFeedOf({
+        capacity: 4,
+        source: answering({ backlog: run(10), live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
+      });
+
+      yield* flush;
+
+      assert.deepStrictEqual(feed.drops.getSnapshot().clientRing, GapCount.Exact({ count: 6 }));
+      assert.strictEqual(describeDrops(feed.drops.getSnapshot()), "6 records lost (client ring 6)");
+      assert.strictEqual(feed.timeline.getSnapshot().entries.length, 4);
+    }),
+  );
+
+  it.effect("DD7 a live chunk of four older than a full ring's window counts four", () =>
+    Effect.gen(function* () {
+      const feed = yield* timelineFeedOf({
+        capacity: 4,
+        source: answering({
+          backlog: run(4, 100),
+          live: Stream.concat(Stream.make(...run(4, 1)), Stream.never),
+          dropped: Effect.succeed(NO_DROPS),
+        }),
+      });
+
+      yield* flush;
+
+      assert.deepStrictEqual(feed.drops.getSnapshot().clientRing, GapCount.Exact({ count: 4 }));
+      assert.deepStrictEqual(
+        feed.timeline.getSnapshot().entries.map((entry) => entry.evaluationId),
+        ["r100", "r101", "r102", "r103"],
+      );
+    }),
+  );
+
+  it.effect("DD8 retention eviction alone leaves the ledger at exact zero in every stage at every step, and announces nothing", () =>
+    Effect.gen(function* () {
+      const feed = yield* timelineFeedOf({
+        capacity: 4,
+        source: answering({ backlog: [], live: chunksOf(...run(12)), dropped: Effect.succeed(NO_DROPS) }),
+      });
+      const seen = watch(feed);
+      // A listener that throws would end the read, so each step's reading is kept and asserted after.
+      const atEachRecord: Array<boolean> = [];
+      feed.timeline.subscribe(() => atEachRecord.push(sameLedger(feed.drops.getSnapshot(), NO_LEDGER)));
+
+      yield* flush;
+
+      assert.strictEqual(atEachRecord.length, 12);
+      assert.isTrue(atEachRecord.every((same) => same));
+      assert.strictEqual(feed.timeline.getSnapshot().entries.length, 4);
+      assert.isTrue(sameLedger(feed.drops.getSnapshot(), NO_LEDGER));
+      assert.strictEqual(seen.length, 0);
+      assert.strictEqual(describeDrops(feed.drops.getSnapshot()), "no records lost");
+    }),
+  );
+
+  it.effect("DD9 a batch that re-sends held slots counts nothing", () =>
+    Effect.gen(function* () {
+      const records = run(3);
+      const feed = yield* timelineFeedOf({
+        source: answering({ backlog: records, live: Stream.concat(Stream.make(...records), Stream.never), dropped: Effect.succeed(NO_DROPS) }),
+      });
+
+      yield* flush;
+
+      assert.isTrue(sameLedger(feed.drops.getSnapshot(), NO_LEDGER));
+    }),
+  );
+
+  it.effect("DD10 with a frame that never fires and a ring of three, five live records count two as backgrounded", () =>
+    Effect.gen(function* () {
+      const feed = yield* makeTimelineFeed({ nextFrame: Effect.never });
+      feed.configure({
+        capacity: 3,
+        source: answering({ live: chunksOf(...run(5)), dropped: Effect.succeed(NO_DROPS) }),
+      });
+
+      yield* flush;
+
+      assert.deepStrictEqual(feed.drops.getSnapshot().backgrounded, GapCount.Exact({ count: 2 }));
+      assert.strictEqual(describeDrops(feed.drops.getSnapshot()), "2 records lost (backgrounded batch 2)");
+      // Nothing was folded, so nothing is in the ring to have been lost from it.
+      assert.strictEqual(feed.timeline.getSnapshot().entries.length, 0);
+    }),
+  );
+
+  it.effect("DD11 a new source resets the ledger, and the new read counts from zero", () =>
+    Effect.gen(function* () {
+      const feed = yield* timelineFeedOf({
+        capacity: 4,
+        source: answering({ backlog: run(10), live: Stream.never, dropped: Effect.succeed(unknownGap) }),
+      });
+      yield* flush;
+      assert.strictEqual(dropTotal(feed.drops.getSnapshot()).count, 9);
+
+      feed.configure({
+        capacity: 4,
+        source: answering({ backlog: run(2, 50), live: Stream.never, dropped: Effect.succeed(NO_DROPS) }),
+      });
+      yield* flush;
+
+      assert.isTrue(sameLedger(feed.drops.getSnapshot(), NO_LEDGER));
+    }),
+  );
+
+  it.effect("DD12 a capacity change resets the ledger, and the same source is counted again at the new bound", () =>
+    Effect.gen(function* () {
+      const source = answering({ backlog: run(10), live: Stream.never, dropped: Effect.succeed(NO_DROPS) });
+      const feed = yield* timelineFeedOf({ capacity: 4, source });
+      yield* flush;
+      assert.deepStrictEqual(feed.drops.getSnapshot().clientRing, GapCount.Exact({ count: 6 }));
+
+      feed.configure({ capacity: 6, source });
+      yield* flush;
+
+      // Four lost at the new bound, not ten: the first read's six are not carried over.
+      assert.deepStrictEqual(feed.drops.getSnapshot().clientRing, GapCount.Exact({ count: 4 }));
+    }),
+  );
+
+  it.effect("DD13 emptying the view does not reset the ledger, because it recovers nothing", () =>
+    Effect.gen(function* () {
+      const feed = yield* timelineFeedOf({
+        capacity: 4,
+        source: answering({ backlog: run(10), live: Stream.never, dropped: Effect.succeed(NO_DROPS) }),
+      });
+      yield* flush;
+      const before = feed.drops.getSnapshot();
+      const seen = watch(feed);
+
+      feed.timeline.clear();
+
+      assert.strictEqual(feed.timeline.getSnapshot().entries.length, 0);
+      assert.strictEqual(feed.drops.getSnapshot(), before);
+      assert.strictEqual(seen.length, 0);
+    }),
+  );
+
+  it.effect("DD14 the pending batch's overflow outlives a reset, and a new read counts only what it dropped itself", () =>
+    Effect.gen(function* () {
+      const feed = yield* makeTimelineFeed({ nextFrame: Effect.never });
+      feed.configure({ capacity: 3, source: answering({ live: chunksOf(...run(5)), dropped: Effect.succeed(NO_DROPS) }) });
+      yield* flush;
+      assert.deepStrictEqual(feed.drops.getSnapshot().backgrounded, GapCount.Exact({ count: 2 }));
+
+      feed.configure({
+        capacity: 3,
+        source: answering({ live: chunksOf(...run(4, 20)), dropped: Effect.succeed(NO_DROPS) }),
+      });
+      yield* flush;
+
+      assert.deepStrictEqual(feed.drops.getSnapshot().backgrounded, GapCount.Exact({ count: 1 }));
+    }),
+  );
+
+  it.effect("DD15 a restart is a new read, so the ledger starts again with it", () =>
+    Effect.gen(function* () {
+      const feed = yield* timelineFeedOf({
+        capacity: 4,
+        source: answering({ backlog: run(10), live: Stream.never, dropped: Effect.succeed(NO_DROPS) }),
+      });
+      yield* flush;
+      assert.deepStrictEqual(feed.drops.getSnapshot().clientRing, GapCount.Exact({ count: 6 }));
+
+      feed.status.restart();
+      yield* flush;
+
+      // The same ten records replayed into a ring that holds the newest four: six sorted below its window again.
+      assert.deepStrictEqual(feed.drops.getSnapshot().clientRing, GapCount.Exact({ count: 6 }));
+    }),
+  );
 });
