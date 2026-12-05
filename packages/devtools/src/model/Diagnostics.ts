@@ -47,6 +47,7 @@ import { causeMessage } from "@qadi/core";
 import { sameFields } from "./ExternalStore.ts";
 import type { AskedQuestionLike } from "./Gates.ts";
 import { hydrationActivity, type HydrationActivity } from "./Hydration.ts";
+import { checkedIntervalMillis } from "./IntervalBound.ts";
 import type { PortCallCollector, PortCallLog } from "./PortCalls.ts";
 import { portActivity, wiringReport, type PortActivity, type WiringReport } from "./Wiring.ts";
 
@@ -234,6 +235,13 @@ export const runDiagnostics = Effect.fn("qadi.devtools.runDiagnostics")(function
   sink: DiagnosticsSink,
   options?: DiagnosticsOptions,
 ) {
+  // Checked before the layer is built, so a refused interval samples nothing (DVMOD-07).
+  const interval = checkedIntervalMillis(
+    "runDiagnostics",
+    "intervalMillis",
+    options?.intervalMillis,
+    DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
+  );
   yield* Effect.scoped(
     Effect.gen(function* () {
       const wiring: Effect.Effect<WiringRead> = yield* wiringReader(options?.layer);
@@ -246,10 +254,7 @@ export const runDiagnostics = Effect.fn("qadi.devtools.runDiagnostics")(function
         portCalls,
       }).pipe(Effect.tap((reading) => Effect.sync(() => sink.accept(reading))));
 
-      yield* Effect.repeat(
-        sample,
-        Schedule.spaced(options?.intervalMillis ?? DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS),
-      );
+      yield* Effect.repeat(sample, Schedule.spaced(interval));
     }),
   );
 });

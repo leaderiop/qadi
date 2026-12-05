@@ -37,6 +37,7 @@ import {
   type AskedQuestionLike,
   type GatesSnapshot,
 } from "./Gates.ts";
+import { checkedIntervalMillis } from "./IntervalBound.ts";
 import { makeSupersedingRun } from "./SupersedingRun.ts";
 
 /**
@@ -73,14 +74,18 @@ export interface GatesFeedInputs {
  *
  * An omitted field and one holding `undefined` become one field, so the feed holds a complete
  * record and compares it field by field. The declared return type makes a new input a compile
- * error until it is listed here (ADR-QD-192).
+ * error until it is listed here (ADR-QD-192). An interval outside `IntervalBound.ts`'s range throws
+ * here, before anything moves (DVMOD-07).
  */
-export const completeGatesInputs = (inputs: GatesFeedInputs): Required<GatesFeedInputs> => ({
-  gates: inputs.gates,
-  questions: inputs.questions,
-  supplied: inputs.supplied,
-  intervalMillis: inputs.intervalMillis,
-});
+export const completeGatesInputs = (inputs: GatesFeedInputs): Required<GatesFeedInputs> => {
+  checkedIntervalMillis("makeGatesFeed", "intervalMillis", inputs.intervalMillis, DEFAULT_QUESTIONS_INTERVAL_MILLIS);
+  return {
+    gates: inputs.gates,
+    questions: inputs.questions,
+    supplied: inputs.supplied,
+    intervalMillis: inputs.intervalMillis,
+  };
+};
 
 export interface GatesFeed {
   /**

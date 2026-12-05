@@ -23,6 +23,7 @@ import * as Match from "effect/Match";
 import type * as Scope from "effect/Scope";
 import { makeConfigure } from "./ConfigurePrologue.ts";
 import {
+  DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
   foldReading,
   noDiagnostics,
   runDiagnostics,
@@ -30,6 +31,7 @@ import {
   type DiagnosticsOptions,
 } from "./Diagnostics.ts";
 import { idleStore, makeExternalStore, makePairWriter, sameFieldsOrAbsent } from "./ExternalStore.ts";
+import { checkedIntervalMillis } from "./IntervalBound.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
 
 /**
@@ -154,15 +156,24 @@ export const idleDiagnostics = (options: DiagnosticsOptions | undefined): Diagno
  * differ only in how they spell an absent field are one option. It sits here rather than
  * beside its type in `Diagnostics.ts` so that it is in a file the mutation record
  * measures. The declared return type makes a new option a compile error until it is
- * listed here (ADR-QD-192).
+ * listed here (ADR-QD-192). An interval outside `IntervalBound.ts`'s range throws here, before
+ * anything moves (DVMOD-07).
  */
 export const completeDiagnosticsOptions = (
   options: DiagnosticsOptions,
-): Required<DiagnosticsOptions> => ({
-  layer: options.layer,
-  collector: options.collector,
-  intervalMillis: options.intervalMillis,
-});
+): Required<DiagnosticsOptions> => {
+  checkedIntervalMillis(
+    "makeDiagnosticsFeed",
+    "intervalMillis",
+    options.intervalMillis,
+    DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
+  );
+  return {
+    layer: options.layer,
+    collector: options.collector,
+    intervalMillis: options.intervalMillis,
+  };
+};
 
 /**
  * Builds the feed bare in the caller's scope; closing it interrupts the run, and an
