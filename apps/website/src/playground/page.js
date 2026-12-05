@@ -170,7 +170,6 @@ const markRefused = (outcome) => {
  */
 const show = (id, outcome) => {
   if (id !== runId) return;
-  clearRunTimer();
   if (id === linkRun && outcome._tag === "Refused") {
     fallBack({ _tag: "FieldRefused", input: outcome.input, message: outcome.message });
     return;
@@ -195,14 +194,41 @@ const showLifecycle = (kind, message) => {
   if (emptied !== undefined) setPanels(emptied);
 };
 
+/** Ids posted to the worker and not yet answered, oldest first: the run cap measures the oldest of them. */
+const unanswered = new Set();
+
 /** Drops the worker and both timers; the next run starts a new one. */
 const stopWorker = () => {
   clearTimeout(loadTimer);
   clearRunTimer();
+  unanswered.clear();
   worker?.terminate();
   worker = undefined;
   isReady = false;
   queued = undefined;
+};
+
+/** @param {Worker} posted */
+const armRunTimer = (posted) => {
+  runTimer = setTimeout(() => {
+    runTimer = undefined;
+    if (worker !== posted) return;
+    stopWorker();
+    showLifecycle("stopped");
+  }, RUN_CAP_MILLIS);
+};
+
+/**
+ * A reply, to any run, proves the worker is alive: the cap restarts for the oldest run still unanswered, or
+ * stops when none is.
+ *
+ * @param {number} id
+ * @param {Worker} posted
+ */
+const answered = (id, posted) => {
+  if (!unanswered.delete(id)) return;
+  clearRunTimer();
+  if (unanswered.size > 0) armRunTimer(posted);
 };
 
 /** @param {{ id: number, input: import("./engine.js").PlaygroundInput }} request */
@@ -210,15 +236,10 @@ const post = (request) => {
   const posted = worker;
   if (posted === undefined) return;
   posted.postMessage(request);
+  unanswered.add(request.id);
   showLifecycle("running");
   // Arm once, when the worker goes from idle to busy: a newer run queues behind a hung one and buys it no time.
-  if (runTimer !== undefined) return;
-  runTimer = setTimeout(() => {
-    runTimer = undefined;
-    if (worker !== posted) return;
-    stopWorker();
-    showLifecycle("stopped");
-  }, RUN_CAP_MILLIS);
+  if (runTimer === undefined) armRunTimer(posted);
 };
 
 /** Starts the module worker if there is none, with the load cap; a failure to start is a crash. */
@@ -253,10 +274,11 @@ const startWorker = () => {
       queued = undefined;
       if (waiting !== undefined && waiting.id === runId) post(waiting);
     } else if (data?.type === "outcome") {
+      answered(data.id, started);
       show(data.id, data.outcome);
-    } else if (data?.type === "defect" && data.id === runId) {
-      clearRunTimer();
-      showLifecycle("crashed", String(data.message));
+    } else if (data?.type === "defect") {
+      answered(data.id, started);
+      if (data.id === runId) showLifecycle("crashed", String(data.message));
     }
   });
 };

@@ -236,6 +236,42 @@ test.describe("every lifecycle state, capped and recovered", () => {
     await expect(verdict).toHaveAttribute("data-state", "stopped");
   });
 
+  test("a worker that keeps replying is never stopped, however long the visitor keeps resubmitting; a hung run still is", async ({
+    page,
+  }) => {
+    // Answers each request when the next one arrives, so every reply is to a superseded run: it proves the worker
+    // is alive, and the cap then counts from the oldest run still unanswered.
+    await stubWorker(
+      page,
+      `postMessage({ type: "ready" });
+       let previous;
+       onmessage = (event) => {
+         if (previous !== undefined) postMessage({ type: "outcome", id: previous, outcome: {} });
+         previous = event.data.id;
+       };`,
+    );
+    await page.clock.install({ time: 0 });
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.clock.pauseAt(1_000);
+    const verdict = page.locator("#verdict");
+
+    await page.locator("#run").click();
+    await expect(verdict).toHaveAttribute("data-state", "running");
+    // The page's clock is frozen, so the real wait only lets the worker's stale reply reach the page.
+    for (let resubmit = 0; resubmit < 2; resubmit += 1) {
+      await page.clock.runFor(2_000);
+      await expect(verdict).toHaveAttribute("data-state", "running");
+      await page.locator("#run").click();
+      await page.waitForTimeout(150);
+    }
+    // Six seconds of page time since the first run, and the worker answered the older run each time.
+    await page.clock.runFor(2_000);
+    await expect(verdict).toHaveAttribute("data-state", "running");
+    // The newest run is never answered: it is stopped 3 s after the last reply re-armed the cap.
+    await page.clock.runFor(1_000);
+    await expect(verdict).toHaveAttribute("data-state", "stopped");
+  });
+
   test("a throw inside the worker is Crashed with its message, and the next run respawns it", async ({ page }) => {
     await stubWorker(
       page,
