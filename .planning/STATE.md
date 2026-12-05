@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 131
 current_phase_name: Docs versus npm
 status: executing
-stopped_at: Completed QD-131-04-PLAN.md
-last_updated: "2026-12-05T15:31:39.989Z"
+stopped_at: Completed QD-131-07-PLAN.md
+last_updated: "2026-12-05T15:38:07.564Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-131 execution started
-state_head: 65babe5444a9158d2b032e615c15e92988b93329
+state_head: f30bbe31d48ac2eecc709c7aa9ebbfbe95c86078
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 18
-  completed_plans: 15
+  completed_plans: 16
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-131 (Docs versus npm) — EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Executing Phase QD-131
 Last activity: 2026-12-05 — Phase QD-131 execution started
 
@@ -1067,6 +1067,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 | Phase QD-131 P131-02 | 4 min | 2 tasks | 3 files |
 | Phase QD-131 P03 | 10 min | 2 tasks | 4 files |
 | Phase QD-131 P04 | 15min | 2 tasks | 2 files |
+| Phase QD-131 P07 | 14 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1943,6 +1944,7 @@ Last activity: 2026-12-05 — Phase QD-131 execution started
 - [Phase 131]: 131-02: D-16 contingency taken: 5 effect-ui fences fail TS2883 against the packed declarations (barrel omits HydrationMarker and StartupRecheck), so NPMD-03's gate switch moves to Phase 136
 - [Phase 131]: 131-02: no HEAD stamp for packSandbox: warm pack 7.11 s, under the 60 s rule; sandbox and gate outDir must not share .website-doc-examples
 - [Phase QD-131]: 131-03: unreleased notice derived from packages[].released via PageTitle override; effect-ui install fence replaced by time-independent prose
+- [Phase QD-131]: 131-07: HydrationMarker and StartupRecheck exported type-only from the effect-ui root (TS2883); classes stay out, runtime surface unchanged; CCR-QD-541
 
 ### Pending Todos
 
@@ -2067,8 +2069,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T15:31:39.830Z
-Stopped at: Completed QD-131-04-PLAN.md
+Last session: 2026-12-05T15:38:07.431Z
+Stopped at: Completed QD-131-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
