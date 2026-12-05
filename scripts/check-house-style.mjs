@@ -706,6 +706,22 @@ const SINK_READ_ALLOWED = {
   "packages/devtools/src/model/Wiring.ts": 1,
 };
 
+/** A call of a method named `record`: a sink's `record(`, or another module's own. */
+const SINK_DELIVER_TOKEN = /\.record\(/g;
+
+/**
+ * Where a sink's `record(` is called in `packages/*\/src`, by exact count: `deliverRecord` (the
+ * one delivery, which projects each record by the sink's redaction first) and devtools'
+ * `StoppedBox.tsx`, whose `record` is an announcer's, not a sink's (ADR-QD-235, INV-QD-467).
+ * A second call hands a sink a record that was never projected.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const SINK_DELIVER_BUDGET = {
+  "packages/core/src/SinkEmit.ts": 1,
+  "packages/devtools/src/react/StoppedBox.tsx": 1,
+};
+
 /**
  * `PolicyTooDeep` is constructed where a question is admitted, once for both
  * interpreters (`Admission.ts`, ARCH-41), plus `evaluateNode`'s per-node guard,
@@ -1494,6 +1510,8 @@ const schemaErrorNames = new Set();
 /** @type {Map<string, number[]>} */
 const decisionReadLines = new Map();
 const sinkReadLines = new Map();
+/** @type {Map<string, number[]>} */
+const sinkDeliverLines = new Map();
 const admissionLines = new Map();
 const maxDepthDefaultLines = new Map();
 const portDoubleLines = new Map();
@@ -1657,6 +1675,16 @@ for (const file of sources) {
       const found = sinkReadLines.get(rel) ?? [];
       found.push(index + 1);
       sinkReadLines.set(rel, found);
+    }
+    // Library source only: a record reaches a sink in one place, `deliverRecord`, so the sink's
+    // declared redaction is applied before any sink sees it (ADR-QD-235, INV-QD-467).
+    if (!isTestFile && /^packages\/[^/]+\/src\//.test(rel)) {
+      const matches = line.match(SINK_DELIVER_TOKEN) ?? [];
+      if (matches.length > 0) {
+        const found = sinkDeliverLines.get(rel) ?? [];
+        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
+        sinkDeliverLines.set(rel, found);
+      }
     }
     // Library source only: admission (the depth gate and the `maxDepth` default)
     // is shared by both interpreters, so it has one home (ARCH-41).
@@ -1978,6 +2006,33 @@ for (const [rel, count] of Object.entries(SINK_READ_ALLOWED)) {
     console.error(
       `${rel}  [sink-read-once] declares ${count} DecisionSink read(s), found ${found.length}.\n` +
         `    Update SINK_READ_ALLOWED in scripts/check-house-style.mjs so it agrees with the code.`,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-235 / INV-QD-467 — a record reaches a sink through `deliverRecord` only,
+// which projects it by the sink's declared redaction first. A `.record(` call in
+// package source outside `SinkEmit.ts` is a second delivery path that skips the
+// projection. Checked in both directions like sink-read-once above.
+// ---------------------------------------------------------------------------
+
+for (const [rel, found] of sinkDeliverLines) {
+  if (rel in SINK_DELIVER_BUDGET) continue;
+  failures += 1;
+  console.error(
+    `${rel}:${found.join(", ")}  [sink-deliver-once] a \`.record(\` call outside deliverRecord.\n` +
+      `    Hand a record to a sink through deliverRecord (packages/core/src/SinkEmit.ts) so its redaction applies (INV-QD-467).`,
+  );
+}
+
+for (const [rel, count] of Object.entries(SINK_DELIVER_BUDGET)) {
+  const found = sinkDeliverLines.get(rel) ?? [];
+  if (found.length !== count) {
+    failures += 1;
+    console.error(
+      `${rel}  [sink-deliver-once] declares ${count} \`.record(\` call(s), found ${found.length}.\n` +
+        `    Update SINK_DELIVER_BUDGET in scripts/check-house-style.mjs so it agrees with the code.`,
     );
   }
 }
