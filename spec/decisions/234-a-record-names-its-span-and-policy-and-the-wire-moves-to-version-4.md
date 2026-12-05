@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-234                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-04                                                         |
-> | Status         | Accepted — amends ADR-QD-096, ADR-QD-151                           |
+> | Status         | Accepted — amends ADR-QD-096, ADR-QD-151; amended 2026-12-05 (ADR-QD-238) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-04): accepted (CCR-QD-528)                            |
+> | Change History | 1.1 (2026-12-05): amendment: the wire is renumbered to version 1 and read alone, every other version refused (ADR-QD-238, CCR-QD-531)<br>1.0 (2026-12-04): accepted (CCR-QD-528)                            |
 
 ---
 
@@ -81,7 +81,14 @@ record by its version.
    then shows "withheld", not an empty trace or an empty reason, and cannot mistake an absence for
    an answer.
 
-6. **`WIRE_VERSION` moves to 4, and `WIRE_VERSIONS` is `[2, 3, 4]`.** Versions 2 and 3 stay read.
+6. > Amended in CCR-QD-531. **`WIRE_VERSION` moves to 4, and `WIRE_VERSIONS` is `[2, 3, 4]`.**
+   > Versions 2 and 3 stay read.
+
+   **Amended in CCR-QD-531 (ADR-QD-238): `WIRE_VERSION` is renumbered to 1, and `WIRE_VERSIONS` is `[1]`.**
+   Before first release nothing is stored at any earlier version, so versions 2 and 3 are not read, and
+   the shape this decision gives version 4 is version 1: only the digit differs. Every other version is
+   `UnsupportedVersion` with `supported: [1]`. The analysis below stands as the reason a version moved,
+   with "version 4" read as "version 1" and "version 3" as "an earlier build".
 
    - **The analysis against ADR-QD-096's rule.** On their own, `traceId`, `spanId` and `policyRef`
      are additive optional envelope metadata and would not move the version: a version-3 reader
@@ -108,14 +115,19 @@ record by its version.
 
 ## Consequences
 
-- **Goldens.** The version-2 and version-3 byte goldens stay as read fixtures, so a record written
-  before this change still decodes. Version-4 goldens are added; no existing golden row is
-  rewritten.
+- **Goldens.** Amended in CCR-QD-531 (ADR-QD-238): the version-2 and version-3 byte goldens are deleted,
+  and the version-4 goldens are the version-1 goldens.
+
+  > Amended in CCR-QD-531. The version-2 and version-3 byte goldens stay as read fixtures, so a record
+  > written before this change still decodes. Version-4 goldens are added; no existing golden row is
+  > rewritten.
+
 - **Readers first.** An operator upgrades every reader of decision records (a devtools panel, an
   aggregator, audit tooling) before any writer. A writer upgraded first sends version-4 records
   that an earlier reader refuses as `UnsupportedVersion`, which is the intended loud failure
   (T-120-10, T-120-27 in the phase's threat model). The changeset says this in bold and is
-  Breaking.
+  Breaking. Amended in CCR-QD-531 (ADR-QD-238): no record of an earlier version exists to be read, and a
+  reader of version 1 refuses every other version the same way.
 - **Reproducibility.** Under a test with no host tracer the ids are absent, so a record built twice
   under `TestClock` is equal. A test that wires a tracer asserts the ids it was given.
 - **A record is self-describing, not self-authorizing.** `policyRef` and the ids name things; they
@@ -129,7 +141,9 @@ record by its version.
 
 Amends [ADR-QD-096](./096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md) (the version
 moves under its own rule for the future) and [ADR-QD-151](./151-the-sink-wire-version-is-stated-once.md)
-(the one write version becomes 4 and the read set grows). Reads
+(the one write version becomes 4 and the read set grows; amended by
+[ADR-QD-238](./238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md), which renumbers it to 1
+and reads it alone). Reads
 [ADR-QD-135](./135-sink-record-fields-stated-once.md),
 [ADR-QD-170](./170-an-envelope-states-its-unknown-key-policy-at-its-decoder.md),
 [ADR-QD-214](./214-a-deny-rule-that-cannot-get-an-answer-refuses.md),

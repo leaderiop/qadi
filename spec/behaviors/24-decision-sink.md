@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-24                                    |
-> | Revision       | 1.22                                           |
+> | Revision       | 1.23                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.22 (2026-12-04): BEH-QD-903 to BEH-QD-909 new (record ids, the policy ref, wire version 4, a per-sink redaction, erased, six exits, the minimal record); BEH-QD-187 amended (CCR-QD-529)<br>1.21 (2026-12-03): the sink's outcome type is named EvaluationOutcome (ADR-QD-228, CCR-QD-509)<br>1.20 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.19 (2026-11-19): BEH-QD-626, BEH-QD-628, BEH-QD-630; BEH-QD-185, BEH-QD-188 and BEH-QD-569 amended: the log has no catch of its own (ARCH-105, CCR-QD-449)<br>1.18 (2026-11-15): the exact four annotation keys are pinned; the cause-rendering clause says the rendering runs inside the report's own containment; row E15 (ARCH-93, CCR-QD-437)<br>1.17 (2026-11-15): the fan-out's member line carries the emitter's four keys, both built by one report in SinkReport.ts, which also holds sinkName (ARCH-93, CCR-QD-437)<br>1.16 (2026-11-15): the report names the tag and evaluation id read before the sink runs, and unknown when they cannot be read; rows E13, E14 (ARCH-93, CCR-QD-437)<br>1.15 (2026-11-15): BEH-QD-566 and INV-QD-337 say an interruption of the evaluation itself is not a sink failure; rows E12, A7, A8 (ARCH-93, CCR-QD-437)<br>1.14 (2026-11-15): BEH-QD-566 to BEH-QD-570 new — a failing sink is reported once, naming it; BEH-QD-181 the optional name; BEH-QD-182 a type escape, contained and reported; BEH-QD-185 the log's two catches; BEH-QD-187 a throwing send and hook (ARCH-93, ADR-QD-159, CCR-QD-437)<br>1.13 (2026-11-11): BEH-QD-451 added: an absent optional is an absent key on every record core emits; BEH-QD-183's note names decisionRecordFor (ARCH-71, ADR-QD-135, CCR-QD-413)<br>1.12 (2026-10-08): BEH-QD-187 — a receiver that reads the sent record can refuse it as `Inconsistent` when its decision contradicts its trace; the sender never writes one (ADR-QD-106, CCR-QD-301)<br>1.11 (2026-10-08): the `ObligationRecord` shape note — it names `subjectId`, `action` and `resourceId` (optional, identity not content) (BEH-QD-195, ADR-QD-105, CCR-QD-220)<br>1.10 (2026-10-07): BEH-QD-187 — the default refusal log's annotations come from `encodeRefusalAnnotations`, and an `onFailure` that throws on a refusal is contained (CCR-QD-193)<br>1.9 (2026-10-07): BEH-QD-182 names the single emitter (`SinkEmit.ts`); BEH-QD-183 — a record's request half is projected from the `Question` (ADR-QD-100, CCR-QD-189)<br>1.8 (2026-10-06): BEH-QD-187 — forwarding's `send` receives wire version 2, the one version a 0.11 receiver reads; a 0.9 sender must upgrade (ADR-QD-096 amendment, CCR-QD-182)<br>1.7 (2026-10-05): ARCH-11 — BEH-QD-185 rewritten for `makeDecisionLog` (one positive-integer bound; `decisionSinkRing` removed); BEH-QD-187's example is a log and a forwarder; BEH-QD-188 requires an ingested record to reach live readers; BEH-QD-313 (a reader sees each retained record once, across backlog and live) added (ADR-QD-097, CCR-QD-181)<br>1.6 (2026-10-05): BEH-QD-187 — `send` receives wire version 2; receivers upgrade before senders (ADR-QD-096, CCR-QD-180)<br>1.5 (2026-10-05): BEH-QD-187 — `send` receives a `SinkRecordJson` from `encodeSinkRecord`; an encode refusal never reaches `send` and is reported through `onFailure` as a `SinkRecordNotEncodable` (ADR-QD-095, CCR-QD-179)<br>1.4 (2026-09-08): BEH-QD-183's `DecisionRecord` ts-fence gained the two fields it omitted, `subjectId` and `cache`, matching the real class in `DecisionRecord.ts` (CCR-QD-132)<br>1.3 (2026-09-08): BEH-QD-187 — `onFailure` MUST receive the plain value `send` failed or died with, not an Effect `Cause` wrapping it; `decisionSinkForwarding` was handing the callback the raw `Cause` from `catchCause`, which does not match `error: unknown`'s documented meaning or the sibling `onDropped`/`onUnknownParent` convention (CCR-QD-122)<br>1.2 (2026-09-07): BEH-QD-181's `DecisionSinkShape.record` corrected from `DecisionRecord` to the actual `SinkRecord` (`DecisionRecord \| ObligationRecord`) (CCR-QD-110)<br>1.1 (2026-08-24): BEH-QD-187–188 — forwarding and ingest, so the topology is a choice of sink (CCR-QD-064)<br>1.0 (2026-08-23): Initial release (CCR-QD-060) |
+> | Change History | 1.23 (2026-12-05): BEH-QD-905 is the sink wire written and read at version 1, every other version refused; BEH-QD-187 amended (ADR-QD-238, CCR-QD-531)<br>1.22 (2026-12-04): BEH-QD-903 to BEH-QD-909 new (record ids, the policy ref, wire version 4, a per-sink redaction, erased, six exits, the minimal record); BEH-QD-187 amended (CCR-QD-529)<br>1.21 (2026-12-03): the sink's outcome type is named EvaluationOutcome (ADR-QD-228, CCR-QD-509)<br>1.20 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.19 (2026-11-19): BEH-QD-626, BEH-QD-628, BEH-QD-630; BEH-QD-185, BEH-QD-188 and BEH-QD-569 amended: the log has no catch of its own (ARCH-105, CCR-QD-449)<br>1.18 (2026-11-15): the exact four annotation keys are pinned; the cause-rendering clause says the rendering runs inside the report's own containment; row E15 (ARCH-93, CCR-QD-437)<br>1.17 (2026-11-15): the fan-out's member line carries the emitter's four keys, both built by one report in SinkReport.ts, which also holds sinkName (ARCH-93, CCR-QD-437)<br>1.16 (2026-11-15): the report names the tag and evaluation id read before the sink runs, and unknown when they cannot be read; rows E13, E14 (ARCH-93, CCR-QD-437)<br>1.15 (2026-11-15): BEH-QD-566 and INV-QD-337 say an interruption of the evaluation itself is not a sink failure; rows E12, A7, A8 (ARCH-93, CCR-QD-437)<br>1.14 (2026-11-15): BEH-QD-566 to BEH-QD-570 new — a failing sink is reported once, naming it; BEH-QD-181 the optional name; BEH-QD-182 a type escape, contained and reported; BEH-QD-185 the log's two catches; BEH-QD-187 a throwing send and hook (ARCH-93, ADR-QD-159, CCR-QD-437)<br>1.13 (2026-11-11): BEH-QD-451 added: an absent optional is an absent key on every record core emits; BEH-QD-183's note names decisionRecordFor (ARCH-71, ADR-QD-135, CCR-QD-413)<br>1.12 (2026-10-08): BEH-QD-187 — a receiver that reads the sent record can refuse it as `Inconsistent` when its decision contradicts its trace; the sender never writes one (ADR-QD-106, CCR-QD-301)<br>1.11 (2026-10-08): the `ObligationRecord` shape note — it names `subjectId`, `action` and `resourceId` (optional, identity not content) (BEH-QD-195, ADR-QD-105, CCR-QD-220)<br>1.10 (2026-10-07): BEH-QD-187 — the default refusal log's annotations come from `encodeRefusalAnnotations`, and an `onFailure` that throws on a refusal is contained (CCR-QD-193)<br>1.9 (2026-10-07): BEH-QD-182 names the single emitter (`SinkEmit.ts`); BEH-QD-183 — a record's request half is projected from the `Question` (ADR-QD-100, CCR-QD-189)<br>1.8 (2026-10-06): BEH-QD-187 — forwarding's `send` receives wire version 2, the one version a 0.11 receiver reads; a 0.9 sender must upgrade (ADR-QD-096 amendment, CCR-QD-182)<br>1.7 (2026-10-05): ARCH-11 — BEH-QD-185 rewritten for `makeDecisionLog` (one positive-integer bound; `decisionSinkRing` removed); BEH-QD-187's example is a log and a forwarder; BEH-QD-188 requires an ingested record to reach live readers; BEH-QD-313 (a reader sees each retained record once, across backlog and live) added (ADR-QD-097, CCR-QD-181)<br>1.6 (2026-10-05): BEH-QD-187 — `send` receives wire version 2; receivers upgrade before senders (ADR-QD-096, CCR-QD-180)<br>1.5 (2026-10-05): BEH-QD-187 — `send` receives a `SinkRecordJson` from `encodeSinkRecord`; an encode refusal never reaches `send` and is reported through `onFailure` as a `SinkRecordNotEncodable` (ADR-QD-095, CCR-QD-179)<br>1.4 (2026-09-08): BEH-QD-183's `DecisionRecord` ts-fence gained the two fields it omitted, `subjectId` and `cache`, matching the real class in `DecisionRecord.ts` (CCR-QD-132)<br>1.3 (2026-09-08): BEH-QD-187 — `onFailure` MUST receive the plain value `send` failed or died with, not an Effect `Cause` wrapping it; `decisionSinkForwarding` was handing the callback the raw `Cause` from `catchCause`, which does not match `error: unknown`'s documented meaning or the sibling `onDropped`/`onUnknownParent` convention (CCR-QD-122)<br>1.2 (2026-09-07): BEH-QD-181's `DecisionSinkShape.record` corrected from `DecisionRecord` to the actual `SinkRecord` (`DecisionRecord \| ObligationRecord`) (CCR-QD-110)<br>1.1 (2026-08-24): BEH-QD-187–188 — forwarding and ingest, so the topology is a choice of sink (CCR-QD-064)<br>1.0 (2026-08-23): Initial release (CCR-QD-060) |
 
 _Previous: [23 — HTTP Enforcement](./23-http.md)_
 
@@ -546,11 +546,20 @@ its 2026-10-06 amendment and its 2026-11-27 amendment,
 
 > **Amended in CCR-QD-529.** `send` now receives wire version 4, and a receiver's
 > `decodeSinkRecord` reads versions 2, 3 and 4
-> ([BEH-QD-905](#beh-qd-905-the-sink-wire-is-written-at-version-4-and-read-at-versions-2-3-and-4)).
+> ([BEH-QD-905](#beh-qd-905-the-sink-wire-is-written-and-read-at-version-1)).
 > The rule is unchanged and so is its direction: receivers upgrade before senders, and a
 > receiver of version 3 refuses every version-4 record as `UnsupportedVersion`. What `send`
 > receives is also now the record the sink's redaction projected
 > ([BEH-QD-906](#beh-qd-906-a-redaction-is-declared-on-a-sink-and-applied-before-the-sink-sees-a-record)).
+
+**Amended in CCR-QD-531.** `send` receives wire version 1, the only version, and a receiver's
+`decodeSinkRecord` reads version 1 and no other
+([BEH-QD-905](#beh-qd-905-the-sink-wire-is-written-and-read-at-version-1),
+[ADR-QD-238](../decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md)). A
+receiver refuses a record of any other version as `UnsupportedVersion` with `supported: [1]`, as it
+refuses a pre-0.10 sender's record, which carries no version. The "receivers upgrade before senders" rule
+above is superseded: no record of an earlier version exists to be read, so there is no upgrade order to
+follow before first release.
 
 The in-process decision log answers "what did *this* process decide", and three
 of the six deployments Qadi runs in cannot be served by that: a replicated server
@@ -920,41 +929,56 @@ else. When `policyRef` is absent a reader computes `policyHashOf` over the recor
 policy, which the record still carries whole. `refOf` is memoized per policy object, as
 the catalog's hash table is.
 
-## BEH-QD-905: The sink wire is written at version 4 and read at versions 2, 3 and 4
+## BEH-QD-905: The sink wire is written and read at version 1
 
 > **Invariant:** [INV-QD-467](../invariants.md#inv-qd-467-a-sink-receives-only-records-its-redaction-projected)
 >
-> **See:** [ADR-QD-234](../decisions/234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md),
+> **See:** [ADR-QD-238](../decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md),
+> [ADR-QD-234](../decisions/234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md),
 > [ADR-QD-096](../decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md),
 > [ADR-QD-151](../decisions/151-the-sink-wire-version-is-stated-once.md)
 
+> **Amended in CCR-QD-531.** The heading read "The sink wire is written at version 4 and read at
+> versions 2, 3 and 4": the wire is renumbered to version 1, which is written and read alone
+> ([ADR-QD-238](../decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md)).
+
 ```ts
 // packages/core/src/SinkWire.ts
-export const WIRE_VERSION = 4;
-export const WIRE_VERSIONS: readonly [2, 3, 4];
+export const WIRE_VERSION = 1;
+export const WIRE_VERSIONS: readonly [1];
 ```
 
 ```
-REQUIREMENT: `encodeSinkRecord` MUST write version 4, and `decodeSinkRecord` MUST read
-             versions 2, 3 and 4. A version outside them MUST be `UnsupportedVersion`
-             with `supported: [2, 3, 4]`.
+REQUIREMENT: `encodeSinkRecord` MUST write version 1, and `decodeSinkRecord` MUST read
+             version 1 and no other. Any other `version` (0, 2, 3, 4, 5, a numeric string,
+             `null` or any other value) MUST be `UnsupportedVersion` with `supported: [1]`,
+             and a record with no `version` key MUST be `UnsupportedVersion` with
+             `version: undefined`.
 REQUIREMENT: The write version MUST be stated once, as `WIRE_VERSION` in
              `SinkWire.ts`, with the read set derived beside it (ARCH-85).
 REQUIREMENT: A decision record's `traceId`, `spanId`, `policyRef` and `erased` MUST
              follow `cache` on the wire, and an obligation record's `traceId`, `spanId`
              and `erased` MUST follow `resourceId`, so a record without them encodes to
-             the same key order and bytes as before, apart from the version digit.
-REQUIREMENT: A version-4 record whose new keys are all absent MUST round-trip
+             the same key order and bytes as the record without them always did, apart from
+             the version digit.
+REQUIREMENT: A version-1 record whose optional keys are all absent MUST round-trip
              `Equal` to the in-memory record.
 REQUIREMENT: `erased` MUST be one closed struct of optional keys `resourceFields`,
              `resourceId`, `text` (non-negative integers), `paths` (strings) and
              `total` (the literal `true`), and no other key.
-REQUIREMENT: A version-4 decision record's outcome MAY be `Withheld`, which carries
+REQUIREMENT: A version-1 decision record's outcome MAY be `Withheld`, which carries
              only `kept`: the verdict tag or the failure tag. A `Withheld` outcome with
              any other key MUST be refused as `Malformed`.
-REQUIREMENT: The version-2 and version-3 goldens MUST stay byte for byte as read
-             fixtures, and MUST decode unchanged.
+REQUIREMENT: Every golden MUST live at version 1 in one fixture file,
+             `packages/core/test/fixtures/sinkWireV1.ts`, and MUST decode unchanged and
+             re-encode to itself. No fixture or test MAY read a record of any other version
+             as valid.
 ```
+
+> **Superseded in CCR-QD-531.** `encodeSinkRecord` MUST write version 4, and `decodeSinkRecord` MUST
+> read versions 2, 3 and 4. A version outside them MUST be `UnsupportedVersion` with
+> `supported: [2, 3, 4]`. The version-2 and version-3 goldens MUST stay byte for byte as read
+> fixtures, and MUST decode unchanged.
 
 [ADR-QD-096](../decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md)'s
 rule for the future is that additive optional envelope metadata needs no version, and
@@ -962,22 +986,28 @@ on their own the ids and the policy ref would not move it: an older reader ignor
 it does not declare. `erased` is different. Once a record can be a projection, what its
 resource and text positions mean depends on that key, and the minimal record
 ([BEH-QD-909](#beh-qd-909-a-projection-that-fails-yields-the-minimal-record)) withholds
-positions outright. A version-3 reader ignores `erased` as it ignores the ids, and would
-present a redacted record as the original, silently. Version 4 makes that loud: a version-3
-reader refuses any version-4 record as `UnsupportedVersion`.
+positions outright. A reader that predates `erased` ignores it as it ignores the ids, and would
+present a redacted record as the original, silently. The wire's version makes that loud: such a
+reader refuses a record of the version that carries `erased` as `UnsupportedVersion`. The wire
+before first release moved three times for these reasons; it is renumbered to 1
+([ADR-QD-238](../decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md)),
+because nothing is stored at an earlier version and a first published wire starts at 1.
 
-**Readers first.** An operator upgrades every reader of decision records (a devtools
-panel, an aggregator, audit tooling) before any writer: a writer upgraded first sends
-version-4 records that an earlier reader refuses. That refusal is the intended failure,
-and the migration path this wire already has
-([ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md) used it for
-version 3). Writing version 4 only for redacted records was rejected: it puts a feature
-flag in the version and breaks "one write version". The 2026-10-08 note that the next
+**A reader refuses what it does not read.** A record of a version this reader does not read is
+`UnsupportedVersion`, loudly, and `describeDecodeRefusal` says "read it with a build that reads that
+version, or have its sender write a version this reader reads", which is true for a newer version, a
+retired one and a missing one. Writing a distinct version only for redacted records was rejected: it puts
+a feature flag in the version and breaks "one write version". The 2026-10-08 note that the next
 version omits the decision's duplicated fields stays deferred, so a change whose point is a
 fail-closed redaction does not double its blast radius.
 
-`WIRE_VERSION` moving to 4 is the one place a golden changes: version-4 rows are added and no
-existing row is rewritten.
+> **Superseded in CCR-QD-531.** **Readers first.** An operator upgrades every reader of decision
+> records (a devtools panel, an aggregator, audit tooling) before any writer: a writer upgraded first
+> sends version-4 records that an earlier reader refuses. That refusal is the intended failure, and the
+> migration path this wire already has
+> ([ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md) used it for
+> version 3). `WIRE_VERSION` moving to 4 is the one place a golden changes: version-4 rows are added
+> and no existing row is rewritten.
 
 ## BEH-QD-906: A redaction is declared on a sink and applied before the sink sees a record
 

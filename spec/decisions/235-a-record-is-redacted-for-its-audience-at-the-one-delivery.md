@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-235                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-04                                                         |
-> | Status         | Accepted                                                           |
+> | Status         | Accepted; amended 2026-12-05 (ADR-QD-238: version 4 is renumbered to 1) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-04): accepted (CCR-QD-528)                            |
+> | Change History | 1.1 (2026-12-05): amendment: the wire is renumbered to version 1 and read alone, every other version refused (ADR-QD-238, CCR-QD-531)<br>1.0 (2026-12-04): accepted (CCR-QD-528)                            |
 
 ---
 
@@ -88,7 +88,8 @@ who sees what, applied in one place.
    the names of erased paths whose top-level key the record's own policy reads, per
    `resourceKeyProjection`: the policy body already discloses those names, so listing them reveals
    nothing new. Every other erased path is only counted, because a path name (`resource.ssn`) is itself
-   a disclosure. `total` is set only on the minimal record. Under version 4 an absent `erased` means
+   a disclosure. `total` is set only on the minimal record. Under version 1 (amended in CCR-QD-531,
+   ADR-QD-238: the text said "version 4", the same shape before the renumbering) an absent `erased` means
    nothing was erased. The names walk is guarded on its own and falls back to counts only, so it can
    never be the projection's failure.
 
@@ -145,8 +146,13 @@ who sees what, applied in one place.
 - T-120-04, T-120-05, T-120-06, T-120-07 and T-120-08 are closed by points 8, 5, 8, 5 and 6.
 - **A viewer sees "withheld", not "empty".** A reader that finds `erased` knows a position was
   projected, and a minimal record says so outright.
-- **Version 4 is what makes this safe to read.** A reader that predates `erased` refuses the record
-  ([ADR-QD-234](./234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md)).
+- **Version 1 is what makes this safe to read.** A reader that predates `erased` refuses the record
+  ([ADR-QD-234](./234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md), renumbered by
+  [ADR-QD-238](./238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md)). Amended in
+  CCR-QD-531.
+
+  > Amended in CCR-QD-531. **Version 4 is what makes this safe to read.** A reader that predates `erased`
+  > refuses the record.
 - **Every sink pays one projection.** An undeclared redaction is `NO_REDACTION`, which returns the
   record unchanged, so a host that declares nothing sees no behaviour change.
 

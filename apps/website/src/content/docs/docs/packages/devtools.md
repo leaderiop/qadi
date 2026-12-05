@@ -117,10 +117,10 @@ in the server's queue and across a disconnect.
 
 The environment label is stated once, where the log is made; over SSE it
 travels inside each frame, so `sourceFromStream` states none. A frame must
-be a `{ environment, record }` envelope whose record is wire version 3 or 2 (0.13
-writes 3 and still reads 2). A bare
+be a `{ environment, record }` envelope whose record is wire version 1, the only version
+read. A bare
 record from a server older than 0.10 is reported as a `Malformed` refusal, and a
-version-1 record as `UnsupportedVersion`; see
+record of any other version, or with none, as `UnsupportedVersion`; see
 [Upgrading to 0.11](/docs/reference/upgrading/#peers-on-09-or-earlier).
 
 A frame whose record is well-formed but contradicts itself (a decision that says allow beside a trace that says deny, or ids that are not the decision's) is reported as `Inconsistent`: it is neither version skew nor a malformed frame, and the log and the inspector would otherwise have read different copies of one evaluation.
