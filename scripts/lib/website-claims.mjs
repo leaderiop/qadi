@@ -133,10 +133,13 @@ const GATE_NOUN = "gate(?:s| steps| gates)\\b";
  * A pattern is anchored to the words that make it a claim about Qadi, so an unrelated number
  * (an effect version, a history note) is not one.
  */
+const DETERMINED = /\b(?:the|these|those|any|other|which|your|our) $/i;
 const FAMILIES = [
   {
-    re: new RegExp(`\\bmerge[- ]gate (?:steps )?(${NUMBER})(?![\\w-]|\\.\\d)`, "gi"),
-    read: (m, facts) => [count("gateCount", m[1], facts.gateCount)],
+    // A figure after "merge gate" is a count only as "merge-gate steps N" or "merge gate N steps"; "merge gate 26
+    // builds the site" names one gate.
+    re: new RegExp(`\\bmerge[- ]gate (?:steps (${NUMBER})(?![\\w-]|\\.\\d)|(${NUMBER}) (?:steps|gates)\\b)`, "gi"),
+    read: (m, facts) => [count("gateCount", m[1] ?? m[2], facts.gateCount)],
   },
   {
     re: new RegExp(`(?<![\\w.-])(?<!\\ball )(${NUMBER}) merge[- ]${GATE_NOUN}`, "gi"),
@@ -149,7 +152,12 @@ const FAMILIES = [
   {
     // Not "N packages on npm": that one is a released count, read below.
     re: new RegExp(`(?<![\\w.-])(${NUMBER}) (?:public )?packages\\b(?! (?:are )?on npm)`, "gi"),
-    read: (m, facts) => [count("packageCount", m[1], facts.packageCount)],
+    // shortcut: a number word after a determiner ("the two packages you need") picks a subset, so it is not the
+    // count; the same figure in digits is still read. Upgrade when copy needs "the 4 packages" for a subset.
+    read: (m, facts) =>
+      !/^\d+$/.test(m[1]) && DETERMINED.test(m.input.slice(0, m.index))
+        ? []
+        : [count("packageCount", m[1], facts.packageCount)],
   },
   {
     re: new RegExp(`(?<![\\w.-])(${NUMBER}) of (${NUMBER}) (?:public )?packages (?:are )?on npm\\b`, "gi"),
@@ -164,8 +172,9 @@ const FAMILIES = [
     read: (m, facts) => [count("releasedCount", m[1], facts.releasedCount)],
   },
   {
-    // A Qadi version is 0.X.Y after a word that makes it one; an unanchored 0.11.0 is history.
-    re: /(?<![\w.-])(?:v|version |release |npm at |@qadi\/[a-z0-9-]+@)(0\.\d+\.\d+)(?!\w|\.\d)/gi,
+    // A Qadi version is 0.X.Y after a word that makes it one; an unanchored 0.11.0, or one after a bare "release",
+    // is history, so an upgrade note names an earlier release as "since 0.11.0".
+    re: /(?<![\w.-])(?:v|version |npm at |@qadi\/[a-z0-9-]+@)(0\.\d+\.\d+)(?!\w|\.\d)/gi,
     read: (m, facts) => [{ fact: "version", value: m[1], expected: facts.version, agrees: m[1] === facts.version }],
   },
   {
@@ -177,8 +186,17 @@ const FAMILIES = [
     },
   },
   {
-    re: /(?<![\w.-])Node(?:\.js)?\s+(?:(?:>=|≥)\s*)?(\d+(?:\.\d+)*)(?!\w|\.\d)/g,
-    read: (m, facts) => [nodeLiteral(m[1], facts)],
+    // A floor with an operator, or one precise to the minor: "Node 20" alone is a compatibility note.
+    re: /(?<![\w.-])Node(?:\.js)?\s+(?:(?:>=|≥)\s*(\d+(?:\.\d+)*)|(\d+(?:\.\d+)+))(?!\w|\.\d)/g,
+    read: (m, facts) => [nodeLiteral(m[1] ?? m[2], facts)],
+  },
+  {
+    // "Node 22 or later" states a major floor, read against the floor's major.
+    re: /(?<![\w.-])Node(?:\.js)?\s+(\d+)(?:\+| or (?:later|newer|above|higher)\b)/g,
+    read: (m, facts) => {
+      const expected = facts.nodeFloor.slice(2).split(".")[0];
+      return [{ fact: "nodeFloor", value: m[1], expected, agrees: m[1] === expected }];
+    },
   },
   {
     re: /(?<![\w.-])node@(?:>=|≥|\^|~)?(\d+(?:\.\d+)*)(?!\w|\.\d)/g,
@@ -290,7 +308,12 @@ const CONTROL_BODY =
     `all ${GATES} merge-gate steps`,
     "seven merge-gate steps",
     "compliance",
-  ) + '<script>var a = "compliant 99 packages";</script>';
+    "Install the two packages you need",
+    `merge gate ${GATES + 1} builds the site`,
+    "Requires Node 22 or later",
+    "Node 20 is not supported",
+    "release 0.11.0 changed the default",
+  ) +'<script>var a = "compliant 99 packages";</script>';
 const site = ({ head = "", body = "", compliance = NEGATED } = {}) =>
   new Map(
     Object.entries({
@@ -329,6 +352,7 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a minor off by one", "[fact-literal]", withText("v0.5")),
   planted("a Node minor below the floor", "[fact-literal]", withText("Node ≥22.11")),
   planted("a Node patch above the floor", "[fact-literal]", withText("Node &gt;=22.12.1")),
+  planted("a Node major below the floor, or later", "[fact-literal]", withText("Requires Node 20 or later")),
   planted("a node@ range of another major", "[fact-literal]", withText("node@20")),
   planted("a gate count one too many", "[fact-literal]", withText(`merge gate ${GATES + 1} steps`)),
   planted("a gate count in words", "[fact-literal]", withText("eight merge-gate steps")),
