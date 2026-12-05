@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 132
 current_phase_name: Playground core
 status: executing
-stopped_at: Completed 132-05-PLAN.md
-last_updated: "2026-12-05T19:11:24.368Z"
+stopped_at: Completed QD-132-06-PLAN.md
+last_updated: "2026-12-05T19:18:04.459Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-132 execution started
-state_head: aa88b2be4c8197d7565e9b8c257c92fd9cc14f3b
+state_head: fa16d3255339d6a04d76501fe638424545a9500b
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 28
-  completed_plans: 23
+  completed_plans: 24
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-132 (Playground core) — EXECUTING
-Plan: 6 of 10
+Plan: 7 of 10
 Status: Executing Phase QD-132
 Last activity: 2026-12-05 — Phase QD-132 execution started
 
@@ -1076,6 +1076,7 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 | Phase QD-132 P03 | 6 min | 1 tasks | 1 files |
 | Phase QD-132 P04 | 12 min | 3 tasks | 7 files |
 | Phase QD-132 P05 | 14 min | 2 tasks | 8 files |
+| Phase QD-132 P06 | 9 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1963,6 +1964,7 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 - [Phase QD-132]: 132-04: the reference decodes subject and resource through core's untrustedDecoder, since makeSubject needs branded permission keys
 - [Phase QD-132]: 132-05: preset 6 loads with action edit (Deny); an empty action gives Failed MissingAction, so the UI-SPEC rows were corrected
 - [Phase QD-132]: 132-05: Copy link stays hidden until plan 08 wires it; view.js is the one outcome-to-text module for build-time and live renders
+- [Phase QD-132]: 132-06: the 320px document-overflow check is polled; /compliance/ is 1.3px wide with its menu closed from a pre-existing body anchor
 
 ### Pending Todos
 
@@ -2088,8 +2090,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T19:11:23.994Z
-Stopped at: Completed 132-05-PLAN.md
+Last session: 2026-12-05T19:18:04.222Z
+Stopped at: Completed QD-132-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
