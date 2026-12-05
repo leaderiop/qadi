@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 132
 current_phase_name: Playground core
 status: executing
-stopped_at: Completed 132-04-PLAN.md
-last_updated: "2026-12-05T19:00:16.857Z"
+stopped_at: Completed 132-05-PLAN.md
+last_updated: "2026-12-05T19:11:24.368Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-132 execution started
-state_head: b6fde41208ae577c0ca636f38a036205b6cf725a
+state_head: aa88b2be4c8197d7565e9b8c257c92fd9cc14f3b
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 28
-  completed_plans: 22
+  completed_plans: 23
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-132 (Playground core) — EXECUTING
-Plan: 5 of 10
+Plan: 6 of 10
 Status: Executing Phase QD-132
 Last activity: 2026-12-05 — Phase QD-132 execution started
 
@@ -1075,6 +1075,7 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 | Phase QD-132 P02 | 7 min | 2 tasks | 8 files |
 | Phase QD-132 P03 | 6 min | 1 tasks | 1 files |
 | Phase QD-132 P04 | 12 min | 3 tasks | 7 files |
+| Phase QD-132 P05 | 14 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1960,6 +1961,8 @@ Last activity: 2026-12-05 — Phase QD-132 execution started
 - [Phase QD-132]: 132-03: the spike verdict is a pass over all eight D-02 criteria (C1 65,170 B of 200,000; C2 121 ms median of 1,500); the D-03 fallback is not taken, so plans 04 to 10 proceed on the live playground (decided autonomously)
 - [Phase QD-132]: 132-04: the website suite has no @effect/vitest; tests run Effects with Effect.runPromise, and the sink scan reads a syntax tree so prose never counts
 - [Phase QD-132]: 132-04: the reference decodes subject and resource through core's untrustedDecoder, since makeSubject needs branded permission keys
+- [Phase QD-132]: 132-05: preset 6 loads with action edit (Deny); an empty action gives Failed MissingAction, so the UI-SPEC rows were corrected
+- [Phase QD-132]: 132-05: Copy link stays hidden until plan 08 wires it; view.js is the one outcome-to-text module for build-time and live renders
 
 ### Pending Todos
 
@@ -2085,8 +2088,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T19:00:16.647Z
-Stopped at: Completed 132-04-PLAN.md
+Last session: 2026-12-05T19:11:23.994Z
+Stopped at: Completed 132-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
