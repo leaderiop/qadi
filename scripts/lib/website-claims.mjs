@@ -190,13 +190,20 @@ const FAMILIES = [
  * Every problem with a built site's claims, and the counts the gate prints.
  *
  * `pages` is `Map<site path, html>`, `facts` is `{ version, nodeFloor, packageCount,
- * releasedCount, gateCount }`, and `allowList` a set of whole sentences. A problem is
- * `[tag] <page>: <detail>`, sorted by page and then by position, so two runs print alike.
+ * releasedCount, gateCount }`, `allowList` a set of whole sentences, and `floor` the fewest fact
+ * literals a real scan reads. A problem is `[tag] <page>: <detail>`, sorted by page and then by
+ * position, so two runs print alike.
+ *
+ * The landing page is required and the literals are floored, so a scan that read nothing of
+ * the site's claims cannot report that they agree; an allow-list entry no sentence used is a
+ * problem too, so a reworded sentence does not leave its shelter behind.
  */
-export const checkClaims = ({ pages, facts, allowList }) => {
+export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
   if (pages.size === 0) return { problems: ["[empty-input] no built page"], literals: 0, allowed: 0 };
+  if (!pages.has("/index.html")) return { problems: ["[empty-input] no built landing page"], literals: 0, allowed: 0 };
   // An entry is one whole sentence as it renders, so it is read the way a page is, then compared exactly.
   const admitted = new Set([...allowList].map(normalize));
+  const used = new Set();
   const problems = [];
   let literals = 0;
   let allowed = 0;
@@ -211,8 +218,10 @@ export const checkClaims = ({ pages, facts, allowList }) => {
         let offset = 0;
         for (const sentence of block.split(/(?<=[.!?])\s+/)) {
           const words = BANNED.filter(({ re }) => re.test(sentence));
-          if (words.length > 0 && admitted.has(sentence)) allowed += 1;
-          else {
+          if (words.length > 0 && admitted.has(sentence)) {
+            allowed += 1;
+            used.add(sentence);
+          } else {
             for (const { word } of words) {
               found.push({ at: start + offset, problem: `[banned-phrase] ${page}: "${word}" in "${sentence}"` });
             }
@@ -242,6 +251,10 @@ export const checkClaims = ({ pages, facts, allowList }) => {
     found.sort((a, b) => a.at - b.at);
     problems.push(...found.map(({ problem }) => problem));
   }
+  for (const sentence of [...admitted].sort(compareCodeUnits)) {
+    if (!used.has(sentence)) problems.push(`[stale-allow] allow-list: "${sentence}" admitted no sentence`);
+  }
+  if (literals < floor) problems.push(`[claim-floor] read ${literals} fact literal(s), below the floor of ${floor}`);
   return { problems, literals, allowed };
 };
 
@@ -288,11 +301,16 @@ const site = ({ head = "", body = "", compliance = NEGATED } = {}) =>
       "/empty/index.html": page("", ""),
     }),
   );
-const planted = (label, expect, patch, allowList = new Set([NEGATED])) => ({
+const planted = (label, expect, patch, allowList = new Set([NEGATED]), floor = 1) => ({
   label,
-  input: { pages: patch === null ? new Map() : site(patch), facts: FACTS, allowList },
+  input: { pages: patch === null ? new Map() : patch instanceof Map ? patch : site(patch), facts: FACTS, allowList, floor },
   expect,
 });
+const without = (path) => {
+  const pages = site();
+  pages.delete(path);
+  return pages;
+};
 const withText = (...texts) => ({ body: paragraphs(...texts) });
 
 /**
@@ -326,6 +344,9 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   }),
   planted("the negated sentence with an empty allow-list", "[banned-phrase]", {}, new Set()),
   planted("no page at all", "[empty-input]", null),
+  planted("docs pages without the landing page", "[empty-input]", without("/index.html")),
+  planted("a scan below the floor", "[claim-floor]", {}, undefined, 1000),
+  planted("an allow-list entry no sentence uses", "[stale-allow]", {}, new Set([NEGATED, "Access is guaranteed."])),
 ]);
 
 /** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */

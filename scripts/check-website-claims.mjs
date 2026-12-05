@@ -50,6 +50,10 @@ const NEGATED_SENTENCES = Object.freeze(
   ]),
 );
 
+// The fewest fact literals a real scan reads. The first real run read 12 (2026-12-05); the floor is set well
+// below it and is revisited when the copy changes, so a scan that reads nothing cannot report agreement.
+const CLAIM_FLOOR = 6;
+
 const claimsMisjudged = runClaimsSelfCheck();
 for (const label of claimsMisjudged) {
   console.error(
@@ -144,10 +148,11 @@ const { problems, literals, allowed } = checkClaims({
     gateCount: facts.gateCount,
   },
   allowList: NEGATED_SENTENCES,
+  floor: CLAIM_FLOOR,
 });
 for (const problem of problems) console.error(`website-claims  ${problem}`);
 if (problems.length > 0) process.exit(1);
 console.log(
-  `website-claims: ${built.pages.size} page(s) scanned, ${literals} fact literal(s) agree with scripts/lib/website-facts.mjs, ` +
+  `website-claims: ${built.pages.size} page(s) scanned, ${literals} fact literal(s) agree with scripts/lib/website-facts.mjs (floor ${CLAIM_FLOOR}), ` +
     `${allowed} banned-phrase hit(s) allow-listed`,
 );
