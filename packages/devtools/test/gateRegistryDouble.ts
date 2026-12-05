@@ -1,13 +1,13 @@
 /**
  * A gate registry that counts its listeners, for the tests of the dock model's questions store.
  *
- * It keeps `@qadi/react`'s registry contract: `instances()` is one array rebuilt on
+ * It keeps core's gate registry contract (`GateRegistry`): `instances()` is one array rebuilt on
  * the first read after a change, and every listener is called synchronously by the
  * change that moved it. It counts `subscribe` calls and live listeners so a test can
  * see a subscription's lifetime, which a plain registry cannot show.
  *
- * It is written here and not imported because `@qadi/devtools` does not depend on
- * `@qadi/react` (ADR-QD-053). One difference from react's registry is the default:
+ * It is written here and not built with core's `makeGateRegistry` because it counts
+ * subscriptions and can fail on demand. One difference from core's registry is the default:
  * a listener that throws is not swallowed, so an assertion made inside a
  * subscriber fails the command that triggered it. `swallowListenerErrors` turns that
  * off and gives react's `makeGateRegistry.changed()` behaviour, where each listener
@@ -17,14 +17,14 @@
  * throw, `mendReads` stops it (`mendReadsQuietly` stops it without announcing), `failSubscribe` makes the next `subscribe` calls throw and
  * `failRelease` makes the unsubscribe functions it hands out throw, leaving the listener live.
  */
-import type { GateInstanceLike, GateRegistryLike } from "../src/model/Gates.ts";
+import type { GateInstance, GateRegistry, GateState } from "@qadi/core";
 
 export interface GateRegistryDouble {
-  readonly registry: GateRegistryLike;
-  readonly add: (instance: GateInstanceLike) => void;
+  readonly registry: GateRegistry;
+  readonly add: (instance: GateInstance) => void;
   readonly remove: (id: string) => void;
   /** Moves one guard to another render state; nothing when it already is there. */
-  readonly update: (id: string, state: string) => void;
+  readonly update: (id: string, state: GateState) => void;
   /** Listeners subscribed right now. */
   readonly listeners: () => number;
   /** `subscribe` calls ever made, released or not. */
@@ -53,13 +53,13 @@ export interface GateRegistryDoubleOptions {
 }
 
 export const makeGateRegistryDouble = (
-  initial: ReadonlyArray<GateInstanceLike> = [],
+  initial: ReadonlyArray<GateInstance> = [],
   options?: GateRegistryDoubleOptions,
 ): GateRegistryDouble => {
-  const entries = new Map<string, GateInstanceLike>(initial.map((instance) => [instance.id, instance]));
+  const entries = new Map<string, GateInstance>(initial.map((instance) => [instance.id, instance]));
   const live = new Set<() => void>();
   let subscribed = 0;
-  let snapshot: ReadonlyArray<GateInstanceLike> = [...entries.values()];
+  let snapshot: ReadonlyArray<GateInstance> = [...entries.values()];
   let stale = false;
   let released = 0;
   let read = 0;

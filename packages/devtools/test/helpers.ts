@@ -13,7 +13,6 @@ import * as TestClock from "effect/testing/TestClock";
 import { DiagnosticsStatus } from "../src/model/DiagnosticsFeed.ts";
 import { noStops } from "../src/model/StopLedger.ts";
 import type { Parent } from "../src/model/ExternalStore.ts";
-import type { GateInstanceLike } from "../src/model/Gates.ts";
 import type { DiagnosticsNoticeProps } from "../src/react/DiagnosticsNotice.tsx";
 import {
   Allow,
@@ -21,6 +20,7 @@ import {
   DecisionRecord,
   Deny,
   Failed,
+  GatePolicy,
   hasPermission,
   makeResourceId,
   makeSubjectId,
@@ -33,6 +33,8 @@ import type {
   AllowingTrace,
   DenyingTrace,
   EvaluationError,
+  GateInstance,
+  GateState,
   ObligationOutcome,
   Policy,
   Resource,
@@ -192,14 +194,24 @@ export const tick = Effect.gen(function* () {
 export const guard = (
   id: string,
   policy: Policy,
-  fields?: { readonly state?: string; readonly resource?: Resource | undefined },
-): GateInstanceLike => ({
+  fields?: { readonly state?: GateState; readonly resource?: Resource | undefined },
+): GateInstance => ({
   id,
+  binding: "react",
   kind: "Can",
-  policy,
+  policy: GatePolicy.Body({ policy }),
   state: fields?.state ?? "Allowed",
   resource: fields?.resource,
+  element: undefined,
 });
+
+/**
+ * An instance whose state is outside core's union: a registry from a newer core than the
+ * dock was built against. Core keeps the `Unrecognised` row for it, so the tests that feed one
+ * build it here, by intersection and with no cast.
+ */
+export const skewedState = (instance: GateInstance, state: string): GateInstance =>
+  Object.assign({}, instance, { state });
 
 /** A counter of one store's notifications, subscribed from now on. */
 export const heardOn = (store: Parent) => {
