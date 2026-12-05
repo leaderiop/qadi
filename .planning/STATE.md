@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-01-PLAN.md
-last_updated: "2026-12-05T20:11:34.353Z"
+stopped_at: Completed QD-122-02-PLAN.md
+last_updated: "2026-12-05T20:29:12.340Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 1cacbe559b4f0da9dd042dd7650c376ee028639e
+state_head: df148c7c48875290d276b7392835f63b9ca78d30
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 39
+  completed_plans: 40
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 2 of 35
+Plan: 3 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1093,6 +1093,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-121 P19 | 24 min | 2 tasks | 5 files |
 | Phase QD-121 P20 | not measured | 3 tasks | 18 files |
 | Phase QD-122 P01 | 54 min | 3 tasks | 17 files |
+| Phase QD-122 P02 | 40 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2016,6 +2017,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: 122-01: 38 spec ids reserved once (ADR-QD-242 to 244, BEH-QD-933 to 958, INV-QD-476 to 480, CCR-QD-544 to 547); ADR-QD-244 is written only on the Effect UI verdict
 - [Phase QD-122]: 122-01: criteria.json judges exactly 20 measures, with the 4x throttle run and the React bundle as recorded-only records; criteria committed before any spike file (83e36c231)
 - [Phase QD-122]: 122-01: the island reads 26 @qadi/devtools names not public today, plus 10 added names; this is the list plan 31's surface compare must equal
+- [Phase QD-122]: QD-122-02: published 28 model names with no additions to the pre-stated list; noStops and unwiredHydration frozen; eight root refusal pins for now-public names removed
 
 ### Pending Todos
 
@@ -2139,8 +2141,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T20:11:34.077Z
-Stopped at: Completed QD-122-01-PLAN.md
+Last session: 2026-12-05T20:29:05.128Z
+Stopped at: Completed QD-122-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

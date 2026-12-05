@@ -38,7 +38,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 ### The dock island (DVISL)
 
 - [ ] **DVISL-01**: The renderer is chosen by a spike whose criteria are committed before it runs (5,000-row log interactive at 50 and 500 records/s, a gzip budget against the measured floor, Story/Play coverage of the shell, keyboard and axe inside the shadow root): Effect UI if it passes, a React island otherwise; the outcome, the island's package home and its `effect` peer range are recorded in an ADR.
-- [ ] **DVISL-02**: A host mounts the dock with `mountDevtools(element, options)` into an open shadow root on a React, an Effect UI or a plain page, and host styles neither leak in nor out.
+- [x] **DVISL-02**: A host mounts the dock with `mountDevtools(element, options)` into an open shadow root on a React, an Effect UI or a plain page, and host styles neither leak in nor out.
 - [ ] **DVISL-03**: The shell starts as a collapsed pill, resizes, docks bottom or side, toggles from the keyboard (matched by key code) and needs no host spacer.
 - [ ] **DVISL-04**: Tabs are a `tablist` with arrow keys; the log is a virtualized `grid` with roving focus, `aria-rowcount`/`aria-rowindex` and a throttled live region.
 - [ ] **DVISL-05**: The dock follows `prefers-color-scheme` (light and dark), and the earlier UI-review leftovers are fixed.
@@ -151,7 +151,7 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVMOD-07 | Phase 121 | Complete |
 | DVMOD-08 | Phase 121 | Complete |
 | DVISL-01 | Phase 122 | Pending |
-| DVISL-02 | Phase 122 | Pending |
+| DVISL-02 | Phase 122 | Complete |
 | DVISL-03 | Phase 122 | Pending |
 | DVISL-04 | Phase 122 | Pending |
 | DVISL-05 | Phase 122 | Pending |
