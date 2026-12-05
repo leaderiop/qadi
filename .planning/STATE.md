@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-08-PLAN.md
-last_updated: "2026-12-05T21:17:07.877Z"
+stopped_at: Completed QD-122-04-PLAN.md
+last_updated: "2026-12-05T21:52:48.163Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 54711d58b3b89752efc3d57d2b06e43601c9bae4
+state_head: 0d339d778fc87fe38a82cf518636a0d23a82333d
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 42
+  completed_plans: 43
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 5 of 35
+Plan: 6 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1096,6 +1096,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P02 | 40 min | 3 tasks | 11 files |
 | Phase QD-122 P03 | 40 min | 2 tasks | 14 files |
 | Phase QD-122 P08 | 55 min | 3 tasks | 30 files |
+| Phase QD-122 P04 | 45 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2023,6 +2024,9 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 03: a pending stream read shows Stream Connecting; no source keeps NoSource; the connected hook on runSource stays package-private; owner approved extending row 8 to the DL11 store list and the keyof ModelBounds pin (2026-12-05)
 - [Phase QD-122]: Plan 08: validateMountOptions throws a plain Error naming the field, and the model's refusal of its inputs surfaces from the synchronous mount, leaving no host
 - [Phase QD-122]: Plan 08: the island package joins pnpm check as mutation step 25 (CCR-QD-548); the website, publish-status and self-test steps renumber 26 to 31; the package stays private until plan 12
+- [Phase QD-122]: A stream's SinkAbsent reads the supplied reading only, and a record log in this process reads this page's sampled wiring
+- [Phase QD-122]: The explanation's environment names are the constants browser and server, because neither a wiring report nor a reading carries one; phase 123's diagnostics client should supply the real name
+- [Phase QD-122]: explanationAlert is a total match over the nine DockExplanation cases, so a new case must say whether it alerts
 
 ### Pending Todos
 
@@ -2146,8 +2150,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T21:17:07.516Z
-Stopped at: Completed QD-122-08-PLAN.md
+Last session: 2026-12-05T21:52:47.970Z
+Stopped at: Completed QD-122-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
