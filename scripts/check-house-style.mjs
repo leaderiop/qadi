@@ -405,19 +405,25 @@ const RULES = [
   {
     id: "react-free-write-side",
     // The gate write side is core's registry contract (`GateRegistry.ts`, which every
-    // binding registers into) and react's `GateWriter.ts`, the lower layer both
-    // `useGate.ts` and the atom set stand on (ADR-QD-239, ADR-QD-140). A React import
-    // into either is a layering break no
+    // binding registers into), react's `GateWriter.ts`, the lower layer both
+    // `useGate.ts` and the atom set stand on, and effect-ui's `GateRegistration.ts`, the
+    // one module a mounted `Can` or `Cannot` registers through (ADR-QD-239, ADR-QD-140,
+    // ADR-QD-240). A React import
+    // into any of them is a layering break no
     // behaviour test sees, and this rule alone holds the claim that the leaf is
     // React-free. A fixed file list with zero allowed, and a raw per-line
     // pattern over `from` and `import` (a static, side-effect, multi-line or
     // dynamic form each carries one of the two words and the quoted specifier on
     // one line), so a `//` comment naming a module is not exempt: the rule reads
     // every line of the file.
-    files: ["packages/core/src/GateRegistry.ts", "packages/react/src/GateWriter.ts"],
+    files: [
+      "packages/core/src/GateRegistry.ts",
+      "packages/react/src/GateWriter.ts",
+      "packages/effect-ui/src/GateRegistration.ts",
+    ],
     re: /\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`](?:react|react-dom|@effect\/atom-react)(?:\/[^"'`]*)?["'`]/,
     message:
-      "The gate write side is React-free (ADR-QD-140, ADR-QD-239): GateRegistry.ts and GateWriter.ts import nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
+      "The gate write side is React-free (ADR-QD-140, ADR-QD-239, ADR-QD-240): GateRegistry.ts, GateWriter.ts and GateRegistration.ts import nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
     raw: true,
   },
   {
@@ -4237,11 +4243,12 @@ for (const line of reactFreeAllowed) {
 if (
   reactFreeRule === undefined ||
   reactFreeRule.raw !== true ||
-  reactFreeRule.files?.join() !== "packages/core/src/GateRegistry.ts,packages/react/src/GateWriter.ts"
+  reactFreeRule.files?.join() !==
+    "packages/core/src/GateRegistry.ts,packages/react/src/GateWriter.ts,packages/effect-ui/src/GateRegistration.ts"
 ) {
   failures += 1;
   console.error(
-    "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateRegistry.ts and GateWriter.ts.",
+    "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateRegistry.ts, GateWriter.ts and GateRegistration.ts.",
   );
 }
 

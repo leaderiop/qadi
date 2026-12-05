@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-240                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183   |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-05): accepted (CCR-QD-536)                            |
+> | Change History | 1.1 (2026-12-05): the registration mechanism, a keyed Subscription, recorded (CCR-QD-536)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
 
 ---
 
@@ -70,6 +70,19 @@ declarations and recorded here by amendment.
 
 Rejected: registering with a rendered marker now. The lens's locating marker is the island phase's, and an element held here
 would be a second, unreviewed answer to where a gate is.
+
+> **Note (2026-12-05, CCR-QD-536).** The mechanism is a keyed `Subscription`
+> (`Subscription.make(name, deps, build)`, `effect/ui`'s `Subscription.d.ts`): a gate lists one in its `subscriptions`, whose deps are its
+> kind, its policy reference, its resource's JSON text and its current state, and whose build reads the registration service with
+> `Effect.serviceOption`, registers through the writer with `Effect.acquireRelease` and holds with `Stream.never`. The runtime closes a
+> key's Scope before it starts the next and closes it when the component unmounts or is interrupted, so a gate unregisters at exactly
+> those moments, and the build never runs on the server. A `Mount` needs a host element a headless gate does not have, and a query
+> entry has no Scope of its own, so neither was chosen. Two consequences are accepted: a change of state is a close and a start, not an
+> in-place `update`, so the entry takes a fresh id and moves to the end of the registry's order; and a Subscription is built from the
+> Model, the props and the query results, not from `reads`, so the gate's Model holds the key of the subject it last saw (set on the
+> start-up re-check's answer and on each change of the shared subject, by the `reads` entry's `onChange`) and the state is read as
+> `readKeyed(result, key)`, the one read `gate` itself goes through. The key was already in the gate's query args and so in page state.
+> The text above is history and stays as written.
 
 ### 2. One module writes the five counters, into the default registry
 
