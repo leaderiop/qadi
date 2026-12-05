@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-11-PLAN.md
-last_updated: "2026-12-05T02:18:10.013Z"
+stopped_at: Completed QD-120-12-PLAN.md
+last_updated: "2026-12-05T02:24:47.236Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: 634317076d654bc4c9a27c685d37bcc64a19f940
+state_head: b41ff768bb719352b9dc80c20e91fef6d02e9ef5
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 11
+  completed_plans: 12
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 12 of 17
+Plan: 13 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1063,6 +1063,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P09 | 30 min | 3 tasks | 11 files |
 | Phase QD-120 P10 | 25min | 3 tasks | 10 files |
 | Phase QD-120 P11 | 25 min | 3 tasks | 7 files |
+| Phase QD-120 P12 | 8 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1946,6 +1947,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: 120-10: sentinel judge for HTTP exits delivers through real evaluations, since sink.record alone does not project
 - [Phase QD-120]: sourceFromStream's loop tracks the last record frame id itself for Last-Event-ID (the decoder's cursor does not exist until the prelude arrives)
 - [Phase QD-120]: Each sourceFromStream attempt runs in its own scope under HttpClient.withScope, so ending it aborts the request and releases the body; an SSE retry: directive is not honoured (Disconnected Transport, capped jittered backoff)
+- [Phase QD-120]: Devtools CORS: an origin off the list or absent gets Vary: Origin only and its preflight a 204 from the layer; effect cors is called with a predicate for allowlisted origins only; first-added global CORS layer answers the preflight (both orders pinned)
 
 ### Pending Todos
 
@@ -2069,8 +2071,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T02:18:09.968Z
-Stopped at: Completed QD-120-11-PLAN.md
+Last session: 2026-12-05T02:24:47.191Z
+Stopped at: Completed QD-120-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
