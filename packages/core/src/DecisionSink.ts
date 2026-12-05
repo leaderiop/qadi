@@ -30,6 +30,7 @@
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import type { SinkRecord } from "./DecisionRecord.ts";
+import type { Redaction } from "./Redaction.ts";
 
 export interface DecisionSinkShape {
   /**
@@ -42,7 +43,17 @@ export interface DecisionSinkShape {
    */
   readonly name?: string | undefined;
   /**
-   * Receives one completed evaluation.
+   * What this sink's audience may see of a record; absent means `NO_REDACTION`.
+   *
+   * Applied by `deliverRecord` (`SinkEmit.ts`), the one function that hands any
+   * sink a record, so `record` below only ever receives the projection
+   * (ADR-QD-235, INV-QD-467). Declared per sink, never once for all of them: an
+   * audit store and a devtools page are different audiences. Read when a record
+   * is delivered, so a getter that throws is contained like any other sink failure.
+   */
+  readonly redaction?: Redaction | undefined;
+  /**
+   * Receives one completed evaluation, already projected by `redaction`.
    *
    * **The error channel is `never`, and unlike `SubjectExtractorShape.extract` —
    * where `never` was a defect — here it is the point.** An extractor that

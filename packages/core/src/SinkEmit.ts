@@ -14,15 +14,19 @@
  */
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Tracer from "effect/Tracer";
 import type { Allow } from "./Decision.ts";
 import { DecisionRecord, ObligationRecord } from "./DecisionRecord.ts";
 import type { EvaluationOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
 import { DecisionSink } from "./DecisionSink.ts";
+import type { DecisionSinkShape } from "./DecisionSink.ts";
 import type { CacheOutcome } from "./EvaluationMetrics.ts";
 import { DeclaredPolicies } from "./PolicyCatalog.ts";
 import type { DeclaredPoliciesShape } from "./PolicyCatalog.ts";
 import type { Question } from "./Question.ts";
+import { NO_REDACTION, tryRedact } from "./Redaction.ts";
+import type { Redaction } from "./Redaction.ts";
 import { resourceIdOf } from "./Resource.ts";
 import { handedOver, reportSinkFailure } from "./SinkReport.ts";
 
@@ -55,6 +59,48 @@ export const currentSpanIds: Effect.Effect<SpanIds | undefined> = Effect.gen(fun
 
 const SINK_FAILED = "qadi: a decision sink failed; the record was not delivered";
 
+/** The one line a failed projection reports; fixed, so it names no record content (INV-QD-468). */
+export const REDACTION_FAILED = "qadi: a record's redaction failed; the sink received the minimal record";
+
+/**
+ * `record` as an audience with `redaction` may see it, reporting a failed projection once.
+ *
+ * A failed projection answers with the minimal record, never the original, and the report is
+ * contained so a throwing logger cannot take the delivery with it (INV-QD-035). `undefined`
+ * means {@link NO_REDACTION}. `DecisionLog.ingest` projects through this too, so the log and a
+ * sink report the same line (ADR-QD-235).
+ */
+export const projectForSink = (
+  redaction: Redaction | undefined,
+  record: SinkRecord,
+): Effect.Effect<SinkRecord> =>
+  Effect.suspend(() => {
+    const projected = tryRedact(redaction ?? NO_REDACTION, record);
+    return Result.isSuccess(projected)
+      ? Effect.succeed(projected.success)
+      : Effect.suspend(() => Effect.logWarning(REDACTION_FAILED)).pipe(
+          Effect.catchCause(() => Effect.void),
+          Effect.as(projected.failure),
+        );
+  });
+
+/**
+ * Hands `record` to `shape`, projected by the redaction the shape declares: the one place a
+ * record reaches any sink.
+ *
+ * Internal (not in the barrel). `sinkEmitter` and `decisionSinkAll` both call it, and
+ * `scripts/check-house-style.mjs`'s `[sink-deliver-once]` rule refuses a second call of a
+ * sink's `record` anywhere in package source, so "applied before any sink sees the record"
+ * has one implementation (ADR-QD-235, INV-QD-467). Containment stays with the caller: this
+ * suspends, so a `redaction` or `record` that throws is the caller's to catch and report.
+ * Only the {@link Question}-built record is projected; the evaluator and the cache read the
+ * real question (INV-QD-469).
+ */
+export const deliverRecord = (shape: DecisionSinkShape, record: SinkRecord): Effect.Effect<void> =>
+  Effect.suspend(() => projectForSink(shape.redaction, record)).pipe(
+    Effect.flatMap((projected) => shape.record(projected)),
+  );
+
 /**
  * Reads the sink once and returns a function that hands it one record, containing
  * and reporting any failure; a no-op when no sink is wired.
@@ -85,7 +131,7 @@ export const sinkEmitter: Effect.Effect<(record: SinkRecord) => Effect.Effect<vo
           const handed = handedOver(record);
           return Effect.catchCause(
             // Inside the suspend, so a host `refOf` that throws is a contained sink failure, not a defect.
-            Effect.suspend(() => sink.value.record(withPolicyRef(record, declared))),
+            Effect.suspend(() => deliverRecord(sink.value, withPolicyRef(record, declared))),
             (cause) => reportSinkFailure(SINK_FAILED, sink.value, handed, cause),
           );
         }

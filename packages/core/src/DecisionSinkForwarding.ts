@@ -24,6 +24,7 @@ import { DecisionSink } from "./DecisionSink.ts";
 import { reportEncodeRefusal } from "./EncodeRefusalReport.ts";
 import type { DecisionSinkShape } from "./DecisionSink.ts";
 import type { SinkRecordNotEncodable } from "./Errors.ts";
+import type { Redaction } from "./Redaction.ts";
 import { encodeSinkRecord } from "./SinkCodec.ts";
 import type { SinkRecordJson } from "./SinkCodec.ts";
 import { handedOver, reportSinkFailure } from "./SinkReport.ts";
@@ -80,6 +81,11 @@ export const decisionSinkForwarding = (options: {
   readonly send: (encoded: SinkRecordJson) => Effect.Effect<void, unknown>;
   /** Called when a record could not be encoded or delivered. Replaces the log. */
   readonly onFailure?: (error: unknown) => void;
+  /**
+   * What the receiving end may see; `send` is handed the projection, encoded.
+   * Absent means `NO_REDACTION`. Applied by `deliverRecord` before this sink's `record` runs.
+   */
+  readonly redaction?: Redaction;
 }): Layer.Layer<DecisionSink> => {
   // Captured once so the narrowing survives the closures below — an
   // `options.onFailure?.(...)` inside would be dead defensiveness, and
@@ -112,6 +118,7 @@ export const decisionSinkForwarding = (options: {
 
   return Layer.succeed(DecisionSink, {
     name: "decisionSinkForwarding",
+    redaction: options.redaction,
     record: (record) =>
       Effect.sync(() => encodeSinkRecord(record)).pipe(
         Effect.flatMap(
