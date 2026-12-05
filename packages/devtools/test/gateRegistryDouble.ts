@@ -52,7 +52,7 @@ export interface GateRegistryDouble {
 }
 
 export interface GateRegistryDoubleOptions {
-  /** Isolate each listener in a try/catch, as core's `makeGateRegistry` does. */
+  /** Isolate each listener in a try/catch, the way core's `makeGateRegistry` does. */
   readonly swallowListenerErrors?: boolean;
 }
 
