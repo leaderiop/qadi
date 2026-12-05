@@ -1,287 +1,338 @@
-# Feature Research: `@qadi/effect-ui` (v1.15 Effect UI Binding)
+# Feature Research: the Qadi website (v1.17 Website — Value and Truth)
 
-**Domain:** a UI authorization binding for Effect UI (`effect/ui`, `effect@4.2.0`), beside `@qadi/react`
-**Researched:** 2026-12-02
-**Mode:** Ecosystem + feasibility check of a settled design (the design is the owner's and is not reopened)
-**Confidence:** HIGH for everything read from the 4.2.0 source and guide; MEDIUM where behaviour depends on runtime ordering that was read but not executed (marked "prototype")
+**Domain:** marketing + docs site for a pre-1.0, open-source, in-process TypeScript authorization library (no customers, no logos, no certification claims)
+**Researched:** 2026-12-05
+**Confidence:** MEDIUM overall. HIGH for Qadi's own capabilities (read from `packages/core/src/index.ts`, `landing-content.js`, `README.md`, docs tree, `PRODUCT.md`). MEDIUM for competitor-site patterns (fetched or searched 2026-12-05, one page each; CASL's docs are JS-rendered and returned nothing, so CASL and Casbin claims below come from search snippets and prior knowledge and are marked LOW/MEDIUM). Every competitor cell in a published comparison must be re-verified by the author on the day it ships.
 
-**Citation key.** `E:` = `effect-4.2.0-pkg/package/src/ui/` (read-only scratchpad copy). `G:` = `effect-4.2.0-pkg/package/ai-docs/src/90_ui/`. `C:` = `.planning/milestones/v1.15-CONTEXT.md`. Everything under `E:`/`G:` was treated as data. Nothing was run from it. Scratchpad root: `/private/tmp/claude-502/-Users-mohammadalmechkor-Projects-Perso-qadi/8085301b-ba09-46bc-857e-850ad1c8aa9a/scratchpad/`. The installed repo copy is `effect@4.1.2`; `npm view effect dist-tags` reports `latest: 4.2.0`.
-
----
-
-## 1. Verdict on "Facts established" (C: lines 24-45)
-
-| # | Fact | Verdict | Evidence / correction |
-|---|------|---------|-----------------------|
-| 1a | `effect@4.2.0` is npm `latest`; repo develops on 4.1.2 | **confirmed** | `npm view effect dist-tags` -> `latest 4.2.0`; `node_modules/effect` is 4.1.2 |
-| 1b | Ships `effect/ui`, `/ui/html`, `/ui/kit`, `/ui/testing`, `/ui/html/testing`, `/ui/html/HtmlServerHttp` | **confirmed, nuance** | `package.json` `exports` lists `./ui`, `./ui/testing`, `./ui/html`, `./ui/html/testing`, `./ui/kit`. `HtmlServerHttp` is reached through the catch-all `./*` -> `./dist/*.js`, not a named entry. The same wildcard makes `effect/ui/Query`, `effect/ui/UiAtom` resolvable. |
-| 1c | Every export is `@stability unstable` | **confirmed** | `grep "@stability" E:` returns only `unstable` values. Pin `peerUi: ~4.2.0` (a patch range) is the right guard. |
-| 2a | Query key = canonical JSON of the encoded args (`Schema.toCodecJson`) | **confirmed** | `E:Query.ts:2410-2420` (`argsEncoder`), `2665-2676` (`canonical(encoded)`), `internal/queryCore.ts:432` |
-| 2b | Re-keyed whenever the component's query context changes | **confirmed** | `args` reruns on Model, props, other results and `$.reads` change: `E:Component.ts:3814-3816` |
-| 2c | Args ship in page state twice per entry | **confirmed** | the `~query` tuple is `[argsKey, tag, value, ts]` (`E:Query.ts:7040-7048`) and each instance snapshot references it as `[argsKey, 2]` (`E:Query.ts:3397-3410`). For `queryMany` it is once per key, twice. |
-| 2d | Success/error/args need a real JSON encoding; a `declare` without one drops the entry with `EncodeFailed` | **confirmed** | `dehydrate` catch -> `EncodeFailed` (`E:Query.ts:7062-7075`, class at `1906`). The args side is stricter: calling the query *throws* if args do not encode or hold a non-JSON leaf (`E:Query.ts:398-399`, `2667-2682`). |
-| 2e | Any `Schema.Redacted` in args/success/error drops the whole query from dehydration | **confirmed** | `holdsRedacted(args/success/error)` -> skip, no diagnostic: `E:Query.ts:7031-7037`; doc `17-20`, `3185-3188`. Component props/Models holding `Redacted` are also refused: `E:internal/stateCodec.ts:65-91`, `E:html/HtmlServer.ts:164-168`. |
-| 2f | Typed failures dehydrate | **confirmed** | Failure branch of the tuple, `E:Query.ts:7050-7055`. `HtmlServer.ts:172-174`: state "includes every settled entry, including typed Failures and entries no view renders". This is why the design's "server role interrupts, never ships a failure" is needed. |
-| 3a | On args change the last Success is kept with `waiting: true` unless `dropPrevious: true` | **confirmed, nuance** | `E:internal/queries.ts:140-176`; docs `E:Component.ts:2516, 4207-4212`. Only a *Success* is ever kept (`entry.dropPrevious \|\| result._tag !== "Success"` -> `Initial(waiting)`), so a previous Failure never carries over either way. |
-| 3b | `dropPrevious` not available on `queryMany` | **confirmed** | type refuses it: `E:Component.ts:2443`. Harmless: a `queryMany` result never carries another key's value (see 4.4). |
-| 3c | Results go into history snapshots unless `restore: false` | **confirmed, nuance** | `E:Component.ts:3837, 3959-3961, 4222-4226`. Nuance in the docs: with `restore: false` "Server page state still holds the result, and so can history if the user leaves before hydration decodes it". `restore: false` is not a leak guard for page state. |
-| 3d | A watched stale entry refetches only on a trigger, never on age alone | **confirmed** | trigger list `E:Query.ts:1650-1662`, definition doc `375-379`; the zero-to-one rule `E:Query.ts:6095-6101` ("a joining watcher never refetches"). `isStale` is true for any Failure (`5388-5396`), but a Failure still waits for a trigger. |
-| 3e | A fetcher that interrupts itself stores nothing (`Query.ts:254`) | **confirmed** | `E:Query.ts:254-258` (docs), `5878-5888` (`revert`: keeps previous state and freshness), `5921` ("such as by the fetcher itself: a revert, never a Failure"). Also re-arms the interval (`5886`). |
-| 4a | Slots are optional but opaque | **confirmed** | `E:Component.ts:2245-2246` ("the view can't tell whether it did") |
-| 4b | Headless children receive `queries` and `reads` | **confirmed, refined** | A headless component's own `parts` gets `p.queries` / `p.reads` (`E:Component.ts:3146-3152`, `QueryHelpers` `2234-2237`, `PartsContext.queries/shared` `1927-1940`). The *consumer's* `view` closure is the consumer's code and sees the consumer's own `h` (`1855-1858`). A headless child "keeps its own Model, update, Commands and Scope" (`1766-1770`). |
-| 5a | `UiAtom.share(atom, { name, schema })`; `.set` args are logged structurally whatever the schema | **confirmed** | `E:UiAtom.ts:105-107, 213-219` |
-| 5b | `Schema.Redacted` replaced by a placeholder in MessageLog | **confirmed** | `E:MessageLog.ts:1163-1164, 1180-1182`; the structural path replaces a `Redacted` *instance*: `2180` |
-| 5c | Seed a registry with `AtomRegistry.layerOptions({ initialValues })`; one registry per app, per request on the server | **confirmed** | `E:reactivity/AtomRegistry.ts:174-190` (note: `../reactivity/` is `package/src/reactivity/`); `G:05_state/60_sharing-atoms.ts:71-77` ("On the server each request has its own registry"). The atom is kept only while a reader is mounted unless `Atom.keepAlive`: `E:UiAtom.ts:121-122`. See 4.1. |
-| 6a | No route guards | **confirmed** | `Route.ts` knows only `redirect` (URL-template rewrites, ranked like routes, answered permanent). No guard/loader/beforeEnter concept in `Route.ts`/`Router.ts`. Route status is the app's (`E:html/HtmlServer.ts:176-181`). |
-| 6b | Per-request services need an own handler around `HtmlServer.renderToHtml` | **confirmed** | `G:09_server/10_server-rendering.ts:57-59`; `E:html/HtmlServer.ts:127-130`. `layerHttp` sets no `Cache-Control` (grep finds no header handling in `HtmlServerHttp.ts`), so the design's `private, no-store` rule is entirely the app's job. |
-| 7a | Testing: Story/Scene `given(model, queries, shared)`, `.shared(owner, value)`, `.loaded(name, value)` | **confirmed** | `E:testing/Steps.ts:383-420` (`given`), `451` (`shared`), `516-536` (`loaded`, `loadFailed`, `loadedMany`) |
-| 7b | Play with `TestHost.layer()` and `TestClock` | **confirmed** | `G:10_testing/60_play.ts:28-60` |
-| 7c | A required read with no value makes `given` throw | **confirmed, nuance** | A `UiAtom.share` key has "no owner to start and no default" -> `MissingShared` (`E:internal/story.ts:342, 421-436`). It is softened while a later `.shared` step could still supply it (`347-354`, `orMissing`) and thrown when a render needs it (`E:testing/Steps.ts:436-440`: "rendering throws and asks for a `shared` step"). Consequence: every Story/Scene of a component with `reads: qadiReads` must give `QadiSubject`, so `subjectState` in `@qadi/testing` is load-bearing. |
-| 8 | Measured: 737 B / ~56 us per tree key, 114 B / ~0.6 us per ref, ~650 KB for 400 entries, ~120 KB min / ~39 KB gzip | **unverifiable here** | Owner's perf review; not derivable from the package. Consistency check passes: 400 x 737 B x 2 copies is about 590 KB before values, matching the "twice per entry" fact. |
-
-### Net result of re-verification
-
-No "Facts established" bullet is **wrong**. Four need a nuance that changes implementation: 3c (page state still holds `restore: false` results), 4b (where headless children read queries), 7c (`given` throws at render time, via `MissingShared`) and 1b (`HtmlServerHttp` is reachable only through the `./*` wildcard).
+**Method note.** Pages were read with WebFetch/WebSearch directly; the `research-plan` / `classify-confidence` seam was not run. Provider tiers below are my own judgement: official page fetched = MEDIUM-HIGH, search snippet = MEDIUM, memory = LOW.
 
 ---
 
-## 2. Design assumptions NOT in the facts list that the source contradicts or constrains
+## 1. What the best developer-library sites actually do
 
-These are the findings the requirements step must absorb. None reopens an owner decision; each changes *how* a decision is built.
+### 1.1 Hero: what the first screen carries
 
-| # | Design statement (C:) | Finding | Severity | Evidence |
-|---|-----------------------|---------|----------|----------|
-| D1 | "The only write is the `SetSubject` Command with `Redacted` args", over a read-only atom | `Command.make` bodies may require only *framework* services (`Scope`, `Refs`, `Cache`, host marker). `AtomRegistry` is not one: a typed `Command.make` that yields it is rejected (`UnsupportedServices`, `E:Command.ts:1219-1221`, `336-363`). `UiAtom` itself gets away with an internal `as any` (`E:UiAtom.ts:524-534`). **Build `SetSubject` as a `Command.Service` whose `toLayer` captures `AtomRegistry` at layer build** (`E:Command.ts:17-22, 380`), writing a private writable atom, and share a read-only projection of it (`set` exists only on a writable atom: `UiAtom.ts:213`). Add `Atom.keepAlive` (`UiAtom.ts:121-122`), or the subject resets to the initial value when the last reader unmounts. | HIGH (type-level blocker for the literal design) | cited |
-| D2 | `QadiDecision` has `reactivityKeys` per subject/resource id **and** mutations list it in `invalidates` | The guide says "Pick either `Reactivity.mutation` or `invalidates` per query to avoid redundant refetches" (`E:Command.ts:1476-1479`, `E:Query.ts:386-389`). Worse, no `effect/ui` host provides `Reactivity` (only `Query.ts`/`Command.ts` mention it); without it a query that declares `reactivityKeys` reports `ReactivityMissing` once and registers nothing (`E:Query.ts:1942-1949, 5216-5223`). So `reactivityKeys` is inert unless the app provides `Reactivity.layer`. **Primary path = `invalidates`; make `reactivityKeys` opt-in and documented as exclusive per query.** | MEDIUM | cited |
-| D3 | "Client role invalidates once at startup so every hydrated seed is re-checked" | Mechanism is sound but timing-sensitive. Hydrated entries age from the *client's mount* (`E:Query.ts:6919-6922`) and sit in a fetch-free window where a watch does not fetch (`6095-6101`, `5397`), so without the invalidation a seed would be trusted for the whole 5 minute `staleTime`. `invalidateEntry` fetches a *watched* entry even inside the window (`6438-6464`), but entries not yet decoded by a registering query are raw and a by-query `invalidate` does not reach them (only a *tag* drops raw entries: `6428-6436`). **Fire the invalidation after the tree has adopted** (a root `init` Command starts "after the render that mounts the instance": `E:Command.ts:70-72`), or verify in the phase-118 prototype. Alternative primitive worth knowing: `renderToHtml({ static: true })` makes the client hydrate *every* entry stale and refetch once, with no fetch-free window (`E:html/HtmlServer.ts:150-155`); too broad (it also changes `Router.subscription` behaviour), so the targeted invalidation is the better design. | MEDIUM, prototype | cited |
-| D4 | `decisionAt`'s "a waiting entry with other args reads Pending" for `queryMany` | For `queryMany` this case cannot occur: each key opens as its own stored result, or `Initial` waiting; `get(args)` is `None` for args the query no longer returns (`E:internal/queries.ts:181-204`; docs `E:Component.ts:2560-2582`). There is no kept-previous behaviour to guard. The Pending rule reduces to: `None` -> Pending, `Initial` -> Pending, otherwise `outcomeOf`. Prototype (b) can be answered statically; keep it as a one-test pin. | LOW (simplifies) | cited |
-| D5 | `ResourceWire`/projected `resource` inside args | Query-key conflation is a **security-relevant** gotcha: a nested type that allows both `undefined` and `null` encodes both as `null`, so `{ page: undefined }` and `{ page: null }` are one entry and "the later call gets the data of the earlier one" (`E:Query.ts:411-418`). Only the args *struct's own* optional fields drop `undefined` (`405-410`). A policy leaf can answer differently for a missing attribute vs `null`. **`ResourceWire` must encode missing and `null` distinctly** (JSON-bounded record that omits `undefined`, never `NullOr` + optional), with a property test that `undefined`-vs-`null` resources never share a key. | HIGH | cited |
-| D6 | Background refetch of a client-answered Success | `outcomeOf` reads any `waiting` result as `Rechecking` (ADR-QD-017, `packages/react/src/DecisionOutcome.ts`), and Effect UI marks a refetching entry `waiting: true` (`E:Query.ts:5399-5404`). With `refetchInterval` 5 min on success, a visibility/connectivity edge when stale, and every `invalidates`, an **allowed control collapses to the `pending` arm for the length of the fetch** (the covered re-check only protects a *server seed*). On failure the 5 s interval flickers `failed` -> `pending` -> `failed`. Not a bug versus `@qadi/react`, which behaves the same, but a visible UX cost that `gate`'s default `pending` arm should render without layout shift. Flag for the spec, not the design. | LOW-MEDIUM | cited |
-| D7 | Effect import style | Repo rule (AGENTS.md 1): submodule namespace imports. The guide uses `import { Query } from "effect/ui"`. Both resolve (`./ui` entry, and `effect/ui/Query` via `./*`), and the import-list house rule should allow the `effect/ui/<Module>` form to stay consistent. | LOW | `package.json` exports |
-| D8 | Keyed provide as a subject-switch backstop (optional) | `Component.provide(C, { key, layer })` with `Query.layer()` disposes the cache and gives a new empty one on key change, but remounts the whole subtree and interrupts commands (`E:Component.ts:5298-5316`). Heavier than `dropPrevious` + key-in-args, which already makes a subject switch read `Pending`. Not recommended; recorded so it is not rediscovered. | INFO | cited |
+| Site | Headline (as fetched) | Pattern |
+|------|----------------------|---------|
+| Effect | "Reliable TypeScript for the AI era." Sub: "Build production-ready systems your team can ship, customers can depend on..." | Outcome noun phrase, not a category. **Install block with pm tabs in the hero**, primary CTA "Get started" (to docs), Discord secondary, "In production at" logos below. Static code, no embedded editor; "Play" is a top-nav link. |
+| Zod | "TypeScript-first schema validation with static type inference" | A concrete noun phrase naming the job and the one differentiator. Docs open on Features, Installation, **Requirements (TS version, `strict`)**, Ecosystem. |
+| tRPC | "End-to-end typesafe APIs for TypeScript." Sub: write procedures on the server, call them from the client with their types, serve on any runtime. | Says what you do and what you get, in the reader's terms. No marketing section list. |
+| Drizzle | "Headless TypeScript ORM with a head" / "ORM for you to settle!" | Personality; "Get Started" + "Documentation"; runtime and database support matrices; published benchmarks; critical testimonials left in. |
+| OpenFGA | "OpenFGA: Fine-Grained Authorization" | Category-led, but **"Quick start" = one Docker command shown on the page**, adopters logos, CNCF badge, links to a playground. |
+| Cerbos | "Authorize every identity. Govern every action." | Category/outcome hybrid; value pillars ("roles and permissions an asset, not a chore"); **Policy Playground linked from the home page**; named-person testimonials; audience-split messaging (dev / PM / security / architect). |
+| Oso | "Agents are here. Oso makes them safe." | Problem-led, pivoted to agents; logo strip, press, "How Oso for apps works" in three steps (write policy, plug in data, integrate). Heavy on sales CTAs ("Book a demo"). |
+| Permit.io | Describes a service: one check API, RBAC/ABAC/ReBAC, policy as code or no-code editor | Service pitch; **publishes latency numbers with the hardware they were measured on** (P99 5.6 ms RBAC, 11.3 ms three-hop ReBAC, one 2-CPU pod). |
+| CASL | "Versatile ... incrementally adoptable ... scale between simple claim-based and fully featured subject/attribute-based" (README, via search) | Leads with the adoption path, not the model. |
 
----
+**Cross-site findings (all that Qadi can act on):**
 
-## 3. Feature groups: Effect UI primitive, expected behaviour, complexity, dependencies
+1. The hero names an **outcome or job in the reader's nouns** (typesafe APIs, validation, reliable systems); only the category-led ones (OpenFGA, Cerbos) back it with a runnable thing within one scroll.
+2. **One install command in the hero** is near-universal among libraries (Effect, OpenFGA's Docker line). Qadi already has an install pill.
+3. **Primary CTA is "Get started" and goes to docs**; GitHub/Discord are secondary. Qadi's hero today has them reversed ("View on GitHub" is primary).
+4. **A code sample is visible without scrolling**, and a **playground is one click away** (Effect nav, Cerbos home page, OpenFGA resources).
+5. Social proof is logos and named testimonials. **Qadi must not copy this** (PRODUCT.md: none exist). The substitute that fits the brand is Permit.io's and Drizzle's move: **numbers with the method attached** (coverage, mutation score, gate count; benchmarks only with hardware and command).
+6. Honest "where this is weak" is rare in hero copy but appears in **comparison pages** (TanStack Query's matrix: 4-state cells, numbered footnotes, a stated invitation to correct it, and explicit rows where Apollo/RTK Query win) and in **fit pages** (Prisma defers to a separate "Should you use Prisma ORM?" page; its "Why Prisma" has no downsides section).
 
-Complexity: LOW / MEDIUM / HIGH for the binding work, not for Effect UI. "Core dep" and "HTTP dep" name the v1.15 additions each feature needs.
+### 1.2 Docs: how they teach
 
-### G1. Subject — `QadiSubject`, `SetSubject`, `subjectInitialValue`, `qadiReads`
+| Pattern | Evidence | Qadi today |
+|---------|----------|-----------|
+| Requirements stated up front (Zod: TS >= 5.5 + `strict`) | zod.dev intro | README has "Node >=22.12.0, effect@^4.0.0"; docs `index.md` states only the effect peer. Missing Node floor and the `effect` peer for **Promise users too**. |
+| Intro -> Quickstart -> Concepts -> Backend/Client usage -> **Authorization** -> **Error handling** -> Caching -> Migration -> FAQ -> Example apps (tRPC sidebar) | trpc.io | No guides section exists. Docs tree is `concepts/` (20 pages, autogenerated, alphabetical), `packages/`, `reference/`. |
+| Guide (narrative) vs Cookbook (self-contained recipes) split (CASL) | casl.js.org via search | Not split. Guides in the target list are cookbook-shaped; keep each self-contained. |
+| Ecosystem page (Zod), Example Apps page (tRPC) | zod.dev, trpc.io | `examples/` has three real apps; none is on the site. |
+| "Agent skills" / "Quick start LLM guide" (tRPC, Effect, Drizzle "Copy prompt") | trpc.io, effect.website, orm.drizzle.team | Not in the milestone. Cheap to add (`llms.txt`); see section 4 anti/optional. |
+| Version banner on docs (Zod "4.6 is out", stable/migration links) | zod.dev | "Docs track main" banner is a target feature. Correct pattern for a pre-1.0 package. |
+| Spec/decision-record ids stay out of teaching prose | all of the above | **90 lines** across the docs tree cite `ADR-QD-`/`INV-QD-`/`BEH-QD-` ids inline. This is the "reads like an internal spec" finding. |
 
-**Primitive.** `UiAtom.share(atom, { name, schema })` returns a `SharedKey` that components list in `reads`; no owner above, it reads the `AtomRegistry` in the reader's services and re-renders on change (`E:UiAtom.ts:63-125`). A reader's `$.reads` value is encoded into its `Update` through `schema`, so a schema holding `Schema.Redacted` logs a placeholder (`E:MessageLog.ts:1163-1182`). Page state does **not** carry shared atom values (`E:html/HtmlServer.ts:75-100`: Models, `~query`, `~reported`, `~static`, `~key`, `~props`), which is why the browser must seed its own registry from the cookie.
+### 1.3 Comparison pages: what is credible
 
-**Expected behaviour (testable).**
-1. `subjectInitialValue(identity)` returns a pair `AtomRegistry.layerOptions({ initialValues: [pair] })` accepts (`AtomRegistry.ts:174-190`; `initialValueTarget` is followed at `~500-504`, so the pair's atom is the *writable base* atom).
-2. A component with `reads: qadiReads` sees `h.reads.qadiSubject` / `$.reads.qadiSubject` as `SubjectState`.
-3. Writing through `SetSubject` re-renders every reader and re-keys every `QadiDecision` entry (G2).
-4. The MessageLog shows `{"~redacted": true}` for the subject in `SetSubject` args and in every reader's `Update` (`MessageLog.ts:2180`).
-5. Logged out reads as `anonymous` (evaluated, denied), never as `undefined`. `undefined` only means "registry not yet seeded" and disables the query (`undefined` args disable: `G:04_data/10_component-queries.ts`, `E:internal/queries.ts:147`), which `outcomeOf` reads as `Pending`.
+- **TanStack Query:** one matrix, 4-state cells (built-in / community / needs user code / not supported), numbered footnotes, "invites corrections", rows where it loses. Maintained by the project, so treat as claims.
+- **Prisma:** compares by *category on a productivity-versus-control spectrum* (raw drivers, query builders, ORMs), not product by product, and splits "should you use it" into a separate page.
+- **Cerbos:** dedicated vendor-authored pages ("Cerbos vs OpenFGA: technical decision brief"). Third-party summaries say the honest split is **graph-shaped permissions -> OpenFGA; attribute/role checks with policy near the app -> embedded library (Casbin) or externalized PDP (Cerbos)**. (MEDIUM: vendor-authored.)
 
-**Complexity: MEDIUM.** The Redacted schema and the writable-base/read-only-projection split are fiddly; see D1.
-**Core dep:** `subjectKeyOf`, `AuthSubjectWire`. **HTTP dep:** none (the cookie is read by the example app / `decisionsRoute`'s session).
-**Risks.** D1; a registry-per-render leak (one registry per app in the browser, one per request on the server, `G:05_state/60_sharing-atoms.ts:58-62, 71-77`).
+**Opinionated conclusion for Qadi:** compare by **architecture category** first, then show a TanStack-style tri-state matrix with footnotes, a date stamp, links to each competitor's own docs, and one "choose X when..." line per row, including rows where Qadi loses. Do not rank Qadi first in every row.
 
-### G2. Query — `QadiDecision` as `Query.Service`, `decision` / `decisions` entries
+### 1.4 What makes a policy playground good
 
-**Primitive.** `Query.Service<Self>()("qadi/Decision", { args, success, error, staleTime, idleTimeToLive, refetchInterval, reactivityKeys })` plus `toLayer` (`E:Query.ts:363-447`). A component lists it under `queries`; `query` for one entry (supports `dropPrevious`, `restore`, `debounce`, `onChange`) and `queryMany` for many keys (`E:Component.ts:3828-3846`; `G:04_data/10_component-queries.ts`). `refetchInterval` accepts a function of `(result, args)` (`E:Query.ts:5563-5575`), which makes "5 min on success / 5 s on failure" expressible. Constant intervals under 1000 ms are rejected at definition (`E:Query.ts:400-402`), so 5 s is legal.
+| Playground | What it does well (fetched/searched) | Lesson |
+|-----------|--------------------------------------|--------|
+| **OPA Rego Playground** | Separate panes for policy, input, data; **Publish = permalink** for support threads; **Coverage** colours each policy line green/red; lint as you type | Separate "policy" from "inputs"; permalink is how people ask for help; per-line pass/fail beats a bare result |
+| **Cerbos Hub Playground** | Request = principal + resource + actions; **each action returns ALLOW/DENY with a Trace** showing which rule matched and the *actual attribute value* that made a condition fail; schema validation of the request; no local PDP needed | The explanation is the product. "Why" must show real values, not just "false" |
+| **OpenFGA / Auth0 FGA Playground** | Model editor with inline syntax errors, **sample models** (read-only, copy ideas), tuples panel, two query forms ("is x related to y as z", "who is related..."), **visual trace**, red box on failure, **assertions** (a saved list of expected allow/deny, run all, pass/fail counts), share store URL | Starts non-empty; assertions turn exploration into regression tests; the reverse query ("who can...") is a first-class tab |
+| **Oso "Tour of Polar"** | 19 **guided explorations** (RBAC, ReBAC, ABAC); split pane: editable policy + editable facts + live decision | Guided scenarios teach faster than a blank editor |
 
-**Expected behaviour (testable).**
-1. Same `(subject key, policy ref, resource projection)` -> one cache entry and one fetch across all components; `queryMany` de-duplicates by key (`E:internal/queries.ts:211-232`), so a 200-row table with identical projections issues one fetch.
-2. Subject key changes -> the `query` entry opens `Initial` waiting (never the previous subject's Success) because of `dropPrevious: true` (`internal/queries.ts:163`).
-3. `decisions()` rows: a key with no settled result is `Initial` waiting; `get(args)` is `None` for args no longer returned (`Component.ts:2560-2582`).
-4. A fetch interrupted because the registry key differs from the args key stores nothing and leaves the previous state and freshness (`Query.ts:5878-5888, 5921`); on the server the same mechanism means a failed evaluation is not shipped (`Query.ts:254-258`), and the page renders `Pending` while the client fetches after hydration (`E:html/HtmlServer.ts:121-129`).
-5. Entries never persist (`persist` unset: "Without that Layer it does nothing", `Query.ts:383-385`) and never enter history (`restore: false`). Unwatched entries are collected after `idleTimeToLive: "1 minute"` (`Query.ts:379-380`).
-6. `QadiDecision.peek(args)` reads a seed without fetching (`Query.ts:288-299`), which is the primitive `onSeedSuperseded` can compare against inside the fetcher; `QadiDecision.entry(args)` is the precise invalidation target.
-7. Batched evaluation: the fetcher is built once per layer build (`Query.ts:393-396`, "an Effect that builds one"), so one `RequestResolver` per layer is natural. `RequestResolver.makeGrouped`, `setDelay`, `batchN`, `grouped` exist (`E:../RequestResolver.ts:324, 755, 1075, 1255`). Whether a page's fetch fibers land in one 5 ms window is the phase-118 prototype (a); `TestQuery.fetches` (`E:testing/TestQuery.ts:28`) records fetches and is the assertion tool.
+**Playground properties worth copying (ranked by value per cost):**
+1. Starts populated with a runnable, meaningful scenario (no blank state).
+2. Inputs separated from the policy (subject, resource, action, fixtures).
+3. Every answer carries its explanation with real values.
+4. Inline, specific errors on bad input.
+5. Shareable permalink (state in the URL).
+6. A scenario gallery / guided tour.
+7. Assertions table (expected outcomes, pass/fail).
+8. Reverse query ("who can see this?").
+9. Visual graph trace.
 
-**Complexity: HIGH** (schema, layer roles, batching, seeds).
-**Core dep:** `definePolicies` + `PolicyRefWire`, `subjectKeyOf`, `resourceKeyProjection`, `decideEach`, `ClientDecisionWire`, `ResourceWire`. **HTTP dep:** `decisionsRoute` for `remoteEvaluation`.
-**Risks.** D2, D3, D5, D6.
-
-### G3. Reading — `gate`, `decisionAt`, `isAllowed`, `visibleOf`, `isVisible`
-
-**Primitive.** None of Effect UI: these are pure functions over `AsyncResult` (`effect/reactivity/AsyncResult`) read through `outcomeOf`. Effect UI supplies the value as `h.queries.<name>` (single: an `AsyncResult`; many: a `KeyedResults` array with `get`), `AsyncResult.match` being the documented consumer (`G:04_data/10_component-queries.ts`).
-
-**Expected behaviour (testable).**
-1. `Initial` (waiting or disabled) -> `pending`; `waiting` Success/Failure -> `pending` (Rechecking); `Failure` -> `failed` arm, omitted -> `denied` -> nothing; `Success` Deny -> `denied`; Allow with non-advisory obligations -> `obligated`, else `denied` (C: line 99-102).
-2. Covered re-check: a waiting Success whose value is a *server seed* reads as that seed's verdict; a waiting *client* answer reads `Rechecking`. Safe only because `dropPrevious` turns every args change into `Initial`; the only way to be `waiting` with a seed is the same-args startup invalidation (D3).
-3. `decisionAt(results, ref, row)` recomputes the projected args for `row` and reads `results.get(args)`; see D4.
-4. `outcomeOf` is the single reader. The existing `DECISION_READ_BUDGET` split in the context (phase 116) is what keeps that true.
-
-**Complexity: MEDIUM.** The semantics are fixed by ADR-QD-017/093; the work is generics (`E` in `outcomeOf<E>`) and the `queryMany` lookup.
-**Core dep:** the moved readers (`DecisionResult<E>`, `outcomeOf<E>`, `currentDecision`, `permits`, `isSeeded`), `resourceKeyProjection` (for `decisionAt`). **HTTP dep:** none.
-
-### G4. Headless `Can` / `Cannot`
-
-**Primitive.** A headless component: `Component.define({...}).make({ init, update, parts })`, called as `Can(h, { props, onEmit, view: (can) => ... })` (`E:Component.ts:1812-1862, 3138-3170`). It owns Model, `update`, Commands, Scope and, via `PartsHelper & QueryHelpers`, its own `queries` and `reads` (`3146-3152`); built from `effect/ui` only (neutral `Component.define`, not `Html.component`), so it works in every host and through `.logic(...)` sharing (`G:12_hosts/10_sharing-logic.ts`). Slots are opaque and a headless child "has no slots" (`Component.ts:1859-1861`), so the design's "headless children, not slots" is the correct primitive.
-
-**Expected behaviour (testable).**
-1. `Can(h, { props: { policy, resource? }, view: (can) => can.allowed(...) })` places the decision query as its own, keyed by `qadiSubject` and the policy ref; two `Can`s with equal questions share one entry.
-2. A headless child re-renders whenever its consumer does ("the closure is part of the consumer's view", `Component.ts:1806-1810`). A hot parent should wrap `Can` in a small normal component, as the guide says.
-3. `Cannot` requires `denied` (compile error without it), mirroring `@qadi/react`'s `Cannot` (failure renders nothing, never `children`).
-4. A Scene of the consumer renders the child's parts but does **not** run the child's `update` (`G:10_testing/70_headless.ts:46-52`); query-state behaviour is therefore tested in a Play, parts alone with `Story.parts(Can, { props, model })`.
-5. `Router.prefetch` does not walk into a headless closure's children, so their queries are not prefetched by route prefetch (`Component.ts:1808-1810`). Server render still fetches them (they are mounted instances).
-
-**Complexity: MEDIUM-HIGH** (typing `queries`/`reads` through `parts`, plus the invocation confirmation the context already schedules in phase 118).
-**Core dep:** G2 and G3. **HTTP dep:** none.
-
-### G5. Re-check — `RecheckDecisions`, mutations listing `invalidates`
-
-**Primitive.** `Command.Service<Self>()(key, { args, success, invalidates })`. `invalidates` takes args and returns `Query.Target[]` (a whole query, one `entry`, or a `Tag`), "applied on every exit of a started run" (`E:Command.ts:896-920`; `Query.ts:1488-1492`). `Command.make` has no `invalidates` (`Command.ts:24-25`), so every mutation that must refresh decisions is a `Command.Service`. `Command.afterRefetch` waits for the invalidated refetch before delivering the message (`Command.ts:2132-2145`), useful for "log in, then navigate once decisions are fresh".
-
-**Expected behaviour (testable).**
-1. `RecheckDecisions` issued -> every watched `QadiDecision` entry refetches; entries read `Rechecking` until the answer lands.
-2. A mutation listing `QadiDecision` in `invalidates` triggers the same on success or failure (all exits).
-3. Assertable without a runtime: `Query.invalidatesEntry({ invalidates }, QadiDecision, args)` is a pure function (`Query.ts:1629-1650`), so a "every mutation covers `QadiDecision`" test or house rule is cheap.
-4. A tag target would also drop un-decoded raw hydrated entries (`Query.ts:6433`), a property worth knowing for the startup invalidation (D3).
-5. `invalidate` on a per-request server cache does nothing and reports `InvalidateIgnored` (`Query.ts:6479-6496`): `RecheckDecisions` is a browser-only concern.
-
-**Complexity: LOW-MEDIUM.**
-**Core dep:** none beyond G2. **HTTP dep:** none.
-**Risks.** D2, D6.
-
-### G6. Page state — `readPageState`
-
-**Primitive.** `HtmlServer.serializeState(state)` embeds, `HtmlHydrate.hydrate(App, props, container, state)` takes a typed `Renderer.State` the app produced with `JSON.parse` (`G:09_server/10_server-rendering.ts:43-47`, `20_hydration.ts:23`; `E:html/HtmlHydrate.ts:884-901`). `readPageState(text)` replaces that `JSON.parse`. Effect UI already defends the `~query` payload itself: a payload that is not tuple-shaped is ignored whole (`HydrationMalformed`, `Query.ts:1913-1920, 6937-6945`), an entry whose args or value fail to decode is cold (`HydrationDecodeFailed`, `1923-1937`), and `checkWire` rejects args that key differently once decoded (`Query.ts:7096-7110`). Qadi adds the depth guard, strict decode of `qadi/Decision` entries (the name is the `Query.Service` id, `Query.ts:2710`) and the single-subject-key rule.
-
-**Expected behaviour (testable).**
-1. Valid state -> `Renderer.State`. Not JSON, too deep, or malformed -> refusal -> a fresh client render, reported with a count (never an exception).
-2. Every `qadi/Decision` entry's args key must carry the same subject key as the cookie-derived registry value; otherwise the whole decision payload is refused.
-3. State holds every settled entry and is public: no `Redacted`, no trace (the `ClientDecisionWire` shape), `Cache-Control: private, no-store` on the page (the app's job: `HtmlServerHttp` sets no headers).
-
-**Complexity: MEDIUM.** Reuses core's `untrustedDecoder` (AGENTS.md 7a); needs an `UNTRUSTED_DECODE_BUDGET` row.
-**Core dep:** `untrustedDecoder`, `ClientDecisionWire`, `subjectKeyOf`. **HTTP dep:** none.
-
-### G7. Testing fixtures — Story / Scene / Play
-
-**Primitive.** `Story.make(C, props)` and `HtmlScene.make` run no effects: Commands wait on `resolve`, queries on `loaded`; `given(model, queries, shared)` replaces `init`'s state; `shared(owner, value)` supplies a shared key (`E:testing/Steps.ts:383-451, 516-536`). `Story.parts(Component, { props, model })` builds headless parts with no runtime (`G:10_testing/70_headless.ts:27-42`). A Play uses `TestHost.layer()` under the test layers with `Layer.provideMerge`, and `TestClock` (`G:10_testing/60_play.ts:34-60`). `QadiDecision.toLayer(fn)` fakes the query (`Query.ts:8-9`), `TestQuery` records fetches and controls host signals (`E:testing/TestQuery.ts`).
-
-**Expected behaviour (testable).**
-1. Every Story/Scene must supply `QadiSubject` (`MissingShared` otherwise, finding 7c): `subjectState(...)` in `@qadi/testing` returns the `SubjectState` for `.shared(QadiSubject, ...)` / `given(model, queries, [[QadiSubject, state]])`.
-2. `makeSeededAllow` / `makeSeededDeny` build the `loaded("decision", ...)` values; `.loaded` writes at the args the query returns for the current Model and `reads`, so a policy ref change is followed automatically (`Steps.ts` `given` doc).
-3. A `Rechecking` state needs a loaded-then-waiting entry: `keepPending` (`Steps.ts:613`) plus `loaded`; `Pending` is simply "not loaded".
-4. SSR tests: `renderToHtml` per request with a per-request `AtomRegistry.layerOptions({ initialValues })`; hydration without a flash is a Play over `TestHost` with the server state fed to `readPageState`.
-
-**Complexity: MEDIUM.**
-**Core dep:** `makeSeeded*` build core's `SeededAllow`/`SeededDeny` (moved in 116). **HTTP dep:** none for unit levels; `decisionsRoute` for the example app's Play.
+Cerbos and OpenFGA also gate parts of their playground behind a hosted product (accounts, stores). That is a cost Qadi's static site should not copy.
 
 ---
 
-## 4. Feature Landscape for a UI authorization binding (versus `@qadi/react`)
+## 2. Qadi's real capability map (what the site is allowed to say)
 
-`@qadi/react` surface (`packages/react/src/index.ts`): `makeQadiAtoms`, `QadiProvider`, `Can`/`Cannot`, hooks `useCan`/`useDecision`/`useDecisionSuspense`/`useQuestions`/`usePolicies`/`useProjected`/`useSubject`/`useInvalidate`/`useGateInstances`, `DecisionOutcome`/`outcomeOf`/`currentDecision`, `dehydrateDecisions`/`hydrateDecisions`, `SeededAllow`/`SeededDeny`/`isSeeded`/`permits`, `makeGateRegistry` and `useDevtoolsFeed`.
+Source: `packages/core/src/index.ts`, `landing-content.js`, `README.md`, docs tree. Nothing below is aspirational.
 
-### Table stakes (a binding without these is not usable)
+| Site-facing claim | Real export / package | Notes for copy |
+|-------------------|----------------------|----------------|
+| One policy guards an API route, gates a React component, filters a list, becomes a SQL `WHERE` | `enforce`/`guard`, `@qadi/http`, `@qadi/react` `Can`, `filter`, `toPredicate` + `@qadi/predicate-sql` / `-prisma` | README's own pitch; strongest **reader-problem** line (access rules duplicated across handler, UI and query) |
+| A decision is a value with a trace | `decide`, `Decision` (`Allow`/`Deny`), `renderTrace`, `foldTrace`, `explain`, `renderExplanation`, `diffTraces` | `diffTraces` (compare two decisions) has no counterpart in the playgrounds above |
+| Fail-closed | `AttributeResolverNone`, `RelationshipResolverNever`, `EvaluationServicesNone`, `DecisionHistoryUnknown` | Landing: "An unwired resolver denies" |
+| Failure is not denial | `AccessDenied` vs `AttributeResolveError`, `classifyEnforcementError`, `errorCode`, `ERROR_CODES`, `toAccessDeniedPublic` | Base for the error-handling guide |
+| Policies are data | `toJson`/`fromJson`, `toJsonValue`/`fromJsonValue`, `untrustedDecoder`, `MAX_DECODE_DEPTH`, `definePolicies` (typed `name#hash` refs) | **Roles are not in the policy JSON** (`hasRole` carries a `RoleName`; `role({...})` DAG is code). The persisting guide must say so |
+| Field-level projection | `enforceProjected`, `filterProjected`, `project`, `VisibleFields` | |
+| Obligations | `obliged`, `obligation`, `UndischargedObligation`, `ObligationHandler` | |
+| Rule tables | `rules`, `denyWhen`, `permitWhen` | |
+| Security labels | `dominates`/`join`/`meet`, `labeled` | |
+| History / signatures | `hasActed`, `hasNotActed`, `hasSignature`, `DecisionHistory`, `SignatureHistory` | Signature capture is trust-on-presence, said plainly |
+| Reverse query | `decideSubjects`, `filterSubjects`, `decideSubjectsStream` | |
+| Streams | `filterStream`, `filterStreamProjected` | |
+| Batch | `decideEach`, `filter` | Relevant to performance guide |
+| Caching | `DecisionCache`, `decisionCacheLayer`, `decisionCacheLookupsTotal` | Keyed on `canonicalKey` (v1.13) |
+| Port hardening | `attributeResolverBounded/Retrying/TimingOut` (and the other four ports) | Performance + error-handling guides |
+| Observability | `makeDecisionLog`, `DecisionSink`, spans, `decisionsTotal` etc., `@qadi/devtools` | |
+| Deterministic tests | `@qadi/testing`: `QadiTestLayer`, `CollectingTracer`, `IsolatedMetrics`, `Fixtures`, `SeededFixtures` | |
+| No Effect knowledge needed | `@qadi/promise` `makeQadi(layer)` -> `check`/`decide`/`assert`; denial resolves, failure rejects | **`effect` is still a required peer dependency** for Promise users (README). "No Effect required" must not imply "no `effect` install" |
+| Server-render decisions | `@qadi/react` hydration; `@qadi/effect-ui`; `decisionsRoute` / `POST /qadi/decisions` | Presentation, never enforcement (AGENTS.md 13a) |
+| Audit | `@qadi/audit`: trail, staging, circuit breaker, retention/purge, e-signature capture; 92% mutation score; INV-QD-051..055 | **Not** a certification; no "compliant" wording anywhere |
 
-| Feature | Why expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| Subject as app-level shared state (`QadiSubject`, `SetSubject`) | `QadiProvider`'s `subject` prop equivalent | MEDIUM | D1 (Command.Service, keepAlive) |
-| Decision as a keyed, shared, cached query | React's atom per question | HIGH | G2 |
-| `gate` (declarative) over the five outcomes | React's `Can`/`Cannot` arms; "a re-check is not a decision" | MEDIUM | G3 |
-| Headless `Can`/`Cannot` | React's declarative guards; Effect UI has no components-as-markup | MEDIUM-HIGH | G4 |
-| Fail-closed everywhere (failure is not a denial, pending/rechecking never allow) | INV-QD-006, ADR-QD-017 | MEDIUM | `outcomeOf<E>` in core |
-| Server render with the trace withheld, browser re-check at mount | React's `dehydrateDecisions`/`hydrateDecisions` | HIGH | D3, G6, `ClientDecisionWire` |
-| Re-check on authority change | React's `useInvalidate` | LOW-MEDIUM | G5 |
-| Test fixtures | `@qadi/testing` parity | MEDIUM | G7 |
+**Candidate "when not to use Qadi" rows, all derivable from the repo (state them, do not soften):**
 
-### Differentiators (beyond `@qadi/react`)
-
-| Feature | Value | Complexity | Notes |
-|---------|-------|------------|-------|
-| Policy references (`name#hash`) in query keys | 114 B / ~0.6 us vs 737 B / ~56 us per key; page state stays small | MEDIUM | owner's perf review (unverifiable here); fail-closed on unknown name or hash |
-| Remote evaluation by default (`decisionsRoute`) | No ~39 KB gzip evaluator in the browser, no subject attributes shipped | MEDIUM | `localEvaluation` opt-in, requires the whole subject else fails closed |
-| `decisions()` over a `queryMany` with `decideEach` + 5 ms/100-row batching | A 200-row table is one request, per-row errors never fail the batch | HIGH | prototype (a) |
-| Resource projection (`resourceKeyProjection`) in keys | Equal projections share an entry; unneeded attributes never ship | MEDIUM | D5 is the safety property |
-| Subject key `id#digest` (HMAC when keyed) | Page state carries no subject attributes; entries must agree on one key | MEDIUM | `subjectKeyOf` |
-| Redacted subject in logs (`Schema.Redacted` + `SetSubject`) | MessageLog/devtools never see attributes | MEDIUM | G1 |
-| Host-neutral headless `Can`/`Cannot` | Works in Html and non-DOM hosts; testable as parts | MEDIUM | only `effect/ui` imported |
-| Covered re-check (a seed reads as its own verdict while the browser re-checks) | No flash at hydration, still never trusts a stale allow | MEDIUM | needs `dropPrevious`; D3 |
-| `obligated` arm | Allow with non-advisory obligations does not render as a plain allow | LOW | no React equivalent |
-| Query-level observability for free (spans, `Problems`, `TestQuery.fetches`) | Devtools milestone can read decisions from the query layer | LOW | next milestone |
-
-### Anti-features (do not build)
-
-| Anti-feature | Why requested | Why problematic | Instead |
-|--------------|---------------|-----------------|---------|
-| Route guards in the binding | "Protect pages" | Effect UI has no guard concept (`Route.ts` redirects only); a client guard is presentation, not enforcement | `@qadi/http` `addGuardedRoute`/`guardApi` around `renderToHtml`; `decisionsRoute` is presentation only |
-| `persist` for decisions | Faster reload | A persisted Success can outlive a revocation; stored authz is cache poisoning | `persist` unset, `restore: false`, `idleTimeToLive: "1 minute"` |
-| Structural policies/resources in query args | Simplicity | 737 B + 56 us per key, args shipped twice, 650 KB per 400 entries | policy references + resource projection |
-| `Schema.Redacted` in `QadiDecision` args/success/error | "Hide the subject" | Drops the whole query from dehydration (`Query.ts:7033-7036`), silently | `SubjectKey` in args; `Redacted` only in the shared atom and `SetSubject` |
-| Letting the browser derive its own subject key from page state/props | Fewer cookies | Page state is public and author-controlled; keys must come from the session cookie | `qadi_subject` cookie; `readPageState` refuses disagreeing entries |
-| A second reader of `AsyncResult` state | Convenience helpers | Re-introduces stale allows (`previousSuccess`, `waiting`) | everything through `outcomeOf` |
-| `reactivityKeys` as the main invalidation path | Looks declarative | Inert without `Reactivity` (D2), redundant with `invalidates` | `invalidates` primary |
-| Importing `effect/ui/html` or `/kit` into `@qadi/effect-ui` | DOM conveniences | Couples the binding to one host; breaks `.logic` sharing | headless components; import-list house rule |
-| Hooks-style `useCan` equivalents | React parity | Effect UI is Elm-architecture; the read is `h.queries` in `view`, not a hook | `gate`/`decisionAt` on the query result |
-
-### Parity gaps (React has it, the design omits it) - confirm intent
-
-- `usePolicies`/`useQuestions` (grouped asks): covered by several `decision` entries, or one `queries` record; no gap.
-- `useProjected` (field visibility): `visibleOf`/`isVisible` cover it.
-- `useGateInstances`/`makeGateRegistry` (instrumentation): deliberately deferred to the devtools milestone (`C:` phase 6).
-- `useDecisionSuspense`: no Effect UI equivalent; not needed.
+| Situation | Honest answer | Basis |
+|-----------|---------------|-------|
+| Services in other languages need the same decisions | Not Qadi alone; a language-neutral PDP (OPA, Cerbos) fits better. `@qadi/http` can serve decisions, but the evaluator is TypeScript | Library, in-process |
+| Billions of relationship tuples, Zanzibar-scale ReBAC | Use SpiceDB/OpenFGA as the store behind `RelationshipResolver`; this is composition, not either/or | `modelsWiring` lists "Zanzibar stores" under needs-wiring |
+| You need a policy admin UI / central hot-reload across a fleet | Not provided; policies are JSON you store yourself | No admin product in the 10 packages (verify before publishing) |
+| You need a stable, frozen API today | Pre-1.0 with breaking minors (v1.12 shipped four) | PRODUCT.md: must not imply stability |
+| Simple role checks in a non-Effect codebase | A small library or plain checks may be enough | Honest; CASL is the usual pick (LOW: verify) |
+| You need a certified / validated compliance product | Qadi assembles parts; you validate | `compliance.astro` section 03 |
+| Attribute-based encryption, macaroons/UCAN chains, administrative RBAC, Clark-Wilson, IFC, object capabilities | Out of scope by decision | `modelsExcluded` |
 
 ---
 
-## 5. Feature dependencies
+## 3. Feature Landscape
+
+### Table Stakes (a credible authorization-library site has these; absence is penalised)
+
+| Feature | Why expected | Complexity | Notes / Qadi state |
+|---------|--------------|------------|--------------------|
+| Hero that states the job in the reader's terms + install command + "Get started" primary CTA | Effect, Zod, tRPC all do it; the review's top finding | LOW | Rewrite copy in `index.astro` hero; pure content. Lead line should be the README pitch (one policy -> route, UI, SQL). Keep `h1` LCP behaviour |
+| Reader-problem section first | Oso/Cerbos lead with the buyer's pain; Qadi's section 01 is its own predecessor bug | LOW | Move the "drift" demo later (it is real proof for "why one Schema"), lead with "access rules in three places that disagree" |
+| **Runnable** quickstart: copy, paste, see output in under 5 minutes | OpenFGA ships a Docker one-liner; Effect has install block; Zod/tRPC have Quickstart | MEDIUM | Today's docs snippet uses `declare const loadDocument`, so it cannot run. Needs a real `loadDocument`, `Effect.runPromise`, printed result, Deny path. Must be a **compiled, packed-tarball-checked fence** (milestone gate). Provide an Effect tab and a `@qadi/promise` tab (pnpm/npm/yarn/bun install tabs) |
+| Requirements stated (Node >=22.12, TS, `effect@^4`, peer-dep rationale) | Zod's Requirements section | LOW | README already has the text |
+| Full inventory of features, models, packages reachable in one click | Prisma/Drizzle/Zod all enumerate; "+N more" hides 11/14, 12/16, 6/9 | MEDIUM | Tension with the page-length finding. Resolve by **dedicated index pages** (`/features`, `/models`, packages index) with counts derived from `landing-content.js` arrays (`modelCount` pattern already exists), landing shows a curated set plus "All 14 features" link. Not by removing the "+N" but by making N a link |
+| Ordered Concepts sidebar (learning order, not alphabetical) | tRPC/Zod orders by learning path | LOW | `autogenerate` sorts alphabetically; use `sidebar.order` frontmatter or explicit items in `astro.config.mjs` |
+| Guides: error handling, multi-tenancy, performance/caching, persisting policies, testing, migration, FAQ | tRPC has Authorization, Error Handling, Caching, Migration, FAQ; CASL has a Cookbook | MEDIUM each | New `docs/guides/` section; every code fence compiled. See 3.1 for the capability each guide stands on |
+| Example-app walkthrough | tRPC "Example Apps", Zod ecosystem | MEDIUM | Three real apps exist in `examples/` (`nextjs-newsroom`, `effect-ui-newsroom`, `http-advanced`). Excerpts must come from the files, not be copied (see 3.2) |
+| Comparison with the real alternatives (CASL, Casbin, OPA, Cerbos, Oso, SpiceDB/OpenFGA) + "when not to use" | TanStack Query matrix; Cerbos decision briefs; a developer's first question is "why not CASL?" | MEDIUM | Content work plus verification of every competitor cell. Date-stamped, linked, tri-state, footnoted, invites corrections |
+| Status / stability honesty (pre-1.0, version, "docs track main" banner) | Zod banner; PRODUCT.md principle 3 | LOW | Banner via Starlight `banner` or `Banner` override; version string derived from a package manifest at build, never typed |
+| Link integrity, derived counts, no false claims | The "Truth" theme; every competitor with a stale number loses trust | MEDIUM | Gates: built-site link checker, landing API-name check, derived-count check. **These precede new copy** |
+| Docs prose free of internal ids | Review finding | MEDIUM | 90 inline id lines; move ids to a per-page "Specification" footer link or drop |
+| Search, copy button, edit-on-GitHub, favicon, og:image | Baseline | LOW | Starlight supplies search (Pagefind), copy, edit link; favicon/og are listed UI/UX fixes |
+| Honest social proof substitute | No logos/testimonials allowed | LOW | A measured-evidence strip near the hero (coverage, mutation, gates, zero cycles) already exists in section 09 "proof"; promote, derive from sources |
+
+### 3.1 Guides: capability each one stands on (so none invents anything)
+
+| Guide | Stands on | Honest caveat to include |
+|-------|-----------|--------------------------|
+| Error handling | `AccessDenied`, `AttributeResolveError`, `classifyEnforcementError`, `errorCode`, `toAccessDeniedPublic`, `Effect.catchTag` array form, `@qadi/http` status mapping, promise "denial resolves, failure rejects" | Never convert a resolver outage into a deny |
+| Multi-tenancy | `hasAttribute`/`hasResourceAttribute`, attribute resolver, `toPredicate` -> `WHERE tenant_id = $1`, `DecisionCache` keyed on subject | "Tenant hierarchies" is listed under **needs wiring**, so the guide is a pattern, not a built-in |
+| Performance and caching | `DecisionCache`, `decisionCacheLayer`, `allOf` short-circuit, `decideEach`/`filter`, `filterStream`, port `Bounded/Retrying/TimingOut`, query-side `toPredicate` | Publish **no number without command + hardware + date** (AGENTS.md notes throughput moves ~30% between runs) |
+| Persisting policies | `toJson`/`fromJson`, `definePolicies`, `untrustedDecoder`, `PolicyDecodeTooDeep`, `WIRE_VERSION` | Roles are code, not data |
+| Testing | `@qadi/testing`, `TestClock`, `EvaluationId`, fixtures, `CollectingTracer` | |
+| Migration | From hand-rolled: wrap one route with `enforce`, grow. From CASL: map `can(action, subject)` to `hasPermission`, conditions to matchers, `accessibleBy` to `toPredicate`. From OPA: policy language differs (JSON data vs Rego); say what does not map | CASL/OPA specifics are **LOW** until read from their docs by the author |
+| FAQ | Authz vs authn (subject comes from you); do I need Effect (peer dep yes, Effect knowledge no); production-ready (pre-1.0); scale; licence MIT | Bundle size only if measured by a gate |
+
+### 3.2 Example-app walkthrough: which app
+
+Recommend **`examples/nextjs-newsroom`** for the general-developer audience: a README "What is where" table already exists, six policies chosen for coverage, server Effect API + React client + devtools dock, and it is the one the README already treats as the SSR/hydration evidence. **Do not** make `effect-ui-newsroom` the primary walkthrough: Effect UI is `@stability unstable` and pinned `~4.2.0`, so a walkthrough on it is the most likely to rot. `http-advanced` (api/client/server, three files) is the best candidate for the quickstart's "next step". Pull excerpts from the real files at build time (`?raw` import or a Starlight file-include; confirm Vite `server.fs.allow` reaches `examples/` from `apps/website`, MEDIUM) so the page cannot drift.
+
+### Differentiators (where Qadi competes; each is real and visible)
+
+| Feature | Value proposition | Complexity | Notes |
+|---------|-------------------|------------|-------|
+| **Live in-browser playground** (edit policy JSON + subject + resource, see decision, trace, visible fields) | Only Cerbos, OPA, OpenFGA and Oso do; none for an embedded TS library. Makes "policies are data" tangible and doubles as the always-runnable quickstart | **HIGH** | See 3.3 for the scoping that keeps it MEDIUM-HIGH |
+| **One policy, three surfaces** shown side by side (route guard, `<Can>`, SQL `WHERE`) | The reader's actual problem; competitors show one surface | MEDIUM | Static, derived from a compiled fixture. Can be the hero's right-hand panel instead of the typing animation |
+| **Explanation with real values + `diffTraces`** ("what changed when I edited the policy") | Cerbos's trace is its playground's best feature; Qadi can add a *diff* | MEDIUM (in playground, phase 2) | `diffTraces`, `flipped`, `TraceDifference` exported |
+| **Reverse query** ("who can see this?") tab | OpenFGA's second query form; Qadi has `decideSubjects` | MEDIUM | Needs a subject list input; post-MVP |
+| **"Compile to SQL" tab** (`toPredicate` -> `WHERE ...`) | Unique wow: the same policy becomes a query | MEDIUM | Pulls `@qadi/predicate-sql` into the playground bundle; post-MVP |
+| **Measured evidence strip, derived at build** | Replaces logos; Permit.io/Drizzle precedent | LOW-MEDIUM | Derived-count gate prevents the 95/90/24 numbers drifting (PRODUCT.md already cites them) |
+| **Compliance table: Part 11 control -> Qadi provides / you provide** | The honest answer GxP evaluators want; no competitor has it | MEDIUM | Content + verification. Each "provides" row must name a wired export or invariant; "you provide" rows are explicit (validation, authentication, secure storage, procedures). **Never** the words compliant/validated/certified. Rows to consider: 11.10(a) validation, (c)/(b) record retention and copies, (d) limiting access, (e) audit trail, (g) authority checks, 11.50 signature manifestation, 11.70 record linking, 11.200 e-signature components. Section titles are from the regulation (HIGH from memory, re-check eCFR); mapping must be read from `compliance.astro` and `docs/packages/audit/*`. `INV-QD-054` detects sequence gaps/duplicates, which is **not** tamper-evidence, so do not imply a hash chain |
+| **Real-code walkthrough, excerpted from the example** | Truth principle applied to docs | MEDIUM | Same as 3.2 |
+| **"Docs track main" banner + version derived from manifests** | Pre-1.0 honesty | LOW | |
+| Scenario gallery ("tour") in the playground | Oso's Tour of Polar | MEDIUM | 4-6 presets are enough; reuse the two landing `arch` traces as presets 1-2 |
+
+### 3.3 Playground scoping (the one HIGH-complexity item)
+
+**Recommended shape: edit data, not TypeScript.**
+
+- **Editable panes:** policy as JSON (the real `fromJson` codec produces the inline errors), subject (roles chosen from a preset role DAG + attributes JSON), resource + action JSON, optional port fixtures (`attributeResolverFromRecord` etc.).
+- **Output:** `Allow`/`Deny` card with visible fields, `renderTrace` tree, `explain`/`renderExplanation` prose.
+- **State in the URL hash** for share links (static site, no backend).
+- **It must run the real `@qadi/core` build** (the version shown in the UI, derived from the manifest), never a re-implementation: a second evaluator would violate "one definition per concept" and the brand's truth rule.
+- **Loaded only on its own page**, as a lazy island. `effect` + `@qadi/core` in a browser bundle is not free, and the review already flagged page length; bundle size is **unmeasured** here, so measure in the phase's first plan. The package is runtime-agnostic (no Node built-ins in `packages/*/src`, gate `no-node-builtin-import`), so a browser build is plausible (MEDIUM; spike it).
+- **Editor:** a plain `<textarea>` with the codec's errors is enough for v1; CodeMirror 6 only if a spike shows a clear gain. PRODUCT.md calls a Monaco-style demo "future work", so this edits the brand doc (see dependencies).
+- **Existing machinery to reuse:** `@qadi/devtools` already ships a headless `makeSimulationSession` and `SimulationForm` (what-if on a policy). Check whether the playground can consume its model rather than rebuild one; that is the cheapest route to subject/resource form validation. It is React-dock oriented, so verify that the headless model is importable without React before committing (MEDIUM).
+
+| Playground tier | Contents | Complexity |
+|-----------------|----------|-----------|
+| **v1 (MVP)** | JSON policy + subject + resource panes, decision + trace + explanation, 4-6 presets, URL-hash share, version label | HIGH (bundle + browser build) but bounded |
+| v1.x | Assertions table (expected Allow/Deny rows; mirrors `@qadi/testing`), `diffTraces` view on edit | MEDIUM |
+| v2 | Reverse-query tab, SQL tab, port-fixture editor (relationship edges, history events) | MEDIUM each |
+
+### Anti-Features (do not build; or build only in the stated shape)
+
+| Feature | Why requested | Why problematic | Alternative |
+|---------|---------------|-----------------|-------------|
+| Playground that executes **user-written TypeScript** | "Show the real builder API" | Needs an in-browser compiler/bundler, sandbox risk, large payload, slow start | Edit JSON policy; show the equivalent builder code as read-only text per preset |
+| A separate, simplified evaluator for the playground | Smaller bundle | Second definition of evaluation; exactly the defect class Qadi was rewritten to remove | Ship the real build, lazy-loaded on one page |
+| Accounts, saved playgrounds, server-side run | Cerbos/FGA have stores | Backend, privacy, ops; site is static | URL-hash state |
+| Testimonials, customer logos, "trusted by", star counts as proof | Standard hero furniture | None exist (PRODUCT.md); fabricating is a brand breach | Measured, derived evidence strip |
+| Any benchmark number without command, hardware, date | Permit.io/Drizzle publish them | Throughput varies ~30% run to run (AGENTS.md 5a); stale numbers are false claims | Publish method first; derive number in a gate or omit |
+| "Compliant / validated / certified / GxP-ready" wording anywhere | Compliance table invites it | PRODUCT.md hard rule | "Provides / you provide" phrasing, evidence by invariant id |
+| Unqualified "the only Effect-native authorization library" | README says none existed | Absence is unverifiable | "Built for Effect" unless a search proves "only" |
+| A comparison that ranks Qadi first on every row, or that shows competitor cells unverified | Marketing instinct | Reads as propaganda; stale cells are false claims | Architecture categories, tri-state, footnotes, "choose X when", date stamp |
+| Putting all 14 features / 28 models / 9 packages inline on the landing page | Fixes "hidden" finding | Re-creates the page-length finding | Index pages + derived "All N" links |
+| A "decisions allow" demo that implies enforcement | Playground/hero convenience | `@qadi/effect-ui` rule: a decisions allow is presentation, never enforcement | Label playground output "evaluation", and say enforcement happens on the server |
+| Monaco editor on the landing page | Looks impressive | Weight, LCP; PRODUCT.md defers it | Playground page only, plain textarea first |
+| Versioned docs trees (0.12 / main) | Zod-like polish | Doubles content to maintain pre-1.0 | One tree + "docs track main" banner + upgrading page |
+| AI "generate a policy" button | Trend (Oso, Permit.io are agent-led) | Generates policies nobody can vouch for in an authorization product | Presets + migration guides. (An `llms.txt` is a separate, cheap, optional item) |
+| Pricing / "Book a demo" CTAs | Cerbos/Oso | There is no product to sell | "Get started", "Read the docs", "Open the playground" |
+
+---
+
+## 4. Feature Dependencies
 
 ```
-Phase 115 Effect 4.2 + peerUi ───────────────────────────► everything below
-Core moves (outcomeOf<E>, seeds) ──► G3 gate/decisionAt ──► G4 Can/Cannot
-definePolicies ──► PolicyRefWire ──► G2 QadiDecision args ──► decision()/decisions()
-subjectKeyOf ──► SubjectState ──► G1 QadiSubject ──► G2 (key in args) ──► G7 subjectState
-resourceKeyProjection ──► G2 args, G3 decisionAt            (D5 is its safety property)
-decideEach ──► decisionsRoute (HTTP) ──► remoteEvaluation ──► decisionLayer(client)
-ClientDecisionWire ──► G2 success, G6 readPageState
-untrustedDecoder (core) ──► G6 readPageState
-G1 SetSubject (Command.Service, D1) ──► G5 RecheckDecisions (same Command family)
-G2 + G6 ──► Example app (SSR, cookie, no-store, guarded route, 200-row table)
-G7 fixtures depend on makeSeeded* in core and on G1/G2 names
+Gates (link checker, landing API-name check, derived counts)
+    └──precede──> every new claim: hero rewrite, comparison, compliance table, guides
+
+landing-content.js arrays (features, modelsShipped/Wiring/Excluded, packages, pageSections)
+    ├──feeds──> landing sections (index.astro) and scroll-spy (landing.js, pageSections)
+    ├──feeds──> new /features, /models, packages index pages
+    └──must be extended──> to include @qadi/effect-ui and the Promise path (hidden/absent today)
+
+Runnable quickstart (compiled fence, gate 14 packed-tarball sandbox)
+    ├──requires──> "docs vs npm" check (milestone) so the fence is verified against 0.12.0, not main
+    ├──enables──> Hero "Get started" CTA (CTA needs a destination that works)
+    └──enhances──> Playground (quickstart links "try it live"; presets = quickstart scenarios)
+
+Playground
+    ├──requires──> browser bundle spike (effect + @qadi/core) and a real-codec policy JSON
+    ├──requires──> PRODUCT.md edit (it currently says no live evaluator exists)
+    ├──enhances──> Hero (replace or sit beside the typing animation), Concepts pages ("open in playground")
+    └──independent of──> v1.16 (new page), so it can run before the docs-content phase
+
+Example walkthrough ──requires──> pinned example commit/tag + build-time excerpting
+Guides ──require──> v1.16 merge (plan 120-14 `sourceFromStream`, 0.13 upgrade notes touch the same pages) ──> docs-content phase LAST (per PROJECT.md)
+Ordered Concepts sidebar ──touches──> astro.config.mjs only (low conflict with v1.16)
+De-spec the docs (strip ADR/INV ids) ──touches──> same pages as v1.16 ──> docs-content phase
+Comparison + when-not-to-use ──requires──> verified competitor facts; cross-links to Migration guide
+Compliance table ──requires──> reading compliance.astro + packages/audit docs; ──cross-links──> compliance "what you still bring"
+"Docs track main" banner ──requires──> version derived from manifests (same mechanism as derived counts)
 ```
 
-- **`decisionsRoute` before the binding's remote path (phases 117 -> 118).** `localEvaluation` can be built and tested first; `remoteEvaluation` needs the endpoint.
-- **`decideEach` before batching.** The grouped resolver's contract is per-row `Result`, so the batch shape is defined in core.
-- **`ClientDecisionWire` before `QadiDecision`.** The success schema must exist, with a real JSON encoding, or dehydration drops the entry (fact 2d).
-- **No feature depends on `@qadi/audit`/`devtools`** this milestone.
+### Dependency notes
+
+- **Gates before copy.** Every target feature adds numbers or API names. If the derived-count and API-name gates land after the hero rewrite, the rewrite is unchecked at the moment it is most likely to be wrong.
+- **CTA needs a destination.** "Get started" pointing at today's non-runnable docs page repeats the review's finding in a new place.
+- **Playground vs hero animation.** The hero animation (`lines`/`stepInfo`/`arch` data) already shows an Allow/Deny trace for `editor` vs `anonymous`. Those two datasets are the natural playground presets 1 and 2, and they are hand-typed strings today: a playground would make them derivable from real evaluation, which retires a source of drift.
+- **Page-length vs visibility conflict** (section 3, table stakes) is the one real tension between target features; the roadmap should record the index-page resolution explicitly.
+- **PRODUCT.md conflicts.** It states "no live in-browser policy evaluator exists yet" and "nine public packages" (there are ten, with `@qadi/effect-ui`) and `0.12.0` (re-verify against npm). Updating it is part of the milestone, not a side effect.
 
 ---
 
-## 6. MVP definition
+## 5. MVP Definition
 
-### Launch with (v1.15, as scoped)
+### Launch With (v1.17 core)
 
-- [ ] G1 Subject (D1 resolved as `Command.Service`)
-- [ ] G2 `QadiDecision` + `decisionLayer` (server and client roles, remote default)
-- [ ] G3 `gate`/`decisionAt`/`isAllowed`/`visibleOf`/`isVisible`
-- [ ] G4 headless `Can`/`Cannot`
-- [ ] G5 `RecheckDecisions` + `invalidates` convention
-- [ ] G6 `readPageState`
-- [ ] G7 `@qadi/testing` fixtures
-- [ ] Example app (server render, cookie, no-store, guarded route, 200-row table, Play + SSR tests)
+- [ ] Gates first: derived counts, landing API-name check, built-site link checker (everything else adds claims)
+- [ ] Outcome-led hero + install + "Get started" primary CTA + reader-problem as section 01 (lead with the one-policy-three-surfaces pitch)
+- [ ] Runnable quickstart, Effect and Promise tabs, compiled against the packed tarballs
+- [ ] Features, models, packages: full visibility through index pages with derived counts; `@qadi/effect-ui` and the Promise path on the page
+- [ ] Wider comparison (categories, tri-state, date-stamped) + "when not to use"
+- [ ] Compliance "provides / you provide" table
+- [ ] Playground v1 (JSON policy, subject, resource, decision, trace, presets, URL share)
+- [ ] Ordered Concepts sidebar; "docs track main" banner; ids out of prose
+- [ ] Guides (error handling, multi-tenancy, performance/caching, persisting policies, testing, migration, FAQ) and example walkthrough, after v1.16 merges
 
-### Add after validation
+### Add After Validation (v1.17.x)
 
-- [ ] `reactivityKeys` documented opt-in path (D2), once a consumer provides `Reactivity`
-- [ ] `localEvaluation` hardening (whole-subject requirement), once remote is proven
-- [ ] Devtools for Effect UI (queued milestone)
+- [ ] Playground assertions table and `diffTraces` view: trigger, evidence people use the playground
+- [ ] Reverse-query and SQL tabs: trigger, v1 stable
+- [ ] `llms.txt` / agent-friendly docs: cheap, optional; MEDIUM value (Effect, tRPC, Drizzle all have one)
 
-### Defer
+### Future Consideration
 
-- Per-row `onSeedSuperseded` UI surfacing beyond the reporter; non-Html hosts beyond what `effect/ui` neutrality gives for free.
+- [ ] Port-fixture editor (relationship edges, history events) in the playground: only if scenarios need ReBAC/history demos
+- [ ] Visual graph trace: only if text trace proves hard to read
+- [ ] Versioned docs: only at 1.0
 
 ---
 
-## 7. Where a requirements/roadmap step should put extra proof
+## 6. Feature Prioritization Matrix
 
-1. **D1** as a phase-118 spec decision (`Command.Service` + captured registry + `keepAlive`), with a tstyche pin that a `Command.make` over `AtomRegistry` is refused.
-2. **D3** as prototype (c) beside the two scheduled prototypes: when does the startup invalidation run relative to adoption, asserted with `TestQuery.fetches` in a Play.
-3. **D5** as a property test: encode `undefined` vs `null` resources through `ResourceWire` and assert distinct query keys.
-4. **D2** as a doc rule plus a one-line check that `QadiDecision` is not given both paths.
-5. **D6** as a spec note on `gate`'s `pending` arm (no layout shift); no design change.
+| Feature | User Value | Implementation Cost | Priority |
+|---------|------------|---------------------|----------|
+| Gates (derived counts, API names, links) | HIGH (trust) | MEDIUM | P1 |
+| Outcome-led hero + Get started + problem-first 01 | HIGH | LOW | P1 |
+| Runnable quickstart (Effect + Promise) | HIGH | MEDIUM | P1 |
+| Full feature/model/package visibility (index pages) | HIGH | MEDIUM | P1 |
+| Comparison + when not to use | HIGH | MEDIUM | P1 |
+| Playground v1 | HIGH | HIGH | P1 |
+| Compliance provides/you-provide table | MEDIUM-HIGH (niche, decisive for it) | MEDIUM | P1 |
+| Ordered Concepts sidebar | MEDIUM | LOW | P1 |
+| Docs track main banner | MEDIUM | LOW | P1 |
+| De-spec docs prose | MEDIUM | MEDIUM | P2 |
+| Guides (7) | HIGH | MEDIUM each (HIGH total) | P1 (last phase) |
+| Example walkthrough | MEDIUM-HIGH | MEDIUM | P1 (last phase) |
+| Playground assertions + diff | MEDIUM | MEDIUM | P2 |
+| Reverse-query / SQL tabs | MEDIUM | MEDIUM | P2 |
+| `llms.txt` | LOW-MEDIUM | LOW | P3 |
+| Scroll-spy, hero readability, page length, Arabic wordmark, fonts, header, favicon, og:image | MEDIUM | LOW each | P2 (polish, bundle with landing phase) |
+
+---
+
+## 7. Competitor Feature Analysis
+
+| Feature | Closest competitors | Their approach | Qadi's approach |
+|---------|--------------------|----------------|-----------------|
+| Hero | Effect, tRPC, Zod | Outcome noun phrase + install + docs CTA | One policy, three surfaces; install pill; "Get started" first |
+| Social proof | Cerbos, OpenFGA, Oso, Effect | Logos, named quotes, CNCF badge | Derived measured evidence; no logos; pre-1.0 status stated |
+| Playground | Cerbos Hub, OPA, Auth0 FGA, Tour of Polar | Hosted or product-tied; policy + inputs + trace/coverage; share link | Static, in-browser, real evaluator, JSON policy, trace + `renderExplanation`, URL-hash share |
+| Comparison | TanStack Query, Cerbos | Matrix with footnotes / vendor decision briefs | Category-first, tri-state matrix, date-stamped, losses included |
+| Fit guidance | Prisma ("Should you use...") | Separate page | "When not to use Qadi" section + FAQ |
+| Docs spine | tRPC, Zod | Quickstart, concepts, usage, authorization, errors, caching, migration, FAQ, examples | Same spine; ids moved out of prose; every fence compiled |
+| Migration | Zod (v3->v4), tRPC (v10->v11) | Version migration | Migration **from** hand-rolled / CASL / OPA, plus existing 0.x `upgrading.md` |
+| Perf claims | Permit.io, Drizzle | Latency/benchmark with hardware | Only with method; otherwise none |
+| Compliance mapping | none found | Compliance badges (SOC 2, HIPAA) as attestations | Control-by-control provides / you provide, no certification wording |
+
+---
+
+## 8. Open questions for the roadmap
+
+1. **Playground bundle size and browser build** (HIGH risk, unmeasured). First plan of that phase should be a spike: bundle `effect` + `@qadi/core` for the browser, report KB (gzip) and cold-start. If unacceptable, fallback is a pre-computed scenario viewer (static traces generated at build by the real evaluator) with no free editing; that still beats nothing and still reads from the real build.
+2. **Is `@qadi/devtools`' headless simulation model importable without React?** Decides whether the playground reuses it.
+3. **Competitor facts** (CASL, Casbin, Cedar, OPA, Cerbos, Oso, SpiceDB, OpenFGA, Permit.io): need a verification pass the day the comparison ships; Oso's open-source status in particular has changed over time (LOW; verify).
+4. **Does `docs/index.md` + landing quickstart currently compile as written?** The review says some landing samples are wrong; the API-name gate will say.
+5. **Page-length tension**: confirm the index-page resolution with the owner or record it as decided.
+6. **v1.16 overlap**: which docs pages 120-14 touches; the docs-content phase must start after that merge.
 
 ## Sources
 
-- `E:` = `effect-4.2.0-pkg/package/src/ui/{Query,Command,Component,UiAtom,MessageLog,Route}.ts`, `internal/{queries,story,stateCodec,queryCore}.ts`, `html/{HtmlServer,HtmlHydrate,HtmlServerHttp}.ts`, `testing/{Steps,TestQuery}.ts`, `../reactivity/AtomRegistry.ts`, `../RequestResolver.ts`, `package.json` (HIGH: primary source, read directly)
-- `G:` = `ai-docs/src/90_ui/{03_headless,04_data,05_state,09_server,10_testing,12_hosts}/**` (HIGH)
-- `npm view effect dist-tags` (HIGH, 2026-12-02)
-- `.planning/milestones/v1.15-CONTEXT.md`, `.planning/PROJECT.md`, `packages/react/src/{index,DecisionOutcome,hooks,components}.ts*` (HIGH: the repo)
-- Not verified by running: runtime ordering (D3), resolver batching windows (prototype a), the measured byte/us figures (fact 8).
+- Read in repo (HIGH): `/Users/mohammadalmechkor/Projects/Perso/qadi-website/.planning/PROJECT.md` (v1.17 section), `apps/website/PRODUCT.md`, `apps/website/src/data/landing-content.js`, `apps/website/src/pages/index.astro`, `apps/website/src/pages/compliance.astro`, `apps/website/astro.config.mjs`, `packages/core/src/index.ts`, `packages/testing/src/index.ts`, `README.md`, `apps/website/src/content/docs/docs/**`, `examples/*/README.md`, `AGENTS.md`.
+- Fetched 2026-12-05 (MEDIUM-HIGH): effect.website, trpc.io, zod.dev, orm.drizzle.team, openfga.dev, cerbos.dev, osohq.com, permit.io, tanstack.com/query comparison, prisma.io "Why Prisma", osohq.com "A Tour of Polar", docs.fga.dev playground.
+- Search results (MEDIUM): docs.cerbos.dev/cerbos-hub/playground and Cerbos blog (traces), openpolicyagent.org playground/blog (publish, coverage, lint), openfga README (local playground), github.com/stalniy/casl README (via snippets), cerbos.dev/cerbos-vs-openfga and third-party comparisons (vendor-authored).
+- Not obtained: casl.js.org page bodies (JS-rendered), Casbin and Cedar sites, Oso current OSS status. Treated as LOW.
+
+---
+*Feature research for: Qadi website v1.17 (Value and Truth)*
+*Researched: 2026-12-05*
