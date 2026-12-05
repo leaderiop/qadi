@@ -11,8 +11,8 @@ decision. **A decisions allow is presentation, never enforcement.** It decides
 what a page shows, and the server still enforces every request itself
 ([`@qadi/http`](/docs/packages/http/)).
 
-From the release that publishes it, install it with your package manager, next
-to its two peers, `@qadi/core` and `effect`.
+Install it with your package manager, next to its two peers, `@qadi/core` and
+`effect`.
 
 `effect/ui` is `@stability unstable` and may change in a minor release of
 `effect`, so this package peers `effect ~4.2.0` and not the caret range the
