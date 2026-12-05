@@ -45,15 +45,41 @@ const tagsOf = (html) =>
     attrs: attributesOf(m[3]),
   }));
 
-/** The internal link values of a page, in document order: external schemes and empty values are out of scope. */
+// External schemes (http, mailto, tel, data, javascript), protocol-relative URLs and empty values are out of scope.
+const isInternal = (value) => value !== undefined && value !== "" && !SCHEME.test(value) && !value.startsWith("//");
+
+/** The internal link values of a page, in document order. */
 const internalLinks = (tags) =>
   tags.flatMap(({ close, attrs }) =>
-    close
-      ? []
-      : ["href", "src", "xlink:href"]
-          .map((name) => attrs.get(name))
-          .filter((value) => value !== undefined && value !== "" && !SCHEME.test(value) && !value.startsWith("//")),
+    close ? [] : ["href", "src", "xlink:href"].map((name) => attrs.get(name)).filter(isInternal),
   );
+
+/** Every `id`, and every `name` on an anchor, of a page: the targets a `#fragment` may name. */
+const idsOf = (tags) =>
+  new Set(
+    tags.flatMap(({ close, name, attrs }) =>
+      close ? [] : [attrs.get("id"), name === "a" ? attrs.get("name") : undefined].filter((v) => v !== undefined && v !== ""),
+    ),
+  );
+
+/**
+ * The `href`s inside the Starlight sidebar (the `<ul>` whose class holds `top-level`, to its
+ * matching `</ul>`), or undefined when the page holds none. The site nav before it is outside the slice.
+ */
+const sidebarLinks = (tags) => {
+  const start = tags.findIndex(
+    ({ close, name, attrs }) => !close && name === "ul" && (attrs.get("class") ?? "").split(/\s+/).includes("top-level"),
+  );
+  if (start < 0) return undefined;
+  const hrefs = [];
+  let depth = 0;
+  for (const { close, name, attrs } of tags.slice(start)) {
+    if (name === "ul") depth += close ? -1 : 1;
+    else if (name === "a" && !close && isInternal(attrs.get("href"))) hrefs.push(attrs.get("href"));
+    if (depth === 0) break;
+  }
+  return hrefs;
+};
 
 /**
  * Where an internal link of `page` points: `{ target }` is the built file it reaches (or
@@ -78,6 +104,14 @@ const resolveLink = (page, value, files) => {
   return { target: candidates.find((candidate) => files.has(candidate)), path, fragment };
 };
 
+const decodeFragment = (fragment) => {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
+};
+
 /**
  * Every problem with a built site, and the counts the gate prints.
  *
@@ -85,20 +119,59 @@ const resolveLink = (page, value, files) => {
  * `[tag] <where>: <detail>`; an empty `problems` means the site passes.
  */
 export const checkLinks = ({ pages, files, floor }) => {
-  const problems = [];
   if (pages.size === 0) return { problems: ["[empty-input] no built page"], links: 0, fragments: 0, reached: 0 };
+  const problems = [];
+  const keys = [...pages.keys()].sort(compareCodeUnits);
+  const scanned = new Map(
+    keys.map((key) => {
+      const tags = tagsOf(pages.get(key));
+      return [key, { tags, ids: idsOf(tags) }];
+    }),
+  );
   let links = 0;
-  const fragments = 0;
-  const reached = 0;
-  for (const page of [...pages.keys()].sort(compareCodeUnits)) {
-    for (const value of internalLinks(tagsOf(pages.get(page)))) {
+  let fragments = 0;
+  for (const page of keys) {
+    for (const value of internalLinks(scanned.get(page).tags)) {
       links += 1;
-      const resolved = resolveLink(page, value, files);
-      if (resolved.error !== undefined) problems.push(`[broken-link] ${page}: ${value} (${resolved.error})`);
-      else if (resolved.target === undefined) problems.push(`[broken-link] ${page}: ${value} (no file at ${resolved.path})`);
+      const { target, path, fragment, error } = resolveLink(page, value, files);
+      if (error !== undefined) problems.push(`[broken-link] ${page}: ${value} (${error})`);
+      else if (target === undefined) problems.push(`[broken-link] ${page}: ${value} (no file at ${path})`);
+      else if (fragment !== undefined && fragment !== "" && scanned.has(target)) {
+        fragments += 1;
+        const wanted = decodeFragment(fragment);
+        // The HTML spec scrolls to the top for `#top` whatever the ids are, in any case.
+        if (wanted.toLowerCase() !== "top" && !scanned.get(target).ids.has(wanted)) {
+          problems.push(`[missing-fragment] ${page}: ${value} (no id "${wanted}" on ${target})`);
+        }
+      }
     }
   }
-  void floor;
+
+  let reached = 0;
+  const docs = keys.filter((key) => key.startsWith("/docs/") && key.endsWith("index.html"));
+  if (docs.length === 0) problems.push("[empty-input] no docs page under /docs/");
+  else {
+    const hit = new Set();
+    let held = false;
+    for (const key of docs) {
+      const hrefs = sidebarLinks(scanned.get(key).tags);
+      if (hrefs === undefined) continue;
+      held = true;
+      for (const href of hrefs) {
+        const { target } = resolveLink(key, href, files);
+        if (target !== undefined) hit.add(target);
+      }
+    }
+    if (!held) problems.push('[empty-input] no docs page holds the sidebar (<ul class="top-level">)');
+    else {
+      // The docs index is the sidebar's own home, so it counts as reached.
+      const unreached = docs.filter((key) => key !== "/docs/index.html" && !hit.has(key));
+      for (const key of unreached) problems.push(`[orphan-page] ${key.slice(0, -"index.html".length)}: no sidebar link reaches it`);
+      reached = docs.length - unreached.length;
+    }
+  }
+
+  if (links < floor) problems.push(`[link-floor] scanned ${links} internal link(s), below the floor of ${floor}`);
   return { problems, links, fragments, reached };
 };
 

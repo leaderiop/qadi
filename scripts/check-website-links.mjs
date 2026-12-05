@@ -9,13 +9,25 @@
  * is out of scope, so the merge gate takes no live input.
  */
 import { join } from "node:path";
-import { checkLinks } from "./lib/website-links.mjs";
+import { LINKS_SELF_CHECK, checkLinks, runLinksSelfCheck } from "./lib/website-links.mjs";
 import { readBuiltPages } from "./lib/website-runtime.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIST = join(ROOT, "apps/website/dist");
 
-const LINK_FLOOR = 1;
+// A scan that finds fewer internal links than this has stopped reading the site. Measured on
+// 2026-12-05 at 3369 links over 46 pages; the floor is the largest multiple of 500 not above
+// 75% of that, and is revisited when pages are added or removed.
+const LINK_FLOOR = 2500;
+
+const misbehaving = runLinksSelfCheck();
+for (const label of misbehaving) {
+  console.error(
+    `website-links  [links-self-check] planted case "${label}" was not judged as planted (${LINKS_SELF_CHECK.length} cases)`,
+  );
+}
+if (misbehaving.length > 0) process.exit(1);
+console.log(`website-links: self-check passed (${LINKS_SELF_CHECK.length} cases)`);
 
 let built;
 try {
