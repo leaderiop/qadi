@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-237                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-04                                                         |
-> | Status         | Accepted — amends ADR-QD-097, ADR-QD-220                           |
+> | Status         | Accepted — amends ADR-QD-097, ADR-QD-220; amended 2026-12-05 (ADR-QD-241: two stages complete into four) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-04): accepted (CCR-QD-528)                            |
+> | Change History | 1.1 (2026-12-05): Amendment note: the drop count's two stages complete into four, with an exact-or-at-least total (ADR-QD-241, CCR-QD-536)<br>1.0 (2026-12-04): accepted (CCR-QD-528)                            |
 
 ---
 
@@ -97,3 +97,5 @@ Amends [ADR-QD-097](./097-a-decision-log-is-a-sink-and-its-own-history.md) and
 state it are BEH-QD-911 (the dropped count), BEH-QD-916 (the source) and BEH-QD-917 (the port-call
 join); the invariants are INV-QD-470 (a gap is never counted as zero), INV-QD-471 (a refusal is
 terminal) and INV-QD-473 (not retained is a value).
+
+> **Note (2026-12-05, ADR-QD-241, CCR-QD-536).** The two stages complete into four. `serverQueue` and `disconnectGap` are carried from `SourceRead.dropped` as before and never recomputed; `clientRing` (records handed to the model that no published snapshot ever held) and `backgrounded` (records dropped from the pending batch while it waited for a frame) are the model's own and always exact. A total is `Exact` only when every stage is exact and otherwise `AtLeast`, so it never says "0 dropped" when it does not know. Retention eviction and a duplicate slot are counted nowhere. The text above is history and stays as written. See [ADR-QD-241](./241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-191                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-24                                     |
-> | Status         | Accepted — amends ADR-QD-137; amended 2026-11-24 (ADR-QD-194: the feed's and the dock's steps run through callAll) |
+> | Status         | Accepted — amends ADR-QD-137; amended 2026-11-24 (ADR-QD-194: the feed's and the dock's steps run through callAll); amended 2026-12-05 (ADR-QD-241: the bulk insert and its bound) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-24): amended by ADR-QD-194 (CCR-QD-473)<br>1.0 (2026-11-24): Initial (ARCH-125, CCR-QD-470) |
+> | Change History | 1.2 (2026-12-05): Amendment note: the bulk insert `acceptMany` and the bound it shares with the pending batch (ADR-QD-241, CCR-QD-536)<br>1.1 (2026-11-24): amended by ADR-QD-194 (CCR-QD-473)<br>1.0 (2026-11-24): Initial (ARCH-125, CCR-QD-470) |
 
 ---
 
@@ -207,3 +207,5 @@ order. A capacity the timeline refuses still throws before anything moves, by po
 because the capacity check runs first and outside the collector (M55, unedited), and a timeline listener's throw on a
 capacity change is still rethrown after every other input is applied (M56, unedited). Decisions 6 and 11 keep their
 history.
+
+> **Note (2026-12-05, ADR-QD-241, CCR-QD-536).** The store gains a bulk insert, `acceptMany(records)`, which dedupes by slot, sorts the batch with `sinkRecordOrder`, merges into the retained entries, joins orphans, bounds once and publishes once; `ingestAll` is the same path and `accept` stays for one record. The capacity is still refused before anything moves, and the pending batch of a feed that is handed a frame is bounded by the same capacity, its overflow counted as `backgrounded`. A backlog or live chunk therefore publishes once. The text above is history and stays as written. See [ADR-QD-241](./241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).

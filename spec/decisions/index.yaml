@@ -790,3 +790,7 @@ entries:
     file: "240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md"
     title: "Effect UI registers its gates and counts its hydration where the dock reads it"
     status: "Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183"
+  - id: "ADR-QD-241"
+    file: "241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md"
+    title: "The dock model is public, incremental, batched through an injected frame, bounded, and counts its drops by stage"
+    status: "Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237"
