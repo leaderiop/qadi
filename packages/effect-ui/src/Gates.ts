@@ -7,9 +7,13 @@
  * consumer places it as `Can(h, { props: { policy }, view: ({ render }) => … })` and its `view`
  * receives `{ result, subject, render }`, where `render` is {@link gate} bound to that result and
  * subject, so a gate holds the rule "a decision being re-checked is not a decision" because it is
- * `gate` and not a second reading of the result (ADR-QD-228, INV-QD-463). A gate keeps no state of
- * its own and takes no content from its parent but the `view` closure, so nothing about the subject
+ * `gate` and not a second reading of the result (ADR-QD-228, INV-QD-463). A gate keeps no verdict of
+ * its own and takes no content from its parent but the `view` closure: its Model holds only the key
+ * of the subject it last saw, which its query args already carry, so nothing more about the subject
  * reaches the page's state through it.
+ *
+ * With `decisionLayer({ gates })` under the client role, each mounted gate also registers in that
+ * registry, as a keyed Subscription whose state is read through the same key (ADR-QD-240).
  *
  * Each gate issues the start-up re-check from `init` and declares the hydration marker, so a hydrated
  * page with a gate re-checks its seeds once after adoption without the host placing anything; the

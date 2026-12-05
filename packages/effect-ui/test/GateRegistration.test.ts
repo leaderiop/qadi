@@ -10,6 +10,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import type * as Scope from "effect/Scope";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Component, UiSchema } from "effect/ui";
 import { TestHost } from "effect/ui/testing";
@@ -27,9 +28,9 @@ const host = (
   state: SubjectState,
   gates: GateRegistry | undefined,
   role: "client" | "server" = "client",
-  evaluate: DecisionEvaluation<never> = localEvaluation(EvaluationServicesNone),
+  evaluate: DecisionEvaluation<Scope.Scope> = localEvaluation(EvaluationServicesNone),
 ) =>
-  decisionLayer(catalog, { role, evaluate, gates } satisfies DecisionLayerOptions<never>).pipe(
+  decisionLayer(catalog, { role, evaluate, gates } satisfies DecisionLayerOptions<Scope.Scope>).pipe(
     Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
     Layer.provideMerge(TestHost.layer()),
   );
@@ -198,7 +199,7 @@ describe("a gate's registration over its life", () => {
 
 describe("a gate with nothing to register in", () => {
   /** The text a page placing one `Can` renders once settled, and what a registry (if any) holds then. */
-  const rendered = (layer: Layer.Layer<never, never, never>) =>
+  const rendered = (layer: ReturnType<typeof host>) =>
     Effect.gen(function* () {
       const root = yield* TestHost.mount(canPage, {});
       yield* TestHost.settle;
