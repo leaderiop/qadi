@@ -58,6 +58,7 @@ import {
   type DiagnosticsOptions,
   type DiagnosticsReading,
 } from "./Diagnostics.ts";
+import type { ConnectionView } from "./Connection.ts";
 import { makeDockSession, type DockSession } from "./DockSession.ts";
 import type { DropLedger } from "./DropLedger.ts";
 import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts";
@@ -276,6 +277,11 @@ export interface DockModel {
    * feed (DVDATA-07). Starts at zero in every stage with each read; `timeline.clear` does not reset it.
    */
   readonly drops: ReadableStore<DropLedger>;
+  /**
+   * What the source is doing, passed through from the timeline feed (BEH-QD-946): `NoSource`,
+   * `InProcess`, or `Stream` with the state the source reports. Reset with each new read.
+   */
+  readonly connection: ReadableStore<ConnectionView>;
   /**
    * What every store of the model keeps and how full it is (DVMOD-03): one row per store, a `Ring`
    * for a buffer the model owns, a `Mirror` for a store that holds one host input, a `Fixed` for one
@@ -526,6 +532,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     },
     timelineStatus: timelineFeed.status,
     drops: timelineFeed.drops,
+    connection: timelineFeed.connection,
     bounds: { subscribe: bounds.subscribe, getSnapshot: bounds.getSnapshot },
     questions: { subscribe: questions.subscribe, getSnapshot: questions.getSnapshot },
     services: { subscribe: services.subscribe, getSnapshot: services.getSnapshot },

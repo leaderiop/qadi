@@ -14,10 +14,11 @@ import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
 import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
+import { ConnectionView, sameConnection, watchConnections } from "./Connection.ts";
 import { fromSource, ledgerOf, NO_LEDGER, sameLedger, type DropLedger, type SourceStages } from "./DropLedger.ts";
 import { callAll, idleStore, makeExternalStore, sameFields, type ReadableStore } from "./ExternalStore.ts";
 import { makeFrameBatchUnsafe } from "./FrameBatch.ts";
-import { sourceFromRecords, type Source } from "./Source.ts";
+import { SourceState, sourceFromRecords, type Source, type SourceConnection } from "./Source.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
 import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline } from "./Timeline.ts";
 import {
@@ -110,6 +111,15 @@ export interface TimelineFeed {
    * and live chunk, never polled on their own; a source that gives none reads unknown in both.
    */
   readonly drops: ReadableStore<DropLedger>;
+  /**
+   * What the source is doing: `NoSource` with none configured, `InProcess` for a read with no
+   * connections, otherwise `Stream` with the state the source reports, followed as it changes.
+   *
+   * Reset with each new read, so a new source never shows the old one's last state: a configured
+   * source reads `Stream { Connecting }` until its read answers, because only a stream source's
+   * read waits.
+   */
+  readonly connection: ReadableStore<ConnectionView>;
   /**
    * How many live records wait for a frame, or `undefined` when the feed was built with no frame
    * (DVMOD-03). Read when the model's `bounds` recomputes; it publishes nothing of its own.
@@ -239,6 +249,11 @@ export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFee
     const next = ledgerOf(sourceStages, lostToRing, (batch?.overflow() ?? 0) - overflowBase);
     if (!sameLedger(drops.getSnapshot(), next)) drops.set(next);
   };
+  // What the source is doing; a view equal to the one shown notifies nothing.
+  const connection = makeExternalStore<ConnectionView>(ConnectionView.NoSource());
+  const publishConnection = (next: ConnectionView): void => {
+    if (!sameConnection(connection.getSnapshot(), next)) connection.set(next);
+  };
   // One read at a time; a source that went away is replaced by an empty one.
   const reads = yield* makeStatedRun((reason) => status.set(TimelineStatus.Stopped({ reason })));
   const plan = (): RunPlan => ({
@@ -250,7 +265,17 @@ export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFee
       lostToRing = 0;
       overflowBase = batch?.overflow() ?? 0;
       callAll(
-        [() => drops.set(NO_LEDGER), () => status.set(READING), moved],
+        [
+          () => drops.set(NO_LEDGER),
+          () => status.set(READING),
+          () =>
+            publishConnection(
+              inputs.held().source === undefined
+                ? ConnectionView.NoSource()
+                : ConnectionView.Stream({ state: SourceState.Connecting() }),
+            ),
+          moved,
+        ],
         "More than one step of the timeline feed's start threw.",
       );
     },
@@ -279,9 +304,16 @@ export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFee
         sourceStages = fromSource(dropped);
         publishDrops();
       });
-      const source = inputs.held().source ?? NO_SOURCE;
+      const configured = inputs.held().source;
+      const source = configured ?? NO_SOURCE;
+      // With no source configured the empty stand-in states nothing: the view stays `NoSource`.
+      const connected =
+        configured === undefined
+          ? undefined
+          : (connections: ReadonlyArray<SourceConnection> | undefined) =>
+              watchConnections(connections, guard(publishConnection));
       if (batch === undefined || nextFrame === undefined) {
-        return runSource({ acceptMany: accept }, source, { counted });
+        return runSource({ acceptMany: accept }, source, { counted, connected });
       }
       const offer = guard((records: ReadonlyArray<StoredRecord>) => {
         batch.offer(records);
@@ -298,7 +330,7 @@ export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFee
         }
       });
       return Effect.all(
-        [runSource({ acceptMany: accept }, source, { live: offer, counted }), flusher],
+        [runSource({ acceptMany: accept }, source, { live: offer, counted, connected }), flusher],
         { concurrency: 2, discard: true },
       ).pipe(
         // A source that fails hands over what it delivered before it did, and the flusher dies with it,
@@ -331,6 +363,7 @@ export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFee
     timeline,
     status: { subscribe: status.subscribe, getSnapshot: status.getSnapshot, restart },
     drops: { subscribe: drops.subscribe, getSnapshot: drops.getSnapshot },
+    connection: { subscribe: connection.subscribe, getSnapshot: connection.getSnapshot },
     pendingCount: () => batch?.pending(),
     pendingBound: () => batch?.bound(),
     configure: inputs.configure,

@@ -18,9 +18,10 @@
  * of whatever feeds it, so a different bound needs no new store (ADR-QD-191).
  */
 import * as Effect from "effect/Effect";
+import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import type { DroppedRecords, StoredRecord } from "@qadi/core";
-import type { Source } from "./Source.ts";
+import type { Source, SourceConnection } from "./Source.ts";
 import { makeExternalStore } from "./ExternalStore.ts";
 import { applyChange, emptyPairIndex, indexedCount, pairedRows } from "./PairIndex.ts";
 import type { PairedEntry } from "./Pairing.ts";
@@ -205,6 +206,9 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
  * after the backlog and after each live chunk, so the drop ledger carries the source's own count
  * and never polls it (DVDATA-07, ADR-QD-237).
  *
+ * `connected` is handed the read's connections as soon as the read answers, in the read's own scope,
+ * so a fork it makes ends with the read (ADR-QD-242).
+ *
  * The chunk is `Stream.runForEachArray` in effect@4.2.0, the name `runForEachChunk` had
  * in the decision that chose it.
  */
@@ -214,6 +218,9 @@ export const runSource = Effect.fn("qadi.devtools.runSource")(function* (
   options?: {
     readonly live?: ((records: ReadonlyArray<StoredRecord>) => void) | undefined;
     readonly counted?: ((dropped: DroppedRecords | undefined) => void) | undefined;
+    readonly connected?:
+      | ((connections: ReadonlyArray<SourceConnection> | undefined) => Effect.Effect<void, never, Scope.Scope>)
+      | undefined;
   },
 ) {
   const live = options?.live ?? store.acceptMany;
@@ -221,6 +228,7 @@ export const runSource = Effect.fn("qadi.devtools.runSource")(function* (
   yield* Effect.scoped(
     Effect.gen(function* () {
       const read = yield* source.read;
+      if (options?.connected !== undefined) yield* options.connected(read.connections);
       const report =
         counted === undefined
           ? Effect.void
