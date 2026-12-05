@@ -628,4 +628,15 @@ test.describe("the review's small copy and markup fixes", () => {
       "Developer view. A server built with @qadi/http sends a denied client AccessDeniedPublic, without this trace.",
     );
   });
+
+  test("the keyboard hint is 13px mono like every other hint", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    const font = (selector: string) =>
+      page.locator(selector).evaluate((element) => {
+        const computed = getComputedStyle(element);
+        return { size: computed.fontSize, family: computed.fontFamily };
+      });
+    expect(await font("#keys")).toEqual(await font("#policy-hint"));
+    expect((await font("#keys")).size).toBe("13px");
+  });
 });
