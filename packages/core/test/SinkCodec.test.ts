@@ -2930,6 +2930,19 @@ describe("the Withheld outcome is on the version-4 wire (BEH-QD-909)", () => {
     );
   });
 
+  it("the version-4 withheld goldens decode to a record whose outcome is Withheld", () => {
+    for (const [text, kept] of [
+      [V4.V4_WITHHELD_DENY, "Deny"],
+      [V4.V4_WITHHELD_FAILURE, "MissingResource"],
+    ] as const) {
+      const record = recordOf(text);
+      assert.strictEqual(record._tag, "Decision");
+      if (record._tag !== "Decision") return;
+      assert.isTrue(Equal.equals(record.outcome, new Withheld({ kept })));
+      assert.strictEqual(stringOf(record), text);
+    }
+  });
+
   it("a withheld outcome decodes back Equal, whatever it kept", () => {
     const allKept: ReadonlyArray<WithheldKept> = [
       "Allow",

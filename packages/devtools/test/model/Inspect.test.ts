@@ -38,6 +38,7 @@ import {
   permitWhen,
   role,
   rules,
+  Withheld,
 } from "@qadi/core";
 import type {
   Combining,
@@ -430,6 +431,14 @@ describe("inspectEntry", () => {
     assert.isUndefined(inspectEntry(timeline.entries[0] ?? fail()));
   });
 
+  it("a withheld record has no tree at all, not an empty one (BEH-QD-909)", () => {
+    const timeline = fold([
+      decisionRecord({ evaluationId: "w", at: 100, outcome: new Withheld({ kept: "Allow" }) }),
+    ]);
+
+    assert.isUndefined(inspectEntry(timeline.entries[0] ?? fail()));
+  });
+
   it("an orphaned outcome has no tree", () => {
     const timeline = fold([obligationRecord({ evaluationId: "ghost", at: 100 })]);
     assert.isUndefined(inspectEntry(timeline.entries[0] ?? fail()));
@@ -446,6 +455,23 @@ describe("readOutcome (ARCH-67)", () => {
     assert.deepStrictEqual(
       readOutcome(hasPermission(read), failed, undefined),
       RecordOutcome.Failed({ error, obligation: ObligationState.NoneOwed() }),
+    );
+  });
+
+  it("a withheld record reads as Withheld, carrying what it kept, with no tree (BEH-QD-909)", () => {
+    assert.deepStrictEqual(
+      readOutcome(hasPermission(read), new Withheld({ kept: "Deny" }), undefined),
+      RecordOutcome.Withheld({ kept: "Deny", obligation: ObligationState.NoneOwed() }),
+    );
+  });
+
+  it("a report on a withheld record is carried, not dropped (BEH-QD-909)", () => {
+    assert.deepStrictEqual(
+      readOutcome(hasPermission(read), new Withheld({ kept: "MissingResource" }), report("Discharged")),
+      RecordOutcome.Withheld({
+        kept: "MissingResource",
+        obligation: ObligationState.Reported({ outcome: "Discharged" }),
+      }),
     );
   });
 

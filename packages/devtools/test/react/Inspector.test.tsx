@@ -9,7 +9,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { render, screen } from "@testing-library/react";
-import { Decided, MissingResource, obligation } from "@qadi/core";
+import { Decided, MissingResource, obligation, Withheld } from "@qadi/core";
 import type { Decision, StoredRecord } from "@qadi/core";
 import { Selected } from "../../src/model/Selection.ts";
 import { emptyTimeline, ingestAll } from "../../src/model/Timeline.ts";
@@ -46,6 +46,16 @@ describe("Inspector — the outcome", () => {
     assert.isNull(screen.queryByTestId("qadi-explanation"));
     assert.isNull(screen.queryByTestId("qadi-fields"));
     assert.isNull(screen.queryByTestId("qadi-obligations"));
+  });
+
+  it("a withheld record shows the word withheld, and no tree, failure or empty reason (BEH-QD-909)", () => {
+    inspectFirst([decisionRecord({ outcome: new Withheld({ kept: "Deny" }) })]);
+
+    assert.include(screen.getByTestId("qadi-withheld").textContent ?? "", "withheld");
+    assert.include(screen.getByTestId("qadi-withheld").textContent ?? "", "Deny");
+    assert.isNull(screen.queryByTestId("qadi-explanation"));
+    assert.isNull(screen.queryByTestId("qadi-failure"));
+    assert.isNull(screen.queryByTestId("qadi-fields"));
   });
 
   it("a denied record shows the tree and no field or duty list", () => {

@@ -28,6 +28,7 @@ import {
   MissingResource,
   role,
   portsLayer,
+  Withheld,
 } from "@qadi/core";
 import type { AllowingTrace, EvaluationOutcome } from "@qadi/core";
 import { baselineDiff, matchesBaseline, replayInput, unseededByReplay } from "../../src/model/Replay.ts";
@@ -223,6 +224,25 @@ describe("baselineDiff", () => {
     // The two failures agree, so nothing *differs* — and it still must not read
     // as a match, because the record cannot attest to one.
     assert.strictEqual(checked(result).comparison._tag, "StillFailed");
+    assert.isFalse(matchesBaseline(result));
+  });
+
+  it("does not compare against a withheld baseline, and says so (BEH-QD-909)", () => {
+    const entry = entryOf(
+      decisionRecord({ evaluationId: "ev-w", outcome: new Withheld({ kept: "Deny" }) }),
+    );
+    const result = baselineDiff(entry, new Decided({ decision: deny() }));
+
+    assert.deepStrictEqual(result, {
+      _tag: "NotCompared",
+      evaluationId: "ev-w",
+      caveat: {
+        _tag: "BaselineWithheld",
+        reason:
+          "the logged record was withheld by its sink's redaction, so there is no trace to compare against",
+      },
+    });
+    // Agreeing verdicts must not read as a match either: nothing was compared.
     assert.isFalse(matchesBaseline(result));
   });
 

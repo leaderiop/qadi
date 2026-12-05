@@ -8,6 +8,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { Withheld } from "@qadi/core";
 import type { PairedEntry } from "../../src/model/Pairing.ts";
 import { entryKey } from "../../src/model/Timeline.ts";
 import type { TimelineEntry } from "../../src/model/Timeline.ts";
@@ -40,6 +41,21 @@ describe("the subject column", () => {
     render(<DecisionLog rows={[row]} selectedKey={undefined} onSelect={() => {}} />);
 
     assert.deepStrictEqual(subjectCells(), ["carol"]);
+  });
+});
+
+// A withheld record kept only a verdict, so its row says "withheld" where a
+// duration would be, never a blank that reads as an empty decision (BEH-QD-909).
+describe("a withheld row", () => {
+  it("shows the word withheld, and the verdict it kept", () => {
+    const row = rowOf(
+      entryOf(decisionRecord({ evaluationId: "w", outcome: new Withheld({ kept: "Deny" }) })),
+    );
+    render(<DecisionLog rows={[row]} selectedKey={undefined} onSelect={() => {}} />);
+
+    const cells = screen.getByTestId("qadi-log-row").querySelectorAll("td");
+    assert.include(screen.getByTestId("qadi-log-row").textContent ?? "", "withheld");
+    assert.strictEqual(cells[5]?.textContent, "withheld");
   });
 });
 
