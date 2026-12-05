@@ -49,8 +49,8 @@ const incompressible = (length: number): string => {
   let seed = 12_345;
   let out = "";
   for (let index = 0; index < length; index += 1) {
-    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-    out += alphabet.charAt(Math.floor(seed / 65_536) % alphabet.length);
+    seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0;
+    out += alphabet.charAt((seed >>> 16) % alphabet.length);
   }
   return out;
 };
@@ -203,8 +203,8 @@ describe("opening a fragment (every refusal has its own cause)", () => {
     expect(rejected(await decodeFragment(await packed(atBound), presets))).toEqual({ _tag: "BadKeys" });
   });
 
-  it("stops reading a 50 MB bomb soon after the bound and cancels it", async () => {
-    const hash = await packed("a".repeat(50_000_000));
+  it("stops reading a 20 MB bomb soon after the bound and cancels it", async () => {
+    const hash = await packed("a".repeat(20_000_000));
     expect(withinFragmentLimit(hash)).toBe(true);
     const Real = DecompressionStream;
     let counted = 0;
@@ -227,7 +227,8 @@ describe("opening a fragment (every refusal has its own cause)", () => {
     vi.stubGlobal("DecompressionStream", Counting);
     expect(rejected(await decodeFragment(hash, presets))).toEqual({ _tag: "TooLargeUnpacked" });
     expect(counted).toBeGreaterThan(MAX_UNPACKED_BYTES);
-    expect(counted).toBeLessThan(MAX_UNPACKED_BYTES + 1_000_000);
+    // Measured at 278,528 of 20,000,000: the bound plus a few chunks, never the bomb.
+    expect(counted).toBeLessThan(MAX_UNPACKED_BYTES + 262_144);
   });
 
   it("gives Unpack when the browser has no DecompressionStream", async () => {
