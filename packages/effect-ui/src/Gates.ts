@@ -32,7 +32,7 @@ import type * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { Command, Component, UiSchema } from "effect/ui";
-import { PolicyRefWire, ResourceWire, SubjectKey } from "@qadi/core";
+import { PolicyRefWire, ResourceWire, SubjectKey, decisionIdOf } from "@qadi/core";
 import type { DecisionResult, DecisionUnavailable } from "@qadi/core";
 import { decisionEntry } from "./Asking.ts";
 import { gateRegistration } from "./GateRegistration.ts";
@@ -96,13 +96,16 @@ const registrationOf = (
     readonly props: typeof gateProps.Type;
     readonly queries: { readonly decision: DecisionResult<DecisionUnavailable> };
   },
-) =>
-  gateRegistration({
+) => {
+  const outcome = readKeyed($.queries.decision, $.model.subject ?? undefined);
+  return gateRegistration({
     kind,
     policy: $.props.policy,
     resource: $.props.resource,
-    state: readKeyed($.queries.decision, $.model.subject ?? undefined)._tag,
+    state: outcome._tag,
+    decisionId: decisionIdOf(outcome),
   });
+};
 
 /** What `Cannot` renders for each way a decision can read: `denied` is required, the rest is optional, and an allow has no arm. */
 export interface CannotArms<V> {

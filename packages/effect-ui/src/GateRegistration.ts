@@ -74,12 +74,14 @@ export interface GateRegistrationEntry {
   readonly policy: PolicyRefWire;
   readonly resource: ResourceWire | undefined;
   readonly state: GateState;
+  /** `decisionIdOf` on the outcome `state` was read from: the id of the decision the gate renders, if it has one (ADR-QD-243). */
+  readonly decisionId: string | undefined;
 }
 
 /**
  * The Subscription that keeps `entry` registered while the gate is mounted.
  *
- * Its deps are everything the entry holds, so a changed state, policy or resource closes the old
+ * Its deps are everything the entry holds, so a changed state, decision id, policy or resource closes the old
  * registration before the new one starts. The stream emits nothing: it registers when it starts,
  * holds, and unregisters when its Scope closes. Without a {@link GateRegistration} it is empty.
  * Resources key by their JSON text, which only costs a needless re-registration when a producer
@@ -88,7 +90,7 @@ export interface GateRegistrationEntry {
 export const gateRegistration = (entry: GateRegistrationEntry): Subscription.Subscription<never> =>
   Subscription.make(
     "qadi/effect-ui/gate",
-    [entry.kind, entry.policy, JSON.stringify(entry.resource ?? null), entry.state],
+    [entry.kind, entry.policy, JSON.stringify(entry.resource ?? null), entry.state, entry.decisionId ?? null],
     () =>
       Stream.unwrap(
         Effect.gen(function* () {
@@ -104,6 +106,7 @@ export const gateRegistration = (entry: GateRegistrationEntry): Subscription.Sub
                 policy: GatePolicy.Ref({ ref: entry.policy }),
                 resource: entry.resource,
                 state: entry.state,
+                decisionId: entry.decisionId,
                 element: undefined,
               }),
             ),

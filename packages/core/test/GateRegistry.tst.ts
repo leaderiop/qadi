@@ -30,6 +30,10 @@ test("a gate instance's state is core's GateState", () => {
   expect<GateInstance["state"]>().type.toBe<GateState>();
 });
 
+test("a gate instance's decision id is a string or undefined (ADR-QD-243)", () => {
+  expect<GateInstance["decisionId"]>().type.toBe<string | undefined>();
+});
+
 test("gateWriterFor answers a writer or undefined", () => {
   expect<ReturnType<typeof gateWriterFor>>().type.toBe<GateWriter | undefined>();
 });

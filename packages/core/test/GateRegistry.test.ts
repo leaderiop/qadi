@@ -35,6 +35,7 @@ describe("one registry, two bindings (DVMOD-05)", () => {
       policy: GatePolicy.Body({ policy: admin }),
       resource,
       state: "Pending",
+      decisionId: undefined,
       element: undefined,
     };
     const ref: GateInstance = {
@@ -44,6 +45,7 @@ describe("one registry, two bindings (DVMOD-05)", () => {
       policy: GatePolicy.Ref({ ref: catalog.ref("admin") }),
       resource,
       state: "Allowed",
+      decisionId: undefined,
       element: undefined,
     };
     writer.register(body);
@@ -138,6 +140,7 @@ describe("a supplied reporter that throws is contained (ADR-QD-239)", () => {
     policy: GatePolicy.Body({ policy: admin }),
     resource: undefined,
     state: "Pending",
+    decisionId: undefined,
     element: undefined,
   });
 
@@ -148,7 +151,7 @@ describe("a supplied reporter that throws is contained (ADR-QD-239)", () => {
     const first = writer.register(gate("x"));
     const second = writer.register(gate("x"));
     expect(registry.instances().map((one) => one.id)).toEqual(["x", "x~1"]);
-    expect(() => second.update("Allowed")).not.toThrow();
+    expect(() => second.update("Allowed", undefined)).not.toThrow();
     expect(registry.instances().map((one) => one.state)).toEqual(["Pending", "Allowed"]);
     expect(() => first.unregister()).not.toThrow();
     expect(() => second.unregister()).not.toThrow();

@@ -24,6 +24,7 @@ const instance = (id: string, state: GateState): GateInstance => ({
   policy: GatePolicy.Body({ policy: canRead }),
   resource: undefined,
   state,
+  decisionId: undefined,
   element: undefined,
 });
 
@@ -57,7 +58,7 @@ describe("the snapshot", () => {
     const registry = makeGateRegistry();
     const handle = writerOf(registry).register(instance("a", "Pending"));
     const before = registry.instances();
-    handle.update("Allowed");
+    handle.update("Allowed", undefined);
     expect(registry.instances()).not.toBe(before);
   });
 
@@ -72,7 +73,7 @@ describe("subscribing", () => {
     const told = notificationsOf(registry);
     const handle = writerOf(registry).register(instance("a", "Pending"));
     expect(told()).toBe(1);
-    handle.update("Allowed");
+    handle.update("Allowed", undefined);
     expect(told()).toBe(2);
     handle.unregister();
     expect(told()).toBe(3);
@@ -82,7 +83,7 @@ describe("subscribing", () => {
     const registry = makeGateRegistry();
     const handle = writerOf(registry).register(instance("a", "Pending"));
     const told = notificationsOf(registry);
-    handle.update("Pending");
+    handle.update("Pending", undefined);
     expect(told()).toBe(0);
   });
 
@@ -106,7 +107,7 @@ describe("subscribing", () => {
 
     // A throw out of `register` fails the test where it is raised.
     const handle = writerOf(registry).register(instance("a", "Pending"));
-    expect(() => handle.update("Allowed")).not.toThrow();
+    expect(() => handle.update("Allowed", undefined)).not.toThrow();
     expect(() => handle.unregister()).not.toThrow();
 
     // The subscriber after the throwing one still heard each of the three.
@@ -124,7 +125,7 @@ describe("a listener that throws is reported, once per registry (ADR-QD-177's ex
       throw second;
     });
     const handle = writerOf(gates).register(instance("a", "Pending"));
-    handle.update("Allowed");
+    handle.update("Allowed", undefined);
     handle.unregister();
   };
 
@@ -166,7 +167,7 @@ describe("interleaving: applied in firing order, eventually consistent", () => {
     const registry = makeGateRegistry();
     const handle = writerOf(registry).register(instance("a", "Pending"));
     handle.unregister();
-    handle.update("Allowed");
+    handle.update("Allowed", undefined);
     expect(registry.instances()).toEqual([]);
   });
 
@@ -175,7 +176,7 @@ describe("interleaving: applied in firing order, eventually consistent", () => {
     // A cleanup that compared the stored object by reference would never evict.
     const registry = makeGateRegistry();
     const handle = writerOf(registry).register(instance("a", "Pending"));
-    handle.update("Allowed");
+    handle.update("Allowed", undefined);
     expect(registry.instances()).toEqual([instance("a", "Allowed")]);
     handle.unregister();
     expect(registry.instances()).toEqual([]);
@@ -199,7 +200,7 @@ describe("interleaving: applied in firing order, eventually consistent", () => {
     first.unregister();
     writerOf(registry).register(instance("a", "Pending"));
 
-    first.update("Allowed");
+    first.update("Allowed", undefined);
 
     expect(registry.instances()).toEqual([instance("a", "Pending")]);
   });
@@ -214,8 +215,8 @@ describe("interleaving: applied in firing order, eventually consistent", () => {
   it("of two updates, the last wins", () => {
     const registry = makeGateRegistry();
     const handle = writerOf(registry).register(instance("a", "Pending"));
-    handle.update("Allowed");
-    handle.update("Denied");
+    handle.update("Allowed", undefined);
+    handle.update("Denied", undefined);
     expect(registry.instances()).toHaveLength(1);
     expect(registry.instances()[0]?.state).toBe("Denied");
   });
@@ -291,7 +292,7 @@ describe("scope and collisions", () => {
     const writer = writerOf(registry);
     writer.register(instance("x", "Allowed"));
     const second = writer.register(instance("x", "Pending"));
-    second.update("Denied");
+    second.update("Denied", undefined);
     expect(registry.instances().map((one) => one.state)).toEqual(["Allowed", "Denied"]);
     second.unregister();
     expect(registry.instances().map((one) => one.id)).toEqual(["x"]);
@@ -347,7 +348,7 @@ describe("against a reference model", () => {
         const registry = makeGateRegistry();
         const writer = writerOf(registry);
         // Every handle ever made, and the model's ordered list of live ones.
-        const handles: Array<{ readonly unregister: () => void; readonly update: (s: GateState) => void }> = [];
+        const handles: Array<{ readonly unregister: () => void; readonly update: (s: GateState, id: string | undefined) => void }> = [];
         const live: Array<{ handle: number; baseId: string; state: GateState }> = [];
 
         for (const operation of operations) {
@@ -359,7 +360,7 @@ describe("against a reference model", () => {
             if (target === undefined) continue;
             const entry = live.find((one) => one.handle === operation.slot);
             if (operation.kind === "update") {
-              target.update(operation.state);
+              target.update(operation.state, undefined);
               if (entry !== undefined) entry.state = operation.state;
             } else {
               target.unregister();

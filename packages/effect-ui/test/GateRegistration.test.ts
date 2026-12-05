@@ -18,6 +18,7 @@ import { decisionLayer } from "../src/DecisionLayer.ts";
 import type { DecisionLayerOptions } from "../src/DecisionLayer.ts";
 import { localEvaluation } from "../src/Evaluation.ts";
 import type { DecisionEvaluation } from "../src/Evaluation.ts";
+import { gateRegistration } from "../src/GateRegistration.ts";
 import { Can, Cannot } from "../src/Gates.ts";
 import { StartupRecheck } from "../src/Recheck.ts";
 import { SetSubject, subjectInitialValue } from "../src/Subject.ts";
@@ -54,6 +55,7 @@ const fieldsOf = (instance: GateInstance) => ({
   policy: instance.policy,
   resource: instance.resource,
   state: instance.state,
+  decisionId: instance.decisionId,
   element: instance.element,
 });
 
@@ -76,6 +78,7 @@ describe("a gate registering in a core registry", () => {
           policy: { _tag: "Ref", ref: catalog.ref("readDoc") },
           resource: undefined,
           state: "Allowed",
+          decisionId: undefined,
           element: undefined,
         },
       ]);
@@ -213,6 +216,73 @@ describe("a gate's registration over its life", () => {
   );
 });
 
+/** The decision ids a registry's instances hold now, in order. */
+const idsOf = (gates: GateRegistry) => gates.instances().map((instance) => instance.decisionId);
+
+/**
+ * A page that registers one `Can`-shaped entry whose decision id is `e-` and its Model's count, in the
+ * state `Allowed` throughout. A gate's own decisions are always seeds, which hold no id here
+ * (ADR-QD-243), so the id's path is driven through `gateRegistration` itself.
+ */
+const idPage = Component.define({ name: "IdPage", model: Schema.Number, message: Moves }).make({
+  init: () => 0,
+  update: { Bumped: ($) => $.set($.model + 1), Switched: ($) => $.model },
+  view: (h, model) => h.el("b").children(String(model)),
+  subscriptions: ($) => [
+    gateRegistration({
+      kind: "Can",
+      policy: catalog.ref("readDoc"),
+      resource: undefined,
+      state: "Allowed",
+      decisionId: `e-${$.model}`,
+    }),
+  ],
+});
+
+describe("a gate's registered decision id (DVISL-07, ADR-QD-243)", () => {
+  it.effect("a gate whose decision is a seed registers no decision id, pending or settled", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const state = yield* stateOf(alice);
+      const latch = yield* Deferred.make<void>();
+      const held: DecisionEvaluation<never> = Effect.succeed((ask) =>
+        Deferred.await(latch).pipe(Effect.as(makeSeededAllow({ subjectKey: ask.state.key }))),
+      );
+      const seen = yield* Effect.gen(function* () {
+        yield* TestHost.mount(canPage, {});
+        yield* TestHost.settle;
+        const before = { states: statesOf(gates), ids: idsOf(gates) };
+        yield* Deferred.succeed(latch, undefined);
+        yield* TestHost.settle;
+        return { before, after: { states: statesOf(gates), ids: idsOf(gates) } };
+      }).pipe(Effect.scoped, Effect.provide(host(state, gates, "client", held)));
+      assert.deepStrictEqual(seen, {
+        before: { states: ["Pending"], ids: [undefined] },
+        after: { states: ["Allowed"], ids: [undefined] },
+      });
+    }),
+  );
+
+  it.effect("an entry registers its decision id, and the same state with a new id is a re-registration carrying it", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const state = yield* stateOf(alice);
+      const seen = yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(idPage, {});
+        yield* TestHost.settle;
+        const before = { states: statesOf(gates), ids: idsOf(gates) };
+        root.send(Moves.Bumped());
+        yield* TestHost.settle;
+        return { before, after: { states: statesOf(gates), ids: idsOf(gates) } };
+      }).pipe(Effect.scoped, Effect.provide(host(state, gates)));
+      assert.deepStrictEqual(seen, {
+        before: { states: ["Allowed"], ids: ["e-0"] },
+        after: { states: ["Allowed"], ids: ["e-1"] },
+      });
+    }),
+  );
+});
+
 describe("a gate with nothing to register in", () => {
   /** The text a page placing one `Can` renders once settled, and what a registry (if any) holds then. */
   const rendered = (layer: ReturnType<typeof host>) =>
@@ -277,6 +347,7 @@ describe("a registry shared by several pages", () => {
         policy: GatePolicy.Ref({ ref: catalog.ref("readDoc") }),
         resource: undefined,
         state: "Allowed",
+        decisionId: undefined,
         element: undefined,
       });
       handle.unregister();
@@ -305,6 +376,7 @@ describe("a registry shared by several pages", () => {
         policy: GatePolicy.Ref({ ref: catalog.ref("readDoc") }),
         resource: undefined,
         state: "Allowed",
+        decisionId: undefined,
         element: undefined,
       });
       // Both pages are live at once, each over its own layer, so each layer's counter starts at one.
