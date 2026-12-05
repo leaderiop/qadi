@@ -198,7 +198,7 @@ export const lines = [
   { s: 3, t: [["  Effect.", "p"], ["provide", "f"], ["(", "p"], ["currentSubjectLayer", "f"], ["(", "p"]] },
   { s: 3, t: [["    ", "p"], ["fromRoles", "f"], ["({ id: ", "p"], ['"u1"', "s"], [", roles: [editor] })", "p"]] },
   { s: 3, t: [["  )),", "p"]] },
-  { s: 3, t: [["  Effect.", "p"], ["provide", "f"], ["(qadiServices),", "p"]] },
+  { s: 3, t: [["  Effect.", "p"], ["provide", "f"], ["(EvaluationServicesNone),", "p"]] },
   { s: 2, t: [[");", "p"]] },
   { s: 0, t: [[" ", "p"]] },
   { s: 4, t: [['// 4 → { id: "doc-1", title: "…" }   internalNotes is not returned', "c"]] },

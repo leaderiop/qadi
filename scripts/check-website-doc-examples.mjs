@@ -24,9 +24,11 @@
  * It also reads the website's facts (`scripts/lib/website-facts.mjs`) so a broken
  * source of one fails here on every run, including where the site build is skipped.
  */
-import { readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { compileFencedExamples } from "./lib/extract-code-fences.mjs";
+import { compareLandingSamples } from "./lib/landing-samples.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
 import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
@@ -86,6 +88,25 @@ try {
   console.error(`website-facts: ${error.message}`);
   process.exit(1);
 }
+
+// The homepage's multi-line samples are rendered from tokens, so each has a compiled twin
+// (`landing-samples.md`) whose marked region must be the rendered text exactly.
+const MIRROR = join(ROOT, "apps/website/src/data/landing-samples.md");
+let mirrorText;
+try {
+  mirrorText = readFileSync(MIRROR, "utf8");
+} catch (error) {
+  console.error(`landing-samples  ${MIRROR} cannot be read: ${error.message}`);
+  process.exit(1);
+}
+const { lines: heroLines } = await import(
+  pathToFileURL(join(ROOT, "apps/website/src/data/landing-content.js")).href
+);
+const sampleProblems = compareLandingSamples(mirrorText, { hero: heroLines });
+for (const problem of sampleProblems) console.error(`landing-samples  ${problem}`);
+if (sampleProblems.length > 0) process.exit(1);
+console.log("landing-samples: 1 sample(s) match");
+files.push(MIRROR);
 
 // Before compiling: a fence that compiles can still render a stale allow, and
 // that is the defect this checker once let through (ARCH-14 C5, ADR-QD-093).
