@@ -12,10 +12,11 @@
  * reads the landing's source and the root surface `scripts/lib/public-surface.mjs` reads, so
  * it runs even where the site build is skipped.
  *
- * Until the playground's presets file exists the gate prints that it has no presets to check,
- * and once it exists, that no preset check is written yet: the notice is stated, never silent.
+ * The playground's presets are evaluated here with the real engine over `@qadi/core`'s built
+ * `lib/` and must return the verdict they promise; two of them must agree with the landing. Like
+ * the names check this reads sources, so it runs before the stated skip and needs core built
+ * (`pnpm typecheck`).
  */
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { tokenText } from "./lib/landing-samples.mjs";
@@ -28,6 +29,7 @@ import {
 import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import { CLAIMS_SELF_CHECK, checkClaims, runClaimsSelfCheck } from "./lib/website-claims.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
+import { PRESETS_SELF_CHECK, loadAndCheckPresets, runPresetsSelfCheck } from "./lib/website-presets.mjs";
 import {
   astroFloor,
   belowFloorNotice,
@@ -112,11 +114,37 @@ for (const problem of nameProblems) console.error(`website-claims  [api-name] ${
 if (nameProblems.length > 0) process.exit(1);
 console.log(`landing-names: ${nameItems.length} name(s) checked, ${landing.arch.length} arch scenario(s) agree`);
 
-// The playground presets arrive in a later phase; until then the gate says it has nothing to check.
+// Every playground preset is evaluated by the real engine in Node and compared with its `expect`.
+// Like the names above this reads sources, not `dist/`, so it runs before the stated skip.
+const presetsMisjudged = runPresetsSelfCheck();
+for (const label of presetsMisjudged) {
+  console.error(
+    `website-claims  [presets] [presets-self-check] planted case "${label}" was not judged as planted (${PRESETS_SELF_CHECK.length} cases)`,
+  );
+}
+if (presetsMisjudged.length > 0) process.exit(1);
+console.log(`website-presets: self-check passed (${PRESETS_SELF_CHECK.length} cases)`);
+let engine;
+let effect;
+try {
+  engine = await import(pathToFileURL(join(ROOT, "apps/website/src/playground/engine.js")).href);
+  effect = await import("effect/Effect");
+} catch (error) {
+  console.error(
+    `website-claims  [presets] cannot import the playground engine (${String(error.message).split("\n")[0]}); build @qadi/core's lib/ first (pnpm typecheck)`,
+  );
+  process.exit(1);
+}
+const presetResult = await loadAndCheckPresets({
+  path: join(ROOT, "apps/website/src/data/playground-presets.json"),
+  arch: landing.arch,
+  runPlayground: engine.runPlayground,
+  runPromise: effect.runPromise,
+});
+for (const problem of presetResult.problems) console.error(`website-claims  ${problem}`);
+if (presetResult.problems.length > 0) process.exit(1);
 console.log(
-  existsSync(join(ROOT, "apps/website/src/data/playground-presets.json"))
-    ? "website-claims: [presets] presets file present, no preset check yet, skipped"
-    : "website-claims: [presets] no presets file, skipped",
+  `website-claims: [presets] ${presetResult.count} preset(s) evaluated by @qadi/core, every expected decision holds`,
 );
 
 const floorResult = astroFloor(join(ROOT, "apps/website"));
