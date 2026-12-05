@@ -1,0 +1,251 @@
+---
+// Standalone top-level page — not part of the Starlight docs collection. The walking skeleton of the
+// playground (PLAY-01): one scenario, run by the real @qadi/core in a module worker. Later plans grow the
+// presets, the share link and the full layout; the default scenario is held inline until the presets file
+// exists. Nothing here decides anything: the page script posts the four fields to the worker.
+import HeadFonts from "../components/HeadFonts.astro";
+import SiteNav from "../components/SiteNav.astro";
+
+const title = "Playground — Qadi";
+const description =
+  "Evaluate a Qadi policy in your browser with the real @qadi/core, then share the state as a link.";
+
+// The CSP directive set of the page. `script-src-attr` allows exactly the one inline handler HeadFonts
+// carries (`this.media='all'`) by its SHA-256, so script-src stays 'self' with no 'unsafe-inline'.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "script-src-attr 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "worker-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
+
+// The default scenario, shown as text with `JSON.stringify` (encoding, not decoding).
+const policy = JSON.stringify(
+  {
+    _tag: "AllOf",
+    policies: [
+      { _tag: "HasRole", role: "editor" },
+      { _tag: "HasPermission", permission: { resource: "doc", action: "read" }, fields: ["id", "title"] },
+    ],
+    fieldStrategy: "Intersection",
+  },
+  null,
+  2,
+);
+const subject = JSON.stringify(
+  { id: "u1", roles: ["editor"], permissions: ["doc:read"], attributes: {} },
+  null,
+  2,
+);
+const resource = JSON.stringify(
+  { id: "doc-1", title: "Quarterly report", internalNotes: "Draft figures, not for readers" },
+  null,
+  2,
+);
+const action = "read";
+---
+
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Security-Policy" content={csp} />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <HeadFonts />
+    <style>
+      :root {
+        --ink: oklch(0.17 0.014 260);
+        --ink-void: oklch(0.13 0.012 260);
+        --ink-raised: oklch(0.19 0.014 260);
+        --parchment: oklch(0.93 0.006 260);
+        --parchment-code: oklch(0.82 0.006 260);
+        --testimony: oklch(0.68 0.01 260);
+        --footnote: oklch(0.6 0.01 260);
+        --teal: oklch(0.72 0.15 195);
+        --teal-bright: oklch(0.78 0.13 195);
+        --gold: oklch(0.75 0.13 80);
+        --font-serif: "Marcellus", "Iowan Old Style", Georgia, serif;
+        --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        color-scheme: dark;
+        scroll-padding-top: 80px;
+      }
+
+      body {
+        margin: 0;
+        background: var(--ink);
+        color: var(--testimony);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: clamp(40px, 6vw, 64px) clamp(1.25rem, 4vw, 3rem) 6rem;
+      }
+
+      h1 {
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: clamp(2.1rem, 5vw, 2.9rem);
+        line-height: 1.15;
+        color: var(--parchment);
+        margin: 0 0 16px;
+      }
+
+      .eyebrow,
+      label {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow {
+        color: var(--teal-bright);
+        margin: 0 0 8px;
+      }
+
+      label {
+        display: block;
+        margin: 24px 0 8px;
+        color: var(--parchment);
+      }
+
+      textarea,
+      input {
+        width: 100%;
+        min-height: 44px;
+        padding: 12px 16px;
+        border: 1px solid var(--footnote);
+        border-radius: 6px;
+        background: var(--ink-void);
+        color: var(--parchment-code);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      textarea {
+        resize: vertical;
+        white-space: pre;
+        overflow: auto;
+      }
+
+      button {
+        margin-top: 24px;
+        min-height: 44px;
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--teal);
+        color: var(--ink-void);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      textarea:focus-visible,
+      input:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+
+      #verdict {
+        margin: 24px 0 16px;
+        font-family: var(--font-serif);
+        font-size: clamp(1.4rem, 3vw, 1.7rem);
+        color: var(--parchment);
+        min-height: 1.2em;
+      }
+
+      pre {
+        margin: 0 0 24px;
+        padding: 16px;
+        border: 1px solid oklch(1 0 0 / 0.1);
+        border-radius: 8px;
+        background: var(--ink-void);
+        color: var(--parchment-code);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      footer.site-footer {
+        border-top: 1px solid oklch(1 0 0 / 0.08);
+        padding: 2rem clamp(1.25rem, 4vw, 3rem);
+        text-align: center;
+        color: var(--footnote);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <SiteNav
+      links={[
+        { href: "/docs/", label: "Docs" },
+        { href: "/playground/", label: "Playground", active: true },
+        { href: "/blog/", label: "Blog" },
+        { href: "/compliance/", label: "Compliance" },
+      ]}
+    />
+
+    <main>
+      <section>
+        <p class="eyebrow">Playground</p>
+        <h1>Evaluate a policy</h1>
+        <p>
+          Edit a policy, a subject and a resource, then run it. The decision, the trace and the
+          explanation come from the real <code>@qadi/core</code>, running in this page.
+        </p>
+      </section>
+
+      <form id="playground" novalidate>
+        <label for="policy">Policy (JSON)</label>
+        <textarea id="policy" rows="16" wrap="off" spellcheck="false" autocomplete="off">{policy}</textarea>
+        <label for="subject">Subject (JSON)</label>
+        <textarea id="subject" rows="8" wrap="off" spellcheck="false" autocomplete="off">{subject}</textarea>
+        <label for="resource">Resource (JSON)</label>
+        <textarea id="resource" rows="6" wrap="off" spellcheck="false" autocomplete="off">{resource}</textarea>
+        <label for="action">Action</label>
+        <input id="action" type="text" autocomplete="off" value={action} />
+        <button id="run" type="submit">Run policy</button>
+
+        <div id="verdict" role="status" aria-live="polite" data-state="loading"></div>
+        <h2 class="eyebrow">Explanation</h2>
+        <pre id="explanation"></pre>
+        <h2 class="eyebrow">Trace · developer view</h2>
+        <pre id="trace"></pre>
+      </form>
+    </main>
+
+    <footer class="site-footer">Qadi is an Effect-native authorization library for TypeScript.</footer>
+
+    <script>
+      import "../playground/page.js";
+    </script>
+  </body>
+</html>

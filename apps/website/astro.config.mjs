@@ -77,5 +77,9 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    // One Effect instance across the page and the worker graph; `@qadi/core` resolves through its
+    // `exports` map to `lib/`, so the playground shows what ships (PLAY-01, PLAY-05).
+    resolve: { dedupe: ["effect"] },
+    worker: { format: "es" },
   },
 });
