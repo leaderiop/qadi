@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 121
 current_phase_name: Model
 status: executing
-stopped_at: Completed QD-121-01-PLAN.md
-last_updated: "2026-12-05T07:17:16.181Z"
+stopped_at: Completed QD-121-02-PLAN.md
+last_updated: "2026-12-05T07:29:25.618Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-121 execution started
-state_head: a6d3eb6a240fb07cea3c2139852459bf28d3fbf2
+state_head: d89c2e86bf04a334ed288299747ca5ec7885f499
 progress:
   total_phases: 9
   completed_phases: 1
   total_plans: 38
-  completed_plans: 19
+  completed_plans: 20
   percent: 11
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-121 (Model) — EXECUTING
-Plan: 2 of 20
+Plan: 3 of 20
 Status: Executing Phase QD-121
 Last activity: 2026-12-05 — Phase QD-121 execution started
 
@@ -1072,6 +1072,7 @@ Progress: [█░░░░░░░░░] 11%
 | Phase QD-120 P18 | ~60min | 3 tasks | 48 files |
 | Phase QD-120 P17 | 75min | 3 tasks | 21 files |
 | Phase QD-121 P01 | 35 min | 2 tasks | 12 files |
+| Phase QD-121 P02 | 20 min | 3 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -1965,6 +1966,7 @@ Progress: [█░░░░░░░░░] 11%
 - [Phase QD-120]: ADR-QD-238: the sink wire is version 1, read alone; every other version is UnsupportedVersion with supported [1]; the pre-0.10 form keeps no version name (CCR-QD-531)
 - [Phase QD-120]: Plan 17: gate 14 probes a string-valued export by a mention beyond its import (VALUE_PROBES), because a Proxy cannot wrap a primitive; callables are probed by call
 - [Phase QD-121]: ADR-QD-239 and ADR-QD-240 record the gate registry contract in core (keyed by gateKeyOf) and Effect UI's gate registration and hydration counters; ADR-QD-183 amended for React's payload-producer Exclude of StaticPayload and PayloadWithFailure
+- [Phase QD-121]: Plan 02: B1 (median of per-run minima at N=5000 at most 1.5x N=500) and B2 (5,000-record backlog under 100 ms) are fixed in bench/model.criteria.json and ADR-QD-241 before any model code (commit ddf7e0d8); a miss is recorded, never retuned
 
 ### Pending Todos
 
@@ -2088,8 +2090,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T07:17:15.882Z
-Stopped at: Completed QD-121-01-PLAN.md
+Last session: 2026-12-05T07:29:25.412Z
+Stopped at: Completed QD-121-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
