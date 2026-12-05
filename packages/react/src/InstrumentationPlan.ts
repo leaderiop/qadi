@@ -10,8 +10,8 @@
  * Out of the barrel (AGENTS.md §9): `QadiProvider.tsx` is its one caller, and the
  * package's own tests reach it directly.
  */
-import type { GateWriter } from "./GateWriter.ts";
-import { gateWriterFor } from "./GateWriter.ts";
+import type { GateWriter } from "@qadi/core";
+import { gateWriterFor } from "@qadi/core";
 
 /**
  * The writer guards register through: none when instrumentation is off, or when `gates`

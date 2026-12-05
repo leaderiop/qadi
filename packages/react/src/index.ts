@@ -17,14 +17,6 @@
  */
 export { runtimeLayer, useDevtoolsFeed } from "./DevtoolsFeed.ts";
 export type { DevtoolsDiagnosticsFeed, DevtoolsFeed } from "./DevtoolsFeed.ts";
-export { makeGateRegistry } from "./GateWriter.ts";
-export type {
-  GateInstance,
-  GateKind,
-  GateRegistry,
-  GateRegistryOptions,
-  GateRenderState,
-} from "./GateWriter.ts";
 export { dehydrateDecisions, hydrateDecisions } from "./HydrationEngine.ts";
 export type {
   DehydrateOptions,

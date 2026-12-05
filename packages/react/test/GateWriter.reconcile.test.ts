@@ -8,26 +8,20 @@
  * unregisters, and what is new registers. The render-level behaviour is in
  * `GateWriter.test.tsx` and `GateRegistration.characterisation.test.tsx`.
  */
-import { hasPermission, permission } from "@qadi/core";
+import { GatePolicy, gateWriterFor, hasPermission, makeGateRegistry, permission } from "@qadi/core";
+import type { GateKind, GateState, GateWriter } from "@qadi/core";
 import { describe, expect, it } from "vitest";
-import { gateWriterFor, makeGateRegistry, reconcile } from "../src/GateWriter.ts";
-import type {
-  GateIdentity,
-  GateKind,
-  GateRenderState,
-  GateWanted,
-  GateWriter,
-  Registered,
-} from "../src/GateWriter.ts";
+import { reconcile } from "../src/GateWriter.ts";
+import type { GateIdentity, GateWanted, Registered } from "../src/GateWriter.ts";
 import { newCanRead, notificationsOf } from "./support/gates.ts";
 
 /** A new `doc:write` policy on every call, as `newCanRead`. */
 const newCanWrite = () => hasPermission(permission("doc", "write"));
 
 type Call =
-  | readonly ["register", string, GateRenderState, Element | undefined]
+  | readonly ["register", string, GateState, object | undefined]
   | readonly ["unregister", string]
-  | readonly ["update", string, GateRenderState];
+  | readonly ["update", string, GateState];
 
 /** A writer that logs every call it is made, and never throws. */
 const fakeWriter = () => {
@@ -59,7 +53,7 @@ const identity = (overrides?: Partial<GateIdentity>): GateIdentity => ({
   ...overrides,
 });
 
-const want = (one: GateIdentity, state: GateRenderState = "Pending"): GateWanted => ({
+const want = (one: GateIdentity, state: GateState = "Pending"): GateWanted => ({
   identity: one,
   state,
 });
@@ -124,7 +118,7 @@ describe("reconcile: registering", () => {
     const policy = newCanWrite();
     const resource = { type: "doc", id: "new" };
     reconcile(writer, nothing, new Map([["a", want(identity({ policy, resource }))]]));
-    expect(registered).toEqual([{ policy, resource }]);
+    expect(registered).toEqual([{ policy: GatePolicy.Body({ policy }), resource }]);
   });
 });
 

@@ -33,7 +33,7 @@
  * (`registry.subscribe`, or `mount`, reached through `RegistryContext`); this
  * package's own hooks have unsubscribed before it runs.
  */
-import type { AuthSubject } from "@qadi/core";
+import type { AuthSubject, GateRegistry } from "@qadi/core";
 import { useAtomValue as useLibraryAtomValue } from "@effect/atom-react/Hooks";
 import { RegistryContext } from "@effect/atom-react/RegistryContext";
 import type * as Atom from "effect/reactivity/Atom";
@@ -46,7 +46,6 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import type { GateRegistry } from "./GateWriter.ts";
 import type { InitialValues } from "./HydrationEngine.ts";
 import {
   instrumentedWriter,

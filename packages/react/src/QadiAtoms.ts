@@ -16,11 +16,12 @@
 import type {
   AuthSubject,
   DecisionResult,
+  GateRegistry,
   Policy,
   Resource,
   StandingEvaluationServices,
 } from "@qadi/core";
-import { DecisionCache } from "@qadi/core";
+import { DecisionCache, makeGateRegistry } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -30,8 +31,6 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { type HydrationTarget, hydrateWith } from "./HydrationEngine.ts";
 import type { HydrationMismatchReporter } from "./HydrationEvent.ts";
 import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
-import type { GateRegistry } from "./GateWriter.ts";
-import { buildGateRegistry } from "./GateWriter.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { isBookCapacity, makeQuestionBook } from "./QuestionBook.ts";
 import { type SeededQuestion, DECISIONS_KEY, makeSeededQuestion } from "./SeededQuestion.ts";
@@ -229,10 +228,14 @@ export const makeQadiAtoms = (
     "makeQadiAtoms",
     options?.onHydrationMismatch,
   );
-  const gates = buildGateRegistry(
-    reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", options?.onGateIdCollision),
-    reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", options?.onGateListenerThrew),
-  );
+  // Core's options leave a reporter out rather than naming it `undefined` (`exactOptionalPropertyTypes`),
+  // and an absent reporter there reports nothing, so a signal that does not speak is left out.
+  const onIdCollision = reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", options?.onGateIdCollision);
+  const onListenerThrew = reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", options?.onGateListenerThrew);
+  const gates = makeGateRegistry({
+    ...(onIdCollision === undefined ? {} : { onIdCollision }),
+    ...(onListenerThrew === undefined ? {} : { onListenerThrew }),
+  });
 
   // One pending sweep per atom set; the book signals it and the sweep reads the book.
   const scheduler = makeSweepScheduler(() => book.sweep(), sweepForkOf(options));
