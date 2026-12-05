@@ -95,6 +95,8 @@ None. The mutation leg of the full `pnpm check` is the only item not re-run here
 
 No gaps. The queued mutation run (`reports/130-04-mutation.log`) should be confirmed green before release, as the owner has already recorded. It does not change this verdict.
 
+**Update 2026-12-05 12:08:** the separate mutation run finished green (`MUTATION_EXIT=0` after 2286 s, with `--ignorePatterns /.claude`): core 97.12, devtools 99.22, predicate-sql 95.45, predicate-prisma 92.44, audit 98.97, http 98.50, react 98.74, effect-ui 94.33, each at or above the break threshold 80. With `check:pr` exit 0, every one of the 31 `pnpm check` steps has now passed. Phase 130 changed no `packages/*` file, so the run on a later HEAD covers the same mutated code.
+
 ---
 
 _Verified: 2026-12-05_

@@ -25,7 +25,7 @@ created: "2026-12-05"
 | **Framework** | Gate scripts with planted-input self-checks (`scripts/lib/website-links.mjs`, `website-claims.mjs`, `website-runtime.mjs`) |
 | **Config file** | `package.json` `check` (steps 30-31); `spec/process/definitions-of-done.md` Rev 1.31 (31 steps) |
 | **Quick run command** | `node scripts/check-website-links.mjs && node scripts/check-website-claims.mjs` (reads the existing `dist/`) |
-| **Full suite command** | `pnpm check` (`pnpm check:pr` green at 130-04; the mutation leg is environment-blocked, see Manual-Only) |
+| **Full suite command** | `pnpm check` (`pnpm check:pr` green at 130-04; mutation run separately and green 2026-12-05, see Manual-Only) |
 | **Estimated runtime** | quick ~3 s; `pnpm website` ~60 s; `check:pr` ~330 s; mutation tens of minutes |
 
 ---
@@ -53,7 +53,7 @@ created: "2026-12-05"
 | 130-03-03 | 03 | 3 | SGATE-02 | — | every landing API name is a root export; presets notice stated | self-check (9 cases) + gate | `checkLandingNames` via `check-website-claims.mjs` (36 names) | ✅ | ✅ green |
 | 130-04-01 | 04 | 4 | SGATE-03 | T-130-12, T-130-14..16 | both gates are steps 30-31, DoD rows and README agree | gate output | `node scripts/check-dod-table.mjs` (31 steps, 229 refs) | ✅ | ✅ green |
 | 130-04-02 | 04 | 4 | SGATE-03 | T-130-13 | one owner for landing names; CCR and revision lines | gate output | `check-dod-table.mjs`, `spec-revise.mjs --check`, `check-website-doc-examples.mjs` (106 blocks) | ✅ | ✅ green |
-| 130-04-03 | 04 | 4 | SGATE-03 | — | a full `pnpm check` is green with both gates in the chain | full run | `pnpm check:pr` (exit 0) + `pnpm mutation` | ✅ | ⚠️ `check:pr` green; mutation pending (environment) |
+| 130-04-03 | 04 | 4 | SGATE-03 | — | a full `pnpm check` is green with both gates in the chain | full run | `pnpm check:pr` (exit 0) + `pnpm mutation` | ✅ | ✅ green (`check:pr` exit 0; separate mutation run exit 0, scores 92.44–99.22) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -77,7 +77,7 @@ Existing infrastructure covers all phase requirements.
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| The `pnpm mutation` leg of the full `pnpm check` on this worktree | SGATE-03 (Task 130-04-03) | Not a coverage gap: the step is automated. It failed here for two environmental reasons unrelated to the phase: Stryker copied the gitignored `.claude/` symlinks into the other checkout (a socket, `ENOTSUP`), then a 100,000-deep core test timed out at 5 s under load 170. A rerun excluding `/.claude` is queued until the machine quietens. | `bash` the eight `stryker run` configs with `--ignorePatterns /.claude` (log: `reports/130-04-mutation.log`) |
+| The `pnpm mutation` leg of the full `pnpm check` on this worktree | SGATE-03 (Task 130-04-03) | Not a coverage gap: the step is automated. It failed here for two environmental reasons unrelated to the phase: Stryker copied the gitignored `.claude/` symlinks into the other checkout (a socket, `ENOTSUP`), then a 100,000-deep core test timed out at 5 s under load 170. A rerun excluding `/.claude` is queued until the machine quietens. **Resolved 2026-12-05 12:08: the rerun exited 0 (2286 s), all eight configs at or above 80.** | `bash` the eight `stryker run` configs with `--ignorePatterns /.claude` (log: `reports/130-04-mutation.log`) |
 
 ---
 
