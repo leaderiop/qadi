@@ -174,7 +174,7 @@ export const panelsView = (outcome) => {
     obligations:
       obligations === undefined || obligations.length === 0
         ? undefined
-        : obligations.map((o) => o.id).join(", "),
+        : obligations.map((o) => (o.advisory ? `${o.id} (advisory)` : o.id)).join(", "),
   };
 };
 

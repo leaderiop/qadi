@@ -83,6 +83,24 @@ test("the pre-rendered default equals a live run of the same preset", async ({ p
   expect(await snapshot()).toEqual(built);
 });
 
+test("an advisory obligation is marked in the Obligations row, a required one is not", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  const policy = {
+    _tag: "Obliged",
+    obligation: { id: "audit-log", attributes: {}, advisory: true },
+    policy: {
+      _tag: "Obliged",
+      obligation: { id: "notify-owner", attributes: {}, advisory: false },
+      policy: { _tag: "HasRole", role: "editor" },
+    },
+  };
+  await page.locator("#policy").fill(JSON.stringify(policy));
+  await page.locator("#run").click();
+  await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
+  await expect(page.locator("#obligations-row")).toBeVisible();
+  await expect(page.locator("#obligations")).toHaveText("audit-log (advisory), notify-owner");
+});
+
 test("no worker starts before the first interaction", async ({ page }) => {
   const workers: Array<string> = [];
   page.on("worker", (worker) => workers.push(worker.url()));

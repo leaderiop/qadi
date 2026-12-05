@@ -354,7 +354,7 @@ The fourth id says "refused" but its title says "denied": the id is D-21's and i
 | Loading | Loading | Loading the evaluator... | none |
 | Running | Running | Evaluating... | none |
 
-Result panels: Explanation (heading `Explanation`), Trace (heading `Trace · developer view`, sentence: "Developer view. A server built with `@qadi/http` sends a denied client `AccessDeniedPublic`, without this trace."), Fields (Allow only: label `Visible fields`, value the field list in mono, `id, title`; and `Obligations` only when the engine returns any). `durationMillis` and `evaluationId` are never displayed (D-09).
+Result panels: Explanation (heading `Explanation`), Trace (heading `Trace · developer view`, sentence: "Developer view. A server built with `@qadi/http` sends a denied client `AccessDeniedPublic`, without this trace."), Fields (Allow only: label `Visible fields`, value the field list in mono, `id, title`; and `Obligations` only when the engine returns any, an advisory one written `id (advisory)`, as core's own explanation writes it). `durationMillis` and `evaluationId` are never displayed (D-09).
 
 Panel empty copy (shown instead of `<pre>` text when a run produced no decision, so a panel is never blank): Explanation and Trace each read "No decision was made, so there is nothing to show." (Refused, Failed, Stopped, Crashed, Not loaded). Before the first run in a fragment-opened page (Loading): the same line.
 
