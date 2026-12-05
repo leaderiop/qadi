@@ -307,21 +307,27 @@ interface QuestionsKey {
 const NO_ROLES: ReadonlyArray<Role> = [];
 
 /**
+ * What a model is built with, and cannot be handed again: it goes to the timeline feed it builds
+ * (`TimelineFeedOptions`), because a scheduler does not change across `configure`.
+ */
+export interface DockModelOptions {
+  readonly nextFrame?: Effect.Effect<void> | undefined;
+}
+
+/**
  * Builds the model bare in the caller's scope; closing it interrupts the source read and any
  * run in flight.
  *
  * The model takes its inputs only through `configure` (ADR-QD-192), so a bare model
  * shows what an empty record shows until it is handed one.
  */
-export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* (): Effect.fn.Return<
-  DockModel,
-  never,
-  Scope.Scope
-> {
+export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* (
+  options?: DockModelOptions,
+): Effect.fn.Return<DockModel, never, Scope.Scope> {
   let held = completeDockInputs({});
   // Reads the source in this scope, once `configure` hands it over; the store it hands back
   // outlives a capacity change.
-  const timelineFeed = yield* makeTimelineFeed();
+  const timelineFeed = yield* makeTimelineFeed(options);
   const timeline = timelineFeed.timeline;
   // The sightings rail, a function of the shown timeline and the held catalogue. Built right
   // after the timeline and before any other subscription, so it moves first; a pause toggle

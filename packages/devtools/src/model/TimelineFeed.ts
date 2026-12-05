@@ -12,8 +12,10 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
+import type { StoredRecord } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
 import { callAll, idleStore, makeExternalStore, sameFields } from "./ExternalStore.ts";
+import { makeFrameBatchUnsafe } from "./FrameBatch.ts";
 import { sourceFromRecords, type Source } from "./Source.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
 import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline } from "./Timeline.ts";
@@ -113,6 +115,20 @@ export interface TimelineFeed {
 }
 
 /**
+ * What a feed is built with, and cannot be handed again: a scheduler does not change across
+ * `configure`.
+ *
+ * Absent, every chunk the source's live stream yields is folded as it is pulled. With
+ * `nextFrame`, live records wait in a batch bounded by the timeline's capacity and are folded
+ * once per frame, after this effect completes; a host passes its animation frame wrapped in an
+ * Effect (the model reads no timer of its own), and a frame that never completes leaves the
+ * batch pending. Backlogs are not paced: a backlog is one fold either way.
+ */
+export interface TimelineFeedOptions {
+  readonly nextFrame?: Effect.Effect<void> | undefined;
+}
+
+/**
  * The one normaliser of a timeline feed's inputs.
  *
  * An omitted field and one holding `undefined` become one field, the capacity is
@@ -168,25 +184,47 @@ export const idleTimelineStatus: TimelineStatusReadout = {
  * Builds the feed bare in the caller's scope; closing it interrupts the read.
  *
  * The feed takes its inputs only through `configure` (ADR-QD-192), so a bare feed holds
- * the default capacity and reads no source until it is handed one.
+ * the default capacity and reads no source until it is handed one. Its options are fixed at
+ * construction: with `nextFrame`, each read forks one flusher beside its live stream, which
+ * waits for a pending record, then for the frame, then folds the batch in one `acceptMany`.
+ * The flusher is part of the read, so a newer read, a restart or the scope closing interrupts
+ * it, and a listener that throws on a flush ends the read as it does on any other record.
  */
-export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(function* (): Effect.fn.Return<
-  TimelineFeed,
-  never,
-  Scope.Scope
-> {
+export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(function* (
+  options?: TimelineFeedOptions,
+): Effect.fn.Return<TimelineFeed, never, Scope.Scope> {
   const timeline = makeTimelineStore();
+  const nextFrame = options?.nextFrame;
+  const batch = nextFrame === undefined ? undefined : makeFrameBatchUnsafe(DEFAULT_TIMELINE_CAPACITY);
 
   const status = makeExternalStore<TimelineStatus>(READING);
   // One read at a time; a source that went away is replaced by an empty one.
   const reads = yield* makeStatedRun((reason) => status.set(TimelineStatus.Stopped({ reason })));
   const plan = (): RunPlan => ({
-    starting: () => status.set(READING),
-    engine: ({ guard }) =>
-      runSource(
-        { acceptMany: guard((records) => timeline.acceptMany(records)) },
-        inputs.held().source ?? NO_SOURCE,
-      ),
+    starting: () => {
+      // The pending batch belongs to the read that is starting, so what an older read left in it goes first.
+      batch?.reset(inputs.held().capacity);
+      status.set(READING);
+    },
+    engine: ({ current, guard }) => {
+      const accept = guard((records: ReadonlyArray<StoredRecord>) => timeline.acceptMany(records));
+      const source = inputs.held().source ?? NO_SOURCE;
+      if (batch === undefined || nextFrame === undefined) return runSource({ acceptMany: accept }, source);
+      // A flusher of a read that was replaced during its frame stops before it takes the new read's records.
+      const flusher = Effect.gen(function* () {
+        while (current()) {
+          yield* batch.ready;
+          yield* nextFrame;
+          if (!current()) return;
+          const records = batch.take();
+          yield* Effect.sync(() => accept(records));
+        }
+      });
+      return Effect.all(
+        [runSource({ acceptMany: accept }, source, guard(batch.offer)), flusher],
+        { concurrency: 2, discard: true },
+      );
+    },
   });
   const restart = () => reads.start(plan());
   // Past the check an input moved, so the read starts again whichever one it was; both
