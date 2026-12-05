@@ -678,7 +678,7 @@ Plans:
   4. A playground state can be shared by URL; opening a shared URL decodes it through the same guarded path, and a hostile or malformed fragment falls back to the default with a readable error (PLAY-04).
   5. The playground loads lazily on its own route within a 200 KB gzip budget and the landing bundle contains no Effect (both measured and recorded); the page labels the trace as the developer view and says it evaluates `main`; `PRODUCT.md` no longer says no evaluator exists (PLAY-05).
 
-**Plans**: 2/10 plans executed
+**Plans**: 3/10 plans executed
 
 Plans:
 **Wave 1**
@@ -688,7 +688,7 @@ Plans:
 - [x] 132-02-PLAN.md (W2): Spike, part 2: the website's Playwright harness (`e2e` script, `check` unchanged), C2 cold start and C7 CSP through the inline-script exits in the UI-SPEC's order
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 132-03-PLAN.md (W3): The spike verdict over C1 to C8; on a fail only, the build-time preset viewer, the harness, PRODUCT.md, requirements and roadmap brought into line, and a drift ledger (D-03)
+- [x] 132-03-PLAN.md (W3): The spike verdict over C1 to C8; on a fail only, the build-time preset viewer, the harness, PRODUCT.md, requirements and roadmap brought into line, and a drift ledger (D-03)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 132-04-PLAN.md (W4): Engine pinned: the website vitest suite wired into `check` with the e2e step, equality with a core reference, refusals, the 65,536 bound at its edge, check order, failures, the hostile vectors timed, and the banned-sink scan with planted cases
@@ -802,7 +802,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
-| 132. Playground core | 2/10 | In Progress | - |
+| 132. Playground core | 3/10 | In Progress | - |
 | 133. Playground depth | 0/TBD | Not started | - |
 | 134. Landing value | 0/TBD | Not started | - |
 | 135. Site UX | 0/TBD | Not started | - |
