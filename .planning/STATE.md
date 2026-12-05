@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-15-PLAN.md
-last_updated: "2026-12-05T03:05:45.923Z"
+stopped_at: Completed QD-120-16-PLAN.md
+last_updated: "2026-12-05T03:14:58.080Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: bb19a8d166f9d28824cadab7687e28a9296bd613
+state_head: c7f8c0db59c7da35c79188e37840dd2af83326e8
 progress:
   total_phases: 9
   completed_phases: 0
-  total_plans: 17
-  completed_plans: 15
+  total_plans: 18
+  completed_plans: 16
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 16 of 17
+Plan: 17 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1067,6 +1067,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-120 P13 | 20 min | 3 tasks | 14 files |
 | Phase QD-120 P14 | 25 min | 3 tasks | 7 files |
 | Phase QD-120 P15 | 35 min | 3 tasks | 13 files |
+| Phase QD-120 P16 | 25 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1955,6 +1956,8 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-120]: The span-key literal budget row for the qadi.reason assertions moved from Source.test.ts to StreamSource.test.ts (AGENTS.md and SPAN_KEY_LITERAL_BUDGET together) — Budget follows the tests that hold the literal; checked in both directions
 - [Phase QD-120]: Plan 14: gate 14's wire-version pins follow ADR-QD-234 (4; 2,3,4); three compiled upgrading.md fences became ts fences, text unchanged
 - [Phase QD-120]: 120-15: PortCallLog.evaluationSpans is an optional public field (a log no collector made vouches for no evaluation and reads NotCollected); a coalesced waiter's compute runs under the claimant's span on both arrival orders
+- [Phase QD-120]: wiringReader is exported from Diagnostics.ts (module-only) and shared by the poll and makeDiagnosticsRead; the wire's Failed has no members, so a host reason cannot cross
+- [Phase QD-120]: The diagnostics wire omits PortCallLog.evaluationSpans as locked by the plan; a remote callsOf reads NotCollected until Phase 123 adds an optional field
 
 ### Pending Todos
 
@@ -2078,8 +2081,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T03:05:45.878Z
-Stopped at: Completed QD-120-15-PLAN.md
+Last session: 2026-12-05T03:14:58.034Z
+Stopped at: Completed QD-120-16-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
