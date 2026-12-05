@@ -74,6 +74,8 @@ export type {
   ObligationState,
   RecordOutcome,
 } from "./model/Inspect.ts";
+export { StoreBound } from "./model/ModelBounds.ts";
+export type { ModelBounds } from "./model/ModelBounds.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";
 export type { PairRole, PairedEntry } from "./model/Pairing.ts";
 export { DEFAULT_PORT_CALL_CAPACITY, RecordCalls, callsOf, collectPortCalls } from "./model/PortCalls.ts";

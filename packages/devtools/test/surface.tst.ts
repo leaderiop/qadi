@@ -30,7 +30,9 @@ import {
   type DropTotal,
   type GatesFeed,
   type GatesSnapshot,
+  type ModelBounds,
   type PortCallCollector,
+  type StoreBound,
   type TimelineFeed,
   type TimelineFeedInputs,
   type TimelineFeedOptions,
@@ -88,6 +90,7 @@ export type {
   HydrationDrops,
   InspectKind,
   InspectNode,
+  ModelBounds,
   NodeStatus,
   NotRetainedReason,
   ObligationState,
@@ -132,6 +135,7 @@ export type {
   SourceRefusal,
   SourceState,
   StillFailed,
+  StoreBound,
   StreamSourceOptions,
   SweepCost,
   SweepPlan,
@@ -437,6 +441,39 @@ test("a feed's drops are four stages, each a core gap count, and a total that is
   expect<ReturnType<typeof dropTotal>>().type.toBe<DropTotal>();
   expect<Parameters<typeof describeDrops>>().type.toBe<[ledger: DropLedger]>();
   expect<ReturnType<typeof describeDrops>>().type.toBe<string>();
+});
+
+test("a model's bounds are one row per store, each a ring, a mirror or a fixed", () => {
+  expect<StoreBound["_tag"]>().type.toBe<"Ring" | "Mirror" | "Fixed">();
+  expect<Extract<StoreBound, { readonly _tag: "Ring" }>>().type.toBe<{
+    readonly _tag: "Ring";
+    readonly capacity: number;
+    readonly occupancy: number;
+  }>();
+  expect<Extract<StoreBound, { readonly _tag: "Mirror" }>>().type.toBe<{
+    readonly _tag: "Mirror";
+    readonly occupancy: number;
+  }>();
+  expect<ModelBounds[keyof ModelBounds]>().type.toBe<StoreBound>();
+  expect<keyof ModelBounds>().type.toBe<
+    | "timeline"
+    | "dock"
+    | "lens"
+    | "explorer"
+    | "roles"
+    | "simulation"
+    | "diagnostics"
+    | "timelineStatus"
+    | "drops"
+    | "questions"
+    | "services"
+    | "hydration"
+    | "bounds"
+    | "pendingBatch"
+    | "pairIndex"
+    | "sightings"
+    | "portCalls"
+  >();
 });
 
 test("a timeline store resizes itself and answers whether it did", () => {

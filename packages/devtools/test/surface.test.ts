@@ -32,6 +32,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "RegistryRead",
   "Selected",
   "SourceState",
+  "StoreBound",
   "TimelineDecision",
   "TimelineOrphan",
   "TimelineStatus",

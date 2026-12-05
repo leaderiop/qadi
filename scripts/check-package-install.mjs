@@ -200,6 +200,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "DropTotal",
   "RecordCalls",
   "SourceState",
+  "StoreBound",
   "callsOf",
   "decodeDiagnostics",
   "describeDrops",
@@ -792,6 +793,7 @@ import {
   makeDiagnosticsRead,
   makeGatesFeed,
   makeTimelineFeed,
+  type ModelBounds,
   type NotRetainedReason,
   type PortCallLog,
   RecordCalls,
@@ -799,6 +801,7 @@ import {
   sourceFromRecords,
   sourceFromStream,
   SourceState,
+  StoreBound,
   type StreamSourceOptions,
   type TimelineFeedOptions,
   verdictOf,
@@ -1027,6 +1030,13 @@ const unsizedWords = describeDrops(unsizedGap);
 expect("an unsized gap reads as unknown", unsizedWords.includes("unknown"), true);
 expect("an unsized gap is never read as nothing lost", unsizedWords.includes("no records lost"), false);
 expect("an unsized gap's total is at least, not exact", DropTotal.$is("AtLeast")(dropTotal(unsizedGap)), true);
+
+// A store's bound is one of three kinds, and the packed declaration names the model's row type: a ring states its
+// capacity beside what it holds, a mirror only what it holds.
+const timelineBound: ModelBounds["timeline"] = StoreBound.Ring({ capacity: 10, occupancy: 3 });
+const rolesBound: ModelBounds["roles"] = StoreBound.Mirror({ occupancy: 2 });
+expect("a ring states its capacity", StoreBound.$is("Ring")(timelineBound) ? timelineBound.capacity : 0, 10);
+expect("a mirror states no capacity", StoreBound.$is("Ring")(rolesBound), false);
 
 // Both readers of a decision stream bound their live half by \`capacity\` and never the prelude, and refuse a
 // capacity that is not a positive integer at the call. Five live frames follow a \`synced\`; a capacity of two
