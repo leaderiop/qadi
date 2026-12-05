@@ -794,3 +794,7 @@ entries:
     file: "241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md"
     title: "The dock model is public, incremental, batched through an injected frame, bounded, and counts its drops by stage"
     status: "Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237"
+  - id: "ADR-QD-242"
+    file: "242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md"
+    title: "The dock island: a renderer chosen by a pre-registered spike, in its own package"
+    status: "Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241"
