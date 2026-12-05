@@ -90,7 +90,7 @@ import type { Source } from "./Source.ts";
 import type { Timeline } from "./Timeline.ts";
 import {
   effectiveCapacity,
-  makeTimelineFeed,
+  makeObservedTimelineFeed,
   type TimelineFeedInputs,
   type TimelineStatusReadout,
 } from "./TimelineFeed.ts";
@@ -371,7 +371,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   let held = completeDockInputs({});
   // Reads the source in this scope, once `configure` hands it over; the store it hands back
   // outlives a capacity change.
-  const timelineFeed = yield* makeTimelineFeed(options);
+  // `bounds` is built below and read only once a restart or a fold calls this, after the build.
+  const timelineFeed = yield* makeObservedTimelineFeed(options, () => bounds.refresh());
   const timeline = timelineFeed.timeline;
   // The sightings rail, a function of the shown timeline and the held catalogue. Built right
   // after the timeline and before any other subscription, so it moves first; a pause toggle

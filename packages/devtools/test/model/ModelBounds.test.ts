@@ -10,7 +10,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
-import { GapCount, hasPermission, permission, role } from "@qadi/core";
+import { GapCount, hasPermission, NO_DROPS, permission, role } from "@qadi/core";
 import type { Policy, StoredRecord } from "@qadi/core";
 import { dockModelOf } from "../builtFeeds.ts";
 import { logOf } from "../dockModelFixtures.ts";
@@ -448,6 +448,81 @@ describe("the model's bounds", () => {
       const model = yield* dockModelOf({ catalogue: { roles: many } });
 
       assert.deepStrictEqual(model.bounds.getSnapshot().roles, StoreBound.Mirror({ occupancy: 50 }));
+    }),
+  );
+
+  it.effect("DVMOD-03 a restart empties the pending batch, and the row stops saying records wait in it", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const queue = yield* Queue.unbounded<StoredRecord>();
+      // A source that counts its losses as none, so a restart moves the ledger from zero to zero.
+      const source: Source = {
+        read: Effect.succeed({ backlog: [], live: Stream.fromQueue(queue), dropped: Effect.succeed(NO_DROPS) }),
+      };
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      model.configure({ capacity: 200, source });
+      yield* settleTurns;
+      yield* offerEach(queue, records(5));
+      yield* settleTurns;
+      // A roles publish reads the batch while the five wait.
+      model.configure({ capacity: 200, source, catalogue: { roles: [editor] } });
+      yield* settleTurns;
+      assert.deepStrictEqual(model.bounds.getSnapshot().pendingBatch, StoreBound.Ring({ capacity: 200, occupancy: 5 }));
+
+      model.timelineStatus.restart();
+      yield* settleTurns;
+
+      assert.deepStrictEqual(model.bounds.getSnapshot().pendingBatch, StoreBound.Ring({ capacity: 200, occupancy: 0 }));
+    }),
+  );
+
+  it.effect("DVMOD-03 a flush that changes nothing empties the batch, and the row stops saying records wait in it", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const queue = yield* Queue.unbounded<StoredRecord>();
+      const source = queuedSource(queue);
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      model.configure({ capacity: 200, source });
+      yield* settleTurns;
+      yield* offerEach(queue, records(3));
+      yield* settleTurns;
+      yield* frame.fire;
+      yield* settleTurns;
+      // The same three slots again: every one is a duplicate, so the flush publishes no timeline.
+      yield* offerEach(queue, records(3));
+      yield* settleTurns;
+      model.configure({ capacity: 200, source, catalogue: { roles: [editor] } });
+      yield* settleTurns;
+      assert.deepStrictEqual(model.bounds.getSnapshot().pendingBatch, StoreBound.Ring({ capacity: 200, occupancy: 3 }));
+
+      yield* frame.fire;
+      yield* settleTurns;
+
+      assert.deepStrictEqual(model.bounds.getSnapshot().pendingBatch, StoreBound.Ring({ capacity: 200, occupancy: 0 }));
+    }),
+  );
+
+  it.effect("DVMOD-03 while the view is paused the pair index row follows the records the index holds", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const queue = yield* Queue.unbounded<StoredRecord>();
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      model.configure({ capacity: 200, source: queuedSource(queue) });
+      yield* settleTurns;
+      yield* offerEach(queue, records(3));
+      yield* settleTurns;
+      yield* frame.fire;
+      yield* settleTurns;
+      model.timeline.setPaused(true);
+
+      yield* offerEach(queue, [record("p1", 10), record("p2", 11)]);
+      yield* settleTurns;
+      yield* frame.fire;
+      yield* settleTurns;
+
+      const rows = model.bounds.getSnapshot();
+      assert.deepStrictEqual(rows.timeline, StoreBound.Ring({ capacity: 200, occupancy: 3 }));
+      assert.deepStrictEqual(rows.pairIndex, StoreBound.Ring({ capacity: 200, occupancy: 5 }));
     }),
   );
 });

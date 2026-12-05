@@ -209,8 +209,19 @@ export const idleTimelineStatus: TimelineStatusReadout = {
  * The flusher is part of the read, so a newer read, a restart or the scope closing interrupts
  * it, and a listener that throws on a flush ends the read as it does on any other record.
  */
-export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(function* (
-  options?: TimelineFeedOptions,
+export const makeTimelineFeed = (options?: TimelineFeedOptions): Effect.Effect<TimelineFeed, never, Scope.Scope> =>
+  makeObservedTimelineFeed(options, () => {});
+
+/**
+ * The feed, and a call to `moved` whenever something the model's `bounds` counts moves without a
+ * publish of any store it listens to: the pending batch emptied by a restart or a flush, and the
+ * pair index folded while the view is paused. The dock model passes its `bounds` refresh, which
+ * reads plain counts and publishes nothing when they match, so a fold that publishes anyway costs
+ * one comparison. Package-private (ADR-QD-099): the public builder passes nothing.
+ */
+export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(function* (
+  options: TimelineFeedOptions | undefined,
+  moved: () => void,
 ): Effect.fn.Return<TimelineFeed, never, Scope.Scope> {
   const timeline = makeTimelineStore();
   const nextFrame = options?.nextFrame;
@@ -238,7 +249,10 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
       sourceStages = NO_LEDGER;
       lostToRing = 0;
       overflowBase = batch?.overflow() ?? 0;
-      callAll([() => drops.set(NO_LEDGER), () => status.set(READING)], "More than one step of the timeline feed's start threw.");
+      callAll(
+        [() => drops.set(NO_LEDGER), () => status.set(READING), moved],
+        "More than one step of the timeline feed's start threw.",
+      );
     },
     engine: ({ current, guard }) => {
       // The timeline folds first, and the ledger follows whatever a listener threw on that publish. A
@@ -255,6 +269,8 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
             () => {
               if (current()) publishDrops();
             },
+            // The flush emptied the batch and a paused fold moved the pair index, which no store `bounds` hears of.
+            moved,
           ],
           "More than one step of the timeline feed's fold threw.",
         );
