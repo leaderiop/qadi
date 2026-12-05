@@ -15,17 +15,19 @@
  * one, which is the failure mode BEH-QD-217 was written to prevent and is
  * preserved rather than abandoned.
  *
- * Nothing in this file touches the DOM. `element` is `unknown` here because a
- * headless model has no business knowing what one is — only whether the reader
- * has something to point at. `react/Lens.ts` is where that becomes an `Element`.
+ * Nothing in this file touches the DOM. A guard's `element` is `object` in core's
+ * `GateInstance`, because a headless model has no business knowing what one is —
+ * only whether the reader has something to point at. `react/Lens.ts` is where that
+ * becomes an `Element`. The guards are core's own `GateInstance`, read from core's
+ * `GateRegistry` (ADR-QD-239), so a binding and this model agree on one type.
  */
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Record from "effect/Record";
-import { gateStates, isGateState } from "@qadi/core";
-import type { GateState, Policy, Resource } from "@qadi/core";
+import { GatePolicy, gateStates, isGateState } from "@qadi/core";
+import type { GateInstance, GateState, Policy, PolicyRefWire, Resource } from "@qadi/core";
 import { policyLabel } from "./Catalogue.ts";
 import type { DisplayState } from "./Verdict.ts";
 
@@ -45,30 +47,6 @@ export interface AskedQuestionLike {
   readonly policy: Policy;
   /** Absent when the question was asked with no resource in scope. */
   readonly resource?: Resource | undefined;
-}
-
-/**
- * One live guard, as `@qadi/react`'s registry reports it.
- *
- * Structurally identical to that package's `GateInstance` and deliberately not
- * imported from it, exactly as `AskedQuestionLike` is not: `@qadi/devtools` does
- * not depend on `@qadi/react`. A host hands the registry that lists them, `atoms.gates`, as a
- * {@link GateRegistryLike}, and never the instances themselves.
- *
- * `kind` and `state` are `string` rather than the unions that produced them, for
- * the reason `PortCalls.ts` gives about span attributes and `Hydration.ts` gives
- * about frequency keys: this package reads a structure it does not own. A value
- * it does not recognise is shown as itself rather than dropped or coerced —
- * a wrong label is a visible defect, and a silently missing row is not.
- */
-export interface GateInstanceLike {
-  readonly id: string;
-  readonly kind: string;
-  readonly policy: Policy;
-  readonly resource?: Resource | undefined;
-  readonly state: string;
-  /** Opaque. The model knows only whether there is one. */
-  readonly element?: unknown;
 }
 
 /**
@@ -113,12 +91,12 @@ export interface GateStateCount {
 
 /** Every live guard asking one question. */
 export interface GateGroup {
-  readonly policy: Policy;
+  readonly policy: GatePolicy;
   /** Absent when the question is asked with no resource in scope. */
   readonly resource: Resource | undefined;
   /** A stable display name. Two distinct policies may share one. */
   readonly label: string;
-  readonly instances: ReadonlyArray<GateInstanceLike>;
+  readonly instances: ReadonlyArray<GateInstance>;
   /** Non-zero states only, worst news first. */
   readonly counts: ReadonlyArray<GateStateCount>;
   /** How many of them the lens can actually point at. */
@@ -126,10 +104,12 @@ export interface GateGroup {
 }
 
 /** Whether the reader has something to point at for this instance. */
-export const isLocatable = (self: GateInstanceLike): boolean =>
+export const isLocatable = (self: GateInstance): boolean =>
   self.element !== undefined && self.element !== null;
 
-const sameQuestion = (a: GateInstanceLike, b: GateInstanceLike): boolean =>
+// `Data.taggedEnum` values compare structurally under `Equal.equals`, a body by its policy and a
+// reference by its text, so grouping decides what it decided over the bare policy.
+const sameQuestion = (a: GateInstance, b: GateInstance): boolean =>
   Equal.equals(a.policy, b.policy) && Equal.equals(a.resource, b.resource);
 
 const rank = (state: string): number => {
@@ -139,7 +119,7 @@ const rank = (state: string): number => {
   return index === -1 ? GATE_STATES.length : index;
 };
 
-const countsOf = (instances: ReadonlyArray<GateInstanceLike>): ReadonlyArray<GateStateCount> =>
+const countsOf = (instances: ReadonlyArray<GateInstance>): ReadonlyArray<GateStateCount> =>
   // Only states that occurred. A row of zeros per state would be four fifths
   // noise on a panel that already lists the instances themselves — the opposite
   // call from `hydrationActivity`'s drop reasons, where the *closed set* is the
@@ -147,7 +127,7 @@ const countsOf = (instances: ReadonlyArray<GateInstanceLike>): ReadonlyArray<Gat
   // — `instance.state` is a plain string key, unlike `gateGroups`'s grouping
   // below, which groups by `Equal.equals` structural equality over a `Policy`
   // and a `Resource` and has no string key to give it.
-  Record.toEntries(Arr.groupBy(instances, (instance) => instance.state))
+  Record.toEntries(Arr.groupBy(instances, (instance): string => instance.state))
     .map(([state, group]) => ({ state, count: group.length }))
     .sort((a, b) => rank(a.state) - rank(b.state));
 
@@ -166,7 +146,7 @@ const countsOf = (instances: ReadonlyArray<GateInstanceLike>): ReadonlyArray<Gat
 /**
  * A group under construction, carrying its first member **beside** the list.
  *
- * The shape is the point. Written as a bare `Array<GateInstanceLike>` this
+ * The shape is the point. Written as a bare `Array<GateInstance>` this
  * needed `group[0] !== undefined` to satisfy `noUncheckedIndexedAccess`, and a
  * second such check when reading the head back out — two conditions that can
  * never be false, because a group is only ever created as `[instance]`. The
@@ -177,12 +157,26 @@ const countsOf = (instances: ReadonlyArray<GateInstanceLike>): ReadonlyArray<Gat
  * no index access here and so nothing to guard.
  */
 interface Grouping {
-  readonly first: GateInstanceLike;
-  readonly members: Array<GateInstanceLike>;
+  readonly first: GateInstance;
+  readonly members: Array<GateInstance>;
 }
 
+/** A reference's own text: everything before its last `#`, which only carries the hash. */
+const refText = (ref: PolicyRefWire): string => {
+  const hash = ref.lastIndexOf("#");
+  return hash === -1 ? ref : ref.slice(0, hash);
+};
+
+/** A group's display name: a body's label, or the reference's text before its last `#`. */
+const labelOfPolicy: (policy: GatePolicy) => string = Match.type<GatePolicy>().pipe(
+  Match.tagsExhaustive({
+    Body: ({ policy }) => policyLabel(policy),
+    Ref: ({ ref }) => refText(ref),
+  }),
+);
+
 export const gateGroups = (
-  instances: ReadonlyArray<GateInstanceLike>,
+  instances: ReadonlyArray<GateInstance>,
 ): ReadonlyArray<GateGroup> => {
   const groups: Array<Grouping> = [];
 
@@ -195,7 +189,7 @@ export const gateGroups = (
   return groups.map((group) => ({
     policy: group.first.policy,
     resource: group.first.resource,
-    label: policyLabel(group.first.policy),
+    label: labelOfPolicy(group.first.policy),
     instances: group.members,
     counts: countsOf(group.members),
     locatable: group.members.filter(isLocatable).length,
@@ -215,7 +209,7 @@ export const gateGroups = (
  * "nothing to highlight".
  */
 export const locatableIds = (
-  instances: ReadonlyArray<GateInstanceLike>,
+  instances: ReadonlyArray<GateInstance>,
 ): ReadonlyArray<string> => instances.filter(isLocatable).map((instance) => instance.id);
 
 /**
@@ -230,32 +224,19 @@ export const instancesAsking = (
   groups: ReadonlyArray<GateGroup>,
   policy: Policy,
   resource: Resource | undefined,
-): ReadonlyArray<GateInstanceLike> =>
+): ReadonlyArray<GateInstance> =>
   groups.find(
-    (group) => Equal.equals(group.policy, policy) && Equal.equals(group.resource, resource),
+    (group) =>
+      Equal.equals(group.policy, GatePolicy.Body({ policy })) &&
+      Equal.equals(group.resource, resource),
   )?.instances ?? [];
-
-/**
- * A registry of live guards, as the dock model reads it.
- *
- * Structurally `@qadi/react`'s `GateRegistry`, and deliberately not imported from
- * it, for the reason `GateInstanceLike` is not (ADR-QD-053). The model subscribes
- * to it in its own scope, so a host hands the registry and wires nothing.
- *
- * `instances` must return the same array until something changed, as react's
- * registry does: the questions store keeps its snapshot by comparing that reference.
- */
-export interface GateRegistryLike {
-  readonly instances: () => ReadonlyArray<GateInstanceLike>;
-  readonly subscribe: (listener: () => void) => () => void;
-}
 
 /** What the registry reads as: absent, the registry's own list, or why the read or the watch threw. */
 export type RegistryRead = Data.TaggedEnum<{
   /** No registry was handed. */
   Unwatched: {};
   /** The registry's own array, never copied. */
-  Read: { readonly instances: ReadonlyArray<GateInstanceLike> };
+  Read: { readonly instances: ReadonlyArray<GateInstance> };
   /**
    * `instances` or `subscribe` threw. `reason` is `causeMessage`'s text of the throw, a
    * `Cause.pretty` trace whenever one renders, for the host's own process: it must not cross
@@ -295,7 +276,7 @@ export interface GatesSnapshot {
  */
 export interface QuestionRow {
   readonly question: AskedQuestionLike;
-  readonly asking: ReadonlyArray<GateInstanceLike> | undefined;
+  readonly asking: ReadonlyArray<GateInstance> | undefined;
 }
 
 /**
@@ -334,10 +315,10 @@ export interface QuestionsSnapshot {
   readonly gates: GatesView;
   readonly questions: QuestionsView;
   /** Every guard the registry lists: its own array, never a copy, or one constant when absent or unread. */
-  readonly instances: ReadonlyArray<GateInstanceLike>;
+  readonly instances: ReadonlyArray<GateInstance>;
 }
 
-const NO_INSTANCES: ReadonlyArray<GateInstanceLike> = [];
+const NO_INSTANCES: ReadonlyArray<GateInstance> = [];
 const GATES_ABSENT = GatesView.Absent();
 const GATES_EMPTY = GatesView.Empty();
 const GATES_LISTED = GatesView.Listed();
@@ -355,11 +336,11 @@ const rowsView = (questions: ReadonlyArray<AskedQuestionLike>, rowOf: RowOf): Qu
 /** What the registry's read decides: the gates view, every guard for the lens, and who is asking a question. */
 interface RegistryJoin {
   readonly gates: GatesView;
-  readonly instances: ReadonlyArray<GateInstanceLike>;
-  readonly askingOf: (question: AskedQuestionLike) => ReadonlyArray<GateInstanceLike> | undefined;
+  readonly instances: ReadonlyArray<GateInstance>;
+  readonly askingOf: (question: AskedQuestionLike) => ReadonlyArray<GateInstance> | undefined;
 }
 
-const listing = (gates: GatesView, instances: ReadonlyArray<GateInstanceLike>): RegistryJoin => {
+const listing = (gates: GatesView, instances: ReadonlyArray<GateInstance>): RegistryJoin => {
   const groups = gateGroups(instances);
   return {
     gates,

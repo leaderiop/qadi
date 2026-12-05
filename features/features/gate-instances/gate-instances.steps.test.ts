@@ -6,9 +6,10 @@
  * observe that without mounting one. `@testing-library/react` and a DOM come
  * from the same devDependencies the package's own suite uses.
  *
- * The grouping is asserted over `@qadi/devtools`' public `GateInstanceLike`, which
- * does not depend on `@qadi/react`: the two agree about what one question is only
- * because both go through `Equal.equals`.
+ * The grouping is asserted over `@qadi/core`'s `GateInstance`, the one contract
+ * `@qadi/react` registers into and `@qadi/devtools` reads (ADR-QD-239): the two
+ * agree about what one question is because both go through `Equal.equals` over the
+ * guard's `GatePolicy`.
  *
  * The registry under test is the scenario's own atom set's `gates`
  * (ADR-QD-080), which lives in World state beside the rest of the step state
@@ -26,13 +27,13 @@ import * as Ref from "effect/Ref";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import {
   EvaluationServicesNone,
+  GatePolicy,
   hasPermission,
   hasRole,
   makeSubject,
   permission,
 } from "@qadi/core";
-import type { Policy } from "@qadi/core";
-import type { GateInstanceLike } from "@qadi/devtools";
+import type { GateInstance, Policy } from "@qadi/core";
 import type { QadiAtoms } from "@qadi/react";
 
 // Registered before `@testing-library/react` is imported: it reads `document`
@@ -67,22 +68,22 @@ const policyNamed = (name: string): Policy => {
  * compared with `Equal.equals`.
  *
  * What the dock's Questions panel groups by. The grouping function itself is
- * package-private (ARCH-40), so this reads the same rule off the public
- * `GateInstanceLike`: the two packages agree about what one question is only
- * because both go through `Equal.equals`.
+ * package-private (ARCH-40), so this reads the same rule off core's
+ * `GateInstance`: the two packages agree about what one question is because
+ * both go through `Equal.equals`.
  */
-const questionsAsked = (xs: ReadonlyArray<GateInstanceLike>): number =>
+const questionsAsked = (xs: ReadonlyArray<GateInstance>): number =>
   xs.filter(
     (g, i) =>
       xs.findIndex((h) => Equal.equals(h.policy, g.policy) && Equal.equals(h.resource, g.resource)) === i,
   ).length;
 
 /** A guard with a node of its own can be pointed at; a hook has none. */
-const locatable = (g: GateInstanceLike): boolean => g.element !== undefined && g.element !== null;
+const locatable = (g: GateInstance): boolean => g.element !== undefined && g.element !== null;
 
 const instances = Effect.fn("gate-instances.instances")(function* () {
   const { atoms: built } = yield* readState();
-  const listed: ReadonlyArray<GateInstanceLike> = built?.gates.instances() ?? [];
+  const listed: ReadonlyArray<GateInstance> = built?.gates.instances() ?? [];
   return listed;
 });
 
@@ -279,6 +280,10 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
     assert.equal((yield* theOne()).state, state);
   });
 
+  Then("that guard is registered by the {string} binding", function* (binding: string) {
+    assert.equal((yield* theOne()).binding, binding);
+  });
+
   Then("{int} guard can be pointed at", function* (count: number) {
     assert.equal((yield* instances()).filter(locatable).length, count);
   });
@@ -300,7 +305,7 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
     const { atoms: first } = yield* readState();
     assert.deepEqual(
       first?.gates.instances().map((one) => one.policy),
-      Array.from({ length: count }, () => policyNamed(name)),
+      Array.from({ length: count }, () => GatePolicy.Body({ policy: policyNamed(name) })),
     );
   });
 
@@ -308,7 +313,7 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
     const { secondAtoms } = yield* readState();
     assert.deepEqual(
       secondAtoms?.gates.instances().map((one) => one.policy),
-      Array.from({ length: count }, () => policyNamed(name)),
+      Array.from({ length: count }, () => GatePolicy.Body({ policy: policyNamed(name) })),
     );
   });
 });

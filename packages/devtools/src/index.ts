@@ -51,7 +51,7 @@ export {
 } from "./model/Filters.ts";
 export type { Filters } from "./model/Filters.ts";
 export { AskedRead, RegistryRead } from "./model/Gates.ts";
-export type { AskedQuestionLike, GateInstanceLike, GateRegistryLike, GatesSnapshot } from "./model/Gates.ts";
+export type { AskedQuestionLike, GatesSnapshot } from "./model/Gates.ts";
 export { DEFAULT_QUESTIONS_INTERVAL_MILLIS, makeGatesFeed } from "./model/GatesFeed.ts";
 export type { GatesFeed, GatesFeedInputs } from "./model/GatesFeed.ts";
 export type { HeldChoice } from "./model/HeldChoice.ts";

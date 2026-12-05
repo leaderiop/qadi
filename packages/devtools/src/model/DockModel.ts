@@ -40,7 +40,7 @@
  */
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
-import type { Role } from "@qadi/core";
+import type { GateRegistry, Role } from "@qadi/core";
 import { catalogueOf, type Catalogue, type PolicySighting } from "./Catalogue.ts";
 import {
   isUnsampled,
@@ -60,7 +60,6 @@ import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.t
 import {
   joinQuestions,
   type AskedQuestionLike,
-  type GateRegistryLike,
   type QuestionsSnapshot,
 } from "./Gates.ts";
 import { makeGatesFeed, type GatesFeedInputs } from "./GatesFeed.ts";
@@ -127,7 +126,7 @@ export interface DockModelInputs {
    * re-render when a guard mounts or goes (ADR-QD-162). Absent: the panel says none was
    * handed over.
    */
-  readonly gates?: GateRegistryLike | undefined;
+  readonly gates?: GateRegistry | undefined;
   /**
    * The questions asked so far, usually the feed's `questions` or `atoms.asked` from `@qadi/react`.
    *

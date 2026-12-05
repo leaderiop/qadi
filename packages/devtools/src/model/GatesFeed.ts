@@ -28,13 +28,13 @@ import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
+import type { GateRegistry } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
 import { makeExternalStore, makePairWriter, sameFields } from "./ExternalStore.ts";
 import {
   AskedRead,
   RegistryRead,
   type AskedQuestionLike,
-  type GateRegistryLike,
   type GatesSnapshot,
 } from "./Gates.ts";
 import { makeSupersedingRun } from "./SupersedingRun.ts";
@@ -54,7 +54,7 @@ export const DEFAULT_QUESTIONS_INTERVAL_MILLIS = 2_000;
  * (ADR-QD-192): a list or thunk rebuilt each render is a move each render.
  */
 export interface GatesFeedInputs {
-  readonly gates?: GateRegistryLike | undefined;
+  readonly gates?: GateRegistry | undefined;
   readonly questions?: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
   /**
    * Questions asked elsewhere, usually a reading's.
@@ -168,7 +168,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   never,
   Scope.Scope
 > {
-  let registryNow: GateRegistryLike | undefined;
+  let registryNow: GateRegistry | undefined;
   let release = () => {};
   // Why `subscribe` threw, if it did: the registry's changes then may not reach the feed, until `configure` watches again.
   let watchFailure: Stated | undefined;
@@ -261,7 +261,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   // The handle leaves the feed's state before it is called, so a release that throws neither skips the
   // new subscription nor runs again on the next `configure` or in the finalizer. A release that throws
   // is not stated: it belongs to a registry the feed no longer reads, and has nowhere honest to be shown.
-  const watch = (registry: GateRegistryLike | undefined) => {
+  const watch = (registry: GateRegistry | undefined) => {
     const held = release;
     release = () => {};
     watchFailure = undefined;

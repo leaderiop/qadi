@@ -35,6 +35,7 @@ Feature: Finding the component a missing control belongs to
     Given a page with 1 guard on "admin"
     When the page renders with instrumentation
     Then that guard reports the state "Denied"
+    And that guard is registered by the "react" binding
 
   Scenario: An allowed guard records that too
     Given a page with 1 guard on "doc:read"

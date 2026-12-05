@@ -24,11 +24,10 @@
 import * as Match from "effect/Match";
 import type { CSSProperties, FC, ReactNode } from "react";
 import { useEffect, useRef } from "react";
-import type { Resource } from "@qadi/core";
+import type { GateInstance, Resource } from "@qadi/core";
 import { policyLabel } from "../model/Catalogue.ts";
 import type { ReadableStore } from "../model/ExternalStore.ts";
 import type {
-  GateInstanceLike,
   GatesView,
   QuestionRow,
   QuestionsSnapshot,
@@ -257,7 +256,7 @@ const Question: FC<{
 
 /** One guard, and whether the reader just picked it off the page. */
 const InstanceRow: FC<{
-  readonly instance: GateInstanceLike;
+  readonly instance: GateInstance;
   readonly picked: boolean;
   readonly session: LensSession;
 }> = ({ instance, picked, session }) => {
