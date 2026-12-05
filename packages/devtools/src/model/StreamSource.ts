@@ -81,8 +81,8 @@ export const BACKOFF_BASE_MILLIS = 500;
 export const BACKOFF_CAP_MILLIS = 30_000;
 
 /**
- * The wait before the retry that follows `failures` attempts in a row that did not reach
- * `Connected`: full jitter, uniform in `[0, min(cap, base * 2^failures))`, drawn from effect's
+ * The wait before the retry that follows `failures` attempts in a row that delivered no
+ * frame: full jitter, uniform in `[0, min(cap, base * 2^failures))`, drawn from effect's
  * `Random` so a test pins it. Full jitter rather than a fixed step so a fleet of readers whose
  * server restarted does not come back together.
  */
@@ -94,7 +94,7 @@ const backoffMillis = Effect.fn("qadi.devtools.sourceFromStream.backoff")(functi
 interface Position {
   /** The next attempt's label: frames of one attempt are one connection (BEH-QD-911). */
   connection: number;
-  /** Attempts in a row that did not reach `Connected`. */
+  /** Attempts in a row that delivered no frame. */
   failures: number;
   /** The id of the last record frame received on any connection: what a resume sends back. */
   lastEventId: string | undefined;
@@ -174,6 +174,8 @@ const connect = Effect.fn("qadi.devtools.sourceFromStream.connect")(
           Effect.sync(() => {
             const name = decisionEventOf(event.event);
             if (name === undefined) return;
+            // A frame arrived, so the connection did serve: the wait after it starts from the first step again.
+            position.failures = 0;
             // An empty id is no id, as the browser's `EventSource` reads it.
             const id = event.id === undefined || event.id === "" ? undefined : event.id;
             // `synced` has no position of its own: the last id is always a record's.
@@ -212,13 +214,9 @@ export const sourceFromStream = (options: StreamSourceOptions): Source => {
       const state = yield* SubscriptionRef.make<SourceState>(SourceState.Connecting());
       const set = (next: SourceState) => SubscriptionRef.set(state, next);
       const position: Position = { connection: 0, failures: 0, lastEventId: undefined };
-      // Served: the wait after this connection starts from the first step again.
-      const connected = Effect.andThen(
-        Effect.sync(() => {
-          position.failures = 0;
-        }),
-        set(SourceState.Connected()),
-      );
+      // Served. The wait is reset by a frame (in `connect`), not by this: a server that accepts and closes
+      // at once must back off, not be asked again at the first step each time.
+      const connected = set(SourceState.Connected());
       // The loop ends only on a refusal; the read's scope interrupts it, mid-request or mid-sleep.
       // Every connection's frames go to the one queue, so a connection cut mid-prelude resumes into
       // the same prelude, as the `EventSource` source's did.

@@ -424,7 +424,33 @@ describe("sourceFromStream — states, retry and resume (beh-source, inv-refused
         }).pipe(randomAt(0)),
       ));
 
-    it.effect("a connection that reaches Connected resets the wait to the first step", () =>
+    it.effect("a connection that delivers a frame resets the wait to the first step", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { script, source } = unsynced([
+            { status: 503 },
+            { status: 503 },
+            { status: 200, open: true, frames: [{ event: "synced", data: '{"backlog":0}' }] },
+            { status: 503 },
+          ]);
+          yield* source.read;
+          yield* TestClock.adjust(500);
+          yield* settle;
+          yield* TestClock.adjust(1_000);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 3);
+          script.endBody(2);
+          yield* settle;
+          yield* TestClock.adjust(499);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 3, "the next wait is the first step, not the fourth");
+          yield* TestClock.adjust(1);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 4);
+        }).pipe(randomAt(AT_MAX)),
+      ));
+
+    it.effect("a 2xx stream that closes before any frame keeps backing off", () =>
       Effect.scoped(
         Effect.gen(function* () {
           const { script, source } = unsynced([
@@ -441,9 +467,9 @@ describe("sourceFromStream — states, retry and resume (beh-source, inv-refused
           assert.strictEqual(script.requests.length, 3);
           script.endBody(2);
           yield* settle;
-          yield* TestClock.adjust(499);
+          yield* TestClock.adjust(1_999);
           yield* settle;
-          assert.strictEqual(script.requests.length, 3, "the next wait is the first step, not the fourth");
+          assert.strictEqual(script.requests.length, 3, "the next wait is the third step, not the first");
           yield* TestClock.adjust(1);
           yield* settle;
           assert.strictEqual(script.requests.length, 4);
