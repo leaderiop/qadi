@@ -609,11 +609,15 @@ export const describeBaseline = (baseline: Baseline): string =>
 
 After:
 
-```ts
+```typescript
 import type { Baseline } from "@qadi/devtools";
 
 export const describeBaseline = (baseline: Baseline): string =>
-  baseline._tag === "Checked" ? baseline.reading.sentence : baseline.reason;
+  baseline._tag === "Checked"
+    ? baseline.reading.sentence
+    : baseline._tag === "NotCompared"
+      ? baseline.caveat.reason
+      : baseline.reason;
 ```
 
 The headless model that decides this is [ADR-QD-047](https://github.com/leaderiop/qadi/blob/main/spec/decisions/047-a-headless-devtools-model.md).
@@ -1669,7 +1673,7 @@ The decision is [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 - `Trace` gains `undetermined`, an optional `true` present only on a denying node whose answer could not be established. An established trace is byte-identical to what it was, and a decoded trace whose allowing node carries the mark is refused as malformed.
 - The public `DecisionWire` and `encodeDecision` carry the same optional `undetermined` field with no version of their own, so a reader that decodes them strictly must upgrade before a writer.
-- The sink wire writes **version 3** and reads versions 2 and 3. A retained version-2 audit row still decodes (as established, with no mark) and is written back as version 3. A reader of the previous release refuses a version-3 record as `UnsupportedVersion`, so upgrade readers before writers. `WIRE_VERSION` is `3` and `WIRE_VERSIONS` is `[2, 3]`.
+- The sink wire writes **version 3** and reads versions 2 and 3. A retained version-2 audit row still decodes (as established, with no mark) and is written back as version 3. A reader of the previous release refuses a version-3 record as `UnsupportedVersion`, so upgrade readers before writers. `WIRE_VERSION` is `3` and `WIRE_VERSIONS` is `[2, 3]`. (Superseded before release: the wire is version 1, read alone; see [0.13: the decision wire is version 1](#013-the-decision-wire-is-version-1-and-records-written-before-this-release-are-not-readable).)
 - The hydration payload is **version 3**, and `hydrateDecisions` reads only version 3. A page rendered by a version-2 server and hydrated by a version-3 client (or the reverse) drops its payload as `UnsupportedPayloadVersion` and the client re-decides, so deploy the server and the client together.
 - The `@qadi/http` response body for a refusal is still `AccessDeniedPublic`, which carries no trace, so the mark never reaches an HTTP caller.
 - `diffTraces` gains `UndeterminedChanged`, for a change of the mark alone, and `renderTrace` writes "could not be established" on a marked node. `renderExplanation` adds one sentence to a table that has a `Deny` row: a `Deny` row whose condition cannot be established applies. A test that pins the old explanation text moves with it.
@@ -1987,3 +1991,101 @@ export const where: (outcome: AuditWriteOutcome) => string = Match.type<AuditWri
 A dead-letter `onOutcome` that resends lost entries should treat `Interrupted` as "check the trail first": its entry may already be there.
 
 The decision is [ADR-QD-232](https://github.com/leaderiop/qadi/blob/main/spec/decisions/232-an-interrupted-audit-record-is-reported-as-the-call-it-stopped.md).
+
+## 0.13: the decision wire is version 1, and records written before this release are not readable
+
+The sink wire is **version 1**, and a reader reads that version alone. `WIRE_VERSION` is `1` and `WIRE_VERSIONS` is `[1]`, typed `readonly [1]`; `encodeSinkRecord`, `decodeSinkRecord`, `decodeStoredRecord`, `@qadi/audit`'s `decodeAuditEntry` and `@qadi/devtools`' source write and read that one version. Every other version, 2, 3 and 4 included, and a record with no `version`, is refused as `UnsupportedVersion` carrying `supported: [1]`. A record written by any earlier build, an audit row included, is not readable: Qadi is pre-release and nothing durable has been stored at an earlier version, so there is no reader for one. A reader of this release that meets one refuses it by its version, loudly, and does not guess.
+
+What version 1 carries is the wire as it now is: a record's outcome is one tagged value (`Decided`, `Failed` or `Withheld`), a trace may carry the optional `undetermined` mark, and a record may carry the optional `traceId`, `spanId`, `policyRef` and `erased` keys. It is a new version, and not an additive key, because a redacted record's resource and text positions mean something different from an original's: a reader that ignored `erased` would show a redacted record as the original. This also supersedes the version 3 the section on rules that cannot get an answer names, which no release carried.
+
+Re-encode any record you kept with this release's `encodeSinkRecord`, and upgrade every reader before a writer reaches it. A check that pins `supported` or a stored fixture to `2` or `3` pins `1` now. Before:
+
+```ts
+import { WIRE_VERSIONS, decodeSinkRecord } from "@qadi/core";
+
+// WIRE_VERSIONS was [2]: a stored version-2 record still read.
+export const readable = (stored: unknown): boolean => WIRE_VERSIONS.includes(2) && decodeSinkRecord(stored)._tag === "Success";
+```
+
+After:
+
+```typescript
+import * as Result from "effect/Result";
+import { DecodeRefusal, WIRE_VERSIONS, decodeSinkRecord } from "@qadi/core";
+
+// A record of any other version is refused by its version: re-encode it, do not read it.
+export const readStored = (stored: unknown): string => {
+  const result = decodeSinkRecord(stored);
+  if (Result.isSuccess(result)) return "read";
+  return DecodeRefusal.$is("UnsupportedVersion")(result.failure.refusal)
+    ? `unsupported, this release reads ${WIRE_VERSIONS.join()}`
+    : "malformed";
+};
+```
+
+The decision is [ADR-QD-238](https://github.com/leaderiop/qadi/blob/main/spec/decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md), after [ADR-QD-234](https://github.com/leaderiop/qadi/blob/main/spec/decisions/234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md) added the keys.
+
+## 0.13: the decision stream re-checks its reader every minute
+
+An open decision stream is now re-authorized by default. `decisionStreamRoute`, and `devtoolsRoutes` over it, re-run the guard against a fresh extraction from the original request every `DEFAULT_REAUTH_INTERVAL`, one minute, and end the stream at the first tick the check no longer passes. A revoked reader's stream ends within a minute, with no terminal frame, and its client's next connection meets the guard's refusal. Before, a stream with no `reauth` option was never re-checked and outlived its authorization for as long as the connection stayed open.
+
+`reauth` is now a closed option: `{ interval }` for another interval, or `"off"`. `undefined` no longer means off, and a zero or negative interval still throws when the route is built. The recheck sees a revocation only when your `SubjectExtractor` consults a live store, at one lookup a minute per open connection; a static token that is still valid stays valid. To keep the previous behaviour, say so. Before:
+
+```ts
+import { decisionStreamRoute } from "@qadi/http";
+
+// No reauth: the stream was never re-checked.
+export const stream = (log, permission, policy) => decisionStreamRoute(permission, policy, log);
+```
+
+After:
+
+```typescript
+import { hasPermission, permission } from "@qadi/core";
+import type { DecisionLogReader } from "@qadi/core";
+import { decisionStreamRoute } from "@qadi/http";
+
+const readLog = permission("decisions", "read");
+
+export const streams = (log: DecisionLogReader) => ({
+  // Re-checked every minute by default.
+  checked: decisionStreamRoute(readLog, hasPermission(readLog), log),
+  // The old behaviour, stated.
+  unchecked: decisionStreamRoute(readLog, hasPermission(readLog), log, { reauth: "off" }),
+  // Another interval.
+  everyTenSeconds: decisionStreamRoute(readLog, hasPermission(readLog), log, { reauth: { interval: "10 seconds" } }),
+});
+```
+
+The decision is [ADR-QD-236](https://github.com/leaderiop/qadi/blob/main/spec/decisions/236-the-devtools-routes-reauthorize-by-default-allow-exact-origins-and-serve-diagnostics.md).
+
+## 0.13: `sourceFromStream` replaces `sourceFromEventSource`
+
+`sourceFromEventSource` and `DecisionEventSource` are removed. `EventSource` cannot send an `Authorization` header and reports a refusal and a dropped connection as the same silent `error`, so a viewer could not tell "you were refused" from "the network blinked", and a token had nowhere to go but the URL. `sourceFromStream` fetches through your `HttpClient` layer (`FetchHttpClient.layer` in a browser), reads the frames with `effect/encoding/Sse` and decodes them through `@qadi/core`'s `decodeDecisionStream`, so the prelude, `syncTimeout`, `capacity` and merge rules are the old source's. Before:
+
+```ts
+import { sourceFromEventSource } from "@qadi/devtools";
+
+export const source = sourceFromEventSource({ url: "/__decisions" });
+```
+
+After:
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { sourceFromStream } from "@qadi/devtools";
+
+declare const freshToken: Effect.Effect<string>;
+
+export const source = sourceFromStream({
+  url: "https://api.example.com/__decisions",
+  httpClient: FetchHttpClient.layer,
+  // Run once per connection attempt, so a refreshed token is used on the next attempt. A token never goes in the URL.
+  headers: Effect.map(freshToken, (token) => ({ authorization: `Bearer ${token}` })),
+});
+```
+
+Three things differ. A cross-origin stream that must send the session cookie asks for it through the `FetchHttpClient.RequestInit` service, `credentials: "include"`, where `EventSource` took `withCredentials`. A construction refusal, a `capacity` that is not a positive integer for one, is now prefixed `sourceFromStream:`. And the read gains `connections`, each a `SourceConnection` whose `current` and `changes` are a `SourceState`: `Connecting`, `Connected`, `Refused{ status }` (terminal, never retried: 401, 403 and every other 4xx but 408 and 429) or `Disconnected{ cause }` (retried with a capped, jittered backoff and `Last-Event-ID`: 408, 429, 5xx and network errors), so a status strip can match over them. `onMalformed(frame, refusal)` is unchanged.
+
+The decision is [ADR-QD-237](https://github.com/leaderiop/qadi/blob/main/spec/decisions/237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md).
