@@ -44,7 +44,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [ ] **DVISL-05**: The dock follows `prefers-color-scheme` (light and dark), and the earlier UI-review leftovers are fixed.
 - [ ] **DVISL-06**: Empty and error states explain themselves from the `Wiring` report: no source, connected but silent, refused 403, sink absent, another process's log.
 - [ ] **DVISL-07**: The lens is finished: toolbar toggle, hover outline by verdict, pick popover with the verdict and the top of the explanation, "Open in inspector", gate-to-decision link, a flash when a guard re-decides; its overlay paints outside the dock's shadow root and hit-tests through open shadow roots.
-- [ ] **DVISL-08**: `@qadi/devtools/react` keeps a thin `<QadiDevtools>` wrapper, and an Effect UI wrapper exists.
+- [ ] **DVISL-08**: `@qadi/devtools-ui/react` holds a thin `<QadiDevtools>` wrapper over `mountDevtools`, and `@qadi/devtools-ui/effect-ui` holds an Effect UI wrapper; `@qadi/devtools/react` keeps only the hooks over the feeds.
 - [ ] **DVISL-09**: The island's `effect/ui` imports are a closed set enforced by a house-style rule (with an ADR for any `kit` widening), and no `effect/ui` import reaches the headless model.
 
 ### Presets and production (DVPRE)
