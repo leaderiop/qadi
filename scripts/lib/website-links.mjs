@@ -101,3 +101,62 @@ export const checkLinks = ({ pages, files, floor }) => {
   void floor;
   return { problems, links, fragments, reached };
 };
+
+const SIDEBAR =
+  '<ul class="top-level x"><li><a href="/docs/">Docs</a></li>' +
+  '<li><details><summary>Group</summary><ul><li><a href="/docs/a/">A</a></li></ul></details></li></ul>';
+const page = (head, body) => `<html><head>${head}</head><body>${body}</body></html>`;
+// The control: every form the scanner must read and every form it must leave alone.
+const PAGES = {
+  "/index.html": page(
+    '<link rel="icon" href="/favicon.svg">',
+    '<a href="/docs/&#97;/">entity</a><script>var s = \'<a href="/nowhere/">x</a>\';</script>' +
+      '<a href="https://example.com/x">e</a><a href="mailto:a@b.c">m</a><a href="//cdn.example.com/x">p</a>' +
+      "<a href='/docs/a/'>single</a><a href=/docs/a/>unquoted</a><a href=\"/docs/a/?q=1&amp;r=2\">q</a>" +
+      '<a href="/docs">bare</a><a href="#top">top</a><a href="#legacy">l</a><a name="legacy"></a>' +
+      '<a href="/docs/a/#sec">s</a><img src="/img/x.png">',
+  ),
+  "/docs/index.html": page("", `${SIDEBAR}<a href="a/">relative</a>`),
+  "/docs/a/index.html": page("", `${SIDEBAR}<a href="../">up</a><h2 id="sec">S</h2>`),
+};
+const site = (patch, floor = 1) => {
+  const records = { ...PAGES, ...patch };
+  for (const key of Object.keys(records)) if (records[key] === null) delete records[key];
+  const pages = new Map(Object.entries(records));
+  return { pages, files: new Set([...pages.keys(), "/favicon.svg", "/img/x.png"]), floor };
+};
+const planted = (label, expect, patch, floor) => ({ label, input: site(patch, floor), expect });
+const withBody = (key, extra) => ({ [key]: PAGES[key].replace("</body>", `${extra}</body>`) });
+
+/**
+ * Planted sites, each with the tag the problems must carry (`[]` for the control that must
+ * pass); the link gate runs them every time, so a check that stops refusing a bad link fails
+ * there rather than quietly passing the site.
+ */
+export const LINKS_SELF_CHECK = Object.freeze([
+  planted("every link resolves", [], {}),
+  planted("a root-relative link to no page", "[broken-link]", withBody("/index.html", '<a href="/nope/">x</a>')),
+  planted("a relative link resolved against its page's directory", "[broken-link]", withBody("/docs/a/index.html", '<a href="a/">x</a>')),
+  planted("an asset that is not built", "[broken-link]", withBody("/index.html", '<img src="/img/missing.png">')),
+  planted("a single-quoted link to no page", "[broken-link]", withBody("/index.html", "<a href='/nope/'>x</a>")),
+  planted("an unquoted link to no page", "[broken-link]", withBody("/index.html", "<a href=/nope/>x</a>")),
+  planted("a cross-page fragment with no id", "[missing-fragment]", withBody("/index.html", '<a href="/docs/a/#absent">x</a>')),
+  planted("a same-page fragment with no id", "[missing-fragment]", withBody("/index.html", '<a href="#absent">x</a>')),
+  planted("a fragment only a meta name carries", "[missing-fragment]", {
+    ...withBody("/index.html", '<a href="/docs/a/#m">x</a>'),
+    ...withBody("/docs/a/index.html", '<meta name="m">'),
+  }),
+  planted("a docs page no sidebar link reaches", "[orphan-page]", { "/docs/z/index.html": page("", SIDEBAR) }),
+  planted("a scan below the floor", "[link-floor]", {}, 1000),
+  planted("no page at all", "[empty-input]", { "/index.html": null, "/docs/index.html": null, "/docs/a/index.html": null }),
+  planted("docs pages with no sidebar", "[empty-input]", { "/docs/index.html": page("", ""), "/docs/a/index.html": page("", "") }),
+]);
+
+/** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
+export const runLinksSelfCheck = () =>
+  LINKS_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : LINKS_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkLinks(input);
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);
