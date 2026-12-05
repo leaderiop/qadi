@@ -14,8 +14,11 @@
  * `devtoolsPath` from the root (`sideEffects: false`) pulls in no router.
  */
 
-/** A devtools route: the decision stream, its JSON backlog, or the permission registry. */
-export type DevtoolsRoute = "decisions" | "backlog" | "permissions";
+/**
+ * A devtools route: the decision stream, its JSON backlog, the permission registry, or the host's
+ * diagnostics reading.
+ */
+export type DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics";
 
 /** Where a host mounts a devtools route. */
 export interface DevtoolsRouteOptions {
@@ -31,6 +34,7 @@ const SEGMENT: { readonly [R in DevtoolsRoute]: string } = {
   decisions: "__decisions",
   backlog: "__decisions/backlog",
   permissions: "__permissions",
+  diagnostics: "__diagnostics",
 };
 
 /**

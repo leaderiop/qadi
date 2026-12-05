@@ -10,21 +10,32 @@
  * the routes differently, as `examples/http-advanced` does.
  */
 import * as Layer from "effect/Layer";
+import type * as Effect from "effect/Effect";
+import type * as Schema from "effect/Schema";
 import type { DecisionLog, Permission, Policy } from "@qadi/core";
 import { decisionBacklogRoute } from "./DecisionBacklogRoute.ts";
 import { decisionStreamRoute } from "./DecisionStreamRoute.ts";
 import type { DecisionStreamOptions } from "./DecisionStreamRoute.ts";
+import { diagnosticsRoute } from "./DiagnosticsRoute.ts";
 import { permissionRegistryRoute } from "./PermissionRegistryRoute.ts";
 
 /**
- * How `devtoolsRoutes` serves: `prefix` for all three routes, `onRefused` for the stream and the
- * backlog, `reauth` for the stream (on by default, `"off"` to opt out, as `decisionStreamRoute` states).
+ * How `devtoolsRoutes` serves: `prefix` for every route, `onRefused` for the stream and the
+ * backlog, `reauth` for the stream (on by default, `"off"` to opt out, as `decisionStreamRoute`
+ * states), and `diagnostics` for the host's diagnostics reading.
  */
-export interface DevtoolsRoutesOptions extends DecisionStreamOptions {}
+export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
+  /**
+   * The host's diagnostics reading, served at `devtoolsPath("diagnostics", prefix)` behind the
+   * same guard. Absent, no diagnostics route is mounted (see `diagnosticsRoute`).
+   */
+  readonly diagnostics?: Effect.Effect<Schema.Json>;
+}
 
 /**
- * Mounts `decisionStreamRoute`, `decisionBacklogRoute` and `permissionRegistryRoute`, each behind
- * `permission` and `policy`, at `devtoolsPath(route, options.prefix)`.
+ * Mounts `decisionStreamRoute`, `decisionBacklogRoute` and `permissionRegistryRoute`, and
+ * `diagnosticsRoute` when `options.diagnostics` is given, each behind `permission` and `policy`,
+ * at `devtoolsPath(route, options.prefix)`.
  *
  * `log` is anything that can `read` and `snapshot`, a `DecisionLog` or a structural fake, so the
  * routes cannot write to the log they serve. The stream reauthorizes by default, and a revocation
@@ -36,9 +47,13 @@ export const devtoolsRoutes = <P extends Permission>(
   policy: Policy,
   log: Pick<DecisionLog, "read" | "readEntries" | "snapshot">,
   options?: DevtoolsRoutesOptions,
-) =>
-  Layer.mergeAll(
+) => {
+  const routes = Layer.mergeAll(
     decisionStreamRoute(permission, policy, log, options),
     decisionBacklogRoute(permission, policy, log, options),
     permissionRegistryRoute(permission, policy, options),
   );
+  return options?.diagnostics === undefined
+    ? routes
+    : Layer.merge(routes, diagnosticsRoute(permission, policy, options.diagnostics, options));
+};
