@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (last shipped: v1.15 Effect UI Binding; next: planning)
+# Qadi — Architecture Waves (current: v1.17 Website — Value and Truth; last shipped: v1.15 Effect UI Binding; v1.16 Devtools Enhancement runs in parallel on `devtools`)
 
 ## What This Is
 
@@ -13,6 +13,21 @@ module was a shallow pass-through.
 
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
+
+## Current Milestone: v1.17 Website — Value and Truth
+
+**Goal:** A developer who lands on qadi.dev learns within the hero what problem Qadi removes for them, can run a working authorized request from the docs (or a live playground) in minutes, and never meets a claim, version or code sample that is false against what npm ships.
+
+**Target features:**
+- Value: outcome-led hero and "Get started" CTA, the reader's problem as section 01, every feature/model/package visible, the Promise path and `@qadi/effect-ui` on the page, a wider comparison and "when not to use Qadi"
+- Truth: every false site claim corrected, counts derived from their sources, landing code samples fixed, a compliance "Part 11 control → Qadi provides / you provide" table
+- Live in-browser policy playground (edit a policy and a subject, see the decision and its trace)
+- Docs that teach: runnable quickstart, example-app walkthrough, ordered Concepts sidebar, missing guides, every wrong example fixed
+- Docs versus npm: a "docs track main" banner, and compiled doc fences checked against the packed tarballs gate 14 builds
+- UI/UX: scroll-spy overlap, hero code readability, page length, Arabic wordmark, blog fonts, consistent header, favicon/og:image
+- Gates: built-site link checker, landing API-name check, derived-count check
+
+**Key context:** runs in parallel with v1.16 in the `website` worktree (`../qadi-website`, branch `website` from `main`). Phases start at 129 so ids don't collide with v1.16's QD-120..128. The docs-content phase goes last, after v1.16 merges (plan 120-14 and the 0.13 upgrade notes touch the same pages). Source: the 2026-12-05 website review.
 
 ## Previous Milestone: v1.15 Effect UI Binding (completed 2026-12-04; branch `effect-ui`; not merged, not released)
 
@@ -731,7 +746,7 @@ logged, counted or spanned.
 
 ### Active
 
-None. Next: the devtools enhancement milestone (`.planning/MILESTONE-CONTEXT.devtools.md`, recommendations pending the owner's approval); `/gsd-new-milestone` defines its requirements.
+v1.17 Website — Value and Truth: see `.planning/REQUIREMENTS.md` (WEB-* requirements). v1.16 Devtools Enhancement is tracked on the `devtools` branch.
 
 ### Out of Scope
 
@@ -1105,4 +1120,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-04 after v1.15 milestone*
+*Last updated: 2026-12-05 after starting v1.17 milestone*
