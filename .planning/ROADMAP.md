@@ -624,7 +624,7 @@ Plans:
   - Pairing, batching and bounded stores are standard patterns. Pre-register the two benchmark criteria (flat 500 to 5,000; backlog under 100 ms) before the code.
   - The gate registry reversal needs an ADR amending ADR-QD-080, ADR-QD-140 and ADR-QD-053 plus the `react-free-write-side` rule; the writer is reachable only from the registry a binding is handed. The join becomes ref-keyed, which changes characterisation cells that pin today's structural join: the owner approves each before it changes.
   - Keep `GateRegistry.ts` a leaf (`pnpm circular`), and make `surface-diff.mjs` list exactly the moved names. `makeDockModel` going public amends ADR-QD-099.
-**Plans**: 15/20 plans executed
+**Plans**: 16/20 plans executed
 
 Plans:
 - [x] 121-01 (W1): Reserve every phase id by role and write the gate-registry and Effect UI ADRs, amending the ADRs they touch.
@@ -642,7 +642,7 @@ Plans:
 - [x] 121-13 (W13): Batch live records per frame through an injected frame effect and a bounded pending batch.
 - [x] 121-14 (W14): Run the pairing and backlog benchmarks against the pre-registered criteria and record the verdicts in the model ADR.
 - [x] 121-15 (W15): Count lost records by stage in a drop ledger and show it in the dock's timeline notice.
-- [ ] 121-16 (W16): Report every model store's bound and occupancy through a `bounds` store.
+- [x] 121-16 (W16): Report every model store's bound and occupancy through a `bounds` store.
 - [ ] 121-17 (W17): Refuse polling intervals outside 1 to 600,000 ms at every configure.
 - [ ] 121-18 (W18): Make `makeDockModel` and every type it names public, reach the lens through the model, and prove two bindings in one question.
 - [ ] 121-19 (W19): Build the agreement corpus every verdict-producing devtools feature runs against `evaluate`.
@@ -774,7 +774,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
-| 121. Model | 15/20 | In Progress | - |
+| 121. Model | 16/20 | In Progress | - |
 | 122. Dock island | 0/TBD | Not started | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
