@@ -81,5 +81,10 @@ export default defineConfig({
     // `exports` map to `lib/`, so the playground shows what ships (PLAY-01, PLAY-05).
     resolve: { dedupe: ["effect"] },
     worker: { format: "es" },
+    build: {
+      // The playground's CSP allows no inline script, so no script chunk may be inlined; every other asset keeps
+      // Vite's default 4 KB limit (`undefined`) (PLAY-01).
+      assetsInlineLimit: (file) => (file.endsWith(".js") ? false : undefined),
+    },
   },
 });
