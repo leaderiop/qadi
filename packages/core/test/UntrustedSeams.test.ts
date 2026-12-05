@@ -212,14 +212,14 @@ describe("decodeSinkRecord", () => {
     assert.deepStrictEqual(refusal, { _tag: "TooDeep", maxDepth: 256 });
   });
 
-  it("nested past the bound and version 4 -> TooDeep (the guard runs before the version)", () => {
-    assert.strictEqual(sinkRefusalOf(recordWith({ version: 4, resource: nested(OVER) }))?._tag, "TooDeep");
+  it("nested past the bound and version 5 -> TooDeep (the guard runs before the version)", () => {
+    assert.strictEqual(sinkRefusalOf(recordWith({ version: 5, resource: nested(OVER) }))?._tag, "TooDeep");
   });
 
-  it("version 4 -> UnsupportedVersion carrying 4", () => {
-    const refusal = sinkRefusalOf(recordWith({ version: 4 }));
+  it("version 5 -> UnsupportedVersion carrying 5", () => {
+    const refusal = sinkRefusalOf(recordWith({ version: 5 }));
     assert.strictEqual(refusal?._tag, "UnsupportedVersion");
-    assert.strictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.version : "?", 4);
+    assert.strictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.version : "?", 5);
   });
 
   it("no version -> UnsupportedVersion carrying undefined", () => {
@@ -307,8 +307,8 @@ describe("the record wire per policy: ignore (KEYP-05)", () => {
     for (const refusal of wireRefusals(recordWith({ addedLater: "x" }), text)) assert.isUndefined(refusal);
   });
 
-  it("R6 a declared resource nested past the bound and version 4 -> TooDeep naming 256 (the guard before the version)", () => {
-    const value = recordWith({ version: 4, resource: nested(OVER) });
+  it("R6 a declared resource nested past the bound and version 5 -> TooDeep naming 256 (the guard before the version)", () => {
+    const value = recordWith({ version: 5, resource: nested(OVER) });
     const text = JSON.stringify(value);
     for (const refusal of wireRefusals(value, text)) {
       assert.deepStrictEqual(refusal, { _tag: "TooDeep", maxDepth: 256 });
@@ -384,11 +384,11 @@ describe("the record wire per policy: ignore (KEYP-05)", () => {
     for (const refusal of refusals) assert.isUndefined(refusal);
   });
 
-  it("R5 a deep unknown key and version 4 -> UnsupportedVersion carrying 4", () => {
-    const text = recordText(`"version":4,"addedLater":${deepText(OVER)}`);
-    for (const refusal of wireRefusals(recordWith({ version: 4, addedLater: nested(OVER) }), text)) {
+  it("R5 a deep unknown key and version 5 -> UnsupportedVersion carrying 5", () => {
+    const text = recordText(`"version":5,"addedLater":${deepText(OVER)}`);
+    for (const refusal of wireRefusals(recordWith({ version: 5, addedLater: nested(OVER) }), text)) {
       assert.strictEqual(refusal?._tag, "UnsupportedVersion");
-      assert.strictEqual(versionOf(refusal), 4);
+      assert.strictEqual(versionOf(refusal), 5);
     }
   });
 

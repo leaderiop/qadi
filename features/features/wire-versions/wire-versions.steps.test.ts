@@ -59,6 +59,9 @@ const SENT_V1 = `{${ENVELOPE_V1},"failed":${FAILED}}`;
 const SENT_V2 = `{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY},"outcome":{"_tag":"Failed","error":${FAILED}}}`;
 /** `sent`, as wire version 3: only the version differs, since its trace carries no mark. */
 const SENT_V3 = SENT_V2.replace('"version":2', '"version":3');
+
+/** `sent`, as wire version 4, the version this library writes: only the version differs from version 2. */
+const SENT_V4 = SENT_V2.replace('"version":2', '"version":4');
 /** A denial as wire version 2 (a retained row): its trace carries no mark. */
 const DENIED_V2 = `{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY},"outcome":{"_tag":"Decided","decision":${DECIDED}}}`;
 /** A `Rules` table whose one `Deny` row could not be asked, as wire version 3: root and condition marked. */
@@ -136,6 +139,10 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
 
   Given("a failed decision record carried as wire version 2", function* () {
     yield* patch(() => ({ text: SENT_V2 }));
+  });
+
+  Given("a failed decision record carried as wire version 3", function* () {
+    yield* patch(() => ({ text: SENT_V3 }));
   });
 
   Given("a denied decision record carried as wire version 2", function* () {
@@ -247,13 +254,13 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     assert.strictEqual(read.failure.refusal._tag, "UnsupportedVersion");
   });
 
-  Then("the bytes are wire version 3, naming the outcome {string}", function* (tag: string) {
+  Then("the bytes are wire version 4, naming the outcome {string}", function* (tag: string) {
     const { text } = yield* readState();
     const bytes: unknown = JSON.parse(text);
-    assert.ok(Predicate.hasProperty(bytes, "version") && bytes.version === 3);
+    assert.ok(Predicate.hasProperty(bytes, "version") && bytes.version === 4);
     assert.ok(Predicate.hasProperty(bytes, "outcome") && Predicate.hasProperty(bytes.outcome, "_tag"));
     assert.strictEqual(bytes.outcome._tag, tag);
     assert.ok(!Object.hasOwn(bytes, "decided") && !Object.hasOwn(bytes, "failed"));
-    assert.strictEqual(text, SENT_V3);
+    assert.strictEqual(text, SENT_V4);
   });
 });

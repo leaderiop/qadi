@@ -600,7 +600,7 @@ describe("sourceFromEventSource", () => {
     }));
 
   /**
-   * Wire versions (ADR-QD-096, ADR-QD-214): a panel reads versions 2 and 3, and
+   * Wire versions (ADR-QD-096, ADR-QD-214): a panel reads versions 2, 3 and 4, and
    * names a record of any other version — a server newer than itself, or a
    * pre-0.10 record with no `version` — apart from a malformed one.
    */
@@ -618,11 +618,18 @@ describe("sourceFromEventSource", () => {
       return enveloped(JSON.stringify({ ...rest, decided: outcome.decision }));
     })();
 
-    it.effect("a v3 frame, as this release writes it, decodes to the record", () =>
+    it.effect("a v4 frame, as this release writes it, decodes to the record", () =>
       Effect.gen(function* () {
-        assert.strictEqual(JSON.parse(recordText).version, 3);
+        assert.strictEqual(JSON.parse(recordText).version, 4);
         const got = yield* collect(fakeEventSource(), [framed], 1);
         assert.strictEqual(got[0]?.record.evaluationId, "versioned");
+      }));
+
+    it.effect("a retained v3 frame still decodes to the same record", () =>
+      Effect.gen(function* () {
+        const got = yield* collect(fakeEventSource(), [withField("version", 3), framed], 2);
+        assert.strictEqual(got[0]?.record.evaluationId, "versioned");
+        assert.deepStrictEqual(got[0]?.record, got[1]?.record);
       }));
 
     it.effect("a retained v2 frame still decodes to the same record", () =>
@@ -650,14 +657,14 @@ describe("sourceFromEventSource", () => {
         assert.strictEqual(got[0]?.record.evaluationId, "versioned");
       }));
 
-    it.effect("a version-4 frame is dropped as UnsupportedVersion, not as Malformed", () =>
+    it.effect("a version-5 frame is dropped as UnsupportedVersion, not as Malformed", () =>
       Effect.gen(function* () {
         const reported: Array<readonly [string, DecodeRefusal]> = [];
-        const newer = withField("version", 4);
+        const newer = withField("version", 5);
         const got = yield* collect(fakeEventSource(), [newer, framed], 1, {
           onMalformed: (frame, refusal) => reported.push([frame, refusal]),
         });
-        assert.deepStrictEqual(reported, [[newer, DecodeRefusal.UnsupportedVersion({ version: 4, supported: WIRE_VERSIONS })]]);
+        assert.deepStrictEqual(reported, [[newer, DecodeRefusal.UnsupportedVersion({ version: 5, supported: WIRE_VERSIONS })]]);
         assert.strictEqual(got[0]?.record.evaluationId, "versioned");
       }));
   });
@@ -1197,9 +1204,9 @@ describe("what onMalformed receives, one frame per drop", () => {
 
   it.effect("a version-4 record: UnsupportedVersion", () =>
     Effect.gen(function* () {
-      const frame = enveloped(JSON.stringify({ ...JSON.parse(recordText), version: 4 }));
+      const frame = enveloped(JSON.stringify({ ...JSON.parse(recordText), version: 5 }));
       const { reported, delivered } = yield* droppedFrame(frame);
-      assert.deepStrictEqual(reported, [[frame, DecodeRefusal.UnsupportedVersion({ version: 4, supported: WIRE_VERSIONS })]]);
+      assert.deepStrictEqual(reported, [[frame, DecodeRefusal.UnsupportedVersion({ version: 5, supported: WIRE_VERSIONS })]]);
       assert.strictEqual(delivered, "after");
     }));
 

@@ -1,10 +1,10 @@
 @wire-versions @REQ-QD-032
-Feature: A decision record is read from wire versions 2 and 3, and refused from any other
+Feature: A decision record is read from wire versions 2, 3 and 4, and refused from any other
 
   A decision record leaves one process and is read by another: a devtools
   panel, an aggregator, a compliance review reading an audit row later. The
   two may run different releases, so the wire is versioned and a reader says
-  which version it was handed. Versions 2 and 3 are read and version 3 is
+  which version it was handed. Versions 2, 3 and 4 are read and version 4 is
   written: version 3 added the mark a trace carries when a denial could not
   be established, and a version-2 record, which has no mark, is read as
   established. A record written before 0.10 — version 1, with no version at
@@ -23,6 +23,11 @@ Feature: A decision record is read from wire versions 2 and 3, and refused from 
     Given a denied decision record carried as wire version 2
     When the record is read
     Then it is read as a denial no node of whose trace is marked undetermined
+
+  Scenario: A record of wire version 3 still reads back as the record that was sent
+    Given a failed decision record carried as wire version 3
+    When the record is read
+    Then it is read as the record that was sent
 
   Scenario: A record whose trace could not be established reads back with its mark
     Given a denied decision record carried as wire version 3 whose trace could not be established
@@ -52,7 +57,7 @@ Feature: A decision record is read from wire versions 2 and 3, and refused from 
 
   Scenario: A record of an unknown version is refused as unsupported, not as malformed
     Given a failed decision record carried as wire version 2
-    And the sender marked it as wire version 4
+    And the sender marked it as wire version 5
     When the record is read
     Then it is refused as an unsupported version
 
@@ -66,8 +71,8 @@ Feature: A decision record is read from wire versions 2 and 3, and refused from 
     When the audit row is read back
     Then it is read as the record that was sent
 
-  Scenario: This version writes wire version 3, with the outcome as one tagged value
+  Scenario: This version writes wire version 4, with the outcome as one tagged value
     Given a failed decision record
     When it is written
-    Then the bytes are wire version 3, naming the outcome "Failed"
+    Then the bytes are wire version 4, naming the outcome "Failed"
     And they read back as the record that was sent
