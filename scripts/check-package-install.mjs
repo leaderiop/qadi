@@ -793,6 +793,7 @@ import {
   sourceFromStream,
   SourceState,
   type StreamSourceOptions,
+  type TimelineFeedOptions,
   verdictOf,
   WiringRead,
 } from "@qadi/devtools";
@@ -1107,14 +1108,25 @@ expect(
 expect("sourceFromStream refuses before it requests anything", requested, requestedBefore);
 
 // A feed takes its inputs only through \`configure\`: each alias is \`true\` only when the packed constructor
-// has no parameter, so a constructor that takes one makes the \`true\` below a compile error.
-type TimelineFeedIsBare = [Parameters<typeof makeTimelineFeed>] extends [[]] ? true : false;
+// has the parameters named, so a constructor that takes another makes the \`true\` below a compile error. The
+// timeline feed takes exactly its options, fixed at construction, and the other two feeds take nothing.
+type TimelineFeedTakesOnlyOptions = [Parameters<typeof makeTimelineFeed>] extends [[options?: TimelineFeedOptions]]
+  ? [[options?: TimelineFeedOptions]] extends [Parameters<typeof makeTimelineFeed>]
+    ? true
+    : false
+  : false;
 type DiagnosticsFeedIsBare = [Parameters<typeof makeDiagnosticsFeed>] extends [[]] ? true : false;
 type GatesFeedIsBare = [Parameters<typeof makeGatesFeed>] extends [[]] ? true : false;
-const timelineFeedTakesNothing: TimelineFeedIsBare = true;
+const timelineFeedTakesOnlyOptions: TimelineFeedTakesOnlyOptions = true;
 const diagnosticsFeedTakesNothing: DiagnosticsFeedIsBare = true;
 const gatesFeedTakesNothing: GatesFeedIsBare = true;
-expect("devtools feeds take no parameter", timelineFeedTakesNothing && diagnosticsFeedTakesNothing && gatesFeedTakesNothing, true);
+expect(
+  "the diagnostics and gates feeds take no parameter, and the timeline feed takes only its options",
+  timelineFeedTakesOnlyOptions && diagnosticsFeedTakesNothing && gatesFeedTakesNothing,
+  true,
+);
+const frameOptions: TimelineFeedOptions = { nextFrame: Effect.void };
+expect("the timeline feed's options name a frame effect", frameOptions.nextFrame === undefined, false);
 
 // A feed built over a registry says what the registry holds, which is not what a feed over none says.
 // \`makeGatesFeed\` reads synchronously, so no turn is needed; the registry is core's own, which needs no DOM, and

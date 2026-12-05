@@ -28,6 +28,8 @@ import {
   type GatesSnapshot,
   type PortCallCollector,
   type TimelineFeed,
+  type TimelineFeedInputs,
+  type TimelineFeedOptions,
   type TimelineStatusReadout,
   type TimelineStore,
 } from "../src/index.ts";
@@ -131,6 +133,7 @@ export type {
   TimelineEntry,
   TimelineFeed,
   TimelineFeedInputs,
+  TimelineFeedOptions,
   TimelineStatus,
   TimelineStatusReadout,
   TimelineStore,
@@ -400,9 +403,15 @@ test("each feed is built in a scope and fails with nothing", () => {
   expect(makeTimelineFeed()).type.toBe<Effect.Effect<TimelineFeed, never, Scope.Scope>>();
   expect(makeDiagnosticsFeed()).type.toBe<Effect.Effect<DiagnosticsFeed, never, Scope.Scope>>();
   expect(makeGatesFeed()).type.toBe<Effect.Effect<GatesFeed, never, Scope.Scope>>();
-  expect<Parameters<typeof makeTimelineFeed>>().type.toBe<[]>();
+  expect<Parameters<typeof makeTimelineFeed>>().type.toBe<[options?: TimelineFeedOptions]>();
   expect<Parameters<typeof makeDiagnosticsFeed>>().type.toBe<[]>();
   expect<Parameters<typeof makeGatesFeed>>().type.toBe<[]>();
+});
+
+test("a timeline feed's options hold the frame effect, fixed at construction", () => {
+  expect<TimelineFeedOptions>().type.toHaveProperty("nextFrame");
+  expect<TimelineFeedOptions["nextFrame"]>().type.toBe<Effect.Effect<void> | undefined>();
+  expect<TimelineFeedInputs>().type.not.toHaveProperty("nextFrame");
 });
 
 test("a handle's parts are nameable (TS2883)", () => {

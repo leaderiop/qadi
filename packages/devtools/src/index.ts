@@ -142,6 +142,7 @@ export { TimelineStatus, makeTimelineFeed } from "./model/TimelineFeed.ts";
 export type {
   TimelineFeed,
   TimelineFeedInputs,
+  TimelineFeedOptions,
   TimelineStatusReadout,
 } from "./model/TimelineFeed.ts";
 export type { TimelineStore } from "./model/TimelineStore.ts";
