@@ -161,6 +161,15 @@ const FAMILIES = [
     read: (m, facts) => [count("gateCount", m[1], facts.gateCount)],
   },
   {
+    // shortcut: a bare "N gates" is a count only within five of the real one; a farther figure counts some other
+    // gates (a docs example). Upgrade by anchoring it to a Qadi context if a stale count that far off is ever seen.
+    re: new RegExp(`(?<![\\w.-])(?<!\\ball )(${NUMBER}) gates\\b`, "gi"),
+    read: (m, facts) => {
+      const read = count("gateCount", m[1], facts.gateCount);
+      return Math.abs(read.value - facts.gateCount) <= 5 ? [read] : [];
+    },
+  },
+  {
     // Not "N packages on npm": that one is a released count, read below.
     re: new RegExp(`(?<![\\w.-])(${NUMBER}) (?:public )?packages\\b(?! (?:are )?on npm)`, "gi"),
     // shortcut: a number word after a determiner ("the two packages you need") picks a subset, so it is not the
@@ -185,7 +194,7 @@ const FAMILIES = [
   {
     // A Qadi version is 0.X.Y after a word that makes it one; an unanchored 0.11.0, or one after a bare "release",
     // is history, so an upgrade note names an earlier release as "since 0.11.0".
-    re: /(?<![\w.-])(?:v|version |npm at |@qadi\/[a-z0-9-]+@)(0\.\d+\.\d+)(?!\w|\.\d)/gi,
+    re: /(?<![\w.-])(?:v|version |Qadi (?:release |version )?|npm at |@qadi\/[a-z0-9-]+@[\^~]?)(0\.\d+\.\d+)(?!\w|\.\d)/gi,
     read: (m, facts) => [{ fact: "version", value: m[1], expected: facts.version, agrees: m[1] === facts.version }],
   },
   {
@@ -325,6 +334,9 @@ const CONTROL_BODY =
     `merge-gate steps ${GATES}`,
     `${GATES} merge-gate steps`,
     `all ${GATES} gates`,
+    `${GATES} gates`,
+    "Qadi 0.4.2",
+    "@qadi/core@^0.4.2",
     `all ${GATES} merge-gate steps`,
     "seven merge-gate steps",
     "compliance",
@@ -369,6 +381,10 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a total off by one in a released count", "[fact-literal]", withText("2 of 4 packages on npm")),
   planted("a patch off by one", "[fact-literal]", withText("v0.4.3")),
   planted("a version after the word", "[fact-literal]", withText("version 0.4.1")),
+  planted("a version after the product name", "[fact-literal]", withText("Qadi 0.3.0")),
+  planted("a version after a range prefix", "[fact-literal]", withText("@qadi/core@^0.3.0")),
+  planted("a gate count with no all or merge", "[fact-literal]", withText(`${GATES + 1} gates`)),
+  planted("a gate count in words with no all or merge", "[fact-literal]", withText("eight gates")),
   planted("a minor off by one", "[fact-literal]", withText("v0.5")),
   planted("a Node minor below the floor", "[fact-literal]", withText("Node ≥22.11")),
   planted("a Node patch above the floor", "[fact-literal]", withText("Node &gt;=22.12.1")),
