@@ -36,11 +36,30 @@ const publicPackagesOf = (root) => {
   return found;
 };
 
+// A sandbox is a hidden, ignored directory named for what it holds (`.website-doc-examples`): `.git`, `.planning`
+// and `.changeset` are hidden directories too, and must never match.
+const SANDBOX_NAME = /^\.[a-z0-9]+(?:-[a-z0-9]+)*-(?:examples|sandbox)$/;
+
+/**
+ * The reason `sandbox` may not be wiped, or `undefined` when it is a direct child of `root` named like a sandbox.
+ *
+ * `packSandbox` runs `rmSync(recursive)` on it, so "inside the repository" is not enough: `<root>/packages`
+ * is inside, and so is `<root>/.git`.
+ */
+export const sandboxRefusal = (root, sandbox) => {
+  const rootPath = resolve(root);
+  const sandboxPath = resolve(sandbox);
+  const inside = relative(rootPath, sandboxPath);
+  return !isAbsolute(inside) && dirname(inside) === "." && SANDBOX_NAME.test(inside)
+    ? undefined
+    : `sandbox ${sandboxPath} is not a sandbox-named direct child of the repository ${rootPath}; nothing was deleted`;
+};
+
 /**
  * Builds, packs and extracts every public package into `<sandbox>/node_modules/<name>`, then links the
  * third-party dependencies the packed manifests name (and `@types/react`) from `<root>/node_modules`.
  *
- * `sandbox` must lie strictly inside `root`, or nothing is deleted and one problem comes back. Returns
+ * `sandbox` must pass `sandboxRefusal`, or nothing is deleted and one problem comes back. Returns
  * `{ modules, installed, problems }`: `installed` is `[{ name, target }]`, `problems` a list of strings.
  */
 export const packSandbox = ({ root, sandbox }) => {
@@ -50,10 +69,10 @@ export const packSandbox = ({ root, sandbox }) => {
   const installed = [];
   const problems = [];
 
-  // `rmSync(recursive)` below deletes the sandbox, so a path outside the repository must never reach it.
-  const inside = relative(rootPath, sandboxPath);
-  if (inside === "" || isAbsolute(inside) || inside.split(/[\\/]/)[0] === "..") {
-    problems.push(`sandbox ${sandboxPath} is not strictly inside the repository ${rootPath}; nothing was deleted`);
+  // Before the build and before `rmSync(recursive)` below, so a refused path costs nothing.
+  const refusal = sandboxRefusal(rootPath, sandboxPath);
+  if (refusal !== undefined) {
+    problems.push(refusal);
     return { modules, installed, problems };
   }
 
@@ -129,3 +148,37 @@ export const packSandbox = ({ root, sandbox }) => {
 
   return { modules, installed, problems };
 };
+
+// Planted against a root that does not exist: a refusal returns before the build and before any filesystem call,
+// so a regression shows as a case judged wrongly here rather than as a deleted directory.
+const PLANTED_ROOT = resolve("/qadi-planted-root");
+const REFUSED = [
+  ["the filesystem root", "/"],
+  ["the repository root", PLANTED_ROOT],
+  ["the repository's parent", join(PLANTED_ROOT, "..")],
+  ["a top-level source folder", join(PLANTED_ROOT, "packages")],
+  ["a hidden repository folder", join(PLANTED_ROOT, ".git")],
+  ["a planning folder", join(PLANTED_ROOT, ".planning")],
+  ["a sandbox name nested one level down", join(PLANTED_ROOT, "packages", ".x-examples")],
+  ["a path that climbs back out", join(PLANTED_ROOT, ".x-examples", "..", "..")],
+  ["a sibling of the repository with a sandbox name", `${PLANTED_ROOT}-other/.x-examples`],
+  ["a path outside the repository", "/tmp/.x-examples"],
+];
+const ADMITTED = [
+  ["the website's own sandbox", join(PLANTED_ROOT, ".website-doc-examples")],
+  ["a sandbox named for another gate", join(PLANTED_ROOT, ".package-sandbox")],
+];
+
+/** One entry per planted sandbox path; the gate runs them every time. */
+export const PACK_SANDBOX_SELF_CHECK = Object.freeze([
+  ...REFUSED.map(([label, sandbox]) => ({ label: `refuses ${label}`, sandbox, refused: true })),
+  ...ADMITTED.map(([label, sandbox]) => ({ label: `admits ${label}`, sandbox, refused: false })),
+]);
+
+/** The labels of the planted paths the guard judged wrongly. A refused path goes through `packSandbox` itself, an admitted one only through the guard (admitting it would build). */
+export const runPackSandboxSelfCheck = () =>
+  PACK_SANDBOX_SELF_CHECK.filter(({ sandbox, refused }) => {
+    if (!refused) return sandboxRefusal(PLANTED_ROOT, sandbox) !== undefined;
+    const { problems, installed } = packSandbox({ root: PLANTED_ROOT, sandbox });
+    return !(problems.length === 1 && problems[0].endsWith("nothing was deleted") && installed.length === 0);
+  }).map(({ label }) => label);

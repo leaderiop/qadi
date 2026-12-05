@@ -40,7 +40,7 @@ import {
   compareLandingSamples,
   runLandingSamplesSelfCheck,
 } from "./lib/landing-samples.mjs";
-import { packSandbox } from "./lib/pack-sandbox.mjs";
+import { PACK_SANDBOX_SELF_CHECK, packSandbox, runPackSandboxSelfCheck } from "./lib/pack-sandbox.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
 import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
@@ -132,6 +132,17 @@ files.push(MIRROR);
 // Before compiling: a fence that compiles can still render a stale allow, and
 // that is the defect this checker once let through (ARCH-14 C5, ADR-QD-093).
 refuseRawDecisionReads({ root: ROOT, files, label: "website-doc-examples" });
+
+// The sandbox is wiped with `rmSync(recursive)`, so the guard that decides which paths may be wiped is planted
+// against first: it must refuse the repository root, a top-level folder and a path outside it.
+const sandboxMisjudged = runPackSandboxSelfCheck();
+for (const label of sandboxMisjudged) {
+  console.error(
+    `website-doc-examples  [sandbox-self-check] planted case "${label}" was not judged as planted (${PACK_SANDBOX_SELF_CHECK.length} cases)`,
+  );
+}
+if (sandboxMisjudged.length > 0) process.exit(1);
+console.log(`pack-sandbox: self-check passed (${PACK_SANDBOX_SELF_CHECK.length} cases)`);
 
 const packed = packSandbox({ root: ROOT, sandbox: SANDBOX });
 for (const problem of packed.problems) console.error(`website-doc-examples  [pack] ${problem}`);
