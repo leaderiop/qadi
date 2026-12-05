@@ -2,127 +2,111 @@
 phase: QD-130-built-site-gates
 reviewed: 2026-12-05T00:00:00Z
 depth: standard
-files_reviewed: 16
+iteration: 2
+files_reviewed: 2
 files_reviewed_list:
-  - README.md
-  - apps/website/public/favicon.svg
-  - apps/website/src/content/docs/docs/concepts/obligations.md
-  - package.json
-  - scripts/check-dod-table.mjs
-  - scripts/check-website-build.mjs
-  - scripts/check-website-claims.mjs
-  - scripts/check-website-doc-examples.mjs
-  - scripts/check-website-links.mjs
   - scripts/lib/website-claims.mjs
-  - scripts/lib/website-links.mjs
-  - scripts/lib/website-runtime.mjs
-  - scripts/run-check.mjs
-  - spec/README.md
-  - spec/process/definitions-of-done.md
-  - spec/roadmap.md
+  - scripts/check-website-claims.mjs
 findings:
-  critical: 1
-  warning: 4
-  info: 4
-  total: 9
+  critical: 0
+  warning: 3
+  info: 5
+  total: 8
 status: issues_found
 ---
 
-# Phase QD-130: Code Review Report
+# Phase QD-130: Code Review Report (iteration 2)
 
 **Reviewed:** 2026-12-05
 **Depth:** standard
-**Files Reviewed:** 16
+**Files Reviewed:** 2 (the fix diff bce6e3a3..74d79a10 and the files it touches)
 **Status:** issues_found
 
 ## Summary
 
-The link gate is sound. I probed its scanner against the real `dist/`. Every `<x` in the built HTML is either a parsed tag or sits inside an attribute value, such as expressive-code's `data-code`. There is no `srcset`. No other URL-bearing attribute holds a local path. The orphan, fragment and floor checks all work as designed, and all 13 planted cases are discriminating.
+All five iteration-1 findings (CR-01, WR-01 to WR-04) are closed. I probed `checkClaims` with the original failure inputs and with variants, and each is now judged correctly (details below). The fix introduced no critical defect. The three warnings are narrower holes in the new code. Two are false passes in the banned-phrase scan: an attribute-bearing inline tag cuts a paragraph into separate blocks, and the per-word `seen` dedupe lets a split word hide behind an allow-listed sentence. The third is that the package-count skip hides stale figures while subset phrases still fail. None affects the current corpus. `node scripts/check-website-claims.mjs` (38 self-check cases, 12 literals, floor 6, 1 allow-listed hit), `check-website-links.mjs` and `check-dod-table.mjs` (31 steps) all pass on the existing `dist/`.
 
-The claims gate has one proven false pass in a figure form the project itself uses, and it has no floor on the real scan. It also has wrong-failure hazards on ordinary docs prose. The wiring (package.json, run-check, DoD rows, README, check-dod-table) is consistent. `node scripts/check-dod-table.mjs` reports 31 steps matching `pnpm check`, and the three gate scripts pass on the current `dist/`.
+## Iteration-1 findings: resolved
 
-Probed by running small node scripts against `checkClaims` and `readBuiltPages`.
-
-## Critical Issues
-
-### CR-01: `all N merge-gate steps` is read by no claim pattern (false pass)
-
-**File:** `scripts/lib/website-claims.mjs:138` and `scripts/lib/website-claims.mjs:142`
-**Issue:** The second family excludes a figure preceded by `all ` through `(?<!\ball )`. That is meant to stop it re-reading what the third family reads. The third family is `all (N) (?:merge[- ])?gates\b`, which needs the plural noun `gates`. `all 29 merge-gate steps` and `all twenty-nine merge-gate steps` therefore match neither family. Probed: `checkClaims` returns no problem for either, while `all 29 merge gates` and `29 merge-gate steps` are both refused. `all <N> merge-gate steps` is a natural way to write the gate count on the landing, in the README or in a blog-adjacent page. The self-check does not plant it: the control only has `all ${GATES} gates`, and the planted gate cases do not use `all`.
-**Fix:** Make the exclusion exactly the shape the third family covers, then plant both forms.
-```js
-// family 2: skip only when family 3 will read it
-re: new RegExp(`(?<![\\w.-])(?:(?<!\\ball )(${NUMBER}) merge[- ]gate (?:steps|gates)|...)`)
-// simpler: let family 3 take `(?:steps|gates)` too and drop the lookbehind from family 2
-re: new RegExp(`\\ball (${NUMBER}) (?:merge[- ])?(?:gates|gate steps)\\b`, "gi"),
-```
-Plant `planted("all N merge-gate steps, one off", "[fact-literal]", withText("all 30 merge-gate steps"))`, in digits and in words.
+- **CR-01 resolved.** `all 30 merge-gate steps`, `all thirty merge-gate steps`, `All 30 merge gate steps`, `all 30 merge gates` and `30 merge-gate steps` all produce `[fact-literal]`. `all 31 merge-gate steps` passes. Families two and three share `GATE_NOUN`, so the `all ` hand-off cannot leave a gap.
+- **WR-01 resolved.** A scan with no `/index.html` returns `[empty-input] no built landing page`. A 0-literal scan with floor 6 returns `[claim-floor]`. An unused allow-list entry returns `[stale-allow]`. Each has a planted case, and the real run prints the floor.
+- **WR-02 resolved for the cited shapes.** `merge gate 26 builds the site`, `Install the two packages you need`, `Requires Node 22 or later`, `Node 20 is not supported` and `release 0.11.0 changed` all pass. `Requires Node 20 or later` is refused. The residual hole is WR-03 below.
+- **WR-03 resolved for the cited shapes.** `og:title`, `alt`, `compli<b>ant</b>`, `battle tested`, `bullet-proof` and `certifies` are all refused. The residual holes are WR-01 and WR-02 below.
+- **WR-04 resolved.** `29 gates`, `thirty-two gates`, `Qadi 0.3.0`, `Qadi v0.3.0` and `@qadi/core@^0.3.0` are all refused.
 
 ## Warnings
 
-### WR-01: The claims gate has no floor and requires no landing page, so an emptied or partial scan passes
+### WR-01: An attribute-bearing inline tag splits its paragraph into separate blocks, defeating the split-word read
 
-**File:** `scripts/lib/website-claims.mjs:193` and `scripts/check-website-claims.mjs:137-153`
-**Issue:** The links gate fails below `LINK_FLOOR`, requires docs pages and requires a sidebar. The claims gate's only empty-input rule is `pages.size === 0`. A `dist/` holding only docs pages, or a landing whose text extraction yielded nothing, reports `0 fact literal(s) agree` and exits 0. The real run finds 12 literals and 1 allow-listed hit, and nothing pins that. The self-check proves the patterns on planted pages but does not prove the real site was read. An allow-list entry that no longer matches anything is also kept silently: `/compliance/` could be reworded or removed, and the exact-sentence shelter stays in the script.
-**Fix:** In `checkClaims`, return `[empty-input]` when `/index.html` is not a page. Add a `[claim-floor]` in the style of `LINK_FLOOR`: fail when `literals` is below a dated floor, say 6 against the 12 measured. Add `[stale-allow]`: fail for any allow-list entry that admitted zero sentences. Plant a case for each.
+**File:** `scripts/lib/website-claims.mjs:73-76`
+**Issue:** `visibleBlocks` appends each `alt`, `aria-label` or `title` value as its own block at the tag's position, even for an inline tag. `<p>a <a title="T" href="/x">b</a> c</p>` becomes `["a", "T", "b c"]`. Three consequences, all probed:
+- False pass: `compli<a href="/x" title="t">ant</a>`, `compli<span aria-label="x">ant</span>` and `battle <a title="t">tested</a>` all pass. The `joinInline` variant that WR-03 added only works for tags with none of these three attributes. A multi-word banned phrase and a split word are both cut at the block boundary.
+- False failure: the exact allow-listed sentence with a link around one word (`... and <a href="/x" title="t">"compliant"</a> is exactly the gap ...`) is cut in two, so it is no longer an exact match. It fails `[banned-phrase]`, and the entry is also reported `[stale-allow]`. Without the `title` it passes.
+- Fact figures split the same way (`3 <span aria-label="x">packages</span>`).
 
-### WR-02: Legitimate docs prose fails `[fact-literal]` with no escape path
+The real corpus passes. Three non-docs pages hold 95 such tags, so the next copy edit that links a word in a guarded sentence can hit it.
+**Fix:** Do not emit attribute text inline. Collect it in a list and append those blocks after the body blocks.
+```js
+const extra = [];
+// in the TAG replacer:
+for (const attribute of TEXT_ATTRIBUTES) if (attrs.has(attribute)) extra.push(attrs.get(attribute));
+return BLOCK_TAGS.has(tag) ? BREAK : joinInline ? "" : " ";
+// after the split:
+.concat(extra)
+```
+The `.replace(...).split(BREAK).map(normalize)` chain then needs a local variable so `extra` is read after the replace. Both `visibleBlocks` calls get the same `extra`, so the one-block-per-index alignment that `checkClaims` relies on still holds. Plant the three `<a title>` cases above, plus the allow-listed sentence around a titled link.
 
-**File:** `scripts/lib/website-claims.mjs:134`, `scripts/lib/website-claims.mjs:147` and `scripts/lib/website-claims.mjs:176`
-**Issue:** Every page except `/blog/` is scanned, docs included, and `[fact-literal]` has no allow-list. These all fail today (probed on a docs page):
-- `merge gate 26 builds the site` is read as a count of 26 against 31. The first family reads any number after `merge gate`, so a reference to a numbered gate is refused.
-- `Install the two packages you need` is read as the package count.
-- `Requires Node 22 or later` fails against `22.12.0`. So does any `Node 20` mention, such as a compatibility note.
-- `release 0.11.0` or `version 0.11.0` in an upgrade note fails against the current version.
+### WR-02: The per-word `seen` dedupe lets a split word hide behind an allow-listed sentence in the same block
 
-The current corpus passes, so the first copy phase (131-137) that adds one of these gets a red `pnpm check` with only the option of rewording. The context decision was "tune on the real dist until it passes". It did not provide for prose that is correct and merely contains one of these shapes.
-**Fix:** Either scope `[fact-literal]` to the claim surfaces (landing, `/compliance/`, meta descriptions) and leave `/docs/` out, as `[banned-phrase]` does the opposite, or give it an exact-sentence allow-list like `NEGATED_SENTENCES`, with a `[stale-allow]` check (WR-01). Drop `merge gate N` as a count unless the figure is followed by `steps` or `gates`.
+**File:** `scripts/lib/website-claims.mjs:259-277`
+**Issue:** `seen` is keyed by word and shared by the plain read and the joined read of one block. The plain read adds `compliant` to `seen` from the admitted sentence, because `hit.add(word)` runs for an admitted sentence too. The joined read then skips `compliant` for the whole block. Probed on `/compliance/` with the allow-list holding the negated sentence: `<p>${NEGATED} It is compli<b>ant</b>.</p>` passes, while `... It is compliant.` correctly fails. The dedupe is meant to report one word once, but it also suppresses a different sentence's hit. The only allow-listed sentence lives on `/compliance/`, the one page that is meant to discuss the word.
+**Fix:** Dedupe on the sentence, not on the word. Key `seen` by the sentence index (`${i}:${index}` from the split) and report a word from the joined read only when its sentence index has no hit for that word in the plain read. Alternatively, mark a word `seen` only when the sentence was reported, not when it was admitted. Plant the case above.
 
-### WR-03: `[banned-phrase]` reads only text and description metas, and a split or spelled-around word evades it
+### WR-03: The package-count skip hides stale figures in words while subset phrases still fail
 
-**File:** `scripts/lib/website-claims.mjs:40-43` and `scripts/lib/website-claims.mjs:63-75`
-**Issue:** The gate guards what the site says about itself, but it reads only visible text plus `description`, `twitter:description` and `og:description`. `og:title`, `twitter:title`, `alt`, `aria-label` and `title=` attributes are never read. Probed: `<meta property="og:title" content="Guaranteed access">` and `<img alt="provably safe">` both pass. Inline tags become a space, so `Compli<b>ant</b>` reads as `Compli ant` and passes. Spelling variants (`battle tested`, `bullet-proof`, `certify`, `certifies`) pass too. `non-compliant` is refused, a strict wrong failure that may be intended.
-**Fix:** Read `og:title`, `twitter:title`, `alt` and `aria-label` as blocks, as `isDescription` does for descriptions. Add `battle[- ]tested`, `bullet[- ]?proof` and `certif(?:y|ies|ying)` to the banned list. Plant a metadata case and a split-word case.
+**File:** `scripts/lib/website-claims.mjs:147` and `scripts/lib/website-claims.mjs:172-181`
+**Issue:** The WR-02 fix is a fixed determiner list (`the|these|those|any|other|which|your|our`) applied to number words only. Two directions, both probed with a real count of 3:
+- False pass: `our twelve packages` and `the twelve public packages` pass. `our` and `the` very often introduce a count claim, not a subset ("our twelve packages"). The shortcut comment says "upgrade when copy needs it", but this already hides a wrong figure in the one family that exists to catch stale package counts.
+- False failure: ordinary subset prose has no determiner and is refused: `Add the core plus two packages for http.`, `one or two packages`, `at least two packages`, `just two packages`, `Start with 2 packages`. Only `of the two packages` passes. The same hazard is `The CLI needs Node 18+`, a compatibility note about another tool, which fails against the Node floor.
 
-### WR-04: Several stale-figure forms are not read
-
-**File:** `scripts/lib/website-claims.mjs:142-165`
-**Issue:** These pass although they state a wrong Qadi fact (probed):
-- `29 gates` and `thirty-one gates` without `all` or `merge`.
-- `Qadi 0.3.0`: the version pattern needs a `v`, `version `, `release `, `npm at ` or `@qadi/<pkg>@` prefix.
-- `@qadi/core@^0.3.0`: the caret between `@` and the number breaks the anchor.
-
-The decision in 130-CONTEXT.md lists "`0.\d+.\d+`-shaped Qadi version literals". The shipped anchors cover less than that.
-**Fix:** Allow `Qadi ` and an optional range prefix: `(?:v|version |release |npm at |Qadi |@qadi\/[a-z0-9-]+@[\^~]?)`. Read `N gates` when `N` is the gate count or within a few of it, or state the deliberate omission in the file header so the DoD row does not over-claim.
+So the rule still reads any `N packages`, and the fix covers only the one sentence that was reported. The first docs phase with `plus two packages` gets a red `pnpm check` and must reword.
+**Fix:** Read a package count only in a claim context: `N (public )?packages` immediately followed by `on npm`, `ship`/`live in`/`published`, or preceded by `Qadi has|ships|is split into|monorepo of`. Failing that, drop `our` and a bare `the` from `DETERMINED` and add `plus`, `at least`, `just`, `only`, `or`, `with` and `any`, and plant `our twelve packages` as a refused case.
 
 ## Info
 
 ### IN-01: Scanner code is duplicated between the two libs
 
-**File:** `scripts/lib/website-links.mjs:13-38` and `scripts/lib/website-claims.mjs:11-52`
-**Issue:** `TAG`, `ATTRIBUTE`, `INERT`, `attributesOf`, the entity decoder and `compareCodeUnits` are written twice. They already differ: `NAMED` has `nbsp` in one and not the other, and `INERT` has `template` and `doctype` in one only. They will drift further, and a fix to one (an entity, a tag form) will not reach the other.
-**Fix:** Move the tag and attribute scanner into `scripts/lib/website-html.mjs`, or into `website-runtime.mjs`, and import it in both.
+**File:** `scripts/lib/website-links.mjs:13-38` and `scripts/lib/website-claims.mjs:11-56`
+**Issue:** `TAG`, `ATTRIBUTE`, `INERT`, `attributesOf`, the entity decoder and `compareCodeUnits` are written twice. They already differ: `NAMED` has `nbsp` in one and not the other, and `INERT` has `template` and `doctype` in one only. A fix to one scanner (an entity, a tag form) will not reach the other. WR-01 above is exactly the kind of defect that would need fixing in both.
+**Fix:** Move the tag and attribute scanner into a shared `scripts/lib/website-html.mjs` and import it in both.
 
 ### IN-02: Link resolution lets `..` escape the site root and leaves href whitespace untrimmed
 
 **File:** `scripts/lib/website-links.mjs:102`
-**Issue:** `posix.normalize("/../x")` is `/x`, so `../../../docs/a/` from a shallow page resolves to a real file while a browser clamps it the same way. That makes the gate a false pass only for an author's wrong depth, and it is harmless in practice. The opposite case is a wrong failure: `href=" /docs/ "` is trimmed by browsers but fails here.
-**Fix:** Optional. `decoded.trim()` before resolving, and report a link whose `join` begins with `/..`.
+**Issue:** `posix.normalize("/../x")` is `/x`, so a link with too many `..` segments still resolves where a browser would clamp it. That makes it a false pass only for an author's wrong depth. The opposite case is a wrong failure: `href=" /docs/ "` is trimmed by browsers but fails here.
+**Fix:** Optional. `decoded.trim()` before resolving, and report a link whose joined path begins with `/..`.
 
 ### IN-03: A self-check case proves only that some problem starts with its tag
 
-**File:** `scripts/lib/website-links.mjs:234` and `scripts/lib/website-claims.mjs:330`
-**Issue:** The judge is `problems.some((p) => p.startsWith(expect))`. It checks neither the page nor the figure nor the count. Today each planted site's control is clean, so a hit is attributable. If a control ever gains a problem, every case of that tag passes vacuously. The claims table also has no planted case showing that docs pages are still scanned for `[fact-literal]`, or that `/blog/` is still held to `[banned-phrase]`. Dropping either would not fail the self-check.
+**File:** `scripts/lib/website-claims.mjs:425` and `scripts/lib/website-links.mjs:234`
+**Issue:** The judge is `problems.some((p) => p.startsWith(expect))`. It checks neither the page nor the figure nor the count, so if a control ever gains a problem, every case of that tag passes vacuously. The claims table also has no planted case showing that docs pages are still scanned for `[fact-literal]`, or that `/blog/` is still held to `[banned-phrase]`. Dropping either would not fail the self-check (probed: both behave correctly today). The new `[stale-allow]` case also reads as passing for an unrelated reason if the control's own sentence were ever not admitted, since the tag is all that is compared.
 **Fix:** Assert `problems.length === 1` for single-fault cases, or match the page and detail. Add `/docs/x` with `4 packages` expecting `[fact-literal]`, and `/blog/x` with `bulletproof` expecting `[banned-phrase]`.
 
 ### IN-04: The links gate floors only the link count
 
 **File:** `scripts/check-website-links.mjs:26-29` and `scripts/lib/website-links.mjs:174`
-**Issue:** The fragment count (915) and the sidebar-reached count (41) have no floor. A scan that stops reading ids, or a sidebar slice that quietly shrinks, keeps `[orphan-page]` quiet while `reached` falls. The links floor stays satisfied because anchors still count.
-**Fix:** Optional. Floor `reached` against the number of docs pages (it is already compared), and require `fragments > 0`. The `[orphan-page]` check already fails when reached is below the docs count, so the second is the one worth adding.
+**Issue:** The fragment count (915) and the sidebar-reached count (41) have no floor. A scan that stops reading ids keeps `[orphan-page]` quiet while the fragment count falls to zero. The link floor stays satisfied because anchors still count.
+**Fix:** Optional. Require `fragments > 0`.
+
+### IN-05: Several stale-figure forms still pass, by documented shortcut, and the gate's header does not say so as a list
+
+**File:** `scripts/lib/website-claims.mjs:164-170` and `scripts/lib/website-claims.mjs:195-198`
+**Issue:** These pass although they state a wrong Qadi figure (probed against version 0.4.2, gate count 31): `20 gates` (further than five from the count), `the current release 0.3.0` (a bare `release` is no longer an anchor), `npm i qadi@0.3.0` (an unscoped `qadi@` prefix) and `Node 20 and later` (only `or later` and `+` are read). Each is a deliberate trade-off against WR-02 and is commented where it is made, except the last two. A reader of the DoD row cannot tell which wrong-figure forms the gate leaves unread.
+**Fix:** Optional. Add `qadi@` to the version anchor and `and later` to the Node-major form. List the remaining deliberate omissions in the header comment of `scripts/lib/website-claims.mjs`, so the gate does not over-claim.
 
 ---
 
 _Reviewed: 2026-12-05_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
+_Iteration: 2_
