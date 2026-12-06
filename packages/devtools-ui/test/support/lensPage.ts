@@ -4,11 +4,14 @@
  *
  * Every rect and every hit is recorded by the test that stubs it; nothing here measures.
  */
+import * as Effect from "effect/Effect";
 import { GatePolicy, gateWriterFor, hasPermission, makeGateRegistry, permission } from "@qadi/core";
-import type { GateHandle, GateInstance, GateRegistry, GateState } from "@qadi/core";
+import type { GateHandle, GateInstance, GateRegistry } from "@qadi/core";
+import { makeDockModel, makeExternalStore } from "@qadi/devtools";
+import { makeLensDriver } from "../../src/lens/Driver.ts";
 import { mountIsland } from "../../src/Mount.ts";
 import type { IslandInput } from "../../src/Mount.ts";
-import type { DevtoolsHandle, MountDevtoolsOptions } from "../../src/Options.ts";
+import type { DevtoolsHandle, MountDevtoolsOptions, ThemeChoice } from "../../src/Options.ts";
 import { recordingRenderer } from "./recordingRenderer.ts";
 
 const read = permission("doc", "read");
@@ -22,23 +25,28 @@ export interface RegisteredGate {
 /** A registry whose guards the test registers, and updates, itself. */
 export const gatePage = (): {
   readonly registry: GateRegistry;
-  readonly register: (id: string, element: object | undefined, state?: GateState, decisionId?: string) => RegisteredGate;
+  readonly register: (
+    id: string,
+    element: object | undefined,
+    fields?: Partial<Pick<GateInstance, "state" | "decisionId" | "binding" | "kind">>,
+  ) => RegisteredGate;
 } => {
   const registry = makeGateRegistry();
   const writer = gateWriterFor(registry);
   if (writer === undefined) throw new Error("the registry has no writer");
   return {
     registry,
-    register: (id, element, state = "Allowed", decisionId = undefined) => {
+    register: (id, element, fields = {}) => {
       const instance: GateInstance = {
         id,
         binding: "react",
         kind: "Can",
         policy: GatePolicy.Body({ policy: hasPermission(read) }),
-        state,
-        decisionId,
+        state: "Allowed",
+        decisionId: undefined,
         resource: undefined,
         element,
+        ...fields,
       };
       return { handle: writer.register(instance), instance };
     },
@@ -109,3 +117,35 @@ export const hitting = (scope: Document | ShadowRoot, elements: ReadonlyArray<El
     Reflect.deleteProperty(scope, "elementsFromPoint");
   };
 };
+
+/**
+ * A real dock model over a registry the test writes to, a dock root of its own and the lens driver
+ * over both, built in the test's scope so a `TestClock` drives the flash.
+ */
+export const drivenLens = Effect.gen(function* () {
+  const page = gatePage();
+  const model = yield* makeDockModel();
+  model.configure({ gates: page.registry });
+  const dockHost = document.createElement("div");
+  document.body.appendChild(dockHost);
+  const dockRoot = dockHost.attachShadow({ mode: "open" });
+  const theme = makeExternalStore<ThemeChoice>("system");
+  const lens = yield* makeLensDriver({ model, dockRoot, theme });
+  return { page, model, lens, dockRoot, theme };
+});
+
+/** Every overlay host on the page. */
+export const overlayHosts = (): ReadonlyArray<Element> => [...document.body.querySelectorAll(".qd-lens-host")];
+
+/** The boxes in the overlay, by gate id. */
+export const boxIds = (): ReadonlyArray<string> =>
+  overlayHosts().flatMap((host) =>
+    [...(host.shadowRoot?.querySelectorAll("[data-qadi-lens]") ?? [])].flatMap((box) => {
+      const id = box.getAttribute("data-qadi-lens");
+      return id === null ? [] : [id];
+    }),
+  );
+
+/** The box of one gate in the overlay, if it is drawn. */
+export const boxOfGate = (id: string): Element | null =>
+  overlayHosts()[0]?.shadowRoot?.querySelector(`[data-qadi-lens="${id}"]`) ?? null;
