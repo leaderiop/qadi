@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 133
 current_phase_name: Playground depth
 status: executing
-stopped_at: Completed QD-133-07-PLAN.md
-last_updated: "2026-12-06T03:52:32.737Z"
+stopped_at: Completed 133-08-PLAN.md
+last_updated: "2026-12-06T04:10:30.153Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 133 execution started
-state_head: db1fa9c742e602327824568b3815e725eedad976
+state_head: 854249324f95a5ef5ab9f9705e412570c8886ac7
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 38
-  completed_plans: 35
+  completed_plans: 36
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 133 (Playground depth) — EXECUTING
-Plan: 8 of 10
+Plan: 9 of 10
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 133 execution started
 
@@ -1089,6 +1089,7 @@ Last activity: 2026-12-06 — Phase 133 execution started
 | Phase QD-133 P05 | 21 min | 3 tasks | 11 files |
 | Phase QD-133 P06 | 21 min | 3 tasks | 11 files |
 | Phase QD-133 P07 | 36min | 3 tasks | 17 files |
+| Phase QD-133 P08 | 12 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1999,6 +2000,8 @@ Last activity: 2026-12-06 — Phase 133 execution started
 - [Phase QD-133]: 133-06: a tab controller whose tab can have nothing to ask returns undefined from request() and the page calls show(undefined); an answer is read against the rows snapshot its request held
 - [Phase QD-133]: Plan 07: the Who can Running sentence counts entries with a non-parsing scanner (countListEntries), because the sink scan bans JSON.parse in page code
 - [Phase QD-133]: Plan 07: the Subjects editor mounts only when its tab panel is first shown (mountEditors skips fields under a hidden tabpanel); a refused editor wears the gold border via a :has rule in the editor theme
+- [Phase QD-133]: Plan 08: Pin and Clear travel on their own request lane (diff-baseline), mapped to the worker's diff kind at post time, so a compare never supersedes a pin — The page tracks the newest request per kind; sharing the diff kind would drop a pin's reply when a compare follows
+- [Phase QD-133]: Plan 08: stopWorker is the single place the Diff baseline is lost and the lost sentence written; a pin or clear empties the Diff status rather than comparing at once — The worker holds the one slot, so dropping the worker for any cause (stop, crash, load timeout, defect) loses it
 
 ### Pending Todos
 
@@ -2124,8 +2127,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T03:52:32.002Z
-Stopped at: Completed QD-133-07-PLAN.md
+Last session: 2026-12-06T04:10:29.759Z
+Stopped at: Completed 133-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
