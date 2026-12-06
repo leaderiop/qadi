@@ -899,62 +899,68 @@ test("the editor's syntax pairs and its selected-text pairs clear their minimums
   // Select everything first: a later selection change re-renders the lines and drops a probe set on one of them.
   await focusField(page, "resource");
   await page.keyboard.press("ControlOrMeta+a");
-  // Name one token of each kind, so a pair can point at it.
-  // Polled until all five are named: the highlighter and a selection's re-render can each replace the spans after the first look.
-  await expect
-    .poll(() =>
-      page.evaluate((root) => {
-        const spans = [...document.querySelectorAll(`${root} .cm-line span`)];
-        const name = (probe: string, text: string) => {
-          const span = spans.find((candidate) => candidate.textContent === text);
-          span?.setAttribute("data-probe", probe);
-          return span === undefined ? 0 : 1;
-        };
-        return name("property", '"count"') + name("string", '"doc-1"') + name("number", "42") + name("literal", "true") + name("punctuation", "{");
-      }, content),
-    )
-    .toBe(5);
+  // Name one token of each kind, so a pair can point at it. The highlighter and a selection's re-render can each replace
+  // the spans after a look, so a block names the probes again and reads them in one retried step.
+  const nameProbes = () =>
+    page.evaluate((root) => {
+      const spans = [...document.querySelectorAll(`${root} .cm-line span`)];
+      const name = (probe: string, text: string) => {
+        const span = spans.find((candidate) => candidate.textContent === text);
+        span?.setAttribute("data-probe", probe);
+        return span === undefined ? 0 : 1;
+      };
+      return name("property", '"count"') + name("string", '"doc-1"') + name("number", "42") + name("literal", "true") + name("punctuation", "{");
+    }, content);
+  const readTint = () =>
+    page.evaluate((root) => {
+      const span = document.querySelector('[data-probe="property"]');
+      const content = document.querySelector(root);
+      if (span === null || content === null) throw new Error("the probes are missing");
+      const selection = getComputedStyle(span, "::selection").backgroundColor;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (context === null) throw new Error("no 2d context");
+      context.fillStyle = getComputedStyle(document.querySelector(".cm-editor") ?? content).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+      context.fillStyle = selection;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+      document.getElementById("tint-probe")?.remove();
+      const probe = document.createElement("div");
+      probe.id = "tint-probe";
+      probe.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+      document.body.append(probe);
+      return selection;
+    }, content);
   const editor = ".cm-editor";
   const void_: readonly [string, string] = [editor, "background-color"];
   const tokens = ["property", "string", "number", "literal", "punctuation"] as const;
-  expectClears("editor syntax", await measure(page, [
-    { name: "editor text (parchment code) on void", fg: [content, "color"], bg: void_, min: 4.5 },
-    ...tokens.map((token) => ({
-      name: `${token} on void`,
-      fg: [`[data-probe="${token}"]`, "color"] as const,
-      bg: void_,
-      min: 4.5 as const,
-    })),
-  ]));
+  await expect(async () => {
+    expect(await nameProbes()).toBe(5);
+    expectClears("editor syntax", await measure(page, [
+      { name: "editor text (parchment code) on void", fg: [content, "color"], bg: void_, min: 4.5 },
+      ...tokens.map((token) => ({
+        name: `${token} on void`,
+        fg: [`[data-probe="${token}"]`, "color"] as const,
+        bg: void_,
+        min: 4.5 as const,
+      })),
+    ]));
+  }).toPass();
 
   // Each token is also read over the selection tint, which is composited over the void first.
-  const tint = await page.evaluate((root) => {
-    const span = document.querySelector('[data-probe="property"]');
-    const content = document.querySelector(root);
-    if (span === null || content === null) throw new Error("the probes are missing");
-    const selection = getComputedStyle(span, "::selection").backgroundColor;
-    const canvas = document.createElement("canvas");
-    canvas.width = 1;
-    canvas.height = 1;
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (context === null) throw new Error("no 2d context");
-    context.fillStyle = getComputedStyle(document.querySelector(".cm-editor") ?? content).backgroundColor;
-    context.fillRect(0, 0, 1, 1);
-    context.fillStyle = selection;
-    context.fillRect(0, 0, 1, 1);
-    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
-    const probe = document.createElement("div");
-    probe.id = "tint-probe";
-    probe.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
-    document.body.append(probe);
-    return selection;
-  }, content);
-  // The tint is Verdict Teal at 0.3 alpha: an unset selection colour would read as transparent black.
-  expect(tint).not.toBe("rgba(0, 0, 0, 0)");
-  expectClears("editor selection", await measure(page, tokens.map((token) => ({
-    name: `${token} on the selection tint`,
-    fg: [`[data-probe="${token}"]`, "color"] as const,
-    bg: ["#tint-probe", "background-color"] as const,
-    min: 4.5 as const,
-  }))));
+  await expect(async () => {
+    expect(await nameProbes()).toBe(5);
+    const tint = await readTint();
+    // The tint is Verdict Teal at 0.3 alpha: an unset selection colour would read as transparent black.
+    expect(tint).not.toBe("rgba(0, 0, 0, 0)");
+    expectClears("editor selection", await measure(page, tokens.map((token) => ({
+      name: `${token} on the selection tint`,
+      fg: [`[data-probe="${token}"]`, "color"] as const,
+      bg: ["#tint-probe", "background-color"] as const,
+      min: 4.5 as const,
+    }))));
+  }).toPass();
 });
