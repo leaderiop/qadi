@@ -1,12 +1,15 @@
 /**
- * The types of `@qadi/devtools-ui`'s root (ADR-QD-099, ADR-QD-242).
+ * The types of `@qadi/devtools-ui`'s root and its two wrapper subpaths (ADR-QD-099, ADR-QD-242).
  *
- * Every public type is importable from the root (the import below fails to compile for a name
+ * Every public type is importable from its entry point (the imports below fail to compile for a name
  * that is not there), and each is pinned to the shape a host writes against. The values are
  * pinned by `surface.test.ts`.
  */
 import { expect, test } from "tstyche";
+import { devtoolsMount } from "../src/effect-ui/index.ts";
 import { mountDevtools } from "../src/index.ts";
+import { QadiDevtools } from "../src/react/index.ts";
+import type { QadiDevtoolsProps } from "../src/react/index.ts";
 import type {
   DevtoolsHandle,
   DockPlacement,
@@ -45,4 +48,15 @@ test("MountDevtoolsOptions takes the shell, and a handle reconfigures with it", 
 test("mountDevtools takes the element and the options and hands back the handle", () => {
   expect(mountDevtools).type.toBe<(element: Element, options: MountDevtoolsOptions) => DevtoolsHandle>();
   expect(mountDevtools).type.toBeCallableWith(document.createElement("div"), {});
+});
+
+test("QadiDevtoolsProps are the island's own options, and the component takes them", () => {
+  expect<QadiDevtoolsProps>().type.toBe<MountDevtoolsOptions>();
+  expect(QadiDevtools).type.toBeCallableWith({});
+  expect(QadiDevtools).type.toBeCallableWith({ shell: { theme: "dark" } });
+});
+
+test("devtoolsMount is issued with the island's options as its one arg", () => {
+  expect(devtoolsMount).type.toBeCallableWith({ options: {} });
+  expect(devtoolsMount).type.toBeCallableWith({ options: { shell: { placement: "right" } } });
 });

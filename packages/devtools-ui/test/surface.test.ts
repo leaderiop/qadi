@@ -11,16 +11,32 @@
  * re-exported type-only keeps its name there and drops out of the module at run
  * time, which is what this list catches and that script cannot.
  *
- * The list is the one mount: `mountDevtools`, the island's mount bound to the renderer the spike's
- * verdict chose.
+ * The root's list is the one mount: `mountDevtools`, the island's mount bound to the renderer the spike's
+ * verdict chose. Each wrapper subpath is one value, `QadiDevtools` and `devtoolsMount`, listed beside it.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as EffectUi from "../src/effect-ui/index.ts";
 import * as Root from "../src/index.ts";
+import * as React from "../src/react/index.ts";
 
 const ROOT_VALUES: ReadonlyArray<string> = ["mountDevtools"];
+const REACT_VALUES: ReadonlyArray<string> = ["QadiDevtools"];
+const EFFECT_UI_VALUES: ReadonlyArray<string> = ["devtoolsMount"];
 
 describe("@qadi/devtools-ui's root", () => {
   it("exports exactly these runtime values", () => {
     assert.deepStrictEqual(Object.keys(Root).sort(), [...ROOT_VALUES].sort());
+  });
+});
+
+describe("@qadi/devtools-ui/react", () => {
+  it("exports exactly these runtime values", () => {
+    assert.deepStrictEqual(Object.keys(React).sort(), [...REACT_VALUES].sort());
+  });
+});
+
+describe("@qadi/devtools-ui/effect-ui", () => {
+  it("exports exactly these runtime values", () => {
+    assert.deepStrictEqual(Object.keys(EffectUi).sort(), [...EFFECT_UI_VALUES].sort());
   });
 });

@@ -63,6 +63,9 @@ export const PACKAGE_PATHS = {
   "@qadi/http": ["../packages/http/src/index.ts"],
   "@qadi/devtools": ["../packages/devtools/src/index.ts"],
   "@qadi/devtools-ui": ["../packages/devtools-ui/src/index.ts"],
+  // Two distinct entry points on purpose (AGENTS.md section 1): a wrapper per host framework, so an example can use either.
+  "@qadi/devtools-ui/react": ["../packages/devtools-ui/src/react/index.ts"],
+  "@qadi/devtools-ui/effect-ui": ["../packages/devtools-ui/src/effect-ui/index.ts"],
   // A distinct entry point on purpose (AGENTS.md §1), so an example can render the dock.
   "@qadi/devtools/react": ["../packages/devtools/src/react/index.ts"],
   "@qadi/predicate-sql": ["../packages/predicate-sql/src/index.ts"],

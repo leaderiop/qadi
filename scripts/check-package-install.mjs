@@ -2182,6 +2182,41 @@ console.log("consumer: the published artifact authorizes correctly");
 `;
 
 writeFileSync(join(SANDBOX, "consumer.ts"), FIXTURE);
+
+// The island's two wrapper subpaths (ADR-QD-242, BEH-QD-955, BEH-QD-956): a consumer of each is type-checked
+// against the shipped declarations, one `.tsx` that renders `<QadiDevtools>` with the island's own options and one
+// `.ts` that issues `devtoolsMount` and hands it to an element. Neither runs: a wrapper's run needs a React or an
+// Effect UI host, and the island's own mount is what check 3d runs; the wrappers only forward to it.
+const REACT_WRAPPER_CONSUMER = `import type { QadiDevtoolsProps } from "@qadi/devtools-ui/react";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
+import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
+
+// The props are the island's options, so an options value is assignable to them and back.
+const options: MountDevtoolsOptions = { shell: { placement: "right", theme: "dark" } };
+const props: QadiDevtoolsProps = options;
+const back: MountDevtoolsOptions = props;
+export const element = <QadiDevtools {...back} />;
+export const bare = <QadiDevtools />;
+`;
+const EFFECT_UI_WRAPPER_CONSUMER = `import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
+import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
+import { Html } from "effect/ui/html";
+import { Schema } from "effect";
+
+// The mount is issued with the island's options and given to an element's \`onMount\`, which types its node.
+const options: MountDevtoolsOptions = { shell: { placement: "bottom" } };
+export const Page = Html.component({
+  name: "Page",
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => h.div.onMount(devtoolsMount({ options })),
+});
+`;
+writeFileSync(join(SANDBOX, "consumer-react.tsx"), REACT_WRAPPER_CONSUMER);
+writeFileSync(join(SANDBOX, "consumer-effect-ui.ts"), EFFECT_UI_WRAPPER_CONSUMER);
 writeFileSync(
   join(SANDBOX, "tsconfig.json"),
   `${JSON.stringify(
@@ -2197,11 +2232,13 @@ writeFileSync(
         skipLibCheck: false,
         verbatimModuleSyntax: true,
         types: ["react"],
+        // The React wrapper's consumer is a `.tsx`; `consumer.ts` has no JSX, so the setting is inert there.
+        jsx: "react-jsx",
         // A comment that names a probe is no use of it, so none reaches `mentionedBeyondImport`.
         removeComments: true,
         outDir: "out",
       },
-      files: ["consumer.ts"],
+      files: ["consumer.ts", "consumer-react.tsx", "consumer-effect-ui.ts"],
     },
     null,
     2,
