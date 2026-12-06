@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-23-PLAN.md
-last_updated: "2026-12-06T05:59:22.802Z"
+stopped_at: Completed QD-122-24-PLAN.md
+last_updated: "2026-12-06T06:13:22.983Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 8e5c6a0a368e66e5ab1349fea4f0b1bd86159529
+state_head: 280cc3d0e9e382527e81ec815d618d3d776d6083
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 63
+  completed_plans: 64
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 26 of 35
+Plan: 27 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1117,6 +1117,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase 122 P21 | about four sessions | 3 tasks | 28 files |
 | Phase QD-122 P22 | about three sessions | 3 tasks | 18 files |
 | Phase QD-122 P23 | about four sessions | 3 tasks | 19 files |
+| Phase QD-122 P24 | 40min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2082,6 +2083,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 22: a hand-written view reaches a panel through mountDock's adapt seam; the what-if table is driven by real sweeps, with a handed report only where no sweep produces the row
 - [Phase QD-122]: Plan 23: a guard reaches the island as the dock's gates registry and a question as its questions thunk; a view the join must not build is handed through mountDock's adapt
 - [Phase QD-122]: Plan 23: @qadi/devtools-ui is a workspace dependency of the features package (a link importer line in the lockfile) so the devtools-screens steps mount the island
+- [Phase QD-122]: Plan 24: renderer sink refusal is its own rule devtools-ui-renderer with its own scan; adr-kit (ADR-QD-244) stays an unused number on the react verdict
 
 ### Pending Todos
 
@@ -2205,8 +2207,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T05:59:21.957Z
-Stopped at: Completed QD-122-23-PLAN.md
+Last session: 2026-12-06T06:13:22.474Z
+Stopped at: Completed QD-122-24-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
