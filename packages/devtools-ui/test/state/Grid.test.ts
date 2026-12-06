@@ -124,6 +124,7 @@ describe("gridKey: every key (BEH-QD-942, DVISL-04)", () => {
 
   it("Enter answers Inspect for the focused key, and nothing when no row has focus", () => {
     expect(gridKey(press("Enter"), "k10", list, windowKeys, 10)).toEqual(GridCommand.Inspect({ key: "k10" }));
+    expect(gridKey(press("Enter"), "k0", list, windowKeys, 10)).toEqual(GridCommand.Inspect({ key: "k0" }));
     expect(gridKey(press("Enter"), undefined, list, windowKeys, 10)).toBeUndefined();
     expect(gridKey(press("Enter"), "gone", list, windowKeys, 10)).toBeUndefined();
   });
@@ -177,7 +178,8 @@ describe("survivingNeighbour: where focus goes when its entry is evicted (BEH-QD
   });
 
   it("moves to the next older surviving entry when no newer one survives", () => {
-    expect(survivingNeighbour("k5", before, ["k0", "k1", "k3", "k4"])).toBe("k4");
+    // A row that arrived since is newer than the focus but is not a survivor, so it is not the neighbour.
+    expect(survivingNeighbour("k5", before, ["k0", "k1", "k3", "k4", "z"])).toBe("k4");
     expect(survivingNeighbour("k9", before, ["k0", "k1"])).toBe("k1");
   });
 
@@ -187,6 +189,10 @@ describe("survivingNeighbour: where focus goes when its entry is evicted (BEH-QD
 
   it("answers the newest row for a focus the previous list did not hold", () => {
     expect(survivingNeighbour("stale", before, ["x", "y"])).toBe("y");
+  });
+
+  it("answers the newest row for a focus the previous list did not hold, even when others of it survive", () => {
+    expect(survivingNeighbour("stale", ["a", "b"], ["a", "b", "c"])).toBe("c");
   });
 
   it("answers no focus for no focus, and for an empty list", () => {

@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
-import { ingestAll, makeExternalStore, noFilters } from "@qadi/devtools";
+import { emptyTimeline, ingestAll, makeExternalStore, noFilters } from "@qadi/devtools";
 import type { Filters, Timeline } from "@qadi/devtools";
 import { describe, expect, it } from "vitest";
 import { GridFollow, ROW_HEIGHT, gridWindow } from "../../src/state/Grid.ts";
@@ -111,13 +111,72 @@ describe("eviction (BEH-QD-942, DVISL-04)", () => {
   });
 
   it("ignores focusRow for a key that is not a filtered row, and removes its subscriptions when the scope closes", () => {
-    const { session, timelineStore, close } = open(timelineOf(5));
+    const { session, timelineStore, close } = open(timelineOf(5, 20));
     session.focusRow("not a row");
     expect(session.focusKey.getSnapshot()).toBeUndefined();
 
     close();
     timelineStore.set(arrive(timelineStore.getSnapshot(), 2));
     expect(session.keys.getSnapshot().length).toBe(5);
+  });
+
+  it("does not notify the keys or the window when the timeline republishes the rows it had", () => {
+    const { session, timelineStore, close } = open(timelineOf(10, 20));
+    let heard = 0;
+    session.keys.subscribe(() => (heard += 1));
+    session.window.subscribe(() => (heard += 1));
+
+    timelineStore.publish(timelineStore.getSnapshot());
+    timelineStore.set(ingestAll(timelineStore.getSnapshot(), []));
+
+    expect(heard).toBe(0);
+    close();
+  });
+
+  it("reads a list that differs in one row, with the same length, as a change", () => {
+    const { session, timelineStore, close } = open(timelineOf(5));
+    const before = keysOf(timelineStore.getSnapshot());
+    const swapped = ingestAll(emptyTimeline({ capacity: 5 }), [
+      ...Array.from({ length: 4 }, (_, i) => stored(`e${i}`, i)),
+      stored("swapped", 50),
+    ]);
+
+    timelineStore.set(swapped);
+
+    expect(session.keys.getSnapshot()).toEqual(keysOf(swapped));
+    expect(session.keys.getSnapshot().slice(0, 4)).toEqual(before.slice(0, 4));
+    expect(session.keys.getSnapshot()[4]).not.toBe(before[4]);
+    close();
+  });
+
+  it("recomputes the window when the rows change under it", () => {
+    const { session, timelineStore, close } = open(timelineOf(10, 40));
+    session.viewport(0, ROW_HEIGHT * 10);
+    expect(session.window.getSnapshot()).toMatchObject({ start: 0, end: 10 });
+
+    timelineStore.set(arrive(timelineStore.getSnapshot(), 20));
+
+    expect(session.window.getSnapshot()).toMatchObject({ start: 0, end: 18 });
+    close();
+  });
+
+  it("notifies the window only when it moved: not for a repeated viewport, nor a focus inside it, but for a focus outside it", () => {
+    const { session, timelineStore, close } = open(timelineOf(100));
+    const keys = keysOf(timelineStore.getSnapshot());
+    session.viewport(0, ROW_HEIGHT * 10);
+    let heard = 0;
+    session.window.subscribe(() => (heard += 1));
+
+    session.viewport(0, ROW_HEIGHT * 10);
+    session.focusRow(keys[3] ?? "");
+    expect(heard).toBe(0);
+
+    session.focusRow(keys[60] ?? "");
+    expect(heard).toBe(1);
+    expect(session.window.getSnapshot().extra).toBe(60);
+    session.viewport(ROW_HEIGHT * 5, ROW_HEIGHT * 10);
+    expect(heard).toBe(2);
+    close();
   });
 });
 

@@ -35,7 +35,7 @@ export interface GridWindow {
 }
 
 /** A measurement from the DOM is untrusted: a negative, `NaN` or infinite value reads as zero. */
-const nonNegative = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
+const nonNegative = (n: number): number => (Number.isFinite(n) ? Math.max(0, n) : 0);
 
 /**
  * The first visible row and how many rows a screen holds.
@@ -116,7 +116,10 @@ export const gridKey = (
     Match.when("PageDown", () => moveTo(at + step)),
     Match.when("Home", () => moveToKey(windowKeys[0] ?? keys[0])),
     Match.when("End", () => moveToKey(windowKeys[windowKeys.length - 1] ?? keys[last])),
-    Match.when("Enter", () => (at < 0 || focus === undefined ? undefined : GridCommand.Inspect({ key: focus }))),
+    Match.when("Enter", () => {
+      const focused = keys[at];
+      return focused === undefined ? undefined : GridCommand.Inspect({ key: focused });
+    }),
     Match.orElse(() => undefined),
   );
   const withCtrl = Match.value(event.key).pipe(
