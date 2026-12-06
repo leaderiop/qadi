@@ -17,18 +17,22 @@
  * DOM as a text node.
  */
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties, ReactElement } from "react";
+import type { ReactElement } from "react";
 import { dropTotal } from "@qadi/devtools";
-import type { DockModel, ReadableStore, TabId } from "@qadi/devtools";
+import type { DockModel, TabId } from "@qadi/devtools";
 import type { IslandSessions } from "../Mount.ts";
 import type { DockPlacement } from "../Options.ts";
 import type { Announcer } from "../state/Announcer.ts";
+import type { GridSession } from "../state/GridSession.ts";
 import { pillView } from "../state/Pill.ts";
 import { ShellState, dragSize, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
 import type { Viewport } from "../state/Shell.ts";
 import { stripItems } from "../state/StatusStrip.ts";
 import type { StripTone } from "../state/StatusStrip.ts";
 import { TAB_LABELS, tabCount, tabKey } from "../state/Tabs.ts";
+import { Log } from "./Log.tsx";
+import { useStore } from "./Store.ts";
+import type { CustomProperties } from "./Store.ts";
 
 /** One tab and the id its element carries, minted by the mount. */
 export interface TabIds {
@@ -40,6 +44,8 @@ export interface TabIds {
 export interface ShellIds {
   readonly tabs: ReadonlyArray<TabIds>;
   readonly panel: string;
+  /** The id of the log's explanation title, which labels the region that holds it. */
+  readonly logTitle: string;
 }
 
 /** The window's size as the stores `useSyncExternalStore` reads, so the separator's bounds follow a resized window. */
@@ -57,10 +63,9 @@ export interface DockProps {
   readonly announcer: Announcer;
   readonly ids: ShellIds;
   readonly viewport: ViewportStores;
+  /** The log grid's session, built by the renderer so its focus and anchor outlive a visit to another tab. */
+  readonly grid: GridSession;
 }
-
-/** A style object that also takes custom properties, which React writes with `setProperty`. */
-type CustomProperties = CSSProperties & { readonly [name: `--${string}`]: string };
 
 // What the shell's two states focus when they arrive; a closed row per state.
 const FOCUS_ON_ARRIVAL: Readonly<Record<ShellState["_tag"], string>> = {
@@ -80,10 +85,6 @@ const DOT_CLASS: Readonly<Record<StripTone, string>> = {
   NotHanded: "qd-strip-dot--not-handed",
   Muted: "qd-strip-dot--muted",
 };
-
-function useStore<A>(store: ReadableStore<A>): A {
-  return useSyncExternalStore(store.subscribe, store.getSnapshot);
-}
 
 const useViewport = (viewport: ViewportStores): Viewport => ({
   width: useSyncExternalStore(viewport.subscribe, viewport.width),
@@ -272,12 +273,14 @@ function Strip({ model }: Pick<DockProps, "model">): ReactElement {
 function OpenDock(props: {
   readonly placement: DockPlacement;
   readonly size: number;
+  readonly root: ShadowRoot;
   readonly model: DockModel;
   readonly sessions: IslandSessions;
   readonly ids: ShellIds;
   readonly viewport: ViewportStores;
+  readonly grid: GridSession;
 }): ReactElement {
-  const { placement, size, model, sessions, ids, viewport } = props;
+  const { placement, size, root, model, sessions, ids, viewport, grid } = props;
   const tab = useStore(model.dock).tab;
   const geometry: CustomProperties = { "--qd-size": `${size}px` };
   return (
@@ -292,7 +295,9 @@ function OpenDock(props: {
           aria-labelledby={ids.tabs.find((entry) => entry.tab === tab)?.id}
           tabIndex={0}
           data-focus="panel"
-        />
+        >
+          {tab === "log" && <Log root={root} model={model} grid={grid} titleId={ids.logTitle} />}
+        </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />
     </div>
@@ -316,7 +321,7 @@ function LiveRegions({ announcer }: Pick<DockProps, "announcer">): ReactElement 
 
 /** The island's root component: the pill or the open dock, and both live regions, present from mount. */
 export function Dock(props: DockProps): ReactElement {
-  const { root, model, sessions, announcer, ids, viewport } = props;
+  const { root, model, sessions, announcer, ids, viewport, grid } = props;
   const shell = useStore(sessions.shell.state);
   const arrivedFrom = useRef<ShellState["_tag"] | undefined>(undefined);
 
@@ -333,7 +338,16 @@ export function Dock(props: DockProps): ReactElement {
       {ShellState.$match(shell, {
         Collapsed: () => <Pill model={model} sessions={sessions} />,
         Open: ({ placement, size }) => (
-          <OpenDock placement={placement} size={size} model={model} sessions={sessions} ids={ids} viewport={viewport} />
+          <OpenDock
+            placement={placement}
+            size={size}
+            root={root}
+            model={model}
+            sessions={sessions}
+            ids={ids}
+            viewport={viewport}
+            grid={grid}
+          />
         ),
       })}
       <LiveRegions announcer={announcer} />

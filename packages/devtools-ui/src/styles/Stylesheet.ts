@@ -116,7 +116,59 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `@media (prefers-reduced-motion: no-preference) { .qd-dock { animation: qd-dock-fade 120ms linear; } }`,
 ];
 
-/** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping, motion, the shell and the lens. */
+/**
+ * The log tab's rules (DVISL-04, DVISL-06): the toolbar, the grid, its rows and their states, the verdict
+ * tags, the explanation card and the notice.
+ *
+ * The grid is a CSS grid whose template is the custom property `--qd-cols`, shared by the header and every
+ * row, so a narrow dock changes one property and hides the cells, never renders a second time. The dock's
+ * body is the size container (`.qd-dock-body`): below 560 px the `ms` and `evaluation` columns go, below
+ * 400 px the `pair` column too, and a hidden cue is still said by a visually hidden span in the row's first
+ * cell. Rows are 28 px and absolutely positioned at `--qd-row`, inside a rowgroup whose height is `--qd-rows`
+ * rows, both written through the CSSOM. The states follow the UI contract's precedence by source order: the
+ * later rule wins on background, and the cue stays as text.
+ */
+const ROW_PX = "28px";
+const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px";
+const LOG_RULES: ReadonlyArray<string> = [
+  `.qd-log { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 8px; }`,
+  `.qd-log-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }`,
+  `.qd-filter { display: inline-flex; align-items: center; gap: 4px; }`,
+  `.qd-label { font-size: ${String(TYPE_SIZE.label)}px; color: var(--qd-muted); }`,
+  `.qd-input { min-height: 32px; padding: 0 8px; background: var(--qd-surface); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; }`,
+  `.qd-segment { display: inline-flex; gap: 4px; }`,
+  `.qd-muted { color: var(--qd-muted); }`,
+  `.qd-grid-wrap { position: relative; flex: 1; min-height: 0; }`,
+  `.qd-grid { --qd-cols: ${LOG_COLUMNS}; position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; background: var(--qd-surface); border: 1px solid var(--qd-border); }`,
+  `.qd-rows { position: relative; height: calc(var(--qd-rows) * ${ROW_PX}); }`,
+  `.qd-row { display: grid; grid-template-columns: var(--qd-cols); align-items: center; gap: 0 4px; height: ${ROW_PX}; padding: 0 8px; background: var(--qd-surface); border-bottom: 1px solid var(--qd-border); }`,
+  `.qd-row--header { position: sticky; top: 0; z-index: 1; background: var(--qd-raised); color: var(--qd-muted); font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; text-transform: uppercase; }`,
+  `.qd-row--body { position: absolute; left: 0; right: 0; top: calc(var(--qd-row) * ${ROW_PX}); cursor: pointer; }`,
+  `.qd-row--even { background: color-mix(in srgb, var(--qd-text) 3%, transparent); }`,
+  `.qd-row--continues { background: var(--qd-continue); }`,
+  `.qd-row--differs { background: var(--qd-warn-tint); }`,
+  `.qd-row--selected { background: var(--qd-select); box-shadow: inset 3px 0 0 var(--qd-accent); }`,
+  `.qd-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
+  `.qd-col-ms { text-align: right; font-variant-numeric: tabular-nums; color: var(--qd-muted); }`,
+  `.qd-col-evaluation { color: var(--qd-muted); }`,
+  `.qd-pair { color: var(--qd-muted); }`,
+  `.qd-pair--differs { color: var(--qd-warn); font-weight: 600; }`,
+  `.qd-tag { display: inline-block; max-width: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; border: 1px solid var(--qd-border); font-size: ${String(TYPE_SIZE.label)}px; }`,
+  `.qd-verdict--allow { color: var(--qd-allow); background: var(--qd-allow-tint); border-color: transparent; }`,
+  `.qd-verdict--deny { color: var(--qd-on-deny-solid); background: var(--qd-deny-solid); border-color: transparent; font-weight: 600; }`,
+  `.qd-verdict--error { color: var(--qd-warn); background: transparent; border-color: var(--qd-warn); }`,
+  `.qd-verdict--none { color: var(--qd-muted); background: transparent; }`,
+  `.qd-jump { position: absolute; right: 16px; bottom: 16px; }`,
+  `.qd-card { max-width: 70ch; padding: 24px; background: var(--qd-surface); border: 1px dashed var(--qd-border-strong); overflow-wrap: anywhere; }`,
+  `.qd-card-title { font-size: ${String(TYPE_SIZE.heading)}px; font-weight: 600; }`,
+  `.qd-card-body { margin: 8px 0 0; }`,
+  `.qd-card-fix { margin: 8px 0 0; color: var(--qd-muted); }`,
+  `.qd-notice { padding: 4px 8px; background: var(--qd-warn-tint); border: 1px solid var(--qd-warn); font-weight: 600; }`,
+  `@container (width < 560px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 88px; } .qd-col-ms, .qd-col-evaluation { display: none; } }`,
+  `@container (width < 400px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px; } .qd-col-pair { display: none; } }`,
+];
+
+/** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping, motion, the shell, the log and the lens. */
 export const ISLAND_CSS: string = [
   `:host { all: initial; font-family: ${FONT_FAMILY}; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; line-height: 1.5; color: var(--qd-text); box-sizing: border-box; color-scheme: light dark; ${scale} ${sizes} ${declarations(DARK)} }`,
   `*, *::before, *::after { box-sizing: inherit; }`,
@@ -131,6 +183,7 @@ export const ISLAND_CSS: string = [
   `.qd-flash { animation: qd-flash 600ms ease-out; }`,
   `@media (prefers-reduced-motion: reduce) { .qd-pill, .qd-dock { transition: none; } .qd-flash { animation: none; background: color-mix(in srgb, var(--qd-flash-color) 24%, transparent); box-shadow: 0 0 0 1px var(--qd-flash-color); } ${LENS_REDUCED_MOTION} }`,
   ...SHELL_RULES,
+  ...LOG_RULES,
   ...LENS_RULES,
 ].join("\n");
 

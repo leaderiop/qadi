@@ -71,23 +71,27 @@ const declarationsIn = (body: string): ReadonlyArray<readonly [string, string]> 
 
 /**
  * The declarations the stylesheet makes for exactly `selector`: a rule whose selector list
- * names it, outside any `@media` block, or inside the one `options.media` names.
+ * names it, outside any at-rule, or inside the one `options.media` or `options.container` names (an
+ * `@container` rule, which happy-dom evaluates no more than a media query).
  *
  * An absent selector answers an empty map.
  */
 export const declarationsOf = (
   css: string,
   selector: string,
-  options: { readonly media?: string } = {},
+  options: { readonly media?: string; readonly container?: string } = {},
 ): ReadonlyMap<string, string> => {
   const wanted = squash(selector);
-  const media = options.media === undefined ? undefined : squash(options.media);
+  const [atRule, condition] =
+    options.container !== undefined ? ["@container", options.container] : ["@media", options.media];
   const top = blocksOf(stripComments(css));
   const scope: ReadonlyArray<Block> =
-    media === undefined
+    condition === undefined
       ? top.filter((block) => !block.prelude.startsWith("@"))
       : top
-          .filter((block) => block.prelude.startsWith("@media") && squash(block.prelude.slice("@media".length)) === media)
+          .filter(
+            (block) => block.prelude.startsWith(atRule) && squash(block.prelude.slice(atRule.length)) === squash(condition),
+          )
           .flatMap((block) => blocksOf(block.body));
   const found = new Map<string, string>();
   for (const block of scope) {

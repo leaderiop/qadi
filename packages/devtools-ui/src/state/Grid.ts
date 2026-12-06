@@ -80,6 +80,9 @@ export const GridCommand = Data.taggedEnum<GridCommand>();
 export interface GridKeyEvent {
   readonly key: string;
   readonly ctrlKey: boolean;
+  /** A chord with Alt or Meta held is the page's or the toggle key's, never the grid's. */
+  readonly altKey?: boolean;
+  readonly metaKey?: boolean;
 }
 
 /**
@@ -89,7 +92,8 @@ export interface GridKeyEvent {
  * ArrowUp and ArrowDown move one row and stop at the ends; PageUp and PageDown move a screen
  * less one row; Home and End go to the visible list's ends; Ctrl+Home goes to the first filtered
  * row and Ctrl+End answers `Follow`; Enter opens the focused row. A key with Ctrl held is handled
- * only for Home and End, so a browser's own Ctrl shortcuts are never swallowed. Focus that is
+ * only for Home and End, so a browser's own Ctrl shortcuts are never swallowed, and a key with Alt or
+ * Meta held is not handled at all, so the dock's toggle chord reaches its listener. Focus that is
  * absent or no longer in `keys` reads as the position before the first row.
  */
 export const gridKey = (
@@ -99,7 +103,7 @@ export const gridKey = (
   windowKeys: ReadonlyArray<string>,
   pageSize: number,
 ): GridCommand | undefined => {
-  if (keys.length === 0) return undefined;
+  if (keys.length === 0 || event.altKey === true || event.metaKey === true) return undefined;
   const last = keys.length - 1;
   const at = focus === undefined ? -1 : keys.indexOf(focus);
   const step = Math.max(1, pageSize - 1);
@@ -203,3 +207,42 @@ export const followAfter: (state: GridFollow, event: FollowEvent) => GridFollow 
       ReachedLatest: () => (GridFollow.$is("Following")(state) ? state : FOLLOWING),
     }),
   );
+
+/**
+ * The scroll offset that shows the last row: the sticky header row is part of the content, so it
+ * counts toward the bottom.
+ */
+export const followOffset = (rowCount: number, viewportHeight: number): number =>
+  Math.max(0, (Math.floor(nonNegative(rowCount)) + 1) * ROW_HEIGHT - nonNegative(viewportHeight));
+
+/** Whether a scroller sits at its bottom, to within a pixel. */
+export const isAtBottom = (scrollTop: number, viewportHeight: number, rowCount: number): boolean =>
+  nonNegative(scrollTop) >= followOffset(rowCount, viewportHeight) - 1;
+
+/**
+ * The scroll offset that holds an anchored row where it was after its index moved from `from` to
+ * `to`, which is what evicting older rows does to every row behind them.
+ */
+export const heldScrollTop = (scrollTop: number, from: number, to: number): number =>
+  Math.max(0, nonNegative(scrollTop) + (to - from) * ROW_HEIGHT);
+
+/**
+ * How many rows are newer than `newest`, the newest row when the view was anchored.
+ *
+ * All of them when it has been evicted, since none of what is held is older than it.
+ */
+export const newerThan = (keys: ReadonlyArray<string>, newest: string | undefined): number => {
+  const at = newest === undefined ? -1 : keys.lastIndexOf(newest);
+  return at < 0 ? keys.length : keys.length - 1 - at;
+};
+
+/**
+ * The one row that is a tab stop: the focused row, else the newest row while following (where the
+ * view sits), else the first row rendered. `undefined` only when there are no rows.
+ */
+export const tabStopKey = (
+  focus: string | undefined,
+  follow: GridFollow,
+  keys: ReadonlyArray<string>,
+  window: Pick<GridWindow, "start">,
+): string | undefined => focus ?? (GridFollow.$is("Following")(follow) ? keys[keys.length - 1] : keys[window.start]);

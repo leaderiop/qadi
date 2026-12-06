@@ -11,8 +11,11 @@
  */
 import * as Effect from "effect/Effect";
 import { createRoot } from "react-dom/client";
+import { makeExternalStore } from "@qadi/devtools";
+import type { Filters } from "@qadi/devtools";
 import type { IslandInput, IslandRenderer } from "../Mount.ts";
 import { makeAnnouncer } from "../state/Announcer.ts";
+import { makeGridSession } from "../state/GridSession.ts";
 import { TAB_ORDER } from "../state/Tabs.ts";
 import { Dock } from "./Shell.tsx";
 import type { ShellIds, ViewportStores } from "./Shell.tsx";
@@ -37,7 +40,15 @@ export const dockRenderer: IslandRenderer = {
     const ids: ShellIds = {
       tabs: TAB_ORDER.map((tab) => ({ tab, id: sessions.ids(`tab-${tab}`) })),
       panel: sessions.ids("panel"),
+      logTitle: sessions.ids("log-title"),
     };
+    // The grid reads the dock's filters as a store of their own, so it never reads the dock's whole snapshot.
+    const filters = makeExternalStore<Filters>(model.dock.getSnapshot().filters);
+    yield* Effect.acquireRelease(
+      Effect.sync(() => model.dock.subscribe(() => filters.set(model.dock.getSnapshot().filters))),
+      (release) => Effect.sync(release),
+    );
+    const grid = yield* makeGridSession(model.timeline, filters);
     const viewport = viewportOf(root);
     const container = yield* Effect.acquireRelease(
       Effect.sync(() => root.appendChild(root.ownerDocument.createElement("div"))),
@@ -46,7 +57,7 @@ export const dockRenderer: IslandRenderer = {
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);
-        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} />);
+        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} />);
         return react;
       }),
       (react) => Effect.sync(() => react.unmount()),

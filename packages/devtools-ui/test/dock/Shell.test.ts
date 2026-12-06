@@ -1,15 +1,18 @@
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GapCount, NO_DROPS } from "@qadi/core";
 import type { DroppedRecords } from "@qadi/core";
-import { makeExternalStore } from "@qadi/devtools";
-import type { Source } from "@qadi/devtools";
+import { makeExternalStore, noFilters } from "@qadi/devtools";
+import type { Filters, Source } from "@qadi/devtools";
 import { Dock } from "../../src/dock/Shell.tsx";
 import { mountDevtools } from "../../src/MountDevtools.ts";
 import { PREFERENCES_KEY } from "../../src/Preferences.ts";
+import { makeGridSession } from "../../src/state/GridSession.ts";
 import { sizeBounds } from "../../src/state/Shell.ts";
 import { TAB_ORDER } from "../../src/state/Tabs.ts";
 import { mountDock, nameOf, within } from "../support/mountDock.ts";
@@ -503,14 +506,17 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const react = createRoot(host);
+    const scope = Scope.makeUnsafe();
+    const grid = Effect.runSync(makeGridSession(dock.model.timeline, makeExternalStore<Filters>(noFilters)).pipe(Scope.provide(scope)));
     await inAct(() =>
       react.render(
         createElement(Dock, {
+          grid,
           root: dock.root,
           model: dock.model,
           sessions: dock.sessions,
           announcer: { polite, alert },
-          ids: { tabs: TAB_ORDER.map((tab) => ({ tab, id: `own-${tab}` })), panel: "own-panel" },
+          ids: { tabs: TAB_ORDER.map((tab) => ({ tab, id: `own-${tab}` })), panel: "own-panel", logTitle: "own-log-title" },
           viewport: { subscribe: () => () => undefined, width: () => 1000, height: () => 800 },
         }),
       ),
@@ -527,6 +533,7 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
     expect(host.querySelectorAll("[role=alert]").length).toBe(1);
 
     await inAct(() => react.unmount());
+    Effect.runSync(Scope.close(scope, Exit.void));
     host.remove();
   });
 });
