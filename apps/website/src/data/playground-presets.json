@@ -18,7 +18,12 @@
     "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
     "resource": { "id": "doc-1", "title": "Quarterly report", "internalNotes": "Draft figures, not for readers" },
     "action": "read",
-    "expect": "Allow"
+    "expect": "Allow",
+    "assertions": [
+      { "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Allow", "mark": "Matches" },
+      { "subject": { "id": "u4", "roles": ["viewer"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Deny", "mark": "Matches" },
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ]
   },
   {
     "id": "anonymous-denied",
@@ -39,7 +44,12 @@
     "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} },
     "resource": { "id": "doc-1", "title": "Quarterly report", "internalNotes": "Draft figures, not for readers" },
     "action": "read",
-    "expect": "Deny"
+    "expect": "Deny",
+    "assertions": [
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" },
+      { "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Allow", "mark": "Matches" },
+      { "subject": { "id": "u5", "roles": [], "permissions": ["doc:read"], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ]
   },
   {
     "id": "unwired-resolver-denies",
@@ -49,7 +59,12 @@
     "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
     "resource": { "id": "doc-1" },
     "action": "read",
-    "expect": "Deny"
+    "expect": "Deny",
+    "assertions": [
+      { "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Allow", "mark": "Differs" },
+      { "subject": { "id": "u2", "roles": ["admin"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Allow", "mark": "Differs" },
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ]
   },
   {
     "id": "suspended-editor-refused",
@@ -73,7 +88,12 @@
     "subject": { "id": "u2", "roles": ["editor"], "permissions": [], "attributes": { "suspended": true } },
     "resource": { "id": "doc-1" },
     "action": "edit",
-    "expect": "Deny"
+    "expect": "Deny",
+    "assertions": [
+      { "subject": { "id": "u2", "roles": ["editor"], "permissions": [], "attributes": { "suspended": true } }, "expect": "Allow", "mark": "Differs" },
+      { "subject": { "id": "u7", "roles": ["editor"], "permissions": [], "attributes": { "suspended": false } }, "expect": "Allow", "mark": "Matches" },
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ]
   },
   {
     "id": "author-edits-own-draft",
@@ -94,7 +114,12 @@
     "subject": { "id": "u3", "roles": ["author"], "permissions": [], "attributes": {} },
     "resource": { "id": "draft-7", "authorId": "u3" },
     "action": "edit",
-    "expect": "Allow"
+    "expect": "Allow",
+    "assertions": [
+      { "subject": { "id": "u3", "roles": ["author"], "permissions": [], "attributes": {} }, "expect": "Allow", "mark": "Matches" },
+      { "subject": { "id": "u8", "roles": ["author"], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" },
+      { "subject": { "id": "u3", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ]
   },
   {
     "id": "publish-needs-action",
@@ -111,6 +136,10 @@
     "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
     "resource": { "id": "doc-1" },
     "action": "edit",
-    "expect": "Deny"
+    "expect": "Deny",
+    "assertions": [
+      { "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Deny", "mark": "Matches" },
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ]
   }
 ]

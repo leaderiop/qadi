@@ -158,6 +158,7 @@ const presetResult = await loadAndCheckPresets({
   arch: landing.arch,
   run: engine.runPlaygroundPromise,
   runSql: engine.runSqlPromise,
+  runAssertions: engine.runAssertionsPromise,
 });
 for (const problem of presetResult.problems) console.error(`website-claims  ${problem}`);
 if (presetResult.problems.length > 0) process.exit(1);

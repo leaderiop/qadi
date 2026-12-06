@@ -515,6 +515,15 @@ const runTab = (kind) => {
 /** The preset the select names, or `undefined` for the hidden custom option. */
 const selectedPreset = () => presets.find((preset) => preset.id === select.value);
 
+/**
+ * A preset's assertion rows as the Assertions tab shows them: each subject pretty-printed as the Subject field is.
+ * A row's stored `mark` is the claims gate's promise and is never read here: the page marks from the real decision.
+ *
+ * @param {{ readonly assertions: ReadonlyArray<{ readonly subject: unknown, readonly expect: string }> }} preset
+ */
+const presetRows = (preset) =>
+  preset.assertions.map((row) => ({ subject: JSON.stringify(row.subject, null, 2), expect: row.expect }));
+
 /** @param {string} id */
 const fillPreset = (id) => {
   const preset = presets.find((candidate) => candidate.id === id);
@@ -524,6 +533,7 @@ const fillPreset = (id) => {
   for (const name of FIELD_IDS) fieldById(name).value = texts[name];
   pushToEditors();
   summary.textContent = preset.summary;
+  assertions.setRows(presetRows(preset));
 };
 
 // Lift the no-JS state: the fields become editable, the select usable and Run policy shown.
@@ -635,6 +645,8 @@ controllers.set(sql.kind, sql);
 
 const assertions = assertionsController({ fields: currentFields, markRefused });
 controllers.set(assertions.kind, assertions);
+// The page loads on the first preset, so its rows are the ones shown until another is chosen.
+if (presets[0] !== undefined) assertions.setRows(presetRows(presets[0]));
 
 // Selecting a tab asks it only when an input changed since its last request; otherwise it shows its last answer.
 mountTabs({

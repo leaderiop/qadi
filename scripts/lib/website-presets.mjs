@@ -14,12 +14,87 @@ import { existsSync, readFileSync } from "node:fs";
 /** The presets the playground ships by id; the page and the plans refer to them by these. */
 export const REQUIRED_PRESET_IDS = Object.freeze(["editor-reads-title", "anonymous-denied", "unwired-resolver-denies"]);
 
-/** The eight keys of a preset, in file order. */
-export const PRESET_KEYS = Object.freeze(["id", "title", "summary", "policy", "subject", "resource", "action", "expect"]);
+/** The nine keys of a preset, in file order. */
+export const PRESET_KEYS = Object.freeze([
+  "id",
+  "title",
+  "summary",
+  "policy",
+  "subject",
+  "resource",
+  "action",
+  "expect",
+  "assertions",
+]);
+
+/**
+ * The presets whose point is a surprise: a subject a visitor would expect to be allowed and core denies. Each carries
+ * a `Differs` row and no other preset does, so the Assertions tab shows the surprise only where the preset means it.
+ */
+export const SURPRISE_PRESET_IDS = Object.freeze(["unwired-resolver-denies", "suspended-editor-refused"]);
+
+const MIN_ROWS = 2;
+const MAX_ROWS = 4;
+const MARKS = Object.freeze(["Matches", "Differs"]);
 
 const VERDICTS = Object.freeze(["Allow", "Deny"]);
 const MIN_PRESETS = 4;
 const MAX_PRESETS = 6;
+
+/**
+ * The row problems of one preset: the count, each row's own fields, the engine's mark for each row and the surprise
+ * rule. `engine` is `{ answer }` when the engine was asked (the answer is `undefined` when the run threw).
+ */
+const checkRows = (id, preset, engine, problems) => {
+  const assertions = preset.assertions;
+  if (!Array.isArray(assertions)) {
+    problems.push(`[presets] ${id}: assertions is not an array`);
+    return;
+  }
+  if (assertions.length < MIN_ROWS || assertions.length > MAX_ROWS) {
+    problems.push(`[presets] ${id}: ${assertions.length} assertion rows; presets carry ${MIN_ROWS} to ${MAX_ROWS}`);
+  }
+  for (const [at, row] of assertions.entries()) {
+    if (!VERDICTS.includes(row?.expect)) {
+      problems.push(`[presets] ${id}: row ${at + 1} expect is ${JSON.stringify(row?.expect)}, not "Allow" or "Deny"`);
+    }
+    if (!MARKS.includes(row?.mark)) {
+      problems.push(`[presets] ${id}: row ${at + 1} mark is ${JSON.stringify(row?.mark)}, not "Matches" or "Differs"`);
+    }
+  }
+  const differs = assertions.filter((row) => row?.mark === "Differs").length;
+  if (SURPRISE_PRESET_IDS.includes(preset.id) && differs === 0) {
+    problems.push(`[presets] ${id}: a surprise preset has no Differs row`);
+  }
+  if (!SURPRISE_PRESET_IDS.includes(preset.id) && differs > 0) {
+    problems.push(`[presets] ${id}: has a Differs row but is not a surprise preset`);
+  }
+  if (engine === undefined) return;
+  const answer = engine.answer;
+  if (answer === undefined) {
+    problems.push(`[presets] ${id}: no assertion outcome`);
+  } else if (answer._tag === "Refused") {
+    problems.push(`[presets] ${id}: the assertions were refused (${answer.input}, ${answer.reason}): ${answer.message}`);
+  } else if (answer._tag !== "Asserted") {
+    problems.push(`[presets] ${id}: assertions answered an unknown outcome ${JSON.stringify(answer._tag)}`);
+  } else {
+    for (const [at, row] of assertions.entries()) {
+      const decided = answer.rows[at];
+      if (decided === undefined) {
+        problems.push(`[presets] ${id}: row ${at + 1} has no outcome`);
+      } else if (decided._tag === "RowRefused") {
+        problems.push(`[presets] ${id}: row ${at + 1} was refused (${decided.reason}): ${decided.message}`);
+      } else if (decided._tag === "RowFailed") {
+        problems.push(`[presets] ${id}: row ${at + 1} was not decided (${decided.error}): ${decided.message}`);
+      } else if (VERDICTS.includes(row?.expect) && MARKS.includes(row?.mark)) {
+        const real = decided.verdict === row.expect ? "Matches" : "Differs";
+        if (row.mark !== real) {
+          problems.push(`[presets] ${id}: row ${at + 1} is stored as ${row.mark} but the engine gives ${real}`);
+        }
+      }
+    }
+  }
+};
 
 const named = (preset, index) => (typeof preset?.id === "string" ? preset.id : `#${index + 1}`);
 
@@ -33,8 +108,12 @@ const named = (preset, index) => (typeof preset?.id === "string" ? preset.id : `
  *
  * The SQL rules keep both of the tab's answers on show: at least one preset compiles and at least one does not, so
  * the page never ships presets that exercise only the fragment or only the refusal.
+ *
+ * `rows` is the Assertions tab's answer per preset (omitted by a caller that does not run rows). Each preset carries
+ * 2 to 4 rows `{ subject, expect, mark }`, and a row's stored `mark` must be the one the engine's decision gives
+ * against its `expect`, so a shipped row never promises a mark the page will not show.
  */
-export const checkPresets = ({ presets, outcomes = [], sql, arch }) => {
+export const checkPresets = ({ presets, outcomes = [], sql, rows, arch }) => {
   if (!Array.isArray(presets)) return ["[presets] the presets file is missing or is not an array"];
   const problems = [];
   if (presets.length < MIN_PRESETS || presets.length > MAX_PRESETS) {
@@ -72,6 +151,10 @@ export const checkPresets = ({ presets, outcomes = [], sql, arch }) => {
       } else if (answer._tag !== "Compiled" && answer._tag !== "NotCompilable") {
         problems.push(`[presets] ${id}: SQL answered an unknown outcome ${JSON.stringify(answer._tag)}`);
       }
+    }
+    if (Object.hasOwn(preset, "assertions")) {
+      const asked = Array.isArray(rows) && outcomes[index] !== undefined;
+      checkRows(id, preset, asked ? { answer: rows[index] } : undefined, problems);
     }
     const outcome = outcomes[index];
     if (outcome === undefined) continue;
@@ -117,13 +200,13 @@ export const checkPresets = ({ presets, outcomes = [], sql, arch }) => {
 /**
  * Judges the presets file's `text` (read from `source`): `{ problems, count }`.
  *
- * `run` is the engine's `runPlaygroundPromise` and `runSql` its `runSqlPromise`, passed in so this file imports
- * neither `effect` nor the engine. A preset the engine cannot be asked (a key missing, or an action that is not
+ * `run` is the engine's `runPlaygroundPromise`, `runSql` its `runSqlPromise` and `runAssertions` its
+ * `runAssertionsPromise`, passed in so this file imports neither `effect` nor the engine. A preset the engine cannot be asked (a key missing, or an action that is not
  * text) has no outcome and is reported by `checkPresets` for that cause; a defect thrown by the engine is reported
  * as a failed outcome, never swallowed, and a SQL compile that throws (or no `runSql` at all) is a missing SQL
- * outcome, which `checkPresets` reports.
+ * outcome, which `checkPresets` reports; so is a rows run that throws, or none at all.
  */
-export const checkPresetText = async ({ text, source, arch, run, runSql }) => {
+export const checkPresetText = async ({ text, source, arch, run, runSql, runAssertions }) => {
   let presets;
   try {
     presets = JSON.parse(text);
@@ -133,11 +216,13 @@ export const checkPresetText = async ({ text, source, arch, run, runSql }) => {
   if (!Array.isArray(presets)) return { problems: checkPresets({ presets, arch }), count: 0 };
   const outcomes = [];
   const sql = [];
+  const rows = [];
   for (const preset of presets) {
     const runnable = typeof preset === "object" && preset !== null && PRESET_KEYS.every((key) => Object.hasOwn(preset, key));
     if (!runnable || typeof preset.action !== "string") {
       outcomes.push(undefined);
       sql.push(undefined);
+      rows.push(undefined);
       continue;
     }
     try {
@@ -153,6 +238,20 @@ export const checkPresetText = async ({ text, source, arch, run, runSql }) => {
       sql.push(undefined);
     }
     try {
+      rows.push(
+        Array.isArray(preset.assertions)
+          ? await runAssertions({
+              policy: JSON.stringify(preset.policy, null, 2),
+              resource: JSON.stringify(preset.resource, null, 2),
+              action: preset.action,
+              rows: preset.assertions.map((row) => ({ subject: JSON.stringify(row?.subject, null, 2) })),
+            })
+          : undefined,
+      );
+    } catch {
+      rows.push(undefined);
+    }
+    try {
       outcomes.push(
         await run({
           policy: JSON.stringify(preset.policy, null, 2),
@@ -165,16 +264,22 @@ export const checkPresetText = async ({ text, source, arch, run, runSql }) => {
       outcomes.push({ _tag: "Failed", error: "Defect", message: String(error?.message ?? error) });
     }
   }
-  return { problems: checkPresets({ presets, outcomes, sql, arch }), count: presets.length };
+  return { problems: checkPresets({ presets, outcomes, sql, rows, arch }), count: presets.length };
 };
 
 /** Reads the presets at `path` and judges them with `checkPresetText`; a missing file is `checkPresets`' own problem. */
-export const loadAndCheckPresets = async ({ path, arch, run, runSql }) =>
+export const loadAndCheckPresets = async ({ path, arch, run, runSql, runAssertions }) =>
   existsSync(path)
-    ? checkPresetText({ text: readFileSync(path, "utf8"), source: path, arch, run, runSql })
+    ? checkPresetText({ text: readFileSync(path, "utf8"), source: path, arch, run, runSql, runAssertions })
     : { problems: checkPresets({ presets: undefined, arch }), count: 0 };
 
 const ARCH = Object.freeze([{ allow: true }, { allow: false }]);
+const row = (expect, mark) => ({ subject: {}, expect, mark });
+/** A preset's rows: two that match, or for a surprise preset one that differs. */
+const rowsOf = (id) =>
+  SURPRISE_PRESET_IDS.includes(id)
+    ? [row("Allow", "Matches"), row("Allow", "Differs")]
+    : [row("Allow", "Matches"), row("Deny", "Matches")];
 const preset = (id, expect) => ({
   id,
   title: id,
@@ -184,8 +289,15 @@ const preset = (id, expect) => ({
   resource: {},
   action: "read",
   expect,
+  assertions: rowsOf(id),
 });
 const decided = (verdict) => ({ _tag: "Decided", verdict });
+const rowDecided = (index, verdict) => ({ _tag: "RowDecided", index, verdict, reason: verdict === "Deny" ? "denied" : null });
+/** The engine's answer for the rows of a preset: one decided row per verdict. */
+const asserted = (...verdicts) => ({
+  _tag: "Asserted",
+  rows: verdicts.map((verdict, index) => rowDecided(index, verdict)),
+});
 const compiles = { _tag: "Compiled", text: "FALSE", params: [], constant: "false" };
 const notCompilable = { _tag: "NotCompilable", error: "PolicyNotTranslatable", message: "the policy restricts visible fields" };
 /** A clean six-preset set and the engine's matching answers, SQL included; `patch` changes either. */
@@ -208,6 +320,8 @@ const clean = (patch = (set) => set) =>
       decided("Deny"),
     ],
     sql: [notCompilable, notCompilable, notCompilable, compiles, compiles, compiles],
+    // Every preset's second row is decided Deny: it matches an expected Deny and differs from an expected Allow.
+    rows: Array.from({ length: 6 }, () => asserted("Allow", "Deny")),
     arch: ARCH,
   });
 const planted = (label, expect, patch) => ({ label, input: clean(patch), expect });
@@ -314,6 +428,75 @@ export const PRESETS_SELF_CHECK = Object.freeze([
     set.sql[3] = { _tag: "Pending" };
     return set;
   }),
+  planted("a preset lacking assertions", 'lacks key "assertions"', (set) => {
+    delete set.presets[3].assertions;
+    return set;
+  }),
+  planted("assertions that are not an array", "assertions is not an array", (set) => {
+    set.presets[0].assertions = "none";
+    return set;
+  }),
+  planted("one row", "1 assertion rows", (set) => {
+    set.presets[0].assertions = set.presets[0].assertions.slice(0, 1);
+    set.rows[0] = asserted("Allow");
+    return set;
+  }),
+  planted("five rows", "5 assertion rows; presets carry 2 to 4", (set) => {
+    const more = [row("Allow", "Matches"), row("Allow", "Matches"), row("Allow", "Matches")];
+    set.presets[0].assertions = [...set.presets[0].assertions, ...more];
+    set.rows[0] = asserted("Allow", "Deny", "Allow", "Allow", "Allow");
+    return set;
+  }),
+  planted("a row stored as Matches that the engine says differs", "row 2 is stored as Matches but the engine gives Differs", (set) => {
+    set.rows[0] = asserted("Allow", "Allow");
+    return set;
+  }),
+  planted("a row stored as Differs that the engine says matches", "row 2 is stored as Differs but the engine gives Matches", (set) => {
+    set.rows[2] = asserted("Allow", "Allow");
+    return set;
+  }),
+  planted("a refused row", "row 1 was refused", (set) => {
+    const refusedRow = { _tag: "RowRefused", index: 0, input: "subject", reason: "NotJson", message: "bad" };
+    set.rows[0] = { _tag: "Asserted", rows: [refusedRow, rowDecided(1, "Deny")] };
+    return set;
+  }),
+  planted("a failed row", "row 1 was not decided", (set) => {
+    const failedRow = { _tag: "RowFailed", index: 0, error: "MissingAction", message: "" };
+    set.rows[0] = { _tag: "Asserted", rows: [failedRow, rowDecided(1, "Deny")] };
+    return set;
+  }),
+  planted("a refused request", "the assertions were refused", (set) => {
+    set.rows[0] = { _tag: "Refused", input: "policy", reason: "Malformed", message: "bad" };
+    return set;
+  }),
+  planted("an unknown rows outcome", "assertions answered an unknown outcome", (set) => {
+    set.rows[0] = { _tag: "Pending" };
+    return set;
+  }),
+  planted("a missing rows outcome", "no assertion outcome", (set) => {
+    set.rows[0] = undefined;
+    return set;
+  }),
+  planted("a row with no outcome", "row 2 has no outcome", (set) => {
+    set.rows[0] = asserted("Allow");
+    return set;
+  }),
+  planted("a surprise preset with no Differs row", "a surprise preset has no Differs row", (set) => {
+    set.presets[2].assertions = [row("Allow", "Matches"), row("Deny", "Matches")];
+    return set;
+  }),
+  planted("a preset that is not a surprise with a Differs row", "has a Differs row but is not a surprise preset", (set) => {
+    set.presets[0].assertions = [row("Allow", "Matches"), row("Allow", "Differs")];
+    return set;
+  }),
+  planted("a row expect that is not a verdict", 'row 1 expect is "allow"', (set) => {
+    set.presets[0].assertions[0].expect = "allow";
+    return set;
+  }),
+  planted("a row mark that is not a mark", 'row 1 mark is "Match"', (set) => {
+    set.presets[0].assertions[0].mark = "Match";
+    return set;
+  }),
 ]);
 
 /** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
@@ -354,16 +537,36 @@ export const LOADER_SELF_CHECK = Object.freeze([
     run: () => Promise.resolve(decided("Allow")),
     expect: "no SQL outcome",
   },
+  {
+    label: "a rows run that throws",
+    text: JSON.stringify(clean().presets),
+    run: () => Promise.resolve(decided("Allow")),
+    runAssertions: () => Promise.reject(new Error("rows down")),
+    expect: "no assertion outcome",
+  },
+  {
+    label: "no rows runner at all",
+    text: JSON.stringify(clean().presets),
+    run: () => Promise.resolve(decided("Allow")),
+    expect: "no assertion outcome",
+  },
 ]);
 
 /** The labels of the loader cases that were not judged as expected; an emptied table is itself one. */
 export const runLoaderSelfCheck = async () => {
   const misjudged = [];
-  for (const { label, text, run = () => Promise.reject(new Error("not run")), runSql, expect } of LOADER_SELF_CHECK) {
+  for (const {
+    label,
+    text,
+    run = () => Promise.reject(new Error("not run")),
+    runSql,
+    runAssertions,
+    expect,
+  } of LOADER_SELF_CHECK) {
     const { problems } =
       text === undefined
-        ? await loadAndCheckPresets({ path: "/nonexistent/presets.json", arch: ARCH, run, runSql })
-        : await checkPresetText({ text, source: "presets.json", arch: ARCH, run, runSql });
+        ? await loadAndCheckPresets({ path: "/nonexistent/presets.json", arch: ARCH, run, runSql, runAssertions })
+        : await checkPresetText({ text, source: "presets.json", arch: ARCH, run, runSql, runAssertions });
     if (!problems.some((p) => p.startsWith("[presets]") && p.includes(expect))) misjudged.push(label);
   }
   return LOADER_SELF_CHECK.length === 0 ? ["no loader case"] : misjudged;
