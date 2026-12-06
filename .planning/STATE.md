@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-33-PLAN.md
-last_updated: "2026-12-06T03:57:34.987Z"
+stopped_at: Completed QD-122-20-PLAN.md
+last_updated: "2026-12-06T04:17:17.830Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: dd3dfb277e729d73f46c1448c23b50196a67f7d5
+state_head: f6d3d8746c35c23e3249de607d13529b398acf8d
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 59
+  completed_plans: 60
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 22 of 35
+Plan: 23 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1113,6 +1113,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P18 | one session | 2 tasks | 14 files |
 | Phase QD-122 P19 | about one session | 2 tasks | 18 files |
 | Phase QD-122 P33 | 25 min | 2 tasks | 11 files |
+| Phase QD-122 P20 | 2 sessions | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -2068,6 +2069,11 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 18: the renderer builds the grid session so focus and anchor outlive a tab visit; Jump to latest counts rows newer than the newest at anchoring; the pair cue is read once in the first cell (pair cell aria-hidden); the pair partner button is not kept (one tab stop).
 - [Phase QD-122]: Plan 19: a verdict treatment is a word and a closed tone the stylesheet draws; the stop card shows today's whole text non-live beside the root's one alert region; the log shows the stop card in place of the explanation card and notice; Restart focuses the tabpanel with focusWithRing
 - [Phase QD-122]: 122-33: Services region labelled 'Wired services' with an h2 'Services' (decided autonomously); .qd-card is the panel card and the log's empty-state look moved to .qd-card--empty; unknownParents reaches the renderer as an IslandSessions store
+- [Phase QD-122]: The popover container the lens driver owns is itself the dialog, so the .qd-lens-popover rule applies once and an empty container is hidden
+- [Phase QD-122]: Panel focus after Open in inspector or Show decision is a request counter in IslandSessions served by a layout effect, with no timer
+- [Phase QD-122]: A click on another guard while a popover is open re-anchors it inside the lens driver; a click on no guard is the page's own
+- [Phase QD-122]: Run, what if, highlight and an unavailable source are aria-disabled, not disabled, so the reason stays reachable by keyboard
+- [Phase QD-122]: An Effect UI gate or a gate in a closed shadow root is listed with the lens's own reason and never outlined
 
 ### Pending Todos
 
@@ -2191,8 +2197,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T03:57:34.736Z
-Stopped at: Completed 122-33-PLAN.md
+Last session: 2026-12-06T04:17:17.645Z
+Stopped at: Completed QD-122-20-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

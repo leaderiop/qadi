@@ -665,7 +665,7 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 21/35 plans executed
+**Plans**: 22/35 plans executed
 
 Plans:
 - [x] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
@@ -689,7 +689,7 @@ Plans:
 - [x] 122-18 (W13): The log tab as a virtualized grid with the self-explaining empty state.
 - [x] 122-19 (W14): The Inspector panel and the stop cards.
 - [x] 122-33 (W15): The Policies, Roles and Services panels with the card, spacing and wrap leftovers.
-- [ ] 122-20 (W16): The Simulator and Guards panels, the lens toggle, and the pick popover.
+- [x] 122-20 (W16): The Simulator and Guards panels, the lens toggle, and the pick popover.
 - [ ] 122-21 (W17): Port the shell, log, stop and announcement tests, with a mapping table.
 - [ ] 122-22 (W18): Port the panel tests, with a mapping table.
 - [ ] 122-23 (W18): Port the Guards, lens and questions tests and the devtools-screens steps, with a mapping table.
@@ -816,7 +816,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
-| 122. Dock island | 21/35 | In Progress | - |
+| 122. Dock island | 22/35 | In Progress | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
