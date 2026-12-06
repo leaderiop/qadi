@@ -414,7 +414,7 @@ test.describe("every lifecycle state, capped and recovered", () => {
       await expect(page.locator(".cm-editor")).toHaveCount(3);
     }
     await page.locator("#preset").focus();
-    const expected = ["preset", "plain-editor", "policy", "subject", "resource", "action", "run", "copy", "explanation", "trace"];
+    const expected = ["preset", "plain-editor", "policy", "subject", "resource", "action", "run", "copy", "tab-result", "explanation", "trace"];
     const seen = [await activeName(page)];
     for (let index = 1; index < expected.length; index += 1) {
       // Inside an editor Tab indents, so a visitor presses Escape first; that is how the walk leaves one.

@@ -682,6 +682,204 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         margin: 0;
       }
     </style>
+    <style is:global>
+      /* The workbench: tab strip, status blocks and the SQL tab. Global because the page script writes into these
+         elements with createElement and cloneNode, and Astro's scope attribute reaches only the static markup. */
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 16px;
+      }
+
+      button.tab {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--footnote);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--testimony-bright);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      button.tab:hover {
+        border-color: var(--testimony-bright);
+      }
+
+      button.tab[aria-selected="true"] {
+        border-color: var(--teal);
+        background: var(--ink-raised);
+        color: var(--parchment);
+      }
+
+      /* The diamond's box is reserved on every tab, so selecting one never reflows the strip. */
+      .tab .dia {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        background: transparent;
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      }
+
+      .tab[aria-selected="true"] .dia {
+        background: var(--teal-bright);
+      }
+
+      .tabpanel {
+        min-width: 0;
+      }
+
+      .tabpanel .purpose {
+        max-width: 68ch;
+        margin: 0 0 8px;
+        color: var(--testimony);
+      }
+
+      .status {
+        margin: 24px 0 16px;
+        padding: 16px 24px;
+        scroll-margin-top: 80px;
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        background: var(--ink-raised);
+        color: var(--testimony-bright);
+        overflow-wrap: anywhere;
+      }
+
+      .status:empty {
+        display: none;
+      }
+
+      .status .line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .status .word {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--gold-bright);
+      }
+
+      .status[data-state="loading"] .word,
+      .status[data-state="running"] .word {
+        color: var(--parchment);
+      }
+
+      .status .sentence {
+        max-width: 68ch;
+        margin: 8px 0 0;
+      }
+
+      .status .line + .sentence {
+        margin-top: 8px;
+      }
+
+      .status[data-state="answered"] .sentence {
+        margin: 0;
+        color: var(--parchment);
+      }
+
+      .status .mono {
+        margin: 16px 0 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--parchment-code);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      svg[data-mark] {
+        flex: none;
+        fill: none;
+        stroke: var(--gold);
+        stroke-width: 2;
+      }
+
+      svg[data-mark~="idle"] {
+        stroke: var(--footnote);
+      }
+
+      svg[data-mark~="match"] {
+        fill: var(--testimony-bright);
+        stroke: var(--testimony-bright);
+      }
+
+      svg[data-mark~="allow"] {
+        fill: var(--allow-green);
+        stroke: var(--allow-green);
+      }
+
+      svg[data-mark~="deny"] {
+        fill: var(--deny-red);
+        stroke: var(--deny-red);
+      }
+
+      svg[data-mark~="chosen"] {
+        fill: var(--teal-bright);
+        stroke: var(--teal-bright);
+      }
+
+      #panel-sql label {
+        margin-top: 16px;
+      }
+
+      #sql-text {
+        min-width: 0;
+      }
+
+      .panel .sql-note {
+        margin: 0 0 8px;
+        color: var(--testimony-bright);
+      }
+
+      .params {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .params .param {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        min-width: 0;
+        margin: 0;
+      }
+
+      .params .param + .param {
+        margin-top: 8px;
+      }
+
+      .param .index {
+        flex: none;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--testimony-bright);
+      }
+
+      .param code {
+        min-width: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    </style>
   </head>
   <body>
     <SiteNav
@@ -856,42 +1054,82 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         <section id="result" aria-labelledby="result-h" aria-busy="false">
           <h2 id="result-h"><span class="num">02</span> Result</h2>
           <div id="link-notice" class="notice" role="status" aria-live="polite"></div>
-          <div id="verdict" class="verdict" role="status" aria-live="polite" aria-atomic="true" data-state={card.state}>
-            <span class="sr-only">Result: </span>
-            <div class="line">
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <polygon points="8,1 15,8 8,15 1,8"></polygon>
-              </svg>
-              <span class="word">{card.word}</span>
-            </div>
-            <p class="detail">{card.detail}</p>
-            <p class="engine-text" hidden={card.mono === undefined}>{card.mono}</p>
-            <p class="caption" hidden={card.caption === undefined}>{card.caption}</p>
+          <div id="tabs" class="tabs" role="tablist" aria-label="Workbench views" hidden>
+            <button id="tab-result" class="tab" type="button" role="tab" aria-selected="true" aria-controls="panel-result" tabindex="0"><span class="dia" aria-hidden="true"></span><span>Result</span></button>
+            <button id="tab-assertions" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-assertions" tabindex="-1"><span class="dia" aria-hidden="true"></span><span>Assertions</span></button>
+            <button id="tab-diff" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-diff" tabindex="-1"><span class="dia" aria-hidden="true"></span><span>Diff</span></button>
+            <button id="tab-who" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-who" tabindex="-1"><span class="dia" aria-hidden="true"></span><span>Who can</span></button>
+            <button id="tab-sql" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-sql" tabindex="-1"><span class="dia" aria-hidden="true"></span><span>SQL</span></button>
           </div>
           <button id="retry" type="button" hidden>Retry loading</button>
 
-          <div id="fields" class="panel" hidden={panels.visibleFields === undefined && panels.obligations === undefined}>
-            <p class="row" id="visible-row" hidden={panels.visibleFields === undefined}>
-              <span class="label">Visible fields</span><span id="visible-fields">{panels.visibleFields}</span>
-            </p>
-            <p class="row" id="obligations-row" hidden={panels.obligations === undefined}>
-              <span class="label">Obligations</span><span id="obligations">{panels.obligations}</span>
-            </p>
+          <div id="panel-result" class="tabpanel" role="tabpanel" aria-labelledby="tab-result">
+            <div id="verdict" class="verdict" role="status" aria-live="polite" aria-atomic="true" data-state={card.state}>
+              <span class="sr-only">Result: </span>
+              <div class="line">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <polygon points="8,1 15,8 8,15 1,8"></polygon>
+                </svg>
+                <span class="word">{card.word}</span>
+              </div>
+              <p class="detail">{card.detail}</p>
+              <p class="engine-text" hidden={card.mono === undefined}>{card.mono}</p>
+              <p class="caption" hidden={card.caption === undefined}>{card.caption}</p>
+            </div>
+
+            <div id="fields" class="panel" hidden={panels.visibleFields === undefined && panels.obligations === undefined}>
+              <p class="row" id="visible-row" hidden={panels.visibleFields === undefined}>
+                <span class="label">Visible fields</span><span id="visible-fields">{panels.visibleFields}</span>
+              </p>
+              <p class="row" id="obligations-row" hidden={panels.obligations === undefined}>
+                <span class="label">Obligations</span><span id="obligations">{panels.obligations}</span>
+              </p>
+            </div>
+
+            <section class="panel" aria-labelledby="explanation-h">
+              <h3 id="explanation-h" class="label">Explanation</h3>
+              <pre id="explanation" tabindex="0" role="region" aria-label="Explanation">{panels.explanation}</pre>
+            </section>
+
+            <section class="panel" aria-labelledby="trace-h">
+              <h3 id="trace-h" class="label">Trace · developer view</h3>
+              <p class="note">
+                Developer view. A server built with <code>@qadi/http</code> sends a denied client{" "}
+                <code>AccessDeniedPublic</code>, without this trace.
+              </p>
+              <pre id="trace" tabindex="0" role="region" aria-label="Trace · developer view">{panels.trace}</pre>
+            </section>
           </div>
 
-          <section class="panel" aria-labelledby="explanation-h">
-            <h3 id="explanation-h" class="label">Explanation</h3>
-            <pre id="explanation" tabindex="0" role="region" aria-label="Explanation">{panels.explanation}</pre>
-          </section>
+          <div id="panel-assertions" class="tabpanel" role="tabpanel" aria-labelledby="tab-assertions" hidden></div>
+          <div id="panel-diff" class="tabpanel" role="tabpanel" aria-labelledby="tab-diff" hidden></div>
+          <div id="panel-who" class="tabpanel" role="tabpanel" aria-labelledby="tab-who" hidden></div>
 
-          <section class="panel" aria-labelledby="trace-h">
-            <h3 id="trace-h" class="label">Trace · developer view</h3>
-            <p class="note">
-              Developer view. A server built with <code>@qadi/http</code> sends a denied client{" "}
-              <code>AccessDeniedPublic</code>, without this trace.
+          <div id="panel-sql" class="tabpanel" role="tabpanel" aria-labelledby="tab-sql" hidden>
+            <p class="purpose">See the SQL condition this policy compiles to for the subject above.</p>
+            <p class="hint">
+              Uses the policy, the subject and the action. The Resource field is not used: a predicate answers for rows
+              that are not loaded yet.
             </p>
-            <pre id="trace" tabindex="0" role="region" aria-label="Trace · developer view">{panels.trace}</pre>
-          </section>
+            <label for="dialect">SQL dialect</label>
+            <select id="dialect">
+              <option value="postgres" selected>PostgreSQL</option>
+              <option value="mysql">MySQL</option>
+              <option value="sqlite">SQLite</option>
+            </select>
+            <div id="sql-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
+            <section id="sql-fragment" class="panel" aria-labelledby="sql-fragment-h" hidden>
+              <h3 id="sql-fragment-h" class="label">SQL fragment</h3>
+              <p class="sql-note">Put this after WHERE. Values are bound as parameters; they are never written into the text.</p>
+              <p id="sql-constant" class="sql-note" hidden></p>
+              <pre id="sql-text" tabindex="0" role="region" aria-label="SQL fragment"></pre>
+            </section>
+            <section id="sql-parameters" class="panel" aria-labelledby="sql-parameters-h" hidden>
+              <h3 id="sql-parameters-h" class="label">Parameters</h3>
+              <p id="sql-params-note" class="sql-note"></p>
+              <ol id="sql-params" class="params"></ol>
+            </section>
+          </div>
         </section>
       </form>
     </main>
@@ -899,6 +1137,15 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
     <footer class="site-footer">
       <p>Qadi is an Effect-native authorization library for TypeScript.</p>
     </footer>
+
+    <template id="marks">
+      <svg data-mark="idle" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+      <svg data-mark="attention" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+      <svg data-mark="match" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="2,2 14,2 14,14 2,14"></polygon></svg>
+      <svg data-mark="allow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+      <svg data-mark="deny" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+      <svg data-mark="chosen" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+    </template>
 
     <script>
       import "../playground/page.js";

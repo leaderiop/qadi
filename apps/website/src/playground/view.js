@@ -148,6 +148,98 @@ export const lifecycleView = (kind, message = "") => {
 };
 
 /**
+ * A lifecycle state as a tab's status block shows it: 132's own sentences (shared with `lifecycleView`, never
+ * copied), with the tab's own sentence while a request runs.
+ *
+ * @param {LifecycleKind} kind
+ * @param {string} runningSentence What the tab says while its request runs, for example `Compiling...`.
+ * @param {string} [message] The evaluator's error text; only `crashed` shows it.
+ * @returns {import("./tabs.js").StatusView}
+ */
+export const statusLifecycleView = (kind, runningSentence, message = "") => {
+  const card = lifecycleView(kind, message);
+  const state = card.state === "loading" || card.state === "running" ? card.state : kind === "crashed" || kind === "stopped" ? kind : "not-loaded";
+  return {
+    state,
+    word: card.word,
+    sentence: kind === "running" ? runningSentence : card.detail,
+    ...(card.mono === undefined ? {} : { mono: card.mono }),
+  };
+};
+
+/**
+ * A whole-request refusal as a status block shows it: 132's sentence for the field and reason, and core's message.
+ *
+ * @param {{ readonly input: import("./engine.js").PlaygroundField, readonly reason: import("./engine.js").RefusalReason, readonly message: string }} outcome
+ * @returns {import("./tabs.js").StatusView}
+ */
+export const statusRefusedView = (outcome) => ({
+  state: "refused",
+  word: "Refused",
+  sentence: `${capitalized(outcome.input)} ${REFUSAL_SENTENCE[outcome.reason]} Nothing was evaluated.`,
+  ...(outcome.message === "" ? {} : { mono: outcome.message }),
+});
+
+/**
+ * What the SQL tab shows of a compiled fragment.
+ *
+ * @typedef {object} SqlFragmentView
+ * @property {string} text `compileSql`'s own string, byte for byte.
+ * @property {string | undefined} constant The sentence for an always-true or always-false fragment.
+ * @property {string} note How the dialect marks parameters, or `No parameters.`.
+ * @property {ReadonlyArray<{ readonly index: number, readonly value: string }>} params 1-based, values as JSON text.
+ */
+
+/**
+ * @typedef {object} SqlView
+ * @property {import("./tabs.js").StatusView} status
+ * @property {SqlFragmentView | undefined} fragment `undefined` hides both panels: a refusal shows no fragment.
+ */
+
+/** @type {Readonly<Record<import("./engine.js").SqlDialect, string>>} */
+const PARAMETER_NOTE = {
+  postgres: "Numbered in the text as $1, $2, and so on.",
+  mysql: "Marked ? in the text, in this order.",
+  sqlite: "Marked ? in the text, in this order.",
+};
+
+/**
+ * The SQL tab's answer: core's fragment and parameters as they are, or a named refusal with no fragment.
+ *
+ * @param {import("./engine.js").SqlOutcome} outcome
+ * @param {import("./engine.js").SqlDialect} dialect
+ * @returns {SqlView}
+ */
+export const sqlView = (outcome, dialect) => {
+  if (outcome._tag === "Refused") return { status: statusRefusedView(outcome), fragment: undefined };
+  if (outcome._tag === "NotCompilable") {
+    return {
+      status: {
+        state: "not-compilable",
+        word: "Not compilable",
+        sentence: `This policy cannot be compiled to SQL: ${cutForNotice(outcome.error)}. Qadi refuses rather than approximates, because a wrong filter would return rows the policy denies. Edit the policy and run again.`,
+        ...(outcome.message === "" ? {} : { mono: outcome.message }),
+      },
+      fragment: undefined,
+    };
+  }
+  return {
+    status: { state: "empty", sentence: "" },
+    fragment: {
+      text: outcome.text,
+      constant:
+        outcome.constant === "true"
+          ? "This policy compiles to a condition that is always true: every row passes for this subject."
+          : outcome.constant === "false"
+            ? "This policy compiles to a condition that is always false: no row passes for this subject."
+            : undefined,
+      note: outcome.params.length === 0 ? "No parameters." : PARAMETER_NOTE[dialect],
+      params: outcome.params.map((value, position) => ({ index: position + 1, value: JSON.stringify(value) })),
+    },
+  };
+};
+
+/**
  * The panels for a lifecycle state: `undefined` keeps the previous panels (loading and running wait for a
  * reply), and every other kind made no decision, so it shows the empty line.
  *
@@ -189,7 +281,7 @@ const NOTICE_TEXT_LIMIT = 60;
  *
  * @param {string} text
  */
-const cutForNotice = (text) => {
+export const cutForNotice = (text) => {
   const characters = Array.from(text);
   return characters.length > NOTICE_TEXT_LIMIT ? `${characters.slice(0, NOTICE_TEXT_LIMIT).join("")}…` : text;
 };

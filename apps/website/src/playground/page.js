@@ -8,7 +8,9 @@
  * because policy names, roles and engine messages are visitor text.
  */
 import presets from "../data/playground-presets.json";
+import { sqlController } from "./sql.js";
 import { decodeFragment, encodeState, presetFragment } from "./share.js";
+import { mountTabs, selectedTab } from "./tabs.js";
 import {
   NO_DECISION,
   lifecyclePanels,
@@ -125,10 +127,17 @@ const narrow = matchMedia("(max-width: 59.99rem)");
 /** @type {Worker | undefined} */
 let worker;
 let isReady = false;
-/** The newest run, held until the worker is ready; an older one is dropped for it. @type {{ id: number, input: import("./engine.js").PlaygroundInput } | undefined} */
-let queued;
-let runId = 0;
-/** True for a run the visitor started, which scrolls the card into view under 60rem. */
+/** A request for the worker: one id counter serves every kind, so a reply is matched to its kind by its id. @typedef {{ id: number, kind: string, input: unknown }} Request */
+/** Requests held until the worker is ready, at most one per kind; each is posted only if it is still its kind's newest. @type {Array<Request>} */
+let queued = [];
+let nextId = 0;
+/** Each kind's newest request while it has no answer. A reply to any other id was superseded and is dropped. @type {Map<string, number>} */
+const outstanding = new Map();
+/** The tab controllers by request kind; the Result card is the `run` kind and has none. @type {Map<string, import("./tabs.js").TabController>} */
+const controllers = new Map();
+/** The inputs key of each tab's last request, so selecting a tab asks only when an input changed since. @type {Map<string, string>} */
+const lastKey = new Map();
+/** True for a run the visitor started, which scrolls the answer into view under 60rem. */
 let visitorRun = false;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let loadTimer;
@@ -141,9 +150,8 @@ const clearRunTimer = () => {
 };
 
 /**
- * Writes the card: each child's text and `hidden`, the state the CSS keys off, and `aria-busy` on the result
- * while the card says Loading or Running. Under 60rem a visitor's run brings the card into view when it is
- * outside the viewport, and never moves focus.
+ * Writes the card: each child's text and `hidden`, and the state the CSS keys off. Under 60rem a visitor's run
+ * brings the card into view when it is outside the viewport, and never moves focus.
  *
  * @param {import("./view.js").VerdictView} view
  */
@@ -155,7 +163,6 @@ const setCard = (view) => {
   mono.toggleAttribute("hidden", view.mono === undefined);
   caption.textContent = view.caption ?? "";
   caption.toggleAttribute("hidden", view.caption === undefined);
-  result.setAttribute("aria-busy", view.state === "loading" || view.state === "running" ? "true" : "false");
   if (visitorRun && narrow.matches) {
     const box = verdict.getBoundingClientRect();
     if (box.top < 0 || box.bottom > innerHeight) verdict.scrollIntoView({ block: "nearest" });
@@ -219,7 +226,7 @@ const resetFields = () => {
  * Marks the field a `Refused` outcome names: invalid, described by its hint and its error line, the engine's
  * message written into the line.
  *
- * @param {import("./engine.js").PlaygroundOutcome} outcome
+ * @param {import("./engine.js").PlaygroundOutcome | import("./engine.js").SqlOutcome} outcome
  */
 const markRefused = (outcome) => {
   if (outcome._tag !== "Refused") return;
@@ -232,38 +239,108 @@ const markRefused = (outcome) => {
   line.toggleAttribute("hidden", false);
 };
 
+/** Keeps `aria-busy` on the result true exactly while any request, of any kind, has no answer. */
+const updateBusy = () => result.setAttribute("aria-busy", outstanding.size > 0 ? "true" : "false");
+
+/**
+ * After a visitor's request under 60rem, brings the shown tab's status block into view when it is outside the
+ * viewport, and never moves focus.
+ *
+ * @param {import("./tabs.js").TabController} controller
+ */
+const reveal = (controller) => {
+  if (!visitorRun || !narrow.matches || selectedTab() !== controller.kind) return;
+  const box = controller.status.getBoundingClientRect();
+  if (box.top < 0 || box.bottom > innerHeight) controller.status.scrollIntoView({ block: "nearest" });
+};
+
 /**
  * @param {number} id
  * @param {import("./engine.js").PlaygroundOutcome} outcome
  */
 const show = (id, outcome) => {
-  if (id !== runId) return;
   if (id === linkRun && outcome._tag === "Refused") {
     fallBack({ _tag: "FieldRefused", input: outcome.input, message: outcome.message });
     return;
   }
-  retry.toggleAttribute("hidden", true);
   setCard(verdictView(outcome));
   setPanels(panelsView(outcome));
   markRefused(outcome);
 };
 
 /**
- * Shows an evaluator state: its card, the empty panels when it made no decision, and Retry loading for the
- * one cause retrying can fix.
+ * Shows an evaluator state in the Result card, with the empty panels when it made no decision.
  *
  * @param {import("./view.js").LifecycleKind} kind
  * @param {string} [message]
  */
 const showLifecycle = (kind, message) => {
-  retry.toggleAttribute("hidden", kind !== "not-loaded-timeout");
   setCard(lifecycleView(kind, message));
   const emptied = lifecyclePanels(kind);
   if (emptied !== undefined) setPanels(emptied);
 };
 
-/** Ids posted to the worker and not yet answered, oldest first: the run cap measures the oldest of them. */
-const unanswered = new Set();
+/**
+ * Shows an evaluator state for one kind of request: the Result card for `run`, else the tab's status block.
+ * Retry loading shows for the one cause retrying can fix.
+ *
+ * @param {string} kind
+ * @param {import("./view.js").LifecycleKind} state
+ * @param {string} [message]
+ */
+const lifecycle = (kind, state, message) => {
+  retry.toggleAttribute("hidden", state !== "not-loaded-timeout");
+  if (kind === "run") {
+    showLifecycle(state, message);
+    return;
+  }
+  const controller = controllers.get(kind);
+  if (controller === undefined) return;
+  controller.showLifecycle(state, message);
+  reveal(controller);
+};
+
+/**
+ * A worker-level state reaches the Result card and every tab with a request still unanswered, and those
+ * requests are over. With none outstanding (the worker was warmed and never asked) it reaches the Result card.
+ *
+ * @param {import("./view.js").LifecycleKind} state
+ * @param {string} [message]
+ */
+const failAll = (state, message) => {
+  const hit = outstanding.size > 0 ? [...outstanding.keys()] : ["run"];
+  outstanding.clear();
+  updateBusy();
+  for (const kind of hit) {
+    lastKey.delete(kind);
+    lifecycle(kind, state, message);
+  }
+};
+
+/**
+ * Shows a reply if it answers its kind's newest request; a reply to a superseded request is dropped.
+ *
+ * @param {string | undefined} kind
+ * @param {number} id
+ * @param {any} outcome
+ */
+const route = (kind, id, outcome) => {
+  if (kind === undefined || outstanding.get(kind) !== id) return;
+  outstanding.delete(kind);
+  updateBusy();
+  retry.toggleAttribute("hidden", true);
+  if (kind === "run") {
+    show(id, outcome);
+    return;
+  }
+  const controller = controllers.get(kind);
+  if (controller === undefined) return;
+  controller.show(outcome);
+  reveal(controller);
+};
+
+/** The kind of each id posted to the worker and not yet answered, oldest first: the run cap measures the oldest. @type {Map<number, string>} */
+const unanswered = new Map();
 
 /** Drops the worker and both timers; the next run starts a new one. */
 const stopWorker = () => {
@@ -273,7 +350,7 @@ const stopWorker = () => {
   worker?.terminate();
   worker = undefined;
   isReady = false;
-  queued = undefined;
+  queued = [];
 };
 
 /** @param {Worker} posted */
@@ -282,7 +359,7 @@ const armRunTimer = (posted) => {
     runTimer = undefined;
     if (worker !== posted) return;
     stopWorker();
-    showLifecycle("stopped");
+    failAll("stopped");
   }, RUN_CAP_MILLIS);
 };
 
@@ -299,13 +376,13 @@ const answered = (id, posted) => {
   if (unanswered.size > 0) armRunTimer(posted);
 };
 
-/** @param {{ id: number, input: import("./engine.js").PlaygroundInput }} request */
+/** @param {Request} request */
 const post = (request) => {
   const posted = worker;
   if (posted === undefined) return;
-  posted.postMessage({ id: request.id, kind: "run", input: request.input });
-  unanswered.add(request.id);
-  showLifecycle("running");
+  posted.postMessage({ id: request.id, kind: request.kind, input: request.input });
+  unanswered.set(request.id, request.kind);
+  lifecycle(request.kind, "running");
   // Arm once, when the worker goes from idle to busy: a newer run queues behind a hung one and buys it no time.
   if (runTimer === undefined) armRunTimer(posted);
 };
@@ -317,7 +394,7 @@ const startWorker = () => {
   try {
     created = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
   } catch (error) {
-    showLifecycle("crashed", error instanceof Error ? error.message : String(error));
+    failAll("crashed", error instanceof Error ? error.message : String(error));
     return;
   }
   const started = created;
@@ -325,12 +402,12 @@ const startWorker = () => {
   loadTimer = setTimeout(() => {
     if (worker !== started) return;
     stopWorker();
-    showLifecycle("not-loaded-timeout");
+    failAll("not-loaded-timeout");
   }, LOAD_CAP_MILLIS);
   started.addEventListener("error", (event) => {
     if (worker !== started) return;
     stopWorker();
-    showLifecycle("crashed", event.message);
+    failAll("crashed", event.message);
   });
   started.addEventListener("message", (event) => {
     if (worker !== started) return;
@@ -339,18 +416,20 @@ const startWorker = () => {
       isReady = true;
       clearTimeout(loadTimer);
       const waiting = queued;
-      queued = undefined;
-      if (waiting !== undefined && waiting.id === runId) post(waiting);
+      queued = [];
+      for (const request of waiting) if (outstanding.get(request.kind) === request.id) post(request);
     } else if (data?.type === "outcome") {
+      const kind = unanswered.get(data.id);
       answered(data.id, started);
-      show(data.id, data.outcome);
+      route(kind, data.id, data.outcome);
     } else if (data?.type === "defect") {
+      const kind = unanswered.get(data.id);
       answered(data.id, started);
-      // A defect with no run id answers a request the worker could not read, so it belongs to the newest run.
-      if (data.id === runId || typeof data.id !== "number") {
+      // A defect with no id answers a request the worker could not read, so it ends every request outstanding.
+      if (typeof data.id !== "number" || (kind !== undefined && outstanding.get(kind) === data.id)) {
         // The card promises a restart on the next run, as the `error` path does: drop the worker so it is true.
         stopWorker();
-        showLifecycle("crashed", String(data.message));
+        failAll("crashed", String(data.message));
       }
     }
   });
@@ -365,29 +444,70 @@ const currentFields = () => ({
 });
 
 /**
- * Starts a run of the four fields; a newer run supersedes an older one, whose reply is dropped, so Run policy
- * is never disabled. Before the worker is ready the run waits and the card says Loading.
+ * Asks the worker for one request; a newer request of the same kind supersedes an older one, whose reply is
+ * dropped, so no control is ever disabled. Before the worker is ready the request waits and its tab says Loading.
+ *
+ * @param {string} kind
+ * @param {unknown} input
+ * @returns {number} The request's id.
+ */
+const ask = (kind, input) => {
+  const id = ++nextId;
+  outstanding.set(kind, id);
+  updateBusy();
+  if (typeof Worker === "undefined") {
+    failAll("not-loaded-unsupported");
+    return id;
+  }
+  startWorker();
+  if (worker === undefined) return id;
+  const request = { id, kind, input };
+  if (isReady) {
+    post(request);
+  } else {
+    queued = [...queued.filter((waiting) => waiting.kind !== kind), request];
+    lifecycle(kind, "loading");
+  }
+  return id;
+};
+
+/** @param {import("./tabs.js").TabController} controller */
+const askTab = (controller) => {
+  lastKey.set(controller.kind, controller.inputsKey());
+  const { kind, input } = controller.request();
+  ask(kind, input);
+};
+
+/** The shown tab's controller, or `undefined` when the Result tab is shown. */
+const shownController = () => controllers.get(selectedTab());
+
+/**
+ * Starts a run: the Result decision of the four fields, and the shown tab's own request (a hidden tab never
+ * computes). Run policy is never disabled.
  *
  * @param {boolean} [byVisitor] False for a run the page starts itself, which never scrolls.
+ * @returns {number} The id of the Result request.
  */
 const run = (byVisitor = true) => {
   resetFields();
   linkNotice.textContent = "";
-  const id = ++runId;
   visitorRun = byVisitor;
-  if (typeof Worker === "undefined") {
-    showLifecycle("not-loaded-unsupported");
-    return;
-  }
-  startWorker();
-  if (worker === undefined) return;
-  const request = { id, input: currentFields() };
-  if (isReady) {
-    post(request);
-  } else {
-    queued = request;
-    showLifecycle("loading");
-  }
+  const id = ask("run", currentFields());
+  const shown = shownController();
+  if (shown !== undefined) askTab(shown);
+  return id;
+};
+
+/**
+ * The tab's own input changed (a dialect was chosen): ask it, but only when it is shown.
+ *
+ * @param {string} kind
+ */
+const runTab = (kind) => {
+  const shown = shownController();
+  if (shown === undefined || shown.kind !== kind) return;
+  visitorRun = true;
+  askTab(shown);
 };
 
 /** The preset the select names, or `undefined` for the hidden custom option. */
@@ -508,6 +628,19 @@ plainToggle.addEventListener("change", () => {
   }
 });
 
+const sql = sqlController({ fields: currentFields, markRefused, ask: () => runTab("sql") });
+controllers.set(sql.kind, sql);
+
+// Selecting a tab asks it only when an input changed since its last request; otherwise it shows its last answer.
+mountTabs({
+  onSelect: (name) => {
+    const controller = controllers.get(name);
+    if (controller === undefined) return;
+    visitorRun = true;
+    if (controller.inputsKey() !== lastKey.get(controller.kind)) askTab(controller);
+  },
+});
+
 /** Starts the worker ahead of a run, so the first evaluation does not wait for it. */
 const warm = () => {
   if (typeof Worker !== "undefined") startWorker();
@@ -559,8 +692,7 @@ const openFragment = async () => {
     pushToEditors();
     select.value = "custom";
     summary.textContent = CUSTOM_SUMMARY;
-    run(false);
-    linkRun = runId;
+    linkRun = run(false);
   }
 };
 
