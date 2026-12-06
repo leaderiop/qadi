@@ -276,7 +276,7 @@ describe("a second pick (DVISL-07)", () => {
   });
 });
 
-describe("the Lens toggle (DVISL-07, D-27)", () => {
+describe("the Lens toggle (DVISL-07, ADR-QD-242)", () => {
   it("is aria-disabled with a reason in the dock when no gate registry was handed, and does nothing", async () => {
     const dock = await inAct(() => mountDock());
     await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
