@@ -16,7 +16,7 @@ import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import { gateKeyOf } from "@qadi/core";
-import type { GateInstance } from "@qadi/core";
+import type { GateInstance, GateState } from "@qadi/core";
 import { inspectEntry } from "./Inspect.ts";
 import type { InspectNode, NodeStatus } from "./Inspect.ts";
 import { entryKey } from "./Timeline.ts";
@@ -43,13 +43,25 @@ export type GateDecisionLink = Data.TaggedEnum<{
 
 export const GateDecisionLink = Data.taggedEnum<GateDecisionLink>();
 
-/** The no-id cases, by the gate state that gives them; a settled or unrecognised state is `Unreported`. */
-const withoutId: (state: string) => GateDecisionLink = Match.type<string>().pipe(
-  Match.when("Pending", () => GateDecisionLink.Pending()),
-  Match.when("Rechecking", () => GateDecisionLink.Rechecking()),
-  Match.when("Failed", () => GateDecisionLink.Failed()),
-  Match.orElse(() => GateDecisionLink.Unreported()),
-);
+/**
+ * The no-id cases, one row per gate state, so a sixth `GateState` is a compile error here and not a silent
+ * `Unreported`.
+ *
+ * A settled state has no id only when its writer gave none, which is `Unreported`. A state outside the
+ * union, from a registry of a newer core than this reader (the same skew `displayOfGateState` meets),
+ * reads as `Unreported` too, through an own-property read: the row cannot be reached from the type, and
+ * it is the fail-closed one.
+ */
+const WITHOUT_ID: { readonly [S in GateState]: () => GateDecisionLink } = {
+  Pending: () => GateDecisionLink.Pending(),
+  Rechecking: () => GateDecisionLink.Rechecking(),
+  Failed: () => GateDecisionLink.Failed(),
+  Allowed: () => GateDecisionLink.Unreported(),
+  Denied: () => GateDecisionLink.Unreported(),
+};
+
+const withoutId = (state: GateState): GateDecisionLink =>
+  Object.hasOwn(WITHOUT_ID, state) ? WITHOUT_ID[state]() : GateDecisionLink.Unreported();
 
 /**
  * Where a gate's decision stands in a timeline.
