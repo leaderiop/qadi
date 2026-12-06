@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 134
 current_phase_name: Landing value
 status: executing
-stopped_at: Completed 134-09-PLAN.md
-last_updated: "2026-12-06T16:22:48.244Z"
+stopped_at: Completed 134-10-PLAN.md
+last_updated: "2026-12-06T16:43:19.614Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 134 execution started
-state_head: f2bb8c62ec0210c72890a7fe659c8cc7c1fd057e
+state_head: 7061be98398eb9db647cfc5368edd35d9441656b
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 49
-  completed_plans: 47
+  completed_plans: 48
   percent: 56
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 134 (Landing value) — EXECUTING
-Plan: 10 of 11
+Plan: 11 of 11
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 134 execution started
 
@@ -1101,6 +1101,7 @@ Last activity: 2026-12-06 — Phase 134 execution started
 | Phase QD-134 P06 | 1h | 3 tasks | 8 files |
 | Phase QD-134 P07 | 1h | 3 tasks | 14 files |
 | Phase QD-134 P08 | 40min | 2 tasks | 15 files |
+| Phase QD-134 P10 | 90min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -2022,6 +2023,7 @@ Last activity: 2026-12-06 — Phase 134 execution started
 - [Phase QD-134]: 134-05: the /models/ role DAG is restyled with pages.css classes and [index-count] reads digits anywhere and number words only after All
 - [Phase QD-134]: 134-06: /compare/ ships seven sourced rows (six planned rows dropped for lack of a primary source); section headings carry no numerals so the last h2 equals When not to use Qadi
 - [Phase QD-134]: 134-07: a paused architecture shows the whole scenario (step 4) so paused is a complete state; the lit hero step is a data-lit attribute so every line stays class=line
+- [Phase QD-134]: Plan 10: footer links meet 44 px inside the unchanged ceilings; the footer wordmark joins the closed type exception list; decorative pill borders are not rated as non-text cues
 
 ### Pending Todos
 
@@ -2147,8 +2149,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T16:22:47.485Z
-Stopped at: Completed 134-09-PLAN.md
+Last session: 2026-12-06T16:43:18.968Z
+Stopped at: Completed 134-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
