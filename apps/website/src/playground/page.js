@@ -22,6 +22,7 @@ import {
   shareStatus,
   verdictView,
 } from "./view.js";
+import { whoController } from "./who.js";
 
 /** @param {string} id */
 const byId = (id) => {
@@ -62,6 +63,9 @@ const caption = cardChild(".caption");
 
 /** The four text fields, in the order the engine reads them. */
 const FIELD_IDS = /** @type {const} */ (["policy", "subject", "resource", "action"]);
+
+/** Every field a refusal can name and a run resets: the four above and the Who can list's Subjects field. */
+const MARKED_IDS = /** @type {const} */ ([...FIELD_IDS, "subjects"]);
 
 /** The fields that may wear the lazy JSON editor (PLAY-10); Action is a single line and never does. */
 const JSON_FIELDS = /** @type {const} */ (["policy", "subject", "resource"]);
@@ -217,7 +221,7 @@ const markField = (name, refused) => {
 
 /** Puts every field back to its resting state: valid, described by its hints alone, its error line hidden. */
 const resetFields = () => {
-  for (const name of FIELD_IDS) {
+  for (const name of MARKED_IDS) {
     markField(name, false);
     byId(`${name}-error`).toggleAttribute("hidden", true);
   }
@@ -227,7 +231,7 @@ const resetFields = () => {
  * Marks the field a `Refused` outcome names: invalid, described by its hint and its error line, the engine's
  * message written into the line.
  *
- * @param {import("./engine.js").PlaygroundOutcome | import("./engine.js").SqlOutcome} outcome
+ * @param {import("./engine.js").PlaygroundOutcome | import("./engine.js").SqlOutcome | import("./engine.js").WhoOutcome} outcome
  */
 const markRefused = (outcome) => {
   if (outcome._tag !== "Refused") return;
@@ -537,7 +541,7 @@ const fillPreset = (id) => {
 };
 
 // Lift the no-JS state: the fields become editable, the select usable and Run policy shown.
-for (const name of FIELD_IDS) fieldById(name).removeAttribute("readonly");
+for (const name of MARKED_IDS) fieldById(name).removeAttribute("readonly");
 select.removeAttribute("disabled");
 byId("run").removeAttribute("hidden");
 byId("editor-toggle").removeAttribute("hidden");
@@ -645,6 +649,8 @@ controllers.set(sql.kind, sql);
 
 const assertions = assertionsController({ fields: currentFields, markRefused });
 controllers.set(assertions.kind, assertions);
+const who = whoController({ fields: currentFields, markRefused });
+controllers.set(who.kind, who);
 // The page loads on the first preset, so its rows are the ones shown until another is chosen.
 if (presets[0] !== undefined) assertions.setRows(presetRows(presets[0]));
 

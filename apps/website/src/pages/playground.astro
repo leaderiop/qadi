@@ -880,6 +880,78 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         overflow-wrap: anywhere;
       }
 
+      /* Who can: the list scrolls inside its own focusable region, and a row's text breaks anywhere so nothing widens the page. */
+      .who-list {
+        max-height: 480px;
+        margin: 0;
+        padding: 0;
+        overflow: auto;
+        list-style: none;
+      }
+
+      .who-row {
+        min-width: 0;
+        padding: 8px 0;
+      }
+
+      .who-row + .who-row {
+        border-top: 1px solid var(--hairline);
+      }
+
+      .who-row .line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .who-row svg {
+        width: 12px;
+        height: 12px;
+      }
+
+      .who-row .who-id {
+        min-width: 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--parchment-code);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .who-row .who-word {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--parchment-code);
+      }
+
+      .who-row .who-where {
+        margin-left: auto;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--testimony-bright);
+      }
+
+      .who-row .sentence {
+        max-width: 68ch;
+        margin: 8px 0 0;
+        color: var(--parchment);
+      }
+
+      .who-row .mono {
+        margin: 8px 0 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--parchment-code);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
       /* Assertions: the rows are built by the page script, so their controls restate the field and button looks. */
       #add-row {
         flex: none;
@@ -1279,7 +1351,37 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             <ol id="rows" class="rows"></ol>
           </div>
           <div id="panel-diff" class="tabpanel" role="tabpanel" aria-labelledby="tab-diff" hidden></div>
-          <div id="panel-who" class="tabpanel" role="tabpanel" aria-labelledby="tab-who" hidden></div>
+          <div id="panel-who" class="tabpanel" role="tabpanel" aria-labelledby="tab-who" hidden>
+            <p class="purpose">
+              List subjects and see which of them are allowed to do the action above on the resource above.
+            </p>
+            <label id="subjects-label" for="subjects">Subjects (JSON array)</label>
+            <p id="subjects-hint" class="hint">
+              An array of subjects, each written as in the Subject field above. At most 100.
+            </p>
+            <textarea
+              id="subjects"
+              rows="8"
+              wrap="off"
+              readonly
+              spellcheck="false"
+              autocapitalize="off"
+              autocorrect="off"
+              autocomplete="off"
+              aria-describedby="subjects-hint"></textarea
+            >
+            <p id="subjects-keys" class="hint" hidden>
+              Tab indents in this editor. To move on, press <kbd>Esc</kbd>, then
+              <kbd>Tab</kbd>
+              (<kbd>Shift</kbd
+              >+<kbd>Tab</kbd> to go back).
+            </p>
+            <p id="subjects-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
+            <div id="who-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
+            <div class="panel" hidden>
+              <ol id="who-list" class="who-list" tabindex="0" role="region" aria-label="Subjects and their decisions"></ol>
+            </div>
+          </div>
 
           <div id="panel-sql" class="tabpanel" role="tabpanel" aria-labelledby="tab-sql" hidden>
             <p class="purpose">See the SQL condition this policy compiles to for the subject above.</p>

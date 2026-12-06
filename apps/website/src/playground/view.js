@@ -347,6 +347,133 @@ export const assertionsView = (expectations, outcome) => {
 };
 
 /**
+ * One subject's row in the Who can list. `allow` and `deny` are the decision marks and `notice` the gold hollow diamond
+ * of a subject that was never decided, which is never the Deny mark.
+ *
+ * @typedef {object} WhoRowView
+ * @property {number} position The subject's 1-based position in the list.
+ * @property {"allow" | "deny" | "notice"} mark
+ * @property {string} id The subject id, cut for display.
+ * @property {"Allow" | "Deny" | "Failed"} word
+ * @property {string} where `subject {position}`.
+ * @property {string} [sentence] Present on a failed row.
+ * @property {string} [mono] Engine text in a mono block; absent hides it.
+ */
+
+/**
+ * @typedef {object} WhoView
+ * @property {import("./tabs.js").StatusView} status
+ * @property {ReadonlyArray<WhoRowView>} rows Empty for a refusal and for an empty list.
+ */
+
+/**
+ * How many entries a list's text appears to hold, for the Running sentence only: the top-level commas of the first
+ * array plus one, read without parsing (the page never parses visitor JSON). Text that is not an array reads as zero,
+ * and the engine alone decides what any text means.
+ *
+ * @param {string} text
+ */
+export const countListEntries = (text) => {
+  const start = text.search(/\S/);
+  if (start < 0 || text[start] !== "[") return 0;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let entries = 0;
+  let filled = false;
+  for (let at = start; at < text.length; at += 1) {
+    const char = text.charAt(at);
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+    } else if (char === '"') {
+      inString = true;
+      filled = true;
+    } else if (char === "[" || char === "{") {
+      depth += 1;
+      if (depth > 1) filled = true;
+    } else if (char === "]" || char === "}") {
+      depth -= 1;
+      if (depth === 0) break;
+    } else if (char === "," && depth === 1) {
+      entries += 1;
+      filled = false;
+    } else if (depth === 1 && !/\s/.test(char)) {
+      filled = true;
+    }
+  }
+  return entries + (filled ? 1 : 0);
+};
+
+/** The Who can status block while `count` subjects are asked. @param {number} count @returns {import("./tabs.js").StatusView} */
+export const whoRunningView = (count) =>
+  statusLifecycleView("running", count === 1 ? "Asking 1 subject..." : `Asking ${count} subjects...`);
+
+/**
+ * The Who can count line: "{k} of {n} subjects can {action}." or, with no action, "{k} of {n} subjects are allowed.", and
+ * "{f} failed." appended only when a subject failed, so a failure is never folded into the denials.
+ *
+ * @param {{ readonly total: number, readonly allowed: number, readonly failed: number }} counts
+ * @param {string} action
+ */
+const whoCountLine = ({ total, allowed, failed }, action) => {
+  const one = total === 1;
+  const line =
+    action === ""
+      ? `${allowed} of ${total} ${one ? "subject is" : "subjects are"} allowed.`
+      : `${allowed} of ${total} ${one ? "subject" : "subjects"} can ${cutForNotice(action)}.`;
+  return failed > 0 ? `${line} ${failed} failed.` : line;
+};
+
+/**
+ * The Who can answer: the count line first, then one row per subject, every allowed subject, then every denied one,
+ * then every one that failed, each group in the order the visitor wrote them. Two subjects with one id are two rows.
+ *
+ * @param {import("./engine.js").WhoOutcome} outcome
+ * @param {string} action The action the request asked, as the field held it.
+ * @returns {WhoView}
+ */
+export const whoView = (outcome, action) => {
+  if (outcome._tag === "Refused") return { status: statusRefusedView(outcome), rows: [] };
+  const total = outcome.decided.length + outcome.failed.length;
+  if (total === 0) return { status: { state: "empty", sentence: "The list is empty. Add a subject to ask who can." }, rows: [] };
+  const byPosition = (/** @type {{ readonly position: number }} */ a, /** @type {{ readonly position: number }} */ b) =>
+    a.position - b.position;
+  /** @param {"Allow" | "Deny"} verdict @returns {Array<WhoRowView>} */
+  const decidedRows = (verdict) =>
+    outcome.decided
+      .filter((row) => row.verdict === verdict)
+      .sort(byPosition)
+      .map((row) => ({
+        position: row.position,
+        mark: verdict === "Allow" ? "allow" : "deny",
+        id: cutForNotice(row.id),
+        word: verdict,
+        where: `subject ${row.position}`,
+        ...(verdict === "Deny" ? { mono: `Reason: ${row.reason ?? ""}` } : {}),
+      }));
+  /** @type {Array<WhoRowView>} */
+  const failedRows = [...outcome.failed].sort(byPosition).map((row) => ({
+    position: row.position,
+    mark: "notice",
+    id: cutForNotice(row.id),
+    word: "Failed",
+    where: `subject ${row.position}`,
+    sentence: `Evaluation failed with ${cutForNotice(row.error)}. No decision was made for this subject; this is not a Deny.`,
+    ...(row.message === "" ? {} : { mono: row.message }),
+  }));
+  const allowedRows = decidedRows("Allow");
+  return {
+    status: {
+      state: "answered",
+      sentence: whoCountLine({ total, allowed: allowedRows.length, failed: failedRows.length }, action),
+    },
+    rows: [...allowedRows, ...decidedRows("Deny"), ...failedRows],
+  };
+};
+
+/**
  * The panels for a lifecycle state: `undefined` keeps the previous panels (loading and running wait for a
  * reply), and every other kind made no decision, so it shows the empty line.
  *
