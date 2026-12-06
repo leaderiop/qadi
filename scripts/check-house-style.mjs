@@ -91,7 +91,14 @@
  * first-match-wins from the longest path prefix, a specifier is compared whole, and a specifier that is
  * not a string literal is refused in every row. It fails when its walk of `src` finds no file or its scan
  * cannot run, and it carries planted self-tests in both directions (BEH-QD-935, INV-QD-478, AGENTS.md
- * section 13b).
+ * section 13b). Its `src/dock/` row is the renderer's, from the spike's verdict: `react` and
+ * `react-dom/client` only, no `effect/ui*`.
+ *
+ * **`devtools-ui-renderer`** reads the syntax tree of every file under `packages/devtools-ui/src/dock/`
+ * (`scripts/lib/renderer-sink-scan.mjs`) and refuses an identifier `runSync`, `innerHTML`,
+ * `outerHTML`, `insertAdjacentHTML` or `dangerouslySetInnerHTML`, or one of them as the string index
+ * of an element access; a comment or any other string names nothing. It fails when its walk finds no
+ * file or its scan cannot run, and carries planted self-tests in both directions (INV-QD-478).
  *
  * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
  * `HydrationCounts.ts` (its one `EXEMPTIONS` entry) may name core's five hydration counters, which
@@ -5019,6 +5026,82 @@ const devtoolsUiImportPlants = [
     console.error(
       `scripts/lib/signature-leaf-scan.mjs  [devtools-ui-imports-scan] could not read the island's reaches ` +
         `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-242 / INV-QD-478 — what the island's renderer may not name. `runSync` runs an effect
+// without letting a fiber interrupt it, and the four HTML sinks turn a string into markup; either one
+// in `packages/devtools-ui/src/dock/` is refused, read from the syntax tree
+// (`scripts/lib/renderer-sink-scan.mjs`) so a comment or an unrelated string names nothing.
+// ---------------------------------------------------------------------------
+const RENDERER_SINK_SCAN = join(ROOT, "scripts", "lib", "renderer-sink-scan.mjs");
+const RENDERER_SINK_PREFIX = `${DEVTOOLS_UI_SRC}dock/`;
+const RENDERER_SINK_PLANT = `${RENDERER_SINK_PREFIX}P.tsx`;
+const rendererSinkPlants = [
+  { what: "`Effect.runSync` call", text: "const x = Effect.runSync(program);\n", token: "runSync" },
+  { what: "`runSync` import binding", text: 'import { runSync } from "effect/Effect";\n', token: "runSync" },
+  { what: "`innerHTML` assignment", text: 'el.innerHTML = "<b>x</b>";\n', token: "innerHTML" },
+  { what: "`outerHTML` read", text: "const h = el.outerHTML;\n", token: "outerHTML" },
+  { what: "`insertAdjacentHTML` call", text: 'el.insertAdjacentHTML("beforeend", s);\n', token: "insertAdjacentHTML" },
+  { what: "`dangerouslySetInnerHTML` JSX attribute", text: "export const v = <div dangerouslySetInnerHTML={{ __html: s }} />;\n", token: "dangerouslySetInnerHTML" },
+  { what: "`dangerouslySetInnerHTML` object key", text: "export const p = { dangerouslySetInnerHTML: { __html: s } };\n", token: "dangerouslySetInnerHTML" },
+  { what: '`el["innerHTML"]` element access', text: 'el["innerHTML"] = s;\n', token: "innerHTML" },
+  { what: "a comment, a string and a template that name every token", text: '// el.innerHTML = s; Effect.runSync(p); dangerouslySetInnerHTML outerHTML insertAdjacentHTML\nexport const w = "innerHTML runSync";\nexport const t = `outerHTML`;\n', token: null },
+  { what: "`textContent` assignment and an `Effect.runPromise` call", text: "el.textContent = s;\nEffect.runPromise(p);\n", token: null },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "devtools-ui-renderer-"));
+  try {
+    const real = listEffectUiFiles(join(ROOT, RENDERER_SINK_PREFIX)).map((file) => relative(ROOT, file));
+    if (real.length === 0) {
+      throw new Error(`the walk of ${RENDERER_SINK_PREFIX} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...rendererSinkPlants.map(({ text }) => ({ rel: RENDERER_SINK_PLANT, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(RENDERER_SINK_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    real.forEach((rel, i) => {
+      for (const { line, token } of parsed[i]) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [devtools-ui-renderer] \`${token}\` is named in the island's renderer, which may ` +
+            `neither run an effect synchronously nor render an HTML string (INV-QD-478, AGENTS.md section 13b).`,
+        );
+      }
+    });
+    rendererSinkPlants.forEach((plant, j) => {
+      const tokens = parsed[real.length + j].map(({ token }) => token);
+      const ok = plant.token === null ? tokens.length === 0 : tokens.length === 1 && tokens[0] === plant.token;
+      if (!ok) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [devtools-ui-renderer-self-test] the syntax-tree reading found ` +
+            `${JSON.stringify(tokens)} in a planted ${plant.what}, expected ${plant.token === null ? "nothing" : plant.token}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/renderer-sink-scan.mjs  [devtools-ui-renderer-scan] could not read the renderer's ` +
+        `names with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
   } finally {
