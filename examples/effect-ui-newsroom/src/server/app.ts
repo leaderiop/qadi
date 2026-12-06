@@ -9,8 +9,8 @@
  * key per process. The page handler and `decisionsRoute` take the same key object, which is what
  * makes the key a page's cookie carries the key the route compares with the session's own.
  */
-import { EvaluationServicesNone } from "@qadi/core";
-import { PermissionRegistryLive, decisionsRoute } from "@qadi/http";
+import { EvaluationServicesNone, makeDecisionLog } from "@qadi/core";
+import { PermissionRegistryLive, decisionsRoute, devtoolsRoutes } from "@qadi/http";
 import * as Config from "effect/Config";
 import type * as Duration from "effect/Duration";
 import * as Mac from "effect/crypto/Mac";
@@ -22,6 +22,7 @@ import * as HttpStaticServer from "effect/http/HttpStaticServer";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import { canReadDevtools, readDevtools } from "../domain/devtools.ts";
 import { catalog } from "../domain/policies.ts";
 import { publishArticleRoute, readArticleRoute } from "./api.ts";
 import { pageRoute, withPrivateHeaders } from "./page.ts";
@@ -80,7 +81,11 @@ const makeKey = Effect.gen(function* () {
  */
 export const appLayer = (options: AppOptions = {}) =>
   Layer.unwrap(
-    Effect.map(makeKey, (key) => {
+    Effect.gen(function* () {
+      const key = yield* makeKey;
+      // One log per app build: its sink is what the evaluations below record into, and its backlog and live
+      // stream are what the devtools routes serve. Fixed capacity, so a long-lived server cannot grow it.
+      const log = yield* makeDecisionLog({ environment: "Server", capacity: 500 });
       const sessions = sessionHandlers(key);
       return Layer.mergeAll(
         HttpRouter.add("GET", "*", pageRoute({
@@ -96,11 +101,12 @@ export const appLayer = (options: AppOptions = {}) =>
         decisionsRoute(catalog, { key }),
         readArticleRoute,
         publishArticleRoute,
+        devtoolsRoutes(readDevtools, canReadDevtools, log),
       ).pipe(
         Layer.provideMerge(PermissionRegistryLive),
         Layer.provideMerge(ArticleStoreLive),
         Layer.provideMerge(SubjectExtractorCookie),
-        Layer.provideMerge(Layer.mergeAll(EvaluationServicesNone, Mac.layerWebCrypto)),
+        Layer.provideMerge(Layer.mergeAll(EvaluationServicesNone, Mac.layerWebCrypto, log.layer)),
         Layer.provideMerge(HttpServer.layerServices),
       );
     }),

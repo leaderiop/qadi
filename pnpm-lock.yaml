@@ -150,6 +150,12 @@ importers:
       '@qadi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@qadi/devtools':
+        specifier: workspace:*
+        version: link:../../packages/devtools
+      '@qadi/devtools-ui':
+        specifier: workspace:*
+        version: link:../../packages/devtools-ui
       '@qadi/effect-ui':
         specifier: workspace:*
         version: link:../../packages/effect-ui

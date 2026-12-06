@@ -6,11 +6,12 @@
  * `anonymous`, a known state that holds nothing, not a missing one.
  *
  * Authentication is outside Qadi: a persona is an unsigned selector, as in the
- * Next.js newsroom.
+ * Next.js newsroom. Only the editor holds `devtools:read`, which the dock's decision stream asks for.
  */
-import { makeSubject } from "@qadi/core";
+import { makeSubject, permissionKey } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
 import * as Schema from "effect/Schema";
+import { readDevtools } from "./devtools.ts";
 
 export const Persona = Schema.Literals(["editor", "reporter", "reader"]);
 export type Persona = typeof Persona.Type;
@@ -25,7 +26,12 @@ const demoUsers: Readonly<Record<Persona, DemoUser>> = {
   editor: {
     persona: "editor",
     label: "Omar — Editor",
-    subject: makeSubject({ id: "omar", roles: ["editor"], attributes: { desk: "politics" } }),
+    subject: makeSubject({
+      id: "omar",
+      roles: ["editor"],
+      permissions: [permissionKey(readDevtools)],
+      attributes: { desk: "politics" },
+    }),
   },
   reporter: {
     persona: "reporter",

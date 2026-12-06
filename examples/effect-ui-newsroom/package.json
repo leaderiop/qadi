@@ -18,6 +18,8 @@
   "dependencies": {
     "@effect/platform-node": "catalog:",
     "@qadi/core": "workspace:*",
+    "@qadi/devtools": "workspace:*",
+    "@qadi/devtools-ui": "workspace:*",
     "@qadi/effect-ui": "workspace:*",
     "@qadi/http": "workspace:*",
     "effect": "catalog:"
