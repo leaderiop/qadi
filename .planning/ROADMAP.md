@@ -559,7 +559,7 @@ Shared rules for every phase (project conventions, not extra requirements):
 
 - [x] **Phase 120: Data plane** - Records carry ids and the policy ref, are redacted once per sink, streams re-authorize, losses at the server are counted, and a browser or CLI subscribes with headers and typed refusals (completed 2026-12-05)
 - [x] **Phase 121: Model** - The dock model is incremental, batched, bounded and public; one gate registry contract in core serves both bindings; every drop is counted by stage (completed 2026-12-05)
-- [ ] **Phase 122: Dock island** - `mountDevtools` renders the dock in a shadow root on any host, keyboard and screen-reader usable, with self-explaining states and a finished lens
+- [x] **Phase 122: Dock island** - `mountDevtools` renders the dock in a shadow root on any host, keyboard and screen-reader usable, with self-explaining states and a finished lens (completed 2026-12-06)
 - [ ] **Phase 123: Presets and production** - Two calls adopt devtools; the server refuses to build without redaction and permission; production loads nothing before the probe answers 200
 - [ ] **Phase 124: Explaining** - Why-not with verified remedies, a per-decision trace with port-call timing, and a timeline diff
 - [ ] **Phase 125: Policy work** - Pinned checks, export as an `@effect/vitest` test, a semantic policy diff that flags new access, impact replay of a draft, and a coverage overlay
@@ -665,7 +665,7 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 35/35 plans executed
+**Plans**: 35/35 plans complete
 
 Plans:
 - [x] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
@@ -816,7 +816,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
-| 122. Dock island | 35/35 | In Progress | - |
+| 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
