@@ -371,8 +371,21 @@ const mountEditors = (chunk) => {
   if (plainToggle.checked) return;
   for (const name of JSON_FIELDS) {
     const field = fieldById(name);
-    if (!editors.has(name) && field instanceof HTMLTextAreaElement) editors.set(name, chunk.mountEditor(field, form));
+    if (!editors.has(name) && field instanceof HTMLTextAreaElement) {
+      editors.set(name, chunk.mountEditor(field, form));
+      // A plain textarea never traps Tab, so its Esc hint shows only while an editor stands in its place.
+      byId(`${name}-keys`).toggleAttribute("hidden", false);
+    }
   }
+};
+
+/** Takes every mounted editor down, writing each value back, and hides the Esc hints that went with them. */
+const unmountEditors = () => {
+  for (const [name, handle] of editors) {
+    handle.destroy();
+    byId(`${name}-keys`).toggleAttribute("hidden", true);
+  }
+  editors.clear();
 };
 
 // The first focus of a JSON field asks for the editor chunk, never the page load, and never while plain text is chosen.
@@ -389,9 +402,7 @@ form.addEventListener("focusin", (event) => {
 // A toggle click fires `input`, which would start the worker as a typed key does; the toggle is not typing.
 plainToggle.addEventListener("input", (event) => event.stopPropagation());
 plainToggle.addEventListener("change", () => {
-  if (!plainToggle.checked) return;
-  for (const handle of editors.values()) handle.destroy();
-  editors.clear();
+  if (plainToggle.checked) unmountEditors();
 });
 
 /** Starts the worker ahead of a run, so the first evaluation does not wait for it. */

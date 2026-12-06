@@ -759,6 +759,12 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             autocomplete="off"
             aria-describedby="policy-hint">{texts.policy}</textarea
           >
+          <p id="policy-keys" class="hint" hidden>
+            Tab indents in this editor. To move on, press <kbd>Esc</kbd>, then
+            <kbd>Tab</kbd>
+            (<kbd>Shift</kbd
+            >+<kbd>Tab</kbd> to go back).
+          </p>
           <p id="policy-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
           <label id="subject-label" for="subject">Subject (JSON)</label>
@@ -776,6 +782,12 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             autocomplete="off"
             aria-describedby="subject-hint">{texts.subject}</textarea
           >
+          <p id="subject-keys" class="hint" hidden>
+            Tab indents in this editor. To move on, press <kbd>Esc</kbd>, then
+            <kbd>Tab</kbd>
+            (<kbd>Shift</kbd
+            >+<kbd>Tab</kbd> to go back).
+          </p>
           <p id="subject-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
           <label id="resource-label" for="resource">Resource (JSON)</label>
@@ -791,6 +803,12 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             autocomplete="off"
             aria-describedby="resource-hint">{texts.resource}</textarea
           >
+          <p id="resource-keys" class="hint" hidden>
+            Tab indents in this editor. To move on, press <kbd>Esc</kbd>, then
+            <kbd>Tab</kbd>
+            (<kbd>Shift</kbd
+            >+<kbd>Tab</kbd> to go back).
+          </p>
           <p id="resource-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
           <label for="action">Action</label>

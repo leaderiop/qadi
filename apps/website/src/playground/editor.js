@@ -109,7 +109,7 @@ export const mountEditor = (textarea, form) => {
         ]),
         EditorView.contentAttributes.of({
           "aria-labelledby": `${textarea.id}-label`,
-          "aria-describedby": `${textarea.id}-hint`,
+          "aria-describedby": `${textarea.id}-hint ${textarea.id}-keys`,
         }),
         EditorView.updateListener.of((update) => {
           if (!update.docChanged || pushing) return;

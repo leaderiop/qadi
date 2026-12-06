@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as Effect from "effect/Effect";
 import { runPlayground } from "../src/playground/engine.js";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 
 interface Preset {
@@ -96,4 +97,81 @@ test("Control+Enter and Meta+Enter inside an editor each submit once and add no 
     expect(await posted()).toBe(count + 1);
     expect(await page.locator("#policy").inputValue(), `after ${chord} (${index})`).toBe(before);
   }
+});
+
+/** The id of the control holding focus: an editor's content element is named by the field label it carries. */
+const focusedControl = (page: Page) =>
+  page.evaluate(() => {
+    const active = document.activeElement;
+    return active?.getAttribute("aria-labelledby") ?? active?.id ?? "";
+  });
+
+/** The editor's content element for a field, found by the label it points at. */
+const editorOf = (page: Page, field: string) => page.locator(`[aria-labelledby="${field}-label"]`);
+
+/** The JSON fields in page order, with the control Esc then Tab reaches and the one Esc then Shift+Tab reaches. */
+const ESCAPES = [
+  { field: "policy", next: "subject-label", previous: "plain-editor" },
+  { field: "subject", next: "resource-label", previous: "policy-label" },
+  { field: "resource", next: "action", previous: "subject-label" },
+] as const;
+
+test.describe("Esc then Tab leaves each JSON editor", () => {
+  for (const { field, next, previous } of ESCAPES) {
+    test(`${field}: Esc then Tab and Esc then Shift+Tab leave, Tab alone indents, another key cancels`, async ({
+      page,
+    }) => {
+      await page.goto("/playground/", { waitUntil: "load" });
+      await page.locator(`#${field}`).focus();
+      await expect(page.locator(".cm-editor")).toHaveCount(3);
+      const editor = editorOf(page, field);
+      await expect(editor).toBeFocused();
+      await expect(page.locator(`#${field}-keys`)).toBeVisible();
+
+      // Tab alone is an indent: focus stays and the textarea gains one indent unit.
+      const before = await page.locator(`#${field}`).inputValue();
+      await page.keyboard.press("Tab");
+      expect(await focusedControl(page)).toBe(`${field}-label`);
+      expect(await page.locator(`#${field}`).inputValue()).toHaveLength(before.length + 2);
+
+      // Esc, then another key, cancels the escape: the next Tab indents again.
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Tab");
+      expect(await focusedControl(page)).toBe(`${field}-label`);
+      expect(await page.locator(`#${field}`).inputValue()).toHaveLength(before.length + 4);
+
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Shift+Tab");
+      expect(await focusedControl(page)).toBe(previous);
+
+      await editor.focus();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Tab");
+      expect(await focusedControl(page)).toBe(next);
+    });
+  }
+});
+
+test("the Esc hints show while their editor is mounted and hide when it is not", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  for (const { field } of ESCAPES) await expect(page.locator(`#${field}-keys`)).toBeHidden();
+  await page.locator("#policy").focus();
+  await expect(page.locator(".cm-editor")).toHaveCount(3);
+  for (const { field } of ESCAPES) await expect(page.locator(`#${field}-keys`)).toBeVisible();
+  await page.evaluate(() => document.getElementById("plain-editor")?.click());
+  await expect(page.locator(".cm-editor")).toHaveCount(0);
+  for (const { field } of ESCAPES) await expect(page.locator(`#${field}-keys`)).toBeHidden();
+});
+
+test.describe("plain text mode", () => {
+  test.use({ editorMode: "plain" });
+
+  test("no Esc hint is shown and no editor is requested", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#policy").focus();
+    await page.waitForTimeout(300);
+    await expect(page.locator(".cm-editor")).toHaveCount(0);
+    for (const { field } of ESCAPES) await expect(page.locator(`#${field}-keys`)).toBeHidden();
+  });
 });
