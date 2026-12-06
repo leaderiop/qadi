@@ -1,0 +1,61 @@
+{
+  "dev_vs_prod": {
+    "dev_build_has_dev_marker": true,
+    "prod_build_has_dev_marker": false
+  },
+  "notes": {
+    "dev_marker_count": 17,
+    "literals_shared_with_other_modules": [
+      "./queryCore.js",
+      " places its slot ",
+      " twice, in the view it gives ",
+      "preventDefault",
+      " on one element",
+      "[effect/ui] "
+    ],
+    "dev_markers_found": {
+      "effect-ui-element-development.js": [
+        ": two siblings share the key ",
+        " renders a child at ",
+        ", which it binds",
+        ": a part of ",
+        " was applied outside its view",
+        ": two owners set the ",
+        " isn't available, because a Layer above it is still building or failed. Pass `fallback`.",
+        " places the slot ",
+        ", and is a root",
+        " in a component with a view and bind that one in its parent's children",
+        "bind it in its parent's children with Component.child",
+        " unmounted and mounted again in the same flush, as a new instance",
+        ". Its Model was reset, and these Commands were stopped: ",
+        ". To keep the work, ",
+        ", or issue the Commands from a component that stays mounted.",
+        " If these are two different children, give each its own key."
+      ],
+      "effect-ui-mount-development.js": [
+        ": two siblings share the key ",
+        " renders a child at ",
+        ", which it binds",
+        ": a part of ",
+        " was applied outside its view",
+        ": two owners set the ",
+        " isn't available, because a Layer above it is still building or failed. Pass `fallback`.",
+        " places the slot ",
+        ", and is a root",
+        " in a component with a view and bind that one in its parent's children",
+        "bind it in its parent's children with Component.child",
+        " unmounted and mounted again in the same flush, as a new instance",
+        ". Its Model was reset, and these Commands were stopped: ",
+        ". To keep the work, ",
+        ", or issue the Commands from a component that stays mounted.",
+        " If these are two different children, give each its own key."
+      ]
+    },
+    "prod_markers_found": {
+      "effect-ui-element-production.js": [],
+      "effect-ui-mount-production.js": []
+    },
+    "tracer_row_elements": 16,
+    "tracer_page_errors": []
+  }
+}

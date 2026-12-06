@@ -35,7 +35,9 @@
     "build": "tsc -b tsconfig.json",
     "prepack": "pnpm -w run build",
     "typecheck": "tsc -b tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "spike:build": "node spike/harness/build.mjs",
+    "spike": "node spike/harness/run.mjs"
   },
   "dependencies": {
     "@qadi/core": "workspace:^",
@@ -55,7 +57,9 @@
     }
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@effect/vitest": "catalog:",
+    "@playwright/test": "1.65.0",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
@@ -65,6 +69,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",
+    "vite": "8.1.5",
     "vitest": "catalog:"
   },
   "keywords": [
