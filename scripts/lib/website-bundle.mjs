@@ -3,10 +3,11 @@
  *
  * The spike that picked the budget and the claims gate that later enforces it read the site
  * through this one module, so the figure a plan records and the figure the gate checks cannot
- * disagree. `bundleFigures` answers three numbers in zlib-default gzip bytes (level 6), each a
+ * disagree. `bundleFigures` answers four numbers in zlib-default gzip bytes (level 6), each a
  * sum over every unique JavaScript file reachable from the route's page: `initial` (what the page
- * loads before any interaction), `total` (everything it can ever load, the worker graph included)
- * and `worker` (the difference).
+ * loads before any interaction), `editor` (what the page script loads later on the main thread, the
+ * lazy JSON editor), `worker` (what only the worker's graph loads) and `total` (everything it can
+ * ever load, which is the other three added).
  *
  * Reachability is stated, not guessed. `initial` follows static `import`/`export ... from`
  * specifiers only, starting from the page's `<script src>` and `modulepreload` links and from the
@@ -17,7 +18,8 @@
  * counted. A chunk referenced but absent from `dist/` is reported in `missing`, never skipped.
  * `main` is `total` without the worker: it follows the same names, but not the ones inside a
  * `new Worker(new URL(...))` expression, so a chunk the page script `import()`s on the main thread
- * is in it, and a chunk only the worker's own graph names is not.
+ * is in it, and a chunk only the worker's own graph names is not. `editor` is `main` minus `initial`
+ * and `worker` is `total` minus `main`, so the three sections never overlap.
  *
  * Node built-ins are allowed here: this is `scripts/`, not `packages/*`.
  */
@@ -58,6 +60,16 @@ export const EFFECT_FINGERPRINT_RESULT = "~effect/Result";
 
 /** Every Effect fingerprint the isolation check reads. */
 export const EFFECT_FINGERPRINTS = Object.freeze([EFFECT_FINGERPRINT, EFFECT_FINGERPRINT_RESULT]);
+
+/**
+ * Runtime class names of the lazy JSON editor that survive minification and occur nowhere else under `dist/`.
+ *
+ * Chosen 2026-12-06 against `@codemirror/view` 6.43.15: each is a class name the view writes into the DOM, so each
+ * is in the editor chunk and in no other chunk of the site. The gate reads them as a positive control (each must be
+ * in an editor chunk, so a stale one fails loudly) and as the isolation test: none may be in the page's initial
+ * graph, an inline script, the worker graph or a chunk another page reaches (PLAY-10).
+ */
+export const EDITOR_FINGERPRINTS = Object.freeze(["cm-scroller", "cm-content", "cm-editor"]);
 
 /**
  * The code sinks the worker's chunks may not hold: a `<meta>` CSP does not reach a same-origin worker, so the
@@ -205,12 +217,13 @@ const sumGzip = (paths, chunks, inline) =>
   inline.reduce((sum, body) => sum + gzipBytes(body), 0);
 
 /**
- * The playground route's JavaScript, in gzip bytes: `{ initial, total, worker, files, missing }`.
+ * The playground route's JavaScript, in gzip bytes: `{ initial, editor, worker, total, files, missing }`.
  *
  * `pages` is `readBuiltPages(dist).pages` and `chunks` is `readChunks(...)`. `files` lists the
- * `initial`, `total` and `worker` site paths (`inline` counts the inline script bodies, whose bytes
- * are in `initial` and in `total`). A page absent from `pages` throws `[empty-input]`, so a
- * missing route cannot read as zero.
+ * `initial`, `main`, `editor`, `worker` and `total` site paths (`inline` counts the inline script bodies,
+ * whose bytes are in `initial` and in `total`). A chunk the page script loads with `import()` is main-thread
+ * code, so it is the editor's figure and never the worker's: `worker` is `total` minus `main`, not minus
+ * `initial`. A page absent from `pages` throws `[empty-input]`, so a missing route cannot read as zero.
  */
 export const bundleFigures = ({ pages, chunks }) => {
   const html = pages.get(PLAYGROUND_PAGE);
@@ -235,39 +248,46 @@ export const bundleFigures = ({ pages, chunks }) => {
   const total = closure({ chunks, roots: totalRoots.roots, follow: "any" });
   const main = closure({ chunks, roots: mainRoots.roots, follow: "main" });
   const initialSet = new Set(initial.files);
-  const worker = total.files.filter((path) => !initialSet.has(path));
+  const mainSet = new Set(main.files);
+  const editor = main.files.filter((path) => !initialSet.has(path));
+  const worker = total.files.filter((path) => !mainSet.has(path));
   const missing = [
     ...new Set([...initial.missing, ...total.missing, ...initialRoots.missing, ...totalRoots.missing]),
   ].sort();
   return {
     initial: sumGzip(initial.files, chunks, inline),
-    total: sumGzip(total.files, chunks, inline),
+    editor: sumGzip(editor, chunks, []),
     worker: sumGzip(worker, chunks, []),
-    files: { initial: initial.files, total: total.files, main: main.files, worker, inline: inline.length },
+    total: sumGzip(total.files, chunks, inline),
+    files: { initial: initial.files, total: total.files, main: main.files, editor, worker, inline: inline.length },
     missing,
   };
 };
 
 /**
- * The first real measurement of the playground route, recorded and not enforced (PLAY-05).
+ * The latest measurement of the playground route, recorded and not enforced (PLAY-05, PLAY-10).
  *
  * Like the claims gate's `CLAIM_FLOOR`, it is a dated note: the gate prints it beside the live
  * figures so a reader sees drift at a glance, and `PLAYGROUND_BUDGET` alone decides pass or fail.
  * Re-record it when the route's contents change on purpose.
  */
-export const PLAYGROUND_MEASURED = Object.freeze({ date: "2026-12-05", initial: 6569, total: 69698, worker: 63129 });
+export const PLAYGROUND_MEASURED = Object.freeze({ date: "2026-12-06", initial: 7742, editor: 97447, worker: 63190, total: 168379 });
 
 /**
- * The playground route's budget and Effect isolation, judged over the built site: `{ problems, figures }`.
+ * The playground route's budget, Effect isolation and editor isolation, judged over the built site:
+ * `{ problems, figures }`.
  *
  * `[playground-budget]`: the page must exist, its closure must reach JavaScript and every chunk it
- * names must be in `chunks`, and `total` may not exceed `budget`. `[effect-isolation]`: each of
- * `fingerprints` must be in at least one worker-graph chunk (a positive control, so a stale fingerprint
+ * names must be in `chunks`, and `total` may not exceed `budget` (a total equal to it passes). `[effect-isolation]`:
+ * each of `fingerprints` must be in at least one worker-graph chunk (a positive control, so a stale fingerprint
  * cannot pass on nothing) and none may be in the page's own initial chunks nor any chunk or inline
- * script reachable from any other built page. `figures` is `bundleFigures`' answer plus `isolation` counts, and is
- * `undefined` when the page is missing.
+ * script reachable from any other built page. `[editor-isolation]` is the same rule turned round for
+ * `editorFingerprints`: each must be in at least one editor chunk, and none may be in the initial chunks, an inline
+ * script of the page, the worker graph or anything another page reaches, so the editor loads only on this page's
+ * first JSON-field focus. `figures` is `bundleFigures`' answer plus `isolation` counts, and is `undefined` when the
+ * page is missing.
  */
-export const checkBundle = ({ pages, chunks, fingerprints, budget }) => {
+export const checkBundle = ({ pages, chunks, fingerprints, editorFingerprints, budget }) => {
   const html = pages.get(PLAYGROUND_PAGE);
   if (html === undefined) {
     return { problems: [`[playground-budget] no ${PLAYGROUND_PAGE} in dist/`], figures: undefined };
@@ -284,7 +304,7 @@ export const checkBundle = ({ pages, chunks, fingerprints, budget }) => {
   }
   if (figures.total > budget) {
     problems.push(
-      `[playground-budget] total ${figures.total} B gzip is over the ${budget} B budget (initial ${figures.initial} B, worker ${figures.worker} B)`,
+      `[playground-budget] total ${figures.total} B gzip is over the ${budget} B budget (initial ${figures.initial} B, editor ${figures.editor} B, worker ${figures.worker} B)`,
     );
   }
 
@@ -319,8 +339,26 @@ export const checkBundle = ({ pages, chunks, fingerprints, budget }) => {
     problems.push(`[effect-isolation] Effect found in an inline script of ${PLAYGROUND_PAGE} (initial)`);
   }
 
+  const editorTextHolds = (text) => editorFingerprints.some((fingerprint) => text.includes(fingerprint));
+  const editorHolds = (path) => editorTextHolds(chunks.get(path));
+  for (const fingerprint of editorFingerprints) {
+    if (!figures.files.editor.some((path) => chunks.get(path).includes(fingerprint))) {
+      problems.push(`[editor-isolation] editor fingerprint "${fingerprint}" is in no editor chunk; it is stale, pick a new one`);
+    }
+  }
+  for (const path of figures.files.initial.filter(editorHolds)) {
+    problems.push(`[editor-isolation] editor code found in ${path} reached from ${PLAYGROUND_PAGE} (initial)`);
+  }
+  if (pageRoots(html, PLAYGROUND_PAGE).inline.some(editorTextHolds)) {
+    problems.push(`[editor-isolation] editor code found in an inline script of ${PLAYGROUND_PAGE} (initial)`);
+  }
+  for (const path of figures.files.worker.filter(editorHolds)) {
+    problems.push(`[editor-isolation] editor code found in ${path} in the worker graph of ${PLAYGROUND_PAGE}`);
+  }
+
   const reached = new Set();
   const reported = new Set();
+  const editorReported = new Set();
   const byRoots = new Map();
   let otherPages = 0;
   for (const [path, otherHtml] of pages) {
@@ -333,6 +371,9 @@ export const checkBundle = ({ pages, chunks, fingerprints, budget }) => {
       if (textHolds(body)) {
         problems.push(`[effect-isolation] Effect found in an inline script reached from ${path}`);
       }
+      if (editorTextHolds(body)) {
+        problems.push(`[editor-isolation] editor code found in an inline script reached from ${path}`);
+      }
     }
     const key = [...roots].sort().join("|");
     if (!byRoots.has(key)) byRoots.set(key, closure({ chunks, roots: [...roots], follow: "any" }).files);
@@ -342,11 +383,25 @@ export const checkBundle = ({ pages, chunks, fingerprints, budget }) => {
         reported.add(file);
         problems.push(`[effect-isolation] Effect found in ${file} reached from ${path}`);
       }
+      if (editorHolds(file) && !editorReported.has(file)) {
+        editorReported.add(file);
+        problems.push(`[editor-isolation] editor code found in ${file} reached from ${path}`);
+      }
     }
   }
   return {
     problems,
-    figures: { ...figures, isolation: { workerChunks: workerHolders.length, otherChunks: reached.size, otherPages } },
+    figures: {
+      ...figures,
+      isolation: {
+        workerChunks: workerHolders.length,
+        otherChunks: reached.size,
+        otherPages,
+        editorChunks: figures.files.editor.filter(editorHolds).length,
+        initialChunks: figures.files.initial.length,
+        workerGraphChunks: figures.files.worker.length,
+      },
+    },
   };
 };
 
@@ -356,7 +411,11 @@ const scripted = (...srcs) =>
   `<html><body>${srcs.map((src) => `<script type="module" src="${src}"></script>`).join("")}</body></html>`;
 const PLAY = "/_astro/play.BBB.js";
 const WORKER = "/_astro/worker-CCC.js";
-/** A clean synthetic site: Effect only in the worker, which the playground script names; `patch` changes it. */
+const EDITOR = "/_astro/editor.DDD.js";
+/** The playground script as Vite emits it: the worker by `new URL`, the editor by a backtick `import()`. */
+const PLAY_TEXT = 'new Worker(new URL("worker-CCC.js",import.meta.url));import(`./editor.DDD.js`)';
+const EDITOR_TEXT = `const a="${EDITOR_FINGERPRINTS[0]}",b="${EDITOR_FINGERPRINTS[1]}",c="${EDITOR_FINGERPRINTS[2]}";`;
+/** A clean synthetic site: Effect only in the worker, the editor only in a chunk the playground script `import()`s; `patch` changes it. */
 const site = (patch = (s) => s) =>
   patch({
     pages: new Map([
@@ -366,12 +425,16 @@ const site = (patch = (s) => s) =>
     ]),
     chunks: new Map([
       ["/_astro/landing.AAA.js", 'console.log("landing")'],
-      [PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url))'],
+      [PLAY, PLAY_TEXT],
       [WORKER, `const a="${FINGERPRINT}",b="${FINGERPRINT_TWO}";`],
+      [EDITOR, EDITOR_TEXT],
     ]),
     fingerprints: [FINGERPRINT, FINGERPRINT_TWO],
+    editorFingerprints: EDITOR_FINGERPRINTS,
     budget: 10_000,
   });
+/** What the clean site's route weighs, so the boundary cases sit one byte either side of it. */
+const CLEAN_TOTAL = checkBundle(site()).figures.total;
 const planted = (label, expect, patch) => ({ label, input: site(patch), expect });
 
 /**
@@ -475,6 +538,60 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
   }),
   planted("a second fingerprint the worker lacks", `fingerprint "${FINGERPRINT_TWO}" is in no worker chunk`, (s) => {
     s.chunks.set(WORKER, `const a="${FINGERPRINT}"`);
+    return s;
+  }),
+  planted("a total equal to the budget (boundary)", [], (s) => ({ ...s, budget: CLEAN_TOTAL })),
+  planted("a total one byte over the budget (boundary)", "[playground-budget] total", (s) => ({
+    ...s,
+    budget: CLEAN_TOTAL - 1,
+  })),
+  planted("the editor chunk counted in the total", "[playground-budget] total", (s) => ({
+    ...s,
+    budget: CLEAN_TOTAL - gzipBytes(EDITOR_TEXT),
+  })),
+  planted(
+    "an editor fingerprint in the playground's initial chunk",
+    `editor code found in ${PLAY} reached from ${PLAYGROUND_PAGE} (initial)`,
+    (s) => {
+      s.chunks.set(PLAY, `const a="${EDITOR_FINGERPRINTS[1]}";${PLAY_TEXT}`);
+      return s;
+    },
+  ),
+  planted(
+    "an editor fingerprint in an inline script of the playground page",
+    `editor code found in an inline script of ${PLAYGROUND_PAGE}`,
+    (s) => {
+      s.pages.set(PLAYGROUND_PAGE, `${scripted(PLAY)}<script type="module">const a="${EDITOR_FINGERPRINTS[2]}"</script>`);
+      return s;
+    },
+  ),
+  planted("an editor fingerprint in a landing chunk", "editor code found in /_astro/landing.AAA.js reached from /index.html", (s) => {
+    s.chunks.set("/_astro/landing.AAA.js", `const a="${EDITOR_FINGERPRINTS[0]}"`);
+    return s;
+  }),
+  planted("an editor fingerprint in a landing inline script", "editor code found in an inline script reached from /index.html", (s) => {
+    s.pages.set("/index.html", `<script type="module">const a="${EDITOR_FINGERPRINTS[0]}"</script>`);
+    return s;
+  }),
+  planted("the editor chunk named by a docs page's chunk", `editor code found in ${EDITOR} reached from /docs/x/index.html`, (s) => {
+    s.chunks.set("/_astro/landing.AAA.js", "import(`./editor.DDD.js`)");
+    s.pages.delete("/index.html");
+    return s;
+  }),
+  planted("an editor fingerprint in the worker chunk", `editor code found in ${WORKER} in the worker graph`, (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}",b="${FINGERPRINT_TWO}",c="${EDITOR_FINGERPRINTS[0]}";`);
+    return s;
+  }),
+  planted("an editor fingerprint missing from every editor chunk", `editor fingerprint "${EDITOR_FINGERPRINTS[0]}" is in no editor chunk`, (s) => {
+    s.chunks.set(EDITOR, `const b="${EDITOR_FINGERPRINTS[1]}",c="${EDITOR_FINGERPRINTS[2]}";`);
+    return s;
+  }),
+  planted("an editor chunk the playground script does not load", `editor fingerprint "${EDITOR_FINGERPRINTS[0]}" is in no editor chunk`, (s) => {
+    s.chunks.set(PLAY, 'new Worker(new URL("worker-CCC.js",import.meta.url))');
+    return s;
+  }),
+  planted("Effect inside the editor chunk", "by a dynamic import", (s) => {
+    s.chunks.set(EDITOR, `${EDITOR_TEXT}const e="${FINGERPRINT}";`);
     return s;
   }),
 ]);

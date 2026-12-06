@@ -34,6 +34,7 @@ import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import { CLAIMS_SELF_CHECK, checkClaims, runClaimsSelfCheck } from "./lib/website-claims.mjs";
 import {
   BUNDLE_SELF_CHECK,
+  EDITOR_FINGERPRINTS,
   EFFECT_FINGERPRINTS,
   PLAYGROUND_BUDGET,
   PLAYGROUND_MEASURED,
@@ -217,16 +218,23 @@ const bundle = checkBundle({
   pages: built.pages,
   chunks: readChunks(DIST, built.files),
   fingerprints: EFFECT_FINGERPRINTS,
+  editorFingerprints: EDITOR_FINGERPRINTS,
   budget: PLAYGROUND_BUDGET,
 });
 for (const problem of bundle.problems) console.error(`website-claims  ${problem}`);
 if (bundle.problems.length > 0) process.exit(1);
 const { figures } = bundle;
 console.log(
-  `website-claims: [playground-budget] initial ${figures.initial} B, total ${figures.total} B of ${PLAYGROUND_BUDGET.toLocaleString("en-US")} B gzip ` +
-    `(worker ${figures.worker} B; recorded ${PLAYGROUND_MEASURED.date}: total ${PLAYGROUND_MEASURED.total} B)`,
+  `website-claims: [playground-budget] initial ${figures.initial} B, editor ${figures.editor} B, worker ${figures.worker} B, ` +
+    `total ${figures.total} B of ${PLAYGROUND_BUDGET.toLocaleString("en-US")} B gzip ` +
+    `(recorded ${PLAYGROUND_MEASURED.date}: total ${PLAYGROUND_MEASURED.total} B)`,
 );
 console.log(
   `website-claims: [effect-isolation] ${EFFECT_FINGERPRINTS.length} fingerprints in ${figures.isolation.workerChunks} worker chunk(s), ` +
     `in none of ${figures.isolation.otherChunks} chunk(s) reached from ${figures.isolation.otherPages} other page(s)`,
+);
+console.log(
+  `website-claims: [editor-isolation] ${EDITOR_FINGERPRINTS.length} fingerprints in ${figures.isolation.editorChunks} editor chunk(s), ` +
+    `in none of ${figures.isolation.initialChunks} initial, ${figures.isolation.workerGraphChunks} worker and ` +
+    `${figures.isolation.otherChunks} other-page chunk(s)`,
 );
