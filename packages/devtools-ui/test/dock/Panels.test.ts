@@ -1,7 +1,9 @@
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Allow,
   Decided,
@@ -9,14 +11,24 @@ import {
   NO_DROPS,
   StoredRecord,
   Withheld,
+  denyWhen,
   hasPermission,
+  hasRelationship,
+  hasRole,
   makeSubjectId,
   obligation,
   permission,
+  permitWhen,
   role,
+  rules,
 } from "@qadi/core";
-import { FAILURE_IS_NOT_A_DENIAL, WiringRead, entryKey, explanationAlert } from "@qadi/devtools";
-import type { PortCall, PortCallCollector, PortCallLog, Source, WiringReport } from "@qadi/devtools";
+import type { RuleEffect, Trace } from "@qadi/core";
+import { FAILURE_IS_NOT_A_DENIAL, WiringRead, entryKey, explanationAlert, inspect as inspectPolicy } from "@qadi/devtools";
+import type { InspectNode, PortCall, PortCallCollector, PortCallLog, Source, Verdict, WiringReport } from "@qadi/devtools";
+import { PolicyTree } from "../../src/dock/panels/PolicyTree.tsx";
+import { VerdictTag } from "../../src/dock/panels/VerdictTag.tsx";
+import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { orphan, stored } from "../support/timelines.ts";
@@ -382,5 +394,174 @@ describe("the diagnostics stop in the Services tab says one sentence in the root
     const note = panel.querySelector("[data-testid=qadi-diagnostics-starting]");
     expect(text(note)).toContain("Waiting for the first sample.");
     expect(note?.querySelectorAll("[role], [aria-live]").length).toBe(0);
+  });
+});
+
+describe("a verdict mark is drawn from one treatment, and a denial never looks like a failure (INV-QD-006, ADR-QD-242)", () => {
+  const hosts: Array<{ readonly host: HTMLElement; readonly unmount: () => void }> = [];
+  afterEach(() => {
+    for (const { host, unmount } of hosts.splice(0)) {
+      unmount();
+      host.remove();
+    }
+  });
+
+  /** One component drawn alone into a host outside any dock, so a node or a tag is read without a decision around it. */
+  const drawn = async (element: ReturnType<typeof createElement>): Promise<HTMLElement> => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    hosts.push({ host, unmount: () => root.unmount() });
+    await inAct(() => root.render(element));
+    return host;
+  };
+
+  const tree = (node: InspectNode, showStatus = true) => createElement(PolicyTree, { node, showStatus });
+
+  const nodeOf = (status: InspectNode["status"]): InspectNode => ({
+    path: "$",
+    kind: "Requirement",
+    label: "doc:read",
+    detail: undefined,
+    status,
+    reason: status === "Denied" ? "missing permission" : undefined,
+    undetermined: false,
+    visibleFields: undefined,
+    restrictsFields: undefined,
+    obligations: [],
+    effect: undefined,
+    children: [],
+  });
+
+  const markOf = (host: ParentNode): HTMLElement | null => host.querySelector<HTMLElement>("[data-testid=qadi-node] > div > span");
+
+  /** What the island's stylesheet declares for a rule of `selector`, the way a browser computes the cascade for a lone rule. */
+  const declared = (selector: string): ReadonlyMap<string, string> => declarationsOf(ISLAND_CSS, selector);
+
+  it("a denied node is not drawn in the error amber", async () => {
+    const host = await drawn(tree(nodeOf("Denied")));
+    const mark = markOf(host);
+
+    expect(mark?.textContent).toBe("✗");
+    expect(mark?.className).toContain("qd-ink--deny");
+    expect(mark?.className).not.toContain("qd-ink--error");
+    expect(declared(".qd-ink--deny").get("color")).toBeDefined();
+    expect(declared(".qd-ink--deny").get("color")).not.toBe(declared(".qd-ink--error").get("color"));
+    expect(host.querySelector<HTMLElement>("[data-testid=qadi-node]")?.dataset["status"]).toBe("Denied");
+  });
+
+  it("says a denial could not be established beside the marked node only, and only with statuses shown", async () => {
+    const memberTable = rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("reader"))], {
+      combining: "DenyOverrides",
+    });
+    const refusal: Trace = {
+      policyTag: "Rules",
+      allowed: false,
+      reason: "rules[0] could not be established",
+      undetermined: true,
+      children: [
+        {
+          policyTag: "HasRelationship",
+          allowed: false,
+          reason: "no resolver could confirm the relationship",
+          undetermined: true,
+          children: [],
+          obligations: [],
+        },
+      ],
+      obligations: [],
+    };
+    const root = inspectPolicy(memberTable, refusal);
+
+    const shown = await drawn(tree(root));
+    const rows = shown.querySelectorAll<HTMLElement>("[data-testid=qadi-node]");
+    expect(rows).toHaveLength(3);
+    // rows[0] is the table, rows[1] the deny row, rows[2] the permit row that never ran.
+    expect(rows[1]?.querySelector("[data-undetermined=true]")).not.toBeNull();
+    expect(rows[2]?.querySelector("[data-undetermined]")).toBeNull();
+    const marks = shown.querySelectorAll<HTMLElement>("[data-undetermined]");
+    expect(marks).toHaveLength(2);
+    expect(marks[0]?.textContent?.trim()).toBe("could not be established");
+
+    const hidden = await drawn(tree(root, false));
+    expect(hidden.querySelector("[data-undetermined]")).toBeNull();
+    expect(hidden.textContent ?? "").not.toContain("could not be established");
+  });
+
+  it("marks each node with the state its treatment came from", async () => {
+    const host = await drawn(tree(nodeOf("NeverResolved")));
+
+    expect(markOf(host)?.dataset["treatment"]).toBe("NotReached");
+  });
+
+  /**
+   * Every value outside the closed union a rule's effect can hold in process, as JSON text, or `undefined`
+   * for one left out, each built through `JSON.parse` (ADR-QD-006 rejects them all on decode, so only a
+   * policy built in code carries one).
+   */
+  const OUTSIDE_EFFECTS: ReadonlyArray<string | undefined> = [
+    '"Xor"',
+    '"deny"',
+    '""',
+    '"toString"',
+    '"constructor"',
+    '"__proto__"',
+    '"hasOwnProperty"',
+    "42",
+    "true",
+    "{}",
+    "null",
+    undefined,
+    '"permit"',
+  ];
+
+  const effectFrom = (json: string | undefined): RuleEffect => {
+    const held: { readonly effect: RuleEffect } = JSON.parse(json === undefined ? "{}" : `{"effect":${json}}`);
+    return held.effect;
+  };
+
+  it("a rule effect outside its closed union renders as deny when, and never throws", async () => {
+    for (const json of OUTSIDE_EFFECTS) {
+      const policy = rules([{ condition: hasPermission(permission("doc", "read")), effect: effectFrom(json) }]);
+      const host = await drawn(tree(inspectPolicy(policy, undefined), false));
+      const words = host.textContent ?? "";
+
+      expect(words, json ?? "undefined").toContain("deny when");
+      expect(words, json ?? "undefined").not.toContain("xor when");
+    }
+  });
+
+  it("keeps its labels and its data-verdict, and names its treatment", async () => {
+    const host = await drawn(
+      createElement("div", null, ...(["Allow", "Deny", "Error", "Unknown"] as const).map((verdict) => createElement(VerdictTag, { key: verdict, verdict }))),
+    );
+    for (const [verdict, label] of [
+      ["Allow", "ALLOW"],
+      ["Deny", "DENY"],
+      ["Error", "ERROR"],
+      ["Unknown", "NO DECISION"],
+    ] as const satisfies ReadonlyArray<readonly [Verdict, string]>) {
+      const tag = Array.from(host.querySelectorAll<HTMLElement>("[data-verdict]")).find((one) => one.textContent === label);
+      expect(tag?.dataset["verdict"], label).toBe(verdict);
+      expect(tag?.dataset["treatment"], label).toBe(verdict);
+    }
+  });
+
+  it("draws a denial solid and a failure outlined", async () => {
+    const host = await drawn(
+      createElement("div", null, createElement(VerdictTag, { verdict: "Deny" }), createElement(VerdictTag, { verdict: "Error" })),
+    );
+    const tags = Array.from(host.querySelectorAll<HTMLElement>("[data-verdict]"));
+    const deny = tags.find((one) => one.textContent === "DENY");
+    const error = tags.find((one) => one.textContent === "ERROR");
+
+    expect(deny?.className).toContain("qd-verdict--deny");
+    expect(error?.className).toContain("qd-verdict--error");
+    // Solid is a filled background and a heavier weight; outlined is no fill and a coloured border.
+    expect(declared(".qd-verdict--deny").get("background")).not.toBe("transparent");
+    expect(declared(".qd-verdict--deny").get("font-weight")).toBe("600");
+    expect(declared(".qd-verdict--error").get("background")).toBe("transparent");
+    expect(declared(".qd-verdict--error").get("border-color")).not.toBe("transparent");
+    expect(declared(".qd-verdict--deny").get("color")).not.toBe(declared(".qd-verdict--error").get("color"));
   });
 });

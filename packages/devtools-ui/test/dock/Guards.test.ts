@@ -12,6 +12,7 @@ import { NO_DROPS, hasPermission, permission } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
 import type { Source } from "@qadi/devtools";
 import { CLOSED_ROOT_REASON, HEADLESS_REASON } from "../../src/lens/Geometry.ts";
+import { gate, gatesProp, skewedState } from "../support/gatesInput.ts";
 import { gatePage } from "../support/lensPage.ts";
 import { mountDock } from "../support/mountDock.ts";
 import { stored } from "../support/timelines.ts";
@@ -181,5 +182,27 @@ describe("a guard the lens cannot outline (DVISL-07)", () => {
     const highlight = byTestId(tab, "qadi-highlight")[0];
     expect(highlight?.textContent).toBe("highlight 1");
     expect(highlight?.hasAttribute("aria-disabled")).toBe(false);
+  });
+});
+
+describe("the Guards tab names each guard's treatment (INV-QD-006, ADR-QD-242)", () => {
+  it("names each guard's treatment, and shows an unknown state as itself", async () => {
+    const policy = asked[0]?.policy;
+    if (policy === undefined) throw new Error("no policy");
+    const dock = await inAct(() =>
+      mountDock({
+        gates: gatesProp([gate(policy, { id: "a", state: "Failed" }), skewedState(gate(policy, { id: "b" }), "Suspended")]),
+        questions: () => asked,
+        source: sourceOf([]),
+      }),
+    );
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
+    await inAct(() => dock.model.dock.setTab("questions"));
+
+    const states = byTestId(panel(dock.root), "qadi-instance-state");
+    expect(states.map((one) => [one.textContent, one.dataset["treatment"]])).toEqual([
+      ["Failed", "Error"],
+      ["Suspended", "Unrecognised"],
+    ]);
   });
 });
