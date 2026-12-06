@@ -25,8 +25,8 @@ export interface StripItem {
 }
 
 /**
- * What the strip is made from. A part the host did not hand is `undefined` and reads as
- * unknown, which is not the same as absent.
+ * What the strip is made from. A part the host did not hand is `undefined` and its item is left out,
+ * which is not the same as absent.
  */
 export interface StripInput {
   readonly connection: ConnectionView;
@@ -67,18 +67,18 @@ const sourceItem = (connection: ConnectionView, timeline: TimelineStatus): Strip
   );
 };
 
-const sinkItem = (wiring: WiringReport | undefined): StripItem => {
+/** No item at all when no wiring report states the sink: a dock handed no layer says nothing rather than "unknown". */
+const sinkItem = (wiring: WiringReport | undefined): ReadonlyArray<StripItem> => {
   const row = wiring?.ports.find(({ port }) => port === "DecisionSink");
-  if (row === undefined) return item("sink", "sink unknown", "NotHanded");
-  return row.present ? item("sink", "sink present", "Healthy") : item("sink", "sink absent", "Absent");
+  if (row === undefined) return [];
+  return [row.present ? item("sink", "sink present", "Healthy") : item("sink", "sink absent", "Absent")];
 };
 
-const portCallsItem = (collected: boolean | undefined): StripItem =>
+/** No item at all when nothing was handed to say whether port calls are collected. */
+const portCallsItem = (collected: boolean | undefined): ReadonlyArray<StripItem> =>
   collected === undefined
-    ? item("portCalls", "port calls unknown", "NotHanded")
-    : collected
-      ? item("portCalls", "port calls collected", "Healthy")
-      : item("portCalls", "port calls not collected", "Absent");
+    ? []
+    : [collected ? item("portCalls", "port calls collected", "Healthy") : item("portCalls", "port calls not collected", "Absent")];
 
 const guardsItem = (guards: number | undefined): StripItem =>
   guards === undefined ? item("guards", "no guard registry", "Absent") : item("guards", `guards ${guards}`, "Healthy");
@@ -128,7 +128,7 @@ const newestErased = (entries: ReadonlyArray<TimelineEntry>): DecisionRecord["er
  * The strip's input from what the model holds.
  *
  * The wiring and the port-call flag are read from the shown diagnostics, which say nothing until a layer or a
- * collector was handed, so they stay unknown on a dock given neither; a registry that threw has no count to state,
+ * collector was handed, so a dock given neither shows no sink and no port-call item; a registry that threw has no count to state,
  * so it reads as no registry, and the Guards tab says why.
  */
 export const stripInputOf = (sources: StripSources): StripInput => {
@@ -144,11 +144,14 @@ export const stripInputOf = (sources: StripSources): StripInput => {
   };
 };
 
-/** The strip's items in the order it shows them: source, sink, port calls, guards, erases, drops. */
+/**
+ * The strip's items in the order it shows them: source, sink, port calls, guards, erases, drops. The sink and the
+ * port calls appear only when the model was handed what says them, so a dock given neither shows four.
+ */
 export const stripItems = (input: StripInput): ReadonlyArray<StripItem> => [
   sourceItem(input.connection, input.timeline),
-  sinkItem(input.wiring),
-  portCallsItem(input.portCallsCollected),
+  ...sinkItem(input.wiring),
+  ...portCallsItem(input.portCallsCollected),
   guardsItem(input.guards),
   erasesItem(input.erased),
   dropsItem(input.drops),

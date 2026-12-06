@@ -214,8 +214,6 @@ describe("the rendered shell carries the classes those rules target (DVISL-02, D
 
     expect(tones(none)).toEqual([
       "qd-strip-dot--not-handed",
-      "qd-strip-dot--not-handed",
-      "qd-strip-dot--not-handed",
       "qd-strip-dot--absent",
       "qd-strip-dot--muted",
       "qd-strip-dot--muted",
@@ -226,10 +224,10 @@ describe("the rendered shell carries the classes those rules target (DVISL-02, D
     );
     await open(live);
     await inAct(() =>
-      vi.waitFor(() => expect(live.root.querySelectorAll(".qd-strip-item")[5]?.textContent).not.toBe("no records lost")),
+      vi.waitFor(() => expect(live.root.querySelectorAll(".qd-strip-item")[3]?.textContent).not.toBe("no records lost")),
     );
 
     expect(tones(live)[0]).toBe("qd-strip-dot--healthy");
-    expect(tones(live)[5]).toBe("qd-strip-dot--warn");
+    expect(tones(live)[3]).toBe("qd-strip-dot--warn");
   });
 });

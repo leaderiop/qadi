@@ -94,23 +94,19 @@ describe("stripItems: the wiring items (DVISL-06)", () => {
     expect(item({ ...base, wiring: wiring(false) }, "sink")).toEqual({ id: "sink", text: "sink absent", tone: "Absent" });
   });
 
-  it("says unknown, not absent, for a wiring that was never handed", () => {
-    expect(item({ ...base, wiring: undefined }, "sink")).toEqual({ id: "sink", text: "sink unknown", tone: "NotHanded" });
-    expect(item({ ...base, wiring: { ports: [], cache: { present: false, size: undefined } } }, "sink").tone).toBe("NotHanded");
+  it("leaves the sink out, rather than calling it absent, for a wiring that was never handed or states no sink", () => {
+    expect(stripItems({ ...base, wiring: undefined }).some(({ id }) => id === "sink")).toBe(false);
+    expect(stripItems({ ...base, wiring: { ports: [], cache: { present: false, size: undefined } } }).some(({ id }) => id === "sink")).toBe(false);
   });
 
-  it("states port calls collected, not collected and unknown", () => {
+  it("states port calls collected and not collected, and says nothing when nothing was handed", () => {
     expect(item(base, "portCalls")).toEqual({ id: "portCalls", text: "port calls collected", tone: "Healthy" });
     expect(item({ ...base, portCallsCollected: false }, "portCalls")).toEqual({
       id: "portCalls",
       text: "port calls not collected",
       tone: "Absent",
     });
-    expect(item({ ...base, portCallsCollected: undefined }, "portCalls")).toEqual({
-      id: "portCalls",
-      text: "port calls unknown",
-      tone: "NotHanded",
-    });
+    expect(stripItems({ ...base, portCallsCollected: undefined }).some(({ id }) => id === "portCalls")).toBe(false);
   });
 
   it("counts the guards, and says there is no registry when there is none", () => {
@@ -152,8 +148,14 @@ describe("stripItems: erases and drops (DVISL-06)", () => {
 });
 
 describe("stripItems: order and disclosure (T-122-25)", () => {
-  it("is one ordered list of six items", () => {
+  it("is one ordered list of six items, four when no wiring and no port-call flag were handed", () => {
     expect(stripItems(base).map(({ id }) => id)).toEqual(["source", "sink", "portCalls", "guards", "erases", "drops"]);
+    expect(stripItems({ ...base, wiring: undefined, portCallsCollected: undefined }).map(({ id }) => id)).toEqual([
+      "source",
+      "guards",
+      "erases",
+      "drops",
+    ]);
   });
 
   it("carries no subject id, resource or cause text planted in the inputs", () => {
@@ -217,7 +219,7 @@ describe("stripInputOf: what the model hands the strip (DVISL-06, BEH-QD-948)", 
     );
   });
 
-  it("leaves the sink and the port calls unknown when nothing was sampled or handed, and counts guards only for a readable registry", () => {
+  it("leaves the sink and the port calls unread when nothing was sampled or handed, and counts guards only for a readable registry", () => {
     const off = stripInputOf(sources({ status: DiagnosticsStatus.Off(), reading: reading({}) }));
 
     expect(off).toMatchObject({ wiring: undefined, portCallsCollected: undefined, guards: 3, erased: undefined });

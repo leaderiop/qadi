@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_
 
@@ -599,8 +599,10 @@ for its words and fix, the plural, disclosure and alert cases, and that no path 
 > **Requirement:** DVISL-06
 
 ```
-REQUIREMENT: The strip MUST be one ordered list of six items, each a dot and its words: the source, the sink,
-             port calls, guards, what the latest record erased, and drops. The words MUST state an unhealthy
+REQUIREMENT: The strip MUST be one ordered list of up to six items, each a dot and its words: the source, the
+             sink, port calls, guards, what the latest record erased, and drops. The sink and port calls items
+             MUST be left out when no wiring report and no port-call sample were handed, so a dock given
+             neither shows four items. The words MUST state an unhealthy
              state (`sink absent`, never a red dot alone), the dot MUST be `aria-hidden`, and the drops item
              MUST be `describeDrops`' text unchanged (BEH-QD-928), muted for exactly nothing lost and a
              warning otherwise. Every word MUST be a fixed string or a number the model counted: no subject,
@@ -608,9 +610,10 @@ REQUIREMENT: The strip MUST be one ordered list of six items, each a dot and its
              and its items wrap at a 320 px width and keep their words.
 ```
 
-The six items are the source (`no source`, `in-process`, `stream · connecting`, `stream · connected`,
-`stream · refused 403`, `stream · reconnecting`, `stream · stopped`), the sink, port calls (`port calls collected` or
-`not collected`), guards (`guards 4` or `no guard registry`), `erases: …` or `no redaction stated`, and the drops. This
+The items are the source (`no source`, `in-process`, `stream · connecting`, `stream · connected`,
+`stream · refused 403`, `stream · reconnecting`, `stream · stopped`), the sink (`sink present` or `sink absent`, and no
+item when the wiring says nothing of it, never a placeholder reading `sink unknown`), port calls (`port calls collected`
+or `not collected`, and no item when nothing was handed), guards (`guards 4` or `no guard registry`), `erases: …` or `no redaction stated`, and the drops. This
 supersedes the four-item table in the phase's UI contract. When no gate registry was handed, the lens toggle's
 `aria-describedby` points at the reason item in the strip.
 

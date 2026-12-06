@@ -474,7 +474,7 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
 });
 
 describe("the status strip (DVISL-06, BEH-QD-948)", () => {
-  it("shows the six items of stripItems in order, each dot aria-hidden, and the words carry the state", async () => {
+  it("shows the four items of stripItems a dock handed no wiring has, in order, each dot aria-hidden, and the words carry the state", async () => {
     const dock = await inAct(() => mountDock());
     await open(dock);
 
@@ -482,8 +482,6 @@ describe("the status strip (DVISL-06, BEH-QD-948)", () => {
 
     expect(items.map((item) => item.textContent)).toEqual([
       "no source",
-      "sink unknown",
-      "port calls unknown",
       "no guard registry",
       "no redaction stated",
       "no records lost",

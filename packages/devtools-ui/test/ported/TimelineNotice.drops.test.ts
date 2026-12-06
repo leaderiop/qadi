@@ -29,7 +29,7 @@ const ledger = (stages: Partial<Record<"serverQueue" | "disconnectGap" | "client
   ...stages,
 });
 
-/** The strip's drops item: the last of its six items. */
+/** The strip's drops item: the last of its items. */
 const dropsLine = (dock: MountedDock): string | undefined => {
   const items = Array.from(dock.root.querySelectorAll(".qd-strip-item"));
   return items[items.length - 1]?.textContent ?? undefined;
