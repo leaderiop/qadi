@@ -507,8 +507,8 @@ describe("Simulator.broke", () => {
       assert.isTrue(block?.classList.contains("qd-stop-reason"));
       // The reason style is the stylesheet's one rule, where the old row compared the inline style attribute to a literal.
       const rule = declarationsOf(ISLAND_CSS, ".qd-stop-reason");
-      assert.strictEqual(rule.get("margin"), "8px 0 0");
-      assert.strictEqual(rule.get("padding"), "8px");
+      assert.strictEqual(rule.get("margin"), "var(--qd-space-sm) 0 0");
+      assert.strictEqual(rule.get("padding"), "var(--qd-space-sm)");
       assert.strictEqual(rule.get("border-radius"), "4px");
       assert.strictEqual(rule.get("font-size"), "11px");
       assert.strictEqual(rule.get("white-space"), "pre-wrap");

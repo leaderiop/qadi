@@ -323,7 +323,7 @@ describe("the popover's rules and the flash's, after this plan's stylesheet edit
     expect(rule.get("background")).toBe("var(--qd-surface)");
     expect(rule.get("border")).toBe("1px solid var(--qd-border-strong)");
     expect(rule.get("border-radius")).toBe("8px");
-    expect(rule.get("padding")).toBe("12px");
+    expect(rule.get("padding")).toBe("var(--qd-space-md)");
     expect(rule.get("box-shadow")).toBe("var(--qd-shadow)");
     expect(declarationsOf(ISLAND_CSS, ".qd-lens-popover:empty").get("display")).toBe("none");
 

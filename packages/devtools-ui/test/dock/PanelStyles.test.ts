@@ -55,11 +55,11 @@ describe("the panel card, spacing and wrap rules (DVISL-05, ADR-QD-242)", () => 
     expect(rule(".qd-card").get("background")).toBe("var(--qd-raised)");
     expect(rule(".qd-card").get("border")).toBe("1px solid var(--qd-border)");
     expect(rule(".qd-card").get("border-radius")).toBe("4px");
-    expect(rule(".qd-card").get("padding")).toBe("12px");
+    expect(rule(".qd-card").get("padding")).toBe("var(--qd-space-md)");
   });
 
   it(".qd-cards holds an 8px gap between cards", () => {
-    expect(rule(".qd-cards").get("gap")).toBe("8px");
+    expect(rule(".qd-cards").get("gap")).toBe("var(--qd-space-sm)");
   });
 
   it(".qd-wrap wraps anywhere and may shrink below its content", () => {
@@ -78,7 +78,7 @@ describe("the panel card, spacing and wrap rules (DVISL-05, ADR-QD-242)", () => 
   });
 
   it("the log's empty-state card keeps its own look, on its own modifier", () => {
-    expect(rule(".qd-card--empty").get("padding")).toBe("24px");
+    expect(rule(".qd-card--empty").get("padding")).toBe("var(--qd-space-xl)");
     expect(rule(".qd-card--empty").get("border")).toBe("1px dashed var(--qd-border-strong)");
   });
 });

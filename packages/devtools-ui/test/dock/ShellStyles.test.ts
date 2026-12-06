@@ -83,7 +83,7 @@ describe("the shell's rules (DVISL-02, DVISL-04, DVISL-06, ADR-QD-242)", () => {
 
   it(".qd-separator has a 12 px hit area around a 4 px strong line, accent on hover, focus and drag, and the resize cursor of its axis", () => {
     declares(".qd-separator", {
-      padding: "4px",
+      padding: "var(--qd-space-xs)",
       "background-color": "var(--qd-border-strong)",
       "background-clip": "content-box",
     });
@@ -95,13 +95,13 @@ describe("the shell's rules (DVISL-02, DVISL-04, DVISL-06, ADR-QD-242)", () => {
   });
 
   it(".qd-toolbar is a wrapping flex row of 8 px padding on the raised fill", () => {
-    declares(".qd-toolbar", { display: "flex", "flex-wrap": "wrap", padding: "8px", background: "var(--qd-raised)" });
+    declares(".qd-toolbar", { display: "flex", "flex-wrap": "wrap", padding: "var(--qd-space-sm)", background: "var(--qd-raised)" });
   });
 
   it(".qd-button is 32 px high at 12 px with a strong 4 px-radius border, accent when pressed and 40% when disabled", () => {
     declares(".qd-button", {
       "min-height": "32px",
-      padding: "0 8px",
+      padding: "0 var(--qd-space-sm)",
       "font-size": "12px",
       border: "1px solid var(--qd-border-strong)",
       "border-radius": "4px",
@@ -118,7 +118,7 @@ describe("the shell's rules (DVISL-02, DVISL-04, DVISL-06, ADR-QD-242)", () => {
     declares(".qd-tablist", { "overflow-x": "auto" });
     declares(".qd-tab", {
       "min-height": "32px",
-      padding: "0 12px",
+      padding: "0 var(--qd-space-md)",
       color: "var(--qd-muted)",
       "font-size": "12px",
       "border-bottom": "2px solid transparent",
@@ -133,7 +133,7 @@ describe("the shell's rules (DVISL-02, DVISL-04, DVISL-06, ADR-QD-242)", () => {
   });
 
   it(".qd-strip wraps its items 4 px by 16 px apart, and each dot is 8 px with one tone class per state", () => {
-    declares(".qd-strip", { display: "flex", "flex-wrap": "wrap", gap: "4px 16px", "font-size": "12px" });
+    declares(".qd-strip", { display: "flex", "flex-wrap": "wrap", gap: "var(--qd-space-xs) var(--qd-space-lg)", "font-size": "12px" });
     declares(".qd-strip-dot", { width: "8px", height: "8px" });
     declares(".qd-strip-dot--healthy", { background: "var(--qd-allow)" });
     declares(".qd-strip-dot--warn", { background: "var(--qd-warn)" });

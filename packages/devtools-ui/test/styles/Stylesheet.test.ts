@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountIsland } from "../../src/Mount.ts";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "./cssRule.ts";
 import { DARK, LIGHT, SPACING, TOKEN_NAMES, TYPE_SIZE } from "../../src/styles/Tokens.ts";
 import type { TokenSet } from "../../src/styles/Tokens.ts";
 import { recordingRenderer } from "../support/recordingRenderer.ts";
@@ -167,21 +168,54 @@ describe("the stylesheet's rules (DVISL-03, ADR-QD-242)", () => {
     expect(wrapping).toContain("overflow-wrap: anywhere;");
   });
 
-  it("fades the pill and dock in 120 ms and pulses the flash for 600 ms, and reduced motion makes both static", () => {
-    expect(ruleStarting(".qd-pill, .qd-dock")).toContain("transition: opacity 120ms linear;");
-    expect(ruleStarting(".qd-flash")).toContain("animation: qd-flash 600ms ease-out;");
-    expect(ruleStarting("@keyframes qd-flash")).toContain("0 0 0 8px transparent");
+  it("fades the dock in 120 ms by keyframe, and reduced motion makes the lens flash static", () => {
+    expect(ISLAND_CSS).toContain("@keyframes qd-dock-fade");
+    expect(ruleStarting("@media (prefers-reduced-motion: no-preference) { .qd-dock")).toContain("animation: qd-dock-fade 120ms linear;");
+    expect(ISLAND_CSS).not.toContain("transition:");
 
     const reduced = ruleStarting("@media (prefers-reduced-motion: reduce)");
 
-    expect(reduced).toContain(".qd-pill, .qd-dock { transition: none; }");
-    expect(reduced).toContain("animation: none;");
-    expect(reduced).toContain("color-mix(in srgb, var(--qd-flash-color) 24%, transparent)");
-    expect(reduced).toContain("box-shadow: 0 0 0 1px var(--qd-flash-color);");
+    expect(reduced).toContain(".qd-lens-box--flash { background: color-mix(in srgb, var(--qd-verdict) 24%, transparent);");
+  });
+
+  it("carries no dead flash rule: the lens flash is the only one", () => {
+    expect(ISLAND_CSS).not.toContain("qd-flash");
+    expect(ISLAND_CSS).not.toContain("--qd-flash-color");
+  });
+
+  it("draws the focus ring inside the scrolling tablist, rail and tab panel, where the scroller would clip it", () => {
+    const inset = ruleStarting('[role="row"]:focus-visible');
+
+    for (const selector of [".qd-tab:focus-visible", ".qd-rail-item:focus-visible", ".qd-panel:focus-visible", ".qd-panel[data-programmatic-focus]"]) {
+      expect(inset, selector).toContain(selector);
+    }
+    expect(inset).toContain("outline-offset: -2px;");
+  });
+
+  it("states the UI-SPEC typography: two weights, the heading line height, the label weight and the header tracking", () => {
+    expect(ISLAND_CSS).not.toMatch(/font-weight: (500|700)/);
+    for (const selector of [".qd-popover-title", ".qd-card-title", ".qd-heading", ".qd-count"]) {
+      expect(declarationsOf(ISLAND_CSS, selector).get("line-height"), selector).toBe("1.2");
+    }
+    for (const selector of [".qd-label", ".qd-tab-count", ".qd-tag", ".qd-small", ".qd-count-label", ".qd-table th", ".qd-insp-heading", ".qd-row--header"]) {
+      expect(declarationsOf(ISLAND_CSS, selector).get("font-weight"), selector).toBe("600");
+    }
+    for (const selector of [".qd-row--header", ".qd-insp-heading"]) {
+      expect(declarationsOf(ISLAND_CSS, selector).get("letter-spacing"), selector).toBe("0.05em");
+    }
+  });
+
+  it("reads the spacing scale: panel padding is lg and no padding, margin or gap is a literal step", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-panel").get("padding")).toBe("var(--qd-space-lg)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-guard-line").get("padding")).toBe("var(--qd-space-xs) 0");
+    const literal = /\b(padding|margin|gap)(-[a-z]+)?: [^;]*\b(4|8|12|16|24|32|48)px/g;
+    const stated = ISLAND_CSS.split("\n").filter((line) => !line.includes("calc(") && line.match(literal) !== null);
+    expect(stated).toEqual([]);
   });
 
   it("uses px only, loads no font, imports nothing and sets no rule on the page", () => {
-    expect(ISLAND_CSS).not.toMatch(/\d(rem|em)\b/);
+    // The one `em` is the header tracking the UI-SPEC states as 0.05em.
+    expect(ISLAND_CSS.replaceAll("letter-spacing: 0.05em", "")).not.toMatch(/\d(rem|em)\b/);
     expect(ISLAND_CSS).not.toContain("@font-face");
     expect(ISLAND_CSS).not.toContain("@import");
     expect(ISLAND_CSS).not.toMatch(/(^|\n)(html|body|:root)\b/);

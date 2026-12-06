@@ -240,7 +240,7 @@ describe("the timeline notice", () => {
     const card = await timelineCard(dock);
 
     // The spacing and the weight are the stylesheet's, and the lead is the one strong element of the card.
-    assert.strictEqual(declarationsOf(ISLAND_CSS, ".qd-stop").get("padding"), "8px 12px");
+    assert.strictEqual(declarationsOf(ISLAND_CSS, ".qd-stop").get("padding"), "var(--qd-space-sm) var(--qd-space-md)");
     assert.strictEqual(declarationsOf(ISLAND_CSS, ".qd-stop-lead").get("font-weight"), "600");
     const lead = card.querySelector("strong.qd-stop-lead");
     assert.strictEqual(lead?.textContent, "Timeline stopped.");

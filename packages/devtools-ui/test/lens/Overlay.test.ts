@@ -254,7 +254,7 @@ describe("the lens rules in ISLAND_CSS (T-122-33: nothing but the popover takes 
     const legend = rule(".qd-lens-legend");
     assert.strictEqual(legend.get("background"), "var(--qd-raised)");
     assert.strictEqual(legend.get("border"), "1px solid var(--qd-border-strong)");
-    assert.strictEqual(legend.get("padding"), "8px 12px");
+    assert.strictEqual(legend.get("padding"), "var(--qd-space-sm) var(--qd-space-md)");
     assert.strictEqual(legend.get("font-size"), "12px");
     assert.strictEqual(legend.get("max-width"), "90vw");
     assert.strictEqual(legend.get("box-shadow"), "var(--qd-shadow)");
