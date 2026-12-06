@@ -48,7 +48,6 @@ function gateByVisibility(els, { onShow, onHide }) {
 }
 
 const DIM_BORDER = "1px solid oklch(1 0 0 / 0.1)";
-const MONO = "'IBM Plex Mono',monospace";
 
 // ---------------------------------------------------------------------------
 // Typed-code walkthrough (hero panel)
@@ -263,23 +262,32 @@ function initCopyInstall() {
 }
 
 // ---------------------------------------------------------------------------
+// Pause controls (one per animated region, LAND-03)
+// ---------------------------------------------------------------------------
+
+/** The region's one pause control: hidden in the HTML so a visitor without scripts is never offered one. */
+function pauseControlFor(region) {
+  return document.querySelector(`[data-pause-for="${region}"]`);
+}
+
+/**
+ * Shows a region's state on its pause control: the accessible name, the visible word and the icon. A toggle button
+ * changes either its name or its pressed state and not both, so `aria-pressed` is never set here.
+ */
+function showPaused(control, paused) {
+  control.setAttribute("aria-label", `${paused ? "Play" : "Pause"} ${control.dataset.what}`);
+  control.dataset.state = paused ? "paused" : "playing";
+  const word = control.querySelector(".pc-word");
+  if (word) word.textContent = paused ? "Play" : "Pause";
+}
+
+// ---------------------------------------------------------------------------
 // Architecture walkthrough
 // ---------------------------------------------------------------------------
 
-const archState = { aStep: 0, aScen: 0, pinned: null, timer: null, diagramRefs: null, traceRefs: null, firstView: true, paused: false, toured: new Set() };
-const traceAnimState = { lastScen: -1, lastStep: -1 };
-
-function makeChip(label) {
-  const wrap = document.createElement("div");
-  wrap.style.cssText = "flex:1;padding:9px 13px;background:oklch(0.13 0.012 260);border-radius:8px;transition:all 0.4s";
-  const labelEl = document.createElement("div");
-  labelEl.style.cssText = `font-size:11px;color:oklch(0.6 0.01 260);margin-bottom:3px;font-family:${MONO}`;
-  labelEl.textContent = label;
-  const valEl = document.createElement("div");
-  valEl.style.cssText = `font-size:12px;color:oklch(0.85 0.006 260);font-family:${MONO};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`;
-  wrap.append(labelEl, valEl);
-  return { wrap, valEl };
-}
+// Scenario 1 at its last step is what the server rendered, so that is where the state starts.
+const archState = { aStep: 4, aScen: 0, pinned: null, timer: null, diagramRefs: null, traceRefs: null, paused: false, toured: new Set() };
+const traceAnimState = { lastScen: 0, lastStep: 4 };
 
 function updateChip({ wrap, valEl }, val, active) {
   valEl.textContent = val;
@@ -287,27 +295,8 @@ function updateChip({ wrap, valEl }, val, active) {
   wrap.style.boxShadow = active ? "0 0 20px oklch(0.72 0.15 195 / 0.25)" : "none";
 }
 
-function makeArrow() {
-  const el = document.createElement("div");
-  el.style.cssText = "text-align:center;font-size:13px;line-height:1.1;transition:color 0.4s";
-  el.textContent = "↓";
-  return el;
-}
-
 function updateArrow(el, active) {
   el.style.color = active ? "oklch(0.78 0.13 195)" : "oklch(0.6 0.01 260)";
-}
-
-function makeSvcRow(name) {
-  const row = document.createElement("div");
-  row.style.cssText = "display:flex;justify-content:space-between;gap:12px;padding:7px 12px;border-radius:6px;transition:all 0.4s";
-  const nameEl = document.createElement("span");
-  nameEl.style.cssText = `font-size:11.5px;font-family:${MONO};color:oklch(0.82 0.006 260)`;
-  nameEl.textContent = name;
-  const statusEl = document.createElement("span");
-  statusEl.style.cssText = `font-size:11.5px;font-family:${MONO};transition:color 0.3s`;
-  row.append(nameEl, statusEl);
-  return { row, statusEl };
 }
 
 function updateSvcRow({ row, statusEl }, idx, result, s) {
@@ -318,13 +307,6 @@ function updateSvcRow({ row, statusEl }, idx, result, s) {
   row.style.border = running ? "1px solid oklch(0.72 0.15 195 / 0.5)" : "1px solid transparent";
   statusEl.textContent = status[0];
   statusEl.style.color = status[1];
-}
-
-function makeDecChip(label) {
-  const el = document.createElement("div");
-  el.style.cssText = `flex:1;text-align:center;padding:10px;border-radius:8px;font-family:${MONO};font-size:13px;transition:all 0.4s`;
-  el.textContent = label;
-  return el;
 }
 
 // Only the verdict actually reached is colored; every other state reads as
@@ -341,59 +323,28 @@ function updateDecChip(el, isAllow, sc, s) {
   el.style.boxShadow = winner ? `0 0 20px oklch(${col} / 0.25)` : "none";
 }
 
-function buildArchDiagram(container) {
-  const wrap = document.createElement("div");
-  wrap.style.cssText = "display:flex;flex-direction:column;gap:8px";
-
-  const topRow = document.createElement("div");
-  topRow.style.cssText = "display:flex;gap:10px";
-  const subjectChip = makeChip("subject");
-  const resourceChip = makeChip("resource");
-  const policyChip = makeChip("policy");
-  topRow.append(subjectChip.wrap, resourceChip.wrap, policyChip.wrap);
-
-  const arrow1 = makeArrow();
-
-  const evalBox = document.createElement("div");
-  evalBox.style.cssText = "padding:14px 16px;border-radius:8px;transition:all 0.4s;background:oklch(0.72 0.15 195 / 0.07)";
-  const evalHeader = document.createElement("div");
-  evalHeader.style.cssText = "display:flex;justify-content:space-between;margin-bottom:10px";
-  const evalLabel = document.createElement("span");
-  evalLabel.style.cssText = `font-size:13px;font-weight:600;color:oklch(0.78 0.13 195);font-family:${MONO}`;
-  evalLabel.textContent = "evaluate";
-  const evalSub = document.createElement("span");
-  evalSub.style.cssText = `font-size:11px;color:oklch(0.7 0.01 260);font-family:${MONO}`;
-  evalSub.textContent = "an Effect · deps as Layers";
-  evalHeader.append(evalLabel, evalSub);
-  const svcList = document.createElement("div");
-  svcList.style.cssText = "display:flex;flex-direction:column;gap:6px";
-  const svc1 = makeSvcRow('hasRole("editor")');
-  const svc2 = makeSvcRow("hasPermission(doc:read)");
-  svcList.append(svc1.row, svc2.row);
-  evalBox.append(evalHeader, svcList);
-
-  const arrow2 = makeArrow();
-
-  const decRow = document.createElement("div");
-  decRow.style.cssText = "display:flex;gap:10px";
-  const allowChip = makeDecChip("Allow");
-  const denyChip = makeDecChip("Deny");
-  decRow.append(allowChip, denyChip);
-
-  const arrow3 = makeArrow();
-
-  const outBox = document.createElement("div");
-  outBox.style.cssText = "padding:12px 16px;border-radius:8px;transition:all 0.4s;background:oklch(0.13 0.012 260)";
-  const outMain = document.createElement("div");
-  outMain.style.cssText = `font-size:12.5px;font-family:${MONO};transition:color 0.3s`;
-  const outDetail = document.createElement("div");
-  outDetail.style.cssText = `font-size:11px;font-family:${MONO};color:oklch(0.6 0.01 260);margin-top:3px`;
-  outBox.append(outMain, outDetail);
-
-  wrap.append(topRow, arrow1, evalBox, arrow2, decRow, arrow3, outBox);
-  container.appendChild(wrap);
-
-  return { subjectChip, resourceChip, policyChip, arrow1, evalBox, svc1, svc2, arrow2, allowChip, denyChip, arrow3, outBox, outMain, outDetail };
+// Collects the diagram `Architecture.astro` rendered into the refs the updaters below write to.
+function readArchDiagram(container) {
+  const at = (key) => container.querySelector(`[data-arch="${key}"]`);
+  const chip = (key) => ({ wrap: at(key), valEl: at(key).querySelector("[data-arch-val]") });
+  const svc = (key) => ({ row: at(key), statusEl: at(key).querySelector("[data-arch-status]") });
+  const outBox = at("outBox");
+  return {
+    subjectChip: chip("subjectChip"),
+    resourceChip: chip("resourceChip"),
+    policyChip: chip("policyChip"),
+    arrow1: at("arrow1"),
+    evalBox: at("evalBox"),
+    svc1: svc("svc1"),
+    svc2: svc("svc2"),
+    arrow2: at("arrow2"),
+    allowChip: at("allowChip"),
+    denyChip: at("denyChip"),
+    arrow3: at("arrow3"),
+    outBox,
+    outMain: outBox.querySelector("[data-arch-out]"),
+    outDetail: outBox.querySelector("[data-arch-detail]"),
+  };
 }
 
 function updateArchDiagram(refs, sc, s) {
@@ -415,7 +366,7 @@ function updateArchDiagram(refs, sc, s) {
   updateArrow(refs.arrow3, s === 4);
   const outDone = s >= 4;
   const outColor = sc.out[2];
-  refs.outBox.style.border = outDone ? outColor.replace(")", " / 0.6)") : DIM_BORDER;
+  refs.outBox.style.border = outDone ? `1px solid ${outColor.replace(")", " / 0.6)")}` : DIM_BORDER;
   refs.outBox.style.boxShadow = outDone ? `0 0 20px ${outColor.replace(")", " / 0.25)")}` : "none";
   refs.outMain.textContent = outDone ? sc.out[0] : "enforceProjected — awaiting decision";
   refs.outMain.style.color = outDone ? outColor : "oklch(0.6 0.01 260)";
@@ -423,21 +374,9 @@ function updateArchDiagram(refs, sc, s) {
   refs.outDetail.style.display = outDone ? "block" : "none";
 }
 
-// Every `arch` scenario carries exactly 5 trace lines, so 5 persistent line
-// elements plus the cursor can be built once instead of re-parsed each tick.
-function buildArchTrace(container) {
-  const lineEls = Array.from({ length: 5 }, () => {
-    const el = document.createElement("div");
-    el.style.cssText = "font-size:12px;line-height:2;white-space:pre-wrap";
-    el.style.display = "none";
-    container.appendChild(el);
-    return el;
-  });
-  const cursor = document.createElement("span");
-  cursor.style.cssText =
-    "display:inline-block;width:7px;height:13px;background:oklch(0.78 0.13 195);animation:blink 1s step-end infinite;vertical-align:middle";
-  container.appendChild(cursor);
-  return { lineEls, cursor };
+// Every `arch` scenario carries exactly 5 trace lines, all of them in the server HTML.
+function readArchTrace(container) {
+  return { lineEls: Array.from(container.querySelectorAll("[data-arch-line]")) };
 }
 
 function updateArchTrace(refs, sc, s, scen) {
@@ -484,120 +423,105 @@ function renderArchScenarioButtons() {
 function renderArch() {
   const sc = arch[archState.aScen];
   const s = archState.aStep;
-
-  const diagramContainer = document.getElementById("arch-diagram");
-  if (diagramContainer) {
-    if (!archState.diagramRefs) archState.diagramRefs = buildArchDiagram(diagramContainer);
-    updateArchDiagram(archState.diagramRefs, sc, s);
-  }
-
-  const traceContainer = document.getElementById("arch-trace");
-  if (traceContainer) {
-    if (!archState.traceRefs) archState.traceRefs = buildArchTrace(traceContainer);
-    updateArchTrace(archState.traceRefs, sc, s, archState.aScen);
-  }
-
+  if (archState.diagramRefs) updateArchDiagram(archState.diagramRefs, sc, s);
+  if (archState.traceRefs) updateArchTrace(archState.traceRefs, sc, s, archState.aScen);
   renderArchCaption();
   renderArchScenarioButtons();
 }
 
 const ARCH_STEP_MS = 3800;
-const ARCH_FIRST_STEP_MS = 5200;
 
 function startArch() {
   clearTimeout(archState.timer);
-  if (prefersReducedMotion() || archState.paused) return;
-  // A first-time reader hasn't yet built the Allow/Deny vocabulary the trace
-  // lines assume, so the diagram's very first view gets a longer dwell
-  // before anything moves — a critique found the flat 2s cadence outran
-  // reading speed on first visit. Interacting (clicking a scenario) already
-  // proves the reader is engaged, so only the unattended first tick waits
-  // longer; every step after settles to the steady pace, which now matches
-  // the hero typed-code panel's own unhurried ~4-4.5s rhythm instead of
-  // running noticeably faster than it.
-  const delay = archState.firstView ? ARCH_FIRST_STEP_MS : ARCH_STEP_MS;
-  archState.firstView = false;
+  if (archState.paused) return;
   const tick = () => {
     if (archState.aStep >= 4) {
-      archState.aStep = 0;
       // A pinned scenario replays on loop instead of handing off to the next
       // one — "pin" would otherwise be a lie the auto-advance overrides
       // after every click.
       if (archState.pinned === null) {
         archState.toured.add(archState.aScen);
-        archState.aScen = (archState.aScen + 1) % arch.length;
-        // A critique found `#arch-trace`/`#arch-caption`'s aria-live regions
-        // re-announcing on this timer for as long as the diagram stays in
-        // view, with no bound but prefers-reduced-motion. Once every
-        // scenario has had one unattended full pass, stop rather than tour
-        // them again — a pinned scenario is exempt because pinning is
-        // already an explicit request to keep watching that one replay, and
-        // the pause button remains its own stop mechanism either way.
+        // Once every scenario has had one unattended full pass, stop rather
+        // than tour them again: a trace that keeps rewriting itself for as
+        // long as the diagram stays in view is motion nobody asked for. A
+        // pinned scenario is exempt because pinning is already an explicit
+        // request to keep watching that one replay.
         if (archState.toured.size >= arch.length) {
-          renderArch();
-          setArchPaused(true, document.getElementById("arch-pause-btn"));
+          setArchPaused(true);
           return;
         }
+        archState.aScen = (archState.aScen + 1) % arch.length;
       }
+      archState.aStep = 0;
     } else {
       archState.aStep += 1;
     }
     renderArch();
     archState.timer = setTimeout(tick, ARCH_STEP_MS);
   };
-  archState.timer = setTimeout(tick, delay);
+  archState.timer = setTimeout(tick, ARCH_STEP_MS);
 }
 
-function setArchPaused(paused, pauseBtn) {
+function setArchPaused(paused) {
   archState.paused = paused;
-  if (paused) clearTimeout(archState.timer);
-  else {
-    // Pressing play after the tour cap above auto-paused should give a
+  if (paused) {
+    clearTimeout(archState.timer);
+    // A paused trace is a complete one: every trace row and the closing
+    // caption are shown, not the rows reached so far.
+    archState.aStep = 4;
+    renderArch();
+  } else {
+    // Pressing play after the tour cap above stopped the loop should give a
     // fresh full tour, not immediately re-trigger the cap on the very next
     // step-wrap because `toured` was already full from the last pass.
     archState.toured = new Set();
     startArch();
   }
-  if (pauseBtn) {
-    pauseBtn.textContent = paused ? "▶ play" : "⏸ pause";
-    pauseBtn.setAttribute("aria-pressed", String(paused));
-  }
+  const control = pauseControlFor("arch-scenarios");
+  if (control) showPaused(control, paused);
 }
 
 function initArchitecture() {
+  const diagram = document.getElementById("arch-diagram");
+  const trace = document.getElementById("arch-trace");
+  const caption = document.getElementById("arch-caption");
+  const control = pauseControlFor("arch-scenarios");
+  if (!diagram || !trace || !control) return;
+  archState.diagramRefs = readArchDiagram(diagram);
+  archState.traceRefs = readArchTrace(trace);
+  // Under reduced motion the region starts paused with everything shown, and pressing play is a visitor's choice.
+  archState.paused = prefersReducedMotion();
+
   document.querySelectorAll(".arch-scen-btn").forEach((btn, i) => {
     btn.addEventListener("click", () => {
       archState.pinned = archState.pinned === i ? null : i;
       archState.aScen = i;
-      archState.aStep = 0;
+      archState.aStep = archState.paused ? 4 : 0;
       archState.toured = new Set();
+      // The trace and caption announce themselves only once a visitor has pinned a scenario: a trace that rewrites
+      // itself on a timer must not talk over a screen-reader user.
+      for (const el of [trace, caption]) {
+        if (!el) continue;
+        if (archState.pinned === null) el.removeAttribute("aria-live");
+        else el.setAttribute("aria-live", "polite");
+      }
       renderArch();
       startArch();
     });
   });
-  const archPauseBtn = document.getElementById("arch-pause-btn");
-  if (archPauseBtn) {
-    archPauseBtn.addEventListener("click", () => setArchPaused(!archState.paused, archPauseBtn));
-  }
+  control.addEventListener("click", () => setArchPaused(!archState.paused));
+  control.hidden = false;
+  showPaused(control, archState.paused);
   renderArch();
 
   // Gated on the diagram specifically, not the whole `#architecture`
-  // section: the section spans diagram, trace, and the closing services
-  // paragraph, so on a mobile-width single-column stack it stays
-  // "intersecting" — and the timer kept ticking — long after the diagram
-  // itself had scrolled off the top of the screen. That let the trace
-  // advance to a step the reader had never seen the diagram reach, breaking
-  // the cause/effect correlation this section exists to demonstrate. Gating
-  // on the diagram means the animation freezes the instant it leaves view
-  // and resumes from wherever it left off once it's back — so whatever the
-  // trace shows always matches what was last visible in the diagram, on
-  // any viewport width.
-  const diagram = document.getElementById("arch-diagram");
-  if (diagram) {
-    gateByVisibility(diagram, { onShow: startArch, onHide: () => clearTimeout(archState.timer) });
-  } else {
-    startArch();
-  }
+  // section: on a mobile-width single-column stack the section stays
+  // "intersecting" long after the diagram has scrolled off, which let the
+  // trace advance to a step the reader had never seen the diagram reach.
+  // Gating on the diagram means the animation freezes the instant it leaves
+  // view and resumes from wherever it left off once it's back. It changes
+  // nothing on the control: off-screen is a performance rule, not a pause.
+  gateByVisibility(diagram, { onShow: startArch, onHide: () => clearTimeout(archState.timer) });
 }
 
 // ---------------------------------------------------------------------------

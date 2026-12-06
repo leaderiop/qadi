@@ -116,10 +116,6 @@ button:focus-visible,
    instead, so the one legitimate use case keeps its smooth jump without
    fighting ordinary scrolling. */
 
-@keyframes blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
 @keyframes driftOut {
   0%, 18% { opacity: 1; transform: none; }
   26%, 60% { opacity: 0.15; transform: translateX(6px); }
@@ -270,6 +266,40 @@ button:focus-visible,
 }
 .copy-btn:hover, .replay-btn:hover {
   color: var(--parchment-dim) !important;
+}
+
+/* The pause control of an animated region (`PauseControl.astro`). `display` below would override the UA rule for
+   `hidden`, so the rule is restated: the script un-hides it, and without scripts it never shows. */
+.pause-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  margin: 0;
+  border: 1px solid var(--footnote);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--testimony-bright);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+.pause-control[hidden] {
+  display: none;
+}
+.pause-control:hover {
+  border-color: var(--seal-gold);
+}
+.pause-control .pc-play,
+.pause-control[data-state="paused"] .pc-pause {
+  display: none;
+}
+.pause-control[data-state="paused"] .pc-play {
+  display: inline;
 }
 
 .api-row {

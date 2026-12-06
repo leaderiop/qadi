@@ -320,8 +320,8 @@ export const arch = [
     label: "subject: editor",
     subject: "u1 · [editor]",
     allow: true,
-    svc1: ["✓ matched", "oklch(0.75 0.14 150)"],
-    svc2: ["✓ fields → [id, title]", "oklch(0.75 0.14 150)"],
+    svc1: ["matched", "oklch(0.75 0.14 150)"],
+    svc2: ["fields → [id, title]", "oklch(0.75 0.14 150)"],
     out: ['{ id: "doc-1", title: "…" }', "body stripped by projection", "oklch(0.75 0.14 150)"],
     trace: [
       ["▶ evaluate  subject=u1  policy=canReadTitle", "oklch(0.82 0.13 195)"],
@@ -342,7 +342,7 @@ export const arch = [
     label: "subject: anonymous",
     subject: "anonymous · []",
     allow: false,
-    svc1: ["✗ no roles held", "oklch(0.65 0.16 25)"],
+    svc1: ["failed: no roles held", "oklch(0.65 0.16 25)"],
     svc2: ["– skipped (short-circuit)", "oklch(0.6 0.01 260)"],
     out: ["AccessDenied", "the wrapped Effect never ran", "oklch(0.65 0.16 25)"],
     trace: [
@@ -354,7 +354,7 @@ export const arch = [
     ],
     caps: [
       "Same policy, same resource, but the subject is anonymous, which holds nothing.",
-      "The first matcher fails: no roles. Failure here is a matched ✗, not an exception.",
+      "The first matcher fails: no roles. Failure here is a failed match, not an exception.",
       "allOf short-circuits: the remaining matcher is never evaluated. No wasted resolver calls.",
       "Deny is a value, not a thrown error: the trace records exactly which matcher failed and why.",
       "Enforcement refuses to run the Effect at all. Nothing leaks, nothing partially executes.",
