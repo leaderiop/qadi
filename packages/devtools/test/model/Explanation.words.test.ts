@@ -12,6 +12,7 @@ import {
   explanationAlert,
   explanationFix,
   explanationText,
+  firstSentence,
   StoppedFeed,
 } from "../../src/model/Explanation.ts";
 import { DisconnectCause } from "../../src/model/Source.ts";
@@ -231,5 +232,13 @@ describe("the one alert sentence of a terminal event (DVISL-06, owner approval r
       DockExplanation.Showing(),
     ];
     for (const explanation of others) assert.isUndefined(explanationAlert(explanation));
+  });
+});
+
+describe("the first sentence of an alert body (IN-60)", () => {
+  it("ends at the first full stop followed by a space, and is the whole text when there is none", () => {
+    assert.strictEqual(firstSentence("One. Two."), "One.");
+    assert.strictEqual(firstSentence("Only one sentence."), "Only one sentence.");
+    assert.strictEqual(firstSentence("no full stop at all"), "no full stop at all");
   });
 });

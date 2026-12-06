@@ -335,8 +335,11 @@ export const explanationFix: (explanation: DockExplanation) => string | undefine
   }),
 );
 
-/** The first sentence of a text: up to and including its first full stop. */
-const firstSentence = (text: string): string => text.slice(0, text.indexOf(". ") + 1);
+/** The first sentence of a text: up to and including its first full stop, or the whole text when it has none. */
+export const firstSentence = (text: string): string => {
+  const at = text.indexOf(". ");
+  return at === -1 ? text : text.slice(0, at + 1);
+};
 
 /**
  * The one sentence the alert region announces for a terminal event, `undefined` for every other case.
