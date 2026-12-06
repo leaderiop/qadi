@@ -7,15 +7,15 @@
  * model. Each `init*`/`start*` function below corresponds to the prototype
  * method of the same name.
  *
- * The typed-code panel and architecture diagram build their DOM once and
- * mutate only the properties that change per tick — an earlier version
+ * The hero code and the architecture diagram are rendered on the server, and
+ * the script mutates only the properties that change per tick — an earlier version
  * reassigned `innerHTML` on every timer tick, which reflows the whole
  * subtree every 2-4.5s. Same for the hero canvas and marquee: both now pause
  * via IntersectionObserver/visibilitychange instead of running their
  * requestAnimationFrame loop for the page's entire lifetime regardless of
  * scroll position or tab visibility.
  */
-import { arch, codeColors, features, lines, modelCount, stepInfo } from "../data/landing-content.js";
+import { arch, features, modelCount, stepInfo } from "../data/landing-content.js";
 
 const prefersReducedMotion = () =>
   window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -50,65 +50,46 @@ function gateByVisibility(els, { onShow, onHide }) {
 const DIM_BORDER = "1px solid oklch(1 0 0 / 0.1)";
 
 // ---------------------------------------------------------------------------
-// Typed-code walkthrough (hero panel)
+// Pause controls (one per animated region, LAND-03)
 // ---------------------------------------------------------------------------
 
-const codeState = { step: 0, timer: null, rowEls: null, paused: false };
+/** The region's one pause control: hidden in the HTML so a visitor without scripts is never offered one. */
+function pauseControlFor(region) {
+  return document.querySelector(`[data-pause-for="${region}"]`);
+}
+
+/**
+ * Shows a region's state on its pause control: the accessible name, the visible word and the icon. A toggle button
+ * changes either its name or its pressed state and not both, so `aria-pressed` is never set here.
+ */
+function showPaused(control, paused) {
+  control.setAttribute("aria-label", `${paused ? "Play" : "Pause"} ${control.dataset.what}`);
+  control.dataset.state = paused ? "paused" : "playing";
+  const word = control.querySelector(".pc-word");
+  if (word) word.textContent = paused ? "Play" : "Pause";
+}
+
+// ---------------------------------------------------------------------------
+// Code walkthrough (hero panel)
+// ---------------------------------------------------------------------------
+
+const codeState = { step: 0, timer: null, paused: false, lineEls: [], dotEls: [] };
 
 // A critique found the hero running three concurrent motion sources once
-// settled — this typed-code cycle, the ambient star canvas (`initHeroArt`),
+// settled — this walkthrough, the ambient star canvas (`initHeroArt`),
 // and the marquee ticker further down — reading busier than a system
-// documented as "evidentiary... rather than persuasive" intends. Rather than
-// literally pausing the canvas on the code panel's brief per-step
-// transition (0.45s every 4.5s — too fast to read as a deliberate handoff),
+// documented as "evidentiary... rather than persuasive" intends.
 // `heroArtState.dimmed` keeps the canvas visually secondary for as long as
-// the code panel is the thing actively narrating, then lets it rise to its
-// full, documented presence once the panel completes its tour and
+// the walkthrough is the thing actively narrating, then lets it rise to its
+// full, documented presence once the walkthrough completes its tour and
 // auto-pauses (see `setCodePaused`) — one motion source is primary at a
 // time, not both competing throughout.
 const heroArtState = { dimmed: false };
 
-function buildTypedCodeRows(pre) {
-  return lines.map((ln) => {
-    const row = document.createElement("div");
-    row.style.paddingLeft = "10px";
-    // The active step's row gets a background tint plus a left border (see
-    // applyTypedCodeStep) with no other spacing of its own — a critique
-    // found the highlighted text sitting flush against that tint's own top
-    // and bottom edge, on every row, not only the visibly cramped ones a
-    // screenshot happened to catch. 2px is intentionally small: enough to
-    // stop the highlight from touching the text, not enough to loosen the
-    // panel's own tight code-block density.
-    row.style.paddingTop = "2px";
-    row.style.paddingBottom = "2px";
-    row.style.marginLeft = "-12px";
-    row.style.transition = "opacity 0.45s, background 0.45s, border-color 0.45s";
-    ln.t.forEach(([text, tag]) => {
-      const span = document.createElement("span");
-      span.style.color = codeColors[tag];
-      span.textContent = text;
-      row.appendChild(span);
-    });
-    pre.appendChild(row);
-    return { row, s: ln.s };
-  });
-}
-
-function applyTypedCodeStep(rowEls, step) {
-  const active = step + 1;
-  rowEls.forEach(({ row, s }) => {
-    row.style.opacity = s === 0 || s === active ? "1" : "0.26";
-    row.style.background = s === active ? "oklch(0.72 0.15 195 / 0.09)" : "transparent";
-    row.style.borderLeft = s === active ? "2px solid oklch(0.72 0.15 195)" : "2px solid transparent";
-  });
-}
-
-function renderTypedCode() {
-  const pre = document.getElementById("typed-code");
-  if (pre) {
-    if (!codeState.rowEls) codeState.rowEls = buildTypedCodeRows(pre);
-    applyTypedCodeStep(codeState.rowEls, codeState.step);
-  }
+// The listing and the first step's caption are in the server HTML; this only moves the lit step.
+function renderCodeStep() {
+  const active = codeState.step + 1;
+  codeState.lineEls.forEach((el) => el.toggleAttribute("data-lit", Number(el.dataset.step) === active));
 
   const info = stepInfo[codeState.step];
   const capNum = document.getElementById("cap-num");
@@ -118,16 +99,15 @@ function renderTypedCode() {
   if (capTitle) capTitle.textContent = info.title;
   if (capBody) capBody.textContent = info.body;
 
-  document.querySelectorAll(".step-dot").forEach((dot, i) => {
-    const active = i === codeState.step;
-    dot.style.background = active ? "oklch(0.78 0.13 195)" : "oklch(1 0 0 / 0.15)";
-    dot.setAttribute("aria-current", String(active));
+  codeState.dotEls.forEach((dot, i) => {
+    if (i === codeState.step) dot.setAttribute("aria-current", "step");
+    else dot.removeAttribute("aria-current");
   });
 }
 
 function startCycle() {
   clearInterval(codeState.timer);
-  if (prefersReducedMotion() || codeState.paused) {
+  if (codeState.paused) {
     heroArtState.dimmed = false;
     return;
   }
@@ -135,25 +115,19 @@ function startCycle() {
   const secs = 4.5;
   codeState.timer = setInterval(() => {
     codeState.step = (codeState.step + 1) % stepInfo.length;
-    renderTypedCode();
-    // A critique found `#cap-body`'s aria-live region re-announcing on this
-    // timer for as long as the hero stays in view, with no bound but the
-    // OS-level prefers-reduced-motion setting most sighted readers never
-    // touch. One unattended pass through all four steps is enough to have
-    // narrated the whole walkthrough once; auto-pause there instead of
-    // repeating it indefinitely. `setCodePaused` re-arms the existing pause
-    // button UI, so a reader who wants the loop back just presses play.
-    if (codeState.step === 0) setCodePaused(true, document.getElementById("pause-btn"));
+    renderCodeStep();
+    // One unattended pass through all four steps is enough to have
+    // narrated the whole walkthrough once; pause there instead of repeating
+    // it indefinitely. A reader who wants the loop back presses Play.
+    if (codeState.step === 0) setCodePaused(true);
   }, secs * 1000);
 }
 
 // The hero code walkthrough and the architecture trace below (see
-// `initArchitecture`) both auto-advance indefinitely once visible, with the
-// only stop mechanism previously being the OS-level prefers-reduced-motion
-// setting — a critique flagged that as a WCAG 2.2.2 gap most sighted readers
-// have no way to trigger. This toggle and its architecture-section twin are
-// the in-page pause each one needed.
-function setCodePaused(paused, pauseBtn) {
+// `initArchitecture`) both auto-advance once visible; each has its own pause
+// control so a visitor can stop the motion without an OS-level setting
+// (WCAG 2.2.2).
+function setCodePaused(paused) {
   codeState.paused = paused;
   if (paused) {
     clearInterval(codeState.timer);
@@ -161,49 +135,39 @@ function setCodePaused(paused, pauseBtn) {
   } else {
     startCycle();
   }
-  if (pauseBtn) {
-    pauseBtn.textContent = paused ? "▶ play" : "⏸ pause";
-    pauseBtn.setAttribute("aria-pressed", String(paused));
-  }
+  const control = pauseControlFor("hero-walkthrough");
+  if (control) showPaused(control, paused);
 }
 
-function initTypedCode() {
-  document.querySelectorAll(".step-dot").forEach((dot, i) => {
+function initCodeWalkthrough() {
+  const region = document.getElementById("hero-walkthrough");
+  const control = pauseControlFor("hero-walkthrough");
+  if (!region || !control) return;
+  codeState.lineEls = Array.from(region.querySelectorAll(".line"));
+  codeState.dotEls = Array.from(region.querySelectorAll(".step-dot"));
+  // Under reduced motion the region starts paused with everything shown, and pressing play is a visitor's choice.
+  codeState.paused = prefersReducedMotion();
+
+  codeState.dotEls.forEach((dot, i) => {
     dot.addEventListener("click", () => {
       codeState.step = i;
-      renderTypedCode();
-      startCycle();
+      renderCodeStep();
+      // Choosing a step is a visitor's choice to read it: the walkthrough stops there.
+      setCodePaused(true);
     });
   });
-  const replayBtn = document.getElementById("replay-btn");
-  if (replayBtn) {
-    replayBtn.addEventListener("click", () => {
-      codeState.step = 0;
-      renderTypedCode();
-      startCycle();
-    });
-  }
-  const pauseBtn = document.getElementById("pause-btn");
-  if (pauseBtn) {
-    pauseBtn.addEventListener("click", () => setCodePaused(!codeState.paused, pauseBtn));
-  }
-  renderTypedCode();
-  // Unlike the architecture/feature/model cycles below, this one previously
-  // ran unconditionally from page load — an `aria-live="polite"` region
-  // (`#cap-body`) narrating on a 4.5s timer for the whole time the page is
-  // open, long after the hero scrolls out of view. Gate it the same way.
-  const capBody = document.getElementById("cap-body");
-  if (capBody) {
-    gateByVisibility(capBody, {
-      onShow: startCycle,
-      onHide: () => {
-        clearInterval(codeState.timer);
-        heroArtState.dimmed = false;
-      },
-    });
-  } else {
-    startCycle();
-  }
+  control.addEventListener("click", () => setCodePaused(!codeState.paused));
+  control.hidden = false;
+  showPaused(control, codeState.paused);
+  // Gated on the panel, so the walkthrough only moves while a reader is looking at it. Off-screen is a performance
+  // rule: it changes nothing on the control.
+  gateByVisibility(region, {
+    onShow: startCycle,
+    onHide: () => {
+      clearInterval(codeState.timer);
+      heroArtState.dimmed = false;
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -259,26 +223,6 @@ function initCopyInstall() {
       },
     );
   });
-}
-
-// ---------------------------------------------------------------------------
-// Pause controls (one per animated region, LAND-03)
-// ---------------------------------------------------------------------------
-
-/** The region's one pause control: hidden in the HTML so a visitor without scripts is never offered one. */
-function pauseControlFor(region) {
-  return document.querySelector(`[data-pause-for="${region}"]`);
-}
-
-/**
- * Shows a region's state on its pause control: the accessible name, the visible word and the icon. A toggle button
- * changes either its name or its pressed state and not both, so `aria-pressed` is never set here.
- */
-function showPaused(control, paused) {
-  control.setAttribute("aria-label", `${paused ? "Play" : "Pause"} ${control.dataset.what}`);
-  control.dataset.state = paused ? "paused" : "playing";
-  const word = control.querySelector(".pc-word");
-  if (word) word.textContent = paused ? "Play" : "Pause";
 }
 
 // ---------------------------------------------------------------------------
@@ -937,7 +881,7 @@ function initCompareRecap() {
 // ---------------------------------------------------------------------------
 // Role-DAG diagram — decorative motion only, gated the same way as every
 // other animated section (see the module comment at the top of this file).
-// Unlike the marquee/hero-canvas/typed-code/architecture cycles above, this
+// Unlike the marquee/hero-canvas/code-walkthrough/architecture cycles above, this
 // one has no JS-driven rAF/timer loop to start and stop — the flow-dots are
 // SMIL `<animateMotion>` and the node groups are a plain infinite CSS
 // `floaty` keyframe, both declared directly in the markup. `pauseAnimations`/
@@ -1106,8 +1050,8 @@ function initHeroArt() {
   let t = 0;
   const drawFrame = () => {
     ctx.clearRect(0, 0, w, h);
-    // See `heroArtState`'s own comment above: recede while the typed-code
-    // panel is actively narrating so it reads as atmosphere behind the
+    // See `heroArtState`'s own comment above: recede while the code
+    // walkthrough is actively narrating so it reads as atmosphere behind the
     // panel's motion rather than a second, equally-weighted subject.
     const k = heroArtState.dimmed ? 0.55 : 1;
     const cx = w * 0.72;
@@ -1158,7 +1102,7 @@ function initHeroArt() {
 
   // This ambient canvas previously had no in-page stop mechanism beyond the
   // OS-level prefers-reduced-motion setting, unlike every other auto-cycling
-  // element on the page (typed-code, architecture, feature, API and marquee
+  // element on the page (code walkthrough, architecture, feature, API and marquee
   // all have one) — a WCAG 2.2.2 gap most sighted readers have no way to
   // trigger.
   if (pauseBtn) {
@@ -1171,8 +1115,8 @@ function initHeroArt() {
     });
   }
 
-  // The hero's typed-code panel starts its own cycle immediately on load
-  // (see initTypedCode); starting this ambient canvas at the same instant
+  // The hero's code walkthrough starts its own cycle immediately on load
+  // (see initCodeWalkthrough); starting this ambient canvas at the same instant
   // gave a first-time visitor two independent, competing motion sources
   // before they'd finished reading the H1 — a critique's cognitive-load pass
   // caught this. Delaying only the FIRST start (not re-entries after
@@ -1196,7 +1140,7 @@ function initHeroArt() {
 // ---------------------------------------------------------------------------
 
 function boot() {
-  initTypedCode();
+  initCodeWalkthrough();
   initCopyInstall();
   initArchitecture();
   initSections();

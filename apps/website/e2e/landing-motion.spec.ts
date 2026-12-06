@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { arch } from "../src/data/landing-content.js";
+import { arch, lines, stepInfo } from "../src/data/landing-content.js";
 import { expect, test } from "./fixtures.ts";
 
 /**
@@ -8,6 +8,11 @@ import { expect, test } from "./fixtures.ts";
  */
 
 const archControl = (page: Page) => page.locator('[data-pause-for="arch-scenarios"]');
+const heroControl = (page: Page) => page.locator('[data-pause-for="hero-walkthrough"]');
+
+/** The hero listing as the data states it, one string per source line. */
+const heroLines = lines.map((line) => line.t.map(([text]) => text).join(""));
+const litCount = (step: number) => lines.filter((line) => line.s === step).length;
 
 test.describe("without scripts", () => {
   test.use({ javaScriptEnabled: false });
@@ -19,6 +24,21 @@ test.describe("without scripts", () => {
     await expect(page.locator("#arch-diagram")).toContainText(arch[0].svc2[0]);
     await expect(archControl(page)).toBeHidden();
     await expect(archControl(page)).toHaveAttribute("hidden", "");
+  });
+});
+
+test.describe("without scripts, the hero", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("LAND-01: the hero listing and the first step's caption are in the HTML, with no caret", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator(".hero-code .line")).toHaveCount(lines.length);
+    expect(await page.locator(".hero-code .line").allTextContents()).toStrictEqual(heroLines);
+    await expect(page.locator("#cap-title")).toHaveText(stepInfo[0].title);
+    await expect(page.locator("#cap-body")).toHaveText(stepInfo[0].body);
+    await expect(page.locator(".hero-code .line[data-lit]")).toHaveCount(litCount(1));
+    await expect(page.locator('[style*="blink"]')).toHaveCount(0);
+    await expect(heroControl(page)).toBeHidden();
   });
 });
 
@@ -36,6 +56,15 @@ test.describe("with reduced motion", () => {
     await page.waitForTimeout(6000);
     expect(await region.innerText()).toBe(before);
     await expect(page.locator("#arch-trace [data-arch-line]")).toHaveText(arch[0].trace.map(([text]) => text));
+  });
+
+  test("LAND-03: the hero walkthrough starts paused on step 1 and the control reads Play", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.getByRole("button", { name: "Play the code walkthrough" })).toHaveText("Play");
+    await page.locator("#hero-walkthrough").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(6000);
+    await expect(page.locator("#cap-title")).toHaveText(stepInfo[0].title);
+    await expect(page.locator(".hero-code .line[data-lit]")).toHaveCount(litCount(1));
   });
 
   test("LAND-03: a pin still switches the scenario, in full, while paused", async ({ page }) => {
@@ -62,6 +91,21 @@ test.describe("with motion allowed", () => {
     await expect(paused).not.toHaveAttribute("aria-pressed");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Pause the decision scenarios" })).toBeFocused();
+  });
+
+  test("LAND-03: pressing a step lights it, pauses the walkthrough and leaves the control without aria-pressed", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.getByRole("button", { name: "Pause the code walkthrough" })).toHaveText("Pause");
+    const step3 = page.getByRole("button", { name: `Go to step 3: ${stepInfo[2].title}` });
+    await step3.click();
+    await expect(step3).toHaveAttribute("aria-current", "step");
+    await expect(page.locator(".step-dot[aria-current]")).toHaveCount(1);
+    await expect(page.locator("#cap-title")).toHaveText(stepInfo[2].title);
+    await expect(page.locator(".hero-code .line[data-lit]")).toHaveCount(litCount(3));
+    const paused = page.getByRole("button", { name: "Play the code walkthrough" });
+    await expect(paused).toHaveText("Play");
+    await expect(paused).not.toHaveAttribute("aria-pressed");
+    await expect(page.locator("#cap-body")).not.toHaveAttribute("aria-live");
   });
 
   test("LAND-03: the trace and caption announce themselves only after a pin, and the pins carry aria-pressed", async ({ page }) => {

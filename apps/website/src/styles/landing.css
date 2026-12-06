@@ -151,7 +151,7 @@ button:focus-visible,
 
 /* The role-DAG's floaty node groups and dag-flow-dot SMIL animateMotion
    elements otherwise run unconditionally from page load, unlike every other
-   animated section on the page (marquee, hero canvas, typed-code,
+   animated section on the page (marquee, hero canvas, code walkthrough,
    architecture, feature/api cycling), which all pause off-screen via
    `gateByVisibility` (landing.js). `#dag-svg`'s own `initDagAnimations`
    toggles this class from the same IntersectionObserver pattern: the CSS
@@ -300,6 +300,48 @@ button:focus-visible,
 }
 .pause-control[data-state="paused"] .pc-play {
   display: inline;
+}
+
+/* The hero walkthrough (`Hero.astro`): every line is in the HTML and the lit step's lines carry `data-lit`: a 2px
+   Verdict Teal rule on the left and a 0.07 teal tint. No other line is dimmed. */
+.hero-code .line {
+  display: block;
+  padding: 2px 0 2px 10px;
+  margin-left: -12px;
+  border-left: 2px solid transparent;
+  transition: background 0.45s, border-color 0.45s;
+}
+.hero-code .line[data-lit] {
+  border-left-color: var(--verdict-teal);
+  background: oklch(0.72 0.15 195 / 0.07);
+}
+
+/* A step button: a 44x44 hit area around a 16x4 bar, Footnote when inactive and Verdict Teal, Bright when lit. */
+.step-dot {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.step-dot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 4px;
+  margin: -2px 0 0 -8px;
+  border-radius: 999px;
+  background: var(--footnote);
+  transition: background 0.3s;
+}
+.step-dot[aria-current="step"]::after {
+  background: var(--verdict-teal-bright);
 }
 
 .api-row {
