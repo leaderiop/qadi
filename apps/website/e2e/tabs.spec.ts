@@ -232,7 +232,7 @@ test.describe("when a tab computes", () => {
     await expect.poll(() => posts(page)).toEqual(["sql", "sql", "sql"]);
   });
 
-  test("a tab with no controller yet and a hidden tab post nothing", async ({ page }) => {
+  test("the Diff tab with no baseline, and a hidden tab, post nothing", async ({ page }) => {
     await recordPosts(page);
     await page.goto("/playground/", { waitUntil: "load" });
     await page.locator("#tab-diff").click();

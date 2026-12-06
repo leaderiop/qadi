@@ -953,6 +953,131 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         overflow-wrap: anywhere;
       }
 
+      /* Diff: Pin and Clear are outline buttons that wrap one per row on a narrow screen. `aria-disabled` keeps them
+         focusable, so the reason in the baseline line is reachable; the dashed border and Testimony text say so. */
+      .actions.baseline-actions {
+        flex-wrap: wrap;
+        margin-top: 16px;
+      }
+
+      #pin-baseline,
+      #clear-baseline {
+        flex: 1 1 11rem;
+        border: 1px solid var(--footnote);
+        background: transparent;
+        color: var(--parchment);
+      }
+
+      #pin-baseline:hover,
+      #clear-baseline:hover {
+        border-color: var(--gold);
+      }
+
+      #pin-baseline[aria-disabled="true"],
+      #clear-baseline[aria-disabled="true"] {
+        border-style: dashed;
+        color: var(--testimony);
+        cursor: default;
+      }
+
+      #pin-baseline[aria-disabled="true"]:hover,
+      #clear-baseline[aria-disabled="true"]:hover {
+        border-color: var(--footnote);
+      }
+
+      #baseline-line {
+        margin: 16px 0 0;
+        max-width: 68ch;
+        color: var(--testimony);
+        overflow-wrap: anywhere;
+      }
+
+      #baseline-line:empty {
+        display: none;
+      }
+
+      .callout {
+        margin: 0 0 16px;
+        padding: 16px;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--ink-raised);
+        color: var(--testimony-bright);
+        overflow-wrap: anywhere;
+      }
+
+      .callout .label {
+        margin: 0 0 8px;
+        color: var(--parchment);
+      }
+
+      .callout .callout-sentence {
+        max-width: 68ch;
+        margin: 0;
+        color: var(--parchment);
+      }
+
+      .callout code {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--parchment-code);
+        overflow-wrap: anywhere;
+      }
+
+      .diff-list {
+        max-height: 480px;
+        margin: 0;
+        padding: 0;
+        overflow: auto;
+        list-style: none;
+      }
+
+      .diff-row {
+        min-width: 0;
+        padding: 8px 0;
+      }
+
+      .diff-row + .diff-row {
+        border-top: 1px solid var(--hairline);
+      }
+
+      .diff-row .line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--parchment-code);
+        overflow-wrap: anywhere;
+      }
+
+      .diff-row .diff-path {
+        min-width: 0;
+        color: var(--parchment-code);
+        overflow-wrap: anywhere;
+      }
+
+      .diff-row .diff-tag {
+        color: var(--testimony-bright);
+      }
+
+      .diff-row .sentence {
+        max-width: 68ch;
+        margin: 8px 0 0;
+        color: var(--parchment);
+      }
+
+      .diff-row .mono {
+        margin: 8px 0 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--parchment-code);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
       /* Assertions: the rows are built by the page script, so their controls restate the field and button looks. */
       #add-row {
         flex: none;
@@ -1351,7 +1476,24 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             <div id="assertions-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
             <ol id="rows" class="rows"></ol>
           </div>
-          <div id="panel-diff" class="tabpanel" role="tabpanel" aria-labelledby="tab-diff" hidden></div>
+          <div id="panel-diff" class="tabpanel" role="tabpanel" aria-labelledby="tab-diff" hidden>
+            <p class="purpose">
+              Pin a run as the baseline, change an input, then run again to see which nodes of the trace changed.
+            </p>
+            <div class="actions baseline-actions">
+              <button id="pin-baseline" type="button" aria-disabled="true" aria-describedby="baseline-line">Pin this run as the baseline</button>
+              <button id="clear-baseline" type="button" aria-disabled="true" aria-describedby="baseline-line">Clear baseline</button>
+            </div>
+            <p id="baseline-line" role="status" aria-live="polite"></p>
+            <div id="diff-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
+            <div id="callout" class="callout" hidden>
+              <p class="label">Flipped at</p>
+              <p class="callout-sentence"><code id="callout-path"></code><span id="callout-rest"></span></p>
+            </div>
+            <div class="panel" hidden>
+              <ol id="diff-rows" class="diff-list" tabindex="0" role="region" aria-label="Differences"></ol>
+            </div>
+          </div>
           <div id="panel-who" class="tabpanel" role="tabpanel" aria-labelledby="tab-who" hidden>
             <p class="purpose">
               List subjects and see which of them are allowed to do the action above on the resource above.

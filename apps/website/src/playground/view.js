@@ -474,6 +474,196 @@ export const whoView = (outcome, action) => {
 };
 
 /**
+ * One difference as a row: line one is the path, the node kind and, for a verdict change, its label; line two is the
+ * sentence; `before` and `after` are the optional mono lines (`Before: …`, `Now: …`).
+ *
+ * @typedef {object} DifferenceRowView
+ * @property {string} path Core's `tracePathKey` text, as the worker sent it.
+ * @property {string} policyTag
+ * @property {string | undefined} label The node's label, cut for display; only a verdict change carries one.
+ * @property {string} sentence
+ * @property {string | undefined} before
+ * @property {string | undefined} after
+ */
+
+/**
+ * @typedef {object} DifferenceDraft
+ * @property {string} sentence
+ * @property {string} [label]
+ * @property {string} [before]
+ * @property {string} [after]
+ */
+
+/** @param {boolean} value */
+const allowedOrDenied = (value) => (value ? "allowed" : "denied");
+
+/** @param {string | null} reason */
+const reasonText = (reason) => reason ?? "(no reason)";
+
+/** @param {string | null} label */
+const labelText = (label) => (label === null ? "no label" : `"${cutForNotice(label)}"`);
+
+/** @param {ReadonlyArray<string> | null} fields `null` is core's undefined: every field is visible. */
+const fieldListText = (fields) =>
+  fields === null ? "all fields" : fields.length === 0 ? "no fields" : fields.map(cutForNotice).join(", ");
+
+/** @param {ReadonlyArray<{ readonly id: string, readonly advisory: boolean }>} obligations */
+const obligationListText = (obligations) =>
+  obligations.length === 0
+    ? "none"
+    : obligations.map((o) => (o.advisory ? `${cutForNotice(o.id)} (advisory)` : cutForNotice(o.id))).join(", ");
+
+/**
+ * The sentence for each of core's eight difference kinds. The type is a mapped type over the kinds, so a kind the
+ * engine gains and this table lacks fails `astro check`, and the lookup below can never miss.
+ *
+ * @type {{ readonly [K in import("./engine.js").Difference["kind"]]: (row: Extract<import("./engine.js").Difference, { kind: K }>) => DifferenceDraft }}
+ */
+const DIFFERENCE_DRAFTS = {
+  VerdictChanged: (row) => ({
+    sentence: `Verdict: ${allowedOrDenied(row.before)} before, ${allowedOrDenied(row.after)} now.`,
+    ...(row.label === null ? {} : { label: cutForNotice(row.label) }),
+    ...(row.beforeReason === null ? {} : { before: `Before: ${row.beforeReason}` }),
+    ...(row.afterReason === null ? {} : { after: `Now: ${row.afterReason}` }),
+  }),
+  ReasonChanged: (row) => ({
+    sentence: "The reason changed.",
+    before: `Before: ${reasonText(row.before)}`,
+    after: `Now: ${reasonText(row.after)}`,
+  }),
+  UndeterminedChanged: (row) => ({
+    sentence: `This node's answer was ${row.before ? "undetermined" : "established"} before and is ${row.after ? "undetermined" : "established"} now.`,
+  }),
+  PolicyTagChanged: (row) => ({ sentence: `The node kind changed from ${row.before} to ${row.after}.` }),
+  LabelChanged: (row) => ({ sentence: `The label changed from ${labelText(row.before)} to ${labelText(row.after)}.` }),
+  ChildCountChanged: (row) => ({
+    sentence: `The trees differ in shape here: ${row.before} ${row.before === 1 ? "child" : "children"} before, ${row.after} now. Nodes below this one are not compared.`,
+  }),
+  FieldsChanged: (row) => ({
+    sentence: `Visible fields changed from ${fieldListText(row.before)} to ${fieldListText(row.after)}.`,
+  }),
+  ObligationsChanged: (row) => ({
+    sentence: `Obligations changed from ${obligationListText(row.before)} to ${obligationListText(row.after)}.`,
+  }),
+};
+
+/**
+ * One difference as the Diff tab writes it. Nothing here compares anything: the row is the worker's, as core's
+ * `diffTraces` made it.
+ *
+ * @param {import("./engine.js").Difference} difference
+ * @returns {DifferenceRowView}
+ */
+export const differenceView = (difference) => {
+  // The table's type pairs each kind with its own row; indexing it by a union of kinds loses that pairing, so the
+  // lookup is read as the one function it is at runtime.
+  const draft = /** @type {(row: import("./engine.js").Difference) => DifferenceDraft} */ (DIFFERENCE_DRAFTS[difference.kind]);
+  const { sentence, label, before, after } = draft(difference);
+  return { path: difference.path, policyTag: difference.policyTag, label, sentence, before, after };
+};
+
+/**
+ * The Diff status block and what goes under it.
+ *
+ * @typedef {object} DiffView
+ * @property {import("./tabs.js").StatusView} status
+ * @property {{ readonly path: string, readonly rest: string } | undefined} callout The flipped-at sentence, the path first so it can be set in `<code>`; `undefined` hides the callout.
+ * @property {ReadonlyArray<DifferenceRowView>} rows Every difference core found, in its order.
+ */
+
+/** The Diff status block with no baseline: a sentence, and no request behind it. @type {import("./tabs.js").StatusView} */
+export const NO_BASELINE_STATUS = {
+  state: "empty",
+  sentence: "No baseline is pinned, so there is nothing to compare. Pin a run, change an input, then choose Run policy.",
+};
+
+/** The Diff status block while a comparison runs. @returns {import("./tabs.js").StatusView} */
+export const diffRunningView = () => statusLifecycleView("running", "Comparing with the baseline...");
+
+/**
+ * The Diff answer: the count line, the callout when a verdict flipped, and one row per difference. A current run that
+ * was refused or failed shows 132's sentence and no rows.
+ *
+ * @param {Exclude<import("./engine.js").DiffOutcome, import("./engine.js").Pinned | import("./engine.js").Cleared>} outcome
+ * @returns {DiffView}
+ */
+export const diffView = (outcome) => {
+  if (outcome._tag === "NoBaseline") return { status: NO_BASELINE_STATUS, callout: undefined, rows: [] };
+  if (outcome._tag === "Refused") return { status: statusRefusedView(outcome), callout: undefined, rows: [] };
+  if (outcome._tag === "Failed") {
+    const card = verdictView(outcome);
+    return {
+      status: { state: "failed", word: card.word, sentence: card.detail, ...(card.mono === undefined ? {} : { mono: card.mono }) },
+      callout: undefined,
+      rows: [],
+    };
+  }
+  const count = outcome.differences.length;
+  const flip = outcome.flippedAt === null ? undefined : outcome.differences.find((row) => row.path === outcome.flippedAt);
+  return {
+    status: {
+      state: "answered",
+      sentence:
+        count === 0
+          ? "No difference. This run matches the baseline at every node of the trace."
+          : count === 1
+            ? "1 difference from the baseline."
+            : `${count} differences from the baseline.`,
+    },
+    callout:
+      flip?.kind === "VerdictChanged"
+        ? {
+            path: flip.path,
+            rest: ` (${flip.policyTag}) is the outermost node whose verdict changed: ${allowedOrDenied(flip.before)} before, ${allowedOrDenied(flip.after)} now.`,
+          }
+        : undefined,
+    rows: outcome.differences.map(differenceView),
+  };
+};
+
+/**
+ * The baseline line's states: what a Pin would do now, or what just happened to the baseline.
+ *
+ * @typedef {{ readonly _tag: "NoneYet" }
+ *   | { readonly _tag: "NoDecidedRun" }
+ *   | { readonly _tag: "NotDecided", readonly word: "Refused" | "Failed" | "Stopped" | "Crashed" | "Not loaded" }
+ *   | { readonly _tag: "Pinned", readonly verdict: "Allow" | "Deny" }
+ *   | { readonly _tag: "Cleared" }
+ *   | { readonly _tag: "Lost" }
+ *   | { readonly _tag: "Evaluator", readonly kind: LifecycleKind }} BaselineLine
+ */
+
+/**
+ * The sentence `#baseline-line` shows. `Evaluator` is 132's own sentence for a pin that never reached an answer.
+ *
+ * @param {BaselineLine} state
+ * @returns {string}
+ */
+export const baselineLineView = (state) => {
+  switch (state._tag) {
+    case "NoneYet":
+      return "No baseline yet. Choose Pin this run as the baseline to keep this run for comparison.";
+    case "NoDecidedRun":
+      return "There is no decided run to pin yet. Choose Run policy first.";
+    case "NotDecided":
+      return `Only a decided run can be a baseline. The last run was ${state.word}, so there is nothing to pin.`;
+    case "Pinned":
+      return `Baseline pinned: ${state.verdict}. Later runs are compared with it until you clear it or reload the page.`;
+    case "Cleared":
+      return "Baseline cleared.";
+    case "Lost":
+      return "The baseline was lost when the evaluator restarted. Pin a run again.";
+    case "Evaluator":
+      return lifecycleView(state.kind).detail;
+    default: {
+      /** @type {never} */
+      const unreachable = state;
+      return unreachable;
+    }
+  }
+};
+
+/**
  * The panels for a lifecycle state: `undefined` keeps the previous panels (loading and running wait for a
  * reply), and every other kind made no decision, so it shows the empty line.
  *

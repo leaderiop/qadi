@@ -9,6 +9,7 @@
  */
 import presets from "../data/playground-presets.json";
 import { assertionsController } from "./assertions.js";
+import { diffController } from "./diff.js";
 import { sqlController } from "./sql.js";
 import { decodeFragment, encodeState, presetFragment } from "./share.js";
 import { mountTabs, selectedTab } from "./tabs.js";
@@ -146,8 +147,17 @@ const outstanding = new Map();
 const controllers = new Map();
 /** The inputs key of each tab's last request, so selecting a tab asks only when an input changed since. @type {Map<string, string>} */
 const lastKey = new Map();
+/**
+ * The request lane of a Pin or a Clear. It reaches the worker as the `diff` kind, but is tracked apart from the Diff
+ * tab's own comparison, so neither supersedes the other.
+ */
+const BASELINE_LANE = "diff-baseline";
 /** True for a run the visitor started, which scrolls the answer into view under 60rem. */
 let visitorRun = false;
+/** The newest Result request and the four strings it sent, so a decided answer can be pinned as it was run. @type {{ id: number, fields: import("./engine.js").PlaygroundInput } | undefined} */
+let sentRun;
+/** The latest Result run as the Diff tab reads it: what it sent and how it ended. @type {import("./diff.js").LastRun | undefined} */
+let lastRun;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let loadTimer;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -275,6 +285,18 @@ const show = (id, outcome) => {
   setCard(verdictView(outcome));
   setPanels(panelsView(outcome));
   markRefused(outcome);
+  if (sentRun?.id === id) {
+    lastRun = { fields: sentRun.fields, word: outcome._tag === "Decided" ? outcome.verdict : outcome._tag };
+    diff.runChanged();
+  }
+};
+
+/** What the Result card says a run ended as, for the states that are not a decision. @type {Readonly<Partial<Record<import("./view.js").LifecycleKind, "Stopped" | "Crashed" | "Not loaded">>>} */
+const ENDED_AS = {
+  stopped: "Stopped",
+  crashed: "Crashed",
+  "not-loaded-timeout": "Not loaded",
+  "not-loaded-unsupported": "Not loaded",
 };
 
 /**
@@ -301,6 +323,15 @@ const lifecycle = (kind, state, message) => {
   retry.toggleAttribute("hidden", state !== "not-loaded-timeout");
   if (kind === "run") {
     showLifecycle(state, message);
+    const ended = ENDED_AS[state];
+    if (ended !== undefined && sentRun !== undefined) {
+      lastRun = { fields: sentRun.fields, word: ended };
+      diff.runChanged();
+    }
+    return;
+  }
+  if (kind === BASELINE_LANE) {
+    diff.showBaselineLifecycle(state);
     return;
   }
   const controller = controllers.get(kind);
@@ -342,6 +373,10 @@ const route = (kind, id, outcome) => {
     show(id, outcome);
     return;
   }
+  if (kind === BASELINE_LANE) {
+    diff.showBaseline(outcome);
+    return;
+  }
   const controller = controllers.get(kind);
   if (controller === undefined) return;
   controller.show(outcome);
@@ -360,6 +395,8 @@ const stopWorker = () => {
   worker = undefined;
   isReady = false;
   queued = [];
+  // The baseline lived in the worker's one slot and went with it.
+  diff.baselineLost();
 };
 
 /** @param {Worker} posted */
@@ -389,7 +426,7 @@ const answered = (id, posted) => {
 const post = (request) => {
   const posted = worker;
   if (posted === undefined) return;
-  posted.postMessage({ id: request.id, kind: request.kind, input: request.input });
+  posted.postMessage({ id: request.id, kind: request.kind === BASELINE_LANE ? "diff" : request.kind, input: request.input });
   unanswered.set(request.id, request.kind);
   lifecycle(request.kind, "running");
   // Arm once, when the worker goes from idle to busy: a newer run queues behind a hung one and buys it no time.
@@ -502,7 +539,9 @@ const run = (byVisitor = true) => {
   resetFields();
   linkNotice.textContent = "";
   visitorRun = byVisitor;
-  const id = ask("run", currentFields());
+  const sent = currentFields();
+  const id = ask("run", sent);
+  sentRun = { id, fields: sent };
   const shown = shownController();
   if (shown !== undefined) askTab(shown);
   return id;
@@ -666,6 +705,16 @@ const assertions = assertionsController({ fields: currentFields, markRefused });
 controllers.set(assertions.kind, assertions);
 const who = whoController({ fields: currentFields, markRefused });
 controllers.set(who.kind, who);
+const diff = diffController({
+  fields: currentFields,
+  lastRun: () => lastRun,
+  askBaseline: (input) => {
+    visitorRun = false;
+    ask(BASELINE_LANE, input);
+  },
+  markRefused,
+});
+controllers.set(diff.kind, diff);
 // The page loads on the first preset, so its rows are the ones shown until another is chosen.
 if (presets[0] !== undefined) assertions.setRows(presetRows(presets[0]));
 
