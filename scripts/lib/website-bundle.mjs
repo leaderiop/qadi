@@ -80,8 +80,10 @@ export const WORKER_SINKS = Object.freeze([
   { name: "eval(", pattern: /(?<![\w$])eval\s*\(/ },
   { name: "new Function", pattern: /\bnew\s+Function\b/ },
   { name: "importScripts", pattern: /\bimportScripts\b/ },
-  // The bare call a bundled library uses for a globalThis shim, and how a minifier writes an indirect eval.
-  { name: "Function(", pattern: /(?<![\w$.])Function\s*\(/ },
+  // The call a bundled library uses for a globalThis shim, bare or on a global object (sinks.test.ts reads both
+  // as a sink); a dot after any other object is a method that happens to be named Function, so it stays clean.
+  { name: "Function(", pattern: /(?<![\w$])(?:globalThis|window|self)\s*\??\.\s*Function\s*\(|(?<![\w$.])Function\s*\(/ },
+  // How a minifier writes an indirect eval.
   { name: "indirect eval", pattern: /\(\s*0\s*,\s*eval\s*\)/ },
   { name: "string timer", pattern: /\bset(?:Timeout|Interval)\s*\(\s*["'`]/ },
 ]);
@@ -593,6 +595,18 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
     s.chunks.set(WORKER, `const a="${FINGERPRINT}";const g=Function("return this")()`);
     return s;
   }),
+  planted("a globalThis.Function( call in a worker chunk", "holds Function(", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";const g=globalThis.Function("return this")()`);
+    return s;
+  }),
+  planted("a window.Function( call in a worker chunk", "holds Function(", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";window.Function(1)`);
+    return s;
+  }),
+  planted("a self.Function( call in a worker chunk", "holds Function(", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";self.Function(1)`);
+    return s;
+  }),
   planted("an indirect eval in a worker chunk", "holds indirect eval", (s) => {
     s.chunks.set(WORKER, `const a="${FINGERPRINT}";(0,eval)("1")`);
     return s;
@@ -604,7 +618,7 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
   planted("a function-valued setTimeout and a method named Function are clean", [], (s) => {
     s.chunks.set(
       WORKER,
-      `const a="${FINGERPRINT}",b="${FINGERPRINT_TWO}";setTimeout(go,1);x.Function(1);const o=function(){}`,
+      `const a="${FINGERPRINT}",b="${FINGERPRINT_TWO}";setTimeout(go,1);x.Function(1);t.self.Function;n.window2.Function(1);const o=function(){}`,
     );
     return s;
   }),
