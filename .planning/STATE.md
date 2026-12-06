@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-21-PLAN.md
-last_updated: "2026-12-06T05:01:06.065Z"
+stopped_at: Completed 122-22-PLAN.md
+last_updated: "2026-12-06T05:29:31.791Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 36a2b909c23254bdac30a1da97bd69d492b0f947
+state_head: 57473be77b850b18a54138fbb315e1f5d768e2f6
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 61
+  completed_plans: 62
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 24 of 35
+Plan: 25 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1115,6 +1115,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P33 | 25 min | 2 tasks | 11 files |
 | Phase QD-122 P20 | 2 sessions | 3 tasks | 19 files |
 | Phase 122 P21 | about four sessions | 3 tasks | 28 files |
+| Phase QD-122 P22 | about three sessions | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -2077,6 +2078,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: An Effect UI gate or a gate in a closed shadow root is listed with the lens's own reason and never outlined
 - [Phase 122]: 122-21: the partner key is plain p, decided autonomously (no grid, tab or toggle key uses it; a Ctrl, Alt or Meta chord is never the grid's)
 - [Phase 122]: 122-21: the owner approved Space to select, the Log counts line, the stop card above Inspector, Policies and Simulator, and C4 (1 and 2 subscribes) and C6 (1@50 first read) on 2026-12-06
+- [Phase QD-122]: Plan 22: a hand-written view reaches a panel through mountDock's adapt seam; the what-if table is driven by real sweeps, with a handed report only where no sweep produces the row
 
 ### Pending Todos
 
@@ -2200,8 +2202,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T05:01:05.858Z
-Stopped at: Completed 122-21-PLAN.md
+Last session: 2026-12-06T05:29:31.302Z
+Stopped at: Completed 122-22-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
