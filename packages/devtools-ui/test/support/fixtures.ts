@@ -70,24 +70,33 @@ export const allow = (options?: {
   readonly evaluationId?: string;
   readonly subjectId?: string;
   readonly durationMillis?: number;
+  readonly trace?: AllowingTrace;
+  readonly visibleFields?: ReadonlyArray<string> | undefined;
+  readonly obligations?: ReadonlyArray<Allow["obligations"][number]>;
 }): Allow =>
   new Allow({
     evaluationId: options?.evaluationId ?? "ev-1",
     subjectId: makeSubjectId(options?.subjectId ?? "alice"),
     durationMillis: options?.durationMillis ?? 1,
-    trace: allowTrace,
+    trace: {
+      ...(options?.trace ?? allowTrace),
+      // The decision reads both from its trace, so an override goes into the trace.
+      ...(options !== undefined && Object.hasOwn(options, "visibleFields") ? { visibleFields: options.visibleFields } : {}),
+      ...(options?.obligations === undefined ? {} : { obligations: options.obligations }),
+    },
   });
 
 export const deny = (options?: {
   readonly evaluationId?: string;
   readonly subjectId?: string;
   readonly reason?: string;
+  readonly trace?: DenyingTrace;
 }): Deny =>
   new Deny({
     evaluationId: options?.evaluationId ?? "ev-1",
     subjectId: makeSubjectId(options?.subjectId ?? "alice"),
     durationMillis: 1,
-    trace: { ...denyTrace, ...(options?.reason === undefined ? {} : { reason: options.reason }) },
+    trace: { ...(options?.trace ?? denyTrace), ...(options?.reason === undefined ? {} : { reason: options.reason }) },
   });
 
 /** A `Decision` record, stamped. The workhorse of these tests. */
@@ -214,7 +223,7 @@ export const openDock = (dock: MountedDock): Promise<void> =>
   inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
 
 /** Selects a tab by its role and name. */
-export const goTo = (dock: MountedDock, tab: string): Promise<void> => inAct(() => dock.within.getByRole("tab", tab).click());
+export const goTo = (dock: MountedDock, tab: string | RegExp): Promise<void> => inAct(() => dock.within.getByRole("tab", tab).click());
 
 /** The text of the dock root's one alert region. */
 export const alertText = (dock: MountedDock): string => dock.root.querySelector("[role=alert]")?.textContent ?? "";

@@ -23,6 +23,17 @@ export const servicesInput = (
   };
 } => ({ services: { subscribe: () => () => {}, getSnapshot: () => view } });
 
+/**
+ * `ServicesView`'s four states, built by hand: the type is public and its constructors are not, and a view written out
+ * here is what the panel is exercised with.
+ */
+export const View = {
+  Withheld: (): ServicesView => ({ _tag: "Withheld" }),
+  NotHanded: (): ServicesView => ({ _tag: "NotHanded" }),
+  Failed: (fields: { readonly reason: string }): ServicesView => ({ _tag: "Failed", ...fields }),
+  Read: (fields: { readonly rows: ReadonlyArray<PortCardRow>; readonly cache: string }): ServicesView => ({ _tag: "Read", ...fields }),
+};
+
 /** One card row with plain defaults, the fields a test cares about spread over them. */
 export const cardRow = (
   port: WiredServiceName,
