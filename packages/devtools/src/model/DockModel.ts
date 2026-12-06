@@ -133,7 +133,7 @@ export interface DockModelInputs {
    * What to sample while the dock is mounted: the application's layer and the
    * port-call collector, each optional.
    *
-   * The way to keep the Services and React panels current without writing the
+   * The way to keep the Services and Guards panels current without writing the
    * loop: the dock samples on a schedule, keeps a reading's identity while it is
    * unchanged, and releases the layer on unmount. Absent, nothing is sampled and
    * the panels explain what they would need; `{}` samples the metric reads

@@ -11,6 +11,7 @@
       "@qadi/effect-ui",
       "@qadi/http",
       "@qadi/devtools",
+      "@qadi/devtools-ui",
       "@qadi/audit",
       "@qadi/predicate-sql",
       "@qadi/predicate-prisma"
