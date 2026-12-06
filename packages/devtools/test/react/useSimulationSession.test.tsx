@@ -19,7 +19,8 @@ import { gte, hasAttribute } from "@qadi/core";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import type { SimulationSnapshot } from "../../src/model/SimulationSession.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
-import { useSimulationSession } from "../../src/react/useSimulationSession.ts";
+import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
+import { useSimulationSession, useSimulationSnapshot } from "../../src/react/useSimulationSession.ts";
 import type { UseSimulationSessionInput } from "../../src/react/useSimulationSession.ts";
 import { decisionRecord } from "../helpers.ts";
 import { entryOf, sighting, slow } from "../simulationFixtures.ts";
@@ -174,4 +175,18 @@ describe("useSimulationSession", () => {
     assert.strictEqual(result.current?.snapshot.policy._tag, "Seeded");
     assert.strictEqual(result.current?.snapshot.draft.action, "read");
   });
+});
+
+describe("useSimulationSnapshot", () => {
+  it.effect("is a view of a session the caller owns, and follows it", () =>
+    Effect.gen(function* () {
+      const session = yield* makeSimulationSession({ sightings });
+      const { result } = renderHook(() => useSimulationSnapshot(session));
+      assert.strictEqual(result.current.session, session);
+      assert.strictEqual(result.current.snapshot, session.getSnapshot());
+
+      act(() => session.chooseSource("Live"));
+      assert.strictEqual(result.current.snapshot, session.getSnapshot());
+    }),
+  );
 });

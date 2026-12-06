@@ -9,7 +9,8 @@ import { assert, describe, it } from "@effect/vitest";
 import { act, render, screen } from "@testing-library/react";
 import { makeExternalStore, type ExternalStore } from "../../src/model/ExternalStore.ts";
 import { makeTimelineStore } from "../../src/model/TimelineStore.ts";
-import { usePaused, useStoreSnapshot } from "../../src/react/useStoreSnapshot.ts";
+import { diagnosticsOff, diagnosticsStarting } from "../../src/model/DiagnosticsFeed.ts";
+import { useDiagnosticsStatus, usePaused, useStoreSnapshot } from "../../src/react/useStoreSnapshot.ts";
 
 interface Counted<A> {
   readonly store: ExternalStore<A>;
@@ -103,5 +104,25 @@ describe("the store-snapshot hook", () => {
 
     view.rerender(<PausedReader timeline={counting} />);
     assert.strictEqual(subscribed, 1);
+  });
+
+  it("S4 reads a diagnostics readout's status alone, the very status it published", () => {
+    const readout = makeExternalStore(diagnosticsOff);
+    const seen: Array<unknown> = [];
+    const Probe = () => {
+      const status = useDiagnosticsStatus({
+        subscribe: readout.subscribe,
+        getSnapshot: readout.getSnapshot,
+        restart: () => undefined,
+      });
+      seen.push(status);
+      return <span data-testid="status">{status._tag}</span>;
+    };
+    render(<Probe />);
+    assert.strictEqual(screen.getByTestId("status").textContent, "Off");
+
+    act(() => readout.set(diagnosticsStarting));
+    assert.strictEqual(screen.getByTestId("status").textContent, "Starting");
+    assert.strictEqual(seen[seen.length - 1], diagnosticsStarting.status);
   });
 });
