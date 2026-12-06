@@ -52,7 +52,7 @@ const openGuards = async (records: ReadonlyArray<StoredRecord> = [], extra: { re
     mountDock({ gates: page.registry, questions: () => asked, source: sourceOf(records), ...extra }),
   );
   await inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(records.length)));
-  await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
   await inAct(() => dock.model.dock.setTab("questions"));
   return { page, dock };
 };
@@ -69,7 +69,7 @@ const byTestId = (scope: ParentNode, id: string): ReadonlyArray<HTMLElement> =>
 describe("the Guards tab, with and without what it reads (DVISL-05)", () => {
   it("says where live guards come from, and that no atom set was handed, when nothing was handed", async () => {
     const dock = await inAct(() => mountDock({ source: sourceOf([]) }));
-    await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
     await inAct(() => dock.model.dock.setTab("questions"));
     const tab = panel(dock.root);
 

@@ -27,7 +27,7 @@ const sourceOf = (records: ReadonlyArray<StoredRecord>): Source => ({
 const openSimulator = async (records: ReadonlyArray<StoredRecord>): Promise<MountedDock> => {
   const dock = await inAct(() => mountDock({ source: sourceOf(records) }));
   await inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(records.length)));
-  await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
   await inAct(() => dock.model.dock.setTab("simulator"));
   return dock;
 };

@@ -45,11 +45,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("the collapsed pill has no violation", async ({ page }) => {
-      // Open finding, awaiting the owner's decision: axe's `label-content-name-mismatch` reports the pill, whose visible
-      // text (`◆ qadi✓ 27✕ 15! 0Alt+Shift+Q`) is not contained in its accessible name (`Open Qadi devtools. 27 allowed, ...`),
-      // `aria-hidden` on the spans or not. Any fix changes the pill's approved name or its approved content. The claim below
-      // is the rule, unweakened; `fail` keeps it green while the finding is open and turns it red the day it is fixed.
-      test.fail();
       await page.goto("/");
       await expect(pill(page)).toBeVisible();
       expect(await violationsIn(page, DOCK_ROOT)).toEqual([]);

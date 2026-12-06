@@ -23,7 +23,7 @@ const rowsOf = async (container: HTMLElement): Promise<number> => {
   const root = host?.shadowRoot;
   if (root === null || root === undefined) throw new Error("no island host with an open root");
   const queries = within(root);
-  const pill = queries.queryByRole("button", /^Open Qadi devtools/);
+  const pill = queries.queryByRole("button", /^Qadi devtools/);
   if (pill !== null) await act(async () => pill.click());
   await act(async () => {});
   return queries.queryAllByRole("row").filter((row) => row.getAttribute("aria-rowindex") !== "1").length;

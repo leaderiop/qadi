@@ -44,7 +44,7 @@ const settled = (dock: MountedDock, rows: number): Promise<void> =>
   inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(rows)));
 
 const open = (dock: MountedDock): Promise<void> =>
-  inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
 
 /** The data rows: every `row` but the header, which is `aria-rowindex` 1. */
 const bodyRows = (dock: MountedDock): ReadonlyArray<HTMLElement> =>

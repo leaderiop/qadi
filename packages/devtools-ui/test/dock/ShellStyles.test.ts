@@ -20,7 +20,7 @@ const declares = (selector: string, expected: Readonly<Record<string, string>>, 
   for (const [property, value] of Object.entries(expected)) expect(found.get(property), `${selector} ${property}`).toBe(value);
 };
 
-const open = (dock: MountedDock): Promise<void> => inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+const open = (dock: MountedDock): Promise<void> => inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
 
 const sourceOf = (dropped: DroppedRecords = NO_DROPS): Source => ({
   read: Effect.succeed({ backlog: [], live: Stream.empty, dropped: Effect.succeed(dropped) }),
@@ -41,6 +41,17 @@ describe("the shell's rules (DVISL-02, DVISL-04, DVISL-06, ADR-QD-242)", () => {
       "max-width": "calc(100vw - 32px)",
       "z-index": "2147483647",
     });
+  });
+
+  it("draws the pill's glyph, counts and chord as generated content, keeping their colours", () => {
+    expect(rule(".qd-pill-mark::before").get("content")).toBe('"◆ "');
+    for (const part of ["allow", "deny", "failed", "dropped", "hint"]) {
+      expect(rule(`.qd-pill-${part}::before`).get("content"), part).toBe("attr(data-text)");
+    }
+    declares(".qd-pill-allow", { color: "var(--qd-allow)", "font-weight": "600" });
+    declares(".qd-pill-deny", { color: "var(--qd-deny)", "font-weight": "600" });
+    declares(".qd-pill-failed", { color: "var(--qd-warn)", "font-weight": "600" });
+    declares(".qd-pill-hint", { color: "var(--qd-muted)" });
   });
 
   it(".qd-dock overlays the page above everything, and each placement fills its edge at --qd-size with one 1 px border on the page-facing side", () => {
@@ -154,7 +165,7 @@ describe("the rendered shell carries the classes those rules target (DVISL-02, D
   it("puts .qd-pill on the pill and .qd-visually-hidden on both live regions", async () => {
     const dock = await inAct(() => mountDock());
 
-    expect(dock.within.getByRole("button", /^Open Qadi devtools/).classList.contains("qd-pill")).toBe(true);
+    expect(dock.within.getByRole("button", /^Qadi devtools/).classList.contains("qd-pill")).toBe(true);
     expect(dock.within.getByRole("status").classList.contains("qd-visually-hidden")).toBe(true);
     expect(dock.within.getByRole("alert").classList.contains("qd-visually-hidden")).toBe(true);
   });

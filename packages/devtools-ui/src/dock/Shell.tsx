@@ -113,7 +113,8 @@ function Pill({ model, sessions }: Pick<DockProps, "model" | "sessions">): React
     toggleKey: sessions.toggleKey,
     isMac: sessions.isMac,
   });
-  // The name states the counts, so the visible content is hidden from assistive technology.
+  // The button's one text node is `qadi`; the glyph, the counts and the chord are generated content read off `data-text`
+  // (decoration, so the visible label is contained in the name), and the name states the counts.
   return (
     <button
       className="qd-pill"
@@ -123,16 +124,12 @@ function Pill({ model, sessions }: Pick<DockProps, "model" | "sessions">): React
       data-focus="pill"
       onClick={() => sessions.shell.toggle()}
     >
-      <span className="qd-pill-mark" aria-hidden="true">
-        ◆ qadi
-      </span>
-      <span className="qd-pill-allow" aria-hidden="true">{`✓ ${pill.allowed}`}</span>
-      <span className="qd-pill-deny" aria-hidden="true">{`✕ ${pill.denied}`}</span>
-      <span className="qd-pill-failed" aria-hidden="true">{`! ${pill.failed}`}</span>
-      {pill.dropped !== undefined && <span aria-hidden="true">{pill.dropped}</span>}
-      <span className="qd-pill-hint" aria-hidden="true">
-        {pill.hint}
-      </span>
+      <span className="qd-pill-mark">qadi</span>
+      <span className="qd-pill-allow" aria-hidden="true" data-text={`✓ ${pill.allowed}`} />
+      <span className="qd-pill-deny" aria-hidden="true" data-text={`✕ ${pill.denied}`} />
+      <span className="qd-pill-failed" aria-hidden="true" data-text={`! ${pill.failed}`} />
+      {pill.dropped !== undefined && <span className="qd-pill-dropped" aria-hidden="true" data-text={pill.dropped} />}
+      <span className="qd-pill-hint" aria-hidden="true" data-text={pill.hint} />
     </button>
   );
 }

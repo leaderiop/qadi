@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -186,10 +186,11 @@ Rejected, each for its own reason:
   (`element.style.setProperty`), which a content security policy does not govern.
 - **No style leaks in or out.** `:host { all: initial; }`, the root restates its font, colour, line height, box sizing and
   colour scheme, sizes are `px` and never `rem`, and the island writes no global style.
-- **The top layer.** The shell host and the lens overlay host use `popover="manual"` and `showPopover()` where the platform has
-  it, so they paint above host content and host modals without a z-index contest, and otherwise `position: fixed` at the
-  maximum `z-index`. A Chromium check opens a host `<dialog>` with `showModal()` and records whether the dock stays operable, and
-  this record states the result.
+- **The top layer.** The shell host is `position: fixed` at the maximum `z-index`, and the lens overlay's host is a `popover="manual"`
+  shown with `showPopover()` where the platform has it, so the overlay paints above host content without a z-index contest. A host
+  modal opened with `showModal()` makes the dock inert until it closes, whichever of the two the shell is: that is the host's choice,
+  measured in Chromium and recorded under "Host modals" below. (Revision 1.4 amends this bullet: it once made the shell host a
+  popover as well, which the build never did and the measurement shows would not have kept the dock operable.)
 
 Rejected: a fixed `z-index` alone, which loses to any host modal in the top layer; making the dock a modal, which would trap the
 host.
@@ -423,10 +424,11 @@ the dock reachable beside a modal, is refuted:
   selected tab) as the chord and the keys left it. A dock cannot lift a host modal's inertness, and making itself a modal would trap the host,
   which this record rejects above.
 
-One divergence from the list under "The top layer" above is recorded and not resolved here: the island's shell host is `position: fixed` at the
-maximum `z-index` and is not a popover; only the lens overlay's host is. Given the measurement, a popover shell would paint above a modal's backdrop
-and still be inert, so the interactive outcome is the same either way. Whether the shell host should still be a popover is the owner's call, and
-Phase 128's hostile-host journey re-checks this behaviour against whatever is chosen.
+**Decided by the owner, 2026-12-06: the shell host stays `position: fixed` at the maximum `z-index`, and only the lens overlay is a
+popover.** The shell was never built as a popover. A popover shell would paint above a modal's backdrop and still be inert, so the
+interactive outcome is the same either way, and the code is kept as built. Under a host modal the dock is inert until the modal closes, which
+is the host's choice. Where the earlier text of this record, or the phase's CONTEXT and UI-SPEC, call the shell host a popover, this
+decision supersedes it. Phase 128's hostile-host journey re-checks the behaviour against it.
 
 ## Chromium findings
 
@@ -441,9 +443,13 @@ Phase 128's hostile-host journey re-checks this behaviour against whatever is ch
 - **A 320 px dock width overflowed on two tabs.** The Policies tab's 200 px rail left the editor 103 px and both scrolled sideways, and the
   Simulator's wide input kept a 320 px minimum. Under 560 px the rail stacks above the editor, and the input's minimum is bounded by its panel.
   No element of the dock's root but the tablist scrolls sideways at 320 px on any of the seven tabs.
-- **Axe, scoped into the dock's root at the four WCAG tags, passes** with the dock collapsed or open on each of its seven tabs and with the pick's
-  popover open, in the light and the dark scheme, with one exception: the collapsed pill reports `label-content-name-mismatch`, because its
-  visible text is not contained in its accessible name. It is recorded as an open finding that changes the pill's approved name or content.
+- **Axe, scoped into the dock's root at the four WCAG tags, passes** with the dock collapsed or open on each of its seven tabs and with the
+  pick's popover open, in the light and the dark scheme. The collapsed pill first reported `label-content-name-mismatch`, because its visible
+  text (`◆ qadi✓ 27✕ 15! 0Alt+Shift+Q`) was not contained in its accessible name. Decided by the owner, 2026-12-06: the button's only text node
+  is `qadi`, and the glyph, the three counts, the dropped short form and the chord are generated content (`::before` with `content:
+  attr(data-text)`), so axe reads no visible text beyond the word. The accessible name is `Qadi devtools: {allowed} allowed, {denied}
+  denied, {failed} failed[, {dropped}]. Open with {chord}.`, which begins with that word and keeps the counts. The rule set and the scope are
+  unchanged.
 
 ## Related
 

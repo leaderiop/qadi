@@ -220,7 +220,7 @@ export const settle = async (): Promise<void> => {
 
 /** Opens the collapsed dock by its pill. */
 export const openDock = (dock: MountedDock): Promise<void> =>
-  inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
 
 /** Selects a tab by its role and name. */
 export const goTo = (dock: MountedDock, tab: string | RegExp): Promise<void> => inAct(() => dock.within.getByRole("tab", tab).click());

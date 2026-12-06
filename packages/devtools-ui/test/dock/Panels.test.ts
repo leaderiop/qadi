@@ -35,7 +35,7 @@ const settled = (dock: MountedDock, rows: number): Promise<void> =>
 const openWith = async (records: ReadonlyArray<StoredRecord>, capacity = 50): Promise<MountedDock> => {
   const dock = await inAct(() => mountDock({ capacity, source: sourceOf(records) }));
   await settled(dock, records.length);
-  await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
   return dock;
 };
 
@@ -207,7 +207,7 @@ const quiet = sourceOf([]);
 /** Mounts a dock over no records with `options`, opens it, and selects `tab`; returns the open tabpanel. */
 const showing = async (tab: RegExp, options: Parameters<typeof mountDock>[0]): Promise<{ readonly dock: MountedDock; readonly panel: HTMLElement }> => {
   const dock = await inAct(() => mountDock({ source: quiet, ...options }));
-  await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
   await inAct(() => dock.within.getByRole("tab", tab).click());
   return { dock, panel: dock.within.getByRole("tabpanel") };
 };
@@ -347,7 +347,7 @@ describe("the diagnostics stop in the Services tab says one sentence in the root
       mountDock({ source: quiet, diagnostics: { collector: collectorFailingAt(failAt, lastFailure), ...(intervalMillis === undefined ? {} : { intervalMillis }) } }),
     );
     await inAct(() => vi.waitFor(() => expect(dock.root.querySelector("[role=alert]")?.textContent).not.toBe("")));
-    await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
     await inAct(() => dock.within.getByRole("tab", /^Services/).click());
     return { dock, panel: dock.within.getByRole("tabpanel") };
   };

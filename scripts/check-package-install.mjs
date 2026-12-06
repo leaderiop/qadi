@@ -804,7 +804,8 @@ await settle();
 const pill = root?.querySelector("button[aria-expanded='false']");
 if (root === null || root === undefined) problems.push("the mount left no open root");
 else if (pill === null) problems.push("the mount rendered no collapsed pill");
-else if (pill.getAttribute("aria-label") !== "Open Qadi devtools. 0 allowed, 0 denied, 0 failed.") {
+// The chord is written for the platform the sandbox reports, so either form is the default chord.
+else if (!/^Qadi devtools: 0 allowed, 0 denied, 0 failed\. Open with (?:Alt\+Shift\+Q|⌥⇧Q)\.$/.test(pill.getAttribute("aria-label") ?? "")) {
   problems.push("the pill is named " + pill.getAttribute("aria-label"));
 } else {
   pill.click();

@@ -81,7 +81,7 @@ const mountDock = async (options: MountDevtoolsOptions): Promise<Dock> => {
   const dock: Dock = { handle, root, container };
   docks.push(dock);
   const pill = Array.from(root.querySelectorAll("button")).find((button) =>
-    (button.getAttribute("aria-label") ?? button.textContent ?? "").startsWith("Open Qadi devtools"),
+    (button.getAttribute("aria-label") ?? button.textContent ?? "").startsWith("Qadi devtools"),
   );
   assert.ok(pill !== undefined, "the collapsed dock offers its pill");
   await inAct(() => pill.click());

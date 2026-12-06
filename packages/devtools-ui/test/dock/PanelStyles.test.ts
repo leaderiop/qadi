@@ -45,7 +45,7 @@ const wired = { reading: { wiring: WiringRead.Read({ report }), activity: [], po
 /** Mounts a dock with `options`, opens it on the Services tab, and returns that tab's panel. */
 const servicesOf = async (options: Parameters<typeof mountDock>[0]): Promise<{ readonly dock: MountedDock; readonly panel: HTMLElement }> => {
   const dock = await inAct(() => mountDock({ source: quiet, ...options }));
-  await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
   await inAct(() => dock.within.getByRole("tab", /^Services/).click());
   return { dock, panel: dock.within.getByRole("tabpanel") };
 };
@@ -116,7 +116,7 @@ describe("the classes the rules are drawn on (DVISL-05, ADR-QD-242)", () => {
     };
     const dock = await inAct(() => mountDock({ source: quiet, diagnostics: { collector } }));
     await inAct(() => vi.waitFor(() => expect(dock.root.querySelector("[role=alert]")?.textContent).not.toBe("")));
-    await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
     await inAct(() => dock.within.getByRole("tab", /^Services/).click());
     expect(dock.root.querySelector("[data-testid=qadi-stop-reason]")?.classList.contains("qd-wrap")).toBe(true);
   });

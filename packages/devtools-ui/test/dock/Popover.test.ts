@@ -45,7 +45,7 @@ const openDock = async (records: ReadonlyArray<StoredRecord>) => {
   const page = gatePage();
   const dock = await inAct(() => mountDock({ gates: page.registry, source: sourceOf(records) }));
   await inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(records.length)));
-  await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
   return { page, dock };
 };
 
@@ -279,7 +279,7 @@ describe("a second pick (DVISL-07)", () => {
 describe("the Lens toggle (DVISL-07, ADR-QD-242)", () => {
   it("is aria-disabled with a reason in the dock when no gate registry was handed, and does nothing", async () => {
     const dock = await inAct(() => mountDock());
-    await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
     const toggle = lensToggle(dock);
 
     expect(toggle.getAttribute("aria-disabled")).toBe("true");

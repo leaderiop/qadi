@@ -62,7 +62,7 @@ const alertText = (dock: MountedDock): string => alerts(dock)[0]?.textContent ??
 const waitForAlert = (dock: MountedDock): Promise<void> =>
   inAct(() => vi.waitFor(() => expect(alertText(dock)).not.toBe("")));
 
-const open = (dock: MountedDock): Promise<void> => inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+const open = (dock: MountedDock): Promise<void> => inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
 
 const card = (dock: MountedDock): HTMLElement => {
   const found = dock.root.querySelector<HTMLElement>("[data-testid=qadi-stop-card]");

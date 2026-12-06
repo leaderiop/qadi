@@ -22,7 +22,7 @@ const rowsOf = (container: HTMLElement) =>
     const root = hostsOf(container)[0]?.shadowRoot;
     if (root === null || root === undefined) return yield* Effect.die(new Error("no island host with an open root"));
     const queries = within(root);
-    const pill = queries.queryByRole("button", /^Open Qadi devtools/);
+    const pill = queries.queryByRole("button", /^Qadi devtools/);
     if (pill !== null) yield* Effect.sync(() => pill.click());
     yield* settle;
     return queries.queryAllByRole("row").filter((row) => row.getAttribute("aria-rowindex") !== "1").length;

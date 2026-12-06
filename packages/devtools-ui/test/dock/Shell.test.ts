@@ -27,7 +27,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const OPEN_PILL = /^Open Qadi devtools/;
+const OPEN_PILL = /^Qadi devtools/;
+
+/** What the pill draws as generated content: the `data-text` of one of its decorations. */
+const drawn = (pill: Element, part: string): string | undefined => pill.querySelector(`.qd-pill-${part}`)?.getAttribute("data-text") ?? undefined;
 
 const key = (name: string, init: KeyboardEventInit = {}): KeyboardEvent =>
   new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init });
@@ -62,7 +65,7 @@ describe("mountDevtools renders the verdict's shell into the open root (ADR-QD-2
     expect(container.children.length).toBe(1);
     expect(host?.children.length).toBe(0);
     if (root === null || root === undefined) throw new Error("no open root");
-    const pills = within(root).queryAllByRole("button", "Open Qadi devtools. 0 allowed, 0 denied, 0 failed.");
+    const pills = within(root).queryAllByRole("button", "Qadi devtools: 0 allowed, 0 denied, 0 failed. Open with Alt+Shift+Q.");
     expect(pills.length).toBe(1);
     expect(pills[0]?.getAttribute("aria-expanded")).toBe("false");
 
@@ -111,20 +114,21 @@ describe("the collapsed pill (DVISL-02, BEH-QD-936)", () => {
     await settled(quiet, 6);
 
     const pill = quiet.within.getByRole("button", OPEN_PILL);
-    expect(pill.getAttribute("aria-label")).toBe("Open Qadi devtools. 3 allowed, 2 denied, 1 failed.");
-    expect(pill.textContent).toContain("✓ 3");
-    expect(pill.textContent).toContain("✕ 2");
-    expect(pill.textContent).toContain("! 1");
-    expect(pill.textContent).not.toContain("dropped");
+    expect(pill.getAttribute("aria-label")).toBe("Qadi devtools: 3 allowed, 2 denied, 1 failed. Open with Alt+Shift+Q.");
+    expect(pill.textContent).toBe("qadi");
+    expect(drawn(pill, "allow")).toBe("✓ 3");
+    expect(drawn(pill, "deny")).toBe("✕ 2");
+    expect(drawn(pill, "failed")).toBe("! 1");
+    expect(drawn(pill, "dropped")).toBeUndefined();
 
     const lossy = await inAct(() =>
       mountDock({ source: sourceOf(records, { serverQueue: 4, disconnectGap: GapCount.Exact({ count: 0 }) }) }),
     );
     await settled(lossy, 6);
-    await inAct(() => vi.waitFor(() => expect(lossy.within.getByRole("button", OPEN_PILL).textContent).toContain("4 dropped")));
+    await inAct(() => vi.waitFor(() => expect(drawn(lossy.within.getByRole("button", OPEN_PILL), "dropped")).toBe("4 dropped")));
 
     expect(lossy.within.getByRole("button", OPEN_PILL).getAttribute("aria-label")).toBe(
-      "Open Qadi devtools. 3 allowed, 2 denied, 1 failed, 4 dropped.",
+      "Qadi devtools: 3 allowed, 2 denied, 1 failed, 4 dropped. Open with Alt+Shift+Q.",
     );
   });
 
@@ -133,17 +137,17 @@ describe("the collapsed pill (DVISL-02, BEH-QD-936)", () => {
       mountDock({ source: sourceOf([stored("a", 1)], { serverQueue: 0, disconnectGap: GapCount.Unknown() }) }),
     );
 
-    await inAct(() => vi.waitFor(() => expect(dock.within.getByRole("button", OPEN_PILL).textContent).toContain("dropped: unknown")));
+    await inAct(() => vi.waitFor(() => expect(drawn(dock.within.getByRole("button", OPEN_PILL), "dropped")).toBe("dropped: unknown")));
   });
 
   it("reads the toggle hint from the platform the mount read once: ⌥⇧Q on Apple, Alt+Shift+Q elsewhere", async () => {
     vi.stubGlobal("navigator", { platform: "MacIntel" });
     const apple = await inAct(() => mountDock());
-    expect(apple.within.getByRole("button", OPEN_PILL).querySelector(".qd-pill-hint")?.textContent).toBe("⌥⇧Q");
+    expect(apple.within.getByRole("button", OPEN_PILL).querySelector(".qd-pill-hint")?.getAttribute("data-text")).toBe("⌥⇧Q");
 
     vi.stubGlobal("navigator", { platform: "Linux x86_64" });
     const other = await inAct(() => mountDock());
-    expect(other.within.getByRole("button", OPEN_PILL).querySelector(".qd-pill-hint")?.textContent).toBe("Alt+Shift+Q");
+    expect(other.within.getByRole("button", OPEN_PILL).querySelector(".qd-pill-hint")?.getAttribute("data-text")).toBe("Alt+Shift+Q");
   });
 
   it("shows the host's own toggle key in the hint", async () => {
@@ -151,7 +155,7 @@ describe("the collapsed pill (DVISL-02, BEH-QD-936)", () => {
 
     const dock = await inAct(() => mountDock({ shell: { toggleKey: { code: "KeyD", ctrl: true } } }));
 
-    expect(dock.within.getByRole("button", OPEN_PILL).querySelector(".qd-pill-hint")?.textContent).toBe("Ctrl+D");
+    expect(dock.within.getByRole("button", OPEN_PILL).querySelector(".qd-pill-hint")?.getAttribute("data-text")).toBe("Ctrl+D");
   });
 
   it("moves no focus when it first renders", async () => {
