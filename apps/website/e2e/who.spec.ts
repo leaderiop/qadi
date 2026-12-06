@@ -160,7 +160,7 @@ test.describe("the list and its limits", () => {
     const node = await nodeWho("");
     if (node._tag !== "Refused") throw new Error("an empty list text was not refused in Node");
     await expect(page.locator("#who-status .word")).toHaveText("Refused");
-    await expect(page.locator("#who-status .sentence")).toHaveText("Subjects is not valid JSON. Nothing was evaluated.");
+    await expect(page.locator("#who-status .sentence")).toHaveText("Subjects are not valid JSON. Nothing was evaluated.");
     await expect(page.locator("#who-status .mono")).toHaveText(node.message);
     await expect(page.locator("#subjects-error")).toBeVisible();
     await expect(page.locator("#subjects-error .message")).toHaveText(node.message);
@@ -182,7 +182,7 @@ test.describe("the list and its limits", () => {
     const notArray = await nodeWho("{}");
     if (notArray._tag !== "Refused") throw new Error("an object was not refused as a list in Node");
     await expect(page.locator("#who-status .sentence")).toHaveText(
-      "Subjects does not match the expected shape. Nothing was evaluated.",
+      "Subjects do not match the expected shape. Nothing was evaluated.",
     );
     await expect(page.locator("#who-status .mono")).toHaveText(notArray.message);
     await expect(page.locator("#subjects")).toHaveAttribute("aria-invalid", "true");
@@ -221,7 +221,7 @@ test.describe("the list and its limits", () => {
     const over = pretty(many(101));
     await setField(page, "subjects", over);
     await page.locator("#run").click();
-    await expect(page.locator("#who-status .sentence")).toHaveText("Subjects has too many entries. Nothing was evaluated.");
+    await expect(page.locator("#who-status .sentence")).toHaveText("Subjects have too many entries. Nothing was evaluated.");
     await expect(page.locator("#who-status .mono")).toHaveText("Subjects hold 101 entries; the limit is 100.");
     await expect(page.locator("#subjects-error .message")).toHaveText("Subjects hold 101 entries; the limit is 100.");
     await expect(page.locator("#who-list > li")).toHaveCount(0);

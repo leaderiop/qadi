@@ -37,7 +37,7 @@ const LIFECYCLE = [
 
 describe("statusLifecycleView", () => {
   for (const [kind, state, word, sentence] of LIFECYCLE) {
-    it(`${kind} is 132's state, word and sentence`, () => {
+    it(`${kind} is the Result card's state, word and sentence`, () => {
       expect(statusLifecycleView(kind, "Compiling...")).toEqual({ state, word, sentence });
     });
   }
@@ -59,16 +59,18 @@ describe("statusLifecycleView", () => {
 });
 
 describe("statusRefusedView", () => {
-  const SENTENCE: Record<RefusalReason, string> = {
-    TooLarge: "is too large.",
-    NotJson: "is not valid JSON.",
-    TooDeep: "is nested too deeply.",
-    Malformed: "does not match the expected shape.",
-    TooMany: "has too many entries.",
+  // Singular then plural: `subjects` and `rows` are plural nouns, and the verb agrees with them.
+  const SENTENCE: Record<RefusalReason, [string, string]> = {
+    TooLarge: ["is too large.", "are too large."],
+    NotJson: ["is not valid JSON.", "are not valid JSON."],
+    TooDeep: ["is nested too deeply.", "are nested too deeply."],
+    Malformed: ["does not match the expected shape.", "do not match the expected shape."],
+    TooMany: ["has too many entries.", "have too many entries."],
   };
 
   for (const input of ["policy", "subject", "resource", "action", "subjects", "rows"] as const) {
-    for (const [reason, sentence] of Object.entries(SENTENCE) as Array<[RefusalReason, string]>) {
+    for (const [reason, [one, many]] of Object.entries(SENTENCE) as Array<[RefusalReason, [string, string]]>) {
+      const sentence = input === "subjects" || input === "rows" ? many : one;
       it(`${input} ${reason} names the field and says nothing was evaluated`, () => {
         const capital = `${input.charAt(0).toUpperCase()}${input.slice(1)}`;
         expect(statusRefusedView({ input, reason, message: "engine words" })).toEqual({
@@ -423,7 +425,7 @@ describe("whoView count line", () => {
     expect(view.status).toEqual({
       state: "refused",
       word: "Refused",
-      sentence: "Subjects has too many entries. Nothing was evaluated.",
+      sentence: "Subjects have too many entries. Nothing was evaluated.",
       mono: "Subjects hold 101 entries; the limit is 100.",
     });
   });
@@ -687,7 +689,7 @@ describe("diffView (PLAY-07)", () => {
     expect(view.rows.map((row) => row.path)).toEqual(["$.0", "$.1"]);
   });
 
-  it("NoBaseline is the empty state, and a refused or failed current run is 132's sentence with no rows", () => {
+  it("NoBaseline is the empty state, and a refused or failed current run is the Result card's sentence with no rows", () => {
     expect(diffView({ _tag: "NoBaseline" }).status).toEqual({
       state: "empty",
       sentence: "No baseline is pinned, so there is nothing to compare. Pin a run, change an input, then choose Run policy.",
@@ -732,7 +734,7 @@ describe("baselineLineView (PLAY-07)", () => {
     );
   });
 
-  it("an evaluator state that ended a pin reads as 132's sentence", () => {
+  it("an evaluator state that ended a pin reads as the Result card's sentence", () => {
     expect(baselineLineView({ _tag: "Evaluator", kind: "crashed" })).toBe("The evaluator crashed. It restarts on your next run.");
   });
 });

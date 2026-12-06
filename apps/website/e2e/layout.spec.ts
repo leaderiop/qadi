@@ -303,7 +303,7 @@ test.describe("the nine backstops of the workbench (UI-SPEC)", () => {
     await page.locator("#run").click();
     await expect(page.locator("#who-status .word")).toHaveText("Refused");
     await expect(page.locator("#who-status .sentence")).toHaveText(
-      "Subjects is too large. Nothing was evaluated.",
+      "Subjects are too large. Nothing was evaluated.",
     );
     await expect(page.locator("#subjects")).toHaveAttribute("aria-invalid", "true");
     await expectNoSidewaysScroll(page);

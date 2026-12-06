@@ -35,14 +35,23 @@ export const BUILT_CAPTION = "Computed when this page was built.";
 /** @param {string} input */
 export const capitalized = (input) => `${input.charAt(0).toUpperCase()}${input.slice(1)}`;
 
-/** @type {Readonly<Record<import("./engine.js").RefusalReason, string>>} */
+/** Singular then plural: `subjects` and `rows` name many things, and the verb agrees. @type {Readonly<Record<import("./engine.js").RefusalReason, readonly [string, string]>>} */
 const REFUSAL_SENTENCE = {
-  TooLarge: "is too large.",
-  NotJson: "is not valid JSON.",
-  TooDeep: "is nested too deeply.",
-  Malformed: "does not match the expected shape.",
-  TooMany: "has too many entries.",
+  TooLarge: ["is too large.", "are too large."],
+  NotJson: ["is not valid JSON.", "are not valid JSON."],
+  TooDeep: ["is nested too deeply.", "are nested too deeply."],
+  Malformed: ["does not match the expected shape.", "do not match the expected shape."],
+  TooMany: ["has too many entries.", "have too many entries."],
 };
+
+/**
+ * The field's refusal as both the Result card and a status block say it.
+ *
+ * @param {import("./engine.js").PlaygroundField} input
+ * @param {import("./engine.js").RefusalReason} reason
+ */
+const refusalSentence = (input, reason) =>
+  `${capitalized(input)} ${REFUSAL_SENTENCE[reason][input === "subjects" || input === "rows" ? 1 : 0]} Nothing was evaluated.`;
 
 /**
  * The verdict card's state, word, detail sentence, mono block and caption for an outcome.
@@ -68,7 +77,7 @@ export const verdictView = (outcome, builtAtBuildTime = false) => {
     return {
       state: "refused",
       word: "Refused",
-      detail: `${capitalized(outcome.input)} ${REFUSAL_SENTENCE[outcome.reason]} Nothing was evaluated.`,
+      detail: refusalSentence(outcome.input, outcome.reason),
       mono: outcome.message,
       caption,
     };
@@ -148,7 +157,7 @@ export const lifecycleView = (kind, message = "") => {
 };
 
 /**
- * A lifecycle state as a tab's status block shows it: 132's own sentences (shared with `lifecycleView`, never
+ * A lifecycle state as a tab's status block shows it: the Result card's own sentences (shared with `lifecycleView`, never
  * copied), with the tab's own sentence while a request runs.
  *
  * @param {LifecycleKind} kind
@@ -168,7 +177,7 @@ export const statusLifecycleView = (kind, runningSentence, message = "") => {
 };
 
 /**
- * A whole-request refusal as a status block shows it: 132's sentence for the field and reason, and core's message.
+ * A whole-request refusal as a status block shows it: the Result card's sentence for the field and reason, and core's message.
  *
  * @param {{ readonly input: import("./engine.js").PlaygroundField, readonly reason: import("./engine.js").RefusalReason, readonly message: string }} outcome
  * @returns {import("./tabs.js").StatusView}
@@ -176,7 +185,7 @@ export const statusLifecycleView = (kind, runningSentence, message = "") => {
 export const statusRefusedView = (outcome) => ({
   state: "refused",
   word: "Refused",
-  sentence: `${capitalized(outcome.input)} ${REFUSAL_SENTENCE[outcome.reason]} Nothing was evaluated.`,
+  sentence: refusalSentence(outcome.input, outcome.reason),
   ...(outcome.message === "" ? {} : { mono: outcome.message }),
 });
 
@@ -316,7 +325,7 @@ export const assertionsView = (expectations, outcome) => {
         index,
         mark: "notice",
         word: "Refused",
-        sentence: `The subject ${REFUSAL_SENTENCE[row.reason]} Nothing was evaluated for this row.`,
+        sentence: `The subject ${REFUSAL_SENTENCE[row.reason][0]} Nothing was evaluated for this row.`,
         ...(row.message === "" ? {} : { mono: row.message }),
         invalid: true,
       });
@@ -587,7 +596,7 @@ export const diffRunningView = () => statusLifecycleView("running", "Comparing w
 
 /**
  * The Diff answer: the count line, the callout when a verdict flipped, and one row per difference. A current run that
- * was refused or failed shows 132's sentence and no rows.
+ * was refused or failed shows the Result card's sentence and no rows.
  *
  * @param {Exclude<import("./engine.js").DiffOutcome, import("./engine.js").Pinned | import("./engine.js").Cleared>} outcome
  * @returns {DiffView}
@@ -639,7 +648,7 @@ export const diffView = (outcome) => {
  */
 
 /**
- * The sentence `#baseline-line` shows. `Evaluator` is 132's own sentence for a pin that never reached an answer.
+ * The sentence `#baseline-line` shows. `Evaluator` is the Result card's own sentence for a pin that never reached an answer.
  *
  * @param {BaselineLine} state
  * @returns {string}
