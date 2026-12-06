@@ -725,7 +725,7 @@ Plans:
   4. A SQL tab shows the policy compiled to a `WHERE` fragment through `toPredicate` and `@qadi/predicate-sql`; a policy that cannot compile shows a readable message, not a blank tab (PLAY-09).
   5. A CodeMirror editor highlights JSON and stays keyboard-accessible (Esc then Tab leaves it), the plain textarea remains the fallback, and the route still loads within Phase 132's 200 KB gzip budget with every tab and the editor, the recorded size showing it (PLAY-10).
 
-**Plans**: 5/10 plans executed
+**Plans**: 6/10 plans executed
 **UI hint**: yes
 
 Plans:
@@ -745,7 +745,7 @@ Plans:
 - [x] 133-05-PLAN.md (W5): The tab strip and per-kind request lifecycle, the shared status block, and the SQL tab (fragment, parameters, constants, Not compilable), with `[presets]` holding both SQL answers
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 133-06-PLAN.md (W6): The Assertions tab: rows of subject and expected decision marked Matches, Differs, Refused or Failed, the 20-row cap, focus moves, and preset rows checked by `[presets]`
+- [x] 133-06-PLAN.md (W6): The Assertions tab: rows of subject and expected decision marked Matches, Differs, Refused or Failed, the 20-row cap, focus moves, and preset rows checked by `[presets]`
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 133-07-PLAN.md (W7): The Who can tab through `decideSubjects`: count line first, rows grouped allowed, denied, failed in input order, the 100-subject cap, preset lists checked by `[presets]`, and the Subjects field as the fourth editor
@@ -834,7 +834,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
 | 132. Playground core | 10/10 | Complete    | 2026-12-06 |
-| 133. Playground depth | 5/10 | In Progress | - |
+| 133. Playground depth | 6/10 | In Progress | - |
 | 134. Landing value | 0/TBD | Not started | - |
 | 135. Site UX | 0/TBD | Not started | - |
 | 136. Docs that teach | 0/TBD | Not started | - |

@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 133
 current_phase_name: Playground depth
 status: executing
-stopped_at: Completed QD-133-05-PLAN.md
-last_updated: "2026-12-06T02:58:58.448Z"
+stopped_at: Completed 133-06-PLAN.md
+last_updated: "2026-12-06T03:24:56.847Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 133 execution started
-state_head: a56636b1d3be1ed5701dc1e7f1deae3840db1830
+state_head: d8c19bcadb280f275eb168979a4eeff40591d09f
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 38
-  completed_plans: 33
+  completed_plans: 34
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 133 (Playground depth) — EXECUTING
-Plan: 6 of 10
+Plan: 7 of 10
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 133 execution started
 
@@ -1087,6 +1087,7 @@ Last activity: 2026-12-06 — Phase 133 execution started
 | Phase QD-133 P03 | 25 min | 2 tasks | 8 files |
 | Phase QD-133 P04 | 16 min | 3 tasks | 11 files |
 | Phase QD-133 P05 | 21 min | 3 tasks | 11 files |
+| Phase QD-133 P06 | 21 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1993,6 +1994,8 @@ Last activity: 2026-12-06 — Phase 133 execution started
 - [Phase QD-133]: Compiled SQL leaves the SQL status block empty: the UI-SPEC gives no answered sentence for SQL, so none was invented
 - [Phase QD-133]: A failed or stopped request clears its tab's last inputs key, so reselecting the tab asks again; a lifecycle state is not an answer
 - [Phase QD-133]: Tab plans register a controller with controllers.set(kind, controller) in page.js and fill their empty panel; the SQL notes use .sql-note, not .note, to keep 132 specs intact
+- [Phase QD-133]: 133-06: the page loads on the first preset's rows, and choosing a preset replaces them; a row's stored mark is the gate's promise and the page marks from the real decision
+- [Phase QD-133]: 133-06: a tab controller whose tab can have nothing to ask returns undefined from request() and the page calls show(undefined); an answer is read against the rows snapshot its request held
 
 ### Pending Todos
 
@@ -2118,8 +2121,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T02:58:57.792Z
-Stopped at: Completed QD-133-05-PLAN.md
+Last session: 2026-12-06T03:24:56.396Z
+Stopped at: Completed 133-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

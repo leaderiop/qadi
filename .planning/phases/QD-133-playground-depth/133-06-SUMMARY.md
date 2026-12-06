@@ -11,7 +11,7 @@ provides:
   - "view.js: assertionsView, assertionsEmptyView, assertionsRunningView"
   - "playground.astro: the Assertions panel markup and the row-card styles"
   - "playground-presets.json: 2 to 4 assertions rows per preset, each { subject, expect, mark }"
-  - "[presets] checks every shipped row against the engine, with 19 new planted cases and 2 loader cases"
+  - "[presets] checks every shipped row against the engine, with 16 new planted cases and 2 loader cases"
 affects: [133-07, 133-08, 133-09, 133-10]
 
 requirements-completed: [PLAY-06]
@@ -88,7 +88,7 @@ coverage:
     requirement: PLAY-06
     verification:
       - kind: gate
-        ref: "scripts/check-website-claims.mjs [presets] with 19 planted rows cases and 2 loader cases (49 cases pass)"
+        ref: "scripts/check-website-claims.mjs [presets] with 16 planted rows cases and 2 loader cases (49 cases pass)"
         status: pass
     human_judgment: false
 
@@ -127,7 +127,7 @@ Allow and Deny expectations are mixed in presets 1, 2 and 3.
 
 ## The `[presets]` rules and their planted cases
 
-New rules: `assertions` is a ninth key (`lacks key "assertions"`), must be an array, holds 2 to 4 rows (`N assertion rows; presets carry 2 to 4`), each row's `expect` is Allow or Deny and `mark` is Matches or Differs, the stored mark equals the mark the engine's decision gives against `expect` (`row N is stored as X but the engine gives Y`), no row is refused (`row N was refused`) or failed (`row N was not decided`), no whole request refused or unknown or missing, a surprise preset (`SURPRISE_PRESET_IDS`) has at least one `Differs` row and no other preset has one. 19 planted rows cases (a missing key, a non-array, one row, five rows, both directions of a wrong mark, a refused row, a failed row, a refused request, an unknown outcome, a missing outcome, a row with no outcome, a surprise with no Differs, a plain preset with one, a bad `expect`, a bad `mark`) and 2 loader cases (a rows run that throws, no rows runner) join the 28 from plan 05: `PRESETS_SELF_CHECK` 41 cases plus `LOADER_SELF_CHECK` 8 = 49, 0 misjudged.
+New rules: `assertions` is a ninth key (`lacks key "assertions"`), must be an array, holds 2 to 4 rows (`N assertion rows; presets carry 2 to 4`), each row's `expect` is Allow or Deny and `mark` is Matches or Differs, the stored mark equals the mark the engine's decision gives against `expect` (`row N is stored as X but the engine gives Y`), no row is refused (`row N was refused`) or failed (`row N was not decided`), no whole request refused or unknown or missing, a surprise preset (`SURPRISE_PRESET_IDS`) has at least one `Differs` row and no other preset has one. 16 planted rows cases (a missing key, a non-array, one row, five rows, both directions of a wrong mark, a refused row, a failed row, a refused request, an unknown outcome, a missing outcome, a row with no outcome, a surprise with no Differs, a plain preset with one, a bad `expect`, a bad `mark`) and 2 loader cases (a rows run that throws, no rows runner) join the 31 from plan 05: `PRESETS_SELF_CHECK` 41 cases plus `LOADER_SELF_CHECK` 8 = 49, 0 misjudged.
 
 ## Budget
 
