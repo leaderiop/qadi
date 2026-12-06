@@ -870,6 +870,16 @@ test("every new pair of the workbench clears its minimum in the states it appear
     { name: "parameter index (testimony bright) on void", fg: ["#sql-params .index", "color"], bg: ["#sql-parameters", "background-color"], min: 4.5 },
     { name: "parameter value (parchment code) on void", fg: ["#sql-params code", "color"], bg: ["#sql-parameters", "background-color"], min: 4.5 },
   ]));
+  // The pair above passes for Testimony too, so the value is also required to be the Parchment, Code token itself.
+  const parchmentCode = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--parchment-code)";
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  expect(await page.locator("#sql-params code").first().evaluate((element) => getComputedStyle(element).color)).toBe(parchmentCode);
 
   // The plain-text toggle, checked: its inner diamond on its box. The plain project has it checked already.
   const toggle = page.locator("#plain-editor");

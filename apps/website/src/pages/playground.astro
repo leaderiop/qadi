@@ -851,8 +851,10 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
       }
 
       .params {
+        max-height: 480px;
         margin: 0;
         padding: 0;
+        overflow: auto;
         list-style: none;
       }
 
@@ -877,6 +879,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
 
       .param code {
         min-width: 0;
+        color: var(--parchment-code);
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
@@ -1561,7 +1564,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             <section id="sql-parameters" class="panel" aria-labelledby="sql-parameters-h" hidden>
               <h3 id="sql-parameters-h" class="label">Parameters</h3>
               <p id="sql-params-note" class="sql-note"></p>
-              <ol id="sql-params" class="params"></ol>
+              <ol id="sql-params" class="params" tabindex="0" role="region" aria-label="Parameters"></ol>
             </section>
           </div>
         </section>

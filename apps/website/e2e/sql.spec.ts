@@ -171,6 +171,47 @@ test.describe("the SQL tab's states", () => {
     await expect(rows).toHaveCount(3);
   });
 
+  test("a 1,000-value In policy keeps the parameters in a capped, focusable region and the page height bounded", async ({
+    page,
+  }) => {
+    const inPolicy = (values: ReadonlyArray<string>) =>
+      JSON.stringify({
+        _tag: "HasResourceAttribute",
+        attribute: "status",
+        matcher: { _tag: "In", values },
+      });
+    const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+    await page.goto("/playground/", { waitUntil: "load" });
+    await setField(page, "policy", inPolicy(["alpha-1", "beta-2", "gamma-3"]));
+    await page.locator("#tab-sql").click();
+    await expect(page.locator("#sql-params li")).toHaveCount(3);
+    const small = await pageHeight();
+
+    const values = Array.from({ length: 1_000 }, (_, index) => `value-${String(index).padStart(4, "0")}`);
+    await setField(page, "policy", inPolicy(values));
+    await page.locator("#run").click();
+    await expect(page.locator("#sql-params li")).toHaveCount(1_000);
+    const list = page.locator("#sql-params");
+    await expect(list).toHaveAttribute("tabindex", "0");
+    await expect(list).toHaveAttribute("role", "region");
+    await expect(list).toHaveAttribute("aria-label", "Parameters");
+    const box = await list.evaluate((element) => ({
+      height: element.getBoundingClientRect().height,
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+      maxHeight: getComputedStyle(element).maxHeight,
+      overflowY: getComputedStyle(element).overflowY,
+    }));
+    expect(box.maxHeight).toBe("480px");
+    expect(box.height).toBeLessThanOrEqual(480);
+    expect(["auto", "scroll"]).toContain(box.overflowY);
+    expect(box.scrollHeight).toBeGreaterThan(box.clientHeight);
+    // Three values to a thousand adds at most the region's own 480px, not 1,000 rows (about 20,000px) to the page.
+    expect((await pageHeight()) - small).toBeLessThanOrEqual(480);
+    await list.focus();
+    await expect(list).toBeFocused();
+  });
+
   test("the hint names the Resource field as unused", async ({ page }) => {
     await page.goto("/playground/", { waitUntil: "load" });
     await page.locator("#tab-sql").click();
