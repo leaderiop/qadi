@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-30-PLAN.md
-last_updated: "2026-12-06T09:34:38.414Z"
+stopped_at: Completed 122-35-PLAN.md
+last_updated: "2026-12-06T14:38:40.018Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 2abf4695baf3c114aaa8a0091e074288252811b9
+state_head: 5ede5c45685d7e1a7951a6dbcd2a969dc4c09c2e
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 71
+  completed_plans: 72
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 34 of 35
+Plan: 35 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1125,6 +1125,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P29 | 1h | 2 tasks | 45 files |
 | Phase QD-122 P34 | 1h | 3 tasks | 55 files |
 | Phase QD-122 P30 | 2h | 2 tasks | 21 files |
+| Phase 122 P35 | 5h | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2103,6 +2104,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: 122-34: VerdictTreatment DOM cases ported to the island (Panels.test.ts, Guards.test.ts) on the owner's choice of 2026-12-06 before the old test and ten view files were deleted; useScoped.ts and useDockModel.ts stay
 - [Phase QD-122]: Plan 30: the island's Effect UI gates are recorded as not locatable (owner choice unlocatable-effect-ui); DVISL-07's on-page outline of an Effect UI Can is a known gap, and a settled seed's evaluationId links
 - [Phase QD-122]: Plan 30: INV-QD-477 and the decides-nothing half of INV-QD-478 are enforced by tests and review, with no house-style scan; the records say so
+- [Phase 122]: AGENTS.md 13b is lettered after 13a so nothing renumbers; it states the two enforcement gaps (no style-string scan, no component-branch scan) the spec records state (decided autonomously)
 
 ### Pending Todos
 
@@ -2193,6 +2195,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase 94] Review (94-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 13 findings, 12 fixed, 1 skipped by design (every commit held to its explanation). WR-01 moved the codec record's one-writer/one-reader rule into the merge gate as `AUDIT_ROW_RECORD_BUDGET`, later read from the syntax tree (35136fa7, 631c252a); WR-02 pinned the `qadi.audit.encodeAuditEntry` span name (027b5d31). Regression at 70fd1459: `pnpm check:pr` 18/19 green (7029 tests), `94-check.mjs close` 53; verification passed 5/5; security 31/31 closed; validation nyquist-compliant.
 - [Phase 96] Review (96-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds, the last clean; 7 findings, 6 fixed, 1 skipped (an `it.each` table would rename ledgered titles). WR-01 gave the `react-free-write-side` rule a standing self-test, a backtick specifier and an empty-list refusal (7413bc20); f7f99757 pinned its `raw` flag and file list and read a comment before the specifier; f1e9f853 rewrapped two doc comments and dropped two implied type assertions. After the loop the records judge reads the deciding field, not the section (1e1918c3, plant 7 seen failing), the review fix's madge line came from a clone of its own sha (b5acb56b), and mutation and coverage re-taken equal the close (f5aec1b1). Verification passed 7/7; security 39/39 closed; validation compliant.
 - [Phase 97] Review (97-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 12 findings, 9 fixed, 1 partial, 2 skipped (a locked agreement-test header; an `AGENTS.md` paragraph split that would add a second line). WR-01 made the `signature-row-leaf` rule read the whole file (38682429), then the syntax tree through `scripts/lib/signature-leaf-scan.mjs` (429ec612) and triple-slash references (9e7b607c); 32715840 pinned the verdict table's type exactly. After the loop two phase judges were corrected through a table row (776474cb: a bare root file in the commit table, and D-09's one barrel type line), the review fixes' madge lines came from clones of their own shas (d6b291ba), and mutation and coverage re-taken equal the close (6efda868). Regression at 06852de3: `pnpm check:pr` exit 0 (7074 + 568 + 43 tests, 946 exports), `97-check.mjs close` 59, earlier checks 121; verification passed 5/5; security 26/26 closed; validation compliant. `phase.complete` left SROW-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
+- 122-35: pnpm spec:publish fails: packages/devtools-ui is 0.0.0 and not in the changesets fixed group (0.12.0); needs the initial version and fixed-group entry (release config, owner or plan 31)
 
 ### Roadmap Evolution
 
@@ -2226,8 +2229,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T09:34:37.819Z
-Stopped at: Completed 122-30-PLAN.md
+Last session: 2026-12-06T14:38:39.718Z
+Stopped at: Completed 122-35-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
