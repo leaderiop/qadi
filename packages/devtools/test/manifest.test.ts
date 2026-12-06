@@ -36,8 +36,8 @@ describe("@qadi/devtools' package manifest", () => {
   });
 
   // E6.7, from the manifest's side. The test that nothing self-mounts is in
-  // `react/DevtoolsDock.test.tsx`; this is the declaration that makes such a
-  // module droppable, and therefore the reason that test has to hold.
+  // `packages/devtools-ui/test/ported/Dock.test.ts`; this is the declaration that
+  // makes such a module droppable, and therefore the reason that test has to hold.
   it("declares itself free of side effects", () => {
     assert.isFalse(manifest.sideEffects);
   });

@@ -111,12 +111,12 @@ import {
 import type { TimelineStore } from "./TimelineStore.ts";
 
 /**
- * The dock's inputs, stated once: the props `DevtoolsDock` takes beside the host's own
+ * The dock's inputs, stated once: the options `mountDevtools` takes beside the host's own
  * (ADR-QD-192).
  *
  * Each field is compared by identity when it is configured again, except `capacity`, which is
  * compared by the bound it means; an omitted one is `DEFAULT_TIMELINE_CAPACITY` (ADR-QD-191).
- * Public with the model that takes them (ADR-QD-241); the dock's props are these fields.
+ * Public with the model that takes them (ADR-QD-241); the island's mount options are these fields.
  */
 export interface DockModelInputs {
   /** How many rows to keep. Defaults to the timeline's own bound. */

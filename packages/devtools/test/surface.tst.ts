@@ -71,7 +71,6 @@ import {
 } from "../src/index.ts";
 import type {
   AskedQuestionLike as ReactAskedQuestionLike,
-  DevtoolsDockProps,
   DiagnosticsOptions as ReactDiagnosticsOptions,
 } from "../src/react/index.ts";
 
@@ -228,7 +227,6 @@ export type {
 
 // The root now exports four of these names too; aliasing keeps both lists in one module.
 export type {
-  DevtoolsDockProps,
   DiagnosticsOptions as ReactDiagnosticsOptions,
   DiagnosticsSnapshot as ReactDiagnosticsSnapshot,
   DiagnosticsStatus as ReactDiagnosticsStatus,
@@ -418,9 +416,8 @@ test("the React entry's AskedQuestionLike is the model's", () => {
   expect<ReactAskedQuestionLike>().type.toBe<AskedQuestionLike>();
 });
 
-test("the dock model reads core's GateRegistry, and the dock's prop is the same type", () => {
+test("the dock model reads core's GateRegistry", () => {
   expect<DockModelInputs["gates"]>().type.toBe<GateRegistry | undefined>();
-  expect<DevtoolsDockProps["gates"]>().type.toBe<GateRegistry | undefined>();
 });
 
 test("React's DiagnosticsOptions is the root's", () => {
@@ -559,35 +556,6 @@ test("a timeline store resizes itself and answers whether it did", () => {
   expect<TimelineStore["resize"]>().type.toBe<(capacity: number) => boolean>();
   expect<Omit<TimelineStore, "resize">>().type.not.toBeAssignableTo<TimelineStore>();
   expect<TimelineFeed["timeline"]>().type.toBe<TimelineStore>();
-});
-
-test("the dock takes nine model inputs and two host props, each accepting undefined", () => {
-  expect<keyof DevtoolsDockProps>().type.toBe<
-    | "source"
-    | "capacity"
-    | "catalogue"
-    | "ports"
-    | "diagnostics"
-    | "reading"
-    | "gates"
-    | "questions"
-    | "questionsIntervalMillis"
-    | "unknownParents"
-    | "onInvalidate"
-  >();
-  expect<{
-    readonly source: undefined;
-    readonly capacity: undefined;
-    readonly catalogue: undefined;
-    readonly ports: undefined;
-    readonly diagnostics: undefined;
-    readonly reading: undefined;
-    readonly gates: undefined;
-    readonly questions: undefined;
-    readonly questionsIntervalMillis: undefined;
-    readonly unknownParents: undefined;
-    readonly onInvalidate: undefined;
-  }>().type.toBeAssignableTo<DevtoolsDockProps>();
 });
 
 test("the display vocabulary a renderer paints with is public (ADR-QD-242)", () => {

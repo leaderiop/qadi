@@ -110,7 +110,7 @@ export const ESCAPE_SELF_CHECK = Object.freeze([
   { label: "a deep import into a package's lib", fileRel: "lib/A.d.ts", text: 'export declare const x: import("@qadi/core/lib/Decision.js").Trace;', expect: 1 },
   { label: "a subpath of a package that declares other subpaths", fileRel: "lib/A.d.ts", text: 'import type { Diagnostics } from "@qadi/devtools/model";\nexport declare const x: Diagnostics;', expect: 1 },
   { label: "a bare src path of another package", fileRel: "lib/A.d.ts", text: 'export declare const x: import("@qadi/core/src/Decision.ts").Trace;', expect: 2 },
-  { label: "a declared subpath and a declared root", fileRel: "lib/A.d.ts", text: 'import type { DevtoolsDockProps } from "@qadi/devtools/react";\nimport type { Trace } from "@qadi/core";\nexport declare const x: DevtoolsDockProps | Trace;', expect: 0 },
+  { label: "a declared subpath and a declared root", fileRel: "lib/A.d.ts", text: 'import type { DiagnosticsSnapshot } from "@qadi/devtools/react";\nimport type { Trace } from "@qadi/core";\nexport declare const x: DiagnosticsSnapshot | Trace;', expect: 0 },
   { label: "a clean file of bare and in-package specifiers", fileRel: "lib/A.d.ts", text: 'import * as Effect from "effect/Effect";\nimport type { Trace } from "@qadi/core";\nexport * from "./Decision.js";\nexport type T = import("../lib/x.js").T;\nexport declare const x: 1;', expect: 0 },
 ]);
 

@@ -1072,7 +1072,6 @@ import {
   WiringRead,
   withheldSentence,
 } from "@qadi/devtools";
-import { DevtoolsDock, type DevtoolsDockProps } from "@qadi/devtools/react";
 import type {
   DevtoolsHandle,
   DockPlacement,
@@ -1270,7 +1269,6 @@ const [only] = timeline.entries;
 expect("devtools timeline", timeline.entries.length, 1);
 expect("devtools verdict", only === undefined ? "missing" : verdictOf(only), "Allow");
 expect("a verdict is displayed as itself", displayOfVerdict("Deny"), "Deny");
-expect("devtools dock", typeof DevtoolsDock, "function");
 
 // The feeds are the headless interface (ADR-QD-099's closed map still reaches them from the root). A feed only
 // forks its read, and \`Reading\` is also what a feed that read nothing says, so the entry is asserted too:
@@ -1518,22 +1516,6 @@ const gateRegistry: GateRegistry = {
       release();
     };
   },
-};
-
-// The dock's props are the dock model's inputs and the host's two. The literal names all eleven, so the packed
-// declaration file must resolve the model's input type from an entry point whose map is closed.
-const dockProps: DevtoolsDockProps = {
-  source: sourceFromRecords([stored]),
-  capacity: 100,
-  catalogue: undefined,
-  diagnostics: {},
-  reading: undefined,
-  gates: gateRegistry,
-  questions: () => [],
-  questionsIntervalMillis: 2_000,
-  ports: undefined,
-  unknownParents: [],
-  onInvalidate: () => {},
 };
 
 // The model's reading vocabulary is public so the dock island paints from it and never from a private path
