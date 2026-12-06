@@ -12,8 +12,7 @@
  * **The list below is the interface** (ADR-QD-047's amendment, ARCH-40): the
  * hooks over the feeds (`useTimeline` and `useTimelineStore`, `useDiagnostics`
  * with its options, status and snapshot, the simulation session's hooks) and
- * their types. The panels and the pick-gesture lens are package-private, and
- * `theme.ts` is internal scaffolding as before (AGENTS.md §9).
+ * their types.
  * Adding a value is a line here, a row in `spec/overview.md` and a line in
  * `test/surface.test.ts`'s value list; adding a type is a line here, a row in
  * `spec/overview.md` and a line in `test/surface.tst.ts` (AGENTS.md §9).

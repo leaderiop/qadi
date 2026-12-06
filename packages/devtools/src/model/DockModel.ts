@@ -38,7 +38,7 @@
  *
  * **Public** (ADR-QD-241, amending ADR-QD-099 and ADR-QD-173): `makeDockModel`, the model's
  * members and every type they name are named in the devtools root, so a host builds the model in
- * a scope and reads its stores without rendering, and the island of a later phase builds on it.
+ * a scope and reads its stores without rendering, and `@qadi/devtools-ui`'s island builds on it.
  * The entry-points table is unchanged.
  */
 import * as Effect from "effect/Effect";

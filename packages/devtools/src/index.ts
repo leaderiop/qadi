@@ -6,8 +6,9 @@
  * zips a policy against its trace so a short-circuited branch can be told from a
  * denied one. Nothing in it imports React.
  *
- * The dock that renders it is a separate entry point, `@qadi/devtools/react`,
- * so a backend aggregator can consume the model without pulling in a UI.
+ * The dock that renders it is `@qadi/devtools-ui`; `@qadi/devtools/react` holds the hooks
+ * over the feeds. Neither is imported here, so a backend aggregator can consume the model without
+ * pulling in a UI.
  *
  * **The list below is the interface** (ADR-QD-047's amendment, ARCH-40): the
  * three feeds a shell builds in a scope (`makeTimelineFeed`,
