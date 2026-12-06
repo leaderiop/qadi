@@ -776,16 +776,14 @@ const SINK_READ_ALLOWED = {
 const SINK_DELIVER_TOKEN = /\.record\(/g;
 
 /**
- * Where a sink's `record(` is called in `packages/*\/src`, by exact count: `deliverRecord` (the
- * one delivery, which projects each record by the sink's redaction first) and devtools'
- * `StoppedBox.tsx`, whose `record` is an announcer's, not a sink's (ADR-QD-235, INV-QD-467).
- * A second call hands a sink a record that was never projected.
+ * Where a sink's `record(` is called in `packages/*\/src`, by exact count: `deliverRecord`, the
+ * one delivery, which projects each record by the sink's redaction first (ADR-QD-235,
+ * INV-QD-467). A second call hands a sink a record that was never projected.
  *
  * @type {Readonly<Record<string, number>>}
  */
 const SINK_DELIVER_BUDGET = {
   "packages/core/src/SinkEmit.ts": 1,
-  "packages/devtools/src/react/StoppedBox.tsx": 1,
 };
 
 /**

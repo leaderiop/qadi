@@ -10,10 +10,7 @@
  */
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
-import { DiagnosticsStatus } from "../src/model/DiagnosticsFeed.ts";
-import { noStops } from "../src/model/StopLedger.ts";
 import type { Parent } from "../src/model/ExternalStore.ts";
-import type { DiagnosticsNoticeProps } from "../src/react/DiagnosticsNotice.tsx";
 import {
   Allow,
   Decided,
@@ -231,13 +228,6 @@ export const thrownBy = (run: () => void): { readonly threw: boolean; readonly t
   } catch (thrown) {
     return { threw: true, thrown };
   }
-};
-
-/** The binding for a panel rendered on its own, in a live poll. */
-export const liveNotice: DiagnosticsNoticeProps = {
-  status: DiagnosticsStatus.Live(),
-  onRestart: () => undefined,
-  announced: { ledger: noStops, record: () => undefined },
 };
 
 /**

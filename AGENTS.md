@@ -713,7 +713,6 @@ with a record. A new row is a reviewed edit to the budget and this table togethe
 | Delivery call | Count | Why |
 | ------------- | ----- | --- |
 | `packages/core/src/SinkEmit.ts` | 1 | `deliverRecord`'s one `shape.record(projected)`, the only call that hands a sink a record. |
-| `packages/devtools/src/react/StoppedBox.tsx` | 1 | An announcer's `record`, not a sink's: it hands a sink nothing, and counts only because the token is a method name. |
 
 ## 7. Schema
 
