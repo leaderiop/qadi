@@ -246,6 +246,26 @@ test.describe("the nine backstops of the workbench (UI-SPEC)", () => {
     await expectNoSidewaysScroll(page);
   });
 
+  test("the sticky header does not cover the tab strip or a scroll region scrolled or focused into view", async ({
+    page,
+  }) => {
+    // `html { scroll-padding-top: 80px }` already clears the 68px header for every programmatic scroll, so a
+    // `scroll-margin-top` on the strip and regions would only stack another 80px on it. This pins that it holds.
+    await page.goto("/playground/", { waitUntil: "load" });
+    await expect(page.locator("#tabs")).toBeVisible();
+    const headerBottom = await page.evaluate(() => document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0);
+    expect(headerBottom).toBeGreaterThan(0);
+    const top = (selector: string) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().top);
+    await page.locator("#tabs").evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
+    expect(await top("#tabs"), "#tabs scrolled to the top").toBeGreaterThanOrEqual(headerBottom);
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.locator("#explanation").focus();
+    expect(await top("#explanation"), "#explanation focused from the top of the page").toBeGreaterThanOrEqual(headerBottom);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await page.locator("#tab-result").focus();
+    expect(await top("#tabs"), "#tabs with a tab focused from the bottom").toBeGreaterThanOrEqual(headerBottom);
+  });
+
   test("a 70,000-character row subject is Refused (TooLarge) on its row, the other row is decided, and the page does not widen", async ({
     page,
   }) => {
