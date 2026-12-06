@@ -75,6 +75,10 @@ export const EDITOR_FINGERPRINTS = Object.freeze(["cm-scroller", "cm-content", "
  * The code sinks the worker's chunks may not hold: a `<meta>` CSP does not reach a same-origin worker, so the
  * built text is the only guard on what the evaluator can run. Matched on the minified text, which keeps these
  * names, so a bundled library that starts using one fails the gate instead of shipping.
+ *
+ * shortcut: a list of spellings, not a proof. Aliases (`const F = Function`), `.constructor` reaches, computed
+ * names and tagged templates are not followed (a minifier already turns `globalThis["Function"]` into the dotted
+ * form, which is matched); upgrade to a parse of the built chunk if a bundled library starts using one.
  */
 export const WORKER_SINKS = Object.freeze([
   { name: "eval(", pattern: /(?<![\w$])eval\s*\(/ },
