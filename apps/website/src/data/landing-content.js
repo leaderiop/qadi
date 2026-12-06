@@ -121,7 +121,7 @@ export const modelGlossary = {
   "attribute-based encryption": "Ciphertext itself encodes an access policy over attributes; only keys satisfying the policy can decrypt it: encryption-layer enforcement, not a runtime decision.",
   "token chains (macaroons, biscuits, UCANs)": "Delegatable, attenuable bearer tokens that chain caveats: an authentication/delegation primitive, not a decision engine.",
   "administrative RBAC": "The separate model governing who may assign or revoke roles themselves, distinct from RBAC's own access decisions.",
-  "Clark–Wilson": "An integrity model enforcing well-formed transactions and separation of duty through certified procedures, not a labeling scheme.",
+  "Clark–Wilson": "An integrity model enforcing well-formed transactions and separation of duty through vetted procedures, not a labeling scheme.",
   "information flow control": "Tracks and restricts how classified data propagates through a program's execution, enforced by the language or runtime, not a policy check.",
   "object capabilities": "A programming-language security model where possessing a reference to an object is itself the only permission: no ambient authority to check.",
 };

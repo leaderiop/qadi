@@ -91,8 +91,8 @@ for (const [tens, base] of Object.entries(TENS)) {
   for (const unit of UNITS.slice(1, 10)) WORDS.set(`${tens}-${unit}`, base + UNITS.indexOf(unit));
 }
 // Longer words first, so "forty-nine" is read whole and "seventeen" is not read as "seven".
-const NUMBER = `\\d+|${[...WORDS.keys()].sort((a, b) => b.length - a.length || compareCodeUnits(a, b)).join("|")}`;
-const valueOf = (raw) => (/^\d+$/.test(raw) ? Number(raw) : WORDS.get(raw.toLowerCase()));
+export const NUMBER = `\\d+|${[...WORDS.keys()].sort((a, b) => b.length - a.length || compareCodeUnits(a, b)).join("|")}`;
+export const valueOf = (raw) => (/^\d+$/.test(raw) ? Number(raw) : WORDS.get(raw.toLowerCase()));
 
 /**
  * The words the brand does not use outside the docs: each says a property the library cannot

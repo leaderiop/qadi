@@ -21,6 +21,9 @@
  * The `[landing-budget]` rules are self-checked on planted pages on every run and judge the built
  * landing from the landing restructure on.
  *
+ * `[index-count]` holds every "N features" and "N models" on every page outside the blog to the data's array lengths,
+ * and an "All N features" or "All N models" link to its index page (LAND-03).
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
@@ -51,7 +54,13 @@ import {
   runDesignFigureSelfCheck,
 } from "./lib/website-bundle.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
-import { LANDING_BUDGET_SELF_CHECK, runLandingBudgetSelfCheck } from "./lib/website-landing.mjs";
+import {
+  INDEX_COUNT_SELF_CHECK,
+  LANDING_BUDGET_SELF_CHECK,
+  checkIndexCounts,
+  runIndexCountSelfCheck,
+  runLandingBudgetSelfCheck,
+} from "./lib/website-landing.mjs";
 import {
   LOADER_SELF_CHECK,
   PRESETS_SELF_CHECK,
@@ -188,6 +197,15 @@ for (const label of landingBudgetMisjudged) {
 if (landingBudgetMisjudged.length > 0) process.exit(1);
 console.log(`website-landing: self-check passed (${LANDING_BUDGET_SELF_CHECK.length} cases)`);
 
+const indexCountMisjudged = runIndexCountSelfCheck();
+for (const label of indexCountMisjudged) {
+  console.error(
+    `website-claims  [index-count] [index-count-self-check] planted case "${label}" was not judged as planted (${INDEX_COUNT_SELF_CHECK.length} cases)`,
+  );
+}
+if (indexCountMisjudged.length > 0) process.exit(1);
+console.log(`website-landing: [index-count] self-check passed (${INDEX_COUNT_SELF_CHECK.length} cases)`);
+
 const floorResult = astroFloor(join(ROOT, "apps/website"));
 if (floorResult.problem !== undefined) {
   console.error(`website-claims: ${floorResult.problem}`);
@@ -226,6 +244,18 @@ if (problems.length > 0) process.exit(1);
 console.log(
   `website-claims: ${built.pages.size} page(s) scanned, ${literals} fact literal(s) agree with scripts/lib/website-facts.mjs (floor ${CLAIM_FLOOR}), ` +
     `${allowed} banned-phrase hit(s) allow-listed`,
+);
+
+// Every count of features or models any page states is the length of the array it counts.
+const indexCounts = checkIndexCounts({
+  pages: built.pages,
+  counts: { features: landing.features.length, models: landing.modelCount },
+  floor: 2,
+});
+for (const problem of indexCounts.problems) console.error(`website-claims  ${problem}`);
+if (indexCounts.problems.length > 0) process.exit(1);
+console.log(
+  `website-claims: [index-count] ${indexCounts.literals} literal(s) agree (features ${landing.features.length}, models ${landing.modelCount})`,
 );
 
 // The playground route's JavaScript is budgeted and Effect stays in its worker graph: both read the

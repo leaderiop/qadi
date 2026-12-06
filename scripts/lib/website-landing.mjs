@@ -15,6 +15,8 @@
  * self-check on every run and turns the real check on with the landing restructure.
  */
 
+import { NUMBER, valueOf, visibleBlocks } from "./website-claims.mjs";
+
 const PAGE = "/index.html";
 
 /** A tag, quoted attribute values included, so a `>` inside one does not end it. */
@@ -232,6 +234,98 @@ export const LANDING_BUDGET_SELF_CHECK = Object.freeze([
   planted("marquee and infinite inside an HTML comment", [], bodyOf("<!-- marquee infinite card-toggle ✓ -->")),
   planted("no landing page at all", "[empty-input]", null),
 ]);
+
+// `N features` and `N models` (with an optional `access-control` or `shipped`) read as digits on any page; a number
+// word is read only after "All", so prose such as "these two features" in the docs is not a count. A package count
+// is `[fact-literal]`'s.
+const COUNT_LITERAL = new RegExp(`(?<![\\w.-])(all )?(${NUMBER}) ((?:access-control |shipped )?)(features|models)\\b`, "gi");
+const ALL_ANCHOR = new RegExp(`^all (?:${NUMBER}) (?:(?:access-control|shipped) )?(features|models)\\b`, "i");
+const ANCHOR = /(<a\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)<\/a>/gi;
+const INDEX_OF = Object.freeze({ features: "/features/", models: "/models/" });
+
+/**
+ * The feature and model counts a site states, held to the data, as `{ problems, literals }`.
+ *
+ * LAND-03: a count typed by hand drifts from the list it describes, so every non-blog page's visible text is read for
+ * `N features` and `N models` and each number is compared with `counts.features` and `counts.models`; an anchor that
+ * reads "All N features" or "All N models" must link its own index page. `floor` is the fewest literals a real
+ * scan reads, so a scan that finds nothing cannot report agreement. `pages` is `Map<site path, html>`.
+ */
+export const checkIndexCounts = ({ pages, counts, floor }) => {
+  if (pages.size === 0) return { problems: ["[empty-input] no built page"], literals: 0 };
+  const problems = [];
+  let literals = 0;
+  for (const page of [...pages.keys()].sort()) {
+    if (page.startsWith("/blog/")) continue;
+    const html = stripComments(pages.get(page));
+    for (const block of visibleBlocks(html)) {
+      for (const match of block.matchAll(COUNT_LITERAL)) {
+        const [literal, all, raw, , noun] = match;
+        const value = valueOf(raw);
+        if (value === undefined || (all === undefined && !/^\d+$/.test(raw))) continue;
+        literals += 1;
+        const expected = counts[noun.toLowerCase()];
+        if (value !== expected) problems.push(`[index-count] ${page}: "${literal}" but the data has ${expected}`);
+      }
+    }
+    for (const [, open, inner] of html.matchAll(ANCHOR)) {
+      const text = visibleBlocks(inner).join(" ");
+      const noun = ALL_ANCHOR.exec(text)?.[1]?.toLowerCase();
+      if (noun === undefined) continue;
+      const href = tagsOf(open)[0]?.attributes.get("href") ?? "";
+      if (href !== INDEX_OF[noun]) problems.push(`[index-count] ${page}: the link "${text}" goes to "${href}", expected ${INDEX_OF[noun]}`);
+    }
+  }
+  if (literals < floor) problems.push(`[index-count] read ${literals} count literal(s), fewer than ${floor}`);
+  return { problems, literals };
+};
+
+const PLANTED_COUNTS = Object.freeze({ features: 14, models: 34 });
+const COUNT_FLOOR = 2;
+const CLEAN_LITERALS =
+  '<p>14 features, each implemented.</p><p>34 access-control models</p><a href="/features/">All 14 features</a> <a href="/models/">All 34 models</a>';
+/** A planted built site: one `/index.html` page of `body`, plus any other pages named by path. */
+const indexSite = (body = CLEAN_LITERALS, others = {}) => ({
+  pages: new Map([["/index.html", `<html><body>${body}</body></html>`], ...Object.entries(others).map(([path, html]) => [path, `<html><body>${html}</body></html>`])]),
+  counts: PLANTED_COUNTS,
+  floor: COUNT_FLOOR,
+});
+const plantedCount = (label, expect, body, others) => ({
+  label,
+  input: body === null ? { ...indexSite(), pages: new Map() } : indexSite(body, others),
+  expect,
+});
+const withClean = (extra) => `${CLEAN_LITERALS}${extra}`;
+
+/**
+ * One control that must pass, the planted sites that must each fail with an `[index-count]` problem, and the sites that
+ * must not; the claims gate runs them on every run, so a rule that stops refusing a bad site fails there.
+ */
+export const INDEX_COUNT_SELF_CHECK = Object.freeze([
+  plantedCount("a clean site: the counts agree and both All links point at their index", [], undefined),
+  plantedCount("a number word in the All form that agrees", [], withClean('<a href="/features/">All fourteen features</a>')),
+  plantedCount("ordinary prose naming features is not a count", [], withClean("<p>these two features compose</p>")),
+  plantedCount("All 11 packages is left to the fact-literal rule", [], withClean("<p>All 11 packages</p>")),
+  plantedCount("a wrong count on a /blog/ page is ignored", [], undefined, { "/blog/post/index.html": "<p>13 features</p>" }),
+  plantedCount("35 models", '[index-count] /index.html: "35 models"', withClean("<p>35 models</p>")),
+  plantedCount("13 features", '[index-count] /index.html: "13 features"', withClean("<p>13 features</p>")),
+  plantedCount("All thirteen features", '[index-count] /index.html: "All thirteen features"', withClean("<p>All thirteen features</p>")),
+  plantedCount("12 shipped models", '[index-count] /index.html: "12 shipped models"', withClean("<p>12 shipped models</p>")),
+  plantedCount("a wrong count on a docs page", '[index-count] /docs/x/index.html: "9 features"', undefined, { "/docs/x/index.html": "<p>9 features</p>" }),
+  plantedCount("All 14 features linking the models index", "[index-count] /index.html: the link", withClean('<a href="/models/">All 14 features</a>')),
+  plantedCount("All 34 models linking the features index", "[index-count] /index.html: the link", withClean('<a href="/features/">All 34 models</a>')),
+  plantedCount("fewer than two count literals", "[index-count] read 1 count literal(s)", "<p>14 features</p>"),
+  plantedCount("no page at all", "[empty-input]", null),
+]);
+
+/** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
+export const runIndexCountSelfCheck = () =>
+  INDEX_COUNT_SELF_CHECK.every(({ expect }) => !Array.isArray(expect))
+    ? ["no planted control"]
+    : INDEX_COUNT_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkIndexCounts(input);
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);
 
 /** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
 export const runLandingBudgetSelfCheck = () =>
