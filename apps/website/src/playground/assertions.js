@@ -5,7 +5,7 @@
  * A row is a subject text and an expected decision. The decisions are made in the worker by `decideSubject`; this file
  * only turns the rows into a request and the answer into text nodes, through `assertionsView`. Every row is built
  * with `createElement`, written with `textContent` and marked from `<template id="marks">`, because a row's text
- * and the engine's reply are visitor text (D-04).
+ * and the engine's reply are visitor text, never markup.
  */
 import { MAX_ROWS } from "./limits.js";
 import { byId, setStatus } from "./tabs.js";

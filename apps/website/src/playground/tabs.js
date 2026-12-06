@@ -4,7 +4,7 @@
  *
  * It imports nothing but its own JSDoc types, decides nothing, and writes the page only through `textContent`,
  * `createElement`, `cloneNode` and attributes that are not event handlers, because every sentence it places
- * may carry visitor or engine text (D-04).
+ * may carry visitor or engine text, never markup.
  */
 
 /**

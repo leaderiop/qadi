@@ -340,7 +340,7 @@ test.describe("every baseline state says why, and the controls stay focusable (P
     await expect(page.locator("#diff-status .sentence")).toHaveText(NO_BASELINE_STATUS);
   });
 
-  test("a current run that is refused shows 132's Refused sentence and no rows", async ({ page }) => {
+  test("a current run that is refused shows the Result card's Refused sentence and no rows", async ({ page }) => {
     await pinFirstPreset(page);
     await setField(page, "policy", "");
     await page.locator("#run").click();
