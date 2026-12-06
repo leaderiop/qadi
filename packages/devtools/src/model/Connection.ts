@@ -12,7 +12,6 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import type { SourceConnection, SourceState } from "./Source.ts";
 
@@ -60,37 +59,38 @@ export const connectionOfStates = (states: ReadonlyArray<SourceState>): Connecti
  * each, and a last read as the scope closes. A read with no connections is `InProcess`. A publish of a view equal to the one shown is the
  * caller's to drop.
  */
-export const watchConnections = (
+export const watchConnections = Effect.fn("qadi.devtools.watchConnections")(function* (
   connections: ReadonlyArray<SourceConnection> | undefined,
   publish: (view: ConnectionView) => void,
-): Effect.Effect<void, never, Scope.Scope> =>
-  connections === undefined
-    ? Effect.sync(() => publish(ConnectionView.InProcess()))
-    : Effect.gen(function* () {
-        const latest = yield* Effect.forEach(connections, (connection) => connection.current);
-        yield* Effect.sync(() => publish(connectionOfStates(latest)));
-        // A stream that ends right after its last state (a refusal) closes the scope before the fork
-        // hears it, so the states are read once more as the scope closes.
-        yield* Effect.addFinalizer(() =>
-          Effect.flatMap(
-            Effect.forEach(connections, (connection) => connection.current),
-            (states) => Effect.sync(() => publish(connectionOfStates(states))),
-          ),
-        );
-        yield* Effect.forkScoped(
-          Stream.mergeAll(
-            connections.map((connection, index) => Stream.map(connection.changes, (state) => ({ index, state }))),
-            { concurrency: "unbounded" },
-          ).pipe(
-            Stream.runForEach(({ index, state }) =>
-              Effect.sync(() => {
-                latest[index] = state;
-                publish(connectionOfStates(latest));
-              }),
-            ),
-          ),
-        );
-      });
+) {
+  if (connections === undefined) {
+    yield* Effect.sync(() => publish(ConnectionView.InProcess()));
+    return;
+  }
+  const latest = yield* Effect.forEach(connections, (connection) => connection.current);
+  yield* Effect.sync(() => publish(connectionOfStates(latest)));
+  // A stream that ends right after its last state (a refusal) closes the scope before the fork
+  // hears it, so the states are read once more as the scope closes.
+  yield* Effect.addFinalizer(() =>
+    Effect.flatMap(
+      Effect.forEach(connections, (connection) => connection.current),
+      (states) => Effect.sync(() => publish(connectionOfStates(states))),
+    ),
+  );
+  yield* Effect.forkScoped(
+    Stream.mergeAll(
+      connections.map((connection, index) => Stream.map(connection.changes, (state) => ({ index, state }))),
+      { concurrency: "unbounded" },
+    ).pipe(
+      Stream.runForEach(({ index, state }) =>
+        Effect.sync(() => {
+          latest[index] = state;
+          publish(connectionOfStates(latest));
+        }),
+      ),
+    ),
+  );
+});
 
 /** Whether two views are the same case with the same state, so a store drops a repeat. */
 export const sameConnection = (a: ConnectionView, b: ConnectionView): boolean => Equal.equals(a, b);

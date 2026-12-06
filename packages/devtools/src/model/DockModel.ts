@@ -420,8 +420,10 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     parents: [timeline],
     key: (): RailKey => ({ shown: timeline.getSnapshot(), catalogue: held.catalogue }),
     compute: (key) => {
+      // Assigned after `catalogueOf` returns: a throw commits nothing, and `railDeclared` must not move with it.
+      const rows = catalogueOf(key.shown, key.catalogue);
       railDeclared = Object.keys(key.catalogue?.policies ?? {}).length;
-      return catalogueOf(key.shown, key.catalogue);
+      return rows;
     },
   });
 
