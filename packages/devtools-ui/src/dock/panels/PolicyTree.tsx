@@ -8,7 +8,8 @@
  * the difference between reporting an evaluation and describing a rule.
  *
  * A node's depth is the custom property `--qd-depth`, written by React as a CSSOM property and read by the
- * stylesheet; its mark's tone is the class `VerdictTreatment` names.
+ * stylesheet; its mark's tone is the class `VerdictTreatment` names, and its words are that treatment's label, said
+ * in visually hidden text beside the `aria-hidden` glyph.
  */
 import type { ReactElement } from "react";
 import { displayOfNodeStatus } from "@qadi/devtools";
@@ -45,9 +46,13 @@ export function PolicyTree({ node, showStatus, depth = 0 }: PolicyTreeProps): Re
       {/* A node nobody evaluated is dimmed and dotted, never struck through or marked with a cross: it was not rejected, it was not reached. */}
       <div className={unreached ? "qd-node qd-node--unreached" : "qd-node"} style={indent}>
         {showStatus ? (
-          <span className={`qd-node-mark qd-ink--${treatmentOf(display).tone}`} data-treatment={display}>
-            {STATUS_MARK[node.status]}
-          </span>
+          <>
+            {/* The glyph is a picture of the status; the words come from the same treatment the verdict tags read. */}
+            <span className={`qd-node-mark qd-ink--${treatmentOf(display).tone}`} data-treatment={display} aria-hidden="true">
+              {STATUS_MARK[node.status]}
+            </span>
+            <span className="qd-visually-hidden">{treatmentOf(display).label}</span>
+          </>
         ) : null}
         {node.effect === undefined ? null : <span className="qd-muted qd-node-gap">{node.effect.toLowerCase()} when</span>}
         <span>{node.label}</span>

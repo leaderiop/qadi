@@ -435,6 +435,21 @@ describe("a verdict mark is drawn from one treatment, and a denial never looks l
     expect(host.querySelector<HTMLElement>("[data-testid=qadi-node]")?.dataset["status"]).toBe("Denied");
   });
 
+  it("hides each status glyph from a screen reader and says the status in visually hidden words", async () => {
+    for (const [status, words] of [
+      ["Allowed", "ALLOW"],
+      ["Denied", "DENY"],
+      ["NeverResolved", "NOT REACHED"],
+    ] as const) {
+      const host = await drawn(tree(nodeOf(status)));
+      const mark = markOf(host);
+
+      expect(mark?.getAttribute("aria-hidden")).toBe("true");
+      expect(mark?.nextElementSibling?.className).toBe("qd-visually-hidden");
+      expect(mark?.nextElementSibling?.textContent).toBe(words);
+    }
+  });
+
   it("says a denial could not be established beside the marked node only, and only with statuses shown", async () => {
     const memberTable = rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("reader"))], {
       combining: "DenyOverrides",
