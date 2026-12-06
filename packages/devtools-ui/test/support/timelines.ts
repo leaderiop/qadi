@@ -13,6 +13,7 @@ import {
   permission,
 } from "@qadi/core";
 import { emptyTimeline, entryKey, ingestAll } from "@qadi/devtools";
+import type { Resource } from "@qadi/core";
 import type { Timeline } from "@qadi/devtools";
 
 /** What a record's verdict is. */
@@ -32,16 +33,31 @@ const outcomeOf = (evaluationId: string, subjectId: string, outcome: Outcome) =>
             : new Deny({ evaluationId, subjectId: makeSubjectId(subjectId), durationMillis: 1, trace: denyTrace }),
       });
 
+/** What a record can say beyond its verdict: where it was decided, and the resource it was asked about. */
+export interface StoredExtras {
+  readonly environment?: string;
+  readonly resource?: Resource;
+  readonly action?: string;
+}
+
 /** One stored decision record: `at` orders it, `id` names it. */
-export const stored = (id: string, at: number, outcome: Outcome = "allow", subjectId = "alice"): StoredRecord =>
+export const stored = (
+  id: string,
+  at: number,
+  outcome: Outcome = "allow",
+  subjectId = "alice",
+  extras: StoredExtras = {},
+): StoredRecord =>
   new StoredRecord({
-    environment: "Server",
+    environment: extras.environment ?? "Server",
     record: new DecisionRecord({
       evaluationId: id,
       at,
       subjectId: makeSubjectId(subjectId),
       policy,
       outcome: outcomeOf(id, subjectId, outcome),
+      ...(extras.resource === undefined ? {} : { resource: extras.resource }),
+      ...(extras.action === undefined ? {} : { action: extras.action }),
     }),
   });
 

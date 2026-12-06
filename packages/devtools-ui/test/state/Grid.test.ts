@@ -8,9 +8,14 @@ import {
   ariaRowCount,
   ariaRowIndex,
   followAfter,
+  followOffset,
   gridKey,
   gridWindow,
+  heldScrollTop,
+  isAtBottom,
+  newerThan,
   survivingNeighbour,
+  tabStopKey,
 } from "../../src/state/Grid.ts";
 
 const keys = (n: number): ReadonlyArray<string> => Array.from({ length: n }, (_, i) => `k${i}`);
@@ -224,5 +229,50 @@ describe("followAfter: following and anchored (BEH-QD-943, DVISL-04)", () => {
     expect(followAfter(following, FollowEvent.ReachedLatest())).toBe(following);
     expect(followAfter(anchored, FollowEvent.Focused({ key: "k1" }))).toBe(anchored);
     expect(followAfter(anchored, FollowEvent.ScrolledAway({ key: "k1" }))).toBe(anchored);
+  });
+});
+
+describe("the log's scroll arithmetic (DVISL-04)", () => {
+  it("follows to the offset that shows the last row under the sticky header, and is at the bottom there and not a row above it", () => {
+    // 5,000 rows and a header are 5,001 * 28 px of content; a 320 px viewport ends 320 px above its bottom.
+    expect(followOffset(5000, 320)).toBe(5001 * ROW_HEIGHT - 320);
+    expect(isAtBottom(followOffset(5000, 320), 320, 5000)).toBe(true);
+    expect(isAtBottom(followOffset(5000, 320) - ROW_HEIGHT, 320, 5000)).toBe(false);
+  });
+
+  it("is at the bottom of content shorter than its viewport, and reads a bad measurement as zero", () => {
+    expect(followOffset(3, 320)).toBe(0);
+    expect(isAtBottom(0, 320, 3)).toBe(true);
+    // Both read as zero: the header row alone is 28 px of content above a viewport of none.
+    expect(followOffset(Number.NaN, Number.NaN)).toBe(ROW_HEIGHT);
+  });
+
+  it("moves an anchored row's scroll offset by the rows it moved, and never below zero", () => {
+    expect(heldScrollTop(1000, 40, 30)).toBe(1000 - 10 * ROW_HEIGHT);
+    expect(heldScrollTop(100, 40, 0)).toBe(0);
+  });
+
+  it("counts the rows newer than the newest one at anchoring, and every row once it is evicted", () => {
+    expect(newerThan(["a", "b", "c", "d"], "b")).toBe(2);
+    expect(newerThan(["a", "b"], "b")).toBe(0);
+    expect(newerThan(["c", "d"], "b")).toBe(2);
+    expect(newerThan(["c", "d"], undefined)).toBe(2);
+  });
+
+  it("makes the focused row the tab stop, else the newest while following, else the first row rendered", () => {
+    const anchored = GridFollow.Anchored({ key: "b" });
+
+    expect(tabStopKey("b", GridFollow.Following(), ["a", "b", "c"], { start: 0 })).toBe("b");
+    expect(tabStopKey(undefined, GridFollow.Following(), ["a", "b", "c"], { start: 0 })).toBe("c");
+    expect(tabStopKey(undefined, anchored, ["a", "b", "c"], { start: 1 })).toBe("b");
+    expect(tabStopKey(undefined, GridFollow.Following(), [], { start: 0 })).toBeUndefined();
+  });
+
+  it("leaves a key with Alt or Meta held to the page", () => {
+    const list = ["a", "b", "c"];
+
+    expect(gridKey({ key: "ArrowDown", ctrlKey: false, altKey: true }, "a", list, list, 3)).toBeUndefined();
+    expect(gridKey({ key: "ArrowDown", ctrlKey: false, metaKey: true }, "a", list, list, 3)).toBeUndefined();
+    expect(gridKey({ key: "ArrowDown", ctrlKey: false, altKey: false, metaKey: false }, "a", list, list, 3)?._tag).toBe("Move");
   });
 });

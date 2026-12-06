@@ -1,0 +1,88 @@
+import { DockExplanation, StoppedFeed, explanationFix, explanationText, pairedEntries } from "@qadi/devtools";
+import { describe, expect, it } from "vitest";
+import { LogBody, VERDICT_OPTIONS, logBody, logRowView, pairCue } from "../../src/state/LogRow.ts";
+import { stored, timelineOf } from "../support/timelines.ts";
+import { emptyTimeline, ingestAll } from "@qadi/devtools";
+
+const rowsOf = (...records: ReadonlyArray<ReturnType<typeof stored>>) =>
+  pairedEntries(ingestAll(emptyTimeline({ capacity: 20 }), records));
+
+describe("a log row's cells (DVISL-04, ADR-QD-242)", () => {
+  it("names the subject, action, resource id, duration and evaluation of a decision, and blanks what a record does not have", () => {
+    const [row] = rowsOf(stored("a", 1, "allow", "alice", { action: "read", resource: { id: "doc-1" } }));
+    const [bare] = rowsOf(stored("b", 1, "fail", "bob"));
+
+    expect(row && logRowView(row)).toMatchObject({
+      environment: "Server",
+      subject: "alice",
+      action: "read",
+      resource: "doc-1",
+      duration: "1",
+      evaluationId: "a",
+      pair: undefined,
+      erased: undefined,
+      verdict: { label: "ALLOW", tone: "allow" },
+    });
+    expect(bare && logRowView(bare)).toMatchObject({ action: "", resource: "", duration: "", verdict: { label: "ERROR", tone: "error" } });
+  });
+
+  it("falls back to the resource's keys when it has no string id", () => {
+    const [row] = rowsOf(stored("a", 1, "allow", "alice", { resource: { owner: "x", tenant: 3 } }));
+
+    expect(row && logRowView(row).resource).toBe("owner, tenant");
+  });
+
+  it("offers every verdict a segment filters by, in today's order", () => {
+    expect(VERDICT_OPTIONS).toEqual(["Allow", "Deny", "Error", "Unknown"]);
+  });
+});
+
+describe("the pair cue (DVISL-04)", () => {
+  it("is `⇅ differs` for disagreeing partners, `⇅ continued` on the origin and `⇅ continues` after it, and absent when alone", () => {
+    const [origin, continuation, alone] = rowsOf(
+      stored("p", 1, "allow", "alice", { environment: "Server" }),
+      stored("p", 2, "allow", "alice", { environment: "Client" }),
+      stored("q", 3),
+    );
+    const [first, second] = rowsOf(stored("d", 1, "allow", "a"), stored("d", 2, "deny", "a", { environment: "Client" }));
+
+    expect([origin, continuation, alone].map((row) => row && pairCue(row))).toEqual(["⇅ continued", "⇅ continues", undefined]);
+    expect([first, second].map((row) => row && pairCue(row))).toEqual(["⇅ differs", "⇅ differs"]);
+    expect(second && logRowView(second)).toMatchObject({ differs: true, continues: true });
+  });
+});
+
+describe("what the log's body is (DVISL-04, DVISL-06)", () => {
+  const noSource = DockExplanation.NoSource();
+
+  it("is the explanation's card, its words and its fix, when no record exists", () => {
+    const body = logBody({ records: 0, rows: 0, explanation: noSource });
+
+    expect(LogBody.$is("Card")(body) && body).toMatchObject({ ...explanationText(noSource), fix: explanationFix(noSource) });
+  });
+
+  it("is an empty grid when no record exists and nothing is wrong", () => {
+    expect(logBody({ records: 0, rows: 0, explanation: DockExplanation.Showing() })).toEqual(LogBody.Grid({ notice: undefined }));
+  });
+
+  it("is the filtered-empty state when records exist and the filter hides them all", () => {
+    expect(logBody({ records: 4, rows: 0, explanation: noSource })._tag).toBe("FilteredEmpty");
+  });
+
+  it("is the grid with the title alone above it when records exist and the stream is refused, stopped or reconnecting", () => {
+    const stopped = DockExplanation.Stopped({ feed: StoppedFeed.Timeline(), reason: "x" });
+
+    expect(logBody({ records: 3, rows: 3, explanation: DockExplanation.Refused({ status: 403 }) })).toEqual(
+      LogBody.Grid({ notice: "The decision stream refused this viewer (403)." }),
+    );
+    expect(logBody({ records: 3, rows: 3, explanation: stopped })).toEqual(LogBody.Grid({ notice: "Timeline stopped." }));
+    expect(logBody({ records: 3, rows: 3, explanation: noSource })).toEqual(LogBody.Grid({ notice: undefined }));
+    expect(logBody({ records: 3, rows: 3, explanation: DockExplanation.Connecting() })).toEqual(LogBody.Grid({ notice: undefined }));
+  });
+
+  it("keeps rows keyed by the timeline's own entry keys", () => {
+    const rows = pairedEntries(timelineOf(2));
+
+    expect(rows.map((row) => logRowView(row).key).length).toBe(2);
+  });
+});
