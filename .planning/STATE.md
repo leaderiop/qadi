@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 134
 current_phase_name: Landing value
 status: executing
-stopped_at: Completed QD-134-02-PLAN.md
-last_updated: "2026-12-06T13:42:10.149Z"
+stopped_at: Completed QD-134-03-PLAN.md
+last_updated: "2026-12-06T14:00:19.585Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 134 execution started
-state_head: 33e66c967d849b74a0abd7fc2fd1b8c6339427b8
+state_head: ae3e6b540a8e150fe98e22baee328b362c7d59d4
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 49
-  completed_plans: 40
+  completed_plans: 41
   percent: 56
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 134 (Landing value) — EXECUTING
-Plan: 3 of 11
+Plan: 4 of 11
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 134 execution started
 
@@ -1095,6 +1095,7 @@ Last activity: 2026-12-06 — Phase 134 execution started
 | Phase QD-133 P10 | 56 min | 2 tasks | 8 files |
 | Phase QD-134 P01 | 18 min | 2 tasks | 4 files |
 | Phase QD-134 P02 | 20 min | 2 tasks | 13 files |
+| Phase QD-134 P03 | 40 min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -2012,6 +2013,7 @@ Last activity: 2026-12-06 — Phase 134 execution started
 - [Phase QD-133]: The DESIGN.md figure is checked by the claims gate against PLAYGROUND_MEASURED, with four planted cases; the sink scan floor is 13 files
 - [Phase QD-134]: Landing ceilings are ceilingOf(measured fonts-stubbed height): 6,500 desktop and 11,000 mobile, in a sibling landing-budget.js that the page never imports (LAND-03)
 - [Phase QD-134]: Plan 02: landing split into Hero plus ten section components and Footer; build byte-identical (sha256 dd0ce35c...c6b03); marquee and compare recap stay in the shell
+- [Phase QD-134]: Plan 03: section 02 is one policy (preset author-edits-own-draft) on addGuardedRoute, Can and a build-time SQL fragment; the Promise callout states the effect peer from facts; the link gate accepts #preset=<id> for preset ids only
 
 ### Pending Todos
 
@@ -2137,8 +2139,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T13:42:09.562Z
-Stopped at: Completed QD-134-02-PLAN.md
+Last session: 2026-12-06T14:00:19.250Z
+Stopped at: Completed QD-134-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
