@@ -148,7 +148,7 @@ status: complete
 
 - `pnpm --filter @qadi/website build < /dev/null` (rc 0, twice more after changes)
 - `pnpm --filter @qadi/website exec playwright test e2e/editor.spec.ts [e2e/csp.spec.ts] --reporter=line`: 8 passed after Task 1; 23 passed after Task 2; `--repeat-each=3` on `editor.spec.ts`: 57 passed
-- `pnpm --filter @qadi/website e2e` (before the loading-line spec fix): 94 passed, 1 failed (the raced case, deviation 2); that spec then passed 3 of 3 in the `--repeat-each=3` run
+- `pnpm --filter @qadi/website e2e` (before the loading-line spec fix): 94 passed, 1 failed (the raced case, deviation 2); that spec then passed 3 of 3 in the `--repeat-each=3` run, and the whole suite then passed: 95 passed. `PLAY-10` stays open in `REQUIREMENTS.md` because plans 03, 07, 09 and 10 also declare it (shared-ID gate)
 - `pnpm --filter @qadi/website test`: 72 passed (the AST sink scan covers the new `page.js` writes)
 - `pnpm --filter @qadi/website typecheck`: 0 errors, 0 warnings, 0 hints
 - `pnpm exec oxlint apps/website/src/playground apps/website/e2e`: exit 0, no output

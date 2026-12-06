@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 133
 current_phase_name: Playground depth
 status: executing
-stopped_at: Completed QD-133-01-PLAN.md
-last_updated: "2026-12-06T01:47:03.987Z"
+stopped_at: Completed 133-02-PLAN.md
+last_updated: "2026-12-06T02:02:42.653Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 133 execution started
-state_head: 415517279fb60846d9d8bffd3757c32754d37873
+state_head: 0dfe439abcaf660639e0f8f87ae205d76b7fbddb
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 38
-  completed_plans: 29
+  completed_plans: 30
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 133 (Playground depth) — EXECUTING
-Plan: 2 of 10
+Plan: 3 of 10
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 133 execution started
 
@@ -1083,6 +1083,7 @@ Last activity: 2026-12-06 — Phase 133 execution started
 | Phase QD-132 P09 | 20 min | 2 tasks | 3 files |
 | Phase QD-132 P10 | 66 min | 3 tasks | 5 files |
 | Phase QD-133 P01 | 45min | 2 tasks | 10 files |
+| Phase QD-133 P02 | 25 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1979,6 +1980,9 @@ Last activity: 2026-12-06 — Phase 133 execution started
 - [Phase QD-132]: 132-10: one Revision (1.34) and one CCR (CCR-QD-543) cover DoD rows 26 and 31; PLAY-01..05 marked on CHECK_PR_EXIT=0 plus MUTATION_EXIT=0 (path A, 2766s)
 - [Phase QD-133]: D-21b direct pins: @codemirror/view 6.43.15 and @codemirror/commands 6.11.1 (newest at least 14 days old), the other four at latest; transitives @lezer/common 1.5.7 and @lezer/lr 1.4.13 are under 14 days and flagged, not pinned — Direct pins follow the release-age rule; pinning transitives needs a repo-wide pnpm setting this phase does not own
 - [Phase QD-133]: Playground budget record 2026-12-06: initial 7742, editor 97447, worker 63190, total 168379 B gzip; projected 184676 B, headroom 15324 B, D-20a not triggered — Measured with the editor counted; real check is plan 10
+- [Phase QD-133]: Retry once means at most two editor chunk requests per page load; the status line says Using the code editor. only when the toggle is unchecked with the chunk loaded
+- [Phase QD-133]: The editor font size is a clamp step on the root, because style-mod renders an ampersand key inside an at-media rule without its selector
+- [Phase QD-133]: The Not loaded line is written only while the toggle is unchecked; markField writes refusal marks on the textarea and the mounted editor content element
 
 ### Pending Todos
 
@@ -2104,8 +2108,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T01:47:03.559Z
-Stopped at: Completed QD-133-01-PLAN.md
+Last session: 2026-12-06T02:02:42.217Z
+Stopped at: Completed 133-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
