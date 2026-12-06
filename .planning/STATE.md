@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 133
 current_phase_name: Playground depth
 status: executing
-stopped_at: Completed 133-06-PLAN.md
-last_updated: "2026-12-06T03:24:56.847Z"
+stopped_at: Completed QD-133-07-PLAN.md
+last_updated: "2026-12-06T03:52:32.737Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 133 execution started
-state_head: d8c19bcadb280f275eb168979a4eeff40591d09f
+state_head: db1fa9c742e602327824568b3815e725eedad976
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 38
-  completed_plans: 34
+  completed_plans: 35
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 133 (Playground depth) — EXECUTING
-Plan: 7 of 10
+Plan: 8 of 10
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 133 execution started
 
@@ -1088,6 +1088,7 @@ Last activity: 2026-12-06 — Phase 133 execution started
 | Phase QD-133 P04 | 16 min | 3 tasks | 11 files |
 | Phase QD-133 P05 | 21 min | 3 tasks | 11 files |
 | Phase QD-133 P06 | 21 min | 3 tasks | 11 files |
+| Phase QD-133 P07 | 36min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -1996,6 +1997,8 @@ Last activity: 2026-12-06 — Phase 133 execution started
 - [Phase QD-133]: Tab plans register a controller with controllers.set(kind, controller) in page.js and fill their empty panel; the SQL notes use .sql-note, not .note, to keep 132 specs intact
 - [Phase QD-133]: 133-06: the page loads on the first preset's rows, and choosing a preset replaces them; a row's stored mark is the gate's promise and the page marks from the real decision
 - [Phase QD-133]: 133-06: a tab controller whose tab can have nothing to ask returns undefined from request() and the page calls show(undefined); an answer is read against the rows snapshot its request held
+- [Phase QD-133]: Plan 07: the Who can Running sentence counts entries with a non-parsing scanner (countListEntries), because the sink scan bans JSON.parse in page code
+- [Phase QD-133]: Plan 07: the Subjects editor mounts only when its tab panel is first shown (mountEditors skips fields under a hidden tabpanel); a refused editor wears the gold border via a :has rule in the editor theme
 
 ### Pending Todos
 
@@ -2121,8 +2124,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T03:24:56.396Z
-Stopped at: Completed 133-06-PLAN.md
+Last session: 2026-12-06T03:52:32.002Z
+Stopped at: Completed QD-133-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
