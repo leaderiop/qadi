@@ -602,7 +602,10 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
     return s;
   }),
   planted("a function-valued setTimeout and a method named Function are clean", [], (s) => {
-    s.chunks.set(WORKER, `const a="${FINGERPRINT}";setTimeout(go,1);x.Function(1);const o=function(){}`);
+    s.chunks.set(
+      WORKER,
+      `const a="${FINGERPRINT}",b="${FINGERPRINT_TWO}";setTimeout(go,1);x.Function(1);const o=function(){}`,
+    );
     return s;
   }),
   planted("a fingerprint the worker lacks", "is in no worker chunk", (s) => {
