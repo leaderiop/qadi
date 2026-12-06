@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-240                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-05                                                         |
-> | Status         | Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183; amended 2026-12-05 (ADR-QD-243: a registered gate renders a marker and writes `decisionId`) |
+> | Status         | Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183; amended 2026-12-05 and 2026-12-06 (ADR-QD-243: a registered gate writes `decisionId`; the marker was not built, ADR-QD-243 revision 1.2, the owner's choice `unlocatable-effect-ui`) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-05): Note: amended by ADR-QD-243 (CCR-QD-544)<br>1.2 (2026-12-05): a mounted gate is listed as one instance at a time, and a changed state re-registers it under a fresh id<br>1.1 (2026-12-05): the registration mechanism, a keyed Subscription, recorded (CCR-QD-536)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
+> | Change History | 1.4 (2026-12-06): Status and Note: the registered gate writes decisionId and renders no marker, as ADR-QD-243 revision 1.2 records (CCR-QD-549)<br>1.3 (2026-12-05): Note: amended by ADR-QD-243 (CCR-QD-544)<br>1.2 (2026-12-05): a mounted gate is listed as one instance at a time, and a changed state re-registers it under a fresh id<br>1.1 (2026-12-05): the registration mechanism, a keyed Subscription, recorded (CCR-QD-536)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
 
 ---
 
@@ -199,4 +199,4 @@ and it is here because the two new rows would otherwise break ADR-QD-183's produ
 [ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md). BEH-QD-921 and
 BEH-QD-922 state what it decides.
 
-> **Note (2026-12-05, ADR-QD-243, CCR-QD-544).** A registered `Can` or `Cannot` renders inside a `display: contents` marker whose node it hands to the registry as `element`, replacing `element: undefined`, and writes `decisionId` through the same `readKeyed` its render uses. Unregistered, it renders as before. The text above is history and stays as written. See [ADR-QD-243](./243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md).
+> **Note (2026-12-05, ADR-QD-243, CCR-QD-544; corrected 2026-12-06).** A registered `Can` or `Cannot` writes `decisionId` through the same `readKeyed` its render uses. It does **not** render a marker: ADR-QD-243 first proposed one, and its revision 1.2 records that the marker was not built (the owner's choice `unlocatable-effect-ui`), so a registered gate still hands the registry `element: undefined` and is enumerable and not locatable. Unregistered, it renders as before. The text above is history and stays as written. See [ADR-QD-243](./243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md).

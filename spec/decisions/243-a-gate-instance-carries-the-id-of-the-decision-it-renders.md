@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-243                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-239, ADR-QD-240                           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-06): The marker bullet records the owner's choice unlocatable-effect-ui: no marker was built (CCR-QD-547)<br>1.1 (2026-12-06): a settled seed answers its own evaluation id, so an Effect UI gate links and flashes (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the effect-ui marker the lens locates a registered gate by (CCR-QD-544) |
+> | Change History | 1.3 (2026-12-06): The Decision's lead sentence says the marker was not built (CCR-QD-549)<br>1.2 (2026-12-06): The marker bullet records the owner's choice unlocatable-effect-ui: no marker was built (CCR-QD-547)<br>1.1 (2026-12-06): a settled seed answers its own evaluation id, so an Effect UI gate links and flashes (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the effect-ui marker the lens locates a registered gate by (CCR-QD-544) |
 
 ---
 
@@ -39,7 +39,7 @@ React marker wraps.
 ## Decision
 
 **A `GateInstance` gains `readonly decisionId: string | undefined`, the `evaluationId` of the decision the instance currently
-renders, and an Effect UI gate that is registered renders inside a marker element it hands to the registry.** Three points.
+renders. An Effect UI gate that is registered was to render inside a marker element it hands to the registry, and that marker was not built (revision 1.2, the owner's choice `unlocatable-effect-ui`): it hands the registry `element: undefined`.** Three points.
 
 ### 1. The field, and when it is defined
 

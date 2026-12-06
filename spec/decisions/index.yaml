@@ -789,7 +789,7 @@ entries:
   - id: "ADR-QD-240"
     file: "240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md"
     title: "Effect UI registers its gates and counts its hydration where the dock reads it"
-    status: "Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183; amended 2026-12-05 (ADR-QD-243: a registered gate renders a marker and writes `decisionId`)"
+    status: "Accepted — amends ADR-QD-230, ADR-QD-052, ADR-QD-152, ADR-QD-183; amended 2026-12-05 and 2026-12-06 (ADR-QD-243: a registered gate writes `decisionId`; the marker was not built, ADR-QD-243 revision 1.2, the owner's choice `unlocatable-effect-ui`)"
   - id: "ADR-QD-241"
     file: "241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md"
     title: "The dock model is public, incremental, batched through an injected frame, bounded, and counts its drops by stage"
