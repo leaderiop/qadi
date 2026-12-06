@@ -220,8 +220,10 @@ export const diffController = ({ fields, lastRun, askBaseline, markRefused }) =>
     },
     runChanged: () => {
       syncButtons();
-      // A line that says what Pin would do follows the run; one that says what happened to a baseline stays.
-      if (!hasBaseline && (lineTag === "NoneYet" || lineTag === "NoDecidedRun" || lineTag === "NotDecided")) setLine(reason());
+      // A line that says what Pin would do follows the run, and so does an evaluator sentence (the next run proves the
+      // evaluator recovered); one that says what happened to a baseline stays.
+      const follows = lineTag === "NoneYet" || lineTag === "NoDecidedRun" || lineTag === "NotDecided" || lineTag === "Evaluator";
+      if (!hasBaseline && follows) setLine(reason());
     },
   };
 };
