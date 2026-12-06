@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-17-PLAN.md
-last_updated: "2026-12-06T03:16:48.045Z"
+stopped_at: Completed QD-122-18-PLAN.md
+last_updated: "2026-12-06T03:32:54.924Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 1b79ce84fdfdc72f479a370b34fc7c3355bf39e7
+state_head: 08c677a2ab515e4ba2f7d2756670665bfd3aa283
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 56
+  completed_plans: 57
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 19 of 35
+Plan: 20 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1110,6 +1110,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P15 | 1 session | 2 tasks | 11 files |
 | Phase QD-122 P16 | 1h | 3 tasks | 40 files |
 | Phase QD-122 P17 | 1 session | 3 tasks | 22 files |
+| Phase QD-122 P18 | one session | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2062,6 +2063,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 15: C2 is measured on dedicated size entries (renderer, mountIsland, sourceFromStream, no traffic harness); Effect UI 198.94 KB gzip against the 140 KB bound, React 213.93 KB recorded; React grid positions rows with style top (CSP-checked); no criterion changed
 - [Phase QD-122]: 122-16 verdict react: the Effect UI candidate missed C2 (198.94 KB gzip against 140) and C4 on both routes; the spike is deleted and plans 17 to 24 and 33 strike effect-ui. The last commit holding the winner's candidate is 6fbf91e9f.
 - [Phase QD-122]: Plan 17: each store read with its own useSyncExternalStore; focus follows the shell state change (open focuses the selected tab, collapse the pill); gate 14 mounts the packed island under happy-dom in a child process
+- [Phase QD-122]: Plan 18: the renderer builds the grid session so focus and anchor outlive a tab visit; Jump to latest counts rows newer than the newest at anchoring; the pair cue is read once in the first cell (pair cell aria-hidden); the pair partner button is not kept (one tab stop).
 
 ### Pending Todos
 
@@ -2185,8 +2187,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T03:16:47.339Z
-Stopped at: Completed QD-122-17-PLAN.md
+Last session: 2026-12-06T03:32:54.653Z
+Stopped at: Completed QD-122-18-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
