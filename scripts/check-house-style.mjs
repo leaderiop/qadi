@@ -2774,24 +2774,27 @@ for (const file of sources) {
 // before: "type " between `import` and `{` means `\s+\{` never matches right
 // after `import`.
 //
-// One more exemption, exactly two specifiers: a file under `packages/effect-ui/` may import
-// `effect/ui` and `effect/ui/testing` by name (D-07, AGENTS.md section 1, BEH-QD-889), the form
-// the installed guide uses. Anything else there, and either specifier anywhere else, is still
-// refused. Five planted self-tests keep both edges honest.
+// One more exemption, exactly two specifiers: a file under `packages/effect-ui/` or
+// `packages/devtools-ui/` (whose Effect UI wrapper and its tests are the other `effect/ui` caller) may
+// import `effect/ui` and `effect/ui/testing` by name (D-07, AGENTS.md section 1, BEH-QD-889, BEH-QD-956),
+// the form the installed guide uses. Anything else there, and either specifier anywhere else, is still
+// refused. Planted self-tests keep both edges honest.
 // ---------------------------------------------------------------------------
 
 const NAMED_EFFECT_SUBMODULE_IMPORT = /^[ \t]*import\s+\{[^}]*\}\s+from\s+["'](effect\/[^"']+)["']/gm;
 
-// The one exemption (D-07, AGENTS.md section 1, BEH-QD-889): `@qadi/effect-ui` imports `effect/ui` and
-// `effect/ui/testing`, and only those two specifiers, by name, as the installed guide does. Nothing
-// else is exempt: not `effect/ui/<anything>`, not a named `effect/<Module>` import in the same package,
-// and not either specifier in a sibling package, which `effect-ui-imports` refuses outright anyway.
+// The one exemption (D-07, AGENTS.md section 1, BEH-QD-889): `@qadi/effect-ui` and `@qadi/devtools-ui`
+// import `effect/ui` and `effect/ui/testing`, and only those two specifiers, by name, as the installed
+// guide does. Nothing else is exempt: not `effect/ui/<anything>`, not a named `effect/<Module>` import in
+// the same package, and not either specifier in a sibling package, which `effect-ui-imports` refuses
+// outright anyway.
 const NAMED_EFFECT_UI_SPECIFIERS = new Set(["effect/ui", "effect/ui/testing"]);
+const NAMED_EFFECT_UI_PACKAGES = ["packages/effect-ui/", "packages/devtools-ui/"];
 
 /** The named `effect/*` imports of `text` this rule refuses, for a file at repo-relative path `rel`. */
 const namedEffectSubmoduleImportRefusals = (rel, text) =>
   [...text.matchAll(NAMED_EFFECT_SUBMODULE_IMPORT)].filter(
-    (m) => !(rel.startsWith("packages/effect-ui/") && NAMED_EFFECT_UI_SPECIFIERS.has(m[1])),
+    (m) => !(NAMED_EFFECT_UI_PACKAGES.some((root) => rel.startsWith(root)) && NAMED_EFFECT_UI_SPECIFIERS.has(m[1])),
   );
 
 for (const file of sources) {
@@ -2812,6 +2815,10 @@ for (const plant of [
   { what: "a named `effect/ui/testing` import in effect-ui", rel: "packages/effect-ui/test/P.ts", text: 'import { TestQuery } from "effect/ui/testing";\n', refused: false },
   { what: "a named `effect/Effect` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Effect } from "effect/Effect";\n', refused: true },
   { what: "a named `effect/ui/Query` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Query } from "effect/ui/Query";\n', refused: true },
+  { what: "a named `effect/ui` import in devtools-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: 'import { Mount } from "effect/ui";\n', refused: false },
+  { what: "a named `effect/ui/testing` import in devtools-ui", rel: "packages/devtools-ui/test/effect-ui/P.ts", text: 'import { Scene } from "effect/ui/testing";\n', refused: false },
+  { what: "a named `effect/ui/html` import in devtools-ui", rel: "packages/devtools-ui/test/effect-ui/P.ts", text: 'import { BrowserHost } from "effect/ui/html";\n', refused: true },
+  { what: "a named `effect/Effect` import in devtools-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: 'import { Effect } from "effect/Effect";\n', refused: true },
   { what: "a named `effect/ui` import in packages/react/src", rel: "packages/react/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: true },
 ]) {
   const refused = namedEffectSubmoduleImportRefusals(plant.rel, plant.text).length > 0;
@@ -3005,6 +3012,7 @@ for (const rel of sources
 const NAMED_BARRELS = [
   "packages/audit/src/index.ts",
   "packages/core/src/index.ts",
+  "packages/devtools-ui/src/effect-ui/index.ts",
   "packages/devtools-ui/src/index.ts",
   "packages/devtools-ui/src/react/index.ts",
   "packages/devtools/src/index.ts",

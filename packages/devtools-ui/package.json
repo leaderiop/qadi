@@ -30,6 +30,12 @@
       "bun": "./src/react/index.ts",
       "import": "./lib/react/index.js",
       "default": "./lib/react/index.js"
+    },
+    "./effect-ui": {
+      "types": "./lib/effect-ui/index.d.ts",
+      "bun": "./src/effect-ui/index.ts",
+      "import": "./lib/effect-ui/index.js",
+      "default": "./lib/effect-ui/index.js"
     }
   },
   "files": [

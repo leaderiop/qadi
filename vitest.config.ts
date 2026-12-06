@@ -25,6 +25,7 @@ export default defineConfig({
         // The island's root barrel and its two wrapper barrels: one per entry point.
         "packages/devtools-ui/src/index.ts",
         "packages/devtools-ui/src/react/index.ts",
+        "packages/devtools-ui/src/effect-ui/index.ts",
         // Defensive: this codebase's type-level tests use tstyche's `*.tst.ts`
         // extension (e.g. `packages/core/test/Qadi.tst.ts`), which already lives
         // under `test/`, outside `coverage.include`'s `packages/*/src/**` glob —
