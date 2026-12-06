@@ -665,7 +665,7 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 15/35 plans executed
+**Plans**: 16/35 plans executed
 
 Plans:
 - [x] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
@@ -683,7 +683,7 @@ Plans:
 - [x] 122-12 (W8): Close the island's import set with `devtools-ui-imports` and make it a gated public package.
 - [x] 122-13 (W8): Build the renderer-free lens: shadow-root geometry, top-layer overlay, its stylesheet rules, flash and driver.
 - [x] 122-14 (W9): Spike A: verify `@axe-core/playwright`, build the harness with proven dev and prod builds, and the Effect UI candidate with Story/Play coverage.
-- [ ] 122-15 (W10): Spike B: the React candidate and both bundles' gzip measurement.
+- [x] 122-15 (W10): Spike B: the React candidate and both bundles' gzip measurement.
 - [ ] 122-16 (W11): Spike C: real-browser measurements, the mechanical verdict, the ADR addendum, and the spike's deletion.
 - [ ] 122-17 (W12): The chosen renderer's shell and its stylesheet rules, with `mountDevtools` public.
 - [ ] 122-18 (W13): The log tab as a virtualized grid with the self-explaining empty state.
@@ -816,7 +816,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
-| 122. Dock island | 15/35 | In Progress | - |
+| 122. Dock island | 16/35 | In Progress | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |

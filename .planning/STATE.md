@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-14-PLAN.md
-last_updated: "2026-12-06T02:13:11.849Z"
+stopped_at: Completed QD-122-15-PLAN.md
+last_updated: "2026-12-06T02:25:59.335Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: a1604a4867871f662a18d471ebde4ff037cd627b
+state_head: 181524f7569d83e027de6b2d20dba8b12de70cf5
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 53
+  completed_plans: 54
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 16 of 35
+Plan: 17 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1107,6 +1107,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P12 | 35 min | 3 tasks | 10 files |
 | Phase QD-122 P13 | 55 min | 3 tasks | 18 files |
 | Phase QD-122 P14 | multi-session | 3 tasks | 25 files |
+| Phase QD-122 P15 | 1 session | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2056,6 +2057,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 12: gate 14 lists @qadi/devtools-ui in TYPES_ONLY_ROOTS (both directions) until its mount is named; the Entry points table has no root row because gate 13 lists non-root entry points only
 - [Phase QD-122]: Plan 13: the lens popover is driver state (sessions.lens.popover, closePopover) because the session cannot drop an idle pick; Escape closes it first. Unlocatable-gate listing is handed to plan 20. Decided autonomously.
 - [Phase QD-122]: 122-14: the dev-marker set excludes literals other effect modules also spell; the spike's Stories run from the repo-root vitest (the package's own is a second copy at the base lock)
+- [Phase QD-122]: Plan 15: C2 is measured on dedicated size entries (renderer, mountIsland, sourceFromStream, no traffic harness); Effect UI 198.94 KB gzip against the 140 KB bound, React 213.93 KB recorded; React grid positions rows with style top (CSP-checked); no criterion changed
 
 ### Pending Todos
 
@@ -2179,8 +2181,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T02:13:11.400Z
-Stopped at: Completed 122-14-PLAN.md
+Last session: 2026-12-06T02:25:58.915Z
+Stopped at: Completed QD-122-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
