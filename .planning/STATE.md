@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-13-PLAN.md
-last_updated: "2026-12-06T01:43:24.478Z"
+stopped_at: Completed 122-14-PLAN.md
+last_updated: "2026-12-06T02:13:11.849Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: f79de3b4329425c47bcaff7b0b47d166af3391ae
+state_head: a1604a4867871f662a18d471ebde4ff037cd627b
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 52
+  completed_plans: 53
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 15 of 35
+Plan: 16 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1106,6 +1106,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P07 | 55 min | 3 tasks | 17 files |
 | Phase QD-122 P12 | 35 min | 3 tasks | 10 files |
 | Phase QD-122 P13 | 55 min | 3 tasks | 18 files |
+| Phase QD-122 P14 | multi-session | 3 tasks | 25 files |
 
 ## Accumulated Context
 
@@ -2054,6 +2055,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 07: decisionIdOf answers a settled seed's evaluationId (owner amendment); the no-id link cases are Pending, Rechecking, Failed and Unreported (Seeded dropped)
 - [Phase QD-122]: Plan 12: gate 14 lists @qadi/devtools-ui in TYPES_ONLY_ROOTS (both directions) until its mount is named; the Entry points table has no root row because gate 13 lists non-root entry points only
 - [Phase QD-122]: Plan 13: the lens popover is driver state (sessions.lens.popover, closePopover) because the session cannot drop an idle pick; Escape closes it first. Unlocatable-gate listing is handed to plan 20. Decided autonomously.
+- [Phase QD-122]: 122-14: the dev-marker set excludes literals other effect modules also spell; the spike's Stories run from the repo-root vitest (the package's own is a second copy at the base lock)
 
 ### Pending Todos
 
@@ -2177,8 +2179,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T01:43:24.277Z
-Stopped at: Completed 122-13-PLAN.md
+Last session: 2026-12-06T02:13:11.400Z
+Stopped at: Completed 122-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
