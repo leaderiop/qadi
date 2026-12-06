@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-243                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-239, ADR-QD-240                           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-05): accepted, with the effect-ui marker the lens locates a registered gate by (CCR-QD-544) |
+> | Change History | 1.1 (2026-12-06): a settled seed answers its own evaluation id, so an Effect UI gate links and flashes (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the effect-ui marker the lens locates a registered gate by (CCR-QD-544) |
 
 ---
 
@@ -48,12 +48,15 @@ renders, and an Effect UI gate that is registered renders inside a marker elemen
 
 - while the outcome is `Pending` or `Rechecking`, because there is no current answer to point at and a re-check is exactly
   when the previous one is no longer trusted ([ADR-QD-017](./017-stale-decisions-are-not-decisions.md));
-- for a seed, because a `SeededAllow` and a `SeededDeny` carry no evaluation id: they are the server's answer rebuilt in the
-  browser, and no timeline entry of this page is theirs;
 - for `Failed`, which holds no decision.
 
-The dock says why when it is `undefined` ("seeded from the server", "re-checking", "failed"); the field itself is only the
-identity.
+A settled seed is not among them: a `SeededAllow` and a `SeededDeny` carry the `evaluationId` of the decision they were
+rebuilt from, so `decisionId` answers it. This is the amendment of 2026-12-06 (CCR-QD-544). As first written this ADR gave a
+seed no id, on the premise that a seed carries no evaluation id, and that premise is false: every Effect UI gate renders a seed,
+because the binding wraps its own evaluation as one, so no Effect UI gate would ever have linked or flashed. A hydrated seed's id
+is the server's evaluation, which links to a record only when the dock's log holds it, and otherwise the link says so.
+
+The dock says why when it is `undefined` ("re-checking", "failed"); the field itself is only the identity.
 
 ### 2. One read, in both bindings
 

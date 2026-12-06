@@ -85,8 +85,8 @@ export interface GateInstance {
    * The `evaluationId` of the client decision this instance renders, the identity a panel
    * links the guard to its record in the timeline by.
    *
-   * `undefined` while the guard is pending or re-checking, for a seeded verdict (a seed
-   * carries no evaluation id) and for a failure. An identity for a link and never a verdict
+   * `undefined` while the guard is pending or re-checking and for a failure; a settled seed
+   * answers its own evaluation id. An identity for a link and never a verdict
    * to reuse: the registry holds no decision (ADR-QD-017, ADR-QD-243).
    */
   readonly decisionId: string | undefined;

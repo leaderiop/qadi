@@ -71,6 +71,8 @@ describe("a gate registering in a core registry", () => {
         return gates.instances();
       }).pipe(Effect.scoped, Effect.provide(host(state, gates)));
       assert.strictEqual(during.length, 1);
+      // The gate renders a seed of its own evaluation, so its id is that evaluation's generated one.
+      assert.isString(during[0]?.decisionId);
       assert.deepStrictEqual(during.map(fieldsOf), [
         {
           binding: "effect-ui",
@@ -78,7 +80,7 @@ describe("a gate registering in a core registry", () => {
           policy: { _tag: "Ref", ref: catalog.ref("readDoc") },
           resource: undefined,
           state: "Allowed",
-          decisionId: undefined,
+          decisionId: during[0]?.decisionId,
           element: undefined,
         },
       ]);
@@ -221,8 +223,8 @@ const idsOf = (gates: GateRegistry) => gates.instances().map((instance) => insta
 
 /**
  * A page that registers one `Can`-shaped entry whose decision id is `e-` and its Model's count, in the
- * state `Allowed` throughout. A gate's own decisions are always seeds, which hold no id here
- * (ADR-QD-243), so the id's path is driven through `gateRegistration` itself.
+ * state `Allowed` throughout. A gate's own decisions are always seeds, whose id is a generated one,
+ * so a fixed id's path is driven through `gateRegistration` itself.
  */
 const idPage = Component.define({ name: "IdPage", model: Schema.Number, message: Moves }).make({
   init: () => 0,
@@ -240,7 +242,7 @@ const idPage = Component.define({ name: "IdPage", model: Schema.Number, message:
 });
 
 describe("a gate's registered decision id (DVISL-07, ADR-QD-243)", () => {
-  it.effect("a gate whose decision is a seed registers no decision id, pending or settled", () =>
+  it.effect("a gate whose decision is a seed registers no decision id while pending and the seed's evaluation id once settled", () =>
     Effect.gen(function* () {
       const gates = makeGateRegistry();
       const state = yield* stateOf(alice);
@@ -258,7 +260,7 @@ describe("a gate's registered decision id (DVISL-07, ADR-QD-243)", () => {
       }).pipe(Effect.scoped, Effect.provide(host(state, gates, "client", held)));
       assert.deepStrictEqual(seen, {
         before: { states: ["Pending"], ids: [undefined] },
-        after: { states: ["Allowed"], ids: [undefined] },
+        after: { states: ["Allowed"], ids: ["seeded-allow"] },
       });
     }),
   );

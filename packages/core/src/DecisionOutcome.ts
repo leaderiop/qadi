@@ -214,19 +214,19 @@ export const currentDecision = <E = EvaluationError>(
 /**
  * The `evaluationId` of the decision an outcome holds, or `undefined`.
  *
- * `Allowed` and `Denied` answer the id of a client's own evaluation. A seeded verdict
- * is a server projection and carries no evaluation id, and `Pending`, `Rechecking` and
- * `Failed` hold no decision, so all of those answer `undefined`. It is an identity for a
- * link, never a verdict to reuse (ADR-QD-017), and it is one rule: the gate registry's
- * writers in `@qadi/react` and `@qadi/effect-ui` both call it on the outcome their render
- * already read (ADR-QD-243).
+ * `Allowed` and `Denied` answer the id of the decision they hold, a client's own evaluation or
+ * a settled seed's (a seed carries the evaluation id of the server's decision it was rebuilt
+ * from). `Pending`, `Rechecking` and `Failed` hold no decision, so they answer `undefined`.
+ * It is an identity for a link, never a verdict to reuse (ADR-QD-017), and it is one rule:
+ * the gate registry's writers in `@qadi/react` and `@qadi/effect-ui` both call it on the
+ * outcome their render already read (ADR-QD-243).
  */
 export const decisionIdOf: (outcome: DecisionOutcome<unknown>) => string | undefined = Match.type<DecisionOutcome<unknown>>().pipe(
   Match.tagsExhaustive({
     Pending: () => undefined,
     Rechecking: () => undefined,
     Failed: () => undefined,
-    Allowed: ({ decision }) => (decision._tag === "Allow" ? decision.evaluationId : undefined),
-    Denied: ({ decision }) => (decision._tag === "Deny" ? decision.evaluationId : undefined),
+    Allowed: ({ decision }) => decision.evaluationId,
+    Denied: ({ decision }) => decision.evaluationId,
   }),
 );

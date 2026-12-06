@@ -1,7 +1,7 @@
 /**
  * `decisionIdOf`, the one rule both bindings call to name the decision a gate renders
- * (DVISL-07, ADR-QD-243): the evaluation id of a client's own `Allow` or `Deny`, and
- * `undefined` for everything else.
+ * (DVISL-07, ADR-QD-243): the evaluation id of the `Allow`, `Deny` or settled seed an
+ * `Allowed` or `Denied` outcome holds, and `undefined` for everything else.
  */
 import * as Cause from "effect/Cause";
 import { describe, expect, it } from "vitest";
@@ -49,8 +49,8 @@ describe("decisionIdOf (DVISL-07, ADR-QD-243)", () => {
     expect(decisionIdOf(DecisionOutcome.Failed({ cause: Cause.empty }))).toBeUndefined();
   });
 
-  it("answers undefined for a seeded verdict, which carries no evaluation id of its own", () => {
-    expect(decisionIdOf(DecisionOutcome.Allowed({ decision: seededAllow }))).toBeUndefined();
-    expect(decisionIdOf(DecisionOutcome.Denied({ decision: seededDeny }))).toBeUndefined();
+  it("answers the evaluation id of a settled seed, the server's decision it was rebuilt from", () => {
+    expect(decisionIdOf(DecisionOutcome.Allowed({ decision: seededAllow }))).toBe("s-allow");
+    expect(decisionIdOf(DecisionOutcome.Denied({ decision: seededDeny }))).toBe("s-deny");
   });
 });

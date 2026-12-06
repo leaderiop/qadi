@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-239                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-080, ADR-QD-140, ADR-QD-053, ADR-QD-209, ADR-QD-204; amended 2026-12-05 (ADR-QD-243: the instance gains `decisionId`) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-05): Note: amended by ADR-QD-243 (CCR-QD-544)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
+> | Change History | 1.2 (2026-12-06): the decisionId note says a settled seed answers its own evaluation id (ADR-QD-243, CCR-QD-544)<br>1.1 (2026-12-05): Note: amended by ADR-QD-243 (CCR-QD-544)<br>1.0 (2026-12-05): accepted (CCR-QD-536)                            |
 
 ---
 
@@ -222,4 +222,4 @@ over core's `GateKind` and no longer sits beside it) and [ADR-QD-204](./204-name
 [ADR-QD-231](./231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md). BEH-QD-918 to BEH-QD-920 and INV-QD-474 state what it
 decides.
 
-> **Note (2026-12-05, ADR-QD-243, CCR-QD-544).** A `GateInstance` gains `readonly decisionId: string | undefined`, the `evaluationId` of the decision the instance renders (`undefined` while pending or re-checking, for a seed and for a failure), filled by each binding from the same `outcomeOf` read its render uses. A change of `decisionId` alone is a registry write. It is an identity for a link, never a verdict to reuse. The text above is history and stays as written. See [ADR-QD-243](./243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md).
+> **Note (2026-12-05, ADR-QD-243, CCR-QD-544).** A `GateInstance` gains `readonly decisionId: string | undefined`, the `evaluationId` of the decision the instance renders (`undefined` while pending or re-checking and for a failure; a settled seed answers its own evaluation id, as amended 2026-12-06), filled by each binding from the same `outcomeOf` read its render uses. A change of `decisionId` alone is a registry write. It is an identity for a link, never a verdict to reuse. The text above is history and stays as written. See [ADR-QD-243](./243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md).
