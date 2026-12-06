@@ -14,8 +14,10 @@
  * is a module-scope `const` `WeakMap` that `unmount` clears, so a StrictMode mount, unmount,
  * mount works.
  */
+import * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Predicate from "effect/Predicate";
 import * as PubSub from "effect/PubSub";
@@ -135,6 +137,7 @@ export const mountIsland = (
   const root = host.attachShadow({ mode: "open" });
   let nextId = 0;
   let model: DockModel | undefined;
+  let shellSessions: ShellSessions | undefined;
   // The model's refusal of its inputs, kept so the synchronous mount can throw it.
   const refusals: Array<unknown> = [];
   // A host prop and not a model input, so the renderer reads it from a store `configure` writes.
@@ -157,6 +160,7 @@ export const mountIsland = (
       viewport: () => ({ width: window.innerWidth, height: window.innerHeight }),
       persist: (next) => Effect.runSync(writePreferences(storage, next)),
     });
+    shellSessions = shell;
     yield* bindTheme(host, shell.theme);
     const lens = yield* makeLensDriver({ model: built, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
     const toggleKey = options.shell?.toggleKey ?? DEFAULT_SHELL.toggleKey;
@@ -192,16 +196,25 @@ export const mountIsland = (
   const fiber = Effect.runFork(program);
   const [refusal] = refusals;
   if (refusals.length > 0) throw refusal;
+  // A defect after the model accepted its inputs ends the fiber and closes the scope, which removes the host:
+  // a handle for it would look mounted and draw nothing.
+  const exit = fiber.pollUnsafe();
+  if (exit !== undefined && Exit.isFailure(exit)) throw Cause.squash(exit.cause);
 
   const handle: DevtoolsHandle = {
     configure: (next) => {
+      if (MOUNTED.get(element) !== handle) return;
       validateMountOptions(next);
       model?.configure(modelInputsOf(next));
+      shellSessions?.configure(next.shell);
       unknownParents.set(next.unknownParents);
       onInvalidate.set(next.onInvalidate);
     },
     unmount: () => {
+      // Already unmounted, or the element holds a newer mount this handle must not touch.
+      if (MOUNTED.get(element) !== handle) return;
       model = undefined;
+      shellSessions = undefined;
       MOUNTED.delete(element);
       Effect.runFork(Fiber.interrupt(fiber));
     },

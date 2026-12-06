@@ -73,6 +73,58 @@ describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
     expect(renderer.finalized.count).toBe(1);
   });
 
+  it("an old handle's second unmount leaves a newer mount of the same element recorded", () => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const first = mountIsland(element, {}, renderer);
+    first.unmount();
+    const second = mountIsland(element, {}, renderer);
+
+    first.unmount();
+
+    expect(() => mountIsland(element, {}, recordingRenderer())).toThrow(/already holds a mounted dock/);
+    expect(element.children.length).toBe(1);
+    second.unmount();
+  });
+
+  it("a configure after unmount validates nothing and moves nothing", () => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const handle = mountIsland(element, { capacity: 5 }, renderer);
+    const model = renderer.inputs[0]?.model;
+    handle.unmount();
+
+    expect(() => Reflect.apply(handle.configure, undefined, [{ capacity: 9, shell: { placement: "left" } }])).not.toThrow();
+
+    expect(model?.timeline.getSnapshot().capacity).toBe(5);
+  });
+
+  it("applies a host's changed shell theme and placement on configure, and leaves an unchanged one to the user", () => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const handle = mountIsland(element, { shell: { theme: "light" } }, renderer);
+    const shell = renderer.inputs[0]?.sessions.shell;
+    if (shell === undefined) throw new Error("the renderer was not handed its sessions");
+
+    handle.configure({ shell: { theme: "dark", placement: "right" } });
+
+    expect(shell.theme.getSnapshot()).toBe("dark");
+    shell.toggle();
+    expect(shell.state.getSnapshot()).toMatchObject({ _tag: "Open", placement: "right" });
+
+    shell.cycleTheme();
+    handle.configure({ shell: { theme: "dark", placement: "right" } });
+
+    expect(shell.theme.getSnapshot()).toBe("system");
+    handle.configure({ shell: { theme: "light", placement: "bottom" } });
+    expect(shell.theme.getSnapshot()).toBe("light");
+    expect(shell.state.getSnapshot()).toMatchObject({ _tag: "Open", placement: "bottom" });
+    handle.unmount();
+  });
+
   it("forwards a valid configure's model inputs to the model", () => {
     const element = document.createElement("div");
     document.body.appendChild(element);
@@ -126,6 +178,17 @@ describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
 
     expect(element.children.length).toBe(0);
     mountIsland(element, {}, renderer).unmount();
+  });
+
+  it("surfaces a defect the renderer raises while mounting, leaves no host and does not record the element", () => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const broken = { render: () => Effect.die(new Error("the renderer blew up")) };
+
+    expect(() => mountIsland(element, {}, broken)).toThrow("the renderer blew up");
+
+    expect(element.children.length).toBe(0);
+    mountIsland(element, {}, recordingRenderer()).unmount();
   });
 
   it("mints ids that are unique within one mount", () => {

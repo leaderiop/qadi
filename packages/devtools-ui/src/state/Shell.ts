@@ -223,6 +223,12 @@ export interface ShellSessions {
   readonly resize: (size: number) => ResizeOutcome;
   readonly cycleTheme: () => void;
   readonly collapse: () => void;
+  /**
+   * Takes a host's changed `theme` and `placement`: each is applied when it differs from what the host last
+   * named, and never stored, since a stored preference is the user's own choice. `toggleKey` and `styleNonce`
+   * are read once at mount.
+   */
+  readonly configure: (shell: ShellOptions | undefined) => void;
 }
 
 /** What `makeShellSessions` reads and writes outside itself. */
@@ -248,6 +254,11 @@ export const makeShellSessions = ({ stored, shell, viewport, persist }: ShellSes
   let remembered: Restored = { placement, size: stored?.size ?? DEFAULT_SIZE[placement] };
   const state = makeExternalStore<ShellState>(COLLAPSED);
   const theme = makeExternalStore<ThemeChoice>(stored?.theme ?? shell?.theme ?? DEFAULT_SHELL.theme);
+  // What the host last named; a configure moves a cell only for a name that changed.
+  let named: { theme: ThemeChoice | undefined; placement: DockPlacement | undefined } = {
+    theme: shell?.theme,
+    placement: shell?.placement,
+  };
   const save = (): void => persist({ ...remembered, theme: theme.getSnapshot() });
 
   return {
@@ -279,5 +290,13 @@ export const makeShellSessions = ({ stored, shell, viewport, persist }: ShellSes
       save();
     },
     collapse: () => state.set(COLLAPSED),
+    configure: (next) => {
+      if (next?.theme !== undefined && next.theme !== named.theme) theme.set(next.theme);
+      if (next?.placement !== undefined && next.placement !== named.placement) {
+        remembered = { placement: next.placement, size: DEFAULT_SIZE[next.placement] };
+        state.set(placeShell(state.getSnapshot(), next.placement));
+      }
+      named = { theme: next?.theme ?? named.theme, placement: next?.placement ?? named.placement };
+    },
   };
 };
