@@ -1,7 +1,15 @@
 # @qadi/devtools
 
-Devtools for [`@qadi/core`](../core): a headless decision timeline, and the dock
-island (`@qadi/devtools-ui`) that renders it.
+Devtools for [`@qadi/core`](../core): the headless dock model (the decision
+timeline, the feeds and the readings a dock paints) and the React hooks over its
+feeds.
+
+**The dock moved.** It is no longer in this package: `DevtoolsDock` was removed
+from `@qadi/devtools/react`, and the dock is now the island in
+[`@qadi/devtools-ui`](../devtools-ui), mounted with `mountDevtools(element,
+options)` on any host, `QadiDevtools` from `@qadi/devtools-ui/react` or
+`devtoolsMount` from `@qadi/devtools-ui/effect-ui`. This package holds the model
+the island reads and the hooks.
 
 Qadi decides authorization in whichever process holds the policy — a browser, a
 server, an edge worker, or several replicas at once. `@qadi/core`'s
@@ -34,7 +42,7 @@ those name. The React entry has the hooks over the feeds
 dock's panels and a screen's mechanics are package-private.
 
 `useDiagnostics` returns `{ status, reading }` from the same feed the dock runs. The
-dock's Services and React screens state when sampling is starting or has stopped, and
+dock's Services and Guards screens state when sampling is starting or has stopped, and
 offer a restart.
 
 ## The model absorbs a hostile feed
@@ -160,7 +168,7 @@ export const source = sourceFromStream({
 Nothing in this package decides CORS. A browser reading a separate API origin is
 a deployment's call, and inventing one here would be the wrong place for it.
 
-## Keeping the Services and React panels current
+## Keeping the Services and Guards panels current
 
 The wiring report, port activity, hydration counts and port calls are pulled, so
 something has to read them again. Hand the dock what you already own and it does
@@ -177,7 +185,7 @@ unmounts, a reading keeps its identity while it is unchanged, and a layer that
 fails to build is stated on the Services panel rather than leaving it blank.
 The questions are the dock's own prop, beside `gates`, read on their own cadence,
 `questionsIntervalMillis` (two seconds by default), not the sampling's
-`diagnostics.intervalMillis`: one that throws is stated in the React panel while
+`diagnostics.intervalMillis`: one that throws is stated in the Guards panel while
 the sampling carries on.
 Hold the fields at module scope: the run restarts when one of them changes
 identity. A shell without React builds the feed the dock runs, and the feed states
@@ -327,7 +335,7 @@ one degrades to an unfamiliar badge rather than to a wrong answer.
 
 ## Status
 
-All seven screens are built, and `examples/nextjs-newsroom` mounts the dock with
+All seven screens are built, in `@qadi/devtools-ui`, and `examples/nextjs-newsroom` mounts the dock with
 the props a host supplies wired, and `diagnostics` doing the sampling (the
 snapshot props are deliberately left unpassed). See
 [`spec/devtools-spec/`](../../spec/devtools-spec) for the design and

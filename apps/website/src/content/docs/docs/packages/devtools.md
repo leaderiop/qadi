@@ -27,7 +27,7 @@ inspection, with no React anywhere in it. `@qadi/devtools/react` is the hooks
 over its feeds and computes nothing of its own. `react` is an optional peer
 dependency for exactly that reason — a backend aggregator can consume the model
 without pulling in a UI at all. The dock itself is the island in
-[`@qadi/devtools-ui`](/docs/reference/upgrading/): `mountDevtools(element,
+[`@qadi/devtools-ui`](/docs/packages/devtools-ui/): `mountDevtools(element,
 options)` for any host, `QadiDevtools` from `@qadi/devtools-ui/react` for a React
 one.
 
@@ -138,7 +138,7 @@ bad frame.
 gives its sentence. With no callback the drop is logged, annotated with the
 refusal's tag.
 
-## Keeping the Services and React panels current
+## Keeping the Services and Guards panels current
 
 The wiring report, port activity, hydration counts and port calls are pulled,
 not pushed, so something has to read them again. That is the dock's job when
@@ -191,9 +191,9 @@ the registry the feed hands it, for as long as the dock is mounted, and pairs ea
 asked question with the guards asking it at one moment. The questions are the
 dock's own `questions` prop beside `gates`, read on their own cadence
 (`questionsIntervalMillis`, two seconds by default): one
-that throws is stated in the React panel without stopping the samples.
+that throws is stated in the Guards panel without stopping the samples.
 
-While the first sample is pending, the Services and React screens say so. If the
+While the first sample is pending, the Services and Guards screens say so. If the
 sampler fails with an unexpected error it stops: the screens say so with the reason,
 keep the last reading and offer **Restart diagnostics**. A hidden-then-shown dock
 samples afresh from its first sample, and removing `diagnostics` stops sampling and
@@ -241,7 +241,7 @@ export const HydrationLine = () => {
 `QadiDevtools` (or `mountDevtools`) is a dock the host mounts explicitly; nothing
 in the package runs on import or installs itself. The panels it composes (the decision log,
 the inspector, the policy explorer, the role viewer, the Services, Simulator and
-React panels) are what the dock draws, **not exports**: a host mounts the dock
+Guards panels) are what the dock draws, **not exports**: a host mounts the dock
 and hands it a `source`, a `catalogue`, `diagnostics` and `gates`, the registry (usually the feed's, or `atoms.gates`).
 
 What the headless model exports is what a shell crosses: three feeds and the
