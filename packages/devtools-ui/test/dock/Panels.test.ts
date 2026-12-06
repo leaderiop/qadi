@@ -167,3 +167,29 @@ describe("the Inspector's panels, one per outcome, with today's words", () => {
     expect(panel.querySelector("[data-testid=qadi-replay]")).toBeNull();
   });
 });
+
+describe("the Policies tab renders today's policy list and tree inside the island (DVISL-05, ADR-QD-242)", () => {
+  it("lists each policy with its count and shows the first policy's tree with no verdict, all inside the shadow root", async () => {
+    const dock = await openWith([stored("e0", 0), stored("e1", 1), stored("e2", 2, "deny")]);
+    await inAct(() => dock.within.getByRole("tab", /^Policies/).click());
+
+    const panel = dock.within.getByRole("tabpanel");
+    const items = Array.from(panel.querySelectorAll("[data-testid=qadi-policy-rail-item]"));
+    expect(items.length).toBe(1);
+    expect(items[0]?.textContent).toContain("3 decisions");
+    const nodes = panel.querySelectorAll("[data-testid=qadi-node]");
+    expect(nodes.length).toBeGreaterThan(0);
+    expect(text(nodes[0] ?? null)).toContain("doc:read");
+    // A rule shown without an evaluation states no verdict (INV-QD-041).
+    expect(panel.querySelectorAll("[data-status]").length).toBe(0);
+    expect(dock.container.querySelector("[data-testid=qadi-policies]")).toBeNull();
+  });
+
+  it("says where policies come from when the log has seen none", async () => {
+    const dock = await openWith([]);
+    await inAct(() => dock.within.getByRole("tab", /^Policies/).click());
+    const empty = text(dock.within.getByRole("tabpanel")) ?? "";
+    expect(empty).toContain("log has seen");
+    expect(empty).toContain("catalogue");
+  });
+});
