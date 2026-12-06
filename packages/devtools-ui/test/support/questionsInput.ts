@@ -69,3 +69,13 @@ export const mountHydration = async (view: HydrationView): Promise<MountedDock> 
   const adapt: ModelAdapter = (model) => ({ ...model, hydration: answering(view) });
   return openGuards(await inAct(() => mountDock({}, false, adapt)));
 };
+
+/** Every element of the dock's root with this `data-testid`. */
+export const allByTestId = (dock: MountedDock, id: string): ReadonlyArray<HTMLElement> =>
+  Array.from(dock.root.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
+
+/** The first element of the dock's root with this `data-testid`, or `null`. */
+export const byTestId = (dock: MountedDock, id: string): HTMLElement | null => allByTestId(dock, id)[0] ?? null;
+
+/** The text of the first element with this `data-testid`; an empty string when there is none. */
+export const textOfTestId = (dock: MountedDock, id: string): string => byTestId(dock, id)?.textContent ?? "";
