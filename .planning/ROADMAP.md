@@ -725,8 +725,39 @@ Plans:
   4. A SQL tab shows the policy compiled to a `WHERE` fragment through `toPredicate` and `@qadi/predicate-sql`; a policy that cannot compile shows a readable message, not a blank tab (PLAY-09).
   5. A CodeMirror editor highlights JSON and stays keyboard-accessible (Esc then Tab leaves it), the plain textarea remains the fallback, and the route still loads within Phase 132's 200 KB gzip budget with every tab and the editor, the recorded size showing it (PLAY-10).
 
-**Plans**: TBD
+**Plans**: 10 plans
 **UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 133-01-PLAN.md (W1): The editor tracer: six exact CodeMirror/Lezer pins (release age of 14 days or more) and `@qadi/predicate-sql` added, with the lockfile diff checked; the lazy editor on the three JSON fields with the plain-text toggle; the bundle gate counts the `editor` and `worker` figures, adds `[editor-isolation]` and planted boundary cases, and records the real figure before any tab UI is built
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 133-02-PLAN.md (W2): The editor finished: Esc hints and aria wiring, the chunk states (loading, not loaded, one retry), the toggle's focus rules, refusal marks on the editors, and the CSP pinned with the editor loaded
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 133-03-PLAN.md (W3): Both field modes in e2e: `chromium` and `chromium-editor` projects, the field helpers, the textarea kept as the source of truth, and the 132 specs ported off direct textarea writes
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 133-04-PLAN.md (W4): The engine for every tab in the worker: `runSql`, `runAssertions`, `runWhoCan` and `makeDiffSession`, the closed `kind` dispatch, the shared limits, and the equality and hostile tests in Node and the worker
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 133-05-PLAN.md (W5): The tab strip and per-kind request lifecycle, the shared status block, and the SQL tab (fragment, parameters, constants, Not compilable), with `[presets]` holding both SQL answers
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 133-06-PLAN.md (W6): The Assertions tab: rows of subject and expected decision marked Matches, Differs, Refused or Failed, the 20-row cap, focus moves, and preset rows checked by `[presets]`
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 133-07-PLAN.md (W7): The Who can tab through `decideSubjects`: count line first, rows grouped allowed, denied, failed in input order, the 100-subject cap, preset lists checked by `[presets]`, and the Subjects field as the fourth editor
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 133-08-PLAN.md (W8): The Diff tab: pin a decided run in the worker, `diffTraces` rows with `flippedAt` called out first, every baseline sentence, and the baseline lost on a worker restart
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 133-09-PLAN.md (W9): Every tab equals Node for every preset, the hostile vectors through each new input at 320px, the nine layout backstops, the new contrast pairs and reduced motion
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 133-10-PLAN.md (W10): The finished route's budget figure recorded in the gate and DESIGN.md (checked to agree), D-20a cuts only under 8 KB of headroom, the sink scan's floor at 13 files, and the full website check and claims gate
 
 ### Phase 134: Landing value
 

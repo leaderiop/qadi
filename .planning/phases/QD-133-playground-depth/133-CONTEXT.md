@@ -106,7 +106,7 @@ core's and predicate-sql's public exports as they are.
   then lazy-load predicate-sql's dialects behind the SQL tab; never drop a requirement or raise the budget.
 
 ### Dependencies and supply chain
-- **D-21 New dependencies are the five CodeMirror packages only,** in `apps/website/package.json`, exact pins, their
+- **D-21 New dependencies:** the five CodeMirror packages only, in `apps/website/package.json`, exact pins, their
   transitive set reviewed in the lockfile diff (no install scripts, no new native packages); `@qadi/predicate-sql`
   joins as `workspace:*` like core. No change to any published package's manifest.
 
@@ -131,6 +131,17 @@ core's and predicate-sql's public exports as they are.
 - **D-21a Six dependencies, not five:** `@lezer/highlight` is declared, exact-pinned, so the highlight style can map
   `tags` to the site's tokens; it is already in the lockfile as a transitive of `@codemirror/language`, so the
   installed set does not grow.
+- **D-21b Correction to D-21a, and a release-age rule (after research, 2026-12-06, decided autonomously):**
+  `pnpm-lock.yaml` holds no CodeMirror or Lezer entry today, so the install adds 14 packages (six direct, eight
+  transitive), none with install scripts or native code. Each direct pin is the newest version published at least
+  14 days before the install (`npm view <pkg> time`), not the newest release: on 2026-12-06 `@codemirror/view`
+  6.44.2 and `@codemirror/commands` 6.11.2 are under 14 days old. The executor records each chosen version and its
+  publish date in the plan summary, with the transitive set from the lockfile diff. This replaces a human
+  supply-chain checkpoint in this autonomous run; the recorded table is what a reviewer reads instead.
+- **D-20a Cut order corrected (after research):** the lean set holds no `@codemirror/language` extras and the gate
+  counts dynamic chunks, so D-20's two cuts reduce nothing. If the measured total leaves under 8 KB of headroom, the
+  cuts are `standardKeymap` instead of `defaultKeymap` (about 3.0 KB), then no `history()` (about 0.6 KB); dropping
+  JSON highlighting is never taken, because PLAY-10 requires it. Never raise the budget or drop a requirement.
 - **D-02a New refusal shapes:** a `TooMany` refusal naming the input (`subjects` past 100, assertion rows past 20)
   and a `NotCompilable` SQL outcome (tag plus core's message), beside a constant-true/false flag on `Compiled`.
 - **D-11a Count line first:** the Who can count line sits at the top of the answer, in the tab's live status block
