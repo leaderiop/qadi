@@ -1,0 +1,58 @@
+---
+// Section 05, packages: one card per public package, joined to the facts by name.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionDivider from "../SectionDivider.astro";
+import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
+import type { packages } from "../../data/landing-content.js";
+
+type Facts = ReturnType<typeof readFacts>;
+type PackageRow = (typeof packages)[number] & { released: boolean };
+interface Props {
+  facts: Facts;
+  packageRows: PackageRow[];
+  releasedCount: number;
+  unreleasedNames: string[];
+}
+const { facts, packageRows, releasedCount, unreleasedNames } = Astro.props;
+---
+
+  <!-- PACKAGES -->
+  <div id="packages" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
+    <SectionDivider />
+    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">05</div>
+    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">05 · packages</div>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">{facts.packages.length} packages, one enforcement path</h2>
+    <p class="mono" style="font-size:13px;color:var(--parchment-dim);margin:0 0 40px;">{releasedCount} on npm at {facts.version}{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span style="color:var(--seal-gold);">{n}</span></>)} {unreleasedNames.length === 1 ? "is" : "are"} not yet</>}.</p>
+    <div id="packages-card-group" class="card-group">
+      <ul class="tricol-grid" role="list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0;">
+        {packageRows.map((pkg, i) => (
+          <li style="list-style:none;">
+          <div class:list={["pkgcard", i >= 3 && "card-extra"]} style={`position:relative;overflow:hidden;padding:24px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;display:flex;flex-direction:column;gap:10px;animation:fadeUp 0.6s ease ${pkg.delay} both;`}>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3 class="mono" style="font-size:14px;font-weight:400;margin:0;">
+                {/* Package cards previously named the package with no way to
+                    reach its docs page short of the footer's single "Docs"
+                    link — a critique found this the one clear gap against
+                    PRODUCT.md's own stated success metric ("finding the
+                    specific package... page they need"). */}
+                <a href={pkg.href} style="color:var(--verdict-teal-bright);">{pkg.name}</a>
+              </h3>
+              <span style="display:flex;gap:6px;">
+                {!pkg.released && (
+                  <span class="mono" style="font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid oklch(0.75 0.13 80 / 0.4);color:var(--seal-gold);">not yet on npm</span>
+                )}
+                <span class="mono" style="font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:var(--footnote);">{pkg.tag}</span>
+              </span>
+            </div>
+            <p style="font-size:13.5px;line-height:1.6;color:var(--comparison-body);margin:0;">{pkg.desc}</p>
+          </div>
+          </li>
+        ))}
+      </ul>
+      {packageRows.length > 3 && (
+        <button type="button" class="card-toggle mono" aria-expanded="false" aria-controls="packages-card-group" data-more={`+${packageRows.length - 3} more`} data-less="show less" style="display:block;margin:24px auto 0;font-size:12px;color:var(--verdict-teal-bright);background:transparent;border:1px dashed oklch(0.72 0.15 195 / 0.4);border-radius:999px;padding:8px 18px;cursor:pointer;">+{packageRows.length - 3} more</button>
+      )}
+    </div>
+  </div>

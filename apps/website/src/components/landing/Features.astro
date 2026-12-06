@@ -1,0 +1,64 @@
+---
+// Section 03, features: the capability cards and their pause control.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionDivider from "../SectionDivider.astro";
+import { features } from "../../data/landing-content.js";
+
+---
+
+  <!-- FEATURES -->
+  <div id="features" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
+    <SectionDivider />
+    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">03</div>
+    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">03 · features</div>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Everything in the box</h2>
+    <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 12px;max-width:68ch;">Every capability below is implemented, wired and tested. Qadi ships nothing it cannot prove.</p>
+    {/* The highlight cycling through these cards (startFeatureCycle in
+        landing.js) previously had no in-page stop mechanism, unlike the
+        hero and architecture cycles — a WCAG 2.2.2 gap those two already
+        had a fix for (#pause-btn, #arch-pause-btn). Same pattern here. */}
+    <div style="display:flex;justify-content:flex-end;margin-bottom:28px;">
+      <button id="features-pause-btn" type="button" class="replay-btn mono" aria-pressed="false" style="font-size:11px;color:var(--footnote);cursor:pointer;border:none;background:transparent;padding:0;">⏸ pause</button>
+    </div>
+    <div id="features-card-group" class="card-group">
+      <ul class="tricol-grid" role="list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0;">
+        {features.map((ft, i) => (
+          <li style="list-style:none;">
+          {/* `tabindex="0"` exists only so a keyboard user gets the same
+              pause-the-auto-cycle behavior a mouse user gets from
+              `mouseenter` (see `initFeatureCardControl` in landing.js) — the
+              card itself performs no action on activation. No `role`:
+              `role="group"` here previously announced "group, <title>" to a
+              screen reader with nothing to actually do, which reads as a
+              broken control rather than a focus-equivalence accommodation.
+              `aria-label` stays, so the accessible name is still the card's
+              title rather than its full text content. */}
+          <div class:list={["ornate", "feature-card", i >= 3 && "card-extra"]} tabindex="0" aria-label={ft.title} style="position:relative;padding:22px;background:var(--ink-raised);border:1px solid var(--hairline);box-shadow:none;border-radius:10px;display:flex;flex-direction:column;gap:8px;transition:border-color 0.45s,transform 0.45s;">
+            <span class="mono" style="align-self:flex-start;font-size:11px;padding:3px 9px;border-radius:6px;background:oklch(0.72 0.15 195 / 0.12);color:var(--verdict-teal-emphasis);">{ft.api}</span>
+            <h3 style="font-size:15px;margin:4px 0 0;">{ft.title}</h3>
+            <p style="font-size:13px;line-height:1.6;color:var(--testimony);margin:0;">{ft.desc}</p>
+            {/* `max-height` transitions trigger layout on every frame — a
+                critique's detector flagged all 14 of these, and independently
+                the same 0.45s window was flagged as a plausible source of the
+                focus/highlight desync a prior polish pass fixed nearby.
+                `grid-template-rows: 0fr → 1fr` still triggers layout each
+                frame too — animating a track size is not compositor-only,
+                unlike `transform`/`opacity` — but it solves the actual
+                problem instead of approximating it: CSS cannot transition to
+                `height: auto`, and a track-size animation reaches the
+                content's real height exactly rather than guessing an
+                oversized cap. The inner div supplies the `min-height: 0` a
+                grid row needs to actually collapse below its content's
+                height. */}
+            <div class="mono feature-demo" style="font-size:11.5px;color:var(--verdict-teal-bright);opacity:0;display:grid;grid-template-rows:0fr;overflow:hidden;transition:opacity 0.45s,grid-template-rows 0.45s;"><div style="overflow:hidden;min-height:0;">{ft.demo}</div></div>
+          </div>
+          </li>
+        ))}
+      </ul>
+      {features.length > 3 && (
+        <button type="button" class="card-toggle mono" aria-expanded="false" aria-controls="features-card-group" data-more={`+${features.length - 3} more`} data-less="show less" style="display:block;margin:24px auto 0;font-size:12px;color:var(--verdict-teal-bright);background:transparent;border:1px dashed oklch(0.72 0.15 195 / 0.4);border-radius:999px;padding:8px 18px;cursor:pointer;">+{features.length - 3} more</button>
+      )}
+    </div>
+  </div>

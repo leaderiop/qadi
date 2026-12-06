@@ -1,0 +1,50 @@
+---
+// Section 06, api: which of the six calls to use.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionDivider from "../SectionDivider.astro";
+import { apiRows } from "../../data/landing-content.js";
+
+---
+
+  <!-- API -->
+  <div id="api" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
+    <SectionDivider />
+    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">06</div>
+    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">06 · api</div>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Which of the six to call</h2>
+    <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 36px;max-width:68ch;">
+      The line that actually divides these: reporting versus enforcing. <span class="mono">decide</span> and <span class="mono">check</span> report: they hand back an answer and run nothing. <span class="mono">assert</span>, <span class="mono">enforce</span>, <span class="mono">enforceProjected</span> and <span class="mono">filter</span> enforce: each refuses an allow whose obligation nobody has discharged.
+    </p>
+    <div class="mono" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px;">
+      <span id="api-rep-chip" style="font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:var(--footnote);transition:all 0.4s;">reporting: decide · check</span>
+      <span id="api-enf-chip" style="font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:var(--footnote);transition:all 0.4s;">enforcing: assert · enforce · enforceProjected · filter</span>
+      <button id="api-pause-btn" type="button" class="replay-btn mono" aria-pressed="false" style="margin-left:auto;font-size:11px;color:var(--footnote);cursor:pointer;border:none;background:transparent;padding:0;">⏸ pause</button>
+    </div>
+    <div class="api-table-wrap" tabindex="0" role="region" aria-label="API call reference table" style="border:1px solid var(--hairline);border-radius:10px;overflow-x:auto;padding:8px 0;">
+      <table style="width:100%;min-width:560px;border-collapse:collapse;font-size:13.5px;">
+        <thead>
+          <tr style="background:oklch(0.21 0.014 260);">
+            <th scope="col" class="mono" style="text-align:left;padding:14px 20px;color:var(--table-header);font-weight:500;font-size:12px;">call</th>
+            <th scope="col" style="text-align:left;padding:14px 20px;color:var(--table-header);font-weight:500;font-size:12px;">use when</th>
+            <th scope="col" class="mono" style="text-align:left;padding:14px 20px;color:var(--table-header);font-weight:500;font-size:12px;">returns</th>
+            <th scope="col" style="text-align:left;padding:14px 20px;color:var(--table-header);font-weight:500;font-size:12px;">on denial</th>
+          </tr>
+        </thead>
+        <tbody>
+          {apiRows.map((row) => (
+            <tr class="api-row" style="border-top:1px solid var(--hairline);background:transparent;">
+              <td class="mono" style={`padding:16px 20px;color:${row.color};`}>{row.call}</td>
+              <td style="padding:16px 20px;color:var(--navlink);">{row.when}</td>
+              <td class="mono" style="padding:16px 20px;color:var(--parchment-dim);">{row.returns}</td>
+              <td style="padding:16px 20px;color:oklch(0.65 0.01 260);">{row.denial}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;line-height:1.6;color:var(--footnote);margin:16px 0 0;max-width:68ch;">
+      Beyond the six: <span class="mono">guard</span> hands the handler an <span class="mono">Authorized</span> witness as a value; <span class="mono">filterStream</span>, <span class="mono">decideSubjectsStream</span> and <span class="mono">filterSubjectsStream</span> are streamed siblings for collections too large to hold in memory.
+    </p>
+  </div>

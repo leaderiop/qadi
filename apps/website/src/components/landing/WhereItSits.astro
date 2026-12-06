@@ -1,0 +1,65 @@
+---
+// Section 02, where it sits: three ways to do authorization.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionDivider from "../SectionDivider.astro";
+
+---
+
+  <!-- WHERE IT SITS -->
+  <div id="compare" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
+    <SectionDivider />
+    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">02</div>
+    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">02 · where it sits</div>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 40px;letter-spacing:-0.01em;">Three ways to do authorization</h2>
+    <div class="tricol-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:stretch;">
+      <div style="padding:26px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+        <div class="mono" style="font-size:13px;color:var(--comparison-body);margin-bottom:16px;">hand-rolled checks</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5;color:var(--testimony);">
+          <div>if-statements scattered across handlers</div>
+          <div>visibility rules duplicated per endpoint</div>
+          <div>no trace: "why was this denied?" is a debugging session</div>
+          <div>a refactor silently changes meaning</div>
+        </div>
+        <div class="mono" style="margin-top:16px;padding:10px 12px;background:var(--ink-void);border-radius:6px;font-size:12px;color:oklch(0.78 0.01 260);">
+          if (user.role === <span style="position:relative;display:inline-block;"><span style="color:var(--seal-gold);animation:swapA 6s infinite;">"admin"</span><span style="position:absolute;left:0;top:0;color:var(--testimony-bright);animation:swapB 6s infinite;">"editor"</span></span>)
+          <div style="font-size:11px;color:var(--footnote);margin-top:5px;">the meaning drifts with every refactor</div>
+        </div>
+      </div>
+      <div style="padding:26px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+        <div class="mono" style="font-size:13px;color:var(--comparison-body);margin-bottom:16px;">external policy engine <span style="color:var(--footnote);font-weight:400;">(OPA, Cerbos, Permit.io)</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5;color:var(--testimony);">
+          <div>policy lives in another language, another process</div>
+          <div>your types can't flow into it</div>
+          <div>a network hop inside every decision</div>
+          <div>tests need the sidecar running</div>
+        </div>
+        <div class="mono" style="margin-top:16px;padding:10px 12px;background:var(--ink-void);border-radius:6px;font-size:12px;color:oklch(0.78 0.01 260);">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span>app</span>
+            <span style="position:relative;flex:1;height:2px;background:oklch(1 0 0 / 0.1);border-radius:999px;"><span style="position:absolute;top:-2px;width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);animation:beamDot 2.2s linear infinite;"></span></span>
+            <span>engine</span>
+          </div>
+          <div style="font-size:11px;color:var(--footnote);margin-top:6px;">a round-trip inside every decision</div>
+        </div>
+      </div>
+      <div style="position:relative;overflow:hidden;padding:26px;background:oklch(0.72 0.15 195 / 0.07);border:1px solid oklch(0.72 0.15 195 / 0.5);border-radius:10px;box-shadow:0 0 40px oklch(0.72 0.15 195 / 0.12);">
+        <div style="position:absolute;inset:0;pointer-events:none;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23c9a227' stroke-opacity='0.22' stroke-width='1.2'%3E%3Cpolygon points='50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4'/%3E%3Cpolygon points='16,0 0,16 -16,0 0,-16'/%3E%3Cpolygon points='106,0 90,16 74,0 90,-16'/%3E%3Cpolygon points='16,90 0,106 -16,90 0,74'/%3E%3Cpolygon points='106,90 90,106 74,90 90,74'/%3E%3C/g%3E%3C/svg%3E&quot;);background-size:90px 90px;"></div>
+        <div style="position:relative;">
+        <div class="mono" style="font-size:13px;color:var(--verdict-teal-emphasis);margin-bottom:16px;">qadi</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5;color:var(--comparison-body-bright);">
+          <div>policies are typed TypeScript values in your codebase</div>
+          <div>every decision carries a full trace and its visible fields</div>
+          <div>deterministic under test: clock and ids are services</div>
+          <div>compiles to a SQL / Prisma filter when the check belongs in the query</div>
+        </div>
+        <div class="mono" style="margin-top:16px;padding:10px 12px;background:var(--ink-void);border-radius:6px;font-size:12px;color:var(--verdict-teal-emphasis);">
+          decide(policy) → <span style="color:var(--allow-green);">Allow</span> · trace · fields
+          <div style="font-size:11px;color:var(--footnote);margin-top:5px;">in-process, typed, traceable</div>
+        </div>
+        </div>
+      </div>
+    </div>
+    <p class="mono" style="font-size:12px;line-height:1.6;color:var(--footnote);margin:20px 0 0;max-width:68ch;">New to Effect? It's TypeScript's effect system for typed errors, dependency injection via Layers, and structured concurrency — Qadi is built directly on it, not layered on top as an afterthought.</p>
+  </div>

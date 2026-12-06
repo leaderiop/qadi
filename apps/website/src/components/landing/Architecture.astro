@@ -1,0 +1,41 @@
+---
+// Section 08, architecture: the traced decision walkthrough.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionDivider from "../SectionDivider.astro";
+import { arch } from "../../data/landing-content.js";
+
+---
+
+  <!-- ARCHITECTURE -->
+  <div id="architecture" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
+    <SectionDivider />
+    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">08</div>
+    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">08 · architecture</div>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">How a decision gets made</h2>
+    <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 28px;max-width:68ch;">The same policy from the walkthrough above, now traced step by step: which service ran, what it matched — including the role DAG you just saw resolve u1's permissions — and why the verdict landed where it did.</p>
+    <div style="display:flex;gap:8px;margin-bottom:20px;">
+      {arch.map((sc) => (
+        <button type="button" class="mono arch-scen-btn" aria-label={`Pin scenario: ${sc.label}`} style="appearance:none;cursor:pointer;font-family:inherit;font-size:12px;padding:6px 14px;margin:0;border-radius:999px;border:1px solid oklch(1 0 0 / 0.15);color:var(--footnote);background:transparent;transition:background-color 0.3s,border-color 0.3s,color 0.3s;">{sc.label}</button>
+      ))}
+      <span class="mono" style="align-self:center;margin-left:8px;font-size:11px;color:var(--footnote);">scenarios alternate automatically; click to pin one, click again to release</span>
+      <button id="arch-pause-btn" type="button" class="replay-btn mono" aria-pressed="false" style="align-self:center;margin-left:auto;font-size:11px;color:var(--footnote);cursor:pointer;border:none;background:transparent;padding:0;">⏸ pause</button>
+    </div>
+    <div class="arch-grid" style="display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:stretch;">
+      <div id="arch-diagram" style="padding:24px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;"></div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="mono" style="flex:1;background:var(--ink-void);border:1px solid oklch(1 0 0 / 0.1);border-radius:10px;overflow:hidden;">
+          <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--hairline);font-size:11px;color:var(--footnote);">
+            <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--footnote);"></span>
+            decision trace · live
+          </div>
+          <div id="arch-trace" aria-live="polite" style="padding:16px 18px;"></div>
+        </div>
+        <div style="padding:16px 18px;background:oklch(0.72 0.15 195 / 0.08);border:1px solid oklch(0.72 0.15 195 / 0.3);border-radius:10px;">
+          <p id="arch-caption" aria-live="polite" style="font-size:13.5px;line-height:1.6;color:oklch(0.82 0.01 260);margin:0;min-height:44px;"></p>
+        </div>
+        <p style="font-size:12px;line-height:1.6;color:var(--footnote);margin:0;max-width:68ch;">Nine services sit behind the evaluator, seven of them required: AttributeResolver, RelationshipResolver, DecisionHistory, EvaluationId, CurrentSubject, CustomPredicate and SignatureHistory, plus the optional DecisionCache and the write-only DecisionSink. An unwired resolver denies by default.</p>
+      </div>
+    </div>
+  </div>

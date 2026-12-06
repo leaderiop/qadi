@@ -1,0 +1,83 @@
+---
+// Section 01, the problem: two representations of one thing drift.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionDivider from "../SectionDivider.astro";
+
+---
+
+  <!-- PROBLEM -->
+  <div id="problem" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
+    <SectionDivider />
+    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">01</div>
+    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">01 · the problem</div>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Two representations of one thing will drift</h2>
+    <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 40px;max-width:68ch;">
+      In the previous implementation the policy serializer and the policy type were maintained by hand, and drifted, silently narrowing field-level visibility on a JSON round-trip. Watch it happen, then watch why it can't happen here.
+    </p>
+    <div class="problem-compare-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+      <div style="padding:28px;background:var(--ink-raised);border:1px solid oklch(0.75 0.13 80 / 0.3);border-radius:10px;position:relative;overflow:hidden;">
+        <div class="mono" style="font-size:12px;color:var(--seal-gold);margin-bottom:20px;">maintained by hand</div>
+        <div class="problem-inner-split" style="display:flex;gap:20px;align-items:stretch;">
+          <div style="flex:1;min-width:0;">
+            <div class="mono" style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--footnote);margin-bottom:8px;"><span style="width:6px;height:6px;transform:rotate(45deg);background:oklch(0.55 0.01 260);"></span>policy.ts: the type</div>
+            <div class="mono" style="padding:14px 16px;background:var(--ink-void);border:1px solid oklch(1 0 0 / 0.1);border-radius:8px;font-size:12px;line-height:1.9;color:var(--parchment-code);">
+              <div><span style="color:var(--verdict-teal-bright)">type</span> FieldRule = &#123;</div>
+              <div style="padding-left:14px;">fields: [</div>
+              <div style="padding-left:28px;"><span style="color:var(--seal-gold)">"id"</span>,</div>
+              <div style="padding-left:28px;"><span style="color:var(--seal-gold)">"title"</span>,</div>
+              <div style="padding-left:28px;"><span style="color:var(--seal-gold)">"body"</span>,</div>
+              <div style="padding-left:14px;">]</div>
+              <div>&#125;</div>
+            </div>
+          </div>
+          <div class="mono" style="align-self:center;color:var(--seal-gold);font-size:16px;animation:floaty 4s ease-in-out infinite;">⇄</div>
+          <div style="flex:1;min-width:0;">
+            <div class="mono" style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--footnote);margin-bottom:8px;"><span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>serialize.ts: by hand</div>
+            <div class="mono" style="padding:14px 16px;background:var(--ink-void);border:1px solid oklch(1 0 0 / 0.1);border-radius:8px;font-size:12px;line-height:1.9;color:var(--parchment-code);">
+              <div><span style="color:var(--verdict-teal-bright)">const</span> <span style="color:var(--code-function)">toJson</span> = (r) =&gt; (&#123;</div>
+              <div style="padding-left:14px;">fields: [</div>
+              <div style="padding-left:28px;">r.fields[<span style="color:var(--seal-gold)">0</span>], <span style="color:var(--footnote)">// "id"</span></div>
+              <div style="padding-left:28px;">r.fields[<span style="color:var(--seal-gold)">1</span>], <span style="color:var(--footnote)">// "title"</span></div>
+              <div style="padding-left:28px;animation:driftOut 9s ease-in-out infinite;">r.fields[<span style="color:var(--seal-gold)">2</span>], <span style="color:var(--footnote)">// "body"</span></div>
+              <div style="padding-left:14px;">]</div>
+              <div>&#125;)</div>
+            </div>
+          </div>
+        </div>
+        <div class="mono" style="margin-top:18px;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid oklch(0.75 0.13 80 / 0.5);border-radius:6px;font-size:12px;color:var(--seal-gold-bright);animation:driftAlarm 9s ease-in-out infinite;">
+          ⚠ "body" silently dropped on JSON round-trip: no error, narrower visibility
+        </div>
+      </div>
+      <div class="compare-after" style="padding:28px;background:var(--ink-raised);border:1px solid oklch(0.72 0.15 195 / 0.3);border-radius:10px;">
+        <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:20px;">qadi: derived from one Schema</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0;">
+          <div class="mono" style="padding:12px 22px;background:oklch(0.72 0.15 195 / 0.12);border:1px solid oklch(0.72 0.15 195 / 0.5);border-radius:8px;font-size:13px;color:var(--verdict-teal-emphasis);">Policy: one Effect Schema</div>
+          <svg width="220" height="52" viewBox="0 0 220 52" style="display:block;" aria-hidden="true">
+            <path d="M110 0 L40 52" stroke="oklch(0.72 0.15 195 / 0.7)" stroke-width="1.5" stroke-dasharray="6 6" fill="none" style="animation:dashFlow 1.2s linear infinite;"></path>
+            <path d="M110 0 L180 52" stroke="oklch(0.72 0.15 195 / 0.7)" stroke-width="1.5" stroke-dasharray="6 6" fill="none" style="animation:dashFlow 1.2s linear infinite;"></path>
+          </svg>
+          <div style="display:flex;gap:20px;width:100%;">
+            <div class="mono" style="flex:1;padding:12px;text-align:center;background:var(--ink-void);border:1px solid oklch(0.72 0.15 195 / 0.4);border-radius:8px;font-size:12px;color:var(--verdict-teal-emphasis);">TypeScript type</div>
+            <div class="mono" style="flex:1;padding:12px;text-align:center;background:var(--ink-void);border:1px solid oklch(0.72 0.15 195 / 0.4);border-radius:8px;font-size:12px;color:var(--verdict-teal-emphasis);">JSON codec</div>
+          </div>
+        </div>
+        <p style="font-size:13.5px;line-height:1.6;color:var(--testimony);margin:20px 0 0;">Both derived from the same definition. There is no second representation to drift: the defect class is removed structurally, not by discipline.</p>
+      </div>
+    </div>
+    <div class="tricol-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px;">
+      <div style="padding:20px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+        <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:6px;">failure ≠ denial</div>
+        <p style="font-size:13px;line-height:1.6;color:var(--testimony);margin:0;">A broken attribute lookup is an error, never a denial. An outage reported as "not authorized" sends engineers to audit permissions instead of the backend.</p>
+      </div>
+      <div style="padding:20px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+        <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:6px;">defaults fail closed</div>
+        <p style="font-size:13px;line-height:1.6;color:var(--testimony);margin:0;">An unwired resolver denies. A missing subject holds nothing. Wiring omissions surface as denials in testing, never as silent grants in production.</p>
+      </div>
+      <div style="padding:20px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+        <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:6px;">determinism is a feature</div>
+        <p style="font-size:13px;line-height:1.6;color:var(--testimony);margin:0;">Time and identifiers come from services, so a decision (including its trace and duration) is reproducible under test.</p>
+      </div>
+    </div>
+  </div>

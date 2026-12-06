@@ -1,0 +1,58 @@
+---
+// The landing's footer: project, explore and site links.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+
+---
+
+  <!-- FOOTER -->
+  <footer class="reveal footer-section" style="position:relative;max-width:1280px;margin:0 auto;padding:56px 48px 36px;">
+    <div style="position:absolute;top:0;left:48px;right:48px;height:1px;background:linear-gradient(90deg,transparent,oklch(0.75 0.13 80 / 0.55) 22%,oklch(0.72 0.15 195 / 0.55) 78%,transparent);"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:32px;margin-bottom:36px;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4" fill="oklch(0.72 0.15 195 / 0.14)" stroke="var(--verdict-teal)" stroke-width="4"></polygon><rect x="42" y="42" width="16" height="16" transform="rotate(45 50 50)" fill="var(--seal-gold)"></rect></svg>
+          <span class="serif" style="font-size:21px;letter-spacing:0.08em;color:oklch(0.94 0.008 260);">qadi</span>
+          <span style="width:1px;height:18px;background:oklch(1 0 0 / 0.14);"></span>
+          <span class="mono" style="font-size:11px;letter-spacing:0.06em;color:var(--footnote-gold);">قاضي · the judge</span>
+        </div>
+        <p style="font-size:13.5px;line-height:1.6;color:var(--footnote);margin:0;max-width:380px;">Effect-native authorization for TypeScript: one schema, one evaluator, decisions that explain themselves.</p>
+      </div>
+      <div class="footer-links" style="display:flex;gap:64px;">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <span class="mono" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--footnote);">project</span>
+          <a href="https://github.com/leaderiop/qadi" class="mono footer-link" style="font-size:13px;color:var(--testimony);">GitHub</a>
+          <a href="/docs/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Docs</a>
+          <a href="#status" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Roadmap</a>
+        </div>
+        <!-- Deliberately four, not all ten sections: why (the problem) →
+             what (packages) → how (architecture) → proof (the evidence) is
+             the shortest path back to the page's own argument, not an
+             arbitrary sample. A critique found the original three-link
+             version skipped straight past the one section that answers "why
+             trust a pre-1.0 library" — a reader who scrolls straight to the
+             footer had no footer-level path back to the numbers. -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <span class="mono" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--footnote);">explore</span>
+          <a href="#problem" class="mono footer-link" style="font-size:13px;color:var(--testimony);">the problem</a>
+          <a href="#packages" class="mono footer-link" style="font-size:13px;color:var(--testimony);">packages</a>
+          <a href="#architecture" class="mono footer-link" style="font-size:13px;color:var(--testimony);">architecture</a>
+          <a href="#proof" class="mono footer-link" style="font-size:13px;color:var(--testimony);">proof</a>
+        </div>
+        {/* Both of these are first-class top-nav destinations (see SiteNav's
+            `links` prop above) that otherwise have zero footer presence — a
+            reader who scrolls straight to the footer had no path to either.
+            Additive: doesn't touch "project"/"explore"'s own curation above. */}
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <span class="mono" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--footnote);">site</span>
+          <a href="/blog/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Blog</a>
+          <a href="/compliance/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Compliance</a>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-top:1px solid oklch(1 0 0 / 0.07);padding-top:20px;">
+      <span class="mono" style="font-size:12.5px;color:var(--footnote);">© 2026 Mohammad AL Mechkor · MIT License</span>
+      <span class="mono" style="font-size:12px;color:var(--footnote-gold);">Effect v4 · TypeScript</span>
+    </div>
+  </footer>

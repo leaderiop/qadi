@@ -1,0 +1,78 @@
+---
+// Section 10, status: release state, runtime and gate facts.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionDivider from "../SectionDivider.astro";
+import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
+
+type Facts = ReturnType<typeof readFacts>;
+interface Props {
+  facts: Facts;
+  nodeFloor: string;
+  peerExceptions: Facts["packages"];
+  releasedNames: string[];
+  unreleasedNames: string[];
+}
+const { facts, nodeFloor, peerExceptions, releasedNames, unreleasedNames } = Astro.props;
+---
+
+  <!-- STATUS -->
+  <div id="status" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
+    <SectionDivider />
+    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">10</div>
+    <svg width="240" height="240" viewBox="0 0 100 100" style="position:absolute;right:24px;bottom:16px;opacity:0.05;animation:starSpin 140s linear infinite;pointer-events:none;" aria-hidden="true"><polygon points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4" fill="none" stroke="var(--seal-gold)" stroke-width="1.5"></polygon></svg>
+    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">10 · status</div>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 24px;letter-spacing:-0.01em;">Where it stands</h2>
+    <div class="status-grid" style="display:grid;grid-template-columns:2fr 1fr;gap:24px;">
+      <div style="padding:28px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+        <p style="font-size:15px;line-height:1.7;color:oklch(0.78 0.01 260);margin:0;max-width:68ch;">
+          Qadi is pre-1.0 and development continues, so the API may still move.{" "}
+          {releasedNames.length === 0
+            ? "No package is on npm yet."
+            : <>{releasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono">{n}</span></>)} {releasedNames.length === 1 ? "is" : "are"} published on npm at {facts.version}.</>}
+          {unreleasedNames.length > 0 && (
+            <>{" "}{unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono">{n}</span></>)} {unreleasedNames.length === 1 ? "is" : "are"} not yet on npm.</>
+          )}
+        </p>
+      </div>
+      <div style="padding:28px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:10px;display:flex;flex-direction:column;justify-content:center;gap:12px;">
+        <div style="display:flex;justify-content:space-between;" class="mono">
+          <span style="font-size:12px;color:var(--footnote);">version</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">{facts.version}</span>
+        </div>
+        {/* The runtime, version and merge-gate values come from `readFacts`:
+            `engines.node` of every public package, `catalogs.peer.effect`
+            (plus each package that peers another catalog) and the expanded `pnpm check`. */}
+        <div style="display:flex;justify-content:space-between;" class="mono">
+          <span style="font-size:12px;color:var(--footnote);">runtime</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">Node {nodeFloor} · effect {facts.effectPeer} (peer)</span>
+        </div>
+        {peerExceptions.map((p) => (
+          <div style="display:flex;justify-content:space-between;" class="mono">
+            <span style="font-size:12px;color:var(--footnote);">{p.name.replace("@qadi/", "")} peer</span>
+            <span style="font-size:12px;color:var(--parchment-dim);">effect {p.effectPeer}</span>
+          </div>
+        ))}
+        <div style="display:flex;justify-content:space-between;" class="mono">
+          <span style="font-size:12px;color:var(--footnote);">merge gate</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">{facts.gateCount} steps</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;" class="mono">
+          <span style="font-size:12px;color:var(--footnote);">coverage threshold</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">{facts.coverage.workspace}% / {facts.coverage.core}% core</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;" class="mono">
+          <span style="font-size:12px;color:var(--footnote);">license</span>
+          <span style="font-size:12px;color:var(--parchment-dim);">MIT</span>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:36px;padding-top:32px;border-top:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;">
+      <p class="mono" style="font-size:13px;color:var(--footnote);margin:0;">Read the source, check the gates yourself, or start with <span style="color:var(--parchment-dim);">pnpm add @qadi/core</span>.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <a href="https://github.com/leaderiop/qadi" class="btn-primary" style="display:flex;align-items:center;gap:8px;padding:12px 20px;background:var(--verdict-teal);border-radius:6px;color:var(--ink-void);font-weight:600;font-size:14px;">View on GitHub</a>
+        <a href="/docs/" class="btn-outline" style="display:flex;align-items:center;gap:8px;padding:12px 20px;border:1px solid oklch(1 0 0 / 0.16);border-radius:6px;color:var(--parchment);font-size:14px;background:oklch(0.17 0.014 260 / 0.7);">Read the docs</a>
+      </div>
+    </div>
+  </div>

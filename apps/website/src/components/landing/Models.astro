@@ -1,0 +1,49 @@
+---
+// Section 04, models: the shipped, wiring and excluded access-control models.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionDivider from "../SectionDivider.astro";
+import { modelCount, modelGlossary, modelsExcluded, modelsShipped, modelsWiring } from "../../data/landing-content.js";
+
+// A pill's gloss is its glossary entry; a trailing `*` marks "shipped in part" and is not part of the key.
+const glossOf = (label: string) => modelGlossary[label.replace(/\*$/, "")];
+---
+
+  <!-- MODELS -->
+  <div id="models" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
+    <SectionDivider />
+    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">04</div>
+    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">04 · models</div>
+    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;"><span id="model-count" class="mono" style="color:var(--verdict-teal-bright);">{modelCount}</span> access-control models: adopted or explicitly declined</h2>
+    <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 36px;max-width:68ch;">Qadi decides who can do what — it does not authenticate, persist, or administer. The matrix below documents every access-control model it can express, which it cannot, and what each missing one would cost. Nothing is claimed without a test behind it.</p>
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div id="models-shipped" class="model-category" style="padding:22px 24px;background:var(--ink-raised);border:1px solid oklch(0.72 0.15 195 / 0.3);border-radius:10px;">
+        <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:14px;">✓ shipped: expressible today, covered by tests</div>
+        <ul class="pill-group" role="list" style="display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;">
+          {modelsShipped.map((label, i) => (
+            <li style="list-style:none;"><button type="button" class:list={["mono", "pill", "gloss-pill", i >= 4 && "pill-extra"]} data-gloss={glossOf(label)} aria-label={glossOf(label) ? `${label} — ${glossOf(label)}` : label} style="appearance:none;font-family:inherit;margin:0;font-size:12px;padding:5px 11px;border-radius:999px;background:var(--ink-void);border:1px solid oklch(0.72 0.15 195 / 0.3);color:var(--parchment-dim);cursor:help;">{label}</button></li>
+          ))}
+        </ul>
+        {modelsShipped.length > 4 && (
+          <button type="button" class="pill-toggle mono" aria-expanded="false" aria-controls="models-shipped" data-more={`+${modelsShipped.length - 4} more`} data-less="show less" style="margin-top:10px;font-size:11.5px;color:var(--verdict-teal-bright);background:transparent;border:1px dashed oklch(0.72 0.15 195 / 0.4);border-radius:999px;padding:5px 11px;cursor:pointer;">+{modelsShipped.length - 4} more</button>
+        )}
+      </div>
+      <div id="models-wiring" class="model-category" style="padding:22px 24px;background:var(--ink-raised);border:1px solid oklch(1 0 0 / 0.1);border-radius:10px;">
+        <div class="mono" style="font-size:12px;color:var(--seal-gold);margin-bottom:14px;">⚙ wiring recipe: expressible today with your own resolver</div>
+        <ul class="pill-group" role="list" style="display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;">
+          {modelsWiring.map((label, i) => (
+            <li style="list-style:none;"><button type="button" class:list={["mono", "pill", "gloss-pill", i >= 4 && "pill-extra"]} data-gloss={glossOf(label)} aria-label={glossOf(label) ? `${label} — ${glossOf(label)}` : label} style="appearance:none;font-family:inherit;margin:0;font-size:12px;padding:5px 11px;border-radius:999px;background:var(--ink-void);border:1px solid oklch(1 0 0 / 0.12);color:var(--navlink);cursor:help;">{label}</button></li>
+          ))}
+        </ul>
+        {modelsWiring.length > 4 && (
+          <button type="button" class="pill-toggle mono" aria-expanded="false" aria-controls="models-wiring" data-more={`+${modelsWiring.length - 4} more`} data-less="show less" style="margin-top:10px;font-size:11.5px;color:var(--seal-gold);background:transparent;border:1px dashed oklch(1 0 0 / 0.16);border-radius:999px;padding:5px 11px;cursor:pointer;">+{modelsWiring.length - 4} more</button>
+        )}
+      </div>
+      <div style="padding:22px 24px;background:oklch(0.15 0.012 260);border:1px solid var(--hairline);border-radius:10px;">
+        <div class="mono" style="font-size:12px;color:var(--footnote);margin-bottom:14px;">✕ excluded by design: enforced by a mechanism Qadi is not</div>
+        <p style="font-size:13px;line-height:1.7;color:var(--footnote);margin:0;max-width:68ch;">{modelsExcluded[0][0].toUpperCase() + modelsExcluded[0].slice(1)}, {modelsExcluded.slice(1).join(", ")}. Qadi decides. It does not authenticate, persist, or administer. Each exclusion is documented with what pairs with it instead.</p>
+      </div>
+    </div>
+    <p class="mono" style="font-size:11.5px;color:var(--footnote);margin:16px 0 0;max-width:68ch;">* shipped in part: the remainder is named and either staged or declined, never implied.</p>
+  </div>
