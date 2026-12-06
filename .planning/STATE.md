@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-22-PLAN.md
-last_updated: "2026-12-06T05:29:31.791Z"
+stopped_at: Completed QD-122-23-PLAN.md
+last_updated: "2026-12-06T05:59:22.802Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 57473be77b850b18a54138fbb315e1f5d768e2f6
+state_head: 8e5c6a0a368e66e5ab1349fea4f0b1bd86159529
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 62
+  completed_plans: 63
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 25 of 35
+Plan: 26 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1116,6 +1116,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P20 | 2 sessions | 3 tasks | 19 files |
 | Phase 122 P21 | about four sessions | 3 tasks | 28 files |
 | Phase QD-122 P22 | about three sessions | 3 tasks | 18 files |
+| Phase QD-122 P23 | about four sessions | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -2079,6 +2080,8 @@ Progress: [██░░░░░░░░] 22%
 - [Phase 122]: 122-21: the partner key is plain p, decided autonomously (no grid, tab or toggle key uses it; a Ctrl, Alt or Meta chord is never the grid's)
 - [Phase 122]: 122-21: the owner approved Space to select, the Log counts line, the stop card above Inspector, Policies and Simulator, and C4 (1 and 2 subscribes) and C6 (1@50 first read) on 2026-12-06
 - [Phase QD-122]: Plan 22: a hand-written view reaches a panel through mountDock's adapt seam; the what-if table is driven by real sweeps, with a handed report only where no sweep produces the row
+- [Phase QD-122]: Plan 23: a guard reaches the island as the dock's gates registry and a question as its questions thunk; a view the join must not build is handed through mountDock's adapt
+- [Phase QD-122]: Plan 23: @qadi/devtools-ui is a workspace dependency of the features package (a link importer line in the lockfile) so the devtools-screens steps mount the island
 
 ### Pending Todos
 
@@ -2202,8 +2205,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T05:29:31.302Z
-Stopped at: Completed 122-22-PLAN.md
+Last session: 2026-12-06T05:59:21.957Z
+Stopped at: Completed QD-122-23-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
