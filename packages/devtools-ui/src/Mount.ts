@@ -23,6 +23,8 @@ import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { makeDockModel } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
+import { makeLensDriver } from "./lens/Driver.ts";
+import type { LensSessions } from "./lens/Driver.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
@@ -30,6 +32,7 @@ import type { Preferences } from "./Preferences.ts";
 import { makeShellSessions } from "./state/Shell.ts";
 import type { ShellSessions } from "./state/Shell.ts";
 import { adoptIslandStyles } from "./styles/Stylesheet.ts";
+import { bindTheme } from "./styles/Theme.ts";
 import { toggleListener } from "./ToggleKey.ts";
 
 /** What the renderer shares across its screens; plans that add a member add it here. */
@@ -46,6 +49,8 @@ export interface IslandSessions {
   readonly shell: ShellSessions;
   /** Whether the page runs on an Apple platform, read once, so the pill and the tooltip agree. */
   readonly isMac: boolean;
+  /** The highlight lens: its session, the overlay's popover container and the open popover (DVISL-07). */
+  readonly lens: LensSessions;
 }
 
 /** What a renderer is handed: the open root, the model, and the mount's sessions. */
@@ -82,21 +87,6 @@ const agentPlatform = (nav: Navigator): string | undefined => {
 
 /** The island's only read of `navigator`. */
 const readIsMac = (): boolean => APPLE_PLATFORM.test(agentPlatform(navigator) ?? navigator.platform);
-
-/** Keeps the host's `data-theme` as the theme cell says; `system` leaves it absent, so the page's scheme decides. */
-const bindTheme = (host: Element, theme: ShellSessions["theme"]): Effect.Effect<void, never, Scope.Scope> =>
-  Effect.acquireRelease(
-    Effect.sync(() => {
-      const apply = (): void => {
-        const choice = theme.getSnapshot();
-        if (choice === "system") host.removeAttribute("data-theme");
-        else host.setAttribute("data-theme", choice);
-      };
-      apply();
-      return theme.subscribe(apply);
-    }),
-    (unsubscribe) => Effect.sync(unsubscribe),
-  ).pipe(Effect.asVoid);
 
 /** `requestAnimationFrame` as an effect; interrupting it cancels the frame. */
 export const nextFrame: Effect.Effect<void> = Effect.callback<void>((resume, _signal) => {
@@ -151,6 +141,7 @@ export const mountIsland = (
       persist: (next) => Effect.runSync(writePreferences(storage, next)),
     });
     yield* bindTheme(host, shell.theme);
+    const lens = yield* makeLensDriver({ model: built, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
     // The shell reacts in the listener itself: a press right after mount is never lost to a
     // consumer fiber that has not subscribed yet, and `toggles` still carries each press.
     yield* toggleListener(() => {
@@ -164,6 +155,7 @@ export const mountIsland = (
       writePreferences: (next) => writePreferences(storage, next),
       shell,
       isMac: readIsMac(),
+      lens,
     };
     yield* renderer.render({ root, model: built, sessions });
     return yield* Effect.never;
