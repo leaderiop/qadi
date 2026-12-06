@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-25-PLAN.md
-last_updated: "2026-12-06T06:33:21.706Z"
+stopped_at: Completed QD-122-26-PLAN.md
+last_updated: "2026-12-06T06:50:49.166Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: aedd798625eeb50137d2ad913578bfd0ed919139
+state_head: b1ed4f16e277cec1fc2e34b63d6f00d9bbfb638e
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 65
+  completed_plans: 66
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 28 of 35
+Plan: 29 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1119,6 +1119,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P23 | about four sessions | 3 tasks | 19 files |
 | Phase QD-122 P24 | 40min | 3 tasks | 3 files |
 | Phase QD-122 P25 | 70min | 3 tasks | 18 files |
+| Phase QD-122 P26 | 20 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2087,6 +2088,8 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 24: renderer sink refusal is its own rule devtools-ui-renderer with its own scan; adr-kit (ADR-QD-244) stays an unused number on the react verdict
 - [Phase QD-122]: 122-25: devtoolsMount is the Mount.Factory issued as devtoolsMount({ options }), options a guarded arg compared by identity; its body is Effect.scoped
 - [Phase QD-122]: 122-25: the named effect/ui import exemption covers devtools-ui; test/react, test/effect-ui and test/host-kinds have their own devtools-ui-imports rows
+- [Phase QD-122]: Plan 26: the newsroom e2e opens the dock by the toggle chord and counts log rows through the grid's aria-rowcount, since the island starts collapsed and the grid renders a window
+- [Phase QD-122]: Plan 26: the leftovers audit has 20 fixed and 16 kept rows, none open; kept rows beyond D-19's two named keeps follow each review's own no-action or not-debt disposition
 
 ### Pending Todos
 
@@ -2210,8 +2213,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T06:33:21.373Z
-Stopped at: Completed QD-122-25-PLAN.md
+Last session: 2026-12-06T06:50:48.621Z
+Stopped at: Completed QD-122-26-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
