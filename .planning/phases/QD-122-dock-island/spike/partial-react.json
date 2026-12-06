@@ -1,6 +1,17 @@
 {
   "notes": {
     "tracer_row_elements": 16,
-    "tracer_page_errors": []
+    "tracer_page_errors": [],
+    "floor_effect_ui_kb": 104,
+    "floor_react_kb": 89,
+    "bundle_file": "spike/dist/react-size-production.js",
+    "bundle_bytes": 805689,
+    "bundle_gzip_bytes": 219062,
+    "mount_entry_with_traffic_file": "spike/dist/react-mount-production.js",
+    "mount_entry_with_traffic_bytes": 775800,
+    "mount_entry_with_traffic_gzip_kb": 204.42
+  },
+  "bundle": {
+    "react_gzip_kb": 213.93
   }
 }

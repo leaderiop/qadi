@@ -9,6 +9,9 @@ const ENTRIES = {
   "effect-ui-mount": "effect-ui/entry.ts",
   "effect-ui-element": "effect-ui/entry-element.ts",
   "react-mount": "react/entry.tsx",
+  // The size entries: the renderer, the island mount and the model's `sourceFromStream`, and no traffic harness (C2).
+  "effect-ui-size": "bundle/size-effect-ui.ts",
+  "react-size": "bundle/size-react.ts",
 };
 
 rmSync(`${root}dist`, { recursive: true, force: true });

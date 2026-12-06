@@ -58,10 +58,21 @@
     "tracer_row_elements": 16,
     "tracer_page_errors": [],
     "stories_missing_names": [],
-    "plays_failing_names": []
+    "plays_failing_names": [],
+    "floor_effect_ui_kb": 104,
+    "floor_react_kb": 89,
+    "bundle_file": "spike/dist/effect-ui-size-production.js",
+    "bundle_bytes": 704051,
+    "bundle_gzip_bytes": 203716,
+    "mount_entry_with_traffic_file": "spike/dist/effect-ui-mount-production.js",
+    "mount_entry_with_traffic_bytes": 674683,
+    "mount_entry_with_traffic_gzip_kb": 189.57
   },
   "story_play": {
     "stories_missing": 0,
     "plays_failing": 0
+  },
+  "bundle": {
+    "effect_ui_gzip_kb": 198.94
   }
 }
