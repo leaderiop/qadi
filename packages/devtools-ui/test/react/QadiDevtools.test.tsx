@@ -34,7 +34,7 @@ describe("<QadiDevtools> (DVISL-08)", () => {
     const { container } = render(<QadiDevtools />);
 
     const point = container.firstElementChild;
-    expect(point?.style.display).toBe("contents");
+    expect(point instanceof HTMLElement && point.style.display).toBe("contents");
     expect(point?.children.length).toBe(1);
     expect(hostsOf(container).length).toBe(1);
     expect(hostsOf(container)[0]?.shadowRoot?.mode).toBe("open");
