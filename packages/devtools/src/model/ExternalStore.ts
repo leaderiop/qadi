@@ -2,7 +2,8 @@
  * The mechanics every store in this package shares: a current value, a listener
  * set, and the `subscribe` / `getSnapshot` pair `useSyncExternalStore` wants.
  *
- * Internal scaffolding, kept out of the barrel (AGENTS.md §9). `TimelineStore` and
+ * `makeExternalStore` and the two store types, `ExternalStore` and `ReadableStore`, are public
+ * (ADR-QD-242); the helpers below are internal scaffolding, kept out of the barrel (AGENTS.md §9). `TimelineStore` and
  * `SimulationSession` each wrote the same ten lines, and the diagnostics feed's snapshot is
  * built on the same mechanics; three copies of a contract is where one of them drifts. What
  * stays in each is its *policy*: the timeline's `ingest` identity, the session's

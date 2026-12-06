@@ -3,7 +3,8 @@
  *
  * A stop notice announces each stop once, keyed on the identity of the feed's stop value.
  * The rule lives here, React-free, so it is measured and not left to the component that
- * shows the notice (ADR-QD-201). Package-private (ADR-QD-099).
+ * shows the notice (ADR-QD-201). Public through the devtools root, so an island holds the same
+ * ledger (ADR-QD-242).
  */
 
 /**
