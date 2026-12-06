@@ -30,6 +30,9 @@ import { formatCount } from "./Words.ts";
 /** The polite summary changes at most once per this long. */
 export const POLITE_INTERVAL = "3 seconds";
 
+/** How long the polite region stays empty before it says a sentence equal to the last one again. */
+const REANNOUNCE_GAP = "250 millis";
+
 /** Verdicts since the last announcement; a record with no verdict (an orphaned obligation) is not counted. */
 export interface VerdictCounts {
   readonly allowed: number;
@@ -153,13 +156,19 @@ export const makeAnnouncer = Effect.fn("qadi.devtoolsUi.makeAnnouncer")(function
     }
   };
 
-  const tick = Effect.sync(() => {
+  const tick = Effect.gen(function* () {
     const now = dropTotal(model.drops.getSnapshot());
     const text = summarise(counts, dropsSince(baseline, now));
     if (text === undefined) return;
-    polite.set(text);
     counts = NO_COUNTS;
     baseline = now;
+    // A region whose text is unchanged is not announced again, so a sentence equal to the last one is
+    // set after the region was emptied, a beat apart.
+    if (polite.getSnapshot() === text) {
+      polite.set("");
+      yield* Effect.sleep(REANNOUNCE_GAP);
+    }
+    polite.set(text);
   });
 
   const releases = [model.timeline.subscribe(onTimeline), model.explanation.subscribe(onExplanation)];

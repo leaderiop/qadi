@@ -137,6 +137,23 @@ describe("the polite region (BEH-QD-944, DVISL-04, T-122-26)", () => {
     }),
   );
 
+  it.effect("empties the region before a sentence equal to the last, so a steady trickle is announced each time", () =>
+    Effect.gen(function* () {
+      const { model, arrive } = fixture();
+      const announcer = yield* makeAnnouncer(model);
+      const seen: Array<string> = [];
+      announcer.polite.subscribe(() => seen.push(announcer.polite.getSnapshot()));
+      yield* started;
+      arrive(many(1, "allow"));
+      yield* TestClock.adjust("3 seconds");
+      arrive(many(1, "allow"));
+      yield* TestClock.adjust("3 seconds");
+      yield* TestClock.adjust("1 second");
+
+      assert.deepStrictEqual(seen, ["1 new: 1 allowed", "", "1 new: 1 allowed"]);
+    }),
+  );
+
   it.effect("never changes more than once per 3 s under a flood of records", () =>
     Effect.gen(function* () {
       const { model, arrive } = fixture();
