@@ -14,7 +14,7 @@ export const featDemos = [
   "→ { id, title }  · body withheld",
   "obliged(stepUpAuth, policy)",
   'renderExplanation(explain(policy)) → "requires the editor role"',
-  "→ [ u1 ✓, u2 ✗, u3 ✓ ]",
+  "→ [ u1 allowed, u2 denied, u3 allowed ]",
   "→ WHERE tenant_id = $1",
   "rules([denyWhen(…), permitWhen(…)])",
   "handler(auth: Authorized<Write>)",
@@ -45,6 +45,21 @@ const featureBase = [
 ];
 
 export const features = featureBase.map((f, i) => ({ ...f, demo: featDemos[i] }));
+
+/**
+ * The anchor id of a feature or a model: lower-case, each run of non-alphanumerics one `-`, trimmed. The index pages
+ * set it as an `id` and the landing links to it, so one function builds both ends (LAND-03).
+ * @param {string} text
+ */
+export const slugOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+// The three principles the library holds to. `/features/` leads with them and so does the landing's problem
+// section until it is rewritten, so the sentences exist once.
+export const principles = [
+  { title: "failure ≠ denial", text: 'A broken attribute lookup is an error, never a denial. An outage reported as "not authorized" sends engineers to audit permissions instead of the backend.' },
+  { title: "defaults fail closed", text: "An unwired resolver denies. A missing subject holds nothing. Wiring omissions surface as denials in testing, never as silent grants in production." },
+  { title: "determinism is a feature", text: "Time and identifiers come from services, so a decision (including its trace and duration) is reproducible under test." },
+];
 
 export const modelsShipped = [
   "RBAC + role DAG", "ABAC", "ReBAC", "capability tokens", "field-level visibility",

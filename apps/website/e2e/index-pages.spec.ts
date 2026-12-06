@@ -1,4 +1,4 @@
-import { packages } from "../src/data/landing-content.js";
+import { features, packages, slugOf } from "../src/data/landing-content.js";
 import { readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
 import { expect, test } from "./fixtures.ts";
 
@@ -61,8 +61,53 @@ test("LAND-03: an install line appears exactly on released packages, a peer line
   }
 });
 
+const CHECK_GLYPHS = /[✓✔☑✅]/u;
+
+test("LAND-03: /features/ lists every feature in data order, each card anchored by the slug of its title", async ({ page }) => {
+  await page.goto("/features/", { waitUntil: "load" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  const cards = page.locator("main .card.feature");
+  await expect(cards).toHaveCount(features.length);
+  await expect(cards.locator("h2")).toHaveText(features.map((f) => f.title));
+  expect(await cards.evaluateAll((els) => els.map((el) => el.id))).toEqual(features.map((f) => slugOf(f.title)));
+  for (const [i, feature] of features.entries()) {
+    await expect(cards.nth(i).locator(".demo"), feature.title).toHaveText(feature.demo);
+    await expect(cards.nth(i).locator(".chip"), feature.title).toHaveText(feature.api);
+  }
+});
+
+test("LAND-03: the /features/ lede counts from the data and the page holds no check glyph, no repeated id and no animation", async ({
+  page,
+}) => {
+  await page.goto("/features/", { waitUntil: "load" });
+  await expect(page.locator("main .lede")).toHaveText(`${features.length} features, each implemented, wired and tested.`);
+  expect(CHECK_GLYPHS.test(await page.locator("body").innerText())).toBe(false);
+  const ids = await page.locator("[id]").evaluateAll((els) => els.map((el) => el.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test("LAND-03: /features/ leads with the three principles", async ({ page }) => {
+  await page.goto("/features/", { waitUntil: "load" });
+  await expect(page.locator("main .principles .principle-title")).toHaveText([
+    "failure ≠ denial",
+    "defaults fail closed",
+    "determinism is a feature",
+  ]);
+});
+
 test.describe("at 320px", () => {
   test.use({ viewport: { width: 320, height: 700 } });
+
+  test("LAND-03: /features/ does not scroll sideways", async ({ page }) => {
+    await page.goto("/features/", { waitUntil: "load" });
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(innerWidth).toBe(320);
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  });
 
   test("LAND-03: /packages/ does not scroll sideways and no card is wider than the viewport", async ({ page }) => {
     await page.goto("/packages/", { waitUntil: "load" });

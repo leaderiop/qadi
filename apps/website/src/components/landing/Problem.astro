@@ -4,7 +4,7 @@
 // Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
 // so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
 import SectionDivider from "../SectionDivider.astro";
-
+import { principles } from "../../data/landing-content.js";
 ---
 
   <!-- PROBLEM -->
@@ -67,17 +67,11 @@ import SectionDivider from "../SectionDivider.astro";
       </div>
     </div>
     <div class="tricol-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px;">
-      <div style="padding:20px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
-        <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:6px;">failure ≠ denial</div>
-        <p style="font-size:13px;line-height:1.6;color:var(--testimony);margin:0;">A broken attribute lookup is an error, never a denial. An outage reported as "not authorized" sends engineers to audit permissions instead of the backend.</p>
-      </div>
-      <div style="padding:20px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
-        <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:6px;">defaults fail closed</div>
-        <p style="font-size:13px;line-height:1.6;color:var(--testimony);margin:0;">An unwired resolver denies. A missing subject holds nothing. Wiring omissions surface as denials in testing, never as silent grants in production.</p>
-      </div>
-      <div style="padding:20px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
-        <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:6px;">determinism is a feature</div>
-        <p style="font-size:13px;line-height:1.6;color:var(--testimony);margin:0;">Time and identifiers come from services, so a decision (including its trace and duration) is reproducible under test.</p>
-      </div>
+      {principles.map((principle) => (
+        <div style="padding:20px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+          <div class="mono" style="font-size:12px;color:var(--verdict-teal-bright);margin-bottom:6px;">{principle.title}</div>
+          <p style="font-size:13px;line-height:1.6;color:var(--testimony);margin:0;">{principle.text}</p>
+        </div>
+      ))}
     </div>
   </div>

@@ -201,6 +201,52 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+/* `/features/`: three principles in a row from 48rem, then the feature cards. Cards are statements, not controls:
+   they take no focus and do not lift. */
+.grid.principles {
+  grid-template-columns: 1fr;
+  margin-bottom: 2.5rem;
+}
+
+@media (min-width: 48rem) {
+  .grid.principles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.card .principle-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--teal-bright);
+}
+
+.card .chip {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: oklch(0.72 0.15 195 / 0.12);
+  color: var(--teal-bright);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.card.feature h2 {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.card .demo {
+  color: var(--teal-bright);
+  overflow-wrap: anywhere;
+}
+
 /* A diamond for a group heading, instead of a glyph that is round or a check. */
 .mark {
   display: inline-block;
