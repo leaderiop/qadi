@@ -21,6 +21,7 @@
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
  */
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { tokenText } from "./lib/landing-samples.mjs";
@@ -34,13 +35,16 @@ import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import { CLAIMS_SELF_CHECK, checkClaims, runClaimsSelfCheck } from "./lib/website-claims.mjs";
 import {
   BUNDLE_SELF_CHECK,
+  DESIGN_FIGURE_SELF_CHECK,
   EDITOR_FINGERPRINTS,
   EFFECT_FINGERPRINTS,
   PLAYGROUND_BUDGET,
   PLAYGROUND_MEASURED,
   checkBundle,
+  checkDesignFigure,
   readChunks,
   runBundleSelfCheck,
+  runDesignFigureSelfCheck,
 } from "./lib/website-bundle.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
 import {
@@ -231,6 +235,24 @@ console.log(
   `website-claims: [playground-budget] initial ${figures.initial} B, editor ${figures.editor} B, worker ${figures.worker} B, ` +
     `total ${figures.total} B of ${PLAYGROUND_BUDGET.toLocaleString("en-US")} B gzip ` +
     `(recorded ${PLAYGROUND_MEASURED.date}: total ${PLAYGROUND_MEASURED.total} B)`,
+);
+// The figure the design notes state is the one recorded above, so the notes cannot go stale unseen.
+const designMisjudged = runDesignFigureSelfCheck();
+for (const label of designMisjudged) {
+  console.error(
+    `website-claims  [playground-budget] [design-figure-self-check] planted case "${label}" was not judged as planted (${DESIGN_FIGURE_SELF_CHECK.length} cases)`,
+  );
+}
+if (designMisjudged.length > 0) process.exit(1);
+console.log(`website-design-figure: self-check passed (${DESIGN_FIGURE_SELF_CHECK.length} cases)`);
+const designProblems = checkDesignFigure({
+  text: readFileSync(join(ROOT, "apps", "website", "DESIGN.md"), "utf8"),
+  measured: PLAYGROUND_MEASURED,
+});
+for (const problem of designProblems) console.error(`website-claims  ${problem}`);
+if (designProblems.length > 0) process.exit(1);
+console.log(
+  `website-claims: [playground-budget] DESIGN.md states the recorded figure (total ${PLAYGROUND_MEASURED.total} B, ${PLAYGROUND_MEASURED.date})`,
 );
 console.log(
   `website-claims: [effect-isolation] ${EFFECT_FINGERPRINTS.length} fingerprints in ${figures.isolation.workerChunks} worker chunk(s), ` +

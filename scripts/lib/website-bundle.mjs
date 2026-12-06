@@ -267,11 +267,64 @@ export const bundleFigures = ({ pages, chunks }) => {
 /**
  * The latest measurement of the playground route, recorded and not enforced (PLAY-05, PLAY-10).
  *
- * Like the claims gate's `CLAIM_FLOOR`, it is a dated note: the gate prints it beside the live
- * figures so a reader sees drift at a glance, and `PLAYGROUND_BUDGET` alone decides pass or fail.
- * Re-record it when the route's contents change on purpose.
+ * It was taken on the finished workbench: every tab, the editor chunk and the worker graph with
+ * `@qadi/predicate-sql` counted. Like the claims gate's `CLAIM_FLOOR`, it is a dated note: the gate
+ * prints it beside the live figures so a reader sees drift at a glance, and `PLAYGROUND_BUDGET` alone
+ * decides pass or fail. `apps/website/DESIGN.md` states the same figure and `checkDesignFigure` holds
+ * the two equal. Re-record both when the route's contents change on purpose.
  */
-export const PLAYGROUND_MEASURED = Object.freeze({ date: "2026-12-06", initial: 7742, editor: 97447, worker: 63190, total: 168379 });
+export const PLAYGROUND_MEASURED = Object.freeze({ date: "2026-12-06", initial: 14486, editor: 97482, worker: 69321, total: 181289 });
+
+/**
+ * The sentence `apps/website/DESIGN.md` must hold for a recorded measurement.
+ *
+ * `DESIGN.md` allows a number only when the build renders it or a gate checks it; this is the gate's
+ * half, so the figure in the design notes cannot go stale unseen.
+ */
+export const designFigureSentence = (measured) => {
+  const bytes = (n) => n.toLocaleString("en-US");
+  return (
+    `The playground route measured ${bytes(measured.total)} bytes gzip of its 200,000-byte budget on ${measured.date}: ` +
+    `${bytes(measured.initial)} initial, ${bytes(measured.editor)} editor and ${bytes(measured.worker)} worker, ` +
+    "recorded in `PLAYGROUND_MEASURED` and checked by `[playground-budget]`."
+  );
+};
+
+/** The problems with a design note against a recorded measurement: none when it holds the sentence. */
+export const checkDesignFigure = ({ text, measured }) => {
+  const sentence = designFigureSentence(measured);
+  return text.includes(sentence)
+    ? []
+    : [`[playground-budget] DESIGN.md does not state the recorded figure: expected "${sentence}"`];
+};
+
+const DESIGN_MEASURED = Object.freeze({ date: "2030-01-02", initial: 1000, editor: 2000, worker: 3000, total: 6000 });
+const designCase = (label, expect, text) => ({ label, expect, text });
+
+/** One control that must pass and the planted notes, each with the text a problem must carry. */
+export const DESIGN_FIGURE_SELF_CHECK = Object.freeze([
+  designCase("a note that states the figure", [], `Before. ${designFigureSentence(DESIGN_MEASURED)} After.`),
+  designCase(
+    "a note with a total one byte different",
+    "does not state the recorded figure",
+    designFigureSentence({ ...DESIGN_MEASURED, total: DESIGN_MEASURED.total + 1 }),
+  ),
+  designCase(
+    "a note with another date",
+    "does not state the recorded figure",
+    designFigureSentence({ ...DESIGN_MEASURED, date: "2030-01-03" }),
+  ),
+  designCase("a note without the sentence", "does not state the recorded figure", "The playground is raised surfaces."),
+]);
+
+/** The labels of the planted notes that were not judged as expected; an emptied table is itself one. */
+export const runDesignFigureSelfCheck = () =>
+  DESIGN_FIGURE_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : DESIGN_FIGURE_SELF_CHECK.filter(({ text, expect }) => {
+        const problems = checkDesignFigure({ text, measured: DESIGN_MEASURED });
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.includes(expect));
+      }).map(({ label }) => label);
 
 /**
  * The playground route's budget, Effect isolation and editor isolation, judged over the built site:
