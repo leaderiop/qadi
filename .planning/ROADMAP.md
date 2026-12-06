@@ -773,7 +773,7 @@ Plans:
   4. A "one policy, three surfaces" panel shows one policy guarding a route, gating `<Can>` and compiling to SQL, using only exports a package root exports (LAND-06).
   5. The Compliance page has a Part 11 "control → Qadi supports / you provide" table with no empty "you provide" cell and no certification wording, check glyph or verdict green; it states that there is no tamper-evidence, that timestamps come from the host clock and that row immutability belongs to the store; the owner has reviewed it (LAND-07).
 
-**Plans**: 1/11 plans executed
+**Plans**: 2/11 plans executed
 **UI hint**: yes
 
 Plans:
@@ -781,7 +781,7 @@ Plans:
 - [x] 134-01-PLAN.md (W1): The budgets before any copy: today's landing measured in the suite's own condition, `landing-budget.js` (nine section ids from `pageSections`, two named regions, two derived pixel ceilings) and the `[landing-budget]` rules with planted cases, self-checked but not yet judging the page
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 134-02-PLAN.md (W2): The mechanical split of `index.astro` into one component per section, proved byte-identical with `cmp` and `diff -rq`
+- [x] 134-02-PLAN.md (W2): The mechanical split of `index.astro` into one component per section, proved byte-identical with `cmp` and `diff -rq`
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 134-03-PLAN.md (W3): One policy, three surfaces in section 02 (route, `<Can>`, SQL computed at build from the preset) and the Promise callout, every line compiled against the packed packages; `[api-name]`, `[presets]` and the link gate's `#preset=` rule extended
@@ -869,7 +869,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
 | 132. Playground core | 10/10 | Complete    | 2026-12-06 |
 | 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
-| 134. Landing value | 1/11 | In Progress | - |
+| 134. Landing value | 2/11 | In Progress | - |
 | 135. Site UX | 0/TBD | Not started | - |
 | 136. Docs that teach | 0/TBD | Not started | - |
 | 137. Devtools showcase | 0/TBD | Not started | - |
