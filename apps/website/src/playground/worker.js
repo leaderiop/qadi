@@ -124,16 +124,15 @@ globalThis.addEventListener("message", (event) => {
   }
   const { id, program } = request;
   // One request at a time, in post order: the diff slot is order-sensitive, and a fiber that yields mid-run must
-  // not let a later request finish first. Both branches below settle, so the tail never rejects.
+  // not let a later request finish first. A handler can still throw (`postMessage` on a value that cannot be cloned),
+  // so the last `catch` reports that as a defect and keeps the tail alive: a rejected tail would silence every later request.
+  /** @param {unknown} defect */
+  const postDefect = (defect) =>
+    globalThis.postMessage({ type: "defect", id, message: defect instanceof Error ? defect.message : String(defect) });
   tail = tail.then(() =>
-    Effect.runPromise(program).then(
-      (outcome) => globalThis.postMessage({ type: "outcome", id, outcome }),
-      (defect) =>
-        globalThis.postMessage({
-          type: "defect",
-          id,
-          message: defect instanceof Error ? defect.message : String(defect),
-        }),
-    ),
+    Effect.runPromise(program)
+      .then((outcome) => globalThis.postMessage({ type: "outcome", id, outcome }), postDefect)
+      .catch(postDefect)
+      .catch(() => undefined),
   );
 });
