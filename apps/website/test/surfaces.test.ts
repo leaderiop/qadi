@@ -19,7 +19,7 @@ const { regions, problems } = mirrorRegions(source);
 describe("the one-policy panel is tied to its playground preset (LAND-06)", () => {
   it("encodes the panel's builders to the preset's policy", async () => {
     expect(problems).toStrictEqual([]);
-    const shown = (regions.get("surface-policy") ?? []).map((line) => line.trim());
+    const shown = (regions.get("surface-policy") ?? []).map((line: string) => line.trim());
     expect(shown).toContain(`hasRole("author"),`);
     expect(shown).toContain(`hasResourceAttribute("authorId", eq(subjectId())),`);
 
