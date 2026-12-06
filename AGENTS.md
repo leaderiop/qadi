@@ -1084,11 +1084,13 @@ like §13a, so no later section renumbers.
   `react*` nor `effect/ui*`; `react/` reaches `react` only; `effect-ui/` reaches `effect/ui` only, imported by name (§1), and no React; and
   every other file reaches neither. `dock/`, the renderer, is the one other row: `react` and `react-dom/client` and nothing else of
   either package (no `react-dom/server`, no `react-dom` itself, no `react/jsx-runtime` written by hand), and no `effect/ui*`. Three test
-  directories have a row of their own, because a test of a wrapper drives its framework: `test/react/` also reaches
-  `@testing-library/react`, `test/effect-ui/` the four `effect/ui` modules a test may name (`effect/ui`, `effect/ui/testing`,
+  directories have a row of their own, because a test of a wrapper drives its framework: `test/react/` reaches `react`,
+  `react-dom/client` and `@testing-library/react` and nothing else of either package, `test/effect-ui/` the four `effect/ui` modules a test may name (`effect/ui`, `effect/ui/testing`,
   `effect/ui/html`, `effect/ui/html/testing`) and no React, and `test/host-kinds/`, the one test that renders every host kind, the union
-  of both. A specifier that is not a string literal is refused in every row. The house-style rule is `devtools-ui-imports`, which reads
-  each file's syntax tree and plants its own violations on every run.
+  of both. Every other test directory is held to the row of its source directory and gains nothing: a test of `state/` or `lens/` reaches
+  neither React, `effect/ui*` nor `@testing-library/*`, and no test outside `test/effect-ui/` and `test/host-kinds/` reaches `effect/ui/testing`
+  or `effect/ui/html*`. A specifier that is not a string literal is refused in every row. The house-style rule is `devtools-ui-imports`, which
+  reads each file's syntax tree and plants its own violations on every run.
 - **The renderer is React, as the spike's verdict chose.** The verdict is recorded in ADR-QD-242, and `src/dock/` is the only directory
   that holds it: a second renderer replaces that directory and nothing else, which is why `state/` and `lens/` import no framework.
 - **Styling lives in the shadow root and goes through the CSSOM.** The island's CSS is one constant text adopted into each root (or put in
