@@ -6,6 +6,7 @@
  * pinned by `surface.test.ts`.
  */
 import { expect, test } from "tstyche";
+import { mountDevtools } from "../src/index.ts";
 import type {
   DevtoolsHandle,
   DockPlacement,
@@ -39,4 +40,9 @@ test("MountDevtoolsOptions takes the shell, and a handle reconfigures with it", 
   expect<MountDevtoolsOptions>().type.toBeAssignableFrom<{ shell: ShellOptions }>();
   expect<DevtoolsHandle["configure"]>().type.toBe<(options: MountDevtoolsOptions) => void>();
   expect<DevtoolsHandle["unmount"]>().type.toBe<() => void>();
+});
+
+test("mountDevtools takes the element and the options and hands back the handle", () => {
+  expect(mountDevtools).type.toBe<(element: Element, options: MountDevtoolsOptions) => DevtoolsHandle>();
+  expect(mountDevtools).type.toBeCallableWith(document.createElement("div"), {});
 });

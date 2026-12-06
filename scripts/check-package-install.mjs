@@ -761,6 +761,78 @@ else if (escapes === 0) {
 }
 
 // ---------------------------------------------------------------------------
+// Check 3d — the packed island mounts and unmounts (ADR-QD-242, BEH-QD-933).
+//
+// `mountDevtools` is the island's only runtime export, so the probe runs it: one mount into an element of a
+// happy-dom window, the pill read out of the open root, one click, the region and the seven tabs read out, one
+// unmount, the element empty. It runs in a child process of its own, because registering a window's globals would
+// reach every other probe of this script. `happy-dom` is linked out of the island's own devDependencies, so
+// nothing is installed from a registry; where it is absent the probe cannot run and the gate fails rather than skip.
+// ---------------------------------------------------------------------------
+
+link("happy-dom", publicPackages.find((candidate) => candidate.manifest.name === "@qadi/devtools-ui")?.dir);
+writeFileSync(
+  join(SANDBOX, "probe-island.mjs"),
+  `import { Window } from "happy-dom";
+
+// What a window gives a page as globals, copied the way a global registrator does: every own property of the
+// window and of its prototypes, bound to it, leaving what Node already has.
+const win = new Window({ url: "http://localhost/", width: 1024, height: 768 });
+const names = new Set();
+for (let proto = win; proto !== null && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+  for (const name of Object.getOwnPropertyNames(proto)) if (name !== "constructor") names.add(name);
+}
+for (const name of names) {
+  if (name in globalThis) continue;
+  Object.defineProperty(globalThis, name, {
+    configurable: true,
+    get: () => (typeof win[name] === "function" && !/^[A-Z]/.test(name) ? win[name].bind(win) : win[name]),
+    set: (value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }),
+  });
+}
+Object.defineProperty(globalThis, "window", { value: win, configurable: true });
+Object.defineProperty(globalThis, "document", { value: win.document, configurable: true });
+
+const { mountDevtools } = await import("@qadi/devtools-ui");
+const problems = [];
+const element = win.document.createElement("div");
+win.document.body.appendChild(element);
+const handle = mountDevtools(element, {});
+const root = element.children[0]?.shadowRoot;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+await settle();
+const pill = root?.querySelector("button[aria-expanded='false']");
+if (root === null || root === undefined) problems.push("the mount left no open root");
+else if (pill === null) problems.push("the mount rendered no collapsed pill");
+else if (pill.getAttribute("aria-label") !== "Open Qadi devtools. 0 allowed, 0 denied, 0 failed.") {
+  problems.push("the pill is named " + pill.getAttribute("aria-label"));
+} else {
+  pill.click();
+  await settle();
+  if (root.querySelector("[role=region][aria-label='Qadi devtools']") === null) problems.push("the click opened no region");
+  if (root.querySelectorAll("[role=tab]").length !== 7) problems.push("the open dock has " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 7");
+}
+handle.unmount();
+await settle();
+if (element.children.length !== 0) problems.push("unmount left " + element.children.length + " child(ren) in the element");
+console.log(JSON.stringify(problems));
+process.exit(0);
+`,
+);
+
+try {
+  const output = execFileSync("node", ["probe-island.mjs"], {
+    cwd: SANDBOX,
+    encoding: "utf8",
+    stdio: "pipe",
+    timeout: CHILD_TIMEOUT_MS,
+  });
+  for (const problem of JSON.parse(output.trim().split("\n").at(-1) ?? "[]")) fail(`@qadi/devtools-ui mountDevtools: ${problem}`);
+} catch (error) {
+  fail(`mounting the packed @qadi/devtools-ui failed:\n${why(error)}`);
+}
+
+// ---------------------------------------------------------------------------
 // Check 4 — a TypeScript consumer type-checks against the shipped .d.ts and
 // then authorizes correctly.
 //
@@ -1003,6 +1075,7 @@ import { DevtoolsDock, type DevtoolsDockProps } from "@qadi/devtools/react";
 import type {
   DevtoolsHandle,
   DockPlacement,
+  mountDevtools,
   MountDevtoolsOptions,
   ShellOptions,
   ThemeChoice,
@@ -1515,7 +1588,7 @@ const external: ExternalStore<number> = makeExternalStore(1);
 external.set(2);
 expect("an external store holds what it was set to", external.getSnapshot(), 2);
 
-// The island's root names types only, each written against here so a broken declaration is a compile error.
+// The island's root names its one mount and the types around it, each written against here so a broken declaration is a compile error.
 const islandPlacement: DockPlacement = "right";
 const islandTheme: ThemeChoice = "dark";
 const islandKey: ToggleKey = { code: "KeyQ", alt: true, shift: true };
@@ -1528,6 +1601,12 @@ const islandHandle: DevtoolsHandle = {
   unmount: () => {},
 };
 islandHandle.configure(islandOptions);
+// The one runtime value of the island's root is run by the mount probe (check 3d); its declared signature is held here.
+const islandMount: typeof mountDevtools = (_element, options) => {
+  islandHandle.configure(options);
+  return islandHandle;
+};
+expect("the island's mount is a function of its declared signature", typeof islandMount, "function");
 const linkedGate: GateInstance = { ...gate, decisionId: decided.evaluationId };
 const gateLink: GateDecisionLink = gateDecisionLink(linkedGate, timeline);
 expect("a gate links to the timeline entry of the decision it rendered", gateLink._tag, "Linked");
