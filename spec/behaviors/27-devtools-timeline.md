@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-27                                    |
-> | Revision       | 1.24                                           |
+> | Revision       | 1.25                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.24 (2026-12-05): BEH-QD-925: the status is Reading or Stopped, so the wording about it never reading Ended is replaced<br>1.23 (2026-12-05): BEH-QD-923 to BEH-QD-925, BEH-QD-927 and BEH-QD-928 new: a batch is one fold, the pair index, frame batching, the drop ledger and its total (ADR-QD-241, CCR-QD-539)<br>1.22 (2026-12-05): CCR-QD-533: review fixes for the data plane<br>1.21 (2026-12-05): BEH-QD-916's listing: onMalformed takes (frame, refusal) as the code does (CCR-QD-530)<br>1.20 (2026-12-05): BEH-QD-204: a frame of wire version 1 decodes and every other version is UnsupportedVersion (ADR-QD-238, CCR-QD-531)<br>1.19 (2026-12-05): BEH-QD-916 new (sourceFromStream states its connection and fetches with its headers); sourceFromEventSource removed, BEH-QD-203 amended (CCR-QD-529)<br>1.18 (2026-11-29): BEH-QD-203: core's one collector drains the handoff (ADR-QD-220 1.1, CCR-QD-500)<br>1.17 (2026-11-29): BEH-QD-203: sourceFromEventSource takes capacity (ADR-QD-220, CCR-QD-500)<br>1.16 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.15 (2026-11-24): BEH-QD-729 new, and BEH-QD-205 points to it: a record a zero-capacity timeline cannot keep changes nothing (ADR-QD-191, CCR-QD-470)<br>1.14 (2026-11-19): BEH-QD-629; ingest takes the envelope (ARCH-105, CCR-QD-449)<br>1.13 (2026-11-14): BEH-QD-204: a throwing onMalformed leaves the stream running and is logged by the thrown value's name or type only (ADR-QD-153, CCR-QD-431)<br>1.12 (2026-11-14): BEH-QD-204 amended: onMalformed receives DecodeRefusal, the default warning annotated by decodeRefusalAnnotations (ADR-QD-153, CCR-QD-431)<br>1.11 (2026-11-10): BEH-QD-203 — the prelude rules are @qadi/core's decodeDecisionStream and sourceFromEventSource is the EventSource adapter over it; no requirement changes (ARCH-60, CCR-QD-397)<br>1.10 (2026-10-08): BEH-QD-204 — `onMalformed` also distinguishes `"inconsistent"`, a record that contradicts its own trace or envelope (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.9 (2026-10-08): BEH-QD-209 — an orphan shows its subject, action and resource id when the record carries them, and its filter text includes them; the handler wording follows `ObligationDischarge` (ADR-QD-105, CCR-QD-220)<br>1.8 (2026-10-07): BEH-QD-208 — the alignment is core's (`foldAligned`, INV-QD-103) and the devtools `TreeFold.ts` twin is deleted; `describeTracePath` words a path for a screen; the stale `dehydrateDecisions` clause is corrected (ADR-QD-101, CCR-QD-191)<br>1.7 (2026-10-06): BEH-QD-208 — a node whose `fieldStrategy` or `combining` is outside its closed union shows the value verbatim and says it is evaluated fail-closed (ADR-QD-092 amendment, CCR-QD-183)<br>1.6 (2026-10-06): BEH-QD-203 — an absent backlog is a prelude that did not arrive in time, not an older server, and the reader stamps nothing (`legacyEnvironment` removed); BEH-QD-204 — version 2 is the one version a frame decodes from, a pre-0.10 record is `"unsupported-version"` and a bare frame `"not-a-record"` (ADR-QD-096/097 amendments, CCR-QD-182)<br>1.5 (2026-10-05): ARCH-11 — BEH-QD-203's `Source` is one scoped `read` returning `SourceRead`, and its third requirement is replaced (the environment is stamped once, by the producing log, and carried on the wire); BEH-QD-235's backlog requirements name `SourceRead.backlog` and `storedRecordOrder`; BEH-QD-204 reads the envelope; BEH-QD-205's capacity is `DEFAULT_LOG_CAPACITY` (ADR-QD-097, CCR-QD-181)<br>1.4 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"unsupported-version"`, and a frame of either wire version decodes (ADR-QD-096, CCR-QD-180)<br>1.3 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"too-deep"`, read from `decodeSinkRecordString`'s `DecodeRefusal` (ADR-QD-095, CCR-QD-179)<br>1.2 (2026-10-04): BEH-QD-208 — `inspect` and `flattenTree` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.1 (2026-08-25): BEH-QD-235 — several sources are one source, so a server's decisions and a browser's re-checks reach one timeline and can be paired (CCR-QD-076)<br>1.0 (2026-08-24): Initial release (CCR-QD-067) |
+> | Change History | 1.25 (2026-12-06): BEH-QD-210: the dock is the island, and the inline styling requirement is superseded by the shadow root's adopted stylesheet (CCR-QD-547)<br>1.24 (2026-12-05): BEH-QD-925: the status is Reading or Stopped, so the wording about it never reading Ended is replaced<br>1.23 (2026-12-05): BEH-QD-923 to BEH-QD-925, BEH-QD-927 and BEH-QD-928 new: a batch is one fold, the pair index, frame batching, the drop ledger and its total (ADR-QD-241, CCR-QD-539)<br>1.22 (2026-12-05): CCR-QD-533: review fixes for the data plane<br>1.21 (2026-12-05): BEH-QD-916's listing: onMalformed takes (frame, refusal) as the code does (CCR-QD-530)<br>1.20 (2026-12-05): BEH-QD-204: a frame of wire version 1 decodes and every other version is UnsupportedVersion (ADR-QD-238, CCR-QD-531)<br>1.19 (2026-12-05): BEH-QD-916 new (sourceFromStream states its connection and fetches with its headers); sourceFromEventSource removed, BEH-QD-203 amended (CCR-QD-529)<br>1.18 (2026-11-29): BEH-QD-203: core's one collector drains the handoff (ADR-QD-220 1.1, CCR-QD-500)<br>1.17 (2026-11-29): BEH-QD-203: sourceFromEventSource takes capacity (ADR-QD-220, CCR-QD-500)<br>1.16 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.15 (2026-11-24): BEH-QD-729 new, and BEH-QD-205 points to it: a record a zero-capacity timeline cannot keep changes nothing (ADR-QD-191, CCR-QD-470)<br>1.14 (2026-11-19): BEH-QD-629; ingest takes the envelope (ARCH-105, CCR-QD-449)<br>1.13 (2026-11-14): BEH-QD-204: a throwing onMalformed leaves the stream running and is logged by the thrown value's name or type only (ADR-QD-153, CCR-QD-431)<br>1.12 (2026-11-14): BEH-QD-204 amended: onMalformed receives DecodeRefusal, the default warning annotated by decodeRefusalAnnotations (ADR-QD-153, CCR-QD-431)<br>1.11 (2026-11-10): BEH-QD-203 — the prelude rules are @qadi/core's decodeDecisionStream and sourceFromEventSource is the EventSource adapter over it; no requirement changes (ARCH-60, CCR-QD-397)<br>1.10 (2026-10-08): BEH-QD-204 — `onMalformed` also distinguishes `"inconsistent"`, a record that contradicts its own trace or envelope (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.9 (2026-10-08): BEH-QD-209 — an orphan shows its subject, action and resource id when the record carries them, and its filter text includes them; the handler wording follows `ObligationDischarge` (ADR-QD-105, CCR-QD-220)<br>1.8 (2026-10-07): BEH-QD-208 — the alignment is core's (`foldAligned`, INV-QD-103) and the devtools `TreeFold.ts` twin is deleted; `describeTracePath` words a path for a screen; the stale `dehydrateDecisions` clause is corrected (ADR-QD-101, CCR-QD-191)<br>1.7 (2026-10-06): BEH-QD-208 — a node whose `fieldStrategy` or `combining` is outside its closed union shows the value verbatim and says it is evaluated fail-closed (ADR-QD-092 amendment, CCR-QD-183)<br>1.6 (2026-10-06): BEH-QD-203 — an absent backlog is a prelude that did not arrive in time, not an older server, and the reader stamps nothing (`legacyEnvironment` removed); BEH-QD-204 — version 2 is the one version a frame decodes from, a pre-0.10 record is `"unsupported-version"` and a bare frame `"not-a-record"` (ADR-QD-096/097 amendments, CCR-QD-182)<br>1.5 (2026-10-05): ARCH-11 — BEH-QD-203's `Source` is one scoped `read` returning `SourceRead`, and its third requirement is replaced (the environment is stamped once, by the producing log, and carried on the wire); BEH-QD-235's backlog requirements name `SourceRead.backlog` and `storedRecordOrder`; BEH-QD-204 reads the envelope; BEH-QD-205's capacity is `DEFAULT_LOG_CAPACITY` (ADR-QD-097, CCR-QD-181)<br>1.4 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"unsupported-version"`, and a frame of either wire version decodes (ADR-QD-096, CCR-QD-180)<br>1.3 (2026-10-05): BEH-QD-204 — `MalformedReason` gains `"too-deep"`, read from `decodeSinkRecordString`'s `DecodeRefusal` (ADR-QD-095, CCR-QD-179)<br>1.2 (2026-10-04): BEH-QD-208 — `inspect` and `flattenTree` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.1 (2026-08-25): BEH-QD-235 — several sources are one source, so a server's decisions and a browser's re-checks reach one timeline and can be paired (CCR-QD-076)<br>1.0 (2026-08-24): Initial release (CCR-QD-067) |
 
 _Previous: [26 — The Decision Stream](./26-decision-stream.md)_
 
@@ -531,24 +531,39 @@ denial permits nothing, so it has nothing to narrow and nothing it can oblige.
 
 ## BEH-QD-210: The dock does not mount itself
 
+> **Amended 2026-12-06 (ADR-QD-242, CCR-QD-547).** The dock is the island of `@qadi/devtools-ui`, and a host mounts it
+> where it wants it, with `mountDevtools` from `@qadi/devtools-ui`, `<QadiDevtools>` from `@qadi/devtools-ui/react` or
+> `devtoolsMount` from `@qadi/devtools-ui/effect-ui` ([BEH-QD-933](./36-devtools-island.md#beh-qd-933-mountdevtools-mounts-the-dock-into-one-open-shadow-root-per-element-and-returns-a-handle)).
+> The first requirement holds for both packages, each of which declares `"sideEffects": false`. The styling requirement
+> below is superseded: the island draws into a shadow root and adopts one stylesheet
+> ([BEH-QD-934](./36-devtools-island.md#beh-qd-934-the-islands-one-stylesheet-is-adopted-falls-back-to-one-style-and-a-style-attribute-string-is-never-written)).
+
 ```
 REQUIREMENT: Nothing in `@qadi/devtools` may run on import.
 ```
 
-The host renders `<DevtoolsDock />` where it wants it. The package declares
+The host mounts the island where it wants it. The package declares
 `"sideEffects": false`, so a bundler is entitled to drop a module whose only job
 is a side effect — an overlay that installed itself would vanish in exactly the
 production build nobody tests.
 
 ```
-REQUIREMENT: Styling MUST be inline, with no stylesheet and no injected
-             `<style>`.
+REQUIREMENT: The island's styling MUST be one adopted stylesheet inside its own
+             shadow root, with no style attribute string and no stylesheet or
+             `<style>` written into the host page.
 ```
 
-There is no bundler in this repository and no CSS pipeline; adding one for a
-devtools panel would put a second build graph beside `tsconfig.build.json` for
-the sake of a dozen colours. Inline styles also survive a host page whose own
-CSS would otherwise inherit into the dock.
+The shadow root is what survives a host page whose own CSS would otherwise
+inherit into the dock, and nothing leaks out of it (BEH-QD-935); a strict
+`style-src` refuses a style attribute string, so geometry is a CSSOM custom
+property (INV-QD-477). There is still no bundler in this repository and no CSS
+pipeline: the stylesheet is a module constant.
+
+> Superseded 2026-12-06: "Styling MUST be inline, with no stylesheet and no
+> injected `<style>`", with the reason that there is no CSS pipeline and inline
+> styles survive a host page whose CSS would inherit into the dock. A shadow root
+> now gives the isolation the inline objects gave, and the CSS is one constant
+> text, so no pipeline is needed.
 
 ```
 REQUIREMENT: `clear` MUST empty the view only.

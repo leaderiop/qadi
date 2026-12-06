@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-243                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-239, ADR-QD-240                           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-06): a settled seed answers its own evaluation id, so an Effect UI gate links and flashes (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the effect-ui marker the lens locates a registered gate by (CCR-QD-544) |
+> | Change History | 1.2 (2026-12-06): The marker bullet records the owner's choice unlocatable-effect-ui: no marker was built (CCR-QD-547)<br>1.1 (2026-12-06): a settled seed answers its own evaluation id, so an Effect UI gate links and flashes (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the effect-ui marker the lens locates a registered gate by (CCR-QD-544) |
 
 ---
 
@@ -81,6 +81,19 @@ This gives the island two things, both pure functions of the model:
   defined `decisionId` changed. A re-decision with the same verdict still flashes.
 
 ### 3. A registered Effect UI gate renders inside a marker
+
+> **Amended 2026-12-06 (the owner's choice `unlocatable-effect-ui`, CCR-QD-544, CCR-QD-547): the marker was not built.**
+> The text below is history. An Effect UI gate cannot gain a marker only when registered without moving its unregistered
+> output or its pinned types: `Can` and `Cannot` are headless components whose view is the consumer's closure, so the gate
+> has no element of its own; `p.part` only decorates an element the consumer applies it to; a view and its parts get no
+> services (`PartsContext`), so they cannot read whether the gate is registered; and the two workarounds, a wrapper or a
+> registered flag through a new query entry or shared owner, break the pinned `Gates.tst.ts` types (`Story.parts(Can, …)`,
+> `Component.Props<typeof Can>`) or the dehydrated output. The owner chose to keep Effect UI gates unlocatable: the registered
+> gate hands the registry `element: undefined`, as [ADR-QD-240](./240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md)
+> states and which stays, the unregistered render is unchanged, and the dock lists the gate as `not locatable: headless, it
+> has no node of its own` and links it to its decision through its seed's `evaluationId`. DVISL-07's on-page outline of an
+> Effect UI `Can` is a recorded known gap. A pin in `GateRegistration.test.ts` fails if `element` ever stops being
+> `undefined`, which reopens this decision. BEH-QD-954 states the behaviour as built.
 
 A registered `Can` or `Cannot` (only on the client, only with `decisionLayer({ gates })`, only through `GateRegistration.ts`)
 renders inside a `display: contents` marker element whose node it hands to the registry as `element`, through an `effect/ui`

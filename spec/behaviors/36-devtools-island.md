@@ -1,0 +1,1012 @@
+# 36 — The Devtools Island
+
+> **Document Control**
+>
+> | Property       | Value                                          |
+> | -------------- | ---------------------------------------------- |
+> | Document ID    | QADI-BEH-36                                    |
+> | Revision       | 1.0                                            |
+> | Effective Date | 2026-12-06                                     |
+> | Status         | Effective                                      |
+> | Author         | Qadi Engineering                               |
+> | Classification | Functional Specification                       |
+> | Change History | 1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+
+_Previous: [35 — Effect UI](./35-effect-ui.md)_
+
+---
+
+`@qadi/devtools-ui` draws the Qadi devtools dock as an island: one mount into an open shadow root, over the headless dock
+model of `@qadi/devtools`, in a renderer a pre-registered spike chose
+([ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md)). The
+spike's verdict is `react`: the Effect UI candidate passed its frame, Story and dev-versus-production criteria and missed
+two (its bundle was 198.94 KB gzip against a bound of 140, and its keyboard path and axe run failed inside the shadow
+root), so the island's renderer is React, imported only as `react` and `react-dom/client`. This document states what the
+island does after phase 122, written from the code and its tests and not from the plans that preceded them; where the
+code was more exact than a plan's wording, the code is stated. The headless rules the island projects stay in
+[28 — The Devtools Screens](./28-devtools-screens.md) and [27 — The Devtools Timeline](./27-devtools-timeline.md), and
+what the dock model publishes for the island (the `connection` and `explanation` stores, the gate link and the flash fold)
+is stated here at the seam it is read from.
+
+**A renderer projects and decides nothing** ([INV-QD-478](../invariants.md#inv-qd-478-the-island-reaches-only-its-closed-import-set-and-a-renderer-decides-nothing)).
+Which rows exist, which key a press asks for, what a count says and every word of an explanation are calls into
+`packages/devtools-ui/src/state/` (pure, renderer-free, mutation-tested) or into a public name of `@qadi/devtools`; the
+components in `src/dock/` paint what those answer and forward commands. **The island never decides who may see it**
+([INV-QD-479](../invariants.md#inv-qd-479-mountdevtools-and-its-wrappers-decide-no-authorization-question)): the host
+decides whether to mount it and what to hand it, and a dock is development and operator tooling that a host guards like
+any other route.
+
+## BEH-QD-933: `mountDevtools` mounts the dock into one open shadow root per element, and returns a handle
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-02 ·
+> **Invariant:** [INV-QD-476](../invariants.md#inv-qd-476-the-islands-shadow-roots-are-open-and-every-aria-reference-stays-inside-one-root),
+> [INV-QD-479](../invariants.md#inv-qd-479-mountdevtools-and-its-wrappers-decide-no-authorization-question)
+
+```ts
+// packages/devtools-ui/src/Options.ts, from "@qadi/devtools-ui"
+export interface MountDevtoolsOptions extends DockModelInputs {
+  readonly unknownParents?: ReadonlyArray<string> | undefined;
+  readonly onInvalidate?: (() => void) | undefined;
+  readonly shell?: ShellOptions;
+}
+export interface DevtoolsHandle {
+  readonly configure: (options: MountDevtoolsOptions) => void;
+  readonly unmount: () => void;
+}
+export const mountDevtools: (element: Element, options: MountDevtoolsOptions) => DevtoolsHandle;
+```
+
+```
+REQUIREMENT: `mountDevtools` MUST create one host element inside the element it is given, attach one
+             `{ mode: "open" }` shadow root to it, build the dock model with `makeDockModel` in a scope
+             it owns, and return `{ configure, unmount }` synchronously. The first render MUST NOT wait
+             for the model's first publish: the collapsed pill is in the root at once.
+
+REQUIREMENT: A second `mountDevtools` on an element that holds a mounted dock MUST throw an `Error` whose
+             message names the element, and the first mount MUST stay mounted. `unmount` MUST close the
+             model's scope, release every listener and finalizer the renderer registered, remove the host
+             and clear the element's record, so a mount, an unmount and a mount (React StrictMode) ends
+             with exactly one host. `unmount` twice, and a `configure` after `unmount`, MUST do nothing.
+
+REQUIREMENT: `configure` MUST forward the model's inputs to the model, which compares them field by field
+             (BEH-QD-929 states the interval bound it applies). An option that can
+             never be right (a `placement` that is not "bottom" or "right", a `theme` that is not "system",
+             "light" or "dark", a `toggleKey` without a `KeyboardEvent.code`, a non-string `styleNonce`)
+             MUST be refused with an `Error` naming the field, at mount before any host is created and at
+             `configure` before anything moves. The model's own inputs (a capacity, an interval) are refused
+             by the model, and a capacity it refuses MUST leave no host and no record of the element.
+```
+
+The record of mounts is a module-scope `const` `WeakMap` keyed by the element, with no rebindable binding, so
+`MODULE_STATE_BUDGET` is unchanged. The mount is renderer-agnostic internally (`mountIsland` takes the package-private
+`IslandRenderer`); `mountDevtools` is `mountIsland` bound to the React renderer and has no branch of its own. A host
+that renders React or Effect UI reaches it through the two wrappers
+([BEH-QD-955](#beh-qd-955-qadidevtools-is-a-thin-react-wrapper-over-mountdevtools),
+[BEH-QD-956](#beh-qd-956-devtoolsmount-is-a-thin-effect-ui-mount-over-mountdevtools)); a plain page calls it directly.
+
+```typescript
+import { mountDevtools } from "@qadi/devtools-ui";
+
+// A framework-free page mounts the dock with no spacer and no stylesheet of its own.
+export const start = (host: Element) => {
+  const handle = mountDevtools(host, { shell: { placement: "right", theme: "system" } });
+  // A later change of inputs is one call; the model decides what actually moved.
+  handle.configure({ shell: { placement: "right", theme: "dark" } });
+  return handle.unmount;
+};
+```
+
+Pinned by `packages/devtools-ui/test/Mount.test.ts` (one host with an open root, a second mount refused by element,
+mount, unmount and mount, unmount twice, an untyped configure refused before anything moves, a capacity the model
+refuses leaves no host), `packages/devtools-ui/test/Options.test.ts` (each refusal and its message),
+`packages/devtools-ui/test/surface.test.ts` and `packages/devtools-ui/test/surface.tst.ts` (the root exports `mountDevtools`
+and its types, and nothing else), and `packages/devtools-ui/test/host-kinds/HostKinds.test.tsx` (a plain page, a React
+render and an Effect UI element all mount through the one record). Specified in ADR-QD-242.
+
+## BEH-QD-934: The island's one stylesheet is adopted, falls back to one `<style>`, and a style attribute string is never written
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-02, DVISL-05 ·
+> **Invariant:** [INV-QD-477](../invariants.md#inv-qd-477-no-style-attribute-string-is-written-anywhere-in-the-island)
+
+```
+REQUIREMENT: The island's CSS MUST be one constant text built from its design tokens (`ISLAND_CSS`), holding
+             no host-supplied string, and each root MUST take it through `adoptedStyleSheets` (a
+             `CSSStyleSheet` built with `replaceSync`). Where `adoptedStyleSheets` is absent, or building
+             the sheet throws, the same text MUST go into exactly one `<style>` element in that root,
+             carrying the host's `shell.styleNonce` as its `nonce` property when one was given and never
+             in the text. A release MUST remove exactly what was added, and no other root, and no page
+             style, MAY be touched.
+
+REQUIREMENT: Nothing in the island MAY write a `style` attribute string: no `setAttribute("style", …)`, no
+             `cssText`, no `style="…"` markup string. Dynamic geometry (the dock's size, a lens box's
+             rectangle, the popover's position, a grid's row count and a row's offset) MUST be a CSS custom
+             property written through the CSSOM (`style.setProperty`, which React DOM uses for a style
+             object's custom property), and the stylesheet MUST read it. A strict `style-src` governs a
+             style attribute string and a `<style>` element and does not govern the CSSOM.
+
+REQUIREMENT: Sizes MUST be in `px` and never `rem` or `em` (a root's font size follows the host page and a
+             stored pixel preference must not), no `@font-face` MAY be declared (it does not register in a
+             shadow root), the stylesheet MUST import nothing, and it MUST set no rule on the page.
+```
+
+The custom properties are `--qd-size`, `--qd-rows`, `--qd-row`, `--qd-depth`, `--qd-x`, `--qd-y`, `--qd-w`, `--qd-h`,
+`--qd-popover-x` and `--qd-popover-y`.
+
+Pinned by `packages/devtools-ui/test/styles/Stylesheet.test.ts` (one adopted sheet, the `<style>` fallback with and
+without a nonce, the nonce never in the text, `px` only, nothing imported and no page rule, and the text accepted whole
+by the platform's parser), `packages/devtools-ui/test/styles/cssRule.test.ts` (the reading the rule tests share),
+`packages/devtools-ui/test/dock/ShellStyles.test.ts`, `packages/devtools-ui/test/dock/PanelStyles.test.ts` and
+`packages/devtools-ui/test/dock/StopCardStyles.test.ts` (each pinned declaration, by selector and media or container
+query), `packages/devtools-ui/test/lens/Overlay.test.ts` (a box's rectangle travels as four custom properties) and
+`examples/plain-page/e2e/csp-and-modal.spec.ts` (the pill, the open dock and the overlay render styled under
+`style-src 'self'` with no violation, and the policy is shown to bite so a clean run is not vacuous). Specified in
+ADR-QD-242.
+
+## BEH-QD-935: Host styles neither leak in nor out
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-02
+
+```
+REQUIREMENT: The stylesheet MUST declare `:host { all: initial; }` exactly once, and the first element of
+             each tree the island draws (the dock's `.qd-root` and the lens overlay's container) MUST
+             restate the monospace font stack, the 12 px size, the 400 weight, the 1.5 line height, the
+             colour and `box-sizing: border-box`. A page rule that selects every element, such as
+             `* { all: unset }`, MUST leave the dock's computed `font-family`, `font-size`, `line-height`
+             and `box-sizing` equal to those of a reference captured without that page stylesheet.
+
+REQUIREMENT: Mounting the dock MUST leave the computed styles of every host element unchanged, and the island
+             MUST write no global style.
+```
+
+**A page rule for the host element beats `:host`.** `* { all: unset }` makes the island's own host inherit the page's
+serif face, its root size, its normal line height and its content-box model, and everything inside the root inherits from
+the host, so the first element of each tree restates the five properties itself, where no page selector reaches. The
+measurement is in ADR-QD-242's "Chromium findings".
+
+**A known gap, recorded and not closed.** The island restates the five properties above and `color`; it does not restate
+`letter-spacing`, `text-transform`, `word-spacing` or the other inherited text properties, so a page rule that sets one on
+the host element's ancestors can still reach the dock's text. `:host { all: initial }` is pinned to appear exactly once and
+the properties are inherited from the host, not from the page, so the leak is bounded to what the host element itself
+computes; closing it is a follow-up and no behaviour here depends on it.
+
+Pinned by `packages/devtools-ui/test/styles/Stylesheet.test.ts` ("resets the host and restates font, colour, line height,
+box sizing and colour scheme in px"; "restates font, colour and box sizing on the first element of each tree, which no
+host rule for the host can override") and `examples/plain-page/e2e/isolation.spec.ts` (the dock's computed styles equal a
+reference captured without the hostile stylesheet, and a host element's computed styles are the same before and after
+the dock mounts). The Chromium cases are a manual and `examples/plain-page` check, not a step of `pnpm check`; no real
+screen-reader pass has been made. Specified in ADR-QD-242.
+
+## BEH-QD-936: The collapsed pill states its counts, its drops and its chord in one name
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-03
+
+```
+REQUIREMENT: The dock MUST start collapsed on every mount and MUST render one `<button type="button">`
+             pill, `aria-expanded="false"`, fixed at the bottom-right of the viewport 16 px from each edge
+             plus the safe-area inset, whatever the dock's placement, with nothing in the host's light DOM
+             but the island's host. The pill MUST move no host content.
+
+REQUIREMENT: The pill's only text node MUST be `qadi`. The glyph, the three counts, the dropped short form
+             and the chord MUST be generated content (`::before` with `content: attr(data-text)`), each
+             keeping its colour and weight, so the button's visible text is `qadi` and axe reads no
+             visible text beyond it.
+
+REQUIREMENT: The pill's accessible name MUST be
+             `Qadi devtools: {allowed} allowed, {denied} denied, {failed} failed[, {dropped}]. Open with {chord}.`
+             It MUST begin with the visible word (WCAG 2.5.3). `{dropped}` MUST be absent when the drop
+             total is exactly zero, `N dropped` when exact, `at least N dropped` when a gap of unknown size
+             adds to a known count, and `dropped: unknown` when nothing is known, and it MUST never read
+             `0 dropped` for an unknown total. Numbers MUST be grouped in `en-US` whatever the host's
+             locale. `{chord}` MUST be the host's own toggle chord, written for the platform: `⌥⇧Q` on
+             an Apple platform and `Alt+Shift+Q` elsewhere (`Ctrl+D` for `{ code: "KeyD", ctrl: true }`).
+             A count that changes MUST NOT announce: the polite region is the only announcer.
+```
+
+The counts are the model's by verdict (`✓` allowed, `✕` denied, `!` failed). The name replaces an earlier
+`Open Qadi devtools. …` form, which axe's `label-content-name-mismatch` rejected because the visible text
+(`◆ qadi✓ 27✕ 15! 0Alt+Shift+Q`) was not contained in it; the owner decided the form above on 2026-12-06. The pill's
+visible content is therefore the one word `qadi` plus drawn decoration, and the first render shows `✓ 0`, `✕ 0`, `! 0`
+before any record has arrived.
+
+Pinned by `packages/devtools-ui/test/state/Pill.test.ts` (the name for the counts, the exact and the at-least drop forms,
+never `0 dropped` for an unknown total, the grouping, the chord in both platform forms, the name starting with `Qadi`),
+`packages/devtools-ui/test/dock/Shell.test.ts` ("the collapsed pill": one pill named with the counts and nothing in the
+light DOM but the host, the counts and the drop form drawn as `data-text`, the host's own chord in the hint),
+`packages/devtools-ui/test/dock/ShellStyles.test.ts` (the glyph, counts, dropped form and hint are `::before` content
+reading `data-text`) and `examples/plain-page/e2e/a11y.spec.ts` (the collapsed pill has no violation in either colour
+scheme). Specified in ADR-QD-242.
+
+## BEH-QD-937: The shell resizes and docks within bounds, refuses outside them, and starts collapsed
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-03
+
+```ts
+// packages/devtools-ui/src/state/Shell.ts (package-private)
+export type ShellState = Data.TaggedEnum<{
+  Collapsed: {};
+  Open: { readonly placement: DockPlacement; readonly size: number };
+}>;
+```
+
+```
+REQUIREMENT: The open dock MUST overlay the page and push no host layout: bottom placement is full width with
+             `height: var(--qd-size)` and right placement is full height with `width: var(--qd-size)`. The
+             default size MUST be 320 px (bottom) and 420 px (right).
+
+REQUIREMENT: A resize MUST be refused at the command when it is outside 120 px to 90% of the viewport's axis
+             (integer arithmetic, `floor(0.9 * axis)`), or is not finite, and a refusal MUST leave the state
+             unchanged and write no preference. It MUST NOT be clamped by the command. The resize
+             separator's key step MUST stop at the bound, so the handle and the command agree, and a drag
+             MUST be clamped to the bounds before it reaches the command.
+
+REQUIREMENT: The inner edge MUST carry a focusable `role="separator"` named `Resize dock` with
+             `aria-orientation` (`horizontal` for the bottom dock, `vertical` for the right dock),
+             `aria-valuenow`, `aria-valuemin="120"` and an `aria-valuemax` that follows the window's
+             `resize`. Arrow keys MUST move it by 16 px, Shift+Arrow by 64 px, Home to the minimum and End
+             to the maximum.
+
+REQUIREMENT: The toolbar MUST carry a `Dock to the right` or `Dock to the bottom` control (the action, not the
+             state), a theme control named `Theme: system`, `Theme: light` or `Theme: dark` that cycles in
+             that order, and a `Collapse to pill` control, and the lens toggle of BEH-QD-949.
+```
+
+Opening focuses the selected tab and collapsing focuses the pill (BEH-QD-945). The open state is never restored: a page
+reopened starts collapsed whatever it stored (BEH-QD-939). The pill is replaced by the dock with no animation except a
+120 ms opacity fade, drawn as a keyframe animation under `prefers-reduced-motion: no-preference` on `.qd-dock` only, because a
+CSS transition on an element that is created never runs.
+
+Pinned by `packages/devtools-ui/test/state/Shell.test.ts` and `packages/devtools-ui/test/state/Shell.property.test.ts`
+(the bounds, refusal and the key steps, as properties), `packages/devtools-ui/test/dock/Shell.test.ts` ("the open shell's
+toolbar", "the resize separator") and `packages/devtools-ui/test/Mount.test.ts` (starts collapsed, opens with the stored
+placement and size, never restores the open state, clamps a stored size into the bounds, writes only on a placed or
+resized change). Specified in ADR-QD-242.
+
+## BEH-QD-938: One capture-phase key toggles the dock, matched by code
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-03
+
+```
+REQUIREMENT: The mount MUST listen with one `keydown` listener on `window` in the capture phase, so a host
+             handler that stops propagation in the bubble phase cannot swallow it. The chord MUST be
+             matched on `event.code` and each of `alt`, `shift`, `ctrl` and `meta` exactly (an absent
+             modifier meaning false), never on the typed character, which Alt+Shift+Q changes on macOS. The
+             default chord MUST be `KeyQ` with Alt and Shift.
+
+REQUIREMENT: A key pressed while the user types MUST be left alone: when the event's first composed path entry
+             is an `input`, `textarea`, `select` or content-editable element, found through open shadow
+             roots. `preventDefault` MUST run only on a match, and the listener MUST be released with the
+             mount's scope.
+```
+
+Pinned by `packages/devtools-ui/test/ToggleKey.test.ts` (a match by code and exact modifiers, an editable target in a
+shadow root, `preventDefault` only on a match, release on unmount), `packages/devtools-ui/test/Mount.test.ts` (one toggle
+per press of the default chord and none for another key, the host's own key instead of the default, the listener
+released on unmount) and `examples/plain-page/e2e/keyboard.spec.ts` (the chord opens and collapses the dock with focus
+following, is ignored inside a host input and works again outside it). Specified in ADR-QD-242.
+
+## BEH-QD-939: Preferences are three fields, read as untrusted input
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-03
+
+```
+REQUIREMENT: The island MUST store one key per origin, `qadi:devtools-ui:preferences`, holding exactly
+             `{ v: 1, placement, size, theme }` and nothing else (never the open state, a subject, a record
+             or a token). A write MUST build the object from the three fields by name.
+
+REQUIREMENT: The stored text MUST be decoded only through `@qadi/core`'s `untrustedDecoder` with
+             `unknownKeys: "refuse"`, because any script on the origin can write that key. Missing or
+             throwing storage, non-JSON, deep nesting, another version, an extra key, an unknown placement
+             or theme and a non-finite size MUST each read as nothing stored, and every storage access MUST
+             run in `Effect.try`, so a blocked storage leaves the defaults and the dock still mounts.
+```
+
+Pinned by `packages/devtools-ui/test/Preferences.test.ts` (each refusal, a write that carries only the three fields and a
+storage that throws) and `packages/devtools-ui/test/Mount.test.ts` ("hands the renderer the preferences the storage
+held at mount", "still mounts when reading or writing the storage throws", "writes the three preferences to the one key").
+`UNTRUSTED_DECODE_BUDGET` is unchanged: the file holds no counted token. Specified in ADR-QD-242.
+
+## BEH-QD-940: The dock follows the colour scheme in two themes that each meet AA
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-05
+
+```
+REQUIREMENT: The stylesheet MUST declare the dark set as the default and the light set under
+             `@media (prefers-color-scheme: light)` for a host that names no theme, and
+             `:host([data-theme="light"])` and `:host([data-theme="dark"])` MUST override the system choice
+             in both directions with the matching `color-scheme`. The theme cell MUST write the host's
+             `data-theme` for `light` and `dark` and remove it for `system`, on the dock's host and the lens
+             overlay's host alike.
+
+REQUIREMENT: Every text pair of the contract MUST reach 4.5:1 and every focus ring and control boundary 3:1,
+             in both themes, computed from the tokens (a tint composited over its surface first). No dark
+             token moves from the value `@qadi/devtools`' old theme held.
+```
+
+All 28 light and all 28 dark values equal the UI contract's table to two decimals, so no value in that table was corrected.
+
+Pinned by `packages/devtools-ui/test/styles/theme.contrast.test.ts` (each pair's recorded two-decimal value and its
+minimum, both themes), `packages/devtools-ui/test/styles/Stylesheet.test.ts` ("lets data-theme override the system choice
+in both directions", "applies the light set under prefers-color-scheme"), `packages/devtools-ui/test/Mount.test.ts`
+("sets data-theme on the host for light and dark and removes it for system") and `examples/plain-page/e2e/a11y.spec.ts`
+(axe, scoped into the dock's roots at four WCAG tags, passes in the light and the dark scheme with the dock collapsed or
+open on each of its seven tabs and with the pick's popover open). Specified in ADR-QD-242.
+
+## BEH-QD-941: The tabs are a `tablist` with roving focus and arrow keys
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-04
+
+```
+REQUIREMENT: The dock MUST render a `role="tablist"` named `Qadi devtools sections` holding seven
+             `role="tab"` controls in the model's closed `TabId` order: `Log`, `Inspector`, `Policies`,
+             `Roles`, `Services`, `Simulator`, `Guards`. Each tab MUST carry an `id`, `aria-selected` and
+             `aria-controls` to its panel, with a roving `tabindex` (the selected tab `0`, the others `-1`).
+             The panel MUST be `role="tabpanel"`, `tabindex="0"` and `aria-labelledby` the selected tab, in
+             the same root, and ids MUST be minted per mount.
+
+REQUIREMENT: ArrowRight and ArrowLeft MUST move to the next and previous tab and wrap, Home and End to the
+             first and last, and a selection MUST follow focus. The Log tab MAY carry its row count after
+             its label (`Log 5,000`) as `aria-hidden` text, `toLocaleString("en-US")`.
+
+REQUIREMENT: The `Guards` tab is the tab that was named `React`. Where the tablist cannot fit, it MUST scroll
+             horizontally inside its own box and be the only element of the dock that does at a 320 px
+             dock width.
+```
+
+Pinned by `packages/devtools-ui/test/state/Tabs.test.ts` (the order, the labels, the wrap and the end keys over the closed
+`TabId`), `packages/devtools-ui/test/dock/Shell.test.ts` ("the tablist": roles, names, roving `tabindex`, selection
+following focus, the panel's labelling) and `examples/plain-page/e2e/keyboard.spec.ts` ("the tablist and the grid answer
+their keys"). The 320 px rule is measured in `examples/plain-page/e2e/isolation.spec.ts` ("on each of the seven tabs").
+Specified in ADR-QD-242.
+
+## BEH-QD-942: The log is a virtualized `grid` with one tab stop, keyed by entry
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-04
+
+```
+REQUIREMENT: The Log tab MUST render a `role="grid"` named `Decisions` whose `aria-rowcount` is the header row
+             plus the filtered row count (never the rendered count) and whose header row is `aria-rowindex`
+             1, the first data row 2. Rows MUST be 28 px and fixed, so the window is arithmetic over a
+             scroll offset and never a measurement: the rows rendered are
+             `[floor(scrollTop / 28) - 8, + visible + 8)`, and the focused row is always rendered. A
+             5,000-row log MUST hold a bounded number of row elements (never more than 100; 20 rows under a
+             320 px scroller in the test, 25 at most in the spike's runs), and expansion MUST live in the
+             Inspector and never inline.
+
+REQUIREMENT: Focus MUST be a row's entry key and never its index, with one tab stop (the focused row
+             `tabindex="0"`, the others `-1`). ArrowUp and ArrowDown move one row, PageUp and PageDown one
+             window (visible rows minus one), Home and End the first and last row of the window's list and
+             Ctrl+Home and Ctrl+End the first and last of the whole filtered list. Enter and Space MUST
+             select the row, switch to the Inspector and move focus to its tabpanel. The key `p` on a
+             focused row MUST move focus and selection to that row's pair partner exactly as Enter does for
+             a row, and do nothing for a row with no partner or whose partner is evicted or hidden by the
+             filter; a family of three is walked round so every member is reachable. A key with Alt or Meta
+             down MUST be left alone, and typing in the filter input MUST never move grid focus.
+
+REQUIREMENT: If the focused entry is evicted, the roving `tabindex` MUST move to its nearest surviving
+             neighbour by timeline order, decided by a pure rule.
+```
+
+A paired row's pair cell carries `title` and the row's first cell a visually hidden span reading
+`Press p to move to the other row of this pair.`: the sentence (51 characters, once per paired row) is in the row's
+accessible text, and whether it is too chatty for a screen reader has not been decided. The pair cue is `⇅ continues`,
+`⇅ differs` (600 weight, on a warn tint) or `⇅ continued` for the origin of a pair that agrees, and nothing for a record
+alone. The cells are the old dock's: subject, action, the resource's id (or its keys joined with `, ` when it has none),
+the duration only a decided record has (blank for a failed one, `withheld` for a withheld one), ` (erased)` after the
+resource when the record's own `erased` says something was taken out, the verdict word `NO DECISION` for an obligation
+outcome whose decision never arrived, and an evaluation id that ends in an end ellipsis (CSS has no middle one). A cell
+is one line with an ellipsis and its full text sits in the cell's text node. The columns are `env` 64 px, `subject`
+`minmax(0, 1.2fr)`, `action` `minmax(0, 1fr)`, `resource` `minmax(0, 1.4fr)`, `verdict` 72 px, `ms` 56 px, `pair` 88 px
+and `evaluation` 96 px; at a container width under 560 px the `ms` and `evaluation` columns are hidden and under 400 px
+the `pair` column too, in CSS only (`@container`) and never as a second render, and a hidden `differs` or `continues` is
+still stated by the visually hidden span. A verdict is three visibly distinct tags: ALLOW a tint, DENY solid, ERROR
+outlined, from one map (`src/state/VerdictTreatment.ts`, BEH-QD-429) so a Deny and an Error never share a channel
+([INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial)).
+
+The Log toolbar holds the filter input (`Filter decisions`), the environment and verdict segments (`All` and `Any`, the
+verdicts `Allow`, `Deny`, `Error` and `Unknown`), the `live` and `paused` toggle, `clear view` (the dock's view only, never
+a sink's log) and a muted counts line, `N decisions · N denied · N errors` with `· N unattached` only when an outcome has
+no decision, read from the whole timeline and not the filtered rows. When records exist and the filter hides them all,
+the grid is replaced by `No decision matches this filter.` and a `Clear filters` button.
+
+Pinned by `packages/devtools-ui/test/state/Grid.test.ts` and `packages/devtools-ui/test/state/Grid.property.test.ts` (the
+window, every key, the ARIA numbers, the surviving neighbour, the partner key, Space, a bounded window as a property),
+`packages/devtools-ui/test/state/GridSession.test.ts` (eviction, keys through the session), `packages/devtools-ui/test/state/LogRow.test.ts`
+(the cells, the hint, the counts line), `packages/devtools-ui/test/dock/Log.test.ts` (20 of 5,000 rows rendered under a
+320 px scroller, the window, the keys through the DOM, the filtered-empty card), `packages/devtools-ui/test/ported/DecisionLog.test.ts`
+(the old dock's row, filter and selection cases, each mapped to its island title) and `examples/plain-page/e2e/keyboard.spec.ts`.
+The end ellipsis on an evaluation id and the focus kept after an eviction in a real browser are unchecked handoffs.
+Specified in ADR-QD-242.
+
+## BEH-QD-943: The grid follows the tail or is anchored, and the two are independent of the store's pause
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-04
+
+```
+REQUIREMENT: The grid MUST be Following (its window at the newest row, new rows scrolling in, no control) or
+             Anchored (the user focused a row or scrolled away, and the anchored row holds its offset while
+             rows arrive). While Anchored with newer rows, a `Jump to latest · {n} new` button MUST appear
+             over the grid at its bottom-right inset 16 px, outside the scroller, and nowhere else.
+
+REQUIREMENT: The grid MUST return to Following on End, Ctrl+End, the jump button, or scrolling to the bottom.
+             Anchoring MUST be independent of the store's pause (ADR-QD-191): pause stops accepting records,
+             anchoring stops the view moving, and they are two separate controls. Newest rows go at the
+             bottom.
+```
+
+Pinned by `packages/devtools-ui/test/state/Grid.test.ts` ("followAfter: following and anchored"),
+`packages/devtools-ui/test/state/GridSession.test.ts` ("following and anchored") and `packages/devtools-ui/test/dock/Log.test.ts`
+(the follow offset, a held offset under arrival, the jump control and its count). Specified in ADR-QD-242.
+
+## BEH-QD-944: One polite live region summarises arrivals at most once in three seconds
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-04
+
+```
+REQUIREMENT: The dock root MUST hold one `role="status"`, `aria-live="polite"`, `aria-atomic="true"` region,
+             visually hidden, present and empty from the first render, whose text changes at most once per
+             3 s however fast records arrive, by `Clock` and `Schedule.spaced` so the throttle is exact under
+             `TestClock`. It MUST say nothing while no record arrived, and a single record MUST never
+             produce an announcement of its own.
+
+REQUIREMENT: The text MUST be `{n} new: {a} allowed, {d} denied, {f} failed`, with a zero part omitted and the
+             singular honoured (`1 new: 1 denied`), followed after a drop by `; {m} dropped` in the drop
+             total's short form (`at least 12` when a gap is unknown). It MUST be replaced and never
+             appended, and it MUST carry only counts: never a subject id, a resource, a path or a cause.
+```
+
+`Reconnecting` and `Connecting` are not announced; only terminal events are (BEH-QD-958).
+
+Pinned by `packages/devtools-ui/test/state/Announcer.test.ts` ("summarise", "the polite region", "over the real dock
+model", "no region carries what it must not"), `packages/devtools-ui/test/dock/Shell.test.ts` ("the live regions": both
+regions exist, empty, from the first render) and `packages/devtools-ui/test/ported/DockFrame.announce.characterisation.test.ts`.
+Specified in ADR-QD-242.
+
+## BEH-QD-945: Focus is read across the shadow boundary, and moves by a closed table
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-02
+
+```
+REQUIREMENT: Focus logic MUST read the dock root's `activeElement` and never `document.activeElement`, which is
+             the host. Focus MUST land: on the selected tab when the dock opens (pill pressed or toggle key);
+             on the pill when it collapses; on the Inspector tabpanel after Enter or Space on a grid row and
+             after `Open in inspector`; on the tabpanel after `Restart`, drawn with the focus ring, because
+             the button that had focus left the DOM; on the `Lens` toggle after Escape in the lens or the
+             popover (the pill where the dock is collapsed); and on nothing the dock owns after unmount
+             (`body` receives it if the dock held focus). The first render MUST move nothing.
+
+REQUIREMENT: The dock MUST be non-modal and trap no focus: DOM order is toolbar, status strip, panel, separator,
+             Escape is the only key it handles globally and only while the lens or a popover is open, and
+             the toggle chord works from the host and from inside the dock.
+```
+
+**One focus ring.** `outline: 2px solid var(--qd-accent)` with a 2 px offset (`-2px` inside a scroller or a grid row, so
+nothing clips) on every `:focus-visible` element in both roots, from one token. A programmatic focus asks for it with
+`focus({ focusVisible: true })` and also sets `data-programmatic-focus` for one task, which the stylesheet draws too,
+so the ring shows where the option is unsupported. The ring reads at least 5.14:1 against every surface it sits on.
+
+Pinned by `packages/devtools-ui/test/dock/Shell.test.ts` ("focus across the shadow boundary", the collapse and open
+focus), `packages/devtools-ui/test/dock/StoppedBox.test.ts` and `packages/devtools-ui/test/dock/StopCard.test.ts` (Restart's
+focus and ring), `packages/devtools-ui/test/dock/Popover.test.ts` (Escape and Close return focus), and
+`examples/plain-page/e2e/keyboard.spec.ts` (the ring computed solid, 2 px and equal to the accent on the pill, the
+selected tab, every tab stop up to the first row and the Lens toggle after Escape). Specified in ADR-QD-242.
+
+## BEH-QD-946: The dock model states what its source is doing
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-06
+
+```ts
+// packages/devtools/src/model/Connection.ts, public from "@qadi/devtools"
+export type ConnectionView = Data.TaggedEnum<{
+  NoSource: {};
+  InProcess: {};
+  Stream: { readonly state: SourceState };
+}>;
+// on DockModel
+readonly connection: ReadableStore<ConnectionView>;
+```
+
+```
+REQUIREMENT: `DockModel.connection` MUST publish the source's state as one closed `ConnectionView`: `NoSource`
+             when no source is configured, `InProcess` for a source with no connection to state (a record log
+             read in this process), and `Stream` carrying the HTTP source's state. Several connections MUST
+             read as their most severe one (`Refused`, then `Disconnected`, `Connecting`, `Connected`), so a
+             refused member is never hidden by a connected one. The store has a fixed `ModelBounds` row, a
+             `reset`, and a merged fold, and it is one of the model's fifteen stores
+             ([BEH-QD-700](./28-devtools-screens.md#beh-qd-700-the-dock-models-stores-are-listed-once)).
+```
+
+The island reads it for the status strip's source item (BEH-QD-948) and, through the explanation (BEH-QD-947), for the
+log's empty state; it never reads a source itself.
+
+Pinned by `packages/devtools/test/model/Connection.test.ts` (each state, the severity merge, the reset),
+`packages/devtools/test/model/ModelBounds.test.ts` (the `connection` row) and `packages/devtools/test/model/DockModel.test.ts`
+(the model's stores are exactly the list). Specified in ADR-QD-242 and ADR-QD-241.
+
+## BEH-QD-947: A dock with nothing to show explains why, in one ranked sentence with its fix
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-06
+
+```ts
+// packages/devtools/src/model/Explanation.ts, public from "@qadi/devtools"
+export type DockExplanation = Data.TaggedEnum<{
+  NoSource: {};
+  Refused: { readonly status: number };
+  Stopped: { readonly feed: StoppedFeed; readonly reason: string };
+  Reconnecting: { readonly cause: DisconnectCause; readonly kept: number };
+  Connecting: {};
+  SinkAbsent: { readonly environment: string; readonly guards: number };
+  ForeignLog: { readonly environment: string; readonly calls: number };
+  Silent: { readonly since: number };
+  Showing: {};
+}>;
+// on DockModel
+readonly explanation: ReadableStore<DockExplanation>;
+```
+
+```
+REQUIREMENT: `DockModel.explanation` MUST be one case of the nine above, chosen in this precedence, highest
+             first: `NoSource`, `Refused`, `Stopped`, `Reconnecting`, `Connecting`, `SinkAbsent`, `ForeignLog`,
+             `Silent`, `Showing`. When a higher case is true no lower case is shown. Its title, body, fix and
+             alert sentence MUST be written by the model (`explanationText`, `explanationFix`,
+             `explanationAlert`, public) and the island MUST render them and write no explanation of its
+             own. A `Stopped` carries the stop's reason for the island's collapsed block, and no word reads it.
+
+REQUIREMENT: `Silent` MUST be chosen when the source is connected, a wiring report says the sink is present
+             and nothing has arrived in 30 s, read on the injected `Clock` and exact under `TestClock`; the
+             first 30 s of a connected, empty, wired dock read `Showing`. `ForeignLog` MUST join the port
+             calls that ran in the other process against the spans this log delivered, by parent span, and a
+             clear of the log starts a new wait from the clear. `SinkAbsent` MUST read the in-process report
+             for a record log and the supplied reading for a stream.
+
+REQUIREMENT: A `Refused` MUST never imply a retry and `Silent` MUST name both causes. Plurals MUST be
+             honoured (`1 port call ran there`, `keeps the 1 record`).
+```
+
+The island draws the current case as one card, a `region` labelled by its title (a 14 px title, a body paragraph and a
+muted `Fix:` line, in a dashed box, 24 px padding, 70ch at most), in place of the grid, not live, never more than one at
+a time. With records present, a `Refused` or `Stopped` case condenses to a one-line notice above the grid (the title
+only, a `region`) and the rows stay. `Reconnecting` and `Connecting` are words, never a spinner, and are not announced.
+The cases and their words are the model's, pinned there, and the `{cause}` of a `Reconnecting` is one of
+`the server answered {status}`, `the request failed before the server answered` and `the server closed the stream`.
+Neither the wiring report nor a diagnostics reading carries an environment name, so a record log's reading is named
+`browser` and a supplied reading `server` (`IN_PROCESS_ENVIRONMENT`, `ELSEWHERE_ENVIRONMENT`), and a later diagnostics
+client supplies the real name without any public change.
+
+Pinned by `packages/devtools/test/model/Explanation.test.ts` (each case in the precedence, all 28 precedence pairs, the
+30 s window under `TestClock`, the foreign-log join) and `packages/devtools/test/model/Explanation.words.test.ts` (one test per case
+for its words and fix, the plural, disclosure and alert cases, and that no path or message of a reason reaches a word),
+`packages/devtools-ui/test/dock/Log.test.ts` (the card in place of the grid, the one-line notice above present rows) and
+`packages/devtools-ui/test/ported/Dock.test.ts`. The explanation model's mutation score is 99.16%. Specified in ADR-QD-242.
+
+## BEH-QD-948: The status strip is one plain line of words with a tone
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-06
+
+```
+REQUIREMENT: The strip MUST be one ordered list of six items, each a dot and its words: the source, the sink,
+             port calls, guards, what the latest record erased, and drops. The words MUST state an unhealthy
+             state (`sink absent`, never a red dot alone), the dot MUST be `aria-hidden`, and the drops item
+             MUST be `describeDrops`' text unchanged (BEH-QD-928), muted for exactly nothing lost and a
+             warning otherwise. Every word MUST be a fixed string or a number the model counted: no subject,
+             resource, path or cause text from an input reaches an item. The strip MUST NOT be a live region,
+             and its items wrap at a 320 px width and keep their words.
+```
+
+The six items are the source (`no source`, `in-process`, `stream · connecting`, `stream · connected`,
+`stream · refused 403`, `stream · reconnecting`, `stream · stopped`), the sink, port calls (`port calls collected` or
+`not collected`), guards (`guards 4` or `no guard registry`), `erases: …` or `no redaction stated`, and the drops. This
+supersedes the four-item table in the phase's UI contract. When no gate registry was handed, the lens toggle's
+`aria-describedby` points at the reason item in the strip.
+
+Pinned by `packages/devtools-ui/test/state/StatusStrip.test.ts` (each item's words and tone) and
+`packages/devtools-ui/test/dock/Shell.test.ts` ("the status strip"). Specified in ADR-QD-242.
+
+## BEH-QD-949: The lens is a toolbar toggle that works from every tab
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-07 ·
+> **Decision:** [ADR-QD-193](../decisions/193-the-highlight-lens-is-a-headless-session-the-dock-model-owns.md)
+
+```
+REQUIREMENT: The toolbar MUST carry a `Lens` toggle, named `Lens`, with `aria-pressed`, working from every tab
+             and not offered while the dock is collapsed. When no gate registry was handed it MUST be
+             `aria-disabled` with a description stating why, never a disabled control with no reason, and a
+             press MUST be ignored. Run, what-if, highlight and unavailable-source controls MUST use
+             `aria-disabled` and ignore the press, so focus stays on them.
+
+REQUIREMENT: Escape MUST close an open popover first and keep the pick, and a second Escape MUST do nothing
+             further; leaving the lens removes the overlay and returns focus to the toggle (the pill where
+             the dock is collapsed). A pick's popover and a highlight MUST outlive a tab switch, a pick MUST
+             keep its guard's box until the popover closes, entering picking again MUST take two presses,
+             and a switch to the log while picking MUST keep picking.
+```
+
+These five lens behaviours (a popover and a highlight outliving a tab switch, a box kept until the popover closes,
+Escape closing the popover first, two presses to pick again, a switch to the log keeping the pick) were approved by the
+owner on 2026-12-06; they replace [BEH-QD-738](./28-devtools-screens.md#beh-qd-738-leaving-the-react-panel-ends-picking-and-clears-the-highlight-and-the-pick-is-kept)'s
+rule that leaving the panel ends picking, because the lens is no longer a part of one panel. After a pick the session is
+idle, so the toggle reads `aria-pressed="false"` while the popover is open. The lens session stays the model's
+(`model.lens`, BEH-QD-736): the island drives it.
+
+Pinned by `packages/devtools-ui/test/ported/Lens.dock.characterisation.test.ts` (the five rewritten titles),
+`packages/devtools-ui/test/ported/Lens.questions.characterisation.test.ts`, `packages/devtools-ui/test/ported/Lens.dock.test.ts`,
+`packages/devtools-ui/test/lens/Driver.test.ts` (three exits and unmount leave no host, fiber or listener; a click on a second
+guard re-anchors) and `examples/plain-page/e2e/keyboard.spec.ts` ("Escape leaves the lens and returns focus to the Lens
+toggle, ringed"). Specified in ADR-QD-242.
+
+## BEH-QD-950: The lens overlay paints outside the dock's root, outlines by verdict, and hit-tests through open shadow roots
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-07 ·
+> **Invariant:** [INV-QD-476](../invariants.md#inv-qd-476-the-islands-shadow-roots-are-open-and-every-aria-reference-stays-inside-one-root)
+
+```
+REQUIREMENT: The lens overlay MUST be a second host on `body`, outside the dock's root, with its own open
+             shadow root holding the island's stylesheet and the dock's `data-theme`, created when something
+             is drawn over the page (picking, a row naming guards to outline, a popover open) and removed
+             when that ends or the scope closes with its listeners. Where the platform has the Popover API
+             the overlay's host MUST be shown with `popover="manual"` and `showPopover()`, otherwise its
+             container MUST take `position: fixed` and the maximum `z-index`. Everything in it MUST take no
+             pointer except the popover container, and every box MUST be `aria-hidden` scenery: the lens
+             never adds a node to the host's accessibility tree.
+
+REQUIREMENT: Each located guard MUST get one box, 2 px, 2 px outset, with a 1 px halo ring in the surface colour,
+             and the line style MUST carry the verdict so it survives forced colours: Allowed solid
+             `--qd-allow`, Denied dashed `--qd-deny`, Pending or Rechecking dotted `--qd-warn`, Failed double
+             3 px `--qd-warn`. The hovered and the picked box are 1 px thicker. A guard that rendered nothing
+             MUST get a zero-area caret box 2 px by 16 px in the same line colour. A label chip (`Allowed`,
+             `Denied`, `Checking`, `Failed`, 11 px, 600) sits above the hovered box, below when it would leave
+             the viewport. While the lens is on, a one-line legend chip at the top centre reads
+             `Lens on. Hover a guard to outline it, click to pick. Esc exits.` and states the four line styles.
+
+REQUIREMENT: A box's rectangle MUST be measured with a `Range` over the guard's contents, so a `display:
+             contents` marker has a box, and tracked through four custom properties. Hit-testing MUST start from
+             `document.elementsFromPoint`, descend into each open `shadowRoot`, skip the dock's own root and the
+             overlay's, and match instances by element identity, never by selector; a guard in a closed shadow
+             root MUST be listed and not entered. A keyboard click MUST resolve by `composedPath()[0]`.
+
+REQUIREMENT: A guard that cannot be outlined MUST be listed, never missing: the lens and the Guards tab say
+             `not locatable: headless, it has no node of its own` for a guard with no element, and
+             `not locatable: inside a closed shadow root` for one the hit-test cannot reach.
+```
+
+Pinned by `packages/devtools-ui/test/lens/Geometry.test.ts` (a `Range` over contents, the zero-area caret, a click
+placed by its composed path), `packages/devtools-ui/test/lens/ShadowHitTest.test.ts` (descent through open roots, a closed root
+reported), `packages/devtools-ui/test/lens/Overlay.test.ts` (the host, the popover top layer and its fallback, a box's classes,
+each verdict's line style and colour, the chips, only the popover taking a pointer, forced colours),
+`packages/devtools-ui/test/lens/Driver.test.ts` and `packages/devtools-ui/test/lens/Lifecycle.test.ts` (nothing left after the
+three exits and unmount), and `examples/plain-page/e2e/keyboard.spec.ts` ("it outlines the marker, takes no pointer, and a
+pick's popover takes one"; the halo ring is a computed `box-shadow`). The top layer over a host `z-index`, the chip's flip
+near the top, forced colours and the outlines over varied host backgrounds are unchecked in a browser. Specified in
+ADR-QD-242.
+
+## BEH-QD-951: A pick opens a non-modal popover that states the verdict, the top of its explanation and its decision
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-07
+
+```
+REQUIREMENT: A click on a located guard, or Enter or Space on a focused one, MUST open one popover in the
+             overlay's root: a `role="dialog"` named `Guard: {kind}`, `tabindex="-1"`, 280 px wide at most
+             and `100vw - 16px`, drawn by a React root of its own created on the overlay's popover container
+             while a guard is picked and unmounted when the pick clears, the overlay closes or the scope ends
+             (never through a portal). It MUST take focus when it opens, trap none (Tab past the last button
+             continues in page order), and clicking another guard MUST re-anchor it and keep one open. It is
+             anchored below the box with an 8 px gap, flipped above when it would overflow, and clamped to the
+             viewport with 8 px margins.
+
+REQUIREMENT: It MUST state, from `src/state/GuardsView.ts`: the verdict tag and the guard's kind and binding
+             (`ALLOW · Can · react`); `State: {Allowed | Denied | Checking | Failed}`; the policy's name or
+             `inline policy` and the resource id when not redacted; the top level of the explanation (up to 3
+             lines, then `and {n} more in the inspector`), never a tree; and the link of BEH-QD-952. The
+             primary action `Open in inspector` MUST exit the lens, open the dock if collapsed, select the
+             linked decision, switch to the Inspector and move focus to its tabpanel; where the guard has no
+             linkable decision it MUST be replaced by `Open in Guards`, which selects the guard's row on the
+             Guards tab, so the action is never a dead end. The secondary action's visible text is `Close` and
+             its accessible name `Close guard details`.
+
+REQUIREMENT: Every string MUST reach the DOM as a text node, and no subject, resource attribute or reason text
+             of an input MAY reach a line (the resource's id excepted, as the Guards tab has always shown).
+```
+
+Pinned by `packages/devtools-ui/test/dock/Popover.test.ts` (the dialog's name and focus, the lines, Escape and Close, a
+second guard re-anchoring, `Open in inspector` and `Open in Guards`), `packages/devtools-ui/test/state/GuardsView.test.ts`
+(each sentence and its choice) and `examples/plain-page/e2e/a11y.spec.ts` ("the lens popover, in the overlay's root, has no
+violation"). Specified in ADR-QD-242.
+
+## BEH-QD-952: A gate instance carries the id of the decision it renders, and the dock joins it to the log by that id
+
+> **Decision:** [ADR-QD-243](../decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md) ·
+> **Requirement:** DVISL-07 ·
+> **Invariant:** [INV-QD-480](../invariants.md#inv-qd-480-a-gates-decision-id-is-an-identity-for-a-link-never-a-verdict-to-reuse)
+
+```ts
+// packages/core/src/GateRegistry.ts, public from "@qadi/core"
+//   GateInstance gains: readonly decisionId: string | undefined
+// packages/core/src/DecisionOutcome.ts, public from "@qadi/core"
+export const decisionIdOf: (outcome: DecisionOutcome) => string | undefined;
+// packages/devtools/src/model/GateLink.ts, public from "@qadi/devtools"
+export type GateDecisionLink = Data.TaggedEnum<{
+  Linked: { readonly evaluationId: string; readonly entryKey: string };
+  NotInLog: { readonly evaluationId: string };
+  Pending: {};
+  Rechecking: {};
+  Failed: {};
+  Unreported: {};
+}>;
+```
+
+```
+REQUIREMENT: `GateInstance.decisionId` MUST be the `evaluationId` of the decision the instance currently
+             renders: an `Allowed` holding an `Allow` or a `Denied` holding a `Deny`, and a settled seed's
+             `evaluationId` as well (a `SeededAllow` and a `SeededDeny` carry the server's), and it MUST be
+             `undefined` while `Pending` or `Rechecking` and for `Failed`. Both bindings MUST fill it from
+             the one `outcomeOf` read their render already makes, through core's `decisionIdOf`, and a
+             change of `decisionId` alone MUST be a registry write.
+
+REQUIREMENT: `gateDecisionLink` MUST join an instance to the timeline by that exact `evaluationId`, the key
+             pairing already uses: `Linked` when a decision entry of the timeline holds it (the first in
+             timeline order wins), `NotInLog` when it does not (an id only an orphan carries included), and
+             `Pending`, `Rechecking`, `Failed` or `Unreported` for an instance with no id. `gateLinkReason`
+             MUST word the no-link cases (`waiting for its first decision`, `re-checking`, `failed`,
+             `this gate reported no decision id`, `not in this log: evicted or not yet arrived`) and answer
+             nothing for `Linked`. The line of `explanationTopOf` MUST be `Status: label (qualifier)` and
+             MUST carry no reason, so nothing beyond what the Inspector shows leaves the model.
+```
+
+**The owner's amendment of 2026-12-06 (plan 05's finding).** The phase first wrote that a seed carries no evaluation id,
+so no Effect UI gate would ever link or flash, because `localEvaluation` wraps its real decision as a seed. That premise
+is false: `SeededAllow` and `SeededDeny` carry the server's `evaluationId`. A settled seed therefore answers its own
+`evaluationId`; a hydrated seed links to the server's record when the dock's log holds it, and reads `NotInLog` until
+then. The reason `seeded from the server` is dropped from every word of the popover and the Guards tab, and the
+Guards tab's per-guard note reads `this gate reported no decision id` or `waiting for its first decision`.
+
+The Guards tab states the link as a `Show decision` button, which selects the decision in the Log and moves focus to the
+Log's tabpanel, and a guard with no linkable decision states the model's reason as plain text with no button. The tab
+also lists the questions and the guards asking each, the groups the join cannot stand behind (not keyable, hash
+collision, BEH-QD-920), the hydration block and `invalidate all`.
+
+Pinned by `packages/core/test/DecisionOutcome.decisionId.test.ts` (each outcome's id, including a settled seed),
+`packages/core/test/GateRegistry.store.test.ts` and `packages/react/test/GateWriter.reconcile.test.ts` (the id travels with the
+state, and a change of id alone is a write), `packages/effect-ui/test/GateRegistration.test.ts` (an Effect UI gate's id
+from its seed), `packages/devtools/test/model/GateLink.test.ts` (each link arm, the reasons, the first-level lines),
+`packages/devtools-ui/test/dock/Guards.test.ts` and `packages/devtools-ui/test/state/GuardsView.test.ts` (`Show decision` and the
+reasons as plain text). Specified in ADR-QD-243.
+
+## BEH-QD-953: A re-decided guard flashes for 600 ms, and a flash is scenery
+
+> **Decision:** [ADR-QD-243](../decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md) ·
+> **Requirement:** DVISL-07
+
+```
+REQUIREMENT: The model's `redecidedGates` MUST answer the gate ids that hold a decision id when the memory holds
+             a different one for them, so a re-decision with the same verdict still flashes, which is what
+             makes a component that re-asks too often stand out. A first decision MUST NOT flash, an interlude
+             with no id (a re-check) MUST keep the earlier id so the id after it flashes, reading the same
+             instances again MUST flash nothing, and the memory MUST hold only ids of present gates (a subset
+             property).
+
+REQUIREMENT: A flash MUST last 600 ms of the island's `Clock` and not of `animationend`, which a reduced-motion
+             reader never receives; one fiber sleeps until the earliest end and a re-decision while flashing
+             restarts the 600 ms. Under `prefers-reduced-motion: no-preference` the flash MUST be a ring pulse
+             in the verdict colour (`box-shadow` from `0 0 0 0` to `0 0 0 8px`, ease-out); under `reduce` it
+             MUST be a static highlight of the same 600 ms (the box's fill at 24% of the verdict colour and
+             1 px thicker), with no movement. A flash MUST never announce.
+```
+
+Pinned by `packages/devtools/test/model/Redecided.property.test.ts` (the memory is a subset of present gates),
+`packages/devtools/test/model/GateLink.test.ts` (the fold), `packages/devtools-ui/test/lens/Flash.test.ts` (the 600 ms under
+`TestClock`, a restart, a removed gate), `packages/devtools-ui/test/lens/Overlay.test.ts` ("keeps the element of a gate that
+stays, so a running flash is not restarted by a redraw") and `packages/devtools-ui/test/styles/Stylesheet.test.ts` ("fades
+the pill and dock in 120 ms and pulses the flash for 600 ms, and reduced motion makes both static"). The animation itself, its
+reduced-motion replacement and forced colours are unchecked in a browser. Specified in ADR-QD-243.
+
+## BEH-QD-954: An Effect UI gate renders no marker, so the lens lists it as not locatable
+
+> **Decision:** [ADR-QD-243](../decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md) (as amended
+> 2026-12-06) · [ADR-QD-240](../decisions/240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md) ·
+> **Requirement:** DVISL-07 (a known gap)
+
+```
+REQUIREMENT: A registered Effect UI `Can` or `Cannot` MUST hand the registry `element: undefined`, render
+             exactly as it does unregistered, and add no marker. The dock MUST list it in the Guards tab and
+             the lens list as `not locatable: headless, it has no node of its own`, with its highlight control
+             `aria-disabled`, and pressing `Lens` MUST draw no box for it. It still links to its decision
+             (BEH-QD-952) and flashes on a re-decision's id change, because its seed carries one.
+```
+
+The marker ADR-QD-243 first specified (a `display: contents` element the gate hands to the registry through an
+`effect/ui` `Mount`) was not built. `Can` and `Cannot` are headless components: their view is the consumer's closure, so
+the gate has no element of its own, `p.part` only decorates an element the consumer applies it to, a view and its parts get
+no services and so cannot read whether the gate is registered, and the two workarounds (a wrapper, or a registered flag
+through a new query entry or shared owner) break the pinned `Gates.tst.ts` types or the dehydrated output. The owner chose
+`unlocatable-effect-ui` on 2026-12-06: Effect UI gates stay unlocatable and nothing about the unregistered render
+changes. **DVISL-07's on-page outline of an Effect UI `Can` is therefore a recorded known gap of this phase**, and the
+pin that `element` is `undefined` fails if a later change gives a gate a node, which reopens the decision.
+
+Pinned by `packages/effect-ui/test/GateRegistration.test.ts` (a registered `Can` and `Cannot` hand the registry
+`element: undefined`; a `Cannot` under the server role registers nothing and renders as with no registry; scope close for
+both kinds), `packages/devtools-ui/test/state/GuardsView.test.ts`, `packages/devtools-ui/test/lens/Driver.test.ts` (a gate
+with no element is listed with the reason) and `examples/effect-ui-newsroom/e2e/devtools.spec.ts` (the Guards tab lists each
+`Can` as not locatable, its highlight is `aria-disabled`, and pressing `Lens` draws no box). Specified in ADR-QD-243.
+
+## BEH-QD-955: `QadiDevtools` is a thin React wrapper over `mountDevtools`
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-08 ·
+> **Invariant:** [INV-QD-479](../invariants.md#inv-qd-479-mountdevtools-and-its-wrappers-decide-no-authorization-question)
+
+```ts
+// packages/devtools-ui/src/react/QadiDevtools.tsx, from "@qadi/devtools-ui/react" ("use client")
+export type QadiDevtoolsProps = MountDevtoolsOptions;
+export const QadiDevtools: (props: QadiDevtoolsProps) => JSX.Element;
+```
+
+```
+REQUIREMENT: `QadiDevtools` MUST render one mount point (a `div` with `display: contents` set through
+             `style.setProperty`), call `mountDevtools` on it in a layout effect with an empty dependency
+             list, return the handle's `unmount` as that effect's cleanup, and forward each change of props
+             to `configure` in an effect keyed on the props. It MUST hold no `useState` and draw nothing of
+             its own: the dock lives in the open shadow root the island attaches under the mount point, so a
+             host's React tree and the dock's never share a root. Two refs MUST hold the props the island
+             was last handed and the latest props, so a remount (StrictMode, `Activity`) reads the props of
+             now and a render that changed nothing configures nothing.
+```
+
+React StrictMode's mount, unmount and mount ends with one host. A React `Activity` that hides and shows the host
+unmounts and mounts the island from the props of now: a stored placement, size and theme survive and the open state does
+not. The package's `@qadi/devtools-ui/react` entry point is separate, so React stays out of the root's module graph when
+the host renders something else. The component is a `.tsx` that imports `react` only
+(`devtools-ui-imports`, [INV-QD-478](../invariants.md#inv-qd-478-the-island-reaches-only-its-closed-import-set-and-a-renderer-decides-nothing)).
+
+```tsx
+import { QadiDevtools } from "@qadi/devtools-ui/react";
+
+// The host decides who may see the dock; the component decides nothing.
+export const Dev = ({ enabled }: { readonly enabled: boolean }) =>
+  enabled ? <QadiDevtools shell={{ placement: "bottom" }} /> : null;
+```
+
+Pinned by `packages/devtools-ui/test/react/QadiDevtools.test.tsx` (one host with an open root and `display: contents`, a
+changed prop reaching the model, unmount removing the host and the element mounting again, StrictMode ending with one
+host, a second mount refused), `packages/devtools-ui/test/host-kinds/HostKinds.test.tsx` (a static reading that the
+wrapper imports only what it is allowed, with a plant showing the reading flags a stray reach) and
+`examples/nextjs-newsroom/e2e/island.spec.ts` (the Next.js newsroom mounts the dock with no spacer, reads the island through
+the shadow root, proves the `Refused` explanation, the chord by code and a page that does not move). Specified in
+ADR-QD-242.
+
+## BEH-QD-956: `devtoolsMount` is a thin Effect UI `Mount` over `mountDevtools`
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-08 ·
+> **Invariant:** [INV-QD-479](../invariants.md#inv-qd-479-mountdevtools-and-its-wrappers-decide-no-authorization-question)
+
+```ts
+// packages/devtools-ui/src/effect-ui/DevtoolsMount.ts, from "@qadi/devtools-ui/effect-ui"
+export const devtoolsMount: Mount.Factory<{ readonly options: MountDevtoolsOptions }>;
+```
+
+```
+REQUIREMENT: `devtoolsMount` MUST be an `effect/ui` `Mount` issued as `devtoolsMount({ options })` and given
+             to an element's `onMount`. Its body MUST be `mountDevtools` acquired in a scope with `unmount`
+             as the release, so the scope's closing (the element leaving) removes the host, and it MUST run
+             on the client only, once the element is committed. A render that changes `options` MUST reach
+             the body through `changes`, which forwards it to the island's `configure`. The `options` arg is
+             declared with a guard that admits any object and compared by identity, as the framework
+             documents for args that hold callbacks and registries, so a view that builds a new options
+             object each render forwards a configure each render, which the model compares field by field.
+```
+
+The server render sees the bare host element and nothing else, so adoption sees the same markup, and a mount never runs on
+the server. The wrapper imports `effect/ui` and five `effect/*` namespace modules (`Effect`, `Predicate`, `Schema`,
+`Stream` and the scope) and no React. A host that mounts the dock under an Effect UI app should know three things the
+Effect UI newsroom example recorded: its end-to-end specs wait for `POST /__decide` to go quiet, never for `networkidle`,
+because the dock's decision stream stays open for as long as the page lives; `@qadi/effect-ui` has no helper that derives the
+Guards tab's `questions` from the registered gates, so the example derives them (each `GatePolicy.Ref` resolved through its
+catalog, one question for every gate with the same `gateKeyOf`), a **known gap** of the binding; and the stream opens as the
+session that loaded the page, so a subject switch needs a reload to reopen it.
+
+```typescript
+import * as Schema from "effect/Schema";
+import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
+import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
+import { Html } from "effect/ui/html";
+
+const options: MountDevtoolsOptions = { shell: { placement: "bottom" } };
+
+// The view stays free of effects: the mount is a value the element carries.
+export const Page = Html.component({
+  name: "Page",
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => h.div.onMount(devtoolsMount({ options })),
+});
+```
+
+Pinned by `packages/devtools-ui/test/effect-ui/DevtoolsMount.test.ts` (one host after commit, a changed arg reaching the model,
+scope close removing the host, a second mount refused), `packages/devtools-ui/test/effect-ui/Mount.canary.test.ts` (the
+`effect/ui` `Mount` behaviour the wrapper relies on: the body runs with the node connected, `changes` starts with the args
+of now and carries a change, the body's scope releases on scope close),
+`packages/devtools-ui/test/host-kinds/HostKinds.test.tsx` and `examples/effect-ui-newsroom/e2e/devtools.spec.ts` (the server
+markup carries the bare host, the island draws inside it after the browser mounts it, a reader is refused with the 403
+card). Specified in ADR-QD-242.
+
+## BEH-QD-957: A service that is not a port reads `not a port` in a labelled Services region
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-05 ·
+> **See:** [BEH-QD-611](./28-devtools-screens.md#beh-qd-611-a-port-card-is-one-model-row-keyed-by-its-wired-service) (CCR-QD-547)
+
+```
+REQUIREMENT: The Services tab's activity line for `EvaluationId`, `CurrentSubject`, `DecisionCache` and
+             `DecisionSink` MUST read `not a port` where it read `never called`, decided from `isPortName` and
+             no list of its own; a port's own `never called` and the unsampled `no activity reading` are
+             unchanged. The cards MUST sit in a region labelled `Wired services` under a `Services` heading,
+             and a port whose source failed keeps its last count with the feed's stop card shown.
+```
+
+The card is `.qd-card` (raised fill, a 1 px border, a 4 px radius, 12 px padding, 8 px between cards); the log's
+empty-state card carries the modifier `.qd-card--empty` so each rule declares one look. Long text wraps
+(`overflow-wrap: anywhere`) on the consequence, the call rows, the reason and the uncollected note, with no horizontal
+overflow at a 320 px dock width. The words come from the model's row, never from the island.
+
+Pinned by `packages/devtools/test/model/PortCards.test.ts` (the four non-ports and the unchanged port line),
+`packages/devtools-ui/test/ported/ServicesPanel.test.ts` and `packages/devtools-ui/test/ported/ServicesPanel.characterisation.test.ts`
+(the panel's markup, the region and its heading), `packages/devtools-ui/test/dock/Panels.test.ts` and
+`packages/devtools-ui/test/dock/PanelStyles.test.ts` (the card and wrap rules). Specified in ADR-QD-242.
+
+## BEH-QD-958: A stop is announced once, in one sentence, and its card is not live
+
+> **Decision:** [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) ·
+> **Requirement:** DVISL-06
+
+```
+REQUIREMENT: The dock root MUST hold exactly one `role="alert"` region, present and empty from the first render,
+             and the announcer MUST set it to the model's one sentence (`explanationAlert`) once per terminal
+             event: a `Refused` stream (`The decision stream refused this viewer (403).`, `…asked for a sign-in
+             (401).`, `…was refused ({status}).`) or a stopped feed (`Timeline stopped. The source failed with
+             an unexpected error and is no longer delivering decisions.`, and the diagnostics forms, sampled
+             and unsampled). A text MUST be replaced and never appended, and it MUST never carry a stack trace,
+             a subject id or a resource.
+
+REQUIREMENT: A stop card MUST carry no `role="alert"` and no `aria-live` on itself or anything inside it. It MUST
+             show the whole of today's text as plain text (the lead, the kept-records sentence), a `Restart`
+             button that starts the feed again and moves focus into the panel with the ring, and the reason in a
+             `details` block closed by default, labelled `Why the timeline stopped` or `Why diagnostics
+             stopped`, whose `pre` is a tab stop (`tabindex="0"`) scrolling within 96 px.
+
+REQUIREMENT: The timeline's stop card MUST stand first in the tabpanel on the Inspector, Policies and Simulator
+             tabs, and the Log draws its own; Roles, Services and Guards MUST draw none. The root's one alert
+             holds the sentence on every tab.
+```
+
+The sentence is today's lead plus the first sentence of the body, byte for byte, and the remainder of the body sits beside
+the alert. The alert's words therefore appear twice for a sighted reader, once heard and once seen, by design. The
+owner decided the four-tab placement of the card on 2026-12-06 (a notice slot first in the dock body on four screens, now
+the card first in the tabpanel on three plus the Log's own).
+
+Pinned by `packages/devtools-ui/test/state/Announcer.test.ts` ("the alert region"), `packages/devtools-ui/test/state/StopCard.test.ts`
+(`timelineStopCardAbove`, one closed row per tab, the card's words), `packages/devtools-ui/test/dock/StopCard.test.ts` and
+`packages/devtools-ui/test/dock/StoppedBox.test.ts` (not live, `Restart`, the collapsed reason, the focus ring),
+`packages/devtools-ui/test/dock/StopCardStyles.test.ts`, `packages/devtools-ui/test/ported/TimelineNotice.test.ts`,
+`packages/devtools-ui/test/ported/StopNotices.characterisation.test.ts` and `packages/devtools-ui/test/ported/DockFrame.stops.characterisation.test.ts`.
+A real screen-reader pass has not been made. Specified in ADR-QD-242.
