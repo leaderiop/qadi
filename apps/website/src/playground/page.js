@@ -65,10 +65,45 @@ const JSON_FIELDS = /** @type {const} */ (["policy", "subject", "resource"]);
 
 /** @type {Map<string, import("./editor.js").EditorHandle>} */
 const editors = new Map();
-/** The editor chunk's request, kept so it is made once. @type {Promise<typeof import("./editor.js")> | undefined} */
+/** The editor chunk's request while it is loading or loaded; cleared by a failure. @type {Promise<typeof import("./editor.js")> | undefined} */
 let editorChunk;
+/** True once the chunk has arrived, so unchecking the toggle can say the editor is ready. */
+let chunkLoaded = false;
+/** How many times the chunk has been asked for this page load: the first focus, and one retry after a failure. */
+let chunkRequests = 0;
+const MAX_CHUNK_REQUESTS = 2;
+/** The chunk must be this late before the page says it is loading; a faster load says nothing. */
+const SLOW_CHUNK_MILLIS = 300;
 const plainToggle = byId("plain-editor");
 if (!(plainToggle instanceof HTMLInputElement)) throw new Error("playground: #plain-editor is not an input");
+const editorStatus = byId("editor-status");
+
+/**
+ * The editor status line's states: `clear` is an empty line, the others are fixed sentences, never visitor text.
+ *
+ * @typedef {"clear" | "loading" | "not-loaded" | "plain" | "editor"} EditorStatus
+ */
+
+/** The state the line is in, so a late arrival clears only the line it wrote. @type {EditorStatus} */
+let editorStatusState = "clear";
+
+/** @param {EditorStatus} state */
+const setEditorStatus = (state) => {
+  editorStatusState = state;
+  editorStatus.textContent = "";
+  if (state === "loading") {
+    editorStatus.textContent = "Loading the code editor...";
+  } else if (state === "plain") {
+    editorStatus.textContent = "Using plain text boxes.";
+  } else if (state === "editor") {
+    editorStatus.textContent = "Using the code editor.";
+  } else if (state === "not-loaded") {
+    const label = document.createElement("span");
+    label.className = "label";
+    label.textContent = "Not loaded";
+    editorStatus.append(label, " The code editor did not load. The plain text boxes stay in use.");
+  }
+};
 
 const CUSTOM_SUMMARY = "Your own input. Copy link puts all four fields into the link.";
 
@@ -149,12 +184,33 @@ const setPanels = (view) => {
   fields.toggleAttribute("hidden", view.visibleFields === undefined && view.obligations === undefined);
 };
 
-/** Puts every field back to its resting state: valid, described by its hint alone, its error line hidden. */
+/**
+ * Writes a field's refusal state on the textarea and, when an editor stands in for it, on the editor's content
+ * element too, so assistive technology reads the state on the control that has focus (PLAY-10). Writing straight to
+ * the content element is safe: CodeMirror removes only the attributes it set itself.
+ *
+ * @param {string} name
+ * @param {boolean} refused
+ */
+const markField = (name, refused) => {
+  const field = fieldById(name);
+  const handle = editors.get(name);
+  /** @type {ReadonlyArray<{ readonly element: HTMLElement, readonly described: string }>} */
+  const controls = [
+    { element: field, described: `${name}-hint` },
+    ...(handle === undefined ? [] : [{ element: handle.content, described: `${name}-hint ${name}-keys` }]),
+  ];
+  for (const { element, described } of controls) {
+    if (refused) element.setAttribute("aria-invalid", "true");
+    else element.removeAttribute("aria-invalid");
+    element.setAttribute("aria-describedby", refused ? `${described} ${name}-error` : described);
+  }
+};
+
+/** Puts every field back to its resting state: valid, described by its hints alone, its error line hidden. */
 const resetFields = () => {
   for (const name of FIELD_IDS) {
-    const field = fieldById(name);
-    field.removeAttribute("aria-invalid");
-    field.setAttribute("aria-describedby", `${name}-hint`);
+    markField(name, false);
     byId(`${name}-error`).toggleAttribute("hidden", true);
   }
 };
@@ -168,9 +224,7 @@ const resetFields = () => {
 const markRefused = (outcome) => {
   if (outcome._tag !== "Refused") return;
   const name = outcome.input;
-  const field = fieldById(name);
-  field.setAttribute("aria-invalid", "true");
-  field.setAttribute("aria-describedby", `${name}-hint ${name}-error`);
+  markField(name, true);
   const line = byId(`${name}-error`);
   const message = line.querySelector(".message");
   if (message === null) throw new Error(`playground: #${name}-error has no .message`);
@@ -373,19 +427,55 @@ const mountEditors = (chunk) => {
     const field = fieldById(name);
     if (!editors.has(name) && field instanceof HTMLTextAreaElement) {
       editors.set(name, chunk.mountEditor(field, form));
+      // A field refused before its editor existed shows the refusal on the editor as well.
+      markField(name, field.getAttribute("aria-invalid") === "true");
       // A plain textarea never traps Tab, so its Esc hint shows only while an editor stands in its place.
       byId(`${name}-keys`).toggleAttribute("hidden", false);
     }
   }
 };
 
-/** Takes every mounted editor down, writing each value back, and hides the Esc hints that went with them. */
+/**
+ * Takes every mounted editor down, writing each value back, and hides the Esc hints that went with them. Focus
+ * moves to the textarea of the editor that held it, so a keyboard visitor keeps their place.
+ */
 const unmountEditors = () => {
+  const held = [...editors].find(([, handle]) => handle.content === document.activeElement);
   for (const [name, handle] of editors) {
     handle.destroy();
     byId(`${name}-keys`).toggleAttribute("hidden", true);
   }
   editors.clear();
+  if (held !== undefined) fieldById(held[0]).focus();
+};
+
+/**
+ * The editor chunk's one request, or the request already made. It is asked for at most `MAX_CHUNK_REQUESTS` times a
+ * page load: a failure drops the request so the next JSON-field focus asks once more, and a second failure ends it.
+ * The status line says Loading only when the chunk is late, and Not loaded only when the visitor wants the editor.
+ * The textareas are untouched either way (PLAY-10).
+ */
+const requestChunk = () => {
+  if (editorChunk !== undefined || chunkRequests >= MAX_CHUNK_REQUESTS) return editorChunk;
+  chunkRequests += 1;
+  const slow = setTimeout(() => {
+    if (!plainToggle.checked) setEditorStatus("loading");
+  }, SLOW_CHUNK_MILLIS);
+  const requested = import("./editor.js");
+  editorChunk = requested;
+  requested.then(
+    () => {
+      clearTimeout(slow);
+      chunkLoaded = true;
+      if (editorStatusState === "loading") setEditorStatus("clear");
+    },
+    () => {
+      clearTimeout(slow);
+      editorChunk = undefined;
+      if (!plainToggle.checked) setEditorStatus("not-loaded");
+    },
+  );
+  return requested;
 };
 
 // The first focus of a JSON field asks for the editor chunk, never the page load, and never while plain text is chosen.
@@ -393,16 +483,29 @@ form.addEventListener("focusin", (event) => {
   const target = event.target;
   if (plainToggle.checked || !(target instanceof HTMLTextAreaElement)) return;
   if (!JSON_FIELDS.some((name) => name === target.id)) return;
-  editorChunk ??= import("./editor.js");
-  editorChunk.then(mountEditors, () => {
-    editorChunk = undefined;
-  });
+  requestChunk()?.then(mountEditors, () => undefined);
 });
 
+// A click on a field's label focuses its editor: the label points at a hidden textarea, which takes no focus.
+for (const name of JSON_FIELDS) {
+  byId(`${name}-label`).addEventListener("click", (event) => {
+    const handle = editors.get(name);
+    if (handle === undefined) return;
+    event.preventDefault();
+    handle.content.focus();
+  });
+}
+
 // A toggle click fires `input`, which would start the worker as a typed key does; the toggle is not typing.
+// Checking it needs no chunk, so a failed load never traps a visitor in the editor; unchecking never mounts at once.
 plainToggle.addEventListener("input", (event) => event.stopPropagation());
 plainToggle.addEventListener("change", () => {
-  if (plainToggle.checked) unmountEditors();
+  if (plainToggle.checked) {
+    unmountEditors();
+    setEditorStatus("plain");
+  } else {
+    setEditorStatus(chunkLoaded ? "editor" : "clear");
+  }
 });
 
 /** Starts the worker ahead of a run, so the first evaluation does not wait for it. */

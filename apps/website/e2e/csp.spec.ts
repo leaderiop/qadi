@@ -44,6 +44,41 @@ test("the default scenario runs under the page CSP with no violation, and the fo
   );
 });
 
+/**
+ * The directive set the playground shipped when the editor landed. The editor's style rules ride on `style-src
+ * 'unsafe-inline'`, so a tightening breaks it and a loosening is a decision: either one fails here until this literal
+ * and the page change together.
+ */
+const SHIPPED_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "script-src-attr 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "worker-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
+
+test.describe("with the code editor loaded", () => {
+  test.use({ editorMode: "editor" });
+
+  test("the editor mounts and the policy runs under the unchanged CSP with no violation", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#policy").focus();
+    await expect(page.locator(".cm-editor")).toHaveCount(3);
+    await page.locator("#run").click();
+    await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
+
+    expect(await page.evaluate(() => window.__cspViolations ?? ["listener missing"])).toEqual([]);
+    expect(consoleMessages).toEqual([]);
+    await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", SHIPPED_CSP);
+  });
+});
+
 test("the built playground page holds no inline script", () => {
   const html = readFileSync(new URL("../dist/playground/index.html", import.meta.url), "utf8");
   const tags = html.match(/<script\b[^>]*>/g) ?? [];

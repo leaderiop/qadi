@@ -34,6 +34,14 @@ const siteHighlight = HighlightStyle.define([
 ]);
 
 /**
+ * 13px from 40rem up and 16px below it, the page's textarea rule. It is a `clamp` and not an `@media` rule because
+ * style-mod reads an `&` key nested in an at-rule as the at-rule itself, so `"@media ...": { "&": ... }` renders a
+ * rule with no selector and never applies; a step in `clamp` (a huge positive value under 40rem, negative at and
+ * above it) keeps the root's font size, and with it the `em` height, equal to the textarea's at every width.
+ */
+const FONT_SIZE = "clamp(13px, calc(13px + (40rem - 100vw) * 1000), 16px)";
+
+/**
  * The editor's look, all of it here because Astro scopes the page's own styles to elements it rendered and never
  * reaches CodeMirror's nodes. The height is the textarea's: `--cm-rows` is its `rows`, and the font size sits on
  * `&` so one `em` is one content line (on `.cm-content` alone the box measured 218 px against the textarea's 182).
@@ -41,7 +49,7 @@ const siteHighlight = HighlightStyle.define([
 const siteTheme = EditorView.theme(
   {
     "&": {
-      fontSize: "13px",
+      fontSize: FONT_SIZE,
       height: "calc(var(--cm-rows, 8) * 1.5em + 24px + 2px)",
       backgroundColor: "var(--ink-void)",
       color: "var(--parchment-code)",
@@ -64,7 +72,6 @@ const siteTheme = EditorView.theme(
     },
     ".cm-line": { padding: "0 16px" },
     "& ::selection": { backgroundColor: "oklch(0.72 0.15 195 / 0.3)" },
-    "@media (max-width: 40rem)": { "&": { fontSize: "16px" } },
   },
   { dark: true },
 );

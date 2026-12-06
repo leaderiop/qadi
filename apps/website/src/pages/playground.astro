@@ -378,6 +378,18 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         color: var(--testimony-bright);
       }
 
+      /* The Not loaded word is written by the page script, so Astro's scoping never reaches it: `:global` states the
+         Label role (as `.label` does) and Seal Gold, as Refused is, never red. */
+      #editor-status :global(.label) {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--gold-bright);
+      }
+
       #editor-status:empty {
         display: none;
       }
