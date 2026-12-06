@@ -43,6 +43,27 @@ const ask = async (page: import("@playwright/test").Page, workerUrl: string, req
     { url: workerUrl, requests },
   ) as Promise<Array<Reply>>;
 
+/** Posts every request at once, without awaiting a reply between them, and returns the replies in arrival order. */
+const askAtOnce = async (page: import("@playwright/test").Page, workerUrl: string, requests: ReadonlyArray<unknown>) =>
+  page.evaluate(
+    async ({ url, requests }) => {
+      const probe = new Worker(url, { type: "module" });
+      await new Promise<unknown>((resolve) => probe.addEventListener("message", (event) => resolve(event.data), { once: true }));
+      const replies = new Promise<Array<unknown>>((resolve) => {
+        const seen: Array<unknown> = [];
+        probe.addEventListener("message", (event) => {
+          seen.push(event.data);
+          if (seen.length === requests.length) resolve(seen);
+        });
+      });
+      for (const request of requests) probe.postMessage(request);
+      const all = await replies;
+      probe.terminate();
+      return all;
+    },
+    { url: workerUrl, requests },
+  ) as Promise<Array<Reply>>;
+
 /** The worker's URL, once a Run has started it. */
 const startedWorker = async (page: import("@playwright/test").Page): Promise<string> => {
   await page.goto("/playground/", { waitUntil: "load" });
@@ -140,6 +161,22 @@ test("the real worker's one diff session answers a pin, every compare and a clea
   expect(expected[1]).toMatchObject({ _tag: "Pinned", verdict: "Allow" });
   expect(expected.at(-2)).toStrictEqual({ _tag: "Cleared" });
   expect(expected.at(-1)).toStrictEqual({ _tag: "NoBaseline" });
+});
+
+test("overlapping pins leave the baseline of the last pin posted, and the replies keep post order", async ({ page }) => {
+  const url = await startedWorker(page);
+  const first = presetTexts(presets[0] as Preset);
+  // A large policy (near the 65,536 limit) pinned first, a small one pinned second, then a compare of the small one:
+  // the compare must find no difference, so the second pin is the baseline the worker holds.
+  const leaves = Array.from({ length: 2000 }, () => ({ _tag: "HasRole", role: "editor" }));
+  const heavy = { ...first, policy: JSON.stringify({ _tag: "AllOf", policies: leaves, fieldStrategy: "Intersection" }) };
+  const replies = await askAtOnce(page, url, [
+    { id: 1, kind: "diff", input: { mode: "pin", fields: heavy } },
+    { id: 2, kind: "diff", input: { mode: "pin", fields: first } },
+    { id: 3, kind: "diff", input: { mode: "compare", fields: first } },
+  ]);
+  expect(replies.map((reply) => reply.id)).toStrictEqual([1, 2, 3]);
+  expect(replies[2]?.outcome).toStrictEqual({ _tag: "Diffed", differences: [], flippedAt: null });
 });
 
 test("the worker answers an unknown kind and a malformed input with a defect carrying the id", async ({ page }) => {

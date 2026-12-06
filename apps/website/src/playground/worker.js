@@ -8,7 +8,7 @@
  * core's guards (a library defect, reported and never swallowed). `kind` is a closed set with one input guard
  * each; a message that is not a request of one of them is a bug in the page, the only sender, and is answered
  * with a `defect` too (carrying the `id` when it has one), so the page shows Crashed instead of waiting out its
- * run cap.
+ * run cap. Requests run one after another in post order, so the diff baseline sees them as the page posted them.
  */
 import * as Effect from "effect/Effect";
 import { makeDiffSession, runAssertions, runPlayground, runSql, runWhoCan } from "./engine.js";
@@ -106,6 +106,9 @@ const requested = (data) => {
   return undefined;
 };
 
+/** The settled end of the last request's run. */
+let tail = Promise.resolve();
+
 globalThis.addEventListener("message", (event) => {
   const data = event.data;
   const request = requested(data);
@@ -120,13 +123,17 @@ globalThis.addEventListener("message", (event) => {
     return;
   }
   const { id, program } = request;
-  Effect.runPromise(program).then(
-    (outcome) => globalThis.postMessage({ type: "outcome", id, outcome }),
-    (defect) =>
-      globalThis.postMessage({
-        type: "defect",
-        id,
-        message: defect instanceof Error ? defect.message : String(defect),
-      }),
+  // One request at a time, in post order: the diff slot is order-sensitive, and a fiber that yields mid-run must
+  // not let a later request finish first. Both branches below settle, so the tail never rejects.
+  tail = tail.then(() =>
+    Effect.runPromise(program).then(
+      (outcome) => globalThis.postMessage({ type: "outcome", id, outcome }),
+      (defect) =>
+        globalThis.postMessage({
+          type: "defect",
+          id,
+          message: defect instanceof Error ? defect.message : String(defect),
+        }),
+    ),
   );
 });
