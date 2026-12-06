@@ -728,6 +728,8 @@ import {
   type DecisionCacheShape,
   decisionHistoryPort,
   DecisionHistoryUnknown,
+  decisionIdOf,
+  DecisionOutcome,
   DecisionRecord,
   type DecisionRecordOutcome,
   decodeDecisionStream,
@@ -1332,6 +1334,7 @@ const gate: GateInstance = {
   policy: GatePolicy.Body({ policy: hasPermission(read) }),
   resource: undefined,
   state: "Allowed",
+  decisionId: undefined,
   element: undefined,
 };
 gateStoreWriter.register(gate);
@@ -1871,6 +1874,7 @@ const coreGate: GateInstance = {
   policy: GatePolicy.Body({ policy: hasPermission(read) }),
   resource: undefined,
   state: "Allowed",
+  decisionId: undefined,
   element: undefined,
 };
 const coreGateHandle: GateHandle = coreGateWriter.register(coreGate);
@@ -1879,6 +1883,12 @@ expect("a registered gate has a key", Option.isSome(gateKeyOf(coreGate.policy, c
 expect("a hand-built registry has no writer", gateWriterFor({ instances: () => [], subscribe: () => () => undefined }) === undefined, true);
 coreGateHandle.unregister();
 expect("an unregistered gate leaves the registry", coreGates.instances().length, 0);
+// \`decisionIdOf\` is the one rule a gate's decision id comes from: the id of the evaluation an \`Allowed\` outcome holds,
+// and nothing while the outcome is still \`Pending\`.
+const allowedDecision = await decide(hasPermission(read));
+if (allowedDecision._tag !== "Allow") throw new Error("consumer: decisionIdOf has no allow to read");
+expect("decisionIdOf answers an allow's evaluation id", decisionIdOf(DecisionOutcome.Allowed({ decision: allowedDecision })), allowedDecision.evaluationId);
+expect("decisionIdOf answers nothing for a pending outcome", decisionIdOf(DecisionOutcome.Pending()), undefined);
 // \`declaredPolicies\` asks each catalog for every ref its names give a policy (\`refsOf\`); the service it provides is a
 // \`DeclaredPoliciesShape\`, the one question the emitter asks.
 const declaringNothing = { refsOf: () => [] };
