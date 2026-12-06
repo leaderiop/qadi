@@ -19,6 +19,7 @@ import {
   followAfter,
   gridKey,
   gridWindow,
+  pairPartner,
   survivingNeighbour,
   visibleRows,
 } from "./Grid.ts";
@@ -123,13 +124,21 @@ export const makeGridSession = Effect.fn("qadi.devtoolsUi.makeGridSession")(func
     if (top !== undefined) follow.set(followAfter(follow.getSnapshot(), FollowEvent.ScrolledAway({ key: top })));
   };
 
+  // Read only when the partner key is pressed: the filtered rows with the evaluation each belongs to.
+  const partnerOf = (key: string): string | undefined =>
+    pairPartner(
+      key,
+      applyFilters(timeline.getSnapshot().entries, filter.getSnapshot()).map((entry) => ({ key: entryKey(entry), evaluationId: entry.evaluationId })),
+    );
+
   const key = (event: GridKeyEvent): GridCommand | undefined => {
     const { first, visible } = visibleRows({ scrollTop, viewportHeight, rowCount: keys.length });
-    const command = gridKey(event, focus.getSnapshot(), keys, keys.slice(first, first + visible), visible);
+    const command = gridKey(event, focus.getSnapshot(), keys, keys.slice(first, first + visible), visible, partnerOf);
     if (command === undefined) return undefined;
     GridCommand.$match(command, {
       Move: ({ key: target }) => focusRow(target),
-      Inspect: () => undefined,
+      // Opening a row leaves focus on it: the focused row for Enter and Space, the partner for the partner key.
+      Inspect: ({ key: target }) => focusRow(target),
       Follow: () => focusRow(keys[keys.length - 1] ?? ""),
     });
     // End and Ctrl+End return to Following whatever they moved focus to.

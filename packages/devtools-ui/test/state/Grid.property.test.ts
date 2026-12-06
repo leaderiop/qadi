@@ -18,6 +18,8 @@ const keyName = fc.constantFrom(
   "Home",
   "End",
   "Enter",
+  " ",
+  "p",
   "Tab",
   "a",
 );

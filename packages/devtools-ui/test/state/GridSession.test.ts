@@ -4,7 +4,7 @@ import * as Scope from "effect/Scope";
 import { emptyTimeline, ingestAll, makeExternalStore, noFilters } from "@qadi/devtools";
 import type { Filters, Timeline } from "@qadi/devtools";
 import { describe, expect, it } from "vitest";
-import { GridFollow, ROW_HEIGHT, gridWindow } from "../../src/state/Grid.ts";
+import { GridFollow, PARTNER_KEY, ROW_HEIGHT, gridWindow } from "../../src/state/Grid.ts";
 import { makeGridSession } from "../../src/state/GridSession.ts";
 import { keysOf, stored, timelineOf } from "../support/timelines.ts";
 
@@ -190,6 +190,60 @@ describe("keys through the session (BEH-QD-942, DVISL-04)", () => {
 
     expect(command?._tag === "Inspect" && command.key).toBe(keys[2]);
     expect(session.focusKey.getSnapshot()).toBe(keys[2]);
+    close();
+  });
+
+  it("Space answers Inspect for the focused key, as Enter does", () => {
+    const { session, timelineStore, close } = open(timelineOf(5));
+    const keys = keysOf(timelineStore.getSnapshot());
+    session.focusRow(keys[2] ?? "");
+
+    const command = session.key({ key: " ", ctrlKey: false });
+
+    expect(command?._tag === "Inspect" && command.key).toBe(keys[2]);
+    expect(session.focusKey.getSnapshot()).toBe(keys[2]);
+    close();
+  });
+
+  it("the partner key moves focus to the other half of a pair from either end, and does nothing for a row with no partner", () => {
+    const timeline = ingestAll(
+      emptyTimeline({ capacity: 20 }),
+      [
+        stored("ev-7", 100, "allow", "alice", { environment: "Server" }),
+        stored("solo", 150, "allow", "alice", { environment: "Server" }),
+        stored("ev-7", 200, "allow", "alice", { environment: "Client" }),
+      ],
+    );
+    const keys = keysOf(timeline);
+    const { session, close } = open(timeline);
+
+    session.focusRow(keys[0] ?? "");
+    const toClient = session.key({ key: PARTNER_KEY, ctrlKey: false });
+    expect(toClient?._tag === "Inspect" && toClient.key).toBe(keys[2]);
+    expect(session.focusKey.getSnapshot()).toBe(keys[2]);
+
+    const back = session.key({ key: PARTNER_KEY, ctrlKey: false });
+    expect(back?._tag === "Inspect" && back.key).toBe(keys[0]);
+    expect(session.focusKey.getSnapshot()).toBe(keys[0]);
+
+    session.focusRow(keys[1] ?? "");
+    expect(session.key({ key: PARTNER_KEY, ctrlKey: false })).toBeUndefined();
+    expect(session.focusKey.getSnapshot()).toBe(keys[1]);
+    close();
+  });
+
+  it("the partner key does nothing when the filter hides the partner", () => {
+    const timeline = ingestAll(emptyTimeline({ capacity: 20 }), [
+      stored("ev-7", 100, "allow", "alice", { environment: "Server" }),
+      stored("ev-7", 200, "deny", "alice", { environment: "Client" }),
+    ]);
+    const keys = keysOf(timeline);
+    const { session, filterStore, close } = open(timeline);
+    filterStore.set({ ...noFilters, verdict: "Allow" });
+    session.focusRow(keys[0] ?? "");
+
+    expect(session.key({ key: PARTNER_KEY, ctrlKey: false })).toBeUndefined();
+    expect(session.focusKey.getSnapshot()).toBe(keys[0]);
     close();
   });
 

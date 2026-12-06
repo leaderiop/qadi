@@ -66,6 +66,35 @@ export const gridWindow = (input: GridWindowInput): GridWindow => {
   return { start, end, extra: outside ? focusIndex : undefined };
 };
 
+/**
+ * The key that moves focus and selection to the focused row's pair partner, from either end.
+ *
+ * Plain `p` (for pair): no grid, tab or toggle key uses it, a Ctrl, Alt or Meta chord is never the grid's, and typing in
+ * the filter never reaches the grid, so the letter costs a reader nothing.
+ */
+export const PARTNER_KEY = "p";
+
+/** One filtered row as the pair rule reads it: its entry key and the evaluation it belongs to. */
+export interface PairMember {
+  readonly key: string;
+  readonly evaluationId: string;
+}
+
+/**
+ * The row after `focus` in its evaluation's rows, wrapping, or `undefined` when `focus` has no partner among `rows`.
+ *
+ * `rows` are the filtered rows in timeline order, so a partner evicted from the timeline's window, or hidden by a
+ * filter, is not among them and the answer is `undefined`. A pair's other half is reached from either end; a family
+ * of three is walked round, so each member is reachable.
+ */
+export const pairPartner = (focus: string, rows: ReadonlyArray<PairMember>): string | undefined => {
+  const own = rows.find((row) => row.key === focus);
+  if (own === undefined) return undefined;
+  const family = rows.filter((row) => row.evaluationId === own.evaluationId);
+  const next = family[(family.findIndex((row) => row.key === focus) + 1) % family.length];
+  return next === undefined || next.key === focus ? undefined : next.key;
+};
+
 /** What a grid key asks for: move focus to a row, open a row, or return to the newest row. */
 export type GridCommand = Data.TaggedEnum<{
   Move: { readonly key: string };
@@ -91,7 +120,8 @@ export interface GridKeyEvent {
  * `keys` are the filtered rows' entry keys in timeline order and `windowKeys` the visible ones.
  * ArrowUp and ArrowDown move one row and stop at the ends; PageUp and PageDown move a screen
  * less one row; Home and End go to the visible list's ends; Ctrl+Home goes to the first filtered
- * row and Ctrl+End answers `Follow`; Enter opens the focused row. A key with Ctrl held is handled
+ * row and Ctrl+End answers `Follow`; Enter and Space open the focused row, and {@link PARTNER_KEY} opens its pair
+ * partner (`partnerOf` answers the partner of a key, or `undefined`). A key with Ctrl held is handled
  * only for Home and End, so a browser's own Ctrl shortcuts are never swallowed, and a key with Alt or
  * Meta held is not handled at all, so the dock's toggle chord reaches its listener. Focus that is
  * absent or no longer in `keys` reads as the position before the first row.
@@ -102,6 +132,7 @@ export const gridKey = (
   keys: ReadonlyArray<string>,
   windowKeys: ReadonlyArray<string>,
   pageSize: number,
+  partnerOf: (key: string) => string | undefined = () => undefined,
 ): GridCommand | undefined => {
   if (keys.length === 0 || event.altKey === true || event.metaKey === true) return undefined;
   const last = keys.length - 1;
@@ -120,9 +151,14 @@ export const gridKey = (
     Match.when("PageDown", () => moveTo(at + step)),
     Match.when("Home", () => moveToKey(windowKeys[0] ?? keys[0])),
     Match.when("End", () => moveToKey(windowKeys[windowKeys.length - 1] ?? keys[last])),
-    Match.when("Enter", () => {
+    Match.whenOr("Enter", " ", () => {
       const focused = keys[at];
       return focused === undefined ? undefined : GridCommand.Inspect({ key: focused });
+    }),
+    Match.when(PARTNER_KEY, () => {
+      const focused = keys[at];
+      const partner = focused === undefined ? undefined : partnerOf(focused);
+      return partner === undefined || !keys.includes(partner) ? undefined : GridCommand.Inspect({ key: partner });
     }),
     Match.orElse(() => undefined),
   );

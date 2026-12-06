@@ -30,7 +30,7 @@ import {
   tabStopKey,
 } from "../state/Grid.ts";
 import type { GridSession } from "../state/GridSession.ts";
-import { LogBody, VERDICT_OPTIONS, logBody, logRowView } from "../state/LogRow.ts";
+import { LogBody, VERDICT_OPTIONS, countsLine, logBody, logRowView } from "../state/LogRow.ts";
 import { stopCardOf } from "../state/StopCard.ts";
 import type { LogRowView } from "../state/LogRow.ts";
 import { StoppedBox } from "./panels/StoppedBox.tsx";
@@ -117,13 +117,23 @@ function LogToolbar({ model }: Pick<LogProps, "model">): ReactElement {
       <button className="qd-button" type="button" onClick={() => model.timeline.clear()}>
         clear view
       </button>
+      {/* The whole timeline's counts, never the filtered rows': a filter does not move them. */}
+      <span className="qd-muted" data-testid="qadi-counts">
+        {countsLine(dock.counts)}
+      </span>
     </div>
   );
 }
 
-function Cell(props: { readonly column: (typeof COLUMNS)[number]; readonly children?: ReactNode; readonly hidden?: true }): ReactElement {
+function Cell(props: {
+  readonly column: (typeof COLUMNS)[number];
+  readonly children?: ReactNode;
+  readonly hidden?: true;
+  /** The cell's description: its hover text and, to a reader that reaches the cell, what it adds to its name. */
+  readonly title?: string | undefined;
+}): ReactElement {
   return (
-    <div role="gridcell" className={`qd-cell qd-col-${props.column}`} aria-hidden={props.hidden}>
+    <div role="gridcell" className={`qd-cell qd-col-${props.column}`} aria-hidden={props.hidden} title={props.title}>
       {props.children}
     </div>
   );
@@ -135,6 +145,7 @@ function RowCells({ view }: { readonly view: LogRowView }): ReactElement {
       <Cell column="env">
         {/* A narrow dock hides the pair column, so the cue is also said here, where it is never hidden. */}
         {view.pair !== undefined && <span className="qd-visually-hidden">{`${view.pair} `}</span>}
+        {view.pairHint !== undefined && <span className="qd-visually-hidden">{`${view.pairHint} `}</span>}
         <span className="qd-tag">{view.environment}</span>
       </Cell>
       <Cell column="subject">{view.subject}</Cell>
@@ -152,7 +163,7 @@ function RowCells({ view }: { readonly view: LogRowView }): ReactElement {
       </Cell>
       <Cell column="ms">{view.duration}</Cell>
       {/* Read once, in the first cell: the cue here is for the eye. */}
-      <Cell column="pair" hidden>
+      <Cell column="pair" hidden title={view.pairHint}>
         <span className={classes("qd-pair", view.differs && "qd-pair--differs")}>{view.pair}</span>
       </Cell>
       <Cell column="evaluation">{view.evaluationId}</Cell>

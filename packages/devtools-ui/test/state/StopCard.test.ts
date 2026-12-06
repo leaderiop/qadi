@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DockExplanation, StoppedFeed, explanationText } from "@qadi/devtools";
-import { stopCardOf } from "../../src/state/StopCard.ts";
+import type { TabId } from "@qadi/devtools";
+import { stopCardOf, timelineStopCardAbove } from "../../src/state/StopCard.ts";
 
 const timeline = DockExplanation.Stopped({ feed: StoppedFeed.Timeline(), reason: "Error: boom" });
 const sampled = DockExplanation.Stopped({ feed: StoppedFeed.Diagnostics({ sampled: true }), reason: "" });
@@ -35,6 +36,26 @@ describe("stopCardOf (DVISL-06, ADR-QD-242)", () => {
       DockExplanation.Showing(),
     ]) {
       expect(stopCardOf(explanation)).toBeUndefined();
+    }
+  });
+});
+
+describe("timelineStopCardAbove (DVISL-06, ADR-QD-242)", () => {
+  const SCREENS: ReadonlyArray<TabId> = ["inspector", "policies", "simulator"];
+  const OTHERS: ReadonlyArray<TabId> = ["log", "roles", "services", "questions"];
+
+  it("is the timeline's card above the Inspector, Policies and Simulator, the old dock's timeline screens", () => {
+    for (const tab of SCREENS) expect(timelineStopCardAbove(tab, timeline), tab).toEqual(stopCardOf(timeline));
+  });
+
+  it("is nothing on the Log, which draws its own card, and nothing on the other three tabs", () => {
+    for (const tab of OTHERS) expect(timelineStopCardAbove(tab, timeline), tab).toBeUndefined();
+  });
+
+  it("is nothing for a diagnostics stop or an explanation that is not a stop, on any tab", () => {
+    for (const tab of [...SCREENS, ...OTHERS]) {
+      expect(timelineStopCardAbove(tab, sampled), tab).toBeUndefined();
+      expect(timelineStopCardAbove(tab, DockExplanation.Showing()), tab).toBeUndefined();
     }
   });
 });

@@ -28,9 +28,11 @@ import { pillView } from "../state/Pill.ts";
 import { ShellState, dragSize, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
 import type { Viewport } from "../state/Shell.ts";
 import { stripItems } from "../state/StatusStrip.ts";
+import { timelineStopCardAbove } from "../state/StopCard.ts";
 import type { StripTone } from "../state/StatusStrip.ts";
 import { TAB_LABELS, tabCount, tabKey } from "../state/Tabs.ts";
 import { Log } from "./Log.tsx";
+import { StoppedBox } from "./panels/StoppedBox.tsx";
 import { Inspector } from "./panels/Inspector.tsx";
 import { PolicyExplorer } from "./panels/PolicyExplorer.tsx";
 import { RoleViewer } from "./panels/RoleViewer.tsx";
@@ -316,6 +318,8 @@ function OpenDock(props: {
 }): ReactElement {
   const { placement, size, root, model, sessions, ids, viewport, grid } = props;
   const tab = useStore(model.dock).tab;
+  // The timeline's stop is drawn above the old dock's other timeline screens; the Log draws its own, and the card is silent.
+  const stop = timelineStopCardAbove(tab, useStore(model.explanation));
   const geometry: CustomProperties = { "--qd-size": `${size}px` };
   return (
     <div className={`qd-dock qd-dock--${placement}`} role="region" aria-label="Qadi devtools" style={geometry}>
@@ -330,6 +334,7 @@ function OpenDock(props: {
           tabIndex={0}
           data-focus="panel"
         >
+          {stop !== undefined && <StoppedBox view={stop} onRestart={() => model.timelineStatus.restart()} />}
           {tab === "log" && <Log root={root} model={model} grid={grid} titleId={ids.logTitle} />}
           {tab === "inspector" && <Inspector model={model} />}
           {tab === "policies" && <PolicyExplorer session={model.explorer} />}

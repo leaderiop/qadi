@@ -5,8 +5,8 @@
  * the table component with props, and row 6 makes a row a grid `row` whose cells are `gridcell`s with one
  * roving tab stop; a row's selection is the model's `selectedKey`, which the old component handed to `onSelect`.
  *
- * `selects on Space` is not here: the island's grid selects on Enter only (the grid key list) and the old row's expected
- * value, that Space selects, moves only with the owner's approval; `122-test-map-shell.md` lists it.
+ * `selects on Space` holds the old value: the owner approved Space as a second selecting key beside Enter (2026-12-06),
+ * and the grid's key table gained it.
  *
  * `DecisionRecord.subjectId` is top-level for both `Decided` and `Failed`, so the subject cell must read it the
  * same way whatever the outcome: a `Failed` row blanking the column is the drift the model fixes correct.
@@ -95,6 +95,15 @@ describe("keyboard selection", () => {
     await inAct(() => row(dock).focus());
 
     await press(row(dock), "Enter");
+
+    assert.strictEqual(dock.model.dock.getSnapshot().selectedKey, onlyKey(dock));
+  });
+
+  it("selects on Space", async () => {
+    const dock = await mountOpen([decisionRecord({ evaluationId: "a" })]);
+    await inAct(() => row(dock).focus());
+
+    await press(row(dock), " ");
 
     assert.strictEqual(dock.model.dock.getSnapshot().selectedKey, onlyKey(dock));
   });

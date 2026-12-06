@@ -4,6 +4,7 @@ import {
   GridCommand,
   GridFollow,
   OVERSCAN,
+  PARTNER_KEY,
   ROW_HEIGHT,
   ariaRowCount,
   ariaRowIndex,
@@ -14,6 +15,7 @@ import {
   heldScrollTop,
   isAtBottom,
   newerThan,
+  pairPartner,
   survivingNeighbour,
   tabStopKey,
 } from "../../src/state/Grid.ts";
@@ -134,18 +136,36 @@ describe("gridKey: every key (BEH-QD-942, DVISL-04)", () => {
     expect(gridKey(press("Enter"), "gone", list, windowKeys, 10)).toBeUndefined();
   });
 
+  it("Space answers Inspect for the focused key exactly as Enter does, and nothing when no row has focus", () => {
+    expect(gridKey(press(" "), "k10", list, windowKeys, 10)).toEqual(GridCommand.Inspect({ key: "k10" }));
+    expect(gridKey(press(" "), undefined, list, windowKeys, 10)).toBeUndefined();
+    expect(gridKey(press(" "), "gone", list, windowKeys, 10)).toBeUndefined();
+  });
+
+  it("the partner key answers Inspect for the focused row's partner, and nothing for a row with none or a focus not in the list", () => {
+    const partners: Record<string, string | undefined> = { k10: "k60", k60: "k10", k20: "gone" };
+    const partnerOf = (key: string) => partners[key];
+
+    expect(gridKey(press(PARTNER_KEY), "k10", list, windowKeys, 10, partnerOf)).toEqual(GridCommand.Inspect({ key: "k60" }));
+    expect(gridKey(press(PARTNER_KEY), "k60", list, windowKeys, 10, partnerOf)).toEqual(GridCommand.Inspect({ key: "k10" }));
+    expect(gridKey(press(PARTNER_KEY), "k11", list, windowKeys, 10, partnerOf)).toBeUndefined();
+    expect(gridKey(press(PARTNER_KEY), "k20", list, windowKeys, 10, partnerOf)).toBeUndefined();
+    expect(gridKey(press(PARTNER_KEY), undefined, list, windowKeys, 10, partnerOf)).toBeUndefined();
+    expect(gridKey(press(PARTNER_KEY), "k10", list, windowKeys, 10)).toBeUndefined();
+  });
+
   it("answers nothing for an unhandled key, and for Ctrl with any key but Home and End", () => {
-    for (const key of ["a", "Tab", "Escape", " ", "ArrowLeft", "Shift"]) {
+    for (const key of ["a", "Tab", "Escape", "ArrowLeft", "Shift", "P"]) {
       expect(gridKey(press(key), "k10", list, windowKeys, 10)).toBeUndefined();
     }
-    for (const key of ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter", "a"]) {
-      expect(gridKey(press(key, true), "k10", list, windowKeys, 10)).toBeUndefined();
+    for (const key of ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter", " ", "p", "a"]) {
+      expect(gridKey(press(key, true), "k10", list, windowKeys, 10, () => "k11")).toBeUndefined();
     }
   });
 
   it("answers nothing for any key over an empty list", () => {
-    for (const key of ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", "Enter"]) {
-      expect(gridKey(press(key), undefined, [], [], 10)).toBeUndefined();
+    for (const key of ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", "Enter", " ", "p"]) {
+      expect(gridKey(press(key), undefined, [], [], 10, () => "k1")).toBeUndefined();
     }
     expect(gridKey(press("End", true), undefined, [], [], 10)).toBeUndefined();
   });
@@ -274,5 +294,31 @@ describe("the log's scroll arithmetic (DVISL-04)", () => {
     expect(gridKey({ key: "ArrowDown", ctrlKey: false, altKey: true }, "a", list, list, 3)).toBeUndefined();
     expect(gridKey({ key: "ArrowDown", ctrlKey: false, metaKey: true }, "a", list, list, 3)).toBeUndefined();
     expect(gridKey({ key: "ArrowDown", ctrlKey: false, altKey: false, metaKey: false }, "a", list, list, 3)?._tag).toBe("Move");
+    expect(gridKey({ key: PARTNER_KEY, ctrlKey: false, altKey: true }, "a", list, list, 3, () => "b")).toBeUndefined();
+    expect(gridKey({ key: PARTNER_KEY, ctrlKey: false, metaKey: true }, "a", list, list, 3, () => "b")).toBeUndefined();
+    expect(gridKey({ key: " ", ctrlKey: false, altKey: true }, "a", list, list, 3)).toBeUndefined();
+  });
+});
+
+describe("pairPartner: the other row of a focused row's pair (DVISL-04)", () => {
+  const row = (key: string, evaluationId: string) => ({ key, evaluationId });
+
+  it("answers the other half from either end", () => {
+    const rows = [row("a", "e1"), row("x", "e2"), row("b", "e1")];
+
+    expect(pairPartner("a", rows)).toBe("b");
+    expect(pairPartner("b", rows)).toBe("a");
+  });
+
+  it("answers nothing for a row with no partner among the rows, a focus that is not a row, and no rows", () => {
+    expect(pairPartner("x", [row("a", "e1"), row("x", "e2")])).toBeUndefined();
+    expect(pairPartner("gone", [row("a", "e1"), row("b", "e1")])).toBeUndefined();
+    expect(pairPartner("a", [])).toBeUndefined();
+  });
+
+  it("walks a family of three round in timeline order, so every member is reached", () => {
+    const rows = [row("a", "e"), row("b", "e"), row("c", "e")];
+
+    expect([pairPartner("a", rows), pairPartner("b", rows), pairPartner("c", rows)]).toEqual(["b", "c", "a"]);
   });
 });

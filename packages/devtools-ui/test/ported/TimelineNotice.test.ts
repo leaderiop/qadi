@@ -5,8 +5,9 @@
  * and the notice component, row 4 reads tabs by role `tab`, row 5 names the guards tab `Guards`, row 12 makes the
  * alert one sentence in the dock root's one region with the rest of the words and the reason in the card, and row 13
  * moves the alert from the box to that region: a stop is announced when it happens, whichever screen is open, and a
- * card drawn after it says nothing. TN2's placement, TN11's focus rule and TN14 and TN15's ledger rules are listed
- * in `122-test-map-shell.md` against the island test that holds them, or as blocked.
+ * card drawn after it says nothing. TN2's placement holds the old dock's four timeline screens (the owner approved the
+ * card above Inspector, Policies and Simulator, 2026-12-06); TN11's focus rule and TN14 and TN15's ledger rules are
+ * listed in `122-test-map-shell.md` against the island test that holds them.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
@@ -62,6 +63,48 @@ describe("the timeline notice", () => {
       assert.strictEqual(stopCards(dock).length, 0, tab);
     }
     assert.strictEqual(alertText(dock), "");
+  });
+
+  it("TN2 a stop shows the card above the four timeline screens and nowhere else", async () => {
+    const dock = await inAct(() => mountDock({ source: dyingSource() }));
+    await settle();
+    await openDock(dock);
+    await timelineCard(dock);
+
+    for (const tab of ["Log", "Inspector", "Policies", "Simulator"] as const) {
+      await goTo(dock, tab);
+      assert.strictEqual(stopCards(dock).length, 1, tab);
+      assert.strictEqual(alertCount(dock), 1, `${tab} keeps the root's one alert`);
+      assert.isNull(dock.root.querySelector("[data-testid=qadi-stop-card] [role=alert]"), tab);
+    }
+    // Above the screen: the first thing in the tabpanel on the three screens the shell draws it for.
+    for (const tab of ["Inspector", "Policies", "Simulator"] as const) {
+      await goTo(dock, tab);
+      assert.strictEqual(dock.within.getByRole("tabpanel").firstElementChild, stopCards(dock)[0], tab);
+    }
+    for (const tab of ["Roles", "Services", "Guards"] as const) {
+      await goTo(dock, tab);
+      assert.strictEqual(stopCards(dock).length, 0, tab);
+      assert.strictEqual(alertCount(dock), 1, `${tab} keeps the root's one alert`);
+    }
+    assert.strictEqual(alertText(dock), TIMELINE_ALERT);
+  });
+
+  it("TN2 the card above a screen restarts the timeline, and is silent", async () => {
+    const dock = await inAct(() => mountDock({ source: flaky() }));
+    const alerts = watchAlert(dock);
+    await settle();
+    await openDock(dock);
+    await timelineCard(dock);
+    await goTo(dock, "Simulator");
+    assert.deepStrictEqual(alerts.announced(), [TIMELINE_ALERT]);
+
+    await inAct(() => dock.within.getByRole("button", "Restart timeline").click());
+    await settle();
+
+    assert.strictEqual(stopCards(dock).length, 0);
+    assert.deepStrictEqual(alerts.announced(), [TIMELINE_ALERT]);
+    alerts.stop();
   });
 
   it("TN3 the notice says what stopped, why, and how to start it again", async () => {

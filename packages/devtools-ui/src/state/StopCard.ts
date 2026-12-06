@@ -9,6 +9,7 @@
  * trace for the host's own process: it is carried for a collapsed block and no text here reads it (T-122-47).
  */
 import { DiagnosticsStatus, DockExplanation, StoppedFeed, explanationText } from "@qadi/devtools";
+import type { TabId } from "@qadi/devtools";
 
 /** One stopped feed's card. */
 export interface StopCardView {
@@ -53,3 +54,29 @@ export const diagnosticsStopCardOf = (status: DiagnosticsStatus): StopCardView |
   DiagnosticsStatus.$is("Stopped")(status)
     ? stopCardOf(DockExplanation.Stopped({ feed: StoppedFeed.Diagnostics({ sampled: status.sampled }), reason: status.reason }))
     : undefined;
+
+/**
+ * The tabs the shell draws the timeline's stop card above: the old dock's timeline screens other than the Log. The Log
+ * draws its own card for either feed, so it is `false` here; a closed row per tab, so a tab the model gains says whether
+ * a stop is drawn above it.
+ */
+const SHELL_DRAWS_TIMELINE_STOP: Readonly<Record<TabId, boolean>> = Object.freeze({
+  log: false,
+  inspector: true,
+  policies: true,
+  roles: false,
+  services: false,
+  simulator: true,
+  questions: false,
+});
+
+/**
+ * The card the shell draws above `tab`'s panel for the timeline's stop, `undefined` for every other tab and for a
+ * stop that is not the timeline's (the diagnostics' stop is the Services screen's own card).
+ *
+ * The card is the same silent card the Log draws: the alert stays the dock root's one region.
+ */
+export const timelineStopCardAbove = (tab: TabId, explanation: DockExplanation): StopCardView | undefined => {
+  const card = SHELL_DRAWS_TIMELINE_STOP[tab] ? stopCardOf(explanation) : undefined;
+  return card !== undefined && StoppedFeed.$is("Timeline")(card.feed) ? card : undefined;
+};

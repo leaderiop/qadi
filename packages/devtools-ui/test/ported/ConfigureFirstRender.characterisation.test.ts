@@ -10,9 +10,9 @@
  * `mountDock`. Owner row 2 is the exception for the mount and the reads: `mountDock(…, true)` is the mount,
  * unmount, mount that `StrictMode` runs, and `configure` replaces what `Activity`'s hide and show did.
  *
- * C4 and C6 are not here: their expected counts (subscribe calls, the first read's entry count) are the hooks'
- * own and read differently on the island, and an expected value moves only with the owner's approval.
- * `122-test-map-shell.md` lists both with the number each would read.
+ * C4 and C6 hold the owner's approved values (2026-12-06), which the island reads where the hooks read others: C4's
+ * subscribe counts are 1 and 2 (the hook retried a failed subscribe once, the mount subscribes once), and C6's first
+ * read is `1@50` where the hook's first render read `0@500` and then `1@50`.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -21,7 +21,7 @@ import { GatePolicy, hasPermission, permission } from "@qadi/core";
 import type { GateInstance, GateRegistry } from "@qadi/core";
 import type { DiagnosticsStatus, DockModel } from "@qadi/devtools";
 import { inAct } from "../dock/act.ts";
-import { settle } from "../support/fixtures.ts";
+import { decisionRecord, settle, sourceOf } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 
@@ -48,10 +48,12 @@ const makeRegistry = (ids: ReadonlyArray<string>) => {
   const instances = ids.map(guard);
   const live = new Set<() => void>();
   const counts = { subscribes: 0 };
+  const fails = { subscribe: false };
   const registry: GateRegistry = {
     instances: () => instances,
     subscribe: (listener) => {
       counts.subscribes += 1;
+      if (fails.subscribe) throw new Error("the registry refused the subscription");
       live.add(listener);
       return () => {
         live.delete(listener);
@@ -60,6 +62,9 @@ const makeRegistry = (ids: ReadonlyArray<string>) => {
   };
   return {
     registry,
+    failSubscribe: () => {
+      fails.subscribe = true;
+    },
     subscribes: () => counts.subscribes,
     listeners: () => live.size,
   };
@@ -135,6 +140,24 @@ describe("the first read of the dock model and what a remount does to it", () =>
     }
   });
 
+  it("C4 a registry whose subscribe throws is read as failed in every read and subscribed once", async () => {
+    // Owner-approved values: the hook retried a failed subscribe once (2 calls, 3 mounted twice); the mount subscribes once (1, 2).
+    for (const { remount, calls } of [
+      { remount: false, calls: 1 },
+      { remount: true, calls: 2 },
+    ]) {
+      const a = makeRegistry(["a"]);
+      a.failSubscribe();
+      const { lines, dock } = await mountRead({ gates: a.registry }, remount);
+
+      assert.isAbove(lines.length, 0);
+      assert.isTrue(lines.every((line) => line.includes("gates=Failed[]")));
+      assert.strictEqual(a.subscribes(), calls);
+      assert.strictEqual(a.listeners(), 0);
+      await inAct(() => dock.handle.unmount());
+    }
+  });
+
   it("C5 the diagnostics options are read on every mount, never Off between two Starting", async () => {
     for (const remount of [false, true]) {
       const handed = await mountRead({ diagnostics: neverBuilt() }, remount);
@@ -143,6 +166,31 @@ describe("the first read of the dock model and what a remount does to it", () =>
       const absent = await mountRead({}, remount);
       assert.isTrue(absent.lines.every((line) => line.startsWith("diag=Off")));
     }
+  });
+});
+
+describe("the first read of a handed capacity", () => {
+  it("C6 a capacity of 50 is read as 1 entry at 50 from the first read, never at the default 500 first", async () => {
+    // Owner-approved value: the hook's first render read `0@500` and then `1@50`; the island builds the model with the
+    // source's synchronous backlog and the handed capacity before the mount returns, so its first read is `1@50`.
+    const source = sourceOf([decisionRecord({ evaluationId: "a", at: 100 })]);
+    const readOf = (dock: MountedDock): string => {
+      const { entries, capacity } = dock.model.timeline.getSnapshot();
+      return `${entries.length}@${capacity}`;
+    };
+
+    const bounded = await inAct(() => mountDock({ source, capacity: 50 }));
+    const seen = [readOf(bounded)];
+    await settle();
+    seen.push(readOf(bounded));
+    assert.deepStrictEqual(seen, ["1@50", "1@50"]);
+
+    // The same rule with no capacity handed: the default, from the first read.
+    const omitted = await inAct(() => mountDock({ source }));
+    const omittedSeen = [readOf(omitted)];
+    await settle();
+    omittedSeen.push(readOf(omitted));
+    assert.deepStrictEqual(omittedSeen, ["1@500", "1@500"]);
   });
 });
 

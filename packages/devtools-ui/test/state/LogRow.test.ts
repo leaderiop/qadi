@@ -1,6 +1,6 @@
 import { DockExplanation, StoppedFeed, explanationFix, explanationText, pairedEntries } from "@qadi/devtools";
 import { describe, expect, it } from "vitest";
-import { LogBody, VERDICT_OPTIONS, logBody, logRowView, pairCue } from "../../src/state/LogRow.ts";
+import { LogBody, VERDICT_OPTIONS, countsLine, logBody, logRowView, pairCue, pairHint } from "../../src/state/LogRow.ts";
 import { stored, timelineOf } from "../support/timelines.ts";
 import { emptyTimeline, ingestAll } from "@qadi/devtools";
 
@@ -49,6 +49,38 @@ describe("the pair cue (DVISL-04)", () => {
     expect([origin, continuation, alone].map((row) => row && pairCue(row))).toEqual(["⇅ continued", "⇅ continues", undefined]);
     expect([first, second].map((row) => row && pairCue(row))).toEqual(["⇅ differs", "⇅ differs"]);
     expect(second && logRowView(second)).toMatchObject({ differs: true, continues: true });
+  });
+});
+
+describe("the pair hint (DVISL-04)", () => {
+  it("names the partner key on a paired row and is absent on a row alone", () => {
+    const [origin, continuation, alone] = rowsOf(
+      stored("p", 1, "allow", "alice", { environment: "Server" }),
+      stored("p", 2, "allow", "alice", { environment: "Client" }),
+      stored("q", 3),
+    );
+
+    expect(origin && logRowView(origin).pairHint).toBe("Press p to move to the other row of this pair.");
+    expect(continuation && logRowView(continuation).pairHint).toBe("Press p to move to the other row of this pair.");
+    expect(alone && logRowView(alone).pairHint).toBeUndefined();
+    expect(pairHint("⇅ differs")).toBe("Press p to move to the other row of this pair.");
+    expect(pairHint(undefined)).toBeUndefined();
+  });
+});
+
+describe("the counts line (DVISL-04)", () => {
+  const counts = { decisions: 40, allows: 30, denies: 7, errors: 3, orphans: 0 };
+
+  it("says decisions, denied and errors, in the old dock's words", () => {
+    expect(countsLine(counts)).toBe("40 decisions · 7 denied · 3 errors");
+  });
+
+  it("adds the unattached count only when an outcome has no decision", () => {
+    expect(countsLine({ ...counts, orphans: 1 })).toBe("40 decisions · 7 denied · 3 errors · 1 unattached");
+  });
+
+  it("states zero where there is none", () => {
+    expect(countsLine({ decisions: 0, allows: 0, denies: 0, errors: 0, orphans: 0 })).toBe("0 decisions · 0 denied · 0 errors");
   });
 });
 

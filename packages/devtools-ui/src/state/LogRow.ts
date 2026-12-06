@@ -10,7 +10,8 @@
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import { displayOfVerdict, entryKey, erasedInputOf, explanationFix, explanationText, verdictOf } from "@qadi/devtools";
-import type { DockExplanation, PairedEntry, TimelineEntry, Verdict } from "@qadi/devtools";
+import type { Counts, DockExplanation, PairedEntry, TimelineEntry, Verdict } from "@qadi/devtools";
+import { PARTNER_KEY } from "./Grid.ts";
 import { treatmentOf } from "./VerdictTreatment.ts";
 import type { Treatment } from "./VerdictTreatment.ts";
 
@@ -27,6 +28,19 @@ export const pairCue = (row: PairedEntry): string | undefined => {
   return row.role === "Origin" ? "⇅ continued" : "⇅ continues";
 };
 
+/** What a paired row says about reaching its partner; `undefined` for a row alone, which has none. */
+export const pairHint = (pair: string | undefined): string | undefined =>
+  pair === undefined ? undefined : `Press ${PARTNER_KEY} to move to the other row of this pair.`;
+
+/**
+ * The counts of the whole timeline, in the old dock's words: decisions, denied and errors, and the unattached
+ * outcomes only when there are any. Never of the filtered rows, so a filter does not move them.
+ */
+export const countsLine = (counts: Counts): string =>
+  `${counts.decisions} decisions · ${counts.denies} denied · ${counts.errors} errors${
+    counts.orphans === 0 ? "" : ` · ${counts.orphans} unattached`
+  }`;
+
 /** One row's cells. */
 export interface LogRowView {
   readonly key: string;
@@ -40,6 +54,8 @@ export interface LogRowView {
   readonly duration: string;
   /** `undefined` for a row with no partner: a column of "alone" costs a glance per row. */
   readonly pair: string | undefined;
+  /** The pair cell's description: the key that moves to the partner; `undefined` with no pair. */
+  readonly pairHint: string | undefined;
   readonly evaluationId: string;
   readonly differs: boolean;
   readonly continues: boolean;
@@ -69,6 +85,7 @@ const durationOf = (entry: TimelineEntry): string => {
 export const logRowView = (row: PairedEntry): LogRowView => {
   const { entry } = row;
   const decision = entry._tag === "TimelineDecision" ? entry.decision : undefined;
+  const pair = pairCue(row);
   return {
     key: entryKey(entry),
     environment: entry.environment,
@@ -78,7 +95,8 @@ export const logRowView = (row: PairedEntry): LogRowView => {
     erased: decision === undefined ? undefined : erasedInputOf(decision.erased),
     verdict: treatmentOf(displayOfVerdict(verdictOf(entry))),
     duration: durationOf(entry),
-    pair: pairCue(row),
+    pair,
+    pairHint: pairHint(pair),
     evaluationId: entry.evaluationId,
     differs: row.disagrees,
     continues: row.role === "Continuation",

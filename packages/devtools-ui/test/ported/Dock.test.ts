@@ -27,7 +27,7 @@ import {
   role,
 } from "@qadi/core";
 import type { Decision, Policy } from "@qadi/core";
-import { explanationText } from "@qadi/devtools";
+import { entryKey, explanationText } from "@qadi/devtools";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { declarationsOf } from "../styles/cssRule.ts";
 import { inAct } from "../dock/act.ts";
@@ -50,6 +50,8 @@ import {
 } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
+
+const PAIR_HINT = "Press p to move to the other row of this pair.";
 
 const write = permission("doc", "write");
 const reader = role({ name: "reader", permissions: [read] });
@@ -100,6 +102,41 @@ describe("the dock", () => {
     const title = explanationText(dock.model.explanation.getSnapshot())?.title;
     assert.isDefined(title);
     assert.strictEqual(dock.root.querySelector(".qd-card-title")?.textContent, title);
+  });
+
+  it("reports counts of the whole timeline", async () => {
+    const dock = await mountOpen(
+      [
+        decisionRecord({ evaluationId: "a", at: 100 }),
+        decisionRecord({
+          evaluationId: "e",
+          at: 200,
+          outcome: new Failed({ error: new MissingResource({ attribute: "doc.owner" }) }),
+        }),
+        obligationRecord({ evaluationId: "ghost", at: 300 }),
+      ],
+      {},
+      3,
+    );
+
+    const counts = dock.root.querySelector("[data-testid=qadi-counts]")?.textContent ?? "";
+    assert.include(counts, "2 decisions");
+    assert.include(counts, "1 errors");
+    assert.include(counts, "1 unattached");
+  });
+
+  it("the counts of the whole timeline do not narrow with the filter", async () => {
+    const dock = await mountOpen([
+      decisionRecord({ evaluationId: "a", at: 100, subjectId: "alice" }),
+      decisionRecord({ evaluationId: "b", at: 200, subjectId: "bob" }),
+    ]);
+    const before = dock.root.querySelector("[data-testid=qadi-counts]")?.textContent;
+
+    await inAct(() => dock.model.dock.setFilters({ ...dock.model.dock.getSnapshot().filters, text: "bob" }));
+
+    assert.strictEqual(bodyRows(dock).length, 1);
+    assert.strictEqual(dock.root.querySelector("[data-testid=qadi-counts]")?.textContent, before);
+    assert.strictEqual(before, "2 decisions · 0 denied · 0 errors");
   });
 
   it("pauses and resumes", async () => {
@@ -214,6 +251,50 @@ describe("screen 1 — the decision log", () => {
     const dock = await mountOpen([decisionRecord({ evaluationId: "a", at: 100, environment: "lambda-eu-3" })]);
 
     assert.deepStrictEqual(column(dock, "env"), ["lambda-eu-3"]);
+  });
+
+  it("the pair badge moves to the partner, from either end", async () => {
+    const dock = await mountOpen([
+      decisionRecord({ evaluationId: "ev-7", at: 100, environment: "Server" }),
+      decisionRecord({ evaluationId: "ev-7", at: 200, environment: "Client" }),
+    ]);
+    const [origin, continuation] = dock.model.timeline.getSnapshot().entries.map(entryKey);
+    const rowAt = (index: number): HTMLElement => {
+      const found = bodyRows(dock)[index];
+      if (found === undefined) throw new Error(`no row ${String(index)}`);
+      return found;
+    };
+    const pressP = async (index: number): Promise<void> => {
+      await inAct(() => rowAt(index).focus());
+      await inAct(() => rowAt(index).dispatchEvent(new KeyboardEvent("keydown", { key: "p", bubbles: true, cancelable: true })));
+    };
+
+    // The cue names the key, in the pair cell's description and in the row's own accessible text.
+    assert.strictEqual(rowAt(0).querySelector(".qd-col-pair")?.getAttribute("title"), PAIR_HINT);
+    assert.include(rowAt(0).querySelector(".qd-col-env")?.textContent ?? "", PAIR_HINT);
+
+    // From the origin, to the continuation: selected, and read in the inspector.
+    await pressP(0);
+    assert.strictEqual(dock.model.dock.getSnapshot().selectedKey, continuation);
+    assert.include(text(dock, "qadi-inspector"), "Client");
+
+    // Back to the log, and from the continuation to the origin.
+    await goTo(dock, "Log");
+    await pressP(1);
+    assert.strictEqual(dock.model.dock.getSnapshot().selectedKey, origin);
+    assert.include(text(dock, "qadi-inspector"), "Server");
+  });
+
+  it("the partner key does nothing on a row alone, or when the partner is no longer held", async () => {
+    const dock = await mountOpen([decisionRecord({ evaluationId: "solo", at: 100 })]);
+    const [only] = bodyRows(dock);
+    assert.isNull(only?.querySelector(".qd-col-pair")?.getAttribute("title"));
+
+    await inAct(() => only?.focus());
+    await inAct(() => only?.dispatchEvent(new KeyboardEvent("keydown", { key: "p", bubbles: true, cancelable: true })));
+
+    assert.isUndefined(dock.model.dock.getSnapshot().selectedKey);
+    assert.strictEqual(dock.model.dock.getSnapshot().tab, "log");
   });
 
   it("a disagreeing pair is marked on both rows", async () => {
