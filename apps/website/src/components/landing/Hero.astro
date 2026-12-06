@@ -1,0 +1,120 @@
+---
+// The landing's hero: headline, install line, version badge and the typed walkthrough (LAND-01).
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
+import { stepInfo } from "../../data/landing-content.js";
+
+type Facts = ReturnType<typeof readFacts>;
+interface Props {
+  facts: Facts;
+  nodeFloor: string;
+  peerExceptions: Facts["packages"];
+  releasedCount: number;
+}
+const { facts, nodeFloor, peerExceptions, releasedCount } = Astro.props;
+---
+
+   {/* `main` stays position:relative for the whole page (see the note below),
+       so the hero's absolutely-positioned decorative layers — including the
+       canvas mount `initHeroArt` sizes itself against — need their own
+       position:relative wrapper here. Without one, "inset:0" resolves
+       against `main`'s full-page containing block instead of the hero's own
+       bounds, stretching the canvas (and the cost of redrawing it every
+       frame) to the height of the entire page. */}
+   <div style="position:relative;">
+    <div style="position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0.5;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23c9a227' stroke-opacity='0.16' stroke-width='1'%3E%3Cpolygon points='50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4'/%3E%3Cpolygon points='16,0 0,16 -16,0 0,-16'/%3E%3Cpolygon points='106,0 90,16 74,0 90,-16'/%3E%3Cpolygon points='16,90 0,106 -16,90 0,74'/%3E%3Cpolygon points='106,90 90,106 74,90 90,74'/%3E%3C/g%3E%3C/svg%3E&quot;);background-size:90px 90px;-webkit-mask-image:radial-gradient(ellipse 75% 85% at 50% 32%, black, transparent 78%);mask-image:radial-gradient(ellipse 75% 85% at 50% 32%, black, transparent 78%);"></div>
+    {/* A critique flagged the radial-gradient color wash this block used to
+        carry as brushing against DESIGN.md's own Don't ("a gradient-heavy
+        hero background") — restrained as it was, it's still that pattern,
+        and it duplicated the angular star-pattern overlay immediately above
+        as a second, redundant ambient layer. Removed rather than tuned
+        further: the star pattern alone already carries the hero's texture,
+        with no non-angular wash competing for the same job. */}
+    <div id="hero-art-mount" style="position:absolute;inset:0;z-index:0;opacity:0.55;pointer-events:none;"></div>
+    <div class="hero-grid" style="position:relative;z-index:1;display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center;max-width:1280px;margin:0 auto;padding:96px 48px 88px;">
+      <div>
+        {/* Was the first thing on the page, above the H1: a critique flagged
+            that a skim-reader hit "unpublished" before any differentiator
+            copy. The status is unchanged — same words, same prominence,
+            still above the fold — just reordered to the end of the hero
+            column so the pitch reads first. Animation-delay classes are
+            renumbered (d2→d5) to match this new visual order; the right
+            column's code panel (d6) is untouched. */}
+        {/* Deliberately not `.hero-in` like d2-d6 below: this is the hero's
+            (and the page's) most likely LCP element, so it paints
+            immediately rather than starting at opacity:0 under a fade-in —
+            a critique flagged the fade as inflating measured LCP for the
+            one element that matters most for it. Everything after it still
+            gets the cascading reveal. */}
+        <h1 class="serif hero-title" style="font-size:58px;line-height:1.12;font-weight:400;margin:0 0 24px;letter-spacing:0.005em;">
+          Effect-native<br /><span style="color:var(--verdict-teal-bright);">authorization</span><br />for TypeScript.
+        </h1>
+        <p class="hero-in d2" style="font-size:18px;line-height:1.6;color:var(--testimony-bright);margin:0 0 36px;max-width:480px;">
+          One call decides who can do what, and which fields they can see. Built from permission tokens, a role DAG, a schema-derived policy ADT, and a single <span class="mono" style="color:var(--parchment-dim);">Effect</span>-returning evaluator — one definition per concept, so the type and its JSON codec can't drift apart.
+        </p>
+        <div class="hero-in d3" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px;">
+          <a href="https://github.com/leaderiop/qadi" class="btn-primary" style="display:flex;align-items:center;gap:8px;padding:12px 20px;background:var(--verdict-teal);border-radius:6px;color:var(--ink-void);font-weight:600;font-size:14px;">View on GitHub</a>
+          <a href="/docs/" class="btn-outline" style="display:flex;align-items:center;gap:8px;padding:12px 20px;border:1px solid oklch(1 0 0 / 0.16);border-radius:6px;color:var(--parchment);font-size:14px;background:oklch(0.17 0.014 260 / 0.7);">Read the docs</a>
+        </div>
+        <div class="mono hero-in d4" style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;color:var(--navlink);max-width:340px;margin-bottom:20px;">
+          <span style="color:var(--verdict-teal-bright);">$</span>
+          <span style="flex:1;">pnpm add @qadi/core effect</span>
+          <button id="copy-install" type="button" class="copy-btn mono" aria-label="Copy install command" style="cursor:pointer;color:var(--footnote);border:none;border-left:1px solid var(--hairline);background:transparent;padding-left:12px;font-size:13px;">copy</button>
+          {/* A `role="status"` region separate from the button itself: a
+              screen reader does not reliably announce an aria-live update on
+              the element the user's own focus is currently sitting on (a
+              critique reproduced this on VoiceOver/Safari), so the status
+              text lives here instead of on #copy-install. Visually hidden —
+              the button's own text already carries the sighted-user feedback. */}
+          <span id="copy-install-status" class="sr-only" role="status" aria-live="polite"></span>
+        </div>
+        <p class="mono hero-in d4" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 20px;">Requires Node {nodeFloor}. Every package peers on <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span>{peerExceptions.map((p, i) => <>{i === 0 ? ", except " : ", "}<span style="color:var(--parchment-dim);">{p.name}</span> (effect@{p.effectPeer})</>)}.</p>
+        <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:12px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
+          <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>
+          v{facts.version} · pre-1.0, API may move · {releasedCount} of {facts.packages.length} packages on npm
+        </div>
+        {/* The hero's ambient star-field canvas (`initHeroArt` in landing.js)
+            otherwise runs indefinitely with no stop mechanism beyond the
+            OS-level prefers-reduced-motion setting — a critique flagged that
+            as the one auto-animating element on the page without the WCAG
+            2.2.2 in-page pause every other cycle here already has. In normal
+            document flow, not absolutely positioned over the art itself, so
+            it never sits on top of the hero copy it controls. */}
+        <button id="hero-art-pause-btn" type="button" class="replay-btn mono hero-in d5" aria-pressed="false" style="margin-top:4px;font-size:11px;color:var(--footnote);cursor:pointer;border:none;background:transparent;padding:0;">⏸ pause background</button>
+      </div>
+
+      <div class="mono hero-in d6" style="background:oklch(0.13 0.012 260 / 0.92);border:1px solid oklch(1 0 0 / 0.1);border-radius:10px;overflow:hidden;box-shadow:0 24px 60px oklch(0 0 0 / 0.45);backdrop-filter:blur(4px);">
+        <div style="height:2px;background:linear-gradient(90deg,var(--verdict-teal),var(--seal-gold) 50%,var(--verdict-teal));"></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--hairline);">
+          {/* These three dots echo macOS window-chrome, decoratively — not a
+              verdict. The first used to be colored with the same Deny-red
+              hue this page reserves everywhere else for an actual Deny
+              outcome (see #architecture's Allow/Deny chips); a critique
+              flagged that as the one place on the page where red carries no
+              verdict meaning at all, breaking DESIGN.md's Two-Accent Rule.
+              Recolored to a neutral gray so red stays meaning-locked. */}
+          <span style="width:9px;height:9px;transform:rotate(45deg);background:var(--window-chrome);"></span>
+          <span style="width:9px;height:9px;transform:rotate(45deg);background:var(--seal-gold);"></span>
+          <span style="width:9px;height:9px;transform:rotate(45deg);background:var(--verdict-teal);"></span>
+          <span style="margin-left:8px;font-size:12px;color:var(--footnote);">document.ts</span>
+          <button id="pause-btn" type="button" class="replay-btn mono" aria-pressed="false" style="margin-left:auto;font-size:11px;color:var(--footnote);cursor:pointer;border:none;background:transparent;">⏸ pause</button>
+          <button id="replay-btn" type="button" class="replay-btn mono" style="margin-left:12px;font-size:11px;color:var(--footnote);cursor:pointer;border:none;background:transparent;">↺ replay</button>
+        </div>
+        <div style="padding:22px 22px 16px;min-height:300px;"><pre id="typed-code" style="margin:0;font-size:12.5px;line-height:1.75;white-space:pre-wrap;font-family:'IBM Plex Mono',monospace;"></pre></div>
+        <div style="border-top:1px solid var(--hairline);padding:16px 22px 18px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <span id="cap-num" class="mono" style="font-size:11px;color:var(--verdict-teal-bright);"></span>
+            <span id="cap-title" style="font-size:13.5px;font-weight:600;color:var(--parchment);"></span>
+            <div style="margin-left:auto;display:flex;gap:6px;">
+              {stepInfo.map((info, i) => (
+                <button type="button" class="step-dot" data-idx={i} aria-label={`Go to step ${i + 1}: ${info.title}`} aria-current={i === 0 ? "true" : "false"} style="appearance:none;width:18px;height:4px;padding:0;margin:0;border:none;border-radius:999px;cursor:pointer;background:oklch(1 0 0 / 0.15);transition:background 0.3s;"></button>
+              ))}
+            </div>
+          </div>
+          <p id="cap-body" aria-live="polite" style="font-size:12.5px;line-height:1.6;color:var(--testimony);margin:0;min-height:40px;max-width:68ch;"></p>
+        </div>
+      </div>
+    </div>
+   </div>
