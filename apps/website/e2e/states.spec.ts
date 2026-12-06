@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { expectClears, measure } from "./contrast.ts";
 import { activeName, expect, focusField, setField, test } from "./fixtures.ts";
 
 interface Preset {
@@ -514,81 +515,6 @@ test.describe("motion allowed", () => {
       .not.toBe("none");
   });
 });
-
-/** One pair to measure: a foreground read from an element's property, a background read the same way. */
-interface Pair {
-  readonly name: string;
-  readonly fg: readonly [selector: string, property: string];
-  /** Absent: the nearest opaque background behind the foreground's own element. */
-  readonly bg?: readonly [selector: string, property: string];
-  readonly min: 3 | 4.5;
-}
-
-/**
- * Resolves each pair's colours to sRGB through a 1x1 canvas in the page, then computes the WCAG 2.1 contrast ratio
- * on linear channels: `(Y_light + 0.05) / (Y_dark + 0.05)` with `Y = 0.2126 R + 0.7152 G + 0.0722 B`. The canvas rounds
- * each channel to 8 bits, so a ratio can differ from the unrounded figure by about 0.01.
- */
-const measure = (page: Page, pairs: ReadonlyArray<Pair>) =>
-  page.evaluate((items) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1;
-    canvas.height = 1;
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (context === null) throw new Error("no 2d context");
-    const rgba = (css: string): [number, number, number, number] => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = "#000000";
-      context.fillStyle = css;
-      context.fillRect(0, 0, 1, 1);
-      const data = context.getImageData(0, 0, 1, 1).data;
-      return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0];
-    };
-    const luminance = ([r, g, b]: [number, number, number, number]) => {
-      const linear = (value: number) => {
-        const channel = value / 255;
-        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-      };
-      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-    };
-    // A selector may end in a pseudo-element (`#plain-editor:checked::before`), read through `getComputedStyle`'s second argument.
-    const read = (selector: string, property: string) => {
-      const [base = "", pseudo] = selector.split("::");
-      const element = document.querySelector(base);
-      if (element === null) throw new Error(`no element ${selector}`);
-      const value = getComputedStyle(element, pseudo === undefined ? null : `::${pseudo}`).getPropertyValue(property);
-      if (value === "") throw new Error(`no ${property} on ${selector}`);
-      return value;
-    };
-    const behind = (selector: string) => {
-      for (let node = document.querySelector(selector.split("::")[0] ?? ""); node !== null; node = node.parentElement) {
-        const color = rgba(getComputedStyle(node).backgroundColor);
-        if (color[3] === 255) return color;
-      }
-      throw new Error(`no opaque background behind ${selector}`);
-    };
-    return items.map((item) => {
-      const painted = rgba(read(item.fg[0], item.fg[1]));
-      const background = item.bg === undefined ? behind(item.fg[0]) : rgba(read(item.bg[0], item.bg[1]));
-      // A translucent foreground (an alpha border) is seen over its background, so it is composited before it is rated.
-      const alpha = painted[3] / 255;
-      const foreground: [number, number, number, number] = [
-        painted[0] * alpha + background[0] * (1 - alpha),
-        painted[1] * alpha + background[1] * (1 - alpha),
-        painted[2] * alpha + background[2] * (1 - alpha),
-        255,
-      ];
-      const a = luminance(foreground);
-      const b = luminance(background);
-      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-      return { name: item.name, min: item.min, ratio: Math.round(ratio * 100) / 100 };
-    });
-  }, pairs);
-
-const expectClears = (state: string, rows: ReadonlyArray<{ name: string; min: number; ratio: number }>) => {
-  for (const row of rows) console.log(`contrast ${state} | ${row.name} | ${row.ratio} (needs ${row.min})`);
-  expect(rows.filter((row) => row.ratio < row.min)).toEqual([]);
-};
 
 const INK: readonly [string, string] = ["body", "background-color"];
 

@@ -22,7 +22,7 @@ const anchor = (id: string) => `#${sectionById(id).id}`;
         <p style="font-size:13px;line-height:1.6;color:var(--footnote);margin:0;max-width:380px;">Effect-native authorization for TypeScript: one schema, one evaluator, decisions that explain themselves.</p>
       </div>
       <div class="footer-links" style="display:flex;gap:64px;">
-        <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;flex-direction:column;">
           <span class="mono" style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">project</span>
           <a href="https://github.com/leaderiop/qadi" class="mono footer-link" style="font-size:13px;color:var(--testimony);">GitHub</a>
           <a href="/docs/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Docs</a>
@@ -32,7 +32,7 @@ const anchor = (id: string) => `#${sectionById(id).id}`;
              (architecture) → proof (the evidence) is the shortest path back to the page's own argument, not an
              arbitrary sample. A reader who scrolls straight to the footer has a footer-level path back to the
              numbers that answer "why trust a pre-1.0 library". -->
-        <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;flex-direction:column;">
           <span class="mono" style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">explore</span>
           <a href={anchor("problem")} class="mono footer-link" style="font-size:13px;color:var(--testimony);">the problem</a>
           <a href={anchor("surfaces")} class="mono footer-link" style="font-size:13px;color:var(--testimony);">one policy</a>
@@ -42,7 +42,7 @@ const anchor = (id: string) => `#${sectionById(id).id}`;
         </div>
         {/* The site's other pages, reached from the landing and the footer; the new index pages are listed ahead of
             the blog and the compliance page. Additive: it does not touch "project" or "explore" above. */}
-        <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;flex-direction:column;">
           <span class="mono" style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">site</span>
           <a href="/features/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Features</a>
           <a href="/models/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Models</a>

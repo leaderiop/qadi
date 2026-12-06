@@ -220,7 +220,10 @@ button:focus-visible,
   box-shadow: 0 10px 28px oklch(0.72 0.15 195 / 0.35);
 }
 
+/* The border colour lives here and not in the markup, so the hover rule below can win; Footnote on Ink is 4.85:1 as a
+   non-text cue (UI-SPEC Color). */
 .btn-outline {
+  border-color: var(--footnote);
   transition: border-color 0.3s, transform 0.3s;
 }
 .btn-outline:hover {
@@ -331,7 +334,12 @@ button:focus-visible,
   background: var(--ink-raised) !important;
 }
 
+/* A 44px row per link (UI-SPEC Spacing): the column's gap is zero, so the taller hit area replaces the old gap and adds
+   only the difference to the page's height. */
 .footer-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   transition: color 0.3s;
 }
 .footer-link:hover {
