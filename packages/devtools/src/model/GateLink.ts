@@ -107,3 +107,26 @@ export const explanationTopOf = (
   const level = root.children.length > 0 ? root.children : [root];
   return { lines: level.slice(0, TOP_LINES).map(lineOf), more: Math.max(0, level.length - TOP_LINES) };
 };
+
+/**
+ * The gates a snapshot re-decided, with the memory the next call reads.
+ *
+ * A gate flashes when it holds a decision id and `last` holds a different one for it: a first
+ * decision does not flash, a same-verdict re-decision does, and an interlude with no id (a re-check)
+ * keeps the earlier id, so the id after it flashes. The memory holds only gates present now, so it is
+ * bounded by the live gates, and reading the same instances again flashes nothing.
+ */
+export const redecidedGates = (
+  last: ReadonlyMap<string, string>,
+  instances: ReadonlyArray<GateInstance>,
+): { readonly flashed: ReadonlySet<string>; readonly last: ReadonlyMap<string, string> } => {
+  const flashed = new Set<string>();
+  const next = new Map<string, string>();
+  for (const { id, decisionId } of instances) {
+    const before = last.get(id);
+    if (decisionId !== undefined && before !== undefined && before !== decisionId) flashed.add(id);
+    const kept = decisionId ?? before;
+    if (kept !== undefined) next.set(id, kept);
+  }
+  return { flashed, last: next };
+};
