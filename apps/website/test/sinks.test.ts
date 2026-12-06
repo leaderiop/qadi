@@ -15,21 +15,52 @@ const RULES = [
   "set-attribute-on",
   "string-timer",
   "set-html",
+  "set-html-unsafe",
+  "contextual-fragment",
+  "dom-parser",
+  "srcdoc",
+  "set-attribute-url",
+  "set-attribute-dynamic",
 ] as const;
 type Rule = (typeof RULES)[number];
 
 type Kind = "js" | "astro";
 
-/** The object and member name of `a.b` or `a["b"]`, when `a` is a plain identifier. */
-const member = (node: ts.Node): { readonly object: string; readonly name: string } | undefined => {
-  if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression)) {
-    return { object: node.expression.text, name: node.name.text };
+/** The global objects whose own members are the same names a bare identifier reads: `window.eval` is `eval`. */
+const GLOBAL_OBJECTS = ["window", "globalThis", "self"];
+
+/** The name of `x`, `window.x` or `globalThis.x`, when `x` is a plain identifier. */
+const globalName = (node: ts.Expression): string | undefined => {
+  if (ts.isIdentifier(node)) return node.text;
+  if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) && GLOBAL_OBJECTS.includes(node.expression.text)) {
+    return node.name.text;
   }
-  if (ts.isElementAccessExpression(node) && ts.isIdentifier(node.expression) && ts.isStringLiteralLike(node.argumentExpression)) {
-    return { object: node.expression.text, name: node.argumentExpression.text };
+  if (
+    ts.isElementAccessExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    GLOBAL_OBJECTS.includes(node.expression.text) &&
+    ts.isStringLiteralLike(node.argumentExpression)
+  ) {
+    return node.argumentExpression.text;
   }
   return undefined;
 };
+
+/** The object and member name of `a.b` or `a["b"]`, when `a` is a plain identifier or `window.a`. */
+const member = (node: ts.Node): { readonly object: string; readonly name: string } | undefined => {
+  if (ts.isPropertyAccessExpression(node)) {
+    const object = globalName(node.expression);
+    return object === undefined ? undefined : { object, name: node.name.text };
+  }
+  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
+    const object = globalName(node.expression);
+    return object === undefined ? undefined : { object, name: node.argumentExpression.text };
+  }
+  return undefined;
+};
+
+/** The attributes whose value is a URL or a document, so a visitor value there is a script or a page of its own. */
+const URL_ATTRIBUTES = ["srcdoc", "href", "src", "formaction", "xlink:href"];
 
 /** The property name of `x.b` or `x["b"]` whatever `x` is, for the sinks that are named by the property alone. */
 const propertyName = (node: ts.Node): string | undefined => {
@@ -58,25 +89,26 @@ const findCodeSinks = (source: string): ReadonlyArray<Rule> => {
     if (name === "innerHTML") found.add("inner-html");
     if (name === "outerHTML") found.add("outer-html");
     if (name === "insertAdjacentHTML") found.add("insert-adjacent-html");
+    if (name === "setHTMLUnsafe" || name === "parseHTMLUnsafe" || name === "setHTML") found.add("set-html-unsafe");
+    if (name === "createContextualFragment") found.add("contextual-fragment");
+    if (name === "srcdoc") found.add("srcdoc");
     if (ts.isCallExpression(node)) {
       const callee = node.expression;
+      const called = globalName(callee);
       const [first] = node.arguments;
-      if (ts.isIdentifier(callee) && callee.text === "eval") found.add("eval");
-      if (ts.isIdentifier(callee) && callee.text === "Function") found.add("new-function");
-      if (ts.isIdentifier(callee) && (callee.text === "setTimeout" || callee.text === "setInterval") && isStringArgument(first)) {
-        found.add("string-timer");
-      }
-      if (
-        propertyName(callee) === "setAttribute" &&
-        first !== undefined &&
-        ts.isStringLiteralLike(first) &&
-        first.text.toLowerCase().startsWith("on")
-      ) {
-        found.add("set-attribute-on");
+      if (called === "eval") found.add("eval");
+      if (called === "Function") found.add("new-function");
+      if ((called === "setTimeout" || called === "setInterval") && isStringArgument(first)) found.add("string-timer");
+      if (propertyName(callee) === "setAttribute" && first !== undefined) {
+        if (!ts.isStringLiteralLike(first)) found.add("set-attribute-dynamic");
+        else if (first.text.toLowerCase().startsWith("on")) found.add("set-attribute-on");
+        else if (URL_ATTRIBUTES.includes(first.text.toLowerCase())) found.add("set-attribute-url");
       }
     }
-    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "Function") {
-      found.add("new-function");
+    if (ts.isNewExpression(node)) {
+      const constructed = globalName(node.expression);
+      if (constructed === "Function") found.add("new-function");
+      if (constructed === "DOMParser") found.add("dom-parser");
     }
     ts.forEachChild(node, visit);
   };
@@ -88,7 +120,7 @@ const findCodeSinks = (source: string): ReadonlyArray<Rule> => {
  * The rules a source breaks. A page (`astro`) is read as its frontmatter and each `<script>` body, as code,
  * plus its remaining template text for `set:html`.
  *
- * shortcut: a call through an alias (`const e = eval; e(x)`) or through `window.` is not followed, upgrade to a type-aware scan if the page grows one.
+ * shortcut: a call through an alias (`const e = eval; e(x)`) is not followed, upgrade to a type-aware scan if the page grows one. `window.`, `globalThis.` and `self.` spellings are read as the bare name.
  */
 const findSinks = (source: string, kind: Kind): ReadonlyArray<Rule> => {
   if (kind === "js") return findCodeSinks(source);
@@ -128,7 +160,24 @@ const SINKS_SELF_CHECK: ReadonlyArray<Planted> = Object.freeze([
   planted("insertAdjacentHTML", "insert-adjacent-html", `el.insertAdjacentHTML("beforeend", x);`),
   planted("document.write", "document-write", "document.write(x);"),
   planted("setAttribute on handler", "set-attribute-on", `el.setAttribute("onclick", x);`),
+  planted("window.eval", "eval", `window.eval("1");`),
+  planted("globalThis.eval", "eval", `globalThis.eval("1");`),
+  planted("globalThis.JSON.parse", "json-parse", "globalThis.JSON.parse(x);"),
+  planted("window.JSON.parse by key", "json-parse", `window["JSON"]["parse"](x);`),
+  planted("globalThis.Function", "new-function", `globalThis.Function("return 1")();`),
+  planted("setHTMLUnsafe", "set-html-unsafe", "el.setHTMLUnsafe(x);"),
+  planted("setHTML", "set-html-unsafe", "el.setHTML(x);"),
+  planted("parseHTMLUnsafe", "set-html-unsafe", "Document.parseHTMLUnsafe(x);"),
+  planted("createContextualFragment", "contextual-fragment", "range.createContextualFragment(x);"),
+  planted("new DOMParser", "dom-parser", `new DOMParser().parseFromString(x, "text/html");`),
+  planted("srcdoc property", "srcdoc", "frame.srcdoc = x;"),
+  planted("setAttribute srcdoc", "set-attribute-url", `frame.setAttribute("srcdoc", x);`),
+  planted("setAttribute href", "set-attribute-url", `link.setAttribute("href", x);`),
+  planted("setAttribute src", "set-attribute-url", `img.setAttribute("SRC", x);`),
+  planted("setAttribute formaction", "set-attribute-url", `button.setAttribute("formaction", x);`),
+  planted("setAttribute with a computed name", "set-attribute-dynamic", "el.setAttribute(name, x);"),
   planted("setTimeout with a string", "string-timer", `setTimeout("go()", 1);`),
+  planted("window.setTimeout with a string", "string-timer", `window.setTimeout("go()", 1);`),
   planted("setInterval with a template", "string-timer", "setInterval(`go()`, 1);"),
   planted("set:html in a page template", "set-html", "---\nconst x = 1;\n---\n<div set:html={x} />\n", "astro"),
   planted("a sink in a page script", "inner-html", "---\n---\n<script>el.innerHTML = x;</script>\n", "astro"),
