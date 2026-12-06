@@ -30,6 +30,16 @@ const sizes = Object.entries(TYPE_SIZE)
 /** `theme: "system"` leaves `data-theme` off the host, or at `"system"`; both follow the page's scheme. */
 const FOLLOWS_SYSTEM = ':host(:not([data-theme="light"]):not([data-theme="dark"]))';
 
+/**
+ * What each of the island's two roots (the dock's `.qd-root` and the lens overlay's container) states for itself.
+ *
+ * A host's own rule for the island's host element wins over `:host`, so a page with `* { all: unset }` leaves the
+ * host inheriting the page's serif, its line height and its content-box model, and `:host` cannot take them back.
+ * An element inside the shadow tree is out of the page's selectors' reach, so these are stated here, on the first
+ * element in each tree, and everything below inherits them.
+ */
+const RESTATED = `font: 400 ${String(TYPE_SIZE.body)}px/1.5 ${FONT_FAMILY}; color: var(--qd-text); box-sizing: border-box;`;
+
 /** The classes whose text wraps anywhere, so long ids and reasons never widen a panel. */
 const WRAPPING = [".qd-prose", ".qd-port-call", ".qd-consequence", ".qd-reason"].join(", ");
 
@@ -46,7 +56,7 @@ const LENS_REDUCED_MOTION =
   ".qd-lens-box--flash { background: color-mix(in srgb, var(--qd-verdict) 24%, transparent); outline-width: 3px; } .qd-lens-box--failed.qd-lens-box--flash { outline-width: 4px; }";
 
 const LENS_RULES: ReadonlyArray<string> = [
-  `.qd-lens-overlay { position: fixed; inset: 0; pointer-events: none; }`,
+  `.qd-lens-overlay { position: fixed; inset: 0; pointer-events: none; ${RESTATED} }`,
   `.qd-lens-overlay--fallback { z-index: 2147483647; }`,
   `.qd-lens-box { position: fixed; left: var(--qd-x); top: var(--qd-y); width: var(--qd-w); height: var(--qd-h); pointer-events: none; outline-width: 2px; outline-offset: 2px; box-shadow: inset 0 0 0 1px var(--qd-halo); }`,
   `.qd-lens-box--allowed { outline-style: solid; outline-color: var(--qd-allow); --qd-verdict: var(--qd-allow); }`,
@@ -82,7 +92,7 @@ const LENS_RULES: ReadonlyArray<string> = [
  * reader has not asked for reduced motion, so reduced motion is instant by never being declared.
  */
 const SHELL_RULES: ReadonlyArray<string> = [
-  `.qd-root { display: contents; }`,
+  `.qd-root { display: contents; ${RESTATED} }`,
   `.qd-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`,
   `.qd-pill { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2147483647; display: inline-flex; align-items: center; gap: 8px; height: 36px; max-width: calc(100vw - 32px); padding: 0 12px; overflow: hidden; white-space: nowrap; background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 999px; box-shadow: var(--qd-shadow); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }`,
   `.qd-pill-mark { color: var(--qd-accent); font-weight: 600; }`,
@@ -219,6 +229,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-explorer-line { margin-bottom: 8px; }`,
   `.qd-explorer-over { margin-left: 4px; }`,
   `.qd-explorer-json { width: 100%; min-height: 160px; }`,
+  `@container (width < 560px) { .qd-explorer { flex-direction: column; } .qd-rail { width: auto; max-height: 96px; border-right: 0; border-bottom: 1px solid var(--qd-border); } }`,
   `.qd-guards, .qd-sim { flex: 1; min-height: 0; overflow: auto; padding: 4px; }`,
   `.qd-guards > * + *, .qd-sim > * + * { margin-top: 8px; }`,
   `.qd-small { font-size: ${String(TYPE_SIZE.label)}px; }`,
@@ -231,7 +242,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-sim-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }`,
   `.qd-sim-group { display: inline-flex; gap: 4px; }`,
   `.qd-sim-label { min-width: 130px; }`,
-  `.qd-input--wide { min-width: 320px; }`,
+  `.qd-input--wide { min-width: min(320px, 100%); max-width: 100%; }`,
   `.qd-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px 0 8px; background: var(--qd-raised); border: 1px solid var(--qd-border); border-radius: 10px; }`,
   `.qd-chip-remove { padding: 0 4px; background: transparent; color: inherit; border: 0; font: inherit; cursor: pointer; }`,
   `.qd-table { width: 100%; border-collapse: collapse; }`,

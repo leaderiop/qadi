@@ -67,6 +67,16 @@ describe("the panel card, spacing and wrap rules (DVISL-05, ADR-QD-242)", () => 
     expect(rule(".qd-wrap").get("min-width")).toBe("0");
   });
 
+  it("a narrow dock stacks the policy rail above the editor, and the simulator's wide input shrinks to its panel", () => {
+    // At a 320 px dock width a 200 px rail left the editor 103 px and both scrolled sideways (DVISL-05, a Chromium finding).
+    const narrow = ISLAND_CSS.split("\n").filter((line) => line.startsWith("@container (width < 560px) { .qd-explorer"));
+    expect(narrow).toHaveLength(1);
+    expect(narrow[0]).toContain(".qd-explorer { flex-direction: column; }");
+    expect(narrow[0]).toContain(".qd-rail { width: auto;");
+    expect(rule(".qd-input--wide").get("min-width")).toBe("min(320px, 100%)");
+    expect(rule(".qd-input--wide").get("max-width")).toBe("100%");
+  });
+
   it("the log's empty-state card keeps its own look, on its own modifier", () => {
     expect(rule(".qd-card--empty").get("padding")).toBe("24px");
     expect(rule(".qd-card--empty").get("border")).toBe("1px dashed var(--qd-border-strong)");

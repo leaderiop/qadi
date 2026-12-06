@@ -119,6 +119,17 @@ describe("the stylesheet's rules (DVISL-03, ADR-QD-242)", () => {
     expect(ISLAND_CSS.match(/all: initial/g)?.length).toBe(1);
   });
 
+  it("restates font, colour and box sizing on the first element of each tree, which no host rule for the host can override", () => {
+    // A page rule for the host element (`* { all: unset }`) beats `:host`, so the host inherits the page's serif and
+    // content-box model; an element inside the shadow tree is out of that rule's reach (DVISL-03, a Chromium finding).
+    for (const selector of [".qd-root", ".qd-lens-overlay"]) {
+      const rule = ruleStarting(`${selector} {`);
+      expect(rule, selector).toContain('font: 400 12px/1.5 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;');
+      expect(rule, selector).toContain("color: var(--qd-text);");
+      expect(rule, selector).toContain("box-sizing: border-box;");
+    }
+  });
+
   it("declares the dark set as the default, the spacing scale and the type sizes on the host", () => {
     const host = ruleStarting(":host {");
 
