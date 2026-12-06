@@ -24,12 +24,15 @@ import {
   makeSubject,
   renderExplanation,
   renderTrace,
+  toPredicate,
   untrustedDecoder,
 } from "@qadi/core";
+import { compileSql } from "@qadi/predicate-sql";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
+import { MAX_INPUT_LENGTH } from "./limits.js";
 import { capitalized } from "./view.js";
 
 /**
@@ -79,8 +82,7 @@ import { capitalized } from "./view.js";
 
 /** @typedef {Decided | Refused | Failed} PlaygroundOutcome */
 
-/** The longest an input may be, in the units `String.prototype.length` counts. */
-export const MAX_INPUT_LENGTH = 65_536;
+export { MAX_INPUT_LENGTH };
 
 const FIELDS = /** @type {const} */ (["policy", "subject", "resource", "action"]);
 
@@ -93,14 +95,14 @@ const resourceDecoder = untrustedDecoder(ResourceWire, { unknownKeys: "refuse" }
  * @param {string} message
  * @returns {Refused}
  */
-const refused = (input, reason, message) => ({ _tag: "Refused", input, reason, message });
+export const refused = (input, reason, message) => ({ _tag: "Refused", input, reason, message });
 
 /**
  * @param {PlaygroundField} input
  * @param {string} text
  * @returns {Refused | undefined}
  */
-const lengthRefusal = (input, text) =>
+export const lengthRefusal = (input, text) =>
   text.length > MAX_INPUT_LENGTH
     ? refused(
         input,
@@ -123,7 +125,7 @@ const tooDeep = (input, maxDepth) =>
  * @param {{ readonly _tag: "PolicyNotJson", readonly message: string } | { readonly _tag: "PolicyDecodeTooDeep", readonly maxDepth: number } | { readonly _tag: "SchemaError", readonly message: string }} error
  * @returns {Refused}
  */
-const policyRefusal = (error) =>
+export const policyRefusal = (error) =>
   Match.value(error).pipe(
     Match.tag("PolicyNotJson", (e) => refused("policy", "NotJson", e.message)),
     Match.tag("PolicyDecodeTooDeep", (e) => tooDeep("policy", e.maxDepth)),
@@ -141,7 +143,7 @@ const policyRefusal = (error) =>
  * @param {import("@qadi/core").UntrustedRefusal} refusal
  * @returns {Refused}
  */
-const decodeRefusal = (input, refusal) =>
+export const decodeRefusal = (input, refusal) =>
   Match.value(refusal).pipe(
     Match.tag("NotJson", (r) => refused(input, "NotJson", r.message)),
     Match.tag("TooDeep", (r) => tooDeep(input, r.maxDepth)),
@@ -154,7 +156,37 @@ const decodeRefusal = (input, refusal) =>
  * @param {string} message
  * @returns {Failed}
  */
-const failed = (error, message) => ({ _tag: "Failed", error, message });
+export const failed = (error, message) => ({ _tag: "Failed", error, message });
+
+/**
+ * The text of a core error. Most carry it in `message`, but `PolicyNotTranslatable` and `PredicateNotRenderable`
+ * leave `message` empty and put it in `reason`, and `MissingAction` and `PolicyTooDeep` carry neither: the empty
+ * string is the honest answer there, and the page hides its mono block for it.
+ *
+ * @param {{ readonly message?: unknown, readonly reason?: unknown }} error
+ * @returns {string}
+ */
+export const errorText = (error) =>
+  typeof error.message === "string" && error.message !== ""
+    ? error.message
+    : typeof error.reason === "string"
+      ? error.reason
+      : "";
+
+/**
+ * The first named field whose text is over the bound, in the order given.
+ *
+ * @param {Readonly<Record<string, string>>} input
+ * @param {ReadonlyArray<PlaygroundField>} fields
+ * @returns {Refused | undefined}
+ */
+const boundFields = (input, fields) => {
+  for (const field of fields) {
+    const refusal = lengthRefusal(field, input[field] ?? "");
+    if (refusal !== undefined) return refusal;
+  }
+  return undefined;
+};
 
 /**
  * @param {string} trace
@@ -198,10 +230,8 @@ export const runPlayground = Effect.fn("playground.run")(
    * @param {PlaygroundInput} input
    */
   function* (input) {
-    for (const field of FIELDS) {
-      const refusal = lengthRefusal(field, input[field]);
-      if (refusal !== undefined) return refusal;
-    }
+    const oversized = boundFields(input, FIELDS);
+    if (oversized !== undefined) return oversized;
 
     const policy = yield* Effect.result(fromJson(input.policy));
     if (Result.isFailure(policy)) return policyRefusal(policy.failure);
@@ -235,6 +265,98 @@ export const runPlayground = Effect.fn("playground.run")(
     );
   },
 );
+
+/** @typedef {import("@qadi/predicate-sql").SqlDialect} SqlDialect */
+
+/**
+ * @typedef {object} SqlInput
+ * @property {string} policy
+ * @property {string} subject
+ * @property {string} action
+ * @property {SqlDialect} dialect
+ */
+
+/**
+ * `@qadi/predicate-sql`'s own fragment: the text carries placeholders and the values travel in `params`.
+ * `constant` is set when core folded the policy to `True` or `False` before compiling.
+ *
+ * @typedef {object} Compiled
+ * @property {"Compiled"} _tag
+ * @property {string} text
+ * @property {Array<string | number | boolean | null>} params
+ * @property {"true" | "false" | null} constant
+ */
+
+/**
+ * A policy core or the compiler refused to turn into a row filter: its error's `_tag` and text.
+ *
+ * @typedef {object} NotCompilable
+ * @property {"NotCompilable"} _tag
+ * @property {string} error
+ * @property {string} message
+ */
+
+/** @typedef {Compiled | NotCompilable | Refused} SqlOutcome */
+
+/**
+ * @param {string} text
+ * @param {ReadonlyArray<string | number | boolean | null>} params
+ * @param {"true" | "false" | null} constant
+ * @returns {Compiled}
+ */
+const compiled = (text, params, constant) => ({ _tag: "Compiled", text, params: [...params], constant });
+
+/**
+ * @param {string} error
+ * @param {string} message
+ * @returns {NotCompilable}
+ */
+const notCompilable = (error, message) => ({ _tag: "NotCompilable", error, message });
+
+const SQL_FIELDS = /** @type {const} */ (["policy", "subject", "action"]);
+
+/**
+ * Compiles the policy to a SQL `WHERE` fragment with core's `toPredicate` and `@qadi/predicate-sql`'s
+ * `compileSql`, for the subject and action given; the resource is not an input, since a predicate selects
+ * rows. Every failure of either step is `NotCompilable`: `Failed` stays the word for a decision that could not
+ * be made.
+ */
+export const runSql = Effect.fn("playground.sql")(
+  /**
+   * @param {SqlInput} input
+   */
+  function* (input) {
+    const oversized = boundFields(input, SQL_FIELDS);
+    if (oversized !== undefined) return oversized;
+
+    const policy = yield* Effect.result(fromJson(input.policy));
+    if (Result.isFailure(policy)) return policyRefusal(policy.failure);
+
+    const wire = subjectDecoder.decodeText(input.subject);
+    if (Result.isFailure(wire)) return decodeRefusal("subject", wire.failure);
+
+    const built = yield* Effect.result(
+      Effect.gen(function* () {
+        const predicate = yield* toPredicate(policy.success, input.action === "" ? {} : { action: input.action });
+        const fragment = yield* compileSql(predicate, { dialect: input.dialect });
+        return { predicate, fragment };
+      }).pipe(
+        Effect.provide(Layer.merge(EvaluationServicesNone, currentSubjectLayer(makeSubject(wire.success)))),
+      ),
+    );
+    if (Result.isFailure(built)) return notCompilable(built.failure._tag, errorText(built.failure));
+
+    const { predicate, fragment } = built.success;
+    const constant = predicate._tag === "True" ? "true" : predicate._tag === "False" ? "false" : null;
+    return compiled(fragment.text, fragment.params, constant);
+  },
+);
+
+/**
+ * @param {SqlInput} input
+ * @returns {Promise<SqlOutcome>}
+ */
+export const runSqlPromise = (input) => Effect.runPromise(runSql(input));
 
 /**
  * `runPlayground` run to its outcome by this module's own `effect`, so a caller outside the app (the claims

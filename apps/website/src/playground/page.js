@@ -303,7 +303,7 @@ const answered = (id, posted) => {
 const post = (request) => {
   const posted = worker;
   if (posted === undefined) return;
-  posted.postMessage(request);
+  posted.postMessage({ id: request.id, kind: "run", input: request.input });
   unanswered.add(request.id);
   showLifecycle("running");
   // Arm once, when the worker goes from idle to busy: a newer run queues behind a hung one and buys it no time.

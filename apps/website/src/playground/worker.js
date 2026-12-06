@@ -3,41 +3,66 @@
  * The playground's module worker: one message in, one outcome out, off the main thread (PLAY-01).
  *
  * It is the only module graph that loads `effect` and `@qadi/core`, so the page script stays free of
- * both. It posts `ready` after its imports have run, then answers each `{ id, input }` message with
+ * both. It posts `ready` after its imports have run, then answers each `{ id, kind, input }` message with
  * `{ type: "outcome", id, outcome }`, or `{ type: "defect", id, message }` when evaluation threw past
- * core's guards (a library defect, reported and never swallowed). A message that is not a request is a bug in
- * the page, the only sender, and is answered with a `defect` too (carrying the `id` when it has one), so the
- * page shows Crashed instead of waiting out its run cap.
+ * core's guards (a library defect, reported and never swallowed). `kind` is a closed set with one input guard
+ * each; a message that is not a request of one of them is a bug in the page, the only sender, and is answered
+ * with a `defect` too (carrying the `id` when it has one), so the page shows Crashed instead of waiting out its
+ * run cap.
  */
 import * as Effect from "effect/Effect";
-import { runPlayground } from "./engine.js";
+import { runPlayground, runSql } from "./engine.js";
 
 globalThis.postMessage({ type: "ready" });
 
+/** @typedef {import("./engine.js").PlaygroundInput} PlaygroundInput */
+/** @typedef {import("./engine.js").SqlInput} SqlInput */
+
+const DIALECTS = ["postgres", "mysql", "sqlite"];
+
 /**
- * @param {unknown} data
- * @returns {data is { id: number, input: import("./engine.js").PlaygroundInput }}
+ * @param {unknown} value
+ * @param {ReadonlyArray<string>} keys
+ * @returns {value is Readonly<Record<string, string>>}
  */
-const isRequest = (data) =>
-  typeof data === "object" &&
-  data !== null &&
-  "id" in data &&
-  typeof data.id === "number" &&
-  "input" in data &&
-  typeof data.input === "object" &&
-  data.input !== null &&
-  "policy" in data.input &&
-  typeof data.input.policy === "string" &&
-  "subject" in data.input &&
-  typeof data.input.subject === "string" &&
-  "resource" in data.input &&
-  typeof data.input.resource === "string" &&
-  "action" in data.input &&
-  typeof data.input.action === "string";
+const hasStrings = (value, keys) =>
+  typeof value === "object" &&
+  value !== null &&
+  keys.every((key) => typeof Reflect.get(value, key) === "string");
+
+/**
+ * @param {unknown} input
+ * @returns {input is PlaygroundInput}
+ */
+const isRunInput = (input) => hasStrings(input, ["policy", "subject", "resource", "action"]);
+
+/**
+ * @param {unknown} input
+ * @returns {input is SqlInput}
+ */
+const isSqlInput = (input) =>
+  hasStrings(input, ["policy", "subject", "action", "dialect"]) && DIALECTS.includes(input.dialect);
+
+/**
+ * The program a request asks for, or `undefined` when its kind is unknown or its input is not that kind's.
+ *
+ * @param {unknown} data
+ * @returns {{ id: number, program: Effect.Effect<unknown> } | undefined}
+ */
+const requested = (data) => {
+  if (typeof data !== "object" || data === null) return undefined;
+  if (!("id" in data) || typeof data.id !== "number") return undefined;
+  if (!("kind" in data) || !("input" in data)) return undefined;
+  const { id, kind, input } = data;
+  if (kind === "run" && isRunInput(input)) return { id, program: runPlayground(input) };
+  if (kind === "sql" && isSqlInput(input)) return { id, program: runSql(input) };
+  return undefined;
+};
 
 globalThis.addEventListener("message", (event) => {
   const data = event.data;
-  if (!isRequest(data)) {
+  const request = requested(data);
+  if (request === undefined) {
     globalThis.postMessage({
       type: "defect",
       ...(typeof data === "object" && data !== null && "id" in data && typeof data.id === "number"
@@ -47,8 +72,8 @@ globalThis.addEventListener("message", (event) => {
     });
     return;
   }
-  const { id, input } = data;
-  Effect.runPromise(runPlayground(input)).then(
+  const { id, program } = request;
+  Effect.runPromise(program).then(
     (outcome) => globalThis.postMessage({ type: "outcome", id, outcome }),
     (defect) =>
       globalThis.postMessage({
