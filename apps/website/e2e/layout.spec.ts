@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import { expect, setField, test } from "./fixtures.ts";
 
 /** The width the UI-SPEC's backstops name: the narrowest phone the page promises to fit. */
 test.use({ viewport: { width: 320, height: 700 } });
@@ -14,19 +14,15 @@ const expectNoSidewaysScroll = async (page: Page) => {
   expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
 };
 
-/** A policy text the page builds itself, so a 60,000-character string never crosses the protocol. */
+/** A long policy text, built from a recipe so the spec holds the rule and not 60,000 characters of it. */
 type Recipe = { readonly kind: "role"; readonly length: number } | { readonly kind: "allOf"; readonly levels: number };
 
-const setPolicy = (page: Page, recipe: Recipe) =>
-  page.evaluate((source) => {
-    const element = document.getElementById("policy");
-    if (!(element instanceof HTMLTextAreaElement)) throw new Error("#policy is not a textarea");
-    element.value =
-      source.kind === "role"
-        ? `{"_tag":"HasRole","role":"${"a".repeat(source.length)}"}`
-        : `${`{"_tag":"AllOf","policies":[`.repeat(source.levels)}{"_tag":"HasRole","role":"editor"}${`],"fieldStrategy":"Intersection"}`.repeat(source.levels)}`;
-    element.dispatchEvent(new Event("input", { bubbles: true }));
-  }, recipe);
+const policyText = (recipe: Recipe): string =>
+  recipe.kind === "role"
+    ? `{"_tag":"HasRole","role":"${"a".repeat(recipe.length)}"}`
+    : `${`{"_tag":"AllOf","policies":[`.repeat(recipe.levels)}{"_tag":"HasRole","role":"editor"}${`],"fieldStrategy":"Intersection"}`.repeat(recipe.levels)}`;
+
+const setPolicy = (page: Page, recipe: Recipe) => setField(page, "policy", policyText(recipe));
 
 test("the page does not scroll sideways at 320px, and the textareas keep wrap=off", async ({ page }) => {
   await page.goto("/playground/", { waitUntil: "load" });
@@ -36,7 +32,10 @@ test("the page does not scroll sideways at 320px, and the textareas keep wrap=of
   }
 });
 
-test("a 60,000-character policy and engine message wrap or scroll inside their own boxes", async ({ page }) => {
+test("a 60,000-character policy and engine message wrap or scroll inside their own boxes", async ({
+  page,
+  editorMode,
+}) => {
   await page.goto("/playground/", { waitUntil: "load" });
   await setPolicy(page, { kind: "role", length: 60_000 });
   await page.locator("#run").click();
@@ -44,8 +43,9 @@ test("a 60,000-character policy and engine message wrap or scroll inside their o
   await expect(verdict).toHaveAttribute("data-state", "deny");
 
   await expectNoSidewaysScroll(page);
-  // The textarea scrolls inside itself.
-  const policy = await page.locator("#policy").evaluate((element) => ({
+  // The field scrolls inside itself: the textarea, or the editor's scroller that replaced it.
+  const scroller = editorMode === "editor" ? "#policy + div .cm-scroller" : "#policy";
+  const policy = await page.locator(scroller).evaluate((element) => ({
     scrollWidth: element.scrollWidth,
     clientWidth: element.clientWidth,
   }));
@@ -139,7 +139,7 @@ test("a 64-level AllOf Allow gives a Trace panel capped at 480px, scrollable and
 
 test("the empty-state line wraps inside both panels at 320px, while real trace text keeps scrolling", async ({ page }) => {
   await page.goto("/playground/", { waitUntil: "load" });
-  await page.locator("#policy").fill("");
+  await setField(page, "policy", "");
   await page.locator("#run").click();
   await expect(page.locator("#verdict")).toHaveAttribute("data-state", "refused");
   for (const id of ["explanation", "trace"]) {
@@ -154,7 +154,7 @@ test("the empty-state line wraps inside both panels at 320px, while real trace t
   await expectNoSidewaysScroll(page);
 
   // A decision's own text goes back to `white-space: pre`, so a long trace line scrolls inside its box.
-  await page.locator("#policy").fill(`{"_tag":"HasRole","role":"${"a".repeat(400)}"}`);
+  await setField(page, "policy", `{"_tag":"HasRole","role":"${"a".repeat(400)}"}`);
   await page.locator("#run").click();
   await expect(page.locator("#verdict")).toHaveAttribute("data-state", "deny");
   expect(await page.locator("#explanation").evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("pre");

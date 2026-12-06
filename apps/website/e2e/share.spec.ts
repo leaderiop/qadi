@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "./fixtures.ts";
+import { expect, getField, setField, test } from "./fixtures.ts";
 import * as Effect from "effect/Effect";
 import { runPlayground } from "../src/playground/engine.js";
 
@@ -74,10 +74,12 @@ const cut = (text: string): string => (Array.from(text).length > 60 ? `${Array.f
 const notice = (cause: string): string =>
   `Could not open the shared link: ${cause}. Showing the default preset instead.`;
 
-const fieldValues = (page: Page) =>
-  Promise.all(FIELDS.map((name) => page.locator(`#${name}`).inputValue())).then(
-    ([policy = "", subject = "", resource = "", action = ""]) => ({ policy, subject, resource, action }),
-  );
+const fieldValues = async (page: Page) => ({
+  policy: await getField(page, "policy"),
+  subject: await getField(page, "subject"),
+  resource: await getField(page, "resource"),
+  action: await page.locator("#action").inputValue(),
+});
 
 /** Makes the clipboard refuse, as a browser does when the page has no permission. */
 const refuseClipboard = (page: Page) =>
@@ -117,7 +119,7 @@ test.describe("share link", () => {
       ...texts(preset("editor-reads-title")),
       resource: '{\n  "id": "doc-1",\n  "title": "é 🙂 & = # % +",\n  "internalNotes": "x"\n}\n',
     };
-    await page.locator("#resource").fill(edited.resource);
+    await setField(page, "resource", edited.resource);
     await expect(page.locator("#preset")).toHaveValue("custom");
     await page.locator("#run").click();
     await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
@@ -160,7 +162,7 @@ test.describe("share link", () => {
 
   test("a state too large to share leaves the URL unchanged and says so", async ({ page }) => {
     await page.goto("/playground/", { waitUntil: "load" });
-    await page.locator("#policy").fill(incompressible(40_000));
+    await setField(page, "policy", incompressible(40_000));
     await page.locator("#copy").click();
     await expect(page.locator("#share-status")).toHaveText(
       "This state is too large to share as a link. The limit is 32,768 characters; shorten the policy, subject or resource and try again.",
@@ -282,7 +284,7 @@ test.describe("share link", () => {
     await refuseClipboard(page);
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/playground/", { waitUntil: "load" });
-    await page.locator("#policy").fill(incompressible(31_000));
+    await setField(page, "policy", incompressible(31_000));
     await page.locator("#copy").click();
     await expect(page.locator("#share-fallback")).toBeVisible();
     const measured = await page.evaluate(() => {

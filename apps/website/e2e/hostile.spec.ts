@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "./fixtures.ts";
+import { expect, setField, test, type JsonField } from "./fixtures.ts";
 
 declare global {
   interface Window {
@@ -8,8 +8,8 @@ declare global {
 }
 
 /**
- * How the page builds a vector's text, so a 5 MB string never crosses the protocol: the table holds a recipe and
- * the page runs it. The recipes mirror `test/hostile.test.ts`, whose Node outcomes these must equal.
+ * How a vector's text is built: the table holds a recipe and `textOf` runs it, so a 5 MB string is never a literal
+ * here. The recipes mirror `test/hostile.test.ts`, whose Node outcomes these must equal.
  */
 type Recipe =
   | { readonly kind: "nestedArrays"; readonly levels: number }
@@ -25,6 +25,24 @@ interface Vector {
   /** The card's `data-state`; a `refused` card also marks `field` invalid. */
   readonly state: "refused" | "allow" | "deny";
 }
+
+/** The valid policy every vector starts from, and the leaf of the nested one. */
+const BASE_POLICY = `{"_tag":"HasRole","role":"editor"}`;
+
+const textOf = (recipe: Recipe): string => {
+  switch (recipe.kind) {
+    case "nestedArrays":
+      return `${"[".repeat(recipe.levels)}${"]".repeat(recipe.levels)}`;
+    case "nestedAllOf":
+      return `${`{"_tag":"AllOf","policies":[`.repeat(recipe.levels)}${BASE_POLICY}${"]}".repeat(recipe.levels)}`;
+    case "string":
+      return `"${"a".repeat(recipe.length)}"`;
+    case "role":
+      return `{"_tag":"HasRole","role":"${"a".repeat(recipe.length)}"}`;
+    case "raw":
+      return recipe.text;
+  }
+};
 
 /** One row per hostile input, so a change in the count is visible in review. */
 const VECTORS: ReadonlyArray<Vector> = [
@@ -102,41 +120,15 @@ for (const vector of VECTORS) {
     page,
   }) => {
     await page.goto("/playground/", { waitUntil: "load" });
-    await page.evaluate(
-      ({ field, recipe }) => {
-        const policy = `{"_tag":"HasRole","role":"editor"}`;
-        const text = (() => {
-          switch (recipe.kind) {
-            case "nestedArrays":
-              return `${"[".repeat(recipe.levels)}${"]".repeat(recipe.levels)}`;
-            case "nestedAllOf":
-              return `${`{"_tag":"AllOf","policies":[`.repeat(recipe.levels)}${policy}${"]}".repeat(recipe.levels)}`;
-            case "string":
-              return `"${"a".repeat(recipe.length)}"`;
-            case "role":
-              return `{"_tag":"HasRole","role":"${"a".repeat(recipe.length)}"}`;
-            case "raw":
-              return recipe.text;
-          }
-        })();
-        // Every vector starts from `test/hostile.test.ts`'s base inputs, so only the named field is hostile.
-        const base: Record<string, string> = {
-          policy,
-          subject: `{"id":"u1","roles":["editor"],"permissions":[],"attributes":{}}`,
-          resource: `{"id":"doc-1"}`,
-        };
-        for (const [name, value] of Object.entries({ ...base, [field]: text })) {
-          const element = document.getElementById(name);
-          if (!(element instanceof HTMLTextAreaElement)) throw new Error(`#${name} is not a textarea`);
-          element.value = value;
-          element.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-        const action = document.getElementById("action");
-        if (!(action instanceof HTMLInputElement)) throw new Error("#action is not an input");
-        action.value = "read";
-      },
-      { field: vector.field, recipe: vector.recipe },
-    );
+    // Every vector starts from `test/hostile.test.ts`'s base inputs, so only the named field is hostile.
+    const fields: Record<JsonField, string> = {
+      policy: BASE_POLICY,
+      subject: `{"id":"u1","roles":["editor"],"permissions":[],"attributes":{}}`,
+      resource: `{"id":"doc-1"}`,
+      [vector.field]: textOf(vector.recipe),
+    };
+    for (const name of ["policy", "subject", "resource"] as const) await setField(page, name, fields[name]);
+    await page.locator("#action").fill("read");
 
     await page.locator("#run").click();
     const verdict = page.locator("#verdict");

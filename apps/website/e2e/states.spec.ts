@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import { activeName, expect, focusField, setField, test } from "./fixtures.ts";
 
 interface Preset {
   readonly id: string;
@@ -20,8 +20,6 @@ if (first === undefined || publish === undefined) throw new Error("the presets f
 
 const firstPolicy = JSON.stringify(first.policy, null, 2);
 
-const activeId = (page: import("@playwright/test").Page) => page.evaluate(() => document.activeElement?.id ?? "");
-
 test.describe("a refusal is marked on its field", () => {
   test("an empty policy is refused on #policy, announced, and cleared by the next run from the keyboard", async ({
     page,
@@ -30,7 +28,7 @@ test.describe("a refusal is marked on its field", () => {
     const policy = page.locator("#policy");
     const verdict = page.locator("#verdict");
 
-    await policy.fill("");
+    await setField(page, "policy", "");
     await page.locator("#run").click();
     await expect(verdict).toHaveAttribute("data-state", "refused");
     await expect(verdict.locator(".word")).toHaveText("Refused");
@@ -51,28 +49,29 @@ test.describe("a refusal is marked on its field", () => {
     await expect(page.locator("#trace")).toHaveText("No decision was made, so there is nothing to show.");
 
     // Fix it and run from inside the field: the card, the mark and the error line all clear, and focus stays.
-    await policy.fill(firstPolicy);
-    await policy.press("Control+Enter");
+    await setField(page, "policy", firstPolicy);
+    await focusField(page, "policy");
+    await page.keyboard.press("Control+Enter");
     await expect(verdict).toHaveAttribute("data-state", "allow");
     await expect(policy).not.toHaveAttribute("aria-invalid", /.*/);
     await expect(policy).toHaveAttribute("aria-describedby", "policy-hint");
     await expect(error).toBeHidden();
-    expect(await activeId(page)).toBe("policy");
+    expect(await activeName(page)).toBe("policy");
 
     // Meta+Enter runs too.
-    await policy.fill("");
-    await policy.press("Meta+Enter");
+    await setField(page, "policy", "");
+    await page.keyboard.press("Meta+Enter");
     await expect(verdict).toHaveAttribute("data-state", "refused");
-    await policy.fill(firstPolicy);
-    await policy.press("Meta+Enter");
+    await setField(page, "policy", firstPolicy);
+    await page.keyboard.press("Meta+Enter");
     await expect(verdict).toHaveAttribute("data-state", "allow");
-    expect(await activeId(page)).toBe("policy");
+    expect(await activeName(page)).toBe("policy");
   });
 
   test("each field's refusal marks that field, and choosing a preset resets all four", async ({ page }) => {
     await page.goto("/playground/", { waitUntil: "load" });
     for (const name of ["subject", "resource"] as const) {
-      await page.locator(`#${name}`).fill("{");
+      await setField(page, name, "{");
       await page.locator("#run").click();
       await expect(page.locator("#verdict")).toHaveAttribute("data-state", "refused");
       await expect(page.locator(`#${name}`)).toHaveAttribute("aria-invalid", "true");
@@ -91,13 +90,13 @@ test.describe("a refusal is marked on its field", () => {
     await page.goto("/playground/", { waitUntil: "load" });
     const select = page.locator("#preset");
     await expect(select).toHaveValue(first.id);
-    await page.locator("#policy").fill(`${firstPolicy} `);
+    await setField(page, "policy", `${firstPolicy} `);
     await expect(select).toHaveValue("custom");
     await expect(select.locator("option:checked")).toHaveText("Custom (edited)");
     await expect(page.locator("#preset-summary")).toHaveText(
       "Your own input. Copy link puts all four fields into the link.",
     );
-    await page.locator("#policy").fill(firstPolicy);
+    await setField(page, "policy", firstPolicy);
     await expect(select).toHaveValue("custom");
   });
 
@@ -124,13 +123,14 @@ test.describe("a refusal is marked on its field", () => {
 
   test("plain Enter in the action input submits, and plain Enter in a textarea does not", async ({ page }) => {
     await page.goto("/playground/", { waitUntil: "load" });
-    await page.locator("#policy").fill("");
+    await setField(page, "policy", "");
     await page.locator("#action").press("Enter");
     await expect(page.locator("#verdict")).toHaveAttribute("data-state", "refused");
-    await page.locator("#policy").fill(firstPolicy);
-    await page.locator("#policy").press("Enter");
+    await setField(page, "policy", firstPolicy);
+    await focusField(page, "policy");
+    await page.keyboard.press("Enter");
     await expect(page.locator("#verdict")).toHaveAttribute("data-state", "refused");
-    expect(await activeId(page)).toBe("policy");
+    expect(await activeName(page)).toBe("policy");
   });
 });
 
@@ -405,27 +405,36 @@ test.describe("every lifecycle state, capped and recovered", () => {
 
   test("Tab moves through the controls in the documented order with no trap and no positive tabindex", async ({
     page,
+    editorMode,
   }) => {
     await page.goto("/playground/", { waitUntil: "load" });
+    // With the editor, mount the three of them first, so the walk crosses editors and not the textareas they hide.
+    if (editorMode === "editor") {
+      await focusField(page, "policy");
+      await expect(page.locator(".cm-editor")).toHaveCount(3);
+    }
     await page.locator("#preset").focus();
     const expected = ["preset", "plain-editor", "policy", "subject", "resource", "action", "run", "copy", "explanation", "trace"];
-    const seen = [await activeId(page)];
+    const seen = [await activeName(page)];
     for (let index = 1; index < expected.length; index += 1) {
+      // Inside an editor Tab indents, so a visitor presses Escape first; that is how the walk leaves one.
+      if (editorMode === "editor" && ["policy", "subject", "resource"].includes(seen.at(-1) ?? "")) {
+        await page.keyboard.press("Escape");
+      }
       await page.keyboard.press("Tab");
-      seen.push(await activeId(page));
+      seen.push(await activeName(page));
     }
     expect(seen).toEqual(expected);
     await expect(page.locator('[tabindex]:not([tabindex="0"]):not([tabindex="-1"])')).toHaveCount(0);
   });
 
-  test("under 60rem a run brings the verdict into view and leaves focus where it was", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 700 });
+  test("under 60rem a run brings the verdict into view and leaves focus where it was", async ({ page }) => {    await page.setViewportSize({ width: 375, height: 700 });
     await page.goto("/playground/", { waitUntil: "load" });
     await page.locator("#action").focus();
     await page.locator("#action").press("Control+Enter");
     await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
     await expect(page.locator("#verdict")).toBeInViewport({ ratio: 1 });
-    expect(await activeId(page)).toBe("action");
+    expect(await activeName(page)).toBe("action");
   });
 });
 
@@ -530,7 +539,7 @@ const expectClears = (state: string, rows: ReadonlyArray<{ name: string; min: nu
 
 const INK: readonly [string, string] = ["body", "background-color"];
 
-test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built page", async ({ page }) => {
+test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built page", async ({ page, editorMode }) => {
   const release = await holdWorker(page);
   await page.goto("/playground/", { waitUntil: "load" });
   const verdict = page.locator("#verdict");
@@ -565,18 +574,21 @@ test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built
     { name: "Retry loading border on ink", fg: ["#retry", "border-top-color"], bg: INK, min: 3 },
   ]));
 
-  // Keyboard focus ring.
-  await page.locator("#policy").focus();
+  // Keyboard focus ring: on the textarea, or on the editor that replaced it, which carries the same ring.
+  const focused = editorMode === "editor" ? ".cm-editor.cm-focused" : "#policy";
+  await focusField(page, "policy");
+  // Inside an editor Shift+Tab unindents, so a keyboard visitor leaves it with Escape first.
+  if (editorMode === "editor") await page.keyboard.press("Escape");
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  const ring = await page.locator("#policy").evaluate((element) => {
+  const ring = await page.locator(focused).evaluate((element) => {
     const computed = getComputedStyle(element);
     return { style: computed.outlineStyle, width: computed.outlineWidth };
   });
   expect(ring).toEqual({ style: "solid", width: "2px" });
   expectClears("focus", await measure(page, [
-    { name: "focus ring on ink", fg: ["#policy", "outline-color"], bg: INK, min: 3 },
-    { name: "focus ring on void", fg: ["#policy", "outline-color"], bg: ["#policy", "background-color"], min: 3 },
+    { name: "focus ring on ink", fg: [focused, "outline-color"], bg: INK, min: 3 },
+    { name: "focus ring on void", fg: [focused, "outline-color"], bg: [focused, "background-color"], min: 3 },
   ]));
 
   // Loading: the card is held while the worker script waits.
@@ -605,7 +617,7 @@ test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built
     { name: "Deny reason (parchment code) on raised", fg: ["#verdict .engine-text", "color"], min: 4.5 },
   ]));
 
-  await page.locator("#policy").fill("");
+  await setField(page, "policy", "");
   await page.locator("#run").click();
   await expect(verdict).toHaveAttribute("data-state", "refused");
   expectClears("refused", await measure(page, [
