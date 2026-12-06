@@ -143,15 +143,15 @@ describe("sqlView", () => {
   it("a compiled answer says so in the live region, naming the dialect and the parameter count", () => {
     expect(sqlView(compiled("FALSE", [], "false"), "postgres").status).toEqual({
       state: "answered",
-      sentence: "Compiled for postgres. No parameters.",
+      sentence: "Compiled for PostgreSQL. No parameters.",
     });
     expect(sqlView(compiled("a = $1", ["x"]), "postgres").status).toEqual({
       state: "answered",
-      sentence: "Compiled for postgres. 1 parameter.",
+      sentence: "Compiled for PostgreSQL. 1 parameter.",
     });
     expect(sqlView(compiled("a IN (?, ?, ?)", ["a", "b", "c"]), "mysql").status).toEqual({
       state: "answered",
-      sentence: "Compiled for mysql. 3 parameters.",
+      sentence: "Compiled for MySQL. 3 parameters.",
     });
   });
 

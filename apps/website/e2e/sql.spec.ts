@@ -51,6 +51,18 @@ test("the SQL tab shows core's fragment and parameters for the chosen preset, eq
   await expect(page.locator("#sql-params li code").first()).toHaveText('"u3"');
 });
 
+test("the compiled status names the dialect by the label its select shows, never the engine id", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  await page.locator("#preset").selectOption(authored.id);
+  await page.locator("#tab-sql").click();
+  for (const dialect of DIALECTS) {
+    await page.locator("#dialect").selectOption(dialect);
+    const label = (await page.locator(`#dialect option[value="${dialect}"]`).textContent()) ?? "";
+    expect(label).not.toBe(dialect);
+    await expect(page.locator("#sql-status .sentence")).toHaveText(`Compiled for ${label}. 1 parameter.`);
+  }
+});
+
 const first = presets[0];
 const suspended = presets[3];
 if (first === undefined || suspended === undefined) throw new Error("the presets file has fewer than four presets");
@@ -118,7 +130,7 @@ test.describe("the SQL tab's states", () => {
     await expect(page.locator("#sql-params-note")).toHaveText("No parameters.");
     await expect(page.locator("#sql-params")).toBeHidden();
     await expect(page.locator("#sql-status")).toHaveAttribute("data-state", "answered");
-    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for postgres. No parameters.");
+    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for PostgreSQL. No parameters.");
   });
 
   test("an always-true policy shows TRUE and says so in words", async ({ page }) => {
@@ -164,13 +176,13 @@ test.describe("the SQL tab's states", () => {
     await expect(rows.locator(".index")).toHaveText(["1", "2", "3"]);
     await expect(rows.locator("code")).toHaveText(['"alpha-1"', '"beta-2"', '"gamma-3"']);
     await expect(page.locator("#sql-params-note")).toHaveText("Numbered in the text as $1, $2, and so on.");
-    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for postgres. 3 parameters.");
+    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for PostgreSQL. 3 parameters.");
     expect(await page.locator("#sql-text").textContent()).not.toMatch(/alpha|beta|gamma/);
     // MySQL marks them ?, in this order, with the same three rows.
     await page.locator("#dialect").selectOption("mysql");
     await expect(page.locator("#sql-text")).toHaveText("`status` IN (?, ?, ?)");
     await expect(page.locator("#sql-params-note")).toHaveText("Marked ? in the text, in this order.");
-    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for mysql. 3 parameters.");
+    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for MySQL. 3 parameters.");
     await expect(rows).toHaveCount(3);
   });
 
@@ -234,7 +246,7 @@ test.describe("the SQL tab's states", () => {
     await expect(page.locator("#sql-text")).toHaveText(expected.text);
     // The authored preset binds one value: the singular, in the dialect chosen.
     expect(expected.params).toHaveLength(1);
-    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for sqlite. 1 parameter.");
+    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for SQLite. 1 parameter.");
     await expect(page.locator("#sql-fragment")).toBeVisible();
     expect(first.id).not.toBe(authored.id);
   });

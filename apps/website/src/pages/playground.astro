@@ -10,7 +10,7 @@ import HeadFonts from "../components/HeadFonts.astro";
 import SiteNav from "../components/SiteNav.astro";
 import presets from "../data/playground-presets.json";
 import { runPlayground } from "../playground/engine.js";
-import { panelsView, presetTexts, verdictView } from "../playground/view.js";
+import { DIALECT_LABELS, panelsView, presetTexts, verdictView } from "../playground/view.js";
 
 const title = "Playground — Qadi";
 const description =
@@ -1550,9 +1550,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             </p>
             <label for="dialect">SQL dialect</label>
             <select id="dialect">
-              <option value="postgres" selected>PostgreSQL</option>
-              <option value="mysql">MySQL</option>
-              <option value="sqlite">SQLite</option>
+              {Object.entries(DIALECT_LABELS).map(([value, label]) => <option value={value}>{label}</option>)}
             </select>
             <div id="sql-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
             <section id="sql-fragment" class="panel" aria-labelledby="sql-fragment-h" hidden>

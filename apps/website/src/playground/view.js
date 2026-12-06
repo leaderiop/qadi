@@ -205,6 +205,14 @@ export const statusRefusedView = (outcome) => ({
  * @property {SqlFragmentView | undefined} fragment `undefined` hides both panels: a refusal shows no fragment.
  */
 
+/**
+ * Each dialect's name as the page shows it, in the order the select offers them (the first is the default). The
+ * select's options and the SQL status sentence both read this one table, so they cannot name a dialect differently.
+ *
+ * @type {Readonly<Record<import("./engine.js").SqlDialect, string>>}
+ */
+export const DIALECT_LABELS = { postgres: "PostgreSQL", mysql: "MySQL", sqlite: "SQLite" };
+
 /** @type {Readonly<Record<import("./engine.js").SqlDialect, string>>} */
 const PARAMETER_NOTE = {
   postgres: "Numbered in the text as $1, $2, and so on.",
@@ -237,7 +245,7 @@ export const sqlView = (outcome, dialect) => {
     // The one sentence a screen reader hears when a compile finishes: the fragment and parameters are not live.
     status: {
       state: "answered",
-      sentence: `Compiled for ${dialect}. ${count === 0 ? "No parameters." : count === 1 ? "1 parameter." : `${count} parameters.`}`,
+      sentence: `Compiled for ${DIALECT_LABELS[dialect]}. ${count === 0 ? "No parameters." : count === 1 ? "1 parameter." : `${count} parameters.`}`,
     },
     fragment: {
       text: outcome.text,

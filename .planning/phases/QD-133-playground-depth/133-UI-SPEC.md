@@ -387,6 +387,7 @@ Difference sentences, one per `TraceDifference` kind (line two of a row; `{x}` w
 | Dialect label / options | SQL dialect / PostgreSQL, MySQL, SQLite |
 | Running | `Running` label, then: Compiling... |
 | Fragment heading / note | SQL fragment / Put this after WHERE. Values are bound as parameters; they are never written into the text. |
+| Compiled (`answered`, the tab's one live-region answer) | Compiled for {dialect label}. then No parameters. / 1 parameter. / {n} parameters. Example: Compiled for PostgreSQL. No parameters. The label is the select's own (PostgreSQL, MySQL, SQLite), read from one table (`DIALECT_LABELS` in `view.js`) that also builds the select's options, never the engine id. |
 | Parameters heading | Parameters |
 | Parameters note, PostgreSQL | Numbered in the text as $1, $2, and so on. |
 | Parameters note, MySQL and SQLite | Marked ? in the text, in this order. |
