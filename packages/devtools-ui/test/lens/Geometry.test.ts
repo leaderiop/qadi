@@ -146,6 +146,50 @@ describe("boxOf", () => {
   });
 });
 
+describe("boxOf, the edges of what it measures", () => {
+  it("measures a range over the marker's contents and no other node", () => {
+    const element = document.createElement("span");
+    document.body.appendChild(element);
+    const selected: Array<Node> = [];
+    const original = Range.prototype.selectNodeContents;
+    Range.prototype.selectNodeContents = function (this: Range, node: Node): void {
+      selected.push(node);
+      original.call(this, node);
+    };
+    try {
+      boxOf("g1", element);
+    } finally {
+      Range.prototype.selectNodeContents = original;
+    }
+    assert.deepStrictEqual(selected, [element]);
+  });
+
+  it("is empty only when both sides are zero: a line or a column is still a thing", () => {
+    for (const [width, height, empty] of [
+      [0, 0, true],
+      [0, 5, false],
+      [5, 0, false],
+      [5, 5, false],
+    ] as const) {
+      const stub = markerMeasuring({ top: 0, left: 0, width, height });
+      try {
+        assert.strictEqual(boxOf("g1", stub.element)?.empty, empty, `${String(width)} by ${String(height)}`);
+      } finally {
+        stub.restore();
+      }
+    }
+  });
+
+  it("measures nothing for a node whose document has no window, and boxesOf skips it", () => {
+    const detached = document.implementation.createHTMLDocument("");
+    const element = detached.createElement("span");
+    detached.body.appendChild(element);
+    assert.isNull(detached.defaultView);
+    assert.isUndefined(boxOf("g1", element));
+    assert.deepStrictEqual(boxesOf([{ id: "g1", element }]), []);
+  });
+});
+
 describe("boxesOf", () => {
   it("skips the instances it cannot measure", () => {
     const element = document.createElement("span");
@@ -558,6 +602,11 @@ describe("popoverPosition", () => {
     assert.strictEqual(popoverPosition({ top: 100, left: 990, width: 10, height: 10 }, size, viewport).left, 712);
     // Above and still off the top: held 8 px from it.
     assert.strictEqual(popoverPosition({ top: 10, left: 0, width: 10, height: 10 }, { width: 280, height: 790 }, viewport).top, 8);
+  });
+
+  it("holds a popover 8 px above the bottom edge when its gate is itself below the viewport", () => {
+    // Below overflows, above is still under the fold: the bottom margin wins, 800 - 8 - 200.
+    assert.strictEqual(popoverPosition({ top: 900, left: 0, width: 10, height: 10 }, size, viewport).top, 592);
   });
 
   it("clamps a popover wider than the viewport to 100vw - 16px", () => {

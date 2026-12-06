@@ -260,9 +260,9 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
         }
         const now = clock.currentTimeMillisUnsafe();
         yield* Effect.sleep(Math.max(0, Math.min(...flashes.values()) - now));
-        const live = expire(flashes, clock.currentTimeMillisUnsafe());
-        if (live === flashes) return;
-        flashes = live;
+        const remaining = expire(flashes, clock.currentTimeMillisUnsafe());
+        if (remaining === flashes) return;
+        flashes = remaining;
         flashing.set(new Set(flashes.keys()));
         reconcile();
       }),

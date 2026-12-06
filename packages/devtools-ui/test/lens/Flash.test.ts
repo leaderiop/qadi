@@ -54,6 +54,8 @@ describe("a re-decision flashes the gate for 600 ms of the island's Clock (DVISL
   it.effect("flashes from the re-decision until 599 ms and not at 600 ms", () =>
     Effect.gen(function* () {
       const { page, lens } = yield* drivenLens;
+      // The fiber has run and parked, as it has by the time any real gate is re-decided.
+      yield* Effect.yieldNow;
       const gate = page.register("g", undefined, { decisionId: "e-1" });
       assert.deepStrictEqual(flashingIds(lens.flashing), [], "a first decision flashes nothing");
 
@@ -66,18 +68,27 @@ describe("a re-decision flashes the gate for 600 ms of the island's Clock (DVISL
     }),
   );
 
-  it.effect("a re-decision while flashing restarts the 600 ms, so it stays until 900 ms", () =>
+  it.effect("a re-decision while flashing restarts the 600 ms, so it stays until 900 ms, and waking at 600 ms publishes nothing", () =>
     Effect.gen(function* () {
       const { page, lens } = yield* drivenLens;
+      yield* Effect.yieldNow;
+      let published = 0;
+      lens.flashing.subscribe(() => {
+        published += 1;
+      });
       const gate = page.register("g", undefined, { decisionId: "e-1" });
       gate.handle.update("Allowed", "e-2");
       yield* TestClock.adjust("300 millis");
       gate.handle.update("Allowed", "e-3");
+      assert.strictEqual(published, 2, "one publish per start");
 
-      yield* TestClock.adjust("599 millis");
+      yield* TestClock.adjust("300 millis");
+      assert.strictEqual(published, 2, "the fiber woke at 600 ms, found nothing due and published nothing");
+      yield* TestClock.adjust("299 millis");
       assert.deepStrictEqual(flashingIds(lens.flashing), ["g"], "899 ms");
       yield* TestClock.adjust("1 millis");
       assert.deepStrictEqual(flashingIds(lens.flashing), [], "900 ms");
+      assert.strictEqual(published, 3);
     }),
   );
 
@@ -101,6 +112,7 @@ describe("a re-decision flashes the gate for 600 ms of the island's Clock (DVISL
   it.effect("two gates flash on their own clocks, and one's expiry leaves the other flashing", () =>
     Effect.gen(function* () {
       const { page, lens } = yield* drivenLens;
+      yield* Effect.yieldNow;
       const first = page.register("g", undefined, { decisionId: "e-1" });
       const second = page.register("h", undefined, { decisionId: "h-1" });
       first.handle.update("Allowed", "e-2");
@@ -111,6 +123,28 @@ describe("a re-decision flashes the gate for 600 ms of the island's Clock (DVISL
       assert.deepStrictEqual(flashingIds(lens.flashing), ["h"], "g expired at 600, h flashes until 800");
       yield* TestClock.adjust("200 millis");
       assert.deepStrictEqual(flashingIds(lens.flashing), []);
+    }),
+  );
+
+  it.effect("when a restart leaves nothing due, the fiber sleeps on to the earliest end and not the latest", () =>
+    Effect.gen(function* () {
+      const { page, lens } = yield* drivenLens;
+      yield* Effect.yieldNow;
+      const first = page.register("g", undefined, { decisionId: "e-1" });
+      const second = page.register("h", undefined, { decisionId: "h-1" });
+      first.handle.update("Allowed", "e-2");
+      yield* TestClock.adjust("100 millis");
+      second.handle.update("Allowed", "h-2");
+      yield* TestClock.adjust("200 millis");
+      first.handle.update("Allowed", "e-3");
+
+      // g now ends at 900 and h at 700; the fiber, asleep until 600, wakes with nothing due.
+      yield* TestClock.adjust("300 millis");
+      assert.deepStrictEqual(flashingIds(lens.flashing).sort(), ["g", "h"], "600 ms");
+      yield* TestClock.adjust("99 millis");
+      assert.deepStrictEqual(flashingIds(lens.flashing).sort(), ["g", "h"], "699 ms");
+      yield* TestClock.adjust("1 millis");
+      assert.deepStrictEqual(flashingIds(lens.flashing), ["g"], "700 ms");
     }),
   );
 

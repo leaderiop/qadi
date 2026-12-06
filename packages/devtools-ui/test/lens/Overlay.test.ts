@@ -148,6 +148,40 @@ describe("a box's classes", () => {
     assert.isTrue(boxOf(overlay)?.querySelector(".qd-lens-chip")?.classList.contains("qd-lens-chip--below"));
   });
 
+  it("draws a gate again after it was removed, in a new element", () => {
+    const { overlay } = acquire();
+    overlay.draw([one()]);
+    overlay.draw([]);
+    assert.isNull(boxOf(overlay));
+    overlay.draw([one()]);
+    assert.isNotNull(boxOf(overlay));
+    assert.strictEqual(overlay.root.querySelectorAll("[data-qadi-lens]").length, 1);
+  });
+
+  it("puts the chip above a box 24 px or more from the top and below one nearer", () => {
+    const { overlay } = acquire();
+    const at = (top: number) =>
+      overlay.draw([one({ hovered: true, box: { id: "g1", top, left: 0, width: 5, height: 5, empty: false } })]);
+    at(24);
+    assert.isFalse(boxOf(overlay)?.querySelector(".qd-lens-chip")?.classList.contains("qd-lens-chip--below"));
+    at(23);
+    assert.isTrue(boxOf(overlay)?.querySelector(".qd-lens-chip")?.classList.contains("qd-lens-chip--below"));
+  });
+
+  it("draws in a document that has no window, with no scroll to subtract", () => {
+    const detached = document.implementation.createHTMLDocument("");
+    const scope = Scope.makeUnsafe();
+    const overlay = Effect.runSync(
+      acquireOverlay({ document: detached, theme: makeExternalStore<ThemeChoice>("system"), nonce: undefined }).pipe(
+        Scope.provide(scope),
+      ),
+    );
+    overlay.draw([one()]);
+    const element = overlay.root.querySelector("[data-qadi-lens]");
+    assert.strictEqual(element instanceof HTMLElement && element.style.getPropertyValue("--qd-y"), "100px");
+    Effect.runSync(Scope.close(scope, Exit.void));
+  });
+
   it("keeps the element of a gate that stays, so a running flash is not restarted by a redraw", () => {
     const { overlay } = acquire();
     overlay.draw([one({ flashing: true })]);

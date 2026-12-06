@@ -323,6 +323,186 @@ describe("the three exits, and Escape's order (DVISL-07)", () => {
   );
 });
 
+describe("what the driver refuses to act on (DVISL-07, T-122-34)", () => {
+  it.effect("a pointer over the overlay's own popover resolves to nothing, even above a guard, and its click is not consumed", () =>
+    Effect.gen(function* () {
+      const { page, model, lens } = yield* drivenLens;
+      const a = marker();
+      const inside = control(a);
+      page.register("a", a);
+      lens.toggle();
+      const host = overlayHosts()[0];
+      assert.isDefined(host);
+      const undo = hitting(document, [host ?? a, inside]);
+      const inner = hitting(host?.shadowRoot ?? document, []);
+      try {
+        document.dispatchEvent(new MouseEvent("pointermove", { clientX: 1, clientY: 1 }));
+        assert.isFalse(boxOfGate("a")?.classList.contains("qd-lens-box--hovered"));
+        const event = click(inside);
+        assert.isFalse(event.defaultPrevented);
+        assert.strictEqual(model.lens.getSnapshot()._tag, "Picking");
+      } finally {
+        inner();
+        undo();
+      }
+    }),
+  );
+
+  it.effect("a pointer over the dock resolves to nothing even where the dock sits inside a guard", () =>
+    Effect.gen(function* () {
+      const { page, model, lens, dockRoot } = yield* drivenLens;
+      const wrapper = marker();
+      wrapper.appendChild(dockRoot.host);
+      page.register("wrapper", wrapper);
+      lens.toggle();
+      const undo = [hitting(document, [dockRoot.host, wrapper]), hitting(dockRoot, [])];
+      try {
+        document.dispatchEvent(new MouseEvent("pointermove", { clientX: 1, clientY: 1 }));
+        assert.isFalse(boxOfGate("wrapper")?.classList.contains("qd-lens-box--hovered"));
+        const event = click(dockRoot.host);
+        assert.isFalse(event.defaultPrevented, "a click on the dock's own control is the dock's");
+        assert.strictEqual(model.lens.getSnapshot()._tag, "Picking");
+      } finally {
+        undo.forEach((restore) => restore());
+      }
+    }),
+  );
+
+  it.effect("while only a row is highlighted, a pointer and a click over a guard pick nothing and are not consumed", () =>
+    Effect.gen(function* () {
+      const { page, model } = yield* drivenLens;
+      const a = marker();
+      const inside = control(a);
+      page.register("a", a);
+      model.lens.highlight(["a"]);
+      const undo = hitting(document, [inside]);
+      try {
+        document.dispatchEvent(new MouseEvent("pointermove", { clientX: 1, clientY: 1 }));
+        const event = click(inside);
+        assert.isFalse(event.defaultPrevented);
+        assert.strictEqual(model.lens.getSnapshot()._tag, "Idle");
+        assert.isUndefined(pickedOf(model.lens.getSnapshot()));
+      } finally {
+        undo();
+      }
+    }),
+  );
+
+  it.effect("a consumed click reaches no listener on its target or on the page after the driver's capture", () =>
+    Effect.gen(function* () {
+      const { page, lens } = yield* drivenLens;
+      const a = marker();
+      const inside = control(a);
+      page.register("a", a);
+      lens.toggle();
+      let reached = 0;
+      inside.addEventListener("click", () => {
+        reached += 1;
+      });
+      document.addEventListener("click", () => {
+        reached += 1;
+      });
+      const undo = hitting(document, [inside]);
+      try {
+        click(inside);
+      } finally {
+        undo();
+      }
+      assert.strictEqual(reached, 0, "the page's own handlers never saw the pick");
+    }),
+  );
+
+  it.effect("Escape is the only key that leaves, a key alone leaves a highlight alone, and Escape does not clear one", () =>
+    Effect.gen(function* () {
+      const { page, model, lens } = yield* drivenLens;
+      page.register("a", marker());
+      lens.toggle();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      assert.strictEqual(model.lens.getSnapshot()._tag, "Picking", "another key does not leave picking");
+      model.lens.highlight(["a"]);
+      assert.deepStrictEqual(boxIds(), ["a"]);
+
+      escape();
+
+      assert.deepStrictEqual(boxIds(), ["a"], "a panel's highlight is the panel's to end");
+    }),
+  );
+});
+
+describe("how the driver listens (DVISL-07, T-122-35)", () => {
+  it.effect("hears a scroll in a nested scroller, which does not bubble, and registers it passive", () =>
+    Effect.gen(function* () {
+      const { page, lens } = yield* drivenLens;
+      const a = marker();
+      page.register("a", a);
+      const recorded: Array<unknown> = [];
+      const add = window.addEventListener.bind(window);
+      window.addEventListener = (...args: Parameters<Window["addEventListener"]>) => {
+        if (args[0] === "scroll") recorded.push(args[2]);
+        add(...args);
+      };
+      try {
+        lens.toggle();
+      } finally {
+        window.addEventListener = add;
+      }
+      assert.deepStrictEqual(recorded, [{ capture: true, passive: true }]);
+
+      const undo = measuring({ top: 55, left: 1, width: 2, height: 3 });
+      try {
+        const scroller = document.createElement("div");
+        document.body.appendChild(scroller);
+        scroller.dispatchEvent(new Event("scroll", { bubbles: false }));
+        const element = boxOfGate("a");
+        assert.strictEqual(element instanceof HTMLElement && element.style.getPropertyValue("--qd-y"), "55px");
+      } finally {
+        undo();
+      }
+    }),
+  );
+
+  it.effect("a driver built while the session is already picking opens the overlay at once", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      model.lens.toggle();
+      const dockHost = document.createElement("div");
+      document.body.appendChild(dockHost);
+      yield* makeLensDriver({
+        model,
+        dockRoot: dockHost.attachShadow({ mode: "open" }),
+        theme: makeExternalStore<ThemeChoice>("system"),
+      });
+      assert.strictEqual(overlayHosts().length, 1);
+    }),
+  );
+
+  it.effect("starting to pick again closes an open popover, and only the pick is marked picked", () =>
+    Effect.gen(function* () {
+      const { page, model, lens } = yield* drivenLens;
+      const a = marker();
+      const inside = control(a);
+      page.register("a", a);
+      page.register("b", marker());
+      lens.toggle();
+      const undo = hitting(document, [inside]);
+      try {
+        click(inside);
+      } finally {
+        undo();
+      }
+      model.lens.highlight(["b"]);
+      assert.isTrue(boxOfGate("a")?.classList.contains("qd-lens-box--picked"));
+      assert.isFalse(boxOfGate("b")?.classList.contains("qd-lens-box--picked"));
+      assert.isTrue(boxOfGate("b")?.classList.contains("qd-lens-box--hovered"));
+
+      lens.toggle();
+
+      assert.isUndefined(lens.popover.getSnapshot());
+      assert.strictEqual(model.lens.getSnapshot()._tag, "Picking");
+    }),
+  );
+});
+
 describe("the click and the subscriptions, re-expressed from the React adapter's cases (DVISL-07)", () => {
   it.effect("a click that made a pick is still consumed when a subscriber throws while being told of it, and its failure is not caught by the driver", () =>
     Effect.gen(function* () {

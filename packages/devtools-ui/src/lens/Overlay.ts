@@ -91,17 +91,17 @@ const writeRect = (element: HTMLElement, x: number, y: number, width: number, he
   element.style.setProperty("--qd-h", `${String(height)}px`);
 };
 
+const flag = (on: boolean, name: string): ReadonlyArray<string> => (on ? [name] : []);
+
 const classesOf = ({ box, state, hovered, picked, flashing }: DrawnBox): string =>
   [
     "qd-lens-box",
     LOOKS[state].className,
-    box.empty ? "qd-lens-box--empty" : undefined,
-    hovered ? "qd-lens-box--hovered" : undefined,
-    picked ? "qd-lens-box--picked" : undefined,
-    flashing ? "qd-lens-box--flash" : undefined,
-  ]
-    .filter((name) => name !== undefined)
-    .join(" ");
+    ...flag(box.empty, "qd-lens-box--empty"),
+    ...flag(hovered, "qd-lens-box--hovered"),
+    ...flag(picked, "qd-lens-box--picked"),
+    ...flag(flashing, "qd-lens-box--flash"),
+  ].join(" ");
 
 /**
  * Appends the overlay host to `body` and shows it, for as long as the scope stays open.
