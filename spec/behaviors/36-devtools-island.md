@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_
 
@@ -862,11 +862,13 @@ export const QadiDevtools: (props: QadiDevtoolsProps) => JSX.Element;
 REQUIREMENT: `QadiDevtools` MUST render one mount point (a `div` with `display: contents` set through
              `style.setProperty`), call `mountDevtools` on it in a layout effect with an empty dependency
              list, return the handle's `unmount` as that effect's cleanup, and forward each change of props
-             to `configure` in an effect keyed on the props. It MUST hold no `useState` and draw nothing of
+             to `configure` in an effect keyed on the props object, which it compares by identity: a render
+             that hands back the same object configures nothing, and a parent that renders again hands a new
+             object, so `configure` runs on that render and compares per field itself. It MUST hold no `useState` and draw nothing of
              its own: the dock lives in the open shadow root the island attaches under the mount point, so a
              host's React tree and the dock's never share a root. Two refs MUST hold the props the island
              was last handed and the latest props, so a remount (StrictMode, `Activity`) reads the props of
-             now and a render that changed nothing configures nothing.
+             now.
 ```
 
 React StrictMode's mount, unmount and mount ends with one host. A React `Activity` that hides and shows the host
