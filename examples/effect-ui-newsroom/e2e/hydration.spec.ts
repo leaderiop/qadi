@@ -19,6 +19,7 @@ import { CANARY, karimPoliticsDraft, nadiaCanaryDraft } from "../src/domain/arti
 import { catalog } from "../src/domain/policies.ts";
 import { subjectKeyFromHeader } from "../src/client/SubjectCookie.ts";
 import type { Persona } from "../src/domain/users.ts";
+import { decideQuiet } from "./decideQuiet.ts";
 
 const DRAFT = karimPoliticsDraft;
 const ARTICLE = `/articles/${DRAFT.id}`;
@@ -50,10 +51,10 @@ const recordDecisions = (page: Page): ReadonlyArray<Asked> => {
   return asked;
 };
 
-/** Waits until the client has adopted the page and asked for its re-check, then until the network is quiet. */
+/** Waits until the client has adopted the page and asked for its re-check, then until its decisions requests are quiet (the dock's stream stays open). */
 const settled = async (page: Page): Promise<void> => {
   await page.waitForFunction(() => (window.newsroomE2e?.decisionFetches().length ?? 0) > 0);
-  await page.waitForLoadState("networkidle");
+  await decideQuiet(page);
 };
 
 test.describe("the adoption window", () => {
