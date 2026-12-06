@@ -725,12 +725,12 @@ Plans:
   4. A SQL tab shows the policy compiled to a `WHERE` fragment through `toPredicate` and `@qadi/predicate-sql`; a policy that cannot compile shows a readable message, not a blank tab (PLAY-09).
   5. A CodeMirror editor highlights JSON and stays keyboard-accessible (Esc then Tab leaves it), the plain textarea remains the fallback, and the route still loads within Phase 132's 200 KB gzip budget with every tab and the editor, the recorded size showing it (PLAY-10).
 
-**Plans**: 10 plans
+**Plans**: 1/10 plans executed
 **UI hint**: yes
 
 Plans:
 **Wave 1**
-- [ ] 133-01-PLAN.md (W1): The editor tracer: six exact CodeMirror/Lezer pins (release age of 14 days or more) and `@qadi/predicate-sql` added, with the lockfile diff checked; the lazy editor on the three JSON fields with the plain-text toggle; the bundle gate counts the `editor` and `worker` figures, adds `[editor-isolation]` and planted boundary cases, and records the real figure before any tab UI is built
+- [x] 133-01-PLAN.md (W1): The editor tracer: six exact CodeMirror/Lezer pins (release age of 14 days or more) and `@qadi/predicate-sql` added, with the lockfile diff checked; the lazy editor on the three JSON fields with the plain-text toggle; the bundle gate counts the `editor` and `worker` figures, adds `[editor-isolation]` and planted boundary cases, and records the real figure before any tab UI is built
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 133-02-PLAN.md (W2): The editor finished: Esc hints and aria wiring, the chunk states (loading, not loaded, one retry), the toggle's focus rules, refusal marks on the editors, and the CSP pinned with the editor loaded
@@ -834,7 +834,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
 | 132. Playground core | 10/10 | Complete    | 2026-12-06 |
-| 133. Playground depth | 0/TBD | Not started | - |
+| 133. Playground depth | 1/10 | In Progress | - |
 | 134. Landing value | 0/TBD | Not started | - |
 | 135. Site UX | 0/TBD | Not started | - |
 | 136. Docs that teach | 0/TBD | Not started | - |

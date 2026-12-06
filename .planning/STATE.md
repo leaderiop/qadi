@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 133
 current_phase_name: Playground depth
 status: executing
-stopped_at: Phase 133 UI-SPEC approved
-last_updated: "2026-12-06T01:30:10.403Z"
+stopped_at: Completed QD-133-01-PLAN.md
+last_updated: "2026-12-06T01:47:03.987Z"
 last_activity: 2026-12-06
-last_activity_desc: Phase QD-132 complete, transitioned to Phase 133
-state_head: ea3e31e42be55c052f8e628131fb7a14f32593f7
+last_activity_desc: Phase 133 execution started
+state_head: 415517279fb60846d9d8bffd3757c32754d37873
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 38
-  completed_plans: 28
+  completed_plans: 29
   percent: 44
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-132 — Playground core
+**Current focus:** Phase 133 — Playground depth
 
 ## Current Position
 
-Phase: 133 (Playground depth) — READY TO EXECUTE
-Plan: Not started
+Phase: 133 (Playground depth) — EXECUTING
+Plan: 2 of 10
 Status: Ready to execute
-Last activity: 2026-12-06 — Phase QD-132 complete, transitioned to Phase 133
+Last activity: 2026-12-06 — Phase 133 execution started
 
 
 ## Performance Metrics
@@ -1082,6 +1082,7 @@ Last activity: 2026-12-06 — Phase QD-132 complete, transitioned to Phase 133
 | Phase QD-132 P08 | 25 min | 3 tasks | 8 files |
 | Phase QD-132 P09 | 20 min | 2 tasks | 3 files |
 | Phase QD-132 P10 | 66 min | 3 tasks | 5 files |
+| Phase QD-133 P01 | 45min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -1976,6 +1977,8 @@ Last activity: 2026-12-06 — Phase QD-132 complete, transitioned to Phase 133
 - [Phase QD-132]: 132-08: the one fragment-length comparison lives in withinFragmentLimit with the # counted; encode refuses what decode would (32,768 chars, 270,000 bytes)
 - [Phase QD-132]: 132-09: [presets] runs before the astro-floor skip over @qadi/core lib/; [effect-isolation] scans the any-closure of every other page; PLAYGROUND_MEASURED is recorded not enforced (2026-12-05: initial 6569, total 69698, worker 63129 B gzip)
 - [Phase QD-132]: 132-10: one Revision (1.34) and one CCR (CCR-QD-543) cover DoD rows 26 and 31; PLAY-01..05 marked on CHECK_PR_EXIT=0 plus MUTATION_EXIT=0 (path A, 2766s)
+- [Phase QD-133]: D-21b direct pins: @codemirror/view 6.43.15 and @codemirror/commands 6.11.1 (newest at least 14 days old), the other four at latest; transitives @lezer/common 1.5.7 and @lezer/lr 1.4.13 are under 14 days and flagged, not pinned — Direct pins follow the release-age rule; pinning transitives needs a repo-wide pnpm setting this phase does not own
+- [Phase QD-133]: Playground budget record 2026-12-06: initial 7742, editor 97447, worker 63190, total 168379 B gzip; projected 184676 B, headroom 15324 B, D-20a not triggered — Measured with the editor counted; real check is plan 10
 
 ### Pending Todos
 
@@ -2101,9 +2104,9 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T00:20:59.952Z
-Stopped at: Phase 133 UI-SPEC approved
-Resume file: .planning/phases/QD-133-playground-depth/133-UI-SPEC.md
+Last session: 2026-12-06T01:47:03.559Z
+Stopped at: Completed QD-133-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
