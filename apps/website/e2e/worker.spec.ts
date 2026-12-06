@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as Effect from "effect/Effect";
-import { runAssertions, runSql, runWhoCan } from "../src/playground/engine.js";
+import { makeDiffSession, runAssertions, runSql, runWhoCan } from "../src/playground/engine.js";
 import { presetTexts } from "../src/playground/view.js";
 import { expect, test } from "./fixtures.ts";
 
@@ -110,6 +110,38 @@ test("the real worker answers an assertions and a who request for every preset a
   }
 });
 
+test("the real worker's one diff session answers a pin, every compare and a clear as a Node session does", async ({ page }) => {
+  const url = await startedWorker(page);
+  const texts = presets.map(presetTexts);
+  const first = texts[0] as ReturnType<typeof presetTexts>;
+  type DiffInput = { mode: "clear" } | { mode: "pin" | "compare"; fields: typeof first };
+  const requests: Array<{ kind: "diff"; input: DiffInput }> = [
+    { kind: "diff", input: { mode: "compare", fields: first } },
+    { kind: "diff", input: { mode: "pin", fields: first } },
+    ...texts.map((fields): { kind: "diff"; input: DiffInput } => ({ kind: "diff", input: { mode: "compare", fields } })),
+    { kind: "diff", input: { mode: "clear" } },
+    { kind: "diff", input: { mode: "compare", fields: first } },
+  ];
+  const replies = await ask(
+    page,
+    url,
+    requests.map((request, index) => ({ id: index + 1, ...request })),
+  );
+
+  const session = makeDiffSession();
+  const expected = [];
+  for (const { input } of requests) {
+    const program: Effect.Effect<unknown> =
+      input.mode === "clear" ? session.clear() : input.mode === "pin" ? session.pin(input.fields) : session.compare(input.fields);
+    expected.push(await Effect.runPromise(program));
+  }
+  expect(replies).toStrictEqual(expected.map((outcome, index) => ({ type: "outcome", id: index + 1, outcome })));
+  expect(expected[0]).toStrictEqual({ _tag: "NoBaseline" });
+  expect(expected[1]).toMatchObject({ _tag: "Pinned", verdict: "Allow" });
+  expect(expected.at(-2)).toStrictEqual({ _tag: "Cleared" });
+  expect(expected.at(-1)).toStrictEqual({ _tag: "NoBaseline" });
+});
+
 test("the worker answers an unknown kind and a malformed input with a defect carrying the id", async ({ page }) => {
   const url = await startedWorker(page);
   const replies = await ask(page, url, [
@@ -120,7 +152,9 @@ test("the worker answers an unknown kind and a malformed input with a defect car
     { id: 13, kind: "assertions", input: { policy: "{}", resource: "{}", action: "", rows: [{ subject: 5 }] } },
     { id: 14, kind: "assertions", input: { policy: "{}", resource: "{}", action: "", rows: "nope" } },
     { id: 15, kind: "who", input: { policy: "{}", resource: "{}", action: "", subjects: [] } },
+    { id: 16, kind: "diff", input: { mode: "pin" } },
+    { id: 17, kind: "diff", input: { mode: "erase" } },
   ]);
   const defect = (id: number) => ({ type: "defect", id, message: "The worker received a request it could not read." });
-  expect(replies).toStrictEqual([9, 10, 11, 12, 13, 14, 15].map(defect));
+  expect(replies).toStrictEqual([9, 10, 11, 12, 13, 14, 15, 16, 17].map(defect));
 });

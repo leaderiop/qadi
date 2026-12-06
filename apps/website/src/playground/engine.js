@@ -21,12 +21,15 @@ import {
   decide,
   decideSubject,
   decideSubjects,
+  diffTraces,
   explain,
+  flippedAt,
   fromJson,
   makeSubject,
   renderExplanation,
   renderTrace,
   toPredicate,
+  tracePathKey,
   untrustedDecoder,
 } from "@qadi/core";
 import { compileSql } from "@qadi/predicate-sql";
@@ -263,13 +266,14 @@ const decodeShared = Effect.fn("playground.decodeShared")(
 );
 
 /**
- * Evaluates the four inputs with the real `@qadi/core` and answers with plain data. Never fails and needs
- * no services: a refusal and an evaluation failure are values of the outcome.
+ * The four inputs decoded and decided: the policy and core's decision, or the run's refusal or failure.
  *
- * Order: the four lengths first, in field order, then decoding in the order policy, subject, resource, so
- * the first refusal wins and is the same one wherever the page runs. An empty action means no action.
+ * The one place a scenario's text becomes a decision, so a run and a diff's pin or compare cannot read the
+ * same four strings two ways. Order: the four lengths first, in field order, then decoding in the order policy,
+ * subject, resource, so the first refusal wins and is the same one wherever the page runs. An empty action
+ * means no action.
  */
-export const runPlayground = Effect.fn("playground.run")(
+const decideScenario = Effect.fn("playground.decideScenario")(
   /**
    * @param {PlaygroundInput} input
    */
@@ -293,10 +297,25 @@ export const runPlayground = Effect.fn("playground.run")(
       ),
     );
     if (Result.isFailure(decision)) return failed(decision.failure._tag, decision.failure.message);
+    return { _tag: /** @type {const} */ ("Made"), policy: policy.success, decision: decision.success };
+  },
+);
 
-    const made = decision.success;
+/**
+ * Evaluates the four inputs with the real `@qadi/core` and answers with plain data. Never fails and needs
+ * no services: a refusal and an evaluation failure are values of the outcome.
+ */
+export const runPlayground = Effect.fn("playground.run")(
+  /**
+   * @param {PlaygroundInput} input
+   */
+  function* (input) {
+    const scenario = yield* decideScenario(input);
+    if (scenario._tag !== "Made") return scenario;
+
+    const made = scenario.decision;
     const trace = renderTrace(made.trace);
-    const explanation = renderExplanation(explain(policy.success));
+    const explanation = renderExplanation(explain(scenario.policy));
     if (made._tag === "Deny") return denied(trace, explanation, made.reason);
     return allowed(
       trace,
@@ -627,6 +646,210 @@ export const runWhoCan = Effect.fn("playground.whoCan")(
  * @returns {Promise<WhoOutcome>}
  */
 export const runWhoCanPromise = (input) => Effect.runPromise(runWhoCan(input));
+
+/**
+ * One difference between two traces, as plain data: core's `TraceDifference` with its path as the canonical
+ * text (`"$"`, `"$.0.2"`), `undefined` as `null`, and an obligation as `{ id, advisory }`. Every difference
+ * carries `kind`, `path` and `policyTag`.
+ *
+ * @typedef {{ readonly path: string, readonly policyTag: string }} DifferenceBase
+ * @typedef {DifferenceBase & { readonly kind: "VerdictChanged", readonly label: string | null, readonly before: boolean, readonly after: boolean, readonly beforeReason: string | null, readonly afterReason: string | null }} VerdictChangedRow
+ * @typedef {DifferenceBase & { readonly kind: "ReasonChanged", readonly before: string | null, readonly after: string | null }} ReasonChangedRow
+ * @typedef {DifferenceBase & { readonly kind: "UndeterminedChanged", readonly before: boolean, readonly after: boolean }} UndeterminedChangedRow
+ * @typedef {DifferenceBase & { readonly kind: "PolicyTagChanged", readonly before: string, readonly after: string }} PolicyTagChangedRow
+ * @typedef {DifferenceBase & { readonly kind: "LabelChanged", readonly before: string | null, readonly after: string | null }} LabelChangedRow
+ * @typedef {DifferenceBase & { readonly kind: "ChildCountChanged", readonly before: number, readonly after: number }} ChildCountChangedRow
+ * @typedef {DifferenceBase & { readonly kind: "FieldsChanged", readonly before: ReadonlyArray<string> | null, readonly after: ReadonlyArray<string> | null }} FieldsChangedRow
+ * @typedef {DifferenceBase & { readonly kind: "ObligationsChanged", readonly before: ReadonlyArray<{ readonly id: string, readonly advisory: boolean }>, readonly after: ReadonlyArray<{ readonly id: string, readonly advisory: boolean }> }} ObligationsChangedRow
+ * @typedef {VerdictChangedRow | ReasonChangedRow | UndeterminedChangedRow | PolicyTagChangedRow | LabelChangedRow | ChildCountChangedRow | FieldsChangedRow | ObligationsChangedRow} Difference
+ */
+
+/** @typedef {PlaygroundInput} DiffFields The four strings a pin or a compare decides. */
+
+/**
+ * @typedef {object} Pinned
+ * @property {"Pinned"} _tag
+ * @property {"Allow" | "Deny"} verdict The pinned run's verdict.
+ */
+
+/**
+ * @typedef {object} Cleared
+ * @property {"Cleared"} _tag
+ */
+
+/**
+ * @typedef {object} NoBaseline
+ * @property {"NoBaseline"} _tag
+ */
+
+/**
+ * `differences` is core's `diffTraces` in its own order (depth-first, parents first); `flippedAt` is the path of
+ * the outermost verdict flip, which core's `flippedAt` finds, or `null` when no verdict changed.
+ *
+ * @typedef {object} Diffed
+ * @property {"Diffed"} _tag
+ * @property {Array<Difference>} differences
+ * @property {string | null} flippedAt
+ */
+
+/** @typedef {Pinned | Cleared | NoBaseline | Diffed | Refused | Failed} DiffOutcome */
+
+/**
+ * @param {string | undefined} value
+ * @returns {string | null}
+ */
+const orNull = (value) => (value === undefined ? null : value);
+
+/**
+ * @param {ReadonlyArray<import("@qadi/core").Obligation>} obligations
+ * @returns {Array<{ id: string, advisory: boolean }>}
+ */
+const obligationRows = (obligations) => obligations.map((o) => ({ id: o.id, advisory: o.advisory }));
+
+/**
+ * @param {"Allow" | "Deny"} verdict
+ * @returns {Pinned}
+ */
+const pinned = (verdict) => ({ _tag: "Pinned", verdict });
+
+/**
+ * @param {Array<Difference>} differences
+ * @param {string | null} flipped
+ * @returns {Diffed}
+ */
+const diffed = (differences, flipped) => ({ _tag: "Diffed", differences, flippedAt: flipped });
+
+/**
+ * One of core's differences as a plain row. A `Match.tag` chain ending in `Match.exhaustive`, so a ninth kind in
+ * core is a type error here rather than a row the page cannot read.
+ *
+ * @param {import("@qadi/core").TraceDifference} difference
+ * @returns {Difference}
+ */
+const differenceOf = (difference) => {
+  const path = tracePathKey(difference.path);
+  const { policyTag } = difference;
+  return Match.value(difference).pipe(
+    Match.tag("VerdictChanged", (d) => ({
+      kind: /** @type {const} */ ("VerdictChanged"),
+      path,
+      policyTag,
+      label: orNull(d.label),
+      before: d.before,
+      after: d.after,
+      beforeReason: orNull(d.beforeReason),
+      afterReason: orNull(d.afterReason),
+    })),
+    Match.tag("ReasonChanged", (d) => ({
+      kind: /** @type {const} */ ("ReasonChanged"),
+      path,
+      policyTag,
+      before: orNull(d.before),
+      after: orNull(d.after),
+    })),
+    Match.tag("UndeterminedChanged", (d) => ({
+      kind: /** @type {const} */ ("UndeterminedChanged"),
+      path,
+      policyTag,
+      before: d.before,
+      after: d.after,
+    })),
+    Match.tag("PolicyTagChanged", (d) => ({
+      kind: /** @type {const} */ ("PolicyTagChanged"),
+      path,
+      policyTag,
+      before: d.before,
+      after: d.after,
+    })),
+    Match.tag("LabelChanged", (d) => ({
+      kind: /** @type {const} */ ("LabelChanged"),
+      path,
+      policyTag,
+      before: orNull(d.before),
+      after: orNull(d.after),
+    })),
+    Match.tag("ChildCountChanged", (d) => ({
+      kind: /** @type {const} */ ("ChildCountChanged"),
+      path,
+      policyTag,
+      before: d.before,
+      after: d.after,
+    })),
+    Match.tag("FieldsChanged", (d) => ({
+      kind: /** @type {const} */ ("FieldsChanged"),
+      path,
+      policyTag,
+      before: d.before === undefined ? null : [...d.before],
+      after: d.after === undefined ? null : [...d.after],
+    })),
+    Match.tag("ObligationsChanged", (d) => ({
+      kind: /** @type {const} */ ("ObligationsChanged"),
+      path,
+      policyTag,
+      before: obligationRows(d.before),
+      after: obligationRows(d.after),
+    })),
+    Match.exhaustive,
+  );
+};
+
+/** @type {Cleared} */
+const CLEARED = { _tag: "Cleared" };
+
+/** @type {NoBaseline} */
+const NO_BASELINE = { _tag: "NoBaseline" };
+
+/**
+ * One baseline slot and the three operations on it. The slot belongs to the session, so the engine holds no
+ * module state: a test makes its own session, and the worker, the only owner of one, keeps it for the page's
+ * lifetime and loses it with the worker.
+ *
+ * `pin` decides the four strings and keeps the trace, or answers with the run's refusal or failure and keeps the
+ * old slot. `compare` decides them again and answers `NoBaseline`, or core's `diffTraces` and `flippedAt` of the
+ * baseline against that run. `clear` empties the slot. A baseline is a trace core made, never one this module
+ * built.
+ */
+export const makeDiffSession = () => {
+  /** @type {{ readonly trace: import("@qadi/core").Trace, readonly verdict: "Allow" | "Deny" } | undefined} */
+  let baseline;
+
+  const pin = Effect.fn("playground.diffPin")(
+    /**
+     * @param {DiffFields} fields
+     */
+    function* (fields) {
+      const scenario = yield* decideScenario(fields);
+      if (scenario._tag !== "Made") return scenario;
+      baseline = { trace: scenario.decision.trace, verdict: scenario.decision._tag };
+      return pinned(baseline.verdict);
+    },
+  );
+
+  const compare = Effect.fn("playground.diffCompare")(
+    /**
+     * @param {DiffFields} fields
+     */
+    function* (fields) {
+      const scenario = yield* decideScenario(fields);
+      if (scenario._tag !== "Made") return scenario;
+      if (baseline === undefined) return NO_BASELINE;
+      const current = scenario.decision.trace;
+      const flipped = flippedAt(baseline.trace, current);
+      return diffed(
+        diffTraces(baseline.trace, current).map(differenceOf),
+        flipped === undefined ? null : tracePathKey(flipped.path),
+      );
+    },
+  );
+
+  const clear = () =>
+    Effect.sync(() => {
+      baseline = undefined;
+      return CLEARED;
+    });
+
+  return { pin, compare, clear };
+};
 
 /**
  * `runPlayground` run to its outcome by this module's own `effect`, so a caller outside the app (the claims

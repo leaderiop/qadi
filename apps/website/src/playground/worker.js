@@ -11,9 +11,15 @@
  * run cap.
  */
 import * as Effect from "effect/Effect";
-import { runAssertions, runPlayground, runSql, runWhoCan } from "./engine.js";
+import { makeDiffSession, runAssertions, runPlayground, runSql, runWhoCan } from "./engine.js";
 
 globalThis.postMessage({ type: "ready" });
+
+/**
+ * The page's one diff baseline. The worker is its only owner, so "one slot, gone with the worker" holds without
+ * the engine keeping any module state of its own.
+ */
+const session = makeDiffSession();
 
 /** @typedef {import("./engine.js").AssertionsInput} AssertionsInput */
 /** @typedef {import("./engine.js").PlaygroundInput} PlaygroundInput */
@@ -62,6 +68,20 @@ const isAssertionsInput = (input) => {
 const isWhoInput = (input) => hasStrings(input, ["policy", "resource", "action", "subjects"]);
 
 /**
+ * @typedef {{ readonly mode: "clear" } | { readonly mode: "pin" | "compare", readonly fields: PlaygroundInput }} DiffInput
+ */
+
+/**
+ * @param {unknown} input
+ * @returns {input is DiffInput}
+ */
+const isDiffInput = (input) => {
+  if (typeof input !== "object" || input === null) return false;
+  const mode = Reflect.get(input, "mode");
+  return mode === "clear" || ((mode === "pin" || mode === "compare") && isRunInput(Reflect.get(input, "fields")));
+};
+
+/**
  * The program a request asks for, or `undefined` when its kind is unknown or its input is not that kind's.
  *
  * @param {unknown} data
@@ -76,6 +96,13 @@ const requested = (data) => {
   if (kind === "sql" && isSqlInput(input)) return { id, program: runSql(input) };
   if (kind === "assertions" && isAssertionsInput(input)) return { id, program: runAssertions(input) };
   if (kind === "who" && isWhoInput(input)) return { id, program: runWhoCan(input) };
+  if (kind === "diff" && isDiffInput(input)) {
+    return {
+      id,
+      program:
+        input.mode === "clear" ? session.clear() : input.mode === "pin" ? session.pin(input.fields) : session.compare(input.fields),
+    };
+  }
   return undefined;
 };
 
