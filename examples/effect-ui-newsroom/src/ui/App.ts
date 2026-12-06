@@ -24,6 +24,7 @@ import { listing } from "../domain/listing.ts";
 import { ArticlePage } from "./Article.ts";
 import { ReadSubjectKey } from "./Commands.ts";
 import { DeskPage } from "./Desk.ts";
+import { Devtools } from "./Devtools.ts";
 import { NotFoundPage } from "./NotFound.ts";
 import { routes } from "./routes.ts";
 import { Toolbar } from "./Toolbar.ts";
@@ -97,5 +98,7 @@ export const App = EffectHtml.Html.component({
             NotFound: () => NotFoundPage(h, { props: {} }),
           }),
         ),
+      // The dock's host element: an empty `div` here and on the server, which the browser's mount fills.
+      Devtools(h, { props: {} }),
     ),
 });

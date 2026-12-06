@@ -5,13 +5,16 @@
  * All the decisions are `start.ts`'s; this file only reads the page and runs. A page with no `#app` fails with
  * `MissingContainer` rather than mounting somewhere else, and the failure ends the program.
  */
+import { makeGateRegistry } from "@qadi/core";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import { MessageLog } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
+import { holdDevtoolsOptions } from "../ui/Devtools.ts";
 import { routes } from "../ui/routes.ts";
+import { devtoolsOptionsOf } from "./devtools.ts";
 import { SubjectCookie, SubjectCookieBrowser } from "./SubjectCookie.ts";
 import { clientLayer, start, stateTextOf } from "./start.ts";
 
@@ -66,6 +69,13 @@ if (import.meta.env.MODE === "e2e") {
   Object.defineProperty(window, "newsroomE2e", { value: e2e });
 }
 
+/**
+ * The registry every mounted gate registers in, and the dock that lists it: one of each per page load, made
+ * before the app starts so the first gate to mount registers and the first render carries the dock's element.
+ */
+const gates = makeGateRegistry();
+holdDevtoolsOptions(devtoolsOptionsOf(gates));
+
 const program = Effect.gen(function* () {
   const container = document.getElementById("app");
   if (container === null) return yield* new MissingContainer();
@@ -74,7 +84,7 @@ const program = Effect.gen(function* () {
   // interrupts the decisions it serves, so a page that returned here would show its seeds and never re-check them.
   return yield* Effect.andThen(start(container, stateTextOf(document)), Effect.never).pipe(
     Effect.provideService(MessageLog.MessageLog, log),
-    Effect.provide(clientLayer({ key, router: EffectHtml.BrowserRouter.layer({ routes }) })),
+    Effect.provide(clientLayer({ key, router: EffectHtml.BrowserRouter.layer({ routes }), gates })),
   );
 }).pipe(
   Effect.provide(Layer.mergeAll(SubjectCookieBrowser, FetchHttpClient.layer, EffectHtml.BrowserHost.layer())),

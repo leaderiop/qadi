@@ -11,7 +11,7 @@
  * adopt what is there, so without `replaceChildren` the page renders twice.
  */
 import { DECISIONS_ROUTE_PATH } from "@qadi/core";
-import type { SubjectKey } from "@qadi/core";
+import type { GateRegistry, SubjectKey } from "@qadi/core";
 import { decisionLayer, readPageState, remoteEvaluation, subjectInitialValue } from "@qadi/effect-ui";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -33,10 +33,15 @@ import { routes } from "../ui/routes.ts";
 import { Viewer, ViewerUnavailable } from "../ui/Viewer.ts";
 import { SubjectCookie } from "./SubjectCookie.ts";
 
-/** What the client's layer is built from: the key the server set, and the host's router. */
+/**
+ * What the client's layer is built from: the key the server set, the host's router, and the registry every
+ * mounted gate registers in. The registry is the one the devtools dock is handed, and a page that
+ * mounts no dock passes none, so no gate registers.
+ */
 export interface ClientOptions {
   readonly key: SubjectKey | undefined;
   readonly router: Layer.Layer<Router.Services>;
+  readonly gates?: GateRegistry | undefined;
 }
 
 /** What `GET /session` answers: the persona the session cookie names, or `null` for no session. */
@@ -156,9 +161,9 @@ const SessionFromApi = Layer.mergeAll(
  * decisions route, the viewer asked of `GET /session`, the article's content and publishing asked of
  * the guarded routes, all through the host's `HttpClient`, and the host's router.
  */
-export const clientLayer = ({ key, router }: ClientOptions) =>
+export const clientLayer = ({ key, router, gates }: ClientOptions) =>
   Layer.mergeAll(
-    decisionLayer(catalog, { role: "client", evaluate: remoteEvaluation({ url: DECISIONS_ROUTE_PATH }) }),
+    decisionLayer(catalog, { role: "client", evaluate: remoteEvaluation({ url: DECISIONS_ROUTE_PATH }), gates }),
     ViewerFromSession,
     ArticleContentFromApi,
     PublishFromApi,
