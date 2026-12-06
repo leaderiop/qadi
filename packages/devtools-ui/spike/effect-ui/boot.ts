@@ -1,11 +1,15 @@
 /** What both entries share: mount the island on `#app` over the spike's traffic, and expose the harness's handle. */
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { sourceFromStream } from "@qadi/devtools";
 import { mountIsland } from "../../src/Mount.ts";
 import type { IslandRenderer } from "../../src/Mount.ts";
 import { makeTraffic } from "../harness/traffic.ts";
 
-/** What the harness reaches from the page: the live rate, and the mount's own unmount. */
+/** What the harness reaches from the page: the live rate, the C5 source switch, and the mount's own unmount. */
 export interface SpikeHandle {
   readonly setRate: (perSecond: number) => void;
+  /** Switches the dock to the decision stream at `url`, which the harness answers with a refusal (C5's scenario). */
+  readonly switchToStream: (url: string) => void;
   readonly unmount: () => void;
 }
 
@@ -21,6 +25,11 @@ export const boot = (renderer: IslandRenderer): void => {
   const traffic = makeTraffic(backlogSize());
   // The timeline holds the backlog and a 10 s run at 500 records per second without evicting.
   const handle = mountIsland(element, { capacity: 12_000, source: traffic.source }, renderer);
-  const spike: SpikeHandle = { setRate: traffic.setRate, unmount: handle.unmount };
+  const spike: SpikeHandle = {
+    setRate: traffic.setRate,
+    switchToStream: (url) =>
+      handle.configure({ capacity: 12_000, source: sourceFromStream({ url, httpClient: FetchHttpClient.layer, capacity: 12_000 }) }),
+    unmount: handle.unmount,
+  };
   Reflect.set(window, "__spike", spike);
 };
