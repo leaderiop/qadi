@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-18-PLAN.md
-last_updated: "2026-12-06T03:32:54.924Z"
+stopped_at: Completed QD-122-19-PLAN.md
+last_updated: "2026-12-06T03:45:36.291Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 08c677a2ab515e4ba2f7d2756670665bfd3aa283
+state_head: cc2a2577ce03eebc99407c96a64b9f1d15b1a2a7
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 57
+  completed_plans: 58
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 20 of 35
+Plan: 21 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1111,6 +1111,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P16 | 1h | 3 tasks | 40 files |
 | Phase QD-122 P17 | 1 session | 3 tasks | 22 files |
 | Phase QD-122 P18 | one session | 2 tasks | 14 files |
+| Phase QD-122 P19 | about one session | 2 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -2064,6 +2065,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: 122-16 verdict react: the Effect UI candidate missed C2 (198.94 KB gzip against 140) and C4 on both routes; the spike is deleted and plans 17 to 24 and 33 strike effect-ui. The last commit holding the winner's candidate is 6fbf91e9f.
 - [Phase QD-122]: Plan 17: each store read with its own useSyncExternalStore; focus follows the shell state change (open focuses the selected tab, collapse the pill); gate 14 mounts the packed island under happy-dom in a child process
 - [Phase QD-122]: Plan 18: the renderer builds the grid session so focus and anchor outlive a tab visit; Jump to latest counts rows newer than the newest at anchoring; the pair cue is read once in the first cell (pair cell aria-hidden); the pair partner button is not kept (one tab stop).
+- [Phase QD-122]: Plan 19: a verdict treatment is a word and a closed tone the stylesheet draws; the stop card shows today's whole text non-live beside the root's one alert region; the log shows the stop card in place of the explanation card and notice; Restart focuses the tabpanel with focusWithRing
 
 ### Pending Todos
 
@@ -2187,8 +2189,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T03:32:54.653Z
-Stopped at: Completed QD-122-18-PLAN.md
+Last session: 2026-12-06T03:45:36.095Z
+Stopped at: Completed QD-122-19-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
