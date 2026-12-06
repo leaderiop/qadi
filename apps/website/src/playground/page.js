@@ -528,6 +528,14 @@ const selectedPreset = () => presets.find((preset) => preset.id === select.value
 const presetRows = (preset) =>
   preset.assertions.map((row) => ({ subject: JSON.stringify(row.subject, null, 2), expect: row.expect }));
 
+/**
+ * A preset's subject list as the Subjects field shows it, pretty-printed like the other JSON fields. Editing it never
+ * switches the preset to Custom: the list is workbench state, not one of the four fields.
+ *
+ * @param {{ readonly subjects: ReadonlyArray<unknown> }} preset
+ */
+const presetSubjects = (preset) => JSON.stringify(preset.subjects, null, 2);
+
 /** @param {string} id */
 const fillPreset = (id) => {
   const preset = presets.find((candidate) => candidate.id === id);
@@ -535,6 +543,7 @@ const fillPreset = (id) => {
   resetFields();
   const texts = presetTexts(preset);
   for (const name of FIELD_IDS) fieldById(name).value = texts[name];
+  fieldById("subjects").value = presetSubjects(preset);
   pushToEditors();
   summary.textContent = preset.summary;
   assertions.setRows(presetRows(preset));

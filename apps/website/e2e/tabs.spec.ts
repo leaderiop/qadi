@@ -236,7 +236,6 @@ test.describe("when a tab computes", () => {
     await recordPosts(page);
     await page.goto("/playground/", { waitUntil: "load" });
     await page.locator("#tab-diff").click();
-    await page.locator("#tab-who").click();
     await page.locator("#tab-result").click();
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
     expect(await posts(page)).toEqual([]);

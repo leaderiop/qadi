@@ -433,7 +433,9 @@ test.describe("every lifecycle state, capped and recovered", () => {
     await page.locator("#action").focus();
     await page.locator("#action").press("Control+Enter");
     await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
-    await expect(page.locator("#verdict")).toBeInViewport({ ratio: 1 });
+    // A scroll lands on a whole pixel and a 13px / 1.5 hint line is 19.5px tall, so the card's far edge may sit a
+    // fraction of a pixel past the viewport; 0.99 still means the whole card is in view.
+    await expect(page.locator("#verdict")).toBeInViewport({ ratio: 0.99 });
     expect(await activeName(page)).toBe("action");
   });
 });
