@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-16-PLAN.md
-last_updated: "2026-12-06T02:50:06.241Z"
+stopped_at: Completed QD-122-17-PLAN.md
+last_updated: "2026-12-06T03:16:48.045Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: fd30963d0a9de3b6a4a78ccfa827ec9728322ac4
+state_head: 1b79ce84fdfdc72f479a370b34fc7c3355bf39e7
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 55
+  completed_plans: 56
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 18 of 35
+Plan: 19 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1109,6 +1109,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P14 | multi-session | 3 tasks | 25 files |
 | Phase QD-122 P15 | 1 session | 2 tasks | 11 files |
 | Phase QD-122 P16 | 1h | 3 tasks | 40 files |
+| Phase QD-122 P17 | 1 session | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -2060,6 +2061,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: 122-14: the dev-marker set excludes literals other effect modules also spell; the spike's Stories run from the repo-root vitest (the package's own is a second copy at the base lock)
 - [Phase QD-122]: Plan 15: C2 is measured on dedicated size entries (renderer, mountIsland, sourceFromStream, no traffic harness); Effect UI 198.94 KB gzip against the 140 KB bound, React 213.93 KB recorded; React grid positions rows with style top (CSP-checked); no criterion changed
 - [Phase QD-122]: 122-16 verdict react: the Effect UI candidate missed C2 (198.94 KB gzip against 140) and C4 on both routes; the spike is deleted and plans 17 to 24 and 33 strike effect-ui. The last commit holding the winner's candidate is 6fbf91e9f.
+- [Phase QD-122]: Plan 17: each store read with its own useSyncExternalStore; focus follows the shell state change (open focuses the selected tab, collapse the pill); gate 14 mounts the packed island under happy-dom in a child process
 
 ### Pending Todos
 
@@ -2183,8 +2185,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T02:50:05.801Z
-Stopped at: Completed 122-16-PLAN.md
+Last session: 2026-12-06T03:16:47.339Z
+Stopped at: Completed QD-122-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
