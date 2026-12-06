@@ -469,14 +469,12 @@ const startWorker = () => {
       answered(data.id, started);
       route(kind, data.id, data.outcome);
     } else if (data?.type === "defect") {
-      const kind = unanswered.get(data.id);
       answered(data.id, started);
-      // A defect with no id answers a request the worker could not read, so it ends every request outstanding.
-      if (typeof data.id !== "number" || (kind !== undefined && outstanding.get(kind) === data.id)) {
-        // The card promises a restart on the next run, as the `error` path does: drop the worker so it is true.
-        stopWorker();
-        failAll("crashed", String(data.message));
-      }
+      // A defect is the worker's, not its request's: one for a superseded request still ends every request outstanding,
+      // and a defect with no id answers a request the worker could not read.
+      // The card promises a restart on the next run, as the `error` path does: drop the worker so it is true.
+      stopWorker();
+      failAll("crashed", String(data.message));
     }
   });
 };
@@ -616,7 +614,13 @@ const mountEditors = (chunk) => {
     const field = fieldById(name);
     if (field.closest('[role="tabpanel"][hidden]') !== null) continue;
     if (!editors.has(name) && field instanceof HTMLTextAreaElement) {
-      editors.set(name, chunk.mountEditor(field, form));
+      try {
+        editors.set(name, chunk.mountEditor(field, form));
+      } catch {
+        // An editor that cannot stand leaves its textarea working, and the status line says so (PLAY-10).
+        setEditorStatus("not-loaded");
+        return;
+      }
       // A field refused before its editor existed shows the refusal on the editor as well.
       markField(name, field.getAttribute("aria-invalid") === "true");
       // A plain textarea never traps Tab, so its Esc hint shows only while an editor stands in its place.
