@@ -6,6 +6,7 @@
 import SectionDivider from "../SectionDivider.astro";
 import CodeRegion from "./CodeRegion.astro";
 import { promiseCode } from "../../data/landing-content.js";
+import { notYetVerb } from "../../data/site-packages.js";
 import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
 import type { packages } from "../../data/landing-content.js";
 
@@ -26,7 +27,7 @@ const { facts, packageRows, releasedCount, unreleasedNames } = Astro.props;
     <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">05</div>
     <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">05 · packages</div>
     <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">{facts.packages.length} packages, one enforcement path</h2>
-    <p class="mono" style="font-size:13px;color:var(--parchment-dim);margin:0 0 40px;">{releasedCount} on npm at {facts.version}{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span style="color:var(--seal-gold);">{n}</span></>)} {unreleasedNames.length === 1 ? "is" : "are"} not yet</>}.</p>
+    <p class="mono" style="font-size:13px;color:var(--parchment-dim);margin:0 0 40px;">{releasedCount} on npm at {facts.version}{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span style="color:var(--seal-gold);">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.</p>
     <div id="packages-card-group" class="card-group">
       <ul class="tricol-grid" role="list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0;">
         {packageRows.map((pkg, i) => (

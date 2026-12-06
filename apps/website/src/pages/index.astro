@@ -25,6 +25,7 @@ import Proof from "../components/landing/Proof.astro";
 import Status from "../components/landing/Status.astro";
 import Footer from "../components/landing/Footer.astro";
 import { formatNodeFloor, readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
+import { joinPackages } from "../data/site-packages.js";
 import {
   marqueeItems,
   modelGlossary,
@@ -50,31 +51,8 @@ const glossOf = (label: string) => {
 const facts = readFacts(workspaceRoot(process.cwd()));
 const nodeFloor = formatNodeFloor(facts.nodeFloor);
 
-// `released` joins a card by package name, never by position, and both sides
-// must name the same set, so a package added or removed fails the build.
-const releasedByName = new Map(facts.packages.map((p) => [p.name, p.released]));
-const seenCards = new Set<string>();
-const packageRows = packages.map((card) => {
-  const released = releasedByName.get(card.name);
-  if (released === undefined) {
-    throw new Error(`[facts] landing package ${card.name} is not a public package under packages/`);
-  }
-  if (seenCards.has(card.name)) {
-    throw new Error(`[facts] landing package ${card.name} is listed twice`);
-  }
-  seenCards.add(card.name);
-  return { ...card, released };
-});
-for (const p of facts.packages) {
-  if (!seenCards.has(p.name)) {
-    throw new Error(`[facts] public package ${p.name} has no card in apps/website/src/data/landing-content.js`);
-  }
-}
-// A package whose own peer range differs from the shared one is named beside it, never hidden behind it.
-const peerExceptions = facts.packages.filter((p) => p.effectPeer !== facts.effectPeer);
-const releasedCount = packageRows.filter((p) => p.released).length;
-const releasedNames = packageRows.filter((p) => p.released).map((p) => p.name);
-const unreleasedNames = packageRows.filter((p) => !p.released).map((p) => p.name);
+// The join of the cards to the facts is shared with `/packages/`: one server-only helper (LAND-03).
+const { rows: packageRows, peerExceptions, releasedCount, releasedNames, unreleasedNames } = joinPackages(facts, packages);
 ---
 
 <html lang="en">
