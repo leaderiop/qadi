@@ -773,8 +773,42 @@ Plans:
   4. A "one policy, three surfaces" panel shows one policy guarding a route, gating `<Can>` and compiling to SQL, using only exports a package root exports (LAND-06).
   5. The Compliance page has a Part 11 "control → Qadi supports / you provide" table with no empty "you provide" cell and no certification wording, check glyph or verdict green; it states that there is no tamper-evidence, that timestamps come from the host clock and that row immutability belongs to the store; the owner has reviewed it (LAND-07).
 
-**Plans**: TBD
+**Plans**: 11 plans
 **UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 134-01-PLAN.md (W1): The budgets before any copy: today's landing measured in the suite's own condition, `landing-budget.js` (nine section ids from `pageSections`, two named regions, two derived pixel ceilings) and the `[landing-budget]` rules with planted cases, self-checked but not yet judging the page
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 134-02-PLAN.md (W2): The mechanical split of `index.astro` into one component per section, proved byte-identical with `cmp` and `diff -rq`
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 134-03-PLAN.md (W3): One policy, three surfaces in section 02 (route, `<Can>`, SQL computed at build from the preset) and the Promise callout, every line compiled against the packed packages; `[api-name]`, `[presets]` and the link gate's `#preset=` rule extended
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 134-04-PLAN.md (W4): `/packages/` and the one server-only package facts join the landing shares
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 134-05-PLAN.md (W5): `/features/` and `/models/` (with the static role DAG), the demo line in words, and `[index-count]`
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 134-06-PLAN.md (W6): `/compare/` with every competitor cell read from its primary source on the day, grouped by architecture, the rows Qadi loses, "When not to use Qadi", and `[compare-table]`
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 134-07-PLAN.md (W7): The two animated regions server-rendered with their pause controls, the typing animation and the rotating stars gone, the "Why one Schema" panel and the closing actions
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 134-08-PLAN.md (W8): Section chrome from one `SectionHead` component and the tightened spacing, no number changed
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 134-09-PLAN.md (W9): The one restructure commit: outcome hero, the reader's problem, curated sets with "All N" links, where it sits, the marquee, canvas, cycles and collapses deleted, nine sections, the footer, and `[landing-budget]` plus the height spec switched on
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 134-10-PLAN.md (W10): Contrast, type ramp, 320 px and the UI backstops across the landing and the new pages; DoD rows 25, 26, 30 and 31 under one Revision and one reserved CCR
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 134-11-PLAN.md (W11): The Part 11 table on Compliance from eCFR read on the day, the three disclosures, `[part11-table]`, and the blocking owner review (the phase's only non-autonomous plan)
 
 ### Phase 135: Site UX
 
@@ -835,7 +869,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
 | 132. Playground core | 10/10 | Complete    | 2026-12-06 |
 | 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
-| 134. Landing value | 0/TBD | Not started | - |
+| 134. Landing value | 0/11 | Planned | - |
 | 135. Site UX | 0/TBD | Not started | - |
 | 136. Docs that teach | 0/TBD | Not started | - |
 | 137. Devtools showcase | 0/TBD | Not started | - |

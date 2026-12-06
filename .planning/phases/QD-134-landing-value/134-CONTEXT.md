@@ -208,6 +208,23 @@ change, and any release. A page may link to an owned docs page; it never edits o
   - The approval, with its date, is recorded in the plan SUMMARY and STATE.md.
   - Because the checkpoint blocks, the compliance plan runs last among the content plans, so the rest of the phase is not held behind it.
 
+### Amendments after research (2026-12-06, decided autonomously)
+Each resolves a point where 134-RESEARCH.md's evidence contradicted a decision above or the UI-SPEC; the UI-SPEC is read
+as amended by these.
+- **D-02a Measuring condition:** the budget is measured under the website suite's own condition (Google Fonts stubbed by `e2e/fixtures.ts`), and that condition is recorded beside the figures. D-02's rule applied to the stubbed figures gives 6,500 px desktop and 11,000 px mobile; the UI-SPEC's per-section targets (6,360 and 10,650) already sit under both. The ceilings are never raised.
+- **D-03a No stray infinite animation:** the typing caret's JS-set `animation: blink … infinite` (`landing.js`) is deleted with the typing animation, and `[landing-budget]` scans the landing's JS chunks as well as its markup and CSS for `infinite` outside the two regions.
+- **D-03b Section 07 renders on the server:** the architecture diagram and trace are rendered into the server HTML (their first state), so the page is complete without scripts as the UI-SPEC says; the script only animates the region.
+- **D-12a Unique ids:** the `/models/` roles-DAG section takes an id no model slug uses (not `rbac-role-dag`), and an e2e asserts every id on each new page is unique.
+- **D-12b No check glyph on the index pages:** the feature demo lines that carry ✓/✗ (`landing-content.js` `featDemos`) are rewritten as words (allowed, denied) in the data, so `/features/` and the landing render no check glyph.
+- **D-12c No pairing line for excluded models:** the UI-SPEC's "excluded models keep a one-line pairing" is dropped; no glossary entry has one and none is invented.
+- **D-17a Oso column:** the column is titled "Oso library (archived)", stays in the embedded-library group as LAND-05 lists it, and carries a note: archived 2026-10-22 and no longer maintained per its README; the maintained Oso Cloud is a centralized service; its licence is "not stated" (never "closed source").
+- **D-18a Sourceable rows only:** the "fail-closed default for an unwired data source" row is dropped, because no competitor documents the concept, so no cell could carry a source. Literals on `/compare/` are written so the claims `FAMILIES` cannot read them as Qadi facts (e.g. "Cerbos 0.58.0", no Node floors, no bare "N packages").
+- **D-21a "When not to use" wording:** item 6 is reworded so it passes `[banned-phrase]` (no "certified compliance product" wording, not even negated).
+- **D-06a Who gathers the closing evidence (after plan check):** D-06's closing evidence (`pnpm check:pr` exit 0 plus the separate mutation run) is gathered by the orchestrator's phase regression gate after the code review, as in Phases 132 and 133, not by a plan task; requirements are marked only after it, by the orchestrator, and LAND-07 also only after the owner's recorded approval (D-27).
+- **D-09a Per-task commits inside the restructure (after plan check):** the restructure plan commits each task as usual; the "one commit" of D-09 is satisfied by its intent, because the `[landing-budget]` guard and the height spec are switched on only in the restructure plan's final task, so the landing is never judged half-old and half-new under the guard. This keeps the work recoverable if an executor stops mid-plan.
+- **D-23a Two more plain verbs (after plan check):** besides "supports", "records" and "defines a port for", cells may use "detects" (gap detection, INV-QD-054) and "provides" (only in "provides no …" disclosures); the forbidden verbs stay forbidden. The owner checkpoint (D-27) lists the allowed and forbidden verb sets beside the table.
+- **D-22a Row granularity and labels:** eCFR titles only sections, so paragraph rows (§ 11.10(a)–(k) and the paragraphs of §§ 11.100, 11.200, 11.300) carry a short editorial label marked as editorial, never presented as the regulation's title; §§ 11.100, 11.200 and 11.300 are split into one row per paragraph wherever the paragraphs have different answers.
+
 ### Claude's Discretion
 - Exact copy for the hero, section 01, the index pages, `/compare/` and the Part 11 cells, within PRODUCT.md's voice, the banned-phrase family and the decisions above.
 - Which 6 features and 8 models are curated (D-13).
