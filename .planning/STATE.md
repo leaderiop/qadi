@@ -4,17 +4,17 @@ milestone: v1.17
 milestone_name: Website — Value and Truth
 current_phase: 133
 current_phase_name: Playground depth
-status: executing
-stopped_at: Completed 133-09-PLAN.md
-last_updated: "2026-12-06T04:54:35.467Z"
+status: verifying
+stopped_at: Completed QD-133-10-PLAN.md
+last_updated: "2026-12-06T05:17:14.620Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 133 execution started
-state_head: d9f943a7d471900d1b105352d6ee60f7ee0af5a1
+state_head: 8f9f08dd5aa40ad6c675f8369517abc433b80b1b
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 38
-  completed_plans: 37
+  completed_plans: 38
   percent: 44
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 Phase: 133 (Playground depth) — EXECUTING
 Plan: 10 of 10
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-06 — Phase 133 execution started
 
 
@@ -1091,6 +1091,7 @@ Last activity: 2026-12-06 — Phase 133 execution started
 | Phase QD-133 P07 | 36min | 3 tasks | 17 files |
 | Phase QD-133 P08 | 12 min | 3 tasks | 7 files |
 | Phase QD-133 P09 | 47min | 3 tasks | 5 files |
+| Phase QD-133 P10 | 56 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2004,6 +2005,8 @@ Last activity: 2026-12-06 — Phase 133 execution started
 - [Phase QD-133]: Plan 08: Pin and Clear travel on their own request lane (diff-baseline), mapped to the worker's diff kind at post time, so a compare never supersedes a pin — The page tracks the newest request per kind; sharing the diff kind would drop a pin's reply when a compare follows
 - [Phase QD-133]: Plan 08: stopWorker is the single place the Diff baseline is lost and the lost sentence written; a pin or clear empties the Diff status rather than comparing at once — The worker holds the one slot, so dropping the worker for any cause (stop, crash, load timeout, defect) loses it
 - [Phase QD-133]: Plan 09: script-built row controls take their own border-box and a row's result sentence is Testimony, Bright, both fixed in playground.astro after the 320 px and contrast measurements found them
+- [Phase QD-133]: No D-20a cut: the finished route measured 181,289 B gzip, 18,711 B under the 200,000 B budget; editor.js untouched
+- [Phase QD-133]: The DESIGN.md figure is checked by the claims gate against PLAYGROUND_MEASURED, with four planted cases; the sink scan floor is 13 files
 
 ### Pending Todos
 
@@ -2129,8 +2132,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T04:54:35.057Z
-Stopped at: Completed 133-09-PLAN.md
+Last session: 2026-12-06T05:17:11.735Z
+Stopped at: Completed QD-133-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
