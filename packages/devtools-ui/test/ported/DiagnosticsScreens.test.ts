@@ -5,7 +5,7 @@
  * pinned headlessly in `DockModel.test.ts` and `DiagnosticsFeed.test.ts`. These cases prove the dock hands its inputs
  * over at build and on change, and renders what the store holds.
  *
- * Owner row 2 mounts the island in place of `<DevtoolsDock>`: a host re-render that hands new inputs is
+ * Owner row 2 mounts the island in place of the old React dock: a host re-render that hands new inputs is
  * `handle.configure`, and a hidden `Activity` that comes back rebuilt is a dock mounted again. Row 4 and 5: the Services
  * and Guards screens are tabs, and "React" is `Guards`. Rows 12 and 13: the stop's alert is the dock root's one region
  * holding one sentence and announcing a stop once whichever screen is open, so `data-announce` and the box's `role`

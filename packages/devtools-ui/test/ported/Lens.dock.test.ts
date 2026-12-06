@@ -8,7 +8,7 @@
  * is left and entered again. Two more hold what the handlers do with the page: the click a pick consumes has its default
  * action cancelled, and a click or a pointer move reaches a guard that registered after picking began.
  *
- * Owner row 2 mounts the island in place of `DevtoolsDock` (`StrictMode` is `mountDock`'s remount, the double mount it
+ * Owner row 2 mounts the island in place of the old React dock (`StrictMode` is `mountDock`'s remount, the double mount it
  * performs); owner row 4 switches tabs with the `tab` role; row 5 names the tab `Guards`; row 7 begins picking with the
  * toolbar's `Lens` toggle where the old file pressed the Guards tab's pick button, and the hit test is stubbed with
  * `elementsFromPoint`, which the lens uses to reach through open shadow roots. While the lens is on the overlay boxes

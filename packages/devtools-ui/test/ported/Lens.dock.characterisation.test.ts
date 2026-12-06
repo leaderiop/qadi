@@ -5,7 +5,7 @@
  * tabs, so the file depends on the dock's inputs and on nothing the panel takes. The registry, the guards and the pointer
  * stub are written in this file on purpose: a shared helper edited later would change what a held file means.
  *
- * Owner row 2 mounts the island in place of `DevtoolsDock`; row 4 switches tabs with the `tab` role; row 5 names the tab
+ * Owner row 2 mounts the island in place of the old React dock; row 4 switches tabs with the `tab` role; row 5 names the tab
  * `Guards`; row 7 presses the toolbar's `Lens` toggle where the old file pressed the Guards tab's pick button, so the
  * words the button carried (`pick a control on the page`, `picking — …`) are the toggle's `aria-pressed`, and the
  * overlay is read in its own root outside the dock. The lens is the island's, not the panel's (the toolbar toggle works

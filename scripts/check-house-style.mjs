@@ -1674,7 +1674,7 @@ for (const file of sources) {
     // file. A codebase-wide regex sweep for the plain English word "any"
     // is not safe to run more broadly than that: it false-positives on
     // ordinary prose in doc comments (confirmed — it matched "reach back to
-    // any sink's own log" in a `DevtoolsDock.tsx` JSX comment). Counts every
+    // any sink's own log" in a JSX comment of the old React dock). Counts every
     // `any` token on the line, not just whether the line has one — a single
     // line here (`HttpApiMiddleware<any, any, any>`) legitimately carries
     // several.

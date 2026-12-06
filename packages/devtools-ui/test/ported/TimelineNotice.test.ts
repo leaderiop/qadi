@@ -1,7 +1,7 @@
 /**
  * The timeline's stop, as the dock shows it.
  *
- * Ported from `@qadi/devtools`'s `TimelineNotice.test.tsx`. Owner row 2 mounts the island in place of `DevtoolsDock`
+ * Ported from `@qadi/devtools`'s `TimelineNotice.test.tsx`. Owner row 2 mounts the island in place of the old React dock
  * and the notice component, row 4 reads tabs by role `tab`, row 5 names the guards tab `Guards`, row 12 makes the
  * alert one sentence in the dock root's one region with the rest of the words and the reason in the card, and row 13
  * moves the alert from the box to that region: a stop is announced when it happens, whichever screen is open, and a

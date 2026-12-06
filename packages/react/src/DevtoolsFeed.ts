@@ -5,7 +5,7 @@
  * {@link useDevtoolsFeed} returns the atom-set half of a dock's wiring —
  * `gates` (the provider's effective gate registry), `onInvalidate`, `questions`
  * and `diagnostics` (`layer`) — as a value a host spreads onto
- * `<DevtoolsDock {...feed} />`. {@link runtimeLayer}
+ * `<QadiDevtools {...feed} />`. {@link runtimeLayer}
  * is the headless function it is built on, for a tool that holds a registry but
  * no React tree.
  *
@@ -75,7 +75,7 @@ export interface DevtoolsDiagnosticsFeed {
 }
 
 /**
- * The shape {@link useDevtoolsFeed} returns, spreadable onto `<DevtoolsDock />`.
+ * The shape {@link useDevtoolsFeed} returns, spreadable onto `<QadiDevtools />`.
  *
  * `gates` is the provider's effective registry: its `gates` prop if given, else
  * `atoms.gates`. The dock subscribes to it in its own scope, so the host no

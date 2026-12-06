@@ -2,12 +2,12 @@
  * The dock around its screens: the tabs, the props every screen takes, the wiring between screens and the registry's
  * subscription across a hide.
  *
- * Ported from the part of `@qadi/devtools`'s `DevtoolsDock.test.tsx` that the shell map does not hold: the six screens'
+ * Ported from the part of `@qadi/devtools`'s old dock test file that the shell map does not hold: the six screens'
  * tab ledger, the simulator's wiring, the tab round trips, the port-call and diagnostics readings that fill the Services
  * and Guards panels, and the Activity-hidden registry case. The properties these pin are the model's (ordering, pairing,
  * the join) and are proved in `@qadi/devtools`'s own tests without a DOM; what is here is that the island renders them.
  *
- * Owner row 2 mounts the island in place of rendering `DevtoolsDock` with props, and a re-render with new props is the
+ * Owner row 2 mounts the island in place of rendering the old React dock with props, and a re-render with new props is the
  * mounted dock's `configure`. Row 4 reaches a screen as a `tab` (selected is `aria-selected`, where the old button said
  * `aria-pressed`), and row 5 calls the old `React` tab `Guards`. The Log screen owns `qadi-counts` where the old screen
  * owned `qadi-log`, which the island's log does not carry. The simulator's Live source is `aria-disabled` where the old

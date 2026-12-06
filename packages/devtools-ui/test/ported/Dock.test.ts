@@ -1,7 +1,7 @@
 /**
  * The dock's frame, its decision log, its inspector and the life of its gate registry, through `mountDock`.
  *
- * Ported from `@qadi/devtools`'s `DevtoolsDock.test.tsx` (the cases outside its Guards and lens cases, which the
+ * Ported from `@qadi/devtools`'s old dock test file (the cases outside its Guards and lens cases, which the
  * guards map holds). These tests are about the rendering and nothing else: ordering, pairing, verdict
  * classification and the policy and trace zip are the model's and are proved without a DOM. Owner row 2 changes
  * the mount and the queries, row 4 the tab queries, row 5 the `Guards` label and row 6 the log rows (grid rows

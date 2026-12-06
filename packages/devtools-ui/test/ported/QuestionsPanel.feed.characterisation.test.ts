@@ -11,7 +11,7 @@
  * thunk's view, where the poll's lack of a sample withheld it; on 2026-12-05 the owner approved "All 9 reasons are watched"
  * becoming "All 11 reasons are watched" (CCR-QD-536); no other word moved.
  *
- * Owner row 2 mounts the island in place of `DevtoolsDock`: a re-render with new props is a `configure` of the mounted
+ * Owner row 2 mounts the island in place of the old React dock: a re-render with new props is a `configure` of the mounted
  * dock. The island's panel is drawn with classes and the model's own words and no inline style, so each literal is the
  * island's markup for the same input and the same case: the words, test ids, attributes' values and order are the old
  * file's, read case by case against it in `122-test-map-guards.md`. The `GOLDEN` strings change only where rows 4, 5, 7,

@@ -1825,9 +1825,11 @@ The decision is [ADR-QD-221](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 The Questions tab reads two sources with two cadences. The diagnostics poll samples wiring, activity, hydration and port calls; the questions come from the thunk a host hands the dock as `questions`, which has no change signal and so is read on a schedule. Until now the dock read that thunk on the poll's schedule, so `diagnostics.intervalMillis` paced both. It now has its own: the dock's `questionsIntervalMillis`, which defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`, two seconds. `diagnostics.intervalMillis` paces only the poll.
 
+(The component these two snippets name was later replaced, see [0.13: the React dock is replaced by the island](#013-the-react-dock-is-replaced-by-the-island); the second is written against its replacement, with the same props.)
+
 A host that set `diagnostics.intervalMillis` to pace its questions sets `questionsIntervalMillis` instead. A host that set it to pace the poll changes nothing, and its questions are read every two seconds. Before:
 
-```tsx
+```ts
 import { DevtoolsDock } from "@qadi/devtools/react";
 
 declare const asked: () => ReadonlyArray<{ readonly policy: import("@qadi/core").Policy }>;
@@ -1840,12 +1842,12 @@ export const Dock = () => (
 After:
 
 ```tsx
-import { DevtoolsDock } from "@qadi/devtools/react";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
 
 declare const asked: () => ReadonlyArray<{ readonly policy: import("@qadi/core").Policy }>;
 
 export const Dock = () => (
-  <DevtoolsDock
+  <QadiDevtools
     diagnostics={{ intervalMillis: 500 }}
     questions={asked}
     questionsIntervalMillis={500}
@@ -2231,3 +2233,38 @@ export const lostNothing = Effect.gen(function* () {
 `makeTimelineFeed` and `makeDockModel` also take `{ nextFrame }`, an effect that completes at the host's next frame. Absent, a live chunk is folded as it arrives, as before. Present, live records wait in a pending batch bounded at the timeline's capacity and fold once per frame, so a burst re-renders once; a record the batch drops while it waits is counted as `backgrounded`. With a frame, a read never ends by itself, because its flusher keeps running until the feed's scope closes.
 
 `DockModel.drops` is a `DropLedger` with four stages (`serverQueue`, `disconnectGap`, `clientRing`, `backgrounded`), and `dropTotal` and `describeDrops` read it: the total is `Exact` only when every stage is, and an unknown stage reads "at least", never as zero. A retention eviction is not a loss and is counted nowhere. `bounds` has a row for each of seventeen names, `Ring`, `Mirror` or `Fixed`. The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+
+## 0.13: the React dock is replaced by the island
+
+`DevtoolsDock` and `DevtoolsDockProps` are removed from `@qadi/devtools/react`, with no alias. `@qadi/devtools/react` keeps the hooks over the feeds (`useTimeline`, `useTimelineStore`, `useDiagnostics`, the simulation session's hooks) and their types. The dock is now the island in `@qadi/devtools-ui`: `mountDevtools(element, options)` mounts it on any host element, and `QadiDevtools` from `@qadi/devtools-ui/react` is the React component that only forwards to it. The options are the old props, field for field: the dock model's nine inputs plus `unknownParents` and `onInvalidate`, and the new `shell` option for the pill, placement and toggle key.
+
+Two things read differently on screen. The tab that was called "React" is "Guards", and an empty log says why it is empty (no source handed, a refused or stopped stream, a connection being retried, a process with no `DecisionSink`) where it used to say "No decisions to show."
+
+Before:
+
+```ts
+import { DevtoolsDock } from "@qadi/devtools/react";
+
+export const Dock = () => <DevtoolsDock {...feed} />;
+```
+
+After, in React:
+
+```tsx
+import { QadiDevtools } from "@qadi/devtools-ui/react";
+import { sourceFromRecords } from "@qadi/devtools";
+
+export const Dock = () => <QadiDevtools source={sourceFromRecords([])} capacity={200} />;
+```
+
+After, with any other host:
+
+```typescript
+import { sourceFromRecords } from "@qadi/devtools";
+import { mountDevtools } from "@qadi/devtools-ui";
+
+export const mountDock = (element: Element) =>
+  mountDevtools(element, { source: sourceFromRecords([]), capacity: 200 });
+```
+
+The decision is [ADR-QD-242](https://github.com/leaderiop/qadi/blob/main/spec/decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md).

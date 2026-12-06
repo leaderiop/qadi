@@ -91,7 +91,7 @@ the provider's own built services.
 
 ```ts
 // const feed = useDevtoolsFeed({ collector });   // `collector` at module scope
-// <DevtoolsDock {...feed} source={source} />
+// <QadiDevtools {...feed} source={source} />
 ```
 
 Because that layer is the registry's own build, the dock's wiring read sees the

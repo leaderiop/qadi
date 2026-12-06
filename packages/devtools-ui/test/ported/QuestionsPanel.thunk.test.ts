@@ -6,7 +6,7 @@
  * the way the registry's is stated, under its own paragraph and its own reason. Every case hands the thunk through
  * `questionsProp`, so the test does not change when the seam flips.
  *
- * Owner row 2 mounts the island in place of `DevtoolsDock`, row 4 reaches the panel as a tab and row 5 calls it `Guards`.
+ * Owner row 2 mounts the island in place of the old React dock, row 4 reaches the panel as a tab and row 5 calls it `Guards`.
  * The old Q1 asserted the panel's pick button was present beside a failed thunk: the pick is the toolbar's `Lens` toggle
  * now (row 7), so the same fact is that the toggle is not disabled. Every expected text and value is the old file's.
  */

@@ -1,6 +1,6 @@
 ---
 title: "@qadi/devtools"
-description: A headless decision timeline for @qadi/core, plus a React dock that renders it — observability tooling, not part of enforcement.
+description: A headless decision timeline for @qadi/core, plus the dock island that renders it — observability tooling, not part of enforcement.
 ---
 
 `@qadi/devtools` turns Qadi's decisions into something a person reads. Qadi
@@ -19,14 +19,17 @@ installed, imported, or mounted.
 
 ```ts
 import { emptyTimeline, ingest, sourceFromStream } from "@qadi/devtools";
-import { DevtoolsDock } from "@qadi/devtools/react";
+import { useTimeline } from "@qadi/devtools/react";
 ```
 
 `@qadi/devtools` is **headless**: decoding, merging, ordering, pairing, and
-inspection, with no React anywhere in it. `@qadi/devtools/react` renders that
-model and computes nothing of its own. `react` is an optional peer dependency
-for exactly that reason — a backend aggregator can consume the model without
-pulling in a UI at all.
+inspection, with no React anywhere in it. `@qadi/devtools/react` is the hooks
+over its feeds and computes nothing of its own. `react` is an optional peer
+dependency for exactly that reason — a backend aggregator can consume the model
+without pulling in a UI at all. The dock itself is the island in
+[`@qadi/devtools-ui`](/docs/reference/upgrading/): `mountDevtools(element,
+options)` for any host, `QadiDevtools` from `@qadi/devtools-ui/react` for a React
+one.
 
 ## The model absorbs a hostile feed
 
@@ -145,7 +148,7 @@ set's half in one call:
 
 ```tsx
 import { collectPortCalls } from "@qadi/devtools";
-import { DevtoolsDock } from "@qadi/devtools/react";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
 import type { AuthSubject } from "@qadi/core";
 import { QadiProvider, makeQadiAtoms, useDevtoolsFeed } from "@qadi/react";
 import type { QadiLayer } from "@qadi/react";
@@ -161,7 +164,7 @@ const extras = { collector };
 
 const Dock = () => {
   const feed = useDevtoolsFeed(extras);
-  return <DevtoolsDock {...feed} />;
+  return <QadiDevtools {...feed} />;
 };
 
 export const App = () => (
@@ -235,8 +238,8 @@ export const HydrationLine = () => {
 
 ## What it renders
 
-`DevtoolsDock` is a dock the host mounts explicitly; nothing in the package
-runs on import or installs itself. The panels it composes (the decision log,
+`QadiDevtools` (or `mountDevtools`) is a dock the host mounts explicitly; nothing
+in the package runs on import or installs itself. The panels it composes (the decision log,
 the inspector, the policy explorer, the role viewer, the Services, Simulator and
 React panels) are what the dock draws, **not exports**: a host mounts the dock
 and hands it a `source`, a `catalogue`, `diagnostics` and `gates`, the registry (usually the feed's, or `atoms.gates`).

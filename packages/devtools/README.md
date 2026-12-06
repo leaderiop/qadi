@@ -1,7 +1,7 @@
 # @qadi/devtools
 
-Devtools for [`@qadi/core`](../core): a headless decision timeline, and a React
-dock that renders it.
+Devtools for [`@qadi/core`](../core): a headless decision timeline, and the dock
+island (`@qadi/devtools-ui`) that renders it.
 
 Qadi decides authorization in whichever process holds the policy — a browser, a
 server, an edge worker, or several replicas at once. `@qadi/core`'s
@@ -13,14 +13,15 @@ something a person reads.
 
 ```ts
 import { emptyTimeline, ingest, sourceFromStream } from "@qadi/devtools";
-import { DevtoolsDock } from "@qadi/devtools/react";
+import { useTimeline } from "@qadi/devtools/react";
 ```
 
 `@qadi/devtools` is **headless**: decoding, merging, ordering, pairing and
-inspection, with no React anywhere in it. `@qadi/devtools/react` renders that
-model and computes nothing. A backend aggregator can consume the first without
+inspection, with no React anywhere in it. `@qadi/devtools/react` is the hooks over
+its feeds and computes nothing. A backend aggregator can consume the first without
 pulling in a UI, and `react` is an optional peer dependency for exactly that
-reason.
+reason. The dock is `@qadi/devtools-ui`'s island: `mountDevtools(element, options)`
+for any host, and `<QadiDevtools />` from `@qadi/devtools-ui/react` for a React one.
 
 What each exports is what a shell crosses, not everything the modules declare.
 The root has the three feeds a shell builds bare in a scope (`makeTimelineFeed`,
@@ -28,7 +29,7 @@ The root has the three feeds a shell builds bare in a scope (`makeTimelineFeed`,
 `configure`, the simulation session
 (`makeSimulationSession`), the wiring the dock takes, the timeline readings
 (`verdictOf`, `pairedEntries`, `inspect`, `applyFilters`, `selectionOf`) and the types
-those name. The React entry has `DevtoolsDock` and the hooks over the feeds
+those name. The React entry has the hooks over the feeds
 (`useTimeline`, `useSimulationSession`, `useDiagnostics`). The feeds' engines, the
 dock's panels and a screen's mechanics are package-private.
 
@@ -166,9 +167,9 @@ something has to read them again. Hand the dock what you already own and it does
 the sampling:
 
 ```ts
-import { DevtoolsDock } from "@qadi/devtools/react";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
 
-// <DevtoolsDock diagnostics={{ layer: appLayer, collector }} questions={atoms.asked} />
+// <QadiDevtools diagnostics={{ layer: appLayer, collector }} questions={atoms.asked} />
 ```
 
 The layer is built once while the dock is mounted and released when it
@@ -183,7 +184,7 @@ identity. A shell without React builds the feed the dock runs, and the feed stat
 a stop, as the next section shows.
 
 Under a `QadiProvider`, `@qadi/react` hands you all of that in one call:
-`<DevtoolsDock {...useDevtoolsFeed({ collector })} />` supplies `gates` (the
+`<QadiDevtools {...useDevtoolsFeed({ collector })} />` supplies `gates` (the
 registry the dock subscribes to), `questions`, `onInvalidate` and a `diagnostics`
 whose layer is the provider's own build, so the dock reads the cache your decisions filled and nothing needs hoisting.
 

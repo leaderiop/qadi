@@ -6,7 +6,7 @@
  * through the public dock only: the counts reach the panel as the dock's `reading.hydration`, under each state of the
  * poll that can sit beside them. Held byte for byte from the commit that adds it: a later cell goes in another file.
  *
- * Owner row 2 mounts the island in place of `DevtoolsDock`, and the panel is the Guards tab (rows 4 and 5). The island's
+ * Owner row 2 mounts the island in place of the old React dock, and the panel is the Guards tab (rows 4 and 5). The island's
  * block is drawn with classes and no inline style, so each literal is the island's markup for the same input and the same
  * case: the words, test ids, counts, rates and drop rows are the old file's, read case by case against it in
  * `122-test-map-guards.md`.
