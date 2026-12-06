@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-15-PLAN.md
-last_updated: "2026-12-06T02:25:59.335Z"
+stopped_at: Completed 122-16-PLAN.md
+last_updated: "2026-12-06T02:50:06.241Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 181524f7569d83e027de6b2d20dba8b12de70cf5
+state_head: fd30963d0a9de3b6a4a78ccfa827ec9728322ac4
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 54
+  completed_plans: 55
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 17 of 35
+Plan: 18 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1108,6 +1108,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P13 | 55 min | 3 tasks | 18 files |
 | Phase QD-122 P14 | multi-session | 3 tasks | 25 files |
 | Phase QD-122 P15 | 1 session | 2 tasks | 11 files |
+| Phase QD-122 P16 | 1h | 3 tasks | 40 files |
 
 ## Accumulated Context
 
@@ -2058,6 +2059,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 13: the lens popover is driver state (sessions.lens.popover, closePopover) because the session cannot drop an idle pick; Escape closes it first. Unlocatable-gate listing is handed to plan 20. Decided autonomously.
 - [Phase QD-122]: 122-14: the dev-marker set excludes literals other effect modules also spell; the spike's Stories run from the repo-root vitest (the package's own is a second copy at the base lock)
 - [Phase QD-122]: Plan 15: C2 is measured on dedicated size entries (renderer, mountIsland, sourceFromStream, no traffic harness); Effect UI 198.94 KB gzip against the 140 KB bound, React 213.93 KB recorded; React grid positions rows with style top (CSP-checked); no criterion changed
+- [Phase QD-122]: 122-16 verdict react: the Effect UI candidate missed C2 (198.94 KB gzip against 140) and C4 on both routes; the spike is deleted and plans 17 to 24 and 33 strike effect-ui. The last commit holding the winner's candidate is 6fbf91e9f.
 
 ### Pending Todos
 
@@ -2181,8 +2183,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T02:25:58.915Z
-Stopped at: Completed QD-122-15-PLAN.md
+Last session: 2026-12-06T02:50:05.801Z
+Stopped at: Completed 122-16-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
