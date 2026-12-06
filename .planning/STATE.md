@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-27-PLAN.md
-last_updated: "2026-12-06T07:17:45.158Z"
+stopped_at: Completed QD-122-28-PLAN.md
+last_updated: "2026-12-06T08:27:15.366Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 2de08e81b844891bdd44e6f6272bf80154a908b5
+state_head: 57e6eb1fa28b9ebedb229dea46e84e8a09f678c2
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 67
+  completed_plans: 68
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 30 of 35
+Plan: 31 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1121,6 +1121,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P25 | 70min | 3 tasks | 18 files |
 | Phase QD-122 P26 | 20 min | 3 tasks | 14 files |
 | Phase QD-122 P27 | about 2 hours | 3 tasks | 17 files |
+| Phase QD-122 P28 | about 5 hours | 3 tasks | 38 files |
 
 ## Accumulated Context
 
@@ -2093,6 +2094,8 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 26: the leftovers audit has 20 fixed and 16 kept rows, none open; kept rows beyond D-19's two named keeps follow each review's own no-action or not-debt disposition
 - [Phase QD-122]: The owner chose option 1 for plan 27: the e2e wait ignores the dock's open stream, assertions unchanged
 - [Phase QD-122]: The Effect UI example derives the Guards tab's questions from its registered gates
+- [Phase QD-122]: Plan 28 (owner, 2026-12-06): the pill's only text node is qadi, its glyph, counts and chord are generated content, and its name is 'Qadi devtools: {allowed} allowed, {denied} denied, {failed} failed[, dropped]. Open with {chord}.'
+- [Phase QD-122]: Plan 28 (owner, 2026-12-06): the shell host stays position fixed at the maximum z-index and only the lens overlay is a popover; under a host modal the dock is inert until it closes; ADR-QD-242 1.5 supersedes D-16's popover wording
 
 ### Pending Todos
 
@@ -2216,8 +2219,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T07:17:44.629Z
-Stopped at: Completed QD-122-27-PLAN.md
+Last session: 2026-12-06T08:27:15.020Z
+Stopped at: Completed QD-122-28-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
