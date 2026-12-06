@@ -17,6 +17,7 @@ import type { IslandInput, IslandRenderer } from "../Mount.ts";
 import { makeAnnouncer } from "../state/Announcer.ts";
 import { makeGridSession } from "../state/GridSession.ts";
 import { TAB_ORDER } from "../state/Tabs.ts";
+import { mountPopover } from "./Popover.tsx";
 import { Dock } from "./Shell.tsx";
 import type { ShellIds, ViewportStores } from "./Shell.tsx";
 
@@ -40,6 +41,7 @@ export const dockRenderer: IslandRenderer = {
     const ids: ShellIds = {
       tabs: TAB_ORDER.map((tab) => ({ tab, id: sessions.ids(`tab-${tab}`) })),
       panel: sessions.ids("panel"),
+      guards: sessions.ids("guards"),
       logTitle: sessions.ids("log-title"),
     };
     // The grid reads the dock's filters as a store of their own, so it never reads the dock's whole snapshot.
@@ -54,6 +56,7 @@ export const dockRenderer: IslandRenderer = {
       Effect.sync(() => root.appendChild(root.ownerDocument.createElement("div"))),
       (element) => Effect.sync(() => element.remove()),
     );
+    yield* mountPopover({ root, model, sessions });
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);

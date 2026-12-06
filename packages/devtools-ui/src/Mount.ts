@@ -55,6 +55,15 @@ export interface IslandSessions {
   readonly lens: LensSessions;
   /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
   readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
+  /** The host's invalidate function as last handed; the Guards tab offers `invalidate all` while it is held. */
+  readonly onInvalidate: ReadableStore<(() => void) | undefined>;
+  /**
+   * Asks the shell to focus the tabpanel once the render that shows the request has committed.
+   *
+   * A count, so each request is a new snapshot: the popover's `Open in inspector` selects a tab and
+   * focuses its panel, and the panel exists only after React has drawn the tab.
+   */
+  readonly panelFocus: { readonly requests: ReadableStore<number>; readonly request: () => void };
 }
 
 /** What a renderer is handed: the open root, the model, and the mount's sessions. */
@@ -130,6 +139,8 @@ export const mountIsland = (
   const refusals: Array<unknown> = [];
   // A host prop and not a model input, so the renderer reads it from a store `configure` writes.
   const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(options.unknownParents);
+  const onInvalidate = makeExternalStore<(() => void) | undefined>(options.onInvalidate);
+  const panelFocus = makeExternalStore<number>(0);
 
   const program = Effect.gen(function* () {
     yield* Effect.acquireRelease(Effect.void, () => Effect.sync(() => host.remove()));
@@ -165,6 +176,11 @@ export const mountIsland = (
       toggleKey,
       lens,
       unknownParents: { subscribe: unknownParents.subscribe, getSnapshot: unknownParents.getSnapshot },
+      onInvalidate: { subscribe: onInvalidate.subscribe, getSnapshot: onInvalidate.getSnapshot },
+      panelFocus: {
+        requests: { subscribe: panelFocus.subscribe, getSnapshot: panelFocus.getSnapshot },
+        request: () => panelFocus.set(panelFocus.getSnapshot() + 1),
+      },
     };
     yield* renderer.render({ root, model: built, sessions });
     return yield* Effect.never;
@@ -182,6 +198,7 @@ export const mountIsland = (
       validateMountOptions(next);
       model?.configure(modelInputsOf(next));
       unknownParents.set(next.unknownParents);
+      onInvalidate.set(next.onInvalidate);
     },
     unmount: () => {
       model = undefined;

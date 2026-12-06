@@ -1,0 +1,233 @@
+/**
+ * The pick popover: a non-modal dialog the overlay's popover container becomes while a guard is picked
+ * (ADR-QD-242, DVISL-07).
+ *
+ * The container is the lens driver's (`sessions.lens.overlay`), a plain element inside the overlay's own
+ * open root, so React draws into it with a root of its own and never through a portal: a portal would need
+ * `react-dom`, which the island's import set keeps out. The root exists exactly while a popover is open:
+ * it is created when the driver names a picked guard and unmounted when the pick clears, the overlay
+ * closes or the scope ends. While it is open the container is the dialog (`role="dialog"`, named
+ * `Guard: {kind}`, `tabindex="-1"`) and takes focus; when it is not, the container has no child and the
+ * stylesheet hides an empty one, so nothing of it is in the accessibility tree or in the way.
+ *
+ * It never traps focus: Tab past the last button continues in page order. Escape, and `Close`, close it and
+ * return focus to the `Lens` toggle, or to the pill where the dock is collapsed. Every word and every choice
+ * is `src/state/GuardsView.ts`'s; this file paints and forwards commands (INV-QD-478). Every string reaches
+ * the DOM as a text node (T-122-51).
+ */
+import * as Effect from "effect/Effect";
+import { useLayoutEffect } from "react";
+import type { ReactElement } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import type { GateInstance } from "@qadi/core";
+import type { DockModel } from "@qadi/devtools";
+import { Locatability, boxOf, locatability, popoverPosition } from "../lens/Geometry.ts";
+import type { IslandSessions } from "../Mount.ts";
+import { DecisionLink, Why, popoverViewOf } from "../state/GuardsView.ts";
+import type { PopoverView } from "../state/GuardsView.ts";
+import { ShellState } from "../state/Shell.ts";
+import { treatmentOf } from "../state/VerdictTreatment.ts";
+import { focusWithRing } from "./Focus.ts";
+import { useStore } from "./Store.ts";
+
+/** What the popover is drawn from. */
+export interface PopoverInput {
+  /** The dock's own root: the toggle and the pill it returns focus to, and where `Open in …` lands. */
+  readonly root: ShadowRoot;
+  readonly model: DockModel;
+  readonly sessions: IslandSessions;
+}
+
+/** Focuses the `Lens` toggle, or the pill where the dock is collapsed and has no toggle. */
+const focusLensToggle = (root: ShadowRoot): void => {
+  const target = root.querySelector<HTMLElement>('[data-focus="lens"]') ?? root.querySelector<HTMLElement>('[data-focus="pill"]');
+  if (target !== null) focusWithRing(target);
+};
+
+/** Opens a collapsed dock, so a command that shows something in it shows it. */
+const openDock = ({ sessions }: Pick<PopoverInput, "sessions">): void => {
+  if (ShellState.$is("Collapsed")(sessions.shell.state.getSnapshot())) sessions.shell.toggle();
+};
+
+/** Puts the dock's popover container where the popover's gate is, in viewport coordinates, through the CSSOM. */
+const place = (container: HTMLElement, id: string, instances: ReadonlyArray<GateInstance>): void => {
+  const instance = instances.find((one) => one.id === id);
+  const found = instance === undefined ? undefined : locatability(instance);
+  const view = container.ownerDocument.defaultView;
+  const box = found !== undefined && Locatability.$is("Locatable")(found) ? boxOf(id, found.element) : undefined;
+  if (box === undefined || view === null) return;
+  const spot = popoverPosition(
+    { top: box.top - view.scrollY, left: box.left - view.scrollX, width: box.width, height: box.height },
+    { width: container.offsetWidth, height: container.offsetHeight },
+    { width: view.innerWidth, height: view.innerHeight },
+  );
+  container.style.setProperty("--qd-popover-x", `${String(spot.left)}px`);
+  container.style.setProperty("--qd-popover-y", `${String(spot.top)}px`);
+};
+
+function Explanation({ view }: { readonly view: PopoverView }): ReactElement {
+  return Why.$match(view.why, {
+    Lines: ({ lines, more }) => (
+      <div className="qd-popover-why qd-wrap" data-testid="qadi-popover-why">
+        <div>Why:</div>
+        {lines.map((line, index) => (
+          <div key={`${String(index)}-${line}`}>{line}</div>
+        ))}
+        {more === undefined ? null : <div className="qd-muted">{more}</div>}
+      </div>
+    ),
+    Sentence: ({ text }) => (
+      <div className="qd-popover-why qd-muted qd-wrap" data-testid="qadi-popover-why">
+        {text}
+      </div>
+    ),
+  });
+}
+
+/** The popover's content for the guard `id`, inside the container that is the dialog. */
+function GatePopover({ id, container, input }: { readonly id: string; readonly container: HTMLElement; readonly input: PopoverInput }): ReactElement | null {
+  const { root, model, sessions } = input;
+  const questions = useStore(model.questions);
+  const timeline = useStore(model.timeline);
+  const instance = questions.instances.find((one) => one.id === id);
+
+  // Opening, and re-anchoring to another guard, moves focus into the dialog and the dialog to its guard.
+  useLayoutEffect(() => {
+    place(container, id, questions.instances);
+    focusWithRing(container);
+    // The guard list is read when the popover opens or moves: a later registration moves no popover.
+  }, [id, container]);
+
+  if (instance === undefined) return null;
+  const group = questions.groups.find((one) => one.instances.includes(instance));
+  const view = popoverViewOf(instance, timeline, group?.label);
+  const treatment = treatmentOf(view.tag);
+
+  const close = (): void => {
+    sessions.lens.closePopover();
+    focusLensToggle(root);
+  };
+  // Leaving the lens and showing the dock, whichever tab the action names, and then the tabpanel gets focus.
+  const show = (reveal: () => void): void => {
+    sessions.lens.closePopover();
+    openDock(input);
+    reveal();
+    sessions.panelFocus.request();
+  };
+
+  return (
+    <>
+      <div className="qd-popover-title">
+        <span className={`qd-tag qd-verdict qd-verdict--${treatment.tone}`}>{treatment.label}</span>
+        {` · ${view.kind} · ${view.binding}`}
+      </div>
+      <div>{view.state}</div>
+      <div className="qd-muted qd-wrap" data-testid="qadi-popover-policy">
+        {view.policy}
+      </div>
+      <Explanation view={view} />
+      {DecisionLink.$match(view.link, {
+        Linked: ({ evaluationId, entryKey }) => (
+          <button
+            className="qd-button qd-wrap"
+            type="button"
+            title={evaluationId}
+            data-testid="qadi-popover-decision"
+            onClick={() => {
+              openDock(input);
+              model.dock.select(entryKey);
+              model.dock.setTab("log");
+            }}
+          >
+            {`Decision ${evaluationId.slice(0, 8)}`}
+          </button>
+        ),
+        Unlinked: ({ reason }) => (
+          <div className="qd-muted qd-wrap" data-testid="qadi-popover-no-decision">
+            {`No decision to link: ${reason}.`}
+          </div>
+        ),
+      })}
+      <div className="qd-popover-actions">
+        {DecisionLink.$match(view.link, {
+          Linked: ({ entryKey }) => (
+            <button className="qd-button qd-button--primary" type="button" onClick={() => show(() => model.dock.select(entryKey))}>
+              Open in inspector
+            </button>
+          ),
+          Unlinked: () => (
+            <button className="qd-button qd-button--primary" type="button" onClick={() => show(() => model.dock.setTab("questions"))}>
+              Open in Guards
+            </button>
+          ),
+        })}
+        <button className="qd-button" type="button" aria-label="Close guard details" onClick={close}>
+          Close
+        </button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Draws the popover into the overlay's container for as long as the scope stays open.
+ *
+ * Follows two stores of the lens driver: the container (present while the overlay is) and the picked guard's
+ * id. A root exists while both are present, is recreated when the container changes, and is unmounted when
+ * either goes. The dialog's attributes and its Escape listener are set with it and removed with it.
+ */
+export const mountPopover = Effect.fn("qadi.devtoolsUi.mountPopover")(function* (input: PopoverInput) {
+  const { sessions, model } = input;
+  let shown: { readonly container: HTMLElement; readonly react: Root; readonly stop: () => void } | undefined;
+
+  const hide = (): void => {
+    const current = shown;
+    if (current === undefined) return;
+    shown = undefined;
+    current.stop();
+    current.react.unmount();
+    for (const name of ["role", "aria-label", "tabindex"]) current.container.removeAttribute(name);
+  };
+
+  const createShown = (container: HTMLElement): NonNullable<typeof shown> => {
+    // Escape inside the dialog closes it and gives focus back; the driver's own listener finds nothing left to close.
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape") return;
+      sessions.lens.closePopover();
+      focusLensToggle(input.root);
+    };
+    container.addEventListener("keydown", onKey);
+    return { container, react: createRoot(container), stop: () => container.removeEventListener("keydown", onKey) };
+  };
+
+  const sync = (): void => {
+    const container = sessions.lens.overlay.getSnapshot();
+    const id = sessions.lens.popover.getSnapshot();
+    if (shown !== undefined && shown.container !== container) hide();
+    if (container === undefined || id === undefined) {
+      hide();
+      return;
+    }
+    const kind = model.questions.getSnapshot().instances.find((one) => one.id === id)?.kind;
+    container.setAttribute("role", "dialog");
+    container.setAttribute("aria-label", kind === undefined ? "Guard" : `Guard: ${kind}`);
+    container.setAttribute("tabindex", "-1");
+    const current = shown ?? createShown(container);
+    shown = current;
+    current.react.render(<GatePopover key={id} id={id} container={container} input={input} />);
+  };
+
+  yield* Effect.acquireRelease(
+    Effect.sync(() => {
+      const releases = [sessions.lens.overlay.subscribe(sync), sessions.lens.popover.subscribe(sync)];
+      sync();
+      return releases;
+    }),
+    (releases) =>
+      Effect.sync(() => {
+        for (const release of releases) release();
+        hide();
+      }),
+  );
+});

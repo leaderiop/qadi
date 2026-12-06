@@ -453,7 +453,8 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
     }
     const ids = Array.from(dock.root.querySelectorAll("[id]")).map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(TAB_ORDER.length + 1);
+    // The tabs, the panel, and the guard-registry strip item the `Lens` toggle names as its reason.
+    expect(ids.length).toBe(TAB_ORDER.length + 2);
   });
 });
 
@@ -516,7 +517,7 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
           model: dock.model,
           sessions: dock.sessions,
           announcer: { polite, alert },
-          ids: { tabs: TAB_ORDER.map((tab) => ({ tab, id: `own-${tab}` })), panel: "own-panel", logTitle: "own-log-title" },
+          ids: { tabs: TAB_ORDER.map((tab) => ({ tab, id: `own-${tab}` })), panel: "own-panel", guards: "own-guards", logTitle: "own-log-title" },
           viewport: { subscribe: () => () => undefined, width: () => 1000, height: () => 800 },
         }),
       ),

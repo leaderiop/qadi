@@ -18,7 +18,7 @@
  */
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactElement } from "react";
-import { dropTotal } from "@qadi/devtools";
+import { dropTotal, isPicking } from "@qadi/devtools";
 import type { DockModel, TabId } from "@qadi/devtools";
 import type { IslandSessions } from "../Mount.ts";
 import type { DockPlacement } from "../Options.ts";
@@ -35,6 +35,7 @@ import { Inspector } from "./panels/Inspector.tsx";
 import { PolicyExplorer } from "./panels/PolicyExplorer.tsx";
 import { RoleViewer } from "./panels/RoleViewer.tsx";
 import { ServicesPanel } from "./panels/ServicesPanel.tsx";
+import { focusWithRing } from "./Focus.ts";
 import { useStore } from "./Store.ts";
 import type { CustomProperties } from "./Store.ts";
 
@@ -48,6 +49,8 @@ export interface TabIds {
 export interface ShellIds {
   readonly tabs: ReadonlyArray<TabIds>;
   readonly panel: string;
+  /** The id of the status strip's guard-registry item, which the `Lens` toggle names as its reason when it is disabled. */
+  readonly guards: string;
   /** The id of the log's explanation title, which labels the region that holds it. */
   readonly logTitle: string;
 }
@@ -182,6 +185,11 @@ function Toolbar(props: {
   const dock = useStore(model.dock);
   const theme = useStore(sessions.shell.theme);
   const control = placementControl(placement);
+  const questions = useStore(model.questions);
+  const picking = isPicking(useStore(sessions.lens.snapshot));
+  const popover = useStore(sessions.lens.popover);
+  // The lens needs a registry to point at; a registry that is empty or threw still lets the reader turn it on.
+  const handed = questions.gates._tag !== "Absent";
   const tabRefs = useRef(new Map<TabId, HTMLButtonElement>());
   return (
     <div className="qd-toolbar">
@@ -229,6 +237,24 @@ function Toolbar(props: {
         })}
       </div>
       <span className="qd-spacer" />
+      <button
+        className="qd-button"
+        type="button"
+        data-focus="lens"
+        // On while picking and while a pick's popover is open; the button then leaves the lens, as Escape does.
+        aria-pressed={picking || popover !== undefined}
+        aria-disabled={handed ? undefined : true}
+        aria-describedby={handed ? undefined : ids.guards}
+        title={handed ? undefined : "No gate registry was handed to the dock, so there is nothing to pick."}
+        onClick={() => {
+          if (!handed) return;
+          if (popover === undefined) sessions.lens.toggle();
+          else sessions.lens.closePopover();
+        }}
+      >
+        <span aria-hidden="true">⌖ </span>
+        Lens
+      </button>
       <button className="qd-button" type="button" onClick={() => sessions.shell.cycleTheme()}>
         {`Theme: ${theme}`}
       </button>
@@ -248,24 +274,26 @@ function Toolbar(props: {
   );
 }
 
-function Strip({ model }: Pick<DockProps, "model">): ReactElement {
+function Strip({ model, guardsId }: Pick<DockProps, "model"> & { readonly guardsId: string }): ReactElement {
   const connection = useStore(model.connection);
   const timeline = useStore(model.timelineStatus);
   const drops = useStore(model.drops);
-  // The wiring report, the port-call flag, the guard count and the erased classes are not the model's to hand yet: each reads as unknown.
+  const { gates, instances } = useStore(model.questions);
+  // The wiring report, the port-call flag and the erased classes are not the model's to hand yet: each reads as unknown.
   const items = stripItems({
     connection,
     timeline,
     wiring: undefined,
     portCallsCollected: undefined,
-    guards: undefined,
+    // A registry that threw has no count to state, so it reads as no registry, and the Guards tab says why.
+    guards: gates._tag === "Listed" || gates._tag === "Empty" ? instances.length : undefined,
     erased: undefined,
     drops,
   });
   return (
     <div className="qd-strip">
       {items.map((item) => (
-        <span key={item.id} className="qd-strip-item">
+        <span key={item.id} className="qd-strip-item" id={item.id === "guards" ? guardsId : undefined}>
           <span className={`qd-strip-dot ${DOT_CLASS[item.tone]}`} aria-hidden="true" />
           {item.text}
         </span>
@@ -291,7 +319,7 @@ function OpenDock(props: {
     <div className={`qd-dock qd-dock--${placement}`} role="region" aria-label="Qadi devtools" style={geometry}>
       <div className="qd-dock-body">
         <Toolbar placement={placement} model={model} sessions={sessions} ids={ids} />
-        <Strip model={model} />
+        <Strip model={model} guardsId={ids.guards} />
         <div
           className="qd-panel"
           role="tabpanel"
@@ -340,6 +368,17 @@ export function Dock(props: DockProps): ReactElement {
     if (was === undefined || was === shell._tag) return;
     root.querySelector<HTMLElement>(FOCUS_ON_ARRIVAL[shell._tag])?.focus();
   }, [shell._tag, root]);
+
+  // A request for the tabpanel's focus (a popover action that selected a tab) is served after the commit that draws it, and after
+  // the arrival focus above, so the panel wins where the same commit opened the dock.
+  const panelRequests = useStore(sessions.panelFocus.requests);
+  const served = useRef(panelRequests);
+  useLayoutEffect(() => {
+    if (panelRequests === served.current) return;
+    served.current = panelRequests;
+    const panel = root.querySelector<HTMLElement>('[data-focus="panel"]');
+    if (panel !== null) focusWithRing(panel);
+  }, [panelRequests, root]);
 
   return (
     <div className="qd-root">

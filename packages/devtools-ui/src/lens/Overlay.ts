@@ -19,23 +19,23 @@ import type * as Scope from "effect/Scope";
 import type { GateState } from "@qadi/core";
 import type { ReadableStore } from "@qadi/devtools";
 import type { ThemeChoice } from "../Options.ts";
+import { stateWordOf } from "../state/GuardsView.ts";
 import { adoptIslandStyles } from "../styles/Stylesheet.ts";
 import { bindTheme } from "../styles/Theme.ts";
 import type { GateBox } from "./Geometry.ts";
 
-/** What one gate's box says: its line style's class, and the word on its label chip. */
+/** What one gate's box says: its line style's class. The word on its label chip is `stateWordOf`'s. */
 interface VerdictLook {
   readonly className: string;
-  readonly label: string;
 }
 
 /** A closed row per gate state, so a sixth state is a compile error here and not a box with no look. */
 const LOOKS: { readonly [S in GateState]: VerdictLook } = {
-  Allowed: { className: "qd-lens-box--allowed", label: "Allowed" },
-  Denied: { className: "qd-lens-box--denied", label: "Denied" },
-  Pending: { className: "qd-lens-box--checking", label: "Checking" },
-  Rechecking: { className: "qd-lens-box--checking", label: "Checking" },
-  Failed: { className: "qd-lens-box--failed", label: "Failed" },
+  Allowed: { className: "qd-lens-box--allowed" },
+  Denied: { className: "qd-lens-box--denied" },
+  Pending: { className: "qd-lens-box--checking" },
+  Rechecking: { className: "qd-lens-box--checking" },
+  Failed: { className: "qd-lens-box--failed" },
 };
 
 /** One gate to draw: where it is, what it renders, and how it is marked. */
@@ -172,7 +172,7 @@ export const acquireOverlay = (input: OverlayInput): Effect.Effect<Overlay, neve
         if (one.hovered) {
           const chip = document.createElement("span");
           chip.className = y < CHIP_ROOM ? "qd-lens-chip qd-lens-chip--below" : "qd-lens-chip";
-          chip.textContent = LOOKS[one.state].label;
+          chip.textContent = stateWordOf(one.state);
           element.append(chip);
         }
       }
