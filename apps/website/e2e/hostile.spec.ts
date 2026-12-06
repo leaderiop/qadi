@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, setField, test, type JsonField } from "./fixtures.ts";
+import { expect, setField, test, type InputField } from "./fixtures.ts";
 
 declare global {
   interface Window {
@@ -121,7 +121,7 @@ for (const vector of VECTORS) {
   }) => {
     await page.goto("/playground/", { waitUntil: "load" });
     // Every vector starts from `test/hostile.test.ts`'s base inputs, so only the named field is hostile.
-    const fields: Record<JsonField, string> = {
+    const fields: Record<InputField, string> = {
       policy: BASE_POLICY,
       subject: `{"id":"u1","roles":["editor"],"permissions":[],"attributes":{}}`,
       resource: `{"id":"doc-1"}`,

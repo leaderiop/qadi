@@ -67,8 +67,12 @@ const FIELD_IDS = /** @type {const} */ (["policy", "subject", "resource", "actio
 /** Every field a refusal can name and a run resets: the four above and the Who can list's Subjects field. */
 const MARKED_IDS = /** @type {const} */ ([...FIELD_IDS, "subjects"]);
 
-/** The fields that may wear the lazy JSON editor (PLAY-10); Action is a single line and never does. */
-const JSON_FIELDS = /** @type {const} */ (["policy", "subject", "resource"]);
+/**
+ * The fields that may wear the lazy JSON editor (PLAY-10); Action is a single line and never does.
+ *
+ * @type {ReadonlyArray<string>}
+ */
+const JSON_FIELDS = ["policy", "subject", "resource", "subjects"];
 
 /** @type {Map<string, import("./editor.js").EditorHandle>} */
 const editors = new Map();
@@ -561,8 +565,9 @@ const pushToEditors = () => {
 };
 
 /**
- * Swaps an editor in for every JSON field that has none, unless the visitor chose plain text since the chunk was
- * asked for: the toggle is read here, at the moment of the swap.
+ * Swaps an editor in for every visible JSON field that has none, unless the visitor chose plain text since the chunk
+ * was asked for: the toggle is read here, at the moment of the swap. A field in a hidden tab panel waits until its
+ * panel is shown, because a hidden container cannot be measured.
  *
  * @param {typeof import("./editor.js")} chunk
  */
@@ -570,6 +575,7 @@ const mountEditors = (chunk) => {
   if (plainToggle.checked) return;
   for (const name of JSON_FIELDS) {
     const field = fieldById(name);
+    if (field.closest('[role="tabpanel"][hidden]') !== null) continue;
     if (!editors.has(name) && field instanceof HTMLTextAreaElement) {
       editors.set(name, chunk.mountEditor(field, form));
       // A field refused before its editor existed shows the refusal on the editor as well.
@@ -666,13 +672,14 @@ if (presets[0] !== undefined) assertions.setRows(presetRows(presets[0]));
 // Selecting a tab asks it only when an input changed since its last request; otherwise it shows its last answer.
 mountTabs({
   onSelect: (name) => {
+    // Showing the Who can panel is when its Subjects editor mounts, once the chunk is here and plain text is not chosen.
+    if (name === "who") void editorChunk?.then(mountEditors, () => undefined);
     const controller = controllers.get(name);
     if (controller === undefined) return;
     visitorRun = true;
     if (controller.inputsKey() !== lastKey.get(controller.kind)) askTab(controller);
   },
 });
-
 /** Starts the worker ahead of a run, so the first evaluation does not wait for it. */
 const warm = () => {
   if (typeof Worker !== "undefined") startWorker();

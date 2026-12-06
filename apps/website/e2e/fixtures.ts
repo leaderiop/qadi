@@ -53,7 +53,15 @@ export const test = base.extend<{ fontHosts: void; editorMode: EditorMode; edito
 });
 
 /** The JSON fields a visitor edits, each a textarea that an editor may sit over. */
-export type JsonField = "policy" | "subject" | "resource";
+export type JsonField = "policy" | "subject" | "resource" | "subjects";
+
+/** The three JSON fields of the input column, which a run reads; the Subjects field belongs to the Who can tab. */
+export type InputField = Exclude<JsonField, "subjects">;
+
+/** Shows the Who can tab when `field` is the Subjects field and its panel is hidden, so the field can be reached. */
+const reveal = async (page: Page, field: JsonField): Promise<void> => {
+  if (field === "subjects" && !(await page.locator("#panel-who").isVisible())) await page.locator("#tab-who").click();
+};
 
 /** A mounted editor's editable element, found by the label it points at. */
 const contentOf = (page: Page, field: JsonField) => page.locator(`.cm-content[aria-labelledby="${field}-label"]`);
@@ -63,6 +71,7 @@ const contentOf = (page: Page, field: JsonField) => page.locator(`.cm-content[ar
  * content element, waiting for the chunk to load and mount when this is the first focus of a JSON field.
  */
 export const focusField = async (page: Page, field: JsonField): Promise<void> => {
+  await reveal(page, field);
   if (modeOf(page) === "plain") {
     await page.locator(`#${field}`).focus();
     return;
@@ -83,6 +92,7 @@ export const getField = (page: Page, field: JsonField): Promise<string> => page.
  * a helper that bypassed the editor could not pass.
  */
 export const setField = async (page: Page, field: JsonField, text: string): Promise<void> => {
+  await reveal(page, field);
   if (modeOf(page) === "plain") {
     await page.locator(`#${field}`).fill(text);
     return;

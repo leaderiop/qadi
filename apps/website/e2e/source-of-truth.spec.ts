@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, focusField, getField, setField, test, type JsonField } from "./fixtures.ts";
+import { expect, focusField, getField, setField, test, type InputField, type JsonField } from "./fixtures.ts";
 
 /**
  * The textarea is the one source of truth: a run, a share and a preset read it, and the editor, when there is one,
@@ -27,7 +27,7 @@ const texts = (preset: Preset) => ({
   action: preset.action,
 });
 
-const FIELDS: ReadonlyArray<JsonField> = ["policy", "subject", "resource"];
+const FIELDS: ReadonlyArray<InputField> = ["policy", "subject", "resource"];
 const first = presets[0];
 const fourth = presets[3];
 if (first === undefined || fourth === undefined) throw new Error("the presets file has fewer than four presets");

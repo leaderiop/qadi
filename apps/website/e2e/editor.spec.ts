@@ -154,6 +154,105 @@ test.describe("Esc then Tab leaves each JSON editor", () => {
   }
 });
 
+/** Shows the Who can tab with its answer written, and returns once the Subjects editor is mounted and focused. */
+const openSubjectsEditor = async (page: Page) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  await page.locator("#policy").focus();
+  await expect(page.locator(".cm-editor")).toHaveCount(3);
+  await page.locator("#tab-who").click();
+  const editor = editorOf(page, "subjects");
+  await expect(editor).toHaveCount(1);
+  await expect(page.locator("#who-list > li").first()).toBeVisible();
+  await editor.focus();
+  await expect(editor).toBeFocused();
+  return editor;
+};
+
+test.describe("the Subjects editor is the fourth JSON editor", () => {
+  test("Esc then Tab and Esc then Shift+Tab leave it, Tab alone indents, another key cancels", async ({ page }) => {
+    const editor = await openSubjectsEditor(page);
+    await expect(page.locator("#subjects-keys")).toBeVisible();
+    await expect(page.locator("#subjects")).toBeHidden();
+
+    // Tab alone is an indent: focus stays and the textarea gains one indent unit.
+    const before = await page.locator("#subjects").inputValue();
+    await page.keyboard.press("Tab");
+    expect(await focusedControl(page)).toBe("subjects-label");
+    expect(await page.locator("#subjects").inputValue()).toHaveLength(before.length + 2);
+
+    // Esc, then another key, cancels the escape: the next Tab indents again.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Tab");
+    expect(await focusedControl(page)).toBe("subjects-label");
+    expect(await page.locator("#subjects").inputValue()).toHaveLength(before.length + 4);
+
+    // Back goes to the selected tab, the control before the field; forward goes to the list region.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Shift+Tab");
+    expect(await focusedControl(page)).toBe("tab-who");
+    await editor.focus();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Tab");
+    expect(await focusedControl(page)).toBe("who-list");
+  });
+
+  test("it never mounts while its panel is hidden, and mounts when the panel is first shown", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#policy").focus();
+    await expect(page.locator(".cm-editor")).toHaveCount(3);
+    await page.waitForTimeout(300);
+    await expect(editorOf(page, "subjects")).toHaveCount(0);
+    await expect(page.locator("#subjects-keys")).toBeHidden();
+    // Another tab shown does not mount it either.
+    await page.locator("#tab-sql").click();
+    await page.waitForTimeout(300);
+    await expect(editorOf(page, "subjects")).toHaveCount(0);
+
+    await page.locator("#tab-who").click();
+    await expect(editorOf(page, "subjects")).toHaveCount(1);
+    await expect(page.locator(".cm-editor")).toHaveCount(4);
+    await expect(page.locator("#subjects-keys")).toBeVisible();
+    await expect(page.locator("#subjects")).toBeHidden();
+  });
+
+  test("Control+Enter inside it runs the Result and the tab once each", async ({ page }) => {
+    await page.addInitScript(() => {
+      const posts: string[] = [];
+      Reflect.set(window, "__kinds", posts);
+      const original = Worker.prototype.postMessage;
+      Object.defineProperty(Worker.prototype, "postMessage", {
+        value(this: Worker, ...args: unknown[]) {
+          posts.push(String((args[0] as { kind?: unknown } | null)?.kind));
+          return Reflect.apply(original, this, args);
+        },
+      });
+    });
+    const kinds = () => page.evaluate(() => [...(Reflect.get(window, "__kinds") as string[])]);
+    const editor = await openSubjectsEditor(page);
+    const before = (await kinds()).length;
+    await editor.click();
+    await page.keyboard.press("Control+Enter");
+    await expect.poll(async () => (await kinds()).length).toBe(before + 2);
+    await page.waitForTimeout(300);
+    expect((await kinds()).slice(before).sort()).toEqual(["run", "who"]);
+  });
+
+  test("a refused list marks the editor, and the textarea keeps the text a run reads", async ({ page }) => {
+    const editor = await openSubjectsEditor(page);
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    expect(await page.locator("#subjects").inputValue()).toBe("");
+    await page.locator("#run").click();
+    await expect(page.locator("#subjects-error")).toBeVisible();
+    await expect(page.locator("#subjects")).toHaveAttribute("aria-invalid", "true");
+    await expect(editor).toHaveAttribute("aria-invalid", "true");
+    await expect(editor).toHaveAttribute("aria-describedby", "subjects-hint subjects-keys subjects-error");
+    // Editing the list never switches the preset to Custom.
+    await expect(page.locator("#preset")).not.toHaveValue("custom");
+  });
+});
+
 test("the Esc hints show while their editor is mounted and hide when it is not", async ({ page }) => {
   await page.goto("/playground/", { waitUntil: "load" });
   for (const { field } of ESCAPES) await expect(page.locator(`#${field}-keys`)).toBeHidden();

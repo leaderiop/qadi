@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { AssertionsOutcome, RefusalReason, SqlOutcome } from "../src/playground/engine.js";
+import type { AssertionsOutcome, RefusalReason, SqlOutcome, WhoOutcome } from "../src/playground/engine.js";
 import {
   assertionsEmptyView,
   assertionsRunningView,
   assertionsView,
+  countListEntries,
   sqlView,
   statusLifecycleView,
   statusRefusedView,
+  whoRunningView,
+  whoView,
 } from "../src/playground/view.js";
 
 /** Every lifecycle kind, with the sentence 132 shows for it; `running` takes the tab's own. */
@@ -339,5 +342,157 @@ describe("assertionsView whole requests", () => {
   it("running says 'Running 1 row...' for one and 'Running 3 rows...' for more", () => {
     expect(assertionsRunningView(1)).toEqual({ state: "running", word: "Running", sentence: "Running 1 row..." });
     expect(assertionsRunningView(3).sentence).toBe("Running 3 rows...");
+  });
+});
+
+type WhoAnswered = Extract<WhoOutcome, { _tag: "Answered" }>;
+
+const decidedWho = (position: number, verdict: "Allow" | "Deny", id = `s${position}`): WhoAnswered["decided"][number] => ({
+  position,
+  id,
+  verdict,
+  reason: verdict === "Deny" ? `reason ${position}` : null,
+});
+const failedWho = (position: number, id = `s${position}`): WhoAnswered["failed"][number] => ({
+  position,
+  id,
+  error: "MissingAction",
+  message: "",
+});
+const answeredWho = (decided: WhoAnswered["decided"], failed: WhoAnswered["failed"] = []): WhoAnswered => ({
+  _tag: "Answered",
+  decided,
+  failed,
+});
+
+describe("whoView count line", () => {
+  const line = (outcome: WhoOutcome, action = "read") => whoView(outcome, action).status.sentence;
+
+  it("1 of 1, 0 of 1 and 3 of 5 with an action", () => {
+    expect(line(answeredWho([decidedWho(1, "Allow")]))).toBe("1 of 1 subject can read.");
+    expect(line(answeredWho([decidedWho(1, "Deny")]))).toBe("0 of 1 subject can read.");
+    const five = [1, 2, 3, 4, 5].map((at) => decidedWho(at, at <= 3 ? "Allow" : "Deny"));
+    expect(line(answeredWho(five))).toBe("3 of 5 subjects can read.");
+  });
+
+  it("the same three counts with no action", () => {
+    expect(line(answeredWho([decidedWho(1, "Allow")]), "")).toBe("1 of 1 subject is allowed.");
+    expect(line(answeredWho([decidedWho(1, "Deny")]), "")).toBe("0 of 1 subject is allowed.");
+    const five = [1, 2, 3, 4, 5].map((at) => decidedWho(at, at <= 3 ? "Allow" : "Deny"));
+    expect(line(answeredWho(five), "")).toBe("3 of 5 subjects are allowed.");
+  });
+
+  it("'N failed.' is appended only when a subject failed, and a failure counts in the total, not as a denial", () => {
+    const outcome = answeredWho([decidedWho(1, "Allow"), decidedWho(2, "Allow"), decidedWho(3, "Allow"), decidedWho(4, "Deny")], [failedWho(5)]);
+    expect(line(outcome)).toBe("3 of 5 subjects can read. 1 failed.");
+    expect(line(outcome, "")).toBe("3 of 5 subjects are allowed. 1 failed.");
+    expect(line(answeredWho([], [failedWho(1), failedWho(2)]))).toBe("0 of 2 subjects can read. 2 failed.");
+    expect(line(answeredWho([decidedWho(1, "Allow")]))).not.toContain("failed");
+  });
+
+  it("an action of 70 characters is cut to 60 with an ellipsis", () => {
+    const sentence = line(answeredWho([decidedWho(1, "Allow")]), "a".repeat(70));
+    expect(sentence).toBe(`1 of 1 subject can ${"a".repeat(60)}….`);
+  });
+
+  it("the count line is an answered status and the empty list is the empty sentence", () => {
+    expect(whoView(answeredWho([decidedWho(1, "Allow")]), "read").status.state).toBe("answered");
+    const empty = whoView(answeredWho([]), "read");
+    expect(empty.status).toEqual({ state: "empty", sentence: "The list is empty. Add a subject to ask who can." });
+    expect(empty.rows).toEqual([]);
+  });
+
+  it("a refusal is the Refused status block naming Subjects, with no rows", () => {
+    const view = whoView({ _tag: "Refused", input: "subjects", reason: "TooMany", message: "Subjects hold 101 entries; the limit is 100." }, "read");
+    expect(view.rows).toEqual([]);
+    expect(view.status).toEqual({
+      state: "refused",
+      word: "Refused",
+      sentence: "Subjects has too many entries. Nothing was evaluated.",
+      mono: "Subjects hold 101 entries; the limit is 100.",
+    });
+  });
+
+  it("running says 'Asking 1 subject...' for one and 'Asking 4 subjects...' for more", () => {
+    expect(whoRunningView(1)).toEqual({ state: "running", word: "Running", sentence: "Asking 1 subject..." });
+    expect(whoRunningView(4).sentence).toBe("Asking 4 subjects...");
+  });
+});
+
+describe("whoView rows", () => {
+  it("rows come allowed, denied, failed, each group by position", () => {
+    const outcome = answeredWho(
+      [decidedWho(1, "Deny"), decidedWho(2, "Allow"), decidedWho(4, "Deny"), decidedWho(6, "Allow"), decidedWho(7, "Allow")],
+      [failedWho(5), failedWho(3)],
+    );
+    const rows = whoView(outcome, "read").rows;
+    expect(rows.map((row) => [row.word, row.position])).toEqual([
+      ["Allow", 2],
+      ["Allow", 6],
+      ["Allow", 7],
+      ["Deny", 1],
+      ["Deny", 4],
+      ["Failed", 3],
+      ["Failed", 5],
+    ]);
+    expect(rows.map((row) => row.where)).toEqual(rows.map((row) => `subject ${row.position}`));
+  });
+
+  it("an answer in any order is grouped the same way", () => {
+    const decided = [decidedWho(3, "Allow"), decidedWho(1, "Allow"), decidedWho(2, "Allow")];
+    expect(whoView(answeredWho(decided), "read").rows.map((row) => row.position)).toEqual([1, 2, 3]);
+  });
+
+  it("two decided subjects with one id are two rows with their own positions", () => {
+    const rows = whoView(answeredWho([decidedWho(1, "Allow", "u1"), decidedWho(2, "Deny", "u1")]), "read").rows;
+    expect(rows.map((row) => [row.id, row.word, row.position])).toEqual([
+      ["u1", "Allow", 1],
+      ["u1", "Deny", 2],
+    ]);
+  });
+
+  it("marks: allow, deny, and the gold notice for a failed row, which is never the deny mark", () => {
+    const rows = whoView(answeredWho([decidedWho(1, "Allow"), decidedWho(2, "Deny")], [failedWho(3)]), "read").rows;
+    expect(rows.map((row) => row.mark)).toEqual(["allow", "deny", "notice"]);
+  });
+
+  it("a Deny row carries its reason, an Allow row carries none", () => {
+    const rows = whoView(answeredWho([decidedWho(1, "Allow"), decidedWho(2, "Deny")]), "read").rows;
+    expect(rows[0]?.mono).toBeUndefined();
+    expect(rows[1]?.mono).toBe("Reason: reason 2");
+  });
+
+  it("a failed row says it is not a Deny and shows core's message only when it has one", () => {
+    const withMessage = whoView(answeredWho([], [{ ...failedWho(1), message: "the port said no" }]), "read").rows[0];
+    expect(withMessage?.sentence).toBe("Evaluation failed with MissingAction. No decision was made for this subject; this is not a Deny.");
+    expect(withMessage?.mono).toBe("the port said no");
+    expect(whoView(answeredWho([], [failedWho(1)]), "read").rows[0]?.mono).toBeUndefined();
+  });
+
+  it("an id of 70 characters is cut to 60 with an ellipsis in its row", () => {
+    const rows = whoView(answeredWho([decidedWho(1, "Allow", "i".repeat(70))]), "read").rows;
+    expect(rows[0]?.id).toBe(`${"i".repeat(60)}…`);
+  });
+
+  it("the answer has exactly as many rows as there were subjects", () => {
+    const outcome = answeredWho([decidedWho(1, "Allow"), decidedWho(3, "Deny")], [failedWho(2)]);
+    expect(whoView(outcome, "read").rows).toHaveLength(3);
+  });
+});
+
+describe("countListEntries", () => {
+  it.each([
+    ["[]", 0],
+    ["  [ ]  ", 0],
+    ["[1]", 1],
+    ["[1, 2, 3]", 3],
+    ['[{"a": [1, 2]}, {"b": "x,y"}, 3]', 3],
+    ['["a\\"b", "c"]', 2],
+    ["[1, 2", 2],
+    ["{}", 0],
+    ["", 0],
+    ["not json", 0],
+  ])("%s reads as %i entries", (text, count) => {
+    expect(countListEntries(text)).toBe(count);
   });
 });
