@@ -452,10 +452,59 @@ test.describe("reduced motion", () => {
     });
     expect(style).toEqual({ transform: "none", duration: "0s" });
   });
+
+  test("the tabs, row cards, status blocks and new buttons have no transition and no animation", async ({ page }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    await page.locator("#tab-assertions").hover();
+    const styles = await page.evaluate(() =>
+      [".tab", ".row-card", ".status", "#add-row", "#pin-baseline", "#clear-baseline"].flatMap((selector) =>
+        [...document.querySelectorAll(selector)].map((element) => {
+          const computed = getComputedStyle(element);
+          return { selector, duration: computed.transitionDuration, animation: computed.animationName };
+        }),
+      ),
+    );
+    // Five tabs, three row cards, four status blocks, and the three buttons: nothing is checked that is not there.
+    expect(styles.filter((style) => style.selector === ".tab")).toHaveLength(5);
+    expect(styles.filter((style) => style.selector === ".row-card").length).toBeGreaterThan(0);
+    expect(styles.filter((style) => style.selector === ".status").length).toBeGreaterThanOrEqual(4);
+    for (const style of styles) expect(style, style.selector).toEqual({ ...style, duration: "0s", animation: "none" });
+  });
+
+  test("no editor draws a cursor of its own, so the browser's caret is the only motion", async ({ page, editorMode }) => {
+    test.skip(editorMode !== "editor", "the plain project has no editor to draw a cursor");
+    await page.goto("/playground/", { waitUntil: "load" });
+    for (const field of ["policy", "subject", "resource"] as const) {
+      await focusField(page, field);
+      await expect(page.locator(".cm-editor.cm-focused")).toHaveCount(1);
+      await expect(page.locator(".cm-cursor")).toHaveCount(0);
+    }
+    const colours = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--teal-bright)";
+      document.body.append(probe);
+      const teal = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        teal,
+        carets: [...document.querySelectorAll(".cm-content")].map((element) => getComputedStyle(element).caretColor),
+      };
+    });
+    expect(colours.carets.length).toBeGreaterThanOrEqual(3);
+    for (const caret of colours.carets) expect(caret).toBe(colours.teal);
+  });
 });
 
 test.describe("motion allowed", () => {
   test.use({ reducedMotion: "no-preference" });
+
+  test("a tab has a real transition when motion is allowed, so the reduced-motion check on it is not vacuous", async ({
+    page,
+  }) => {
+    await page.goto("/playground/", { waitUntil: "load" });
+    const duration = await page.locator("#tab-assertions").evaluate((element) => getComputedStyle(element).transitionDuration);
+    expect(duration).not.toMatch(/^0s(, 0s)*$/);
+  });
 
   test("the same hover does lift Run policy, so the reduced-motion check is not vacuous", async ({ page }) => {
     await page.goto("/playground/", { waitUntil: "load" });
@@ -502,15 +551,17 @@ const measure = (page: Page, pairs: ReadonlyArray<Pair>) =>
       };
       return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
     };
+    // A selector may end in a pseudo-element (`#plain-editor:checked::before`), read through `getComputedStyle`'s second argument.
     const read = (selector: string, property: string) => {
-      const element = document.querySelector(selector);
+      const [base = "", pseudo] = selector.split("::");
+      const element = document.querySelector(base);
       if (element === null) throw new Error(`no element ${selector}`);
-      const value = getComputedStyle(element).getPropertyValue(property);
+      const value = getComputedStyle(element, pseudo === undefined ? null : `::${pseudo}`).getPropertyValue(property);
       if (value === "") throw new Error(`no ${property} on ${selector}`);
       return value;
     };
     const behind = (selector: string) => {
-      for (let node = document.querySelector(selector); node !== null; node = node.parentElement) {
+      for (let node = document.querySelector(selector.split("::")[0] ?? ""); node !== null; node = node.parentElement) {
         const color = rgba(getComputedStyle(node).backgroundColor);
         if (color[3] === 255) return color;
       }
@@ -683,4 +734,212 @@ test.describe("the review's small copy and markup fixes", () => {
       await expect(page.locator(`#${id}`)).toHaveAttribute("autocorrect", "off");
     }
   });
+});
+
+/** The row card of the Assertions list, one-based as its legend is. */
+const row = (number: number) => `#rows > li:nth-child(${number})`;
+
+test("every new pair of the workbench clears its minimum in the states it appears in", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  await expect(page.locator("#tabs")).toBeVisible();
+  await page.locator("#run").click();
+  await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
+
+  // The tab strip: an unselected and a selected tab, on the page ground.
+  expectClears("tabs", await measure(page, [
+    { name: "unselected tab label (testimony bright) on ink", fg: ["#tab-assertions", "color"], min: 4.5 },
+    { name: "selected tab label (parchment) on raised", fg: ["#tab-result", "color"], min: 4.5 },
+    { name: "selected tab border (teal) on ink", fg: ["#tab-result", "border-top-color"], bg: INK, min: 3 },
+    { name: "selected tab diamond (teal bright) on raised", fg: ["#tab-result .dia", "background-color"], bg: ["#tab-result", "background-color"], min: 3 },
+    { name: "unselected tab border (footnote) on ink", fg: ["#tab-assertions", "border-top-color"], bg: INK, min: 3 },
+    { name: "purpose sentence (testimony) on ink", fg: ["#panel-assertions .purpose", "color"], min: 4.5 },
+    { name: "toggle border (footnote) on ink", fg: ["#plain-editor", "border-top-color"], bg: INK, min: 3 },
+  ]));
+
+  // Assertions: a row that matches, one that differs with a deny reason, and one that is refused.
+  await page.locator("#tab-assertions").click();
+  await expect(page.locator("#assertions-status")).toHaveAttribute("data-state", "answered");
+  expectClears("assertions, empty selection", await measure(page, [
+    { name: "row subject text (parchment code) on void", fg: [`${row(1)} textarea`, "color"], min: 4.5 },
+    { name: "row control border (footnote) on raised", fg: [`${row(1)} textarea`, "border-top-color"], bg: [`${row(1)} .row-card`, "background-color"], min: 3 },
+    { name: "row label (parchment dim) on raised", fg: [`${row(1)} label`, "color"], min: 4.5 },
+    { name: "row legend (parchment) on raised", fg: [`${row(1)} legend`, "color"], min: 4.5 },
+    { name: "Matches word (parchment) on raised", fg: [`${row(1)} .row-result .word`, "color"], min: 4.5 },
+    { name: "Matches sentence (testimony bright) on raised", fg: [`${row(1)} .row-result .sentence`, "color"], min: 4.5 },
+    { name: "Matches square (testimony bright) on raised", fg: [`${row(1)} .row-result svg`, "fill"], bg: [`${row(1)} .row-card`, "background-color"], min: 3 },
+    { name: "count line (parchment) on raised", fg: ["#assertions-status .sentence", "color"], min: 4.5 },
+    { name: "Add row border (footnote) on ink", fg: ["#add-row", "border-top-color"], bg: INK, min: 3 },
+    { name: "Add row label (parchment) on ink", fg: ["#add-row", "color"], min: 4.5 },
+  ]));
+  // The ratio above cannot tell Testimony from Testimony, Bright, and the role is the second: it is named as a colour.
+  expect(
+    await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--testimony-bright)";
+      document.body.append(probe);
+      const bright = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(document.querySelector("#rows .row-result .sentence") ?? probe).color === bright;
+    }),
+  ).toBe(true);
+  // Row 2 expects a Deny and gets one; asking for an Allow makes it differ, with core's deny reason under it.
+  await page.locator(`${row(2)} select`).selectOption("Allow");
+  await page.locator(`${row(3)} textarea`).fill("");
+  await page.locator("#run").click();
+  await expect(page.locator(`${row(2)} .row-result .word`)).toHaveText("Differs");
+  await expect(page.locator(`${row(3)} .row-result .word`)).toHaveText("Refused");
+  await expect(page.locator(`${row(2)} .row-result .mono`)).toHaveText(/^Reason: /);
+  const card = (number: number) => `${row(number)} .row-card`;
+  expectClears("assertions, differs and refused", await measure(page, [
+    { name: "Differs word (gold bright) on raised", fg: [`${row(2)} .row-result .word`, "color"], min: 4.5 },
+    { name: "Differs sentence (testimony bright) on raised", fg: [`${row(2)} .row-result .sentence`, "color"], min: 4.5 },
+    { name: "Differs reason (parchment code) on raised", fg: [`${row(2)} .row-result .mono`, "color"], min: 4.5 },
+    { name: "Differs diamond (gold) on raised", fg: [`${row(2)} .row-result svg`, "stroke"], bg: [card(2), "background-color"], min: 3 },
+    { name: "Refused word (gold bright) on raised", fg: [`${row(3)} .row-result .word`, "color"], min: 4.5 },
+    { name: "Refused sentence (testimony bright) on raised", fg: [`${row(3)} .row-result .sentence`, "color"], min: 4.5 },
+    { name: "Refused message (parchment code) on raised", fg: [`${row(3)} .row-result .mono`, "color"], min: 4.5 },
+    { name: "Refused diamond (gold) on raised", fg: [`${row(3)} .row-result svg`, "stroke"], bg: [card(3), "background-color"], min: 3 },
+    { name: "refused row border (gold) on raised", fg: [`${row(3)} textarea`, "border-top-color"], bg: [card(3), "background-color"], min: 3 },
+    { name: "count line (parchment) on raised", fg: ["#assertions-status .sentence", "color"], min: 4.5 },
+  ]));
+
+  // Who can: an allowed and a denied subject, as marks on a Void region.
+  await page.locator("#tab-who").click();
+  await expect(page.locator("#who-status")).toHaveAttribute("data-state", "answered");
+  const region = ".panel:has(#who-list)";
+  await expect(page.locator('#who-list svg[data-mark~="allow"]').first()).toBeVisible();
+  await expect(page.locator('#who-list svg[data-mark~="deny"]').first()).toBeVisible();
+  expectClears("who can", await measure(page, [
+    { name: "count line (parchment) on raised", fg: ["#who-status .sentence", "color"], min: 4.5 },
+    { name: "subject id (parchment code) on void", fg: ["#who-list .who-id", "color"], bg: [region, "background-color"], min: 4.5 },
+    { name: "word (parchment code) on void", fg: ["#who-list .who-word", "color"], bg: [region, "background-color"], min: 4.5 },
+    { name: "position (testimony bright) on void", fg: ["#who-list .who-where", "color"], bg: [region, "background-color"], min: 4.5 },
+    { name: "Allow mark (green) on void", fg: ['#who-list svg[data-mark~="allow"]', "fill"], bg: [region, "background-color"], min: 3 },
+    { name: "Deny mark (red) on void", fg: ['#who-list svg[data-mark~="deny"]', "fill"], bg: [region, "background-color"], min: 3 },
+    { name: "Deny reason (parchment code) on void", fg: ["#who-list .mono", "color"], bg: [region, "background-color"], min: 4.5 },
+    { name: "Subjects label (parchment dim) on ink", fg: ["#subjects-label", "color"], min: 4.5 },
+  ]));
+
+  // Diff: no baseline, then a pinned baseline and a changed run.
+  await page.locator("#tab-diff").click();
+  await expect(page.locator("#pin-baseline")).toHaveAttribute("aria-disabled", "false");
+  await expect(page.locator("#clear-baseline")).toHaveAttribute("aria-disabled", "true");
+  expectClears("diff, no baseline", await measure(page, [
+    { name: "Pin label (parchment) on ink", fg: ["#pin-baseline", "color"], min: 4.5 },
+    { name: "Pin border (footnote) on ink", fg: ["#pin-baseline", "border-top-color"], bg: INK, min: 3 },
+    { name: "aria-disabled Clear label (testimony) on ink", fg: ["#clear-baseline", "color"], min: 4.5 },
+    { name: "aria-disabled Clear border (footnote) on ink", fg: ["#clear-baseline", "border-top-color"], bg: INK, min: 3 },
+    { name: "baseline line (testimony) on ink", fg: ["#baseline-line", "color"], min: 4.5 },
+    { name: "No baseline sentence (testimony bright) on raised", fg: ["#diff-status .sentence", "color"], min: 4.5 },
+  ]));
+  await page.locator("#pin-baseline").click();
+  await expect(page.locator("#baseline-line")).toHaveText(/^Baseline pinned: Allow\./);
+  await setField(page, "subject", JSON.stringify({ id: "u1", roles: [], permissions: [], attributes: {} }));
+  await page.locator("#run").click();
+  await expect(page.locator("#callout")).toBeVisible();
+  await expect(page.locator("#diff-rows > li").first()).toBeVisible();
+  const diffRegion = ".panel:has(#diff-rows)";
+  expectClears("diff, a flipped run", await measure(page, [
+    { name: "count line (parchment) on raised", fg: ["#diff-status .sentence", "color"], min: 4.5 },
+    { name: "callout label (parchment) on raised", fg: ["#callout .label", "color"], min: 4.5 },
+    { name: "callout sentence (parchment) on raised", fg: ["#callout .callout-sentence", "color"], min: 4.5 },
+    { name: "callout path (parchment code) on raised", fg: ["#callout code", "color"], min: 4.5 },
+    { name: "difference path (parchment code) on void", fg: ["#diff-rows .diff-path", "color"], bg: [diffRegion, "background-color"], min: 4.5 },
+    { name: "difference node kind (testimony bright) on void", fg: ["#diff-rows .diff-tag", "color"], bg: [diffRegion, "background-color"], min: 4.5 },
+    { name: "difference sentence (parchment) on void", fg: ["#diff-rows .sentence", "color"], bg: [diffRegion, "background-color"], min: 4.5 },
+    { name: "difference Before and Now lines (parchment code) on void", fg: ["#diff-rows .mono", "color"], bg: [diffRegion, "background-color"], min: 4.5 },
+    { name: "enabled Clear label (parchment) on ink", fg: ["#clear-baseline", "color"], min: 4.5 },
+  ]));
+
+  // SQL: Not compilable, then a fragment with parameters.
+  await page.locator("#tab-sql").click();
+  await expect(page.locator("#sql-status")).toHaveAttribute("data-state", "not-compilable");
+  expectClears("sql, not compilable", await measure(page, [
+    { name: "Not compilable word (gold bright) on raised", fg: ["#sql-status .word", "color"], min: 4.5 },
+    { name: "Not compilable sentence (testimony bright) on raised", fg: ["#sql-status .sentence", "color"], min: 4.5 },
+    { name: "Not compilable message (parchment code) on raised", fg: ["#sql-status .mono", "color"], min: 4.5 },
+    { name: "Not compilable diamond (gold) on raised", fg: ["#sql-status svg", "stroke"], bg: ["#sql-status", "background-color"], min: 3 },
+    { name: "dialect label (parchment dim) on ink", fg: ["label[for=dialect]", "color"], min: 4.5 },
+    { name: "dialect text (parchment code) on void", fg: ["#dialect", "color"], min: 4.5 },
+  ]));
+  await page.locator("#preset").selectOption("author-edits-own-draft");
+  await expect(page.locator("#sql-params li")).toHaveCount(1);
+  expectClears("sql, a fragment", await measure(page, [
+    { name: "fragment text (parchment code) on void", fg: ["#sql-text", "color"], bg: ["#sql-fragment", "background-color"], min: 4.5 },
+    { name: "fragment note (testimony bright) on void", fg: ["#sql-fragment .sql-note", "color"], bg: ["#sql-fragment", "background-color"], min: 4.5 },
+    { name: "parameter index (testimony bright) on void", fg: ["#sql-params .index", "color"], bg: ["#sql-parameters", "background-color"], min: 4.5 },
+    { name: "parameter value (parchment code) on void", fg: ["#sql-params code", "color"], bg: ["#sql-parameters", "background-color"], min: 4.5 },
+  ]));
+
+  // The plain-text toggle, checked: its inner diamond on its box. The plain project has it checked already.
+  const toggle = page.locator("#plain-editor");
+  if (!(await toggle.isChecked())) await toggle.check();
+  expectClears("toggle, checked", await measure(page, [
+    { name: "toggle diamond (parchment) on ink", fg: ["#plain-editor:checked::before", "background-color"], bg: INK, min: 3 },
+    { name: "toggle label (parchment dim) on ink", fg: ["label[for=plain-editor]", "color"], min: 4.5 },
+    { name: "editor status line (testimony bright) on ink", fg: ["#editor-status", "color"], min: 4.5 },
+  ]));
+});
+
+test("the editor's syntax pairs and its selected-text pairs clear their minimums", async ({ page, editorMode }) => {
+  test.skip(editorMode !== "editor", "the code editor's colours exist only in the editor project");
+  await page.goto("/playground/", { waitUntil: "load" });
+  await setField(page, "resource", '{"id":"doc-1","count":42,"open":true}');
+  const content = '.cm-content[aria-labelledby="resource-label"]';
+  // Select everything first: a later selection change re-renders the lines and drops a probe set on one of them.
+  await focusField(page, "resource");
+  await page.keyboard.press("ControlOrMeta+a");
+  // Name one token of each kind, so a pair can point at it.
+  await page.evaluate((root) => {
+    const spans = [...document.querySelectorAll(`${root} .cm-line span`)];
+    const name = (probe: string, text: string) => spans.find((span) => span.textContent === text)?.setAttribute("data-probe", probe);
+    name("property", '"count"');
+    name("string", '"doc-1"');
+    name("number", "42");
+    name("literal", "true");
+    name("punctuation", "{");
+  }, content);
+  const editor = ".cm-editor";
+  const void_: readonly [string, string] = [editor, "background-color"];
+  const tokens = ["property", "string", "number", "literal", "punctuation"] as const;
+  expectClears("editor syntax", await measure(page, [
+    { name: "editor text (parchment code) on void", fg: [content, "color"], bg: void_, min: 4.5 },
+    ...tokens.map((token) => ({
+      name: `${token} on void`,
+      fg: [`[data-probe="${token}"]`, "color"] as const,
+      bg: void_,
+      min: 4.5 as const,
+    })),
+  ]));
+
+  // Each token is also read over the selection tint, which is composited over the void first.
+  const tint = await page.evaluate((root) => {
+    const span = document.querySelector('[data-probe="property"]');
+    const content = document.querySelector(root);
+    if (span === null || content === null) throw new Error("the probes are missing");
+    const selection = getComputedStyle(span, "::selection").backgroundColor;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (context === null) throw new Error("no 2d context");
+    context.fillStyle = getComputedStyle(document.querySelector(".cm-editor") ?? content).backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    context.fillStyle = selection;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+    const probe = document.createElement("div");
+    probe.id = "tint-probe";
+    probe.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+    document.body.append(probe);
+    return selection;
+  }, content);
+  // The tint is Verdict Teal at 0.3 alpha: an unset selection colour would read as transparent black.
+  expect(tint).not.toBe("rgba(0, 0, 0, 0)");
+  expectClears("editor selection", await measure(page, tokens.map((token) => ({
+    name: `${token} on the selection tint`,
+    fg: [`[data-probe="${token}"]`, "color"] as const,
+    bg: ["#tint-probe", "background-color"] as const,
+    min: 4.5 as const,
+  }))));
 });

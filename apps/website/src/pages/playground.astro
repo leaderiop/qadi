@@ -1161,6 +1161,14 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         margin-top: 0;
       }
 
+      /* The page's `* { box-sizing }` is scoped, so it never reaches these script-built controls: without their own
+         `border-box`, `width: 100%` plus padding and border put a row's textarea 17px outside its card at 320px. */
+      .row-card textarea,
+      .row-card select,
+      button.remove-row {
+        box-sizing: border-box;
+      }
+
       .row-card textarea,
       .row-card select {
         display: block;
@@ -1211,6 +1219,11 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
 
       .row-result[data-mark="matches"] .word {
         color: var(--parchment);
+      }
+
+      /* A row's sentence is Testimony, Bright (7.46:1 on the card); left to inherit it read as Testimony, 6.39:1. */
+      .row-result .sentence {
+        color: var(--testimony-bright);
       }
 
       button.remove-row {
