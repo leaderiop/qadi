@@ -283,7 +283,7 @@ export const bundleFigures = ({ pages, chunks }) => {
  * decides pass or fail. `apps/website/DESIGN.md` states the same figure and `checkDesignFigure` holds
  * the two equal. Re-record both when the route's contents change on purpose.
  */
-export const PLAYGROUND_MEASURED = Object.freeze({ date: "2026-12-06", initial: 14486, editor: 97482, worker: 69321, total: 181289 });
+export const PLAYGROUND_MEASURED = Object.freeze({ date: "2026-12-06", initial: 14543, editor: 97482, worker: 69359, total: 181384 });
 
 /**
  * The sentence `apps/website/DESIGN.md` must hold for a recorded measurement.
