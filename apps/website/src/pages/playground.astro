@@ -283,6 +283,11 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         color: var(--testimony);
       }
 
+      /* The Esc hint sits 4px (xs) under its editor box, which has no margin of its own. */
+      .hint[id$="-keys"] {
+        margin-top: 4px;
+      }
+
       #preset-summary {
         margin: 8px 0 4px;
         color: var(--testimony-bright);

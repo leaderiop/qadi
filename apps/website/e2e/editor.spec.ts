@@ -264,6 +264,27 @@ test("the Esc hints show while their editor is mounted and hide when it is not",
   for (const { field } of ESCAPES) await expect(page.locator(`#${field}-keys`)).toBeHidden();
 });
 
+test.describe("the Esc hint sits 4px under its editor box (UI-SPEC xs)", () => {
+  for (const width of [1200, 320]) {
+    test(`all four hints at ${width} px wide`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/playground/", { waitUntil: "load" });
+      await page.locator("#policy").focus();
+      await expect(page.locator(".cm-editor")).toHaveCount(3);
+      await page.locator("#tab-who").click();
+      await expect(page.locator(".cm-editor")).toHaveCount(4);
+      for (const field of [...ESCAPES.map((escape) => escape.field), "subjects"]) {
+        const gap = await page.locator(`#${field}-keys`).evaluate((hint) => {
+          const box = hint.previousElementSibling?.querySelector(".cm-editor");
+          if (box === null || box === undefined) return Number.NaN;
+          return hint.getBoundingClientRect().top - box.getBoundingClientRect().bottom;
+        });
+        expect(gap, `${field} hint gap`).toBeCloseTo(4, 0);
+      }
+    });
+  }
+});
+
 test.describe("plain text mode", () => {
   test.use({ editorMode: "plain" });
 
