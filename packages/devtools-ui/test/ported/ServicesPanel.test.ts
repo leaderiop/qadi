@@ -12,7 +12,6 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { CallsView } from "@qadi/devtools";
-import type { CallRow } from "@qadi/devtools";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { declarationsOf } from "../styles/cssRule.ts";
 import { View, cardRow, mountServicesView } from "../support/servicesInput.ts";
@@ -31,6 +30,9 @@ const one = (scope: ParentNode, id: string): HTMLElement => all(scope, id)[0] ??
 
 const cardFor = (dock: MountedDock, port: string): HTMLElement | undefined =>
   all(dock.root, "qadi-port").find((card) => card.getAttribute("data-port") === port);
+
+/** One listed call: `CallRow` is not a public name, so it is read off the `Listed` arm that carries it. */
+type CallRow = Extract<CallsView, { readonly _tag: "Listed" }>["calls"][number];
 
 const callOf = (text: string, interpreter?: string): CallRow => ({
   key: text,
