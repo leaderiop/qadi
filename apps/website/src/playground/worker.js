@@ -11,11 +11,13 @@
  * run cap.
  */
 import * as Effect from "effect/Effect";
-import { runPlayground, runSql } from "./engine.js";
+import { runAssertions, runPlayground, runSql, runWhoCan } from "./engine.js";
 
 globalThis.postMessage({ type: "ready" });
 
+/** @typedef {import("./engine.js").AssertionsInput} AssertionsInput */
 /** @typedef {import("./engine.js").PlaygroundInput} PlaygroundInput */
+/** @typedef {import("./engine.js").WhoInput} WhoInput */
 /** @typedef {import("./engine.js").SqlInput} SqlInput */
 
 const DIALECTS = ["postgres", "mysql", "sqlite"];
@@ -44,6 +46,22 @@ const isSqlInput = (input) =>
   hasStrings(input, ["policy", "subject", "action", "dialect"]) && DIALECTS.includes(input.dialect);
 
 /**
+ * @param {unknown} input
+ * @returns {input is AssertionsInput}
+ */
+const isAssertionsInput = (input) => {
+  if (!hasStrings(input, ["policy", "resource", "action"])) return false;
+  const rows = Reflect.get(input, "rows");
+  return Array.isArray(rows) && rows.every((row) => hasStrings(row, ["subject"]));
+};
+
+/**
+ * @param {unknown} input
+ * @returns {input is WhoInput}
+ */
+const isWhoInput = (input) => hasStrings(input, ["policy", "resource", "action", "subjects"]);
+
+/**
  * The program a request asks for, or `undefined` when its kind is unknown or its input is not that kind's.
  *
  * @param {unknown} data
@@ -56,6 +74,8 @@ const requested = (data) => {
   const { id, kind, input } = data;
   if (kind === "run" && isRunInput(input)) return { id, program: runPlayground(input) };
   if (kind === "sql" && isSqlInput(input)) return { id, program: runSql(input) };
+  if (kind === "assertions" && isAssertionsInput(input)) return { id, program: runAssertions(input) };
+  if (kind === "who" && isWhoInput(input)) return { id, program: runWhoCan(input) };
   return undefined;
 };
 

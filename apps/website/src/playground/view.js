@@ -41,6 +41,7 @@ const REFUSAL_SENTENCE = {
   NotJson: "is not valid JSON.",
   TooDeep: "is nested too deeply.",
   Malformed: "does not match the expected shape.",
+  TooMany: "has too many entries.",
 };
 
 /**

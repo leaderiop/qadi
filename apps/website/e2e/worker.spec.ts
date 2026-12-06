@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as Effect from "effect/Effect";
-import { runSql } from "../src/playground/engine.js";
+import { runAssertions, runSql, runWhoCan } from "../src/playground/engine.js";
 import { presetTexts } from "../src/playground/view.js";
 import { expect, test } from "./fixtures.ts";
 
@@ -73,6 +73,43 @@ test("the real worker answers a sql request for every preset and dialect as Node
   }
 });
 
+const ANONYMOUS = JSON.stringify({ id: "anonymous", roles: [], permissions: [], attributes: {} });
+
+test("the real worker answers an assertions and a who request for every preset as Node does", async ({ page }) => {
+  const url = await startedWorker(page);
+  const assertionsInputs = presets.map((preset) => {
+    const texts = presetTexts(preset);
+    return {
+      policy: texts.policy,
+      resource: texts.resource,
+      action: texts.action,
+      rows: [{ subject: texts.subject }, { subject: ANONYMOUS }, { subject: "" }],
+    };
+  });
+  const whoInputs = presets.map((preset) => {
+    const texts = presetTexts(preset);
+    return {
+      policy: texts.policy,
+      resource: texts.resource,
+      action: texts.action,
+      subjects: JSON.stringify([preset.subject, JSON.parse(ANONYMOUS)]),
+    };
+  });
+  const replies = await ask(page, url, [
+    ...assertionsInputs.map((input, index) => ({ id: index + 1, kind: "assertions", input })),
+    ...whoInputs.map((input, index) => ({ id: 100 + index, kind: "who", input })),
+  ]);
+  expect(replies).toHaveLength(presets.length * 2);
+  for (const [index, input] of assertionsInputs.entries()) {
+    const expected = await Effect.runPromise(runAssertions(input));
+    expect(replies[index]).toStrictEqual({ type: "outcome", id: index + 1, outcome: expected });
+  }
+  for (const [index, input] of whoInputs.entries()) {
+    const expected = await Effect.runPromise(runWhoCan(input));
+    expect(replies[presets.length + index]).toStrictEqual({ type: "outcome", id: 100 + index, outcome: expected });
+  }
+});
+
 test("the worker answers an unknown kind and a malformed input with a defect carrying the id", async ({ page }) => {
   const url = await startedWorker(page);
   const replies = await ask(page, url, [
@@ -80,7 +117,10 @@ test("the worker answers an unknown kind and a malformed input with a defect car
     { id: 10, kind: "sql", input: { policy: "x" } },
     { id: 11, kind: "sql", input: { policy: "{}", subject: "{}", action: "", dialect: "oracle" } },
     { id: 12, input: { policy: "{}", subject: "{}", resource: "{}", action: "" } },
+    { id: 13, kind: "assertions", input: { policy: "{}", resource: "{}", action: "", rows: [{ subject: 5 }] } },
+    { id: 14, kind: "assertions", input: { policy: "{}", resource: "{}", action: "", rows: "nope" } },
+    { id: 15, kind: "who", input: { policy: "{}", resource: "{}", action: "", subjects: [] } },
   ]);
   const defect = (id: number) => ({ type: "defect", id, message: "The worker received a request it could not read." });
-  expect(replies).toStrictEqual([defect(9), defect(10), defect(11), defect(12)]);
+  expect(replies).toStrictEqual([9, 10, 11, 12, 13, 14, 15].map(defect));
 });

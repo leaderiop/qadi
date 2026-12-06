@@ -19,6 +19,8 @@ import {
   ResourceWire,
   currentSubjectLayer,
   decide,
+  decideSubject,
+  decideSubjects,
   explain,
   fromJson,
   makeSubject,
@@ -32,7 +34,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
-import { MAX_INPUT_LENGTH } from "./limits.js";
+import * as Schema from "effect/Schema";
+import { MAX_INPUT_LENGTH, MAX_ROWS, MAX_SUBJECTS } from "./limits.js";
 import { capitalized } from "./view.js";
 
 /**
@@ -43,9 +46,13 @@ import { capitalized } from "./view.js";
  * @property {string} action
  */
 
-/** @typedef {"policy" | "subject" | "resource" | "action"} PlaygroundField */
+/** Every field a refusal may name: the four of a run, and the two lists the workbench tabs add. */
+/** @typedef {"policy" | "subject" | "resource" | "action" | "subjects" | "rows"} PlaygroundField */
 
-/** @typedef {"TooLarge" | "NotJson" | "TooDeep" | "Malformed"} RefusalReason */
+/** The four fields a run reads, the only ones its refusals name. */
+/** @typedef {"policy" | "subject" | "resource" | "action"} RunField */
+
+/** @typedef {"TooLarge" | "NotJson" | "TooDeep" | "Malformed" | "TooMany"} RefusalReason */
 
 /**
  * A decision core made. `visibleFields` is absent when core's field set is undefined; `obligations` is
@@ -62,11 +69,13 @@ import { capitalized } from "./view.js";
  */
 
 /**
- * An input the engine refused before evaluating anything.
+ * An input the engine refused before evaluating anything. A run refuses only its four fields; a tab's request
+ * names the narrower set it reads.
  *
+ * @template {PlaygroundField} [F=RunField]
  * @typedef {object} Refused
  * @property {"Refused"} _tag
- * @property {PlaygroundField} input
+ * @property {F} input
  * @property {RefusalReason} reason
  * @property {string} message
  */
@@ -90,17 +99,19 @@ const subjectDecoder = untrustedDecoder(AuthSubjectWire, { unknownKeys: "refuse"
 const resourceDecoder = untrustedDecoder(ResourceWire, { unknownKeys: "refuse" });
 
 /**
- * @param {PlaygroundField} input
+ * @template {PlaygroundField} F
+ * @param {F} input
  * @param {RefusalReason} reason
  * @param {string} message
- * @returns {Refused}
+ * @returns {Refused<F>}
  */
 export const refused = (input, reason, message) => ({ _tag: "Refused", input, reason, message });
 
 /**
- * @param {PlaygroundField} input
+ * @template {PlaygroundField} F
+ * @param {F} input
  * @param {string} text
- * @returns {Refused | undefined}
+ * @returns {Refused<F> | undefined}
  */
 export const lengthRefusal = (input, text) =>
   text.length > MAX_INPUT_LENGTH
@@ -112,9 +123,10 @@ export const lengthRefusal = (input, text) =>
     : undefined;
 
 /**
- * @param {PlaygroundField} input
+ * @template {PlaygroundField} F
+ * @param {F} input
  * @param {number} maxDepth
- * @returns {Refused}
+ * @returns {Refused<F>}
  */
 const tooDeep = (input, maxDepth) =>
   refused(input, "TooDeep", `${capitalized(input)} is nested deeper than ${maxDepth} levels.`);
@@ -123,7 +135,7 @@ const tooDeep = (input, maxDepth) =>
  * `fromJson`'s failure, as a refusal of the policy field.
  *
  * @param {{ readonly _tag: "PolicyNotJson", readonly message: string } | { readonly _tag: "PolicyDecodeTooDeep", readonly maxDepth: number } | { readonly _tag: "SchemaError", readonly message: string }} error
- * @returns {Refused}
+ * @returns {Refused<"policy">}
  */
 export const policyRefusal = (error) =>
   Match.value(error).pipe(
@@ -139,9 +151,10 @@ export const policyRefusal = (error) =>
  * `Match.tag` chains and not `Match.tagsExhaustive({...})`: in a JavaScript file an object literal is
  * open-ended, so `keyof` of the handler table widens to `string` and the exhaustiveness check cannot read it.
  *
- * @param {PlaygroundField} input
+ * @template {PlaygroundField} F
+ * @param {F} input
  * @param {import("@qadi/core").UntrustedRefusal} refusal
- * @returns {Refused}
+ * @returns {Refused<F>}
  */
 export const decodeRefusal = (input, refusal) =>
   Match.value(refusal).pipe(
@@ -176,9 +189,10 @@ export const errorText = (error) =>
 /**
  * The first named field whose text is over the bound, in the order given.
  *
+ * @template {PlaygroundField} F
  * @param {Readonly<Record<string, string>>} input
- * @param {ReadonlyArray<PlaygroundField>} fields
- * @returns {Refused | undefined}
+ * @param {ReadonlyArray<F>} fields
+ * @returns {Refused<F> | undefined}
  */
 const boundFields = (input, fields) => {
   for (const field of fields) {
@@ -219,6 +233,36 @@ const allowed = (trace, explanation, visibleFields, obligations) => ({
 });
 
 /**
+ * The options every evaluation takes: the resource, and the action unless it is empty (an empty action means none).
+ *
+ * @param {string} action
+ * @param {import("@qadi/core").Resource} resource
+ */
+const evaluateOptions = (action, resource) => ({ resource, ...(action === "" ? {} : { action }) });
+
+const SHARED_FIELDS = /** @type {const} */ (["policy", "resource", "action"]);
+
+/**
+ * The policy and the resource every row or subject of a request is decided against, or the first refusal: the
+ * three lengths, then the policy, then the resource. The subject is never decoded here, since a row's or a list
+ * element's refusal is that entry's own.
+ */
+const decodeShared = Effect.fn("playground.decodeShared")(
+  /**
+   * @param {{ readonly policy: string, readonly resource: string, readonly action: string }} input
+   */
+  function* (input) {
+    const oversized = boundFields(input, SHARED_FIELDS);
+    if (oversized !== undefined) return oversized;
+    const policy = yield* Effect.result(fromJson(input.policy));
+    if (Result.isFailure(policy)) return policyRefusal(policy.failure);
+    const resource = resourceDecoder.decodeText(input.resource);
+    if (Result.isFailure(resource)) return decodeRefusal("resource", resource.failure);
+    return { _tag: /** @type {const} */ ("Shared"), policy: policy.success, resource: resource.success };
+  },
+);
+
+/**
  * Evaluates the four inputs with the real `@qadi/core` and answers with plain data. Never fails and needs
  * no services: a refusal and an evaluation failure are values of the outcome.
  *
@@ -244,10 +288,7 @@ export const runPlayground = Effect.fn("playground.run")(
     if (Result.isFailure(resource)) return decodeRefusal("resource", resource.failure);
 
     const decision = yield* Effect.result(
-      decide(policy.success, {
-        resource: resource.success,
-        ...(input.action === "" ? {} : { action: input.action }),
-      }).pipe(
+      decide(policy.success, evaluateOptions(input.action, resource.success)).pipe(
         Effect.provide(Layer.merge(EvaluationServicesNone, currentSubjectLayer(subject))),
       ),
     );
@@ -296,7 +337,7 @@ export const runPlayground = Effect.fn("playground.run")(
  * @property {string} message
  */
 
-/** @typedef {Compiled | NotCompilable | Refused} SqlOutcome */
+/** @typedef {Compiled | NotCompilable | Refused<"policy" | "subject" | "action">} SqlOutcome */
 
 /**
  * @param {string} text
@@ -357,6 +398,235 @@ export const runSql = Effect.fn("playground.sql")(
  * @returns {Promise<SqlOutcome>}
  */
 export const runSqlPromise = (input) => Effect.runPromise(runSql(input));
+
+/**
+ * @typedef {object} AssertionsInput
+ * @property {string} policy
+ * @property {string} resource
+ * @property {string} action
+ * @property {ReadonlyArray<{ readonly subject: string }>} rows
+ */
+
+/**
+ * One row's decision, as core made it. `reason` is core's deny reason, `null` on an allow.
+ *
+ * @typedef {object} RowDecided
+ * @property {"RowDecided"} _tag
+ * @property {number} index The row's 0-based position in the input.
+ * @property {"Allow" | "Deny"} verdict
+ * @property {string | null} reason
+ */
+
+/**
+ * A row whose subject text was refused, which refuses that row and nothing else.
+ *
+ * @typedef {object} RowRefused
+ * @property {"RowRefused"} _tag
+ * @property {number} index
+ * @property {"subject"} input
+ * @property {RefusalReason} reason
+ * @property {string} message
+ */
+
+/**
+ * A row whose evaluation core started and could not finish. Never a deny.
+ *
+ * @typedef {object} RowFailed
+ * @property {"RowFailed"} _tag
+ * @property {number} index
+ * @property {string} error The evaluation error's `_tag`.
+ * @property {string} message
+ */
+
+/**
+ * @typedef {object} Asserted
+ * @property {"Asserted"} _tag
+ * @property {Array<RowDecided | RowRefused | RowFailed>} rows One per input row, in input order.
+ */
+
+/** @typedef {Asserted | Refused<"rows" | "policy" | "resource" | "action">} AssertionsOutcome */
+
+/**
+ * @typedef {object} WhoInput
+ * @property {string} policy
+ * @property {string} resource
+ * @property {string} action
+ * @property {string} subjects The list's JSON text.
+ */
+
+/**
+ * @typedef {object} WhoDecided
+ * @property {number} position The subject's 1-based position in the list.
+ * @property {string} id
+ * @property {"Allow" | "Deny"} verdict
+ * @property {string | null} reason
+ */
+
+/**
+ * @typedef {object} WhoFailed
+ * @property {number} position
+ * @property {string} id
+ * @property {string} error The evaluation error's `_tag`.
+ * @property {string} message
+ */
+
+/**
+ * `decided` and `failed` each keep input order. A failed subject is never a decided one.
+ *
+ * @typedef {object} Answered
+ * @property {"Answered"} _tag
+ * @property {Array<WhoDecided>} decided
+ * @property {Array<WhoFailed>} failed
+ */
+
+/** @typedef {Answered | Refused<"subjects" | "policy" | "resource" | "action">} WhoOutcome */
+
+/**
+ * @param {import("@qadi/core").Decision} decision
+ * @returns {{ verdict: "Allow" | "Deny", reason: string | null }}
+ */
+const verdictOf = (decision) => ({
+  verdict: decision._tag,
+  reason: decision._tag === "Deny" ? decision.reason : null,
+});
+
+/**
+ * @param {Array<RowDecided | RowRefused | RowFailed>} rows
+ * @returns {Asserted}
+ */
+const asserted = (rows) => ({ _tag: "Asserted", rows });
+
+/**
+ * @param {Array<WhoDecided>} decided
+ * @param {Array<WhoFailed>} failed
+ * @returns {Answered}
+ */
+const answeredWho = (decided, failed) => ({ _tag: "Answered", decided, failed });
+
+/**
+ * @param {number} index
+ * @param {Refused<"subject">} refusal
+ * @returns {RowRefused}
+ */
+const rowRefused = (index, refusal) => ({
+  _tag: "RowRefused",
+  index,
+  input: "subject",
+  reason: refusal.reason,
+  message: refusal.message,
+});
+
+/**
+ * Decides every row against one policy, resource and action, each on its own with core's `decideSubject`: a
+ * row's refusal or failure is that row's value and the other rows are still decided. More than `MAX_ROWS` rows
+ * is refused before anything else.
+ */
+export const runAssertions = Effect.fn("playground.assertions")(
+  /**
+   * @param {AssertionsInput} input
+   */
+  function* (input) {
+    if (input.rows.length > MAX_ROWS) {
+      return refused("rows", "TooMany", `Assertions hold ${input.rows.length} rows; the limit is ${MAX_ROWS}.`);
+    }
+    const shared = yield* decodeShared(input);
+    if (shared._tag === "Refused") return shared;
+    const options = evaluateOptions(input.action, shared.resource);
+
+    /** @type {Array<RowDecided | RowRefused | RowFailed>} */
+    const rows = [];
+    for (const [index, row] of input.rows.entries()) {
+      const oversized = lengthRefusal("subject", row.subject);
+      if (oversized !== undefined) {
+        rows.push(rowRefused(index, oversized));
+        continue;
+      }
+      const wire = subjectDecoder.decodeText(row.subject);
+      if (Result.isFailure(wire)) {
+        rows.push(rowRefused(index, decodeRefusal("subject", wire.failure)));
+        continue;
+      }
+      const outcome = yield* decideSubject(shared.policy, makeSubject(wire.success), options);
+      rows.push(
+        outcome._tag === "SubjectDecided"
+          ? { _tag: "RowDecided", index, ...verdictOf(outcome.decision) }
+          : { _tag: "RowFailed", index, error: outcome.error._tag, message: errorText(outcome.error) },
+      );
+    }
+    return asserted(rows);
+  },
+  Effect.provide(EvaluationServicesNone),
+);
+
+/**
+ * @param {AssertionsInput} input
+ * @returns {Promise<AssertionsOutcome>}
+ */
+export const runAssertionsPromise = (input) => Effect.runPromise(runAssertions(input));
+
+const subjectList = untrustedDecoder(Schema.Array(Schema.Unknown), { unknownKeys: "refuse" });
+
+/**
+ * Decides one policy for a list of subjects with core's `decideSubjects`, which keeps a subject whose evaluation
+ * failed apart from the decisions. The list is decoded as an array of unknown values (bounded and depth-guarded),
+ * its length is checked before any element is read, and each element is then decoded as a subject: the first that
+ * is not one refuses the whole request, naming its 1-based position.
+ */
+export const runWhoCan = Effect.fn("playground.whoCan")(
+  /**
+   * @param {WhoInput} input
+   */
+  function* (input) {
+    const oversized = boundFields(input, ["subjects"]);
+    if (oversized !== undefined) return oversized;
+    const shared = yield* decodeShared(input);
+    if (shared._tag === "Refused") return shared;
+
+    const list = subjectList.decodeText(input.subjects);
+    if (Result.isFailure(list)) return decodeRefusal("subjects", list.failure);
+    if (list.success.length > MAX_SUBJECTS) {
+      return refused(
+        "subjects",
+        "TooMany",
+        `Subjects hold ${list.success.length} entries; the limit is ${MAX_SUBJECTS}.`,
+      );
+    }
+
+    /** @type {Array<import("@qadi/core").AuthSubject>} */
+    const subjects = [];
+    for (const [index, element] of list.success.entries()) {
+      const wire = subjectDecoder.decode(element);
+      if (Result.isFailure(wire)) {
+        const refusal = decodeRefusal("subjects", wire.failure);
+        return refused("subjects", refusal.reason, `Subject ${index + 1}: ${refusal.message}`);
+      }
+      subjects.push(makeSubject(wire.success));
+    }
+
+    const answered = yield* decideSubjects(shared.policy, subjects, evaluateOptions(input.action, shared.resource));
+    // A position is found by the subject object itself: two subjects may share an id.
+    return answeredWho(
+      answered.decisions.map((row) => ({
+        position: subjects.indexOf(row.subject) + 1,
+        id: row.subject.id,
+        ...verdictOf(row.decision),
+      })),
+      answered.failures.map((row) => ({
+        position: subjects.indexOf(row.subject) + 1,
+        id: row.subject.id,
+        error: row.error._tag,
+        message: errorText(row.error),
+      })),
+    );
+  },
+  Effect.provide(EvaluationServicesNone),
+);
+
+/**
+ * @param {WhoInput} input
+ * @returns {Promise<WhoOutcome>}
+ */
+export const runWhoCanPromise = (input) => Effect.runPromise(runWhoCan(input));
 
 /**
  * `runPlayground` run to its outcome by this module's own `effect`, so a caller outside the app (the claims
