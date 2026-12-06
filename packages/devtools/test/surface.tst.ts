@@ -11,10 +11,13 @@ import type * as Layer from "effect/Layer";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { expect, test } from "tstyche";
-import type { GapCount, GateRegistry, Redaction, Role } from "@qadi/core";
+import type { GapCount, GateInstance, GateRegistry, Redaction, Role } from "@qadi/core";
 import {
   describeDrops,
   dropTotal,
+  explanationTopOf,
+  gateDecisionLink,
+  gateLinkReason,
   isPicking,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
@@ -22,6 +25,7 @@ import {
   makeGatesFeed,
   makeTimelineFeed,
   pickedOf,
+  redecidedGates,
   type AskedQuestionLike,
   type CardTone,
   type ConnectionView,
@@ -42,6 +46,7 @@ import {
   type ExplanationText,
   type ExplorerSession,
   type ExternalStore,
+  type GateDecisionLink,
   type GatesFeed,
   type GatesSnapshot,
   type HeldChoiceStore,
@@ -57,6 +62,7 @@ import {
   type StopLedger,
   type StoppedFeed,
   type StoreBound,
+  type Timeline,
   type TimelineFeed,
   type TimelineFeedInputs,
   type TimelineFeedOptions,
@@ -123,6 +129,7 @@ export type {
   ExternalStore,
   FieldView,
   Filters,
+  GateDecisionLink,
   GateGroup,
   GateStateCount,
   GatesFeed,
@@ -601,6 +608,28 @@ test("an external store is a readable store with two writes, so an island's sess
 test("the connection view is closed: no source, in process, or a stream in the state the source reports (ADR-QD-242)", () => {
   expect<ConnectionView["_tag"]>().type.toBe<"NoSource" | "InProcess" | "Stream">();
   expect<Extract<ConnectionView, { readonly _tag: "Stream" }>["state"]>().type.toBe<SourceState>();
+});
+
+test("a gate's decision link is closed, its reason is absent for a link, and the top of an explanation and the flash fold answer plain values (DVISL-07, ADR-QD-243)", () => {
+  expect<GateDecisionLink["_tag"]>().type.toBe<
+    "Linked" | "NotInLog" | "Pending" | "Rechecking" | "Failed" | "Unreported"
+  >();
+  expect<Extract<GateDecisionLink, { readonly _tag: "Linked" }>>().type.toBe<{
+    readonly _tag: "Linked";
+    readonly evaluationId: string;
+    readonly entryKey: string;
+  }>();
+  expect<Parameters<typeof gateDecisionLink>>().type.toBe<[instance: GateInstance, timeline: Timeline]>();
+  expect<ReturnType<typeof gateDecisionLink>>().type.toBe<GateDecisionLink>();
+  expect<ReturnType<typeof gateLinkReason>>().type.toBe<string | undefined>();
+  expect<ReturnType<typeof explanationTopOf>>().type.toBe<{
+    readonly lines: ReadonlyArray<string>;
+    readonly more: number;
+  }>();
+  expect<ReturnType<typeof redecidedGates>>().type.toBe<{
+    readonly flashed: ReadonlySet<string>;
+    readonly last: ReadonlyMap<string, string>;
+  }>();
 });
 
 test("the dock explanation is closed: nine cases, each carrying only what its words need (DVISL-06, ADR-QD-242)", () => {

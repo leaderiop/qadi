@@ -258,7 +258,7 @@ describe("portCards: the rows", () => {
 
     assert.strictEqual(rowFor(view, "AttributeResolver").activity, "2 calls");
     assert.strictEqual(rowFor(view, "RelationshipResolver").activity, "never called");
-    assert.strictEqual(rowFor(view, "DecisionCache").activity, "never called");
+    assert.strictEqual(rowFor(view, "DecisionCache").activity, "not a port");
   });
 
   it("the first of two entries for a port is the one shown", () => {
@@ -332,14 +332,14 @@ const ATTRIBUTE_CONSEQUENCE =
   "a missing attribute resolves to undefined, so an attribute policy denies";
 
 describe("the four rows that are not ports, from the real wiring report", () => {
-  it.effect("read 'never called' and carry no defaulted", () =>
+  it.effect("read 'not a port' and carry no defaulted", () =>
     Effect.gen(function* () {
       const report = yield* wiringReport;
       const view = viewOf(report, { activity: [activity("AttributeResolver", 1)] });
 
       for (const name of ["EvaluationId", "CurrentSubject", "DecisionCache", "DecisionSink"]) {
         const row = rowFor(view, name);
-        assert.strictEqual(row.activity, "never called");
+        assert.strictEqual(row.activity, "not a port");
         assert.isUndefined(row.defaulted);
       }
     }));

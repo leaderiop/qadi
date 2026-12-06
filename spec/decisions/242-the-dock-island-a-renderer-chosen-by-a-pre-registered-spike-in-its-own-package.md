@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -217,8 +217,9 @@ does not export today, computed from the source before any edit and excluding th
 
 The names this phase adds to `@qadi/devtools`: `ConnectionView` (the model's closed view of the source's connection),
 `DockExplanation` (the closed explanation of an empty or failed dock), `ExplanationText`, `explanationText` and
-`explanationFix` (its words and its fix), `GateDecisionLink` and `gateDecisionLink` (the join from a gate to the decision it
-renders), `redecidedGates` (the gates whose last decision id changed between two snapshots), and `makeExternalStore` and
+`explanationFix` (its words and its fix), `GateDecisionLink`, `gateDecisionLink` and `gateLinkReason` (the join from a gate to the decision it
+renders, and the words for a gate with no link), `explanationTopOf` (the first level of that decision's explanation),
+`redecidedGates` (the gates whose last decision id changed between two snapshots), and `makeExternalStore` and
 `ExternalStore`, so that the island's own sessions use the model's store and its listener isolation
 ([ADR-QD-177](./177-one-throwing-listener-cannot-silence-the-rest.md)) and not a second store implementation.
 

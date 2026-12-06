@@ -137,6 +137,7 @@ const TYPE_ONLY_PROBES = [
   "ExplanationText",
   "ExternalStore",
   "GateBinding",
+  "GateDecisionLink",
   "GateHandle",
   "GateInstance",
   "GateKind",
@@ -213,6 +214,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "DockExplanation",
   "DropTotal",
   "FAILURE_IS_NOT_A_DENIAL",
+  "GateDecisionLink",
   "GatesView",
   "HydrationDropsView",
   "LensSnapshot",
@@ -233,6 +235,9 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "explanationAlert",
   "explanationFix",
   "explanationText",
+  "explanationTopOf",
+  "gateDecisionLink",
+  "gateLinkReason",
   "grantPath",
   "heldIndex",
   "heldValue",
@@ -248,6 +253,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "policyLabel",
   "readOutcome",
   "recordStop",
+  "redecidedGates",
   "roleSummary",
   "sourceFromStream",
   "stoppedKey",
@@ -853,10 +859,14 @@ import {
   explanationFix,
   type ExplanationText,
   explanationText,
+  explanationTopOf,
   type ExplorerSession,
   type ExternalStore,
   FAILURE_IS_NOT_A_DENIAL,
+  GateDecisionLink,
+  gateDecisionLink,
   type GateGroup,
+  gateLinkReason,
   GatesView,
   grantPath,
   type HeldChoice,
@@ -895,6 +905,7 @@ import {
   type ReadableStore,
   RecordCalls,
   recordStop,
+  redecidedGates,
   roleSummary,
   type ServicesView,
   type SourceConnection,
@@ -1419,6 +1430,14 @@ expect("the store of a panel rendered alone is frozen", Object.isFrozen(unwiredH
 const external: ExternalStore<number> = makeExternalStore(1);
 external.set(2);
 expect("an external store holds what it was set to", external.getSnapshot(), 2);
+const linkedGate: GateInstance = { ...gate, decisionId: decided.evaluationId };
+const gateLink: GateDecisionLink = gateDecisionLink(linkedGate, timeline);
+expect("a gate links to the timeline entry of the decision it rendered", gateLink._tag, "Linked");
+expect("a linked gate states no reason", gateLinkReason(gateLink), undefined);
+expect("a gate naming a decision the log lacks says so", gateLinkReason(gateDecisionLink({ ...gate, decisionId: "gone" }, timeline)), "not in this log: evicted or not yet arrived");
+expect("a settled gate with no decision id reports none", GateDecisionLink.$is("Unreported")(gateDecisionLink(gate, timeline)), true);
+expect("a decision with one requirement is its own first level", only === undefined ? -1 : explanationTopOf(only).lines.length, 1);
+expect("a gate whose decision id changed is flashed", redecidedGates(new Map([[gate.id, "e-0"]]), [linkedGate]).flashed.has(gate.id), true);
 
 // Built here: the probe below shadows \`read\` with its own.
 const suppliedPolicy = hasPermission(read);
