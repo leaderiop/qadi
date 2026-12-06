@@ -140,9 +140,9 @@ describe("a re-decision flashes the gate for 600 ms of the island's Clock (DVISL
 
       // g now ends at 900 and h at 700; the fiber, asleep until 600, wakes with nothing due.
       yield* TestClock.adjust("300 millis");
-      assert.deepStrictEqual(flashingIds(lens.flashing).sort(), ["g", "h"], "600 ms");
+      assert.deepStrictEqual([...flashingIds(lens.flashing)].sort(), ["g", "h"], "600 ms");
       yield* TestClock.adjust("99 millis");
-      assert.deepStrictEqual(flashingIds(lens.flashing).sort(), ["g", "h"], "699 ms");
+      assert.deepStrictEqual([...flashingIds(lens.flashing)].sort(), ["g", "h"], "699 ms");
       yield* TestClock.adjust("1 millis");
       assert.deepStrictEqual(flashingIds(lens.flashing), ["g"], "700 ms");
     }),
