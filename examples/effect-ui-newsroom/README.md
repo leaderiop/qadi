@@ -98,7 +98,10 @@ starts; a server render and the in-process tests hold none, so no dock starts th
   `/__permissions`) behind `devtools:read`. The editor persona holds the permission; the reporter, the reader
   and a request with no session are refused `403` (`test/devtools-routes.test.ts`). The dock reads the
   stream as the session that loaded the page, so after signing in as the editor, reload to read the
-  server's half.
+  server's half. The guard is only as strong as the session: the personas are an unsigned selector, so the
+  demo grants `devtools:read` to any visitor who posts `{"user":"editor"}`, and `/__decisions` then serves
+  every recorded decision, other subjects' ids and resources included. A real app puts authentication in
+  front of it.
 - **The gates.** The client makes one `makeGateRegistry()` and hands it to `decisionLayer({ gates })` and to
   the dock, so every mounted `Can` registers and the status strip counts it.
 - **The Guards tab.** It lists a guard under the question it asks, and an Effect UI gate has no atom set
