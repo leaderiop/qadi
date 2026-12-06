@@ -1,4 +1,13 @@
-import { features, packages, slugOf } from "../src/data/landing-content.js";
+import {
+  features,
+  modelCount,
+  modelGlossary,
+  modelsExcluded,
+  modelsShipped,
+  modelsWiring,
+  packages,
+  slugOf,
+} from "../src/data/landing-content.js";
 import { readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
 import { expect, test } from "./fixtures.ts";
 
@@ -96,6 +105,54 @@ test("LAND-03: /features/ leads with the three principles", async ({ page }) => 
   ]);
 });
 
+const bare = (label: string) => label.replace(/\*$/, "");
+const groups = [
+  { name: "shipped", labels: modelsShipped },
+  { name: "wiring recipe", labels: modelsWiring },
+  { name: "excluded by design", labels: modelsExcluded },
+];
+
+test("LAND-03: /models/ lists three groups whose counts are the arrays' lengths, every model once under its slug", async ({
+  page,
+}) => {
+  await page.goto("/models/", { waitUntil: "load" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.locator("main .lede")).toHaveText(
+    `${modelCount} models: adopted, wired with your own resolver, or explicitly declined.`,
+  );
+  await expect(page.locator("main .group-title")).toHaveText(groups.map((g) => `${g.name} (${g.labels.length})`));
+  const sections = page.locator("main .model-group");
+  for (const [i, group] of groups.entries()) {
+    const terms = sections.nth(i).locator("dt");
+    await expect(terms, group.name).toHaveText(group.labels);
+    expect(await terms.evaluateAll((els) => els.map((el) => el.id)), group.name).toEqual(
+      group.labels.map((l) => slugOf(bare(l))),
+    );
+    await expect(sections.nth(i).locator("dd"), group.name).toHaveText(group.labels.map((l) => modelGlossary[bare(l)] ?? ""));
+  }
+});
+
+test("LAND-03: /models/ holds the static role DAG under an id no model uses, with its roles sample", async ({ page }) => {
+  await page.goto("/models/", { waitUntil: "load" });
+  const slugs = [...modelsShipped, ...modelsWiring, ...modelsExcluded].map((l) => slugOf(bare(l)));
+  expect(slugs).not.toContain("role-dag-diagram");
+  await expect(page.locator("#role-dag-diagram")).toHaveCount(1);
+  await expect(page.locator("#rbac-role-dag")).toHaveCount(1);
+  await expect(page.locator("#role-dag-diagram .dag-svg-wrap")).toHaveAttribute("tabindex", "0");
+  await expect(page.locator("#role-dag-diagram .roles-code")).toHaveAttribute("aria-label", "Role definitions");
+  await expect(page.locator("#role-dag-diagram .roles-code")).toContainText('const admin    = role({ name: "admin"');
+  await expect(page.getByRole("link", { name: "Models reference" })).toHaveAttribute("href", "/docs/reference/models/");
+  expect(await page.locator("animateMotion").count()).toBe(0);
+});
+
+test("LAND-03: /models/ holds no check glyph, no repeated id and no running animation", async ({ page }) => {
+  await page.goto("/models/", { waitUntil: "load" });
+  expect(CHECK_GLYPHS.test(await page.locator("body").innerText())).toBe(false);
+  const ids = await page.locator("[id]").evaluateAll((els) => els.map((el) => el.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
 test.describe("at 320px", () => {
   test.use({ viewport: { width: 320, height: 700 } });
 
@@ -107,6 +164,21 @@ test.describe("at 320px", () => {
     }));
     expect(innerWidth).toBe(320);
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  });
+
+  test("LAND-03: /models/ does not scroll sideways and the DAG scrolls inside its own region", async ({ page }) => {
+    await page.goto("/models/", { waitUntil: "load" });
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(innerWidth).toBe(320);
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+    const region = await page
+      .locator(".dag-svg-wrap")
+      .evaluate((el) => ({ client: el.clientWidth, scroll: el.scrollWidth, overflowX: getComputedStyle(el).overflowX }));
+    expect(region.overflowX).toBe("auto");
+    expect(region.scroll).toBeGreaterThan(region.client);
   });
 
   test("LAND-03: /packages/ does not scroll sideways and no card is wider than the viewport", async ({ page }) => {

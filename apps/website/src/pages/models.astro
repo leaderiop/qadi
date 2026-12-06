@@ -1,0 +1,144 @@
+---
+// `/models/`: every access-control model in three groups, each with its gloss, then the static role DAG (LAND-03).
+//
+// Standalone, in the Compliance shell: no UI framework, no script and no animation. Every count comes from the data,
+// and each model's `id` is the slug of its label (a trailing `*` dropped), the anchor the landing's pills target.
+import "../styles/pages.css";
+import HeadFonts from "../components/HeadFonts.astro";
+import Mark from "../components/Mark.astro";
+import SiteNav from "../components/SiteNav.astro";
+import {
+  modelCount,
+  modelGlossary,
+  modelsExcluded,
+  modelsShipped,
+  modelsWiring,
+  rolesCode,
+  slugOf,
+} from "../data/landing-content.js";
+
+// A trailing `*` marks "shipped in part" and is no part of the key or the slug.
+const bare = (label: string) => label.replace(/\*$/, "");
+
+const groups = [
+  { key: "shipped", name: "shipped", labels: modelsShipped, shape: "filled", color: "var(--teal-bright)" },
+  { key: "wiring", name: "wiring recipe", labels: modelsWiring, shape: "hollow", color: "var(--gold)" },
+  { key: "excluded", name: "excluded by design", labels: modelsExcluded, shape: "hollow", color: "var(--text-faint)" },
+] as const;
+
+const seen = new Set<string>();
+for (const { labels } of groups) {
+  if (labels.length === 0) throw new Error("[models] no model to list");
+  for (const label of labels) {
+    const slug = slugOf(bare(label));
+    if (seen.has(slug)) throw new Error(`[models] two models share the slug "${slug}": ${label}`);
+    seen.add(slug);
+    if (modelGlossary[bare(label)] === undefined) throw new Error(`[models] no glossary text for "${label}"`);
+  }
+}
+const partial = modelsShipped.some((label) => label.endsWith("*"));
+
+const title = "Access-control models — Qadi";
+const description = `${modelCount} access-control models: adopted, wired with your own resolver, or explicitly declined.`;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <HeadFonts />
+  </head>
+  <body>
+    <SiteNav
+      links={[
+        { href: "/docs/", label: "Docs" },
+        { href: "/playground/", label: "Playground" },
+        { href: "/blog/", label: "Blog" },
+        { href: "/compliance/", label: "Compliance" },
+      ]}
+    />
+
+    <main>
+      <p class="eyebrow">Models</p>
+      <h1>Access-control models</h1>
+      <p class="lede">{modelCount} models: adopted, wired with your own resolver, or explicitly declined.</p>
+
+      {groups.map((group) => (
+        <section class={`model-group ${group.key}`}>
+          <h2 class="group-title">
+            <Mark shape={group.shape} color={group.color} size={12} />
+            <span>{group.name} ({group.labels.length})</span>
+          </h2>
+          <dl class="models-dl">
+            {group.labels.map((label) => (
+              <div>
+                <dt class="mono" id={slugOf(bare(label))}>{label}</dt>
+                <dd>{modelGlossary[bare(label)]}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+      {partial && <p class="mono footnote">* shipped in part: the remainder is named and either staged or declined, never implied.</p>}
+
+      <section class="dag-section" id="role-dag-diagram">
+        <h2>RBAC + role DAG</h2>
+        <p>
+          Roles form a directed acyclic graph. A role inherits every permission reachable below it: <span class="mono">flattenPermissions</span> resolves the closure. In-memory roles can't form a cycle by construction; <span class="mono">resolveRoleGraph</span> rejects one when rebuilding a role graph from serialized (name-referenced) definitions.
+        </p>
+        <div class="dag-svg-wrap" tabindex="0" role="region" aria-label="Role graph diagram">
+          <p class="sr-only">
+            Example role graph: admin inherits from editor and reviewer. Editor
+            holds doc:read and doc:write. Reviewer holds doc:write.
+          </p>
+          <svg viewBox="0 0 560 300" aria-hidden="true">
+            <defs>
+              <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="oklch(0.5 0.05 195)"></path></marker>
+            </defs>
+            <path d="M130 58 C238 58 292 76 292 112" class="dag-edge" marker-end="url(#arr)"></path>
+            <path d="M90 78 C90 129 121 155 184 155 C247 155 278 167 278 192" class="dag-edge" marker-end="url(#arr)"></path>
+            <path d="M334 132 C378 132 400 123 400 105 C400 87 413 78 440 78" class="dag-edge" marker-end="url(#arr)"></path>
+            <path d="M334 145 C378 145 400 158 400 183 C400 208 412 220 436 220" class="dag-edge" marker-end="url(#arr)"></path>
+            <path d="M328 210 C366 210 385 214 385 221 C385 228 402 232 436 232" class="dag-edge" marker-end="url(#arr)"></path>
+            <g>
+              <path d="M58 38 L122 38 L130 46 L130 70 L122 78 L58 78 L50 70 L50 46 Z" class="dag-node dag-admin"></path>
+              <text x="90" y="63" text-anchor="middle" class="dag-label dag-admin-label">admin</text>
+            </g>
+            <g>
+              <path d="M258 112 L326 112 L334 120 L334 144 L326 152 L258 152 L250 144 L250 120 Z" class="dag-node"></path>
+              <text x="292" y="137" text-anchor="middle" class="dag-label">editor</text>
+            </g>
+            <g>
+              <path d="M236 192 L320 192 L328 200 L328 224 L320 232 L236 232 L228 224 L228 200 Z" class="dag-node"></path>
+              <text x="278" y="217" text-anchor="middle" class="dag-label">reviewer</text>
+            </g>
+            <g>
+              <path d="M448 58 L522 58 L530 66 L530 90 L522 98 L448 98 L440 90 L440 66 Z" class="dag-node"></path>
+              <text x="485" y="83" text-anchor="middle" class="dag-label">doc:read</text>
+            </g>
+            <g>
+              <path d="M444 200 L526 200 L534 208 L534 232 L526 240 L444 240 L436 232 L436 208 Z" class="dag-node"></path>
+              <text x="485" y="225" text-anchor="middle" class="dag-label">doc:write</text>
+            </g>
+          </svg>
+        </div>
+        <div class="roles-code" role="region" aria-label="Role definitions" tabindex="0">
+          {rolesCode.map((line) => (
+            <div>
+              {line.t.map(([text, tag]) => (
+                <span class={tag === "k" ? "tok-k" : tag === "s" ? "tok-s" : undefined}>{text}</span>
+              ))}
+            </div>
+          ))}
+        </div>
+        <p><a class="mono" href="/docs/reference/models/">Models reference →</a></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Qadi is an Effect-native authorization library for TypeScript.</p>
+    </footer>
+  </body>
+</html>

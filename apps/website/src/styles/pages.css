@@ -247,6 +247,157 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+/* `/models/`: three groups, each a definition list, then the static role DAG. */
+.model-group {
+  margin: 0 0 20px;
+  padding: 22px 24px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+
+.model-group.shipped {
+  border-color: oklch(0.72 0.15 195 / 0.3);
+}
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.model-group.shipped .group-title {
+  color: var(--teal-bright);
+}
+
+.model-group.wiring .group-title {
+  color: var(--gold);
+}
+
+.models-dl {
+  margin: 0;
+}
+
+.models-dl > div {
+  break-inside: avoid;
+  margin: 0 0 16px;
+}
+
+@media (min-width: 48rem) {
+  .models-dl {
+    column-count: 2;
+    column-gap: 32px;
+  }
+}
+
+.models-dl dt {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.models-dl dd {
+  margin: 4px 0 0;
+  color: var(--text-body);
+}
+
+.footnote {
+  margin: 16px 0 0;
+  max-width: 68ch;
+  color: var(--text-faint);
+}
+
+.dag-section {
+  margin-top: 3rem;
+}
+
+.dag-section > p {
+  max-width: 68ch;
+  color: var(--text-body);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The diagram keeps a 480px floor and scrolls inside its own region below that, so a node label never scales under 13px. */
+.dag-svg-wrap {
+  position: relative;
+  overflow-x: auto;
+  margin: 0 0 20px;
+}
+
+.dag-svg-wrap svg {
+  display: block;
+  width: 100%;
+  min-width: 480px;
+  height: auto;
+}
+
+.dag-edge {
+  fill: none;
+  stroke: oklch(0.5 0.05 195);
+  stroke-width: 1.5;
+}
+
+.dag-node {
+  fill: var(--bg-raised);
+  stroke: oklch(1 0 0 / 0.2);
+}
+
+.dag-node.dag-admin {
+  fill: oklch(0.72 0.15 195 / 0.15);
+  stroke: oklch(0.72 0.15 195 / 0.6);
+}
+
+.dag-label {
+  fill: var(--text-bright);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.dag-admin-label {
+  fill: oklch(0.85 0.1 195);
+}
+
+.roles-code {
+  margin: 0 0 20px;
+  padding: 16px;
+  overflow-x: auto;
+  background: var(--bg-void);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text);
+}
+
+.roles-code > div {
+  white-space: pre;
+}
+
+.roles-code .tok-k {
+  color: var(--teal-bright);
+}
+
+.roles-code .tok-s {
+  color: var(--gold);
+}
+
 /* A diamond for a group heading, instead of a glyph that is round or a check. */
 .mark {
   display: inline-block;
