@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { LANDING_BUDGET } from "../src/data/landing-budget.js";
 import { arch, lines, stepInfo } from "../src/data/landing-content.js";
 import { expect, test } from "./fixtures.ts";
 
@@ -42,8 +43,36 @@ test.describe("without scripts, the hero", () => {
   });
 });
 
+/** The animations still running on the page that never end. */
+const endless = (page: Page) =>
+  page.evaluate(() => document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations === Infinity).length);
+
+test.describe("the landing's motion budget", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("LAND-03: exactly the named regions exist, each with one pause control", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const names = await page.locator("[data-animated-region]").evaluateAll((els) => els.map((el) => el.getAttribute("data-animated-region")));
+    expect(names).toStrictEqual([...LANDING_BUDGET.regions]);
+    for (const name of LANDING_BUDGET.regions) await expect(page.locator(`[data-pause-for="${name}"]`)).toHaveCount(1);
+  });
+
+  test("LAND-03: no animation runs forever at load or six seconds later", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    expect(await endless(page)).toBe(0);
+    await page.waitForTimeout(6000);
+    expect(await endless(page)).toBe(0);
+  });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
+
+  test("LAND-03: both controls read Play and nothing runs forever", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    for (const name of LANDING_BUDGET.regions) await expect(page.locator(`[data-pause-for="${name}"]`)).toHaveText("Play");
+    expect(await endless(page)).toBe(0);
+  });
 
   test("LAND-03: the architecture starts paused with the whole scenario shown, and the control reads Play", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });

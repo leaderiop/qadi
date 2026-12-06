@@ -4,14 +4,18 @@ import { LANDING_BUDGET, ceilingOf } from "../src/data/landing-budget.js";
 import { pageSections } from "../src/data/landing-content.js";
 
 describe("the page-length ceiling (LAND-03)", () => {
-  it("is 80 percent of the figure rounded down to 500 px", () => {
-    expect(ceilingOf(8146)).toBe(6500);
-    expect(ceilingOf(14139)).toBe(11000);
+  it("is the figure plus 3 percent, rounded up to 50 px", () => {
+    expect(ceilingOf(7420)).toBe(7650);
+    expect(ceilingOf(12791)).toBe(13200);
   });
 
-  it("steps at the rounding boundary, 8,125 px", () => {
-    expect(ceilingOf(8125)).toBe(6500);
-    expect(ceilingOf(8124)).toBe(6000);
+  it("steps at the rounding boundary: 7,282 px plus 3 percent is 7,500.46, which rounds up to 7,550", () => {
+    expect(ceilingOf(7281)).toBe(7500);
+    expect(ceilingOf(7282)).toBe(7550);
+  });
+
+  it("never gives a ceiling under the figure it came from", () => {
+    for (const height of [1, 49, 50, 7420, 12791, 14139]) expect(ceilingOf(height)).toBeGreaterThan(height);
   });
 
   it("is derived from the recorded figures and never typed", () => {

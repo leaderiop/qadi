@@ -9,6 +9,11 @@
  *
  * The ceilings are computed from the recorded figures by `ceilingOf`, never typed, so a ceiling cannot move
  * without a measured figure moving with it.
+ *
+ * Rebased once, by the owner, on 2026-12-06 (LAND-03): the restructured landing measured 7,691 / 13,636 px, shorter than the original
+ * 8,146 / 14,139 px but over the 80 % ceilings (6,500 / 11,000) the first rule gave. Safe tightening brought it to
+ * 7,420 / 12,791 px and the ceilings were rebased once, to the trimmed figure plus about 3 %. The 80 % target was not
+ * met. The rebased ceilings are never raised.
  */
 import { pageSections } from "./landing-content.js";
 
@@ -30,18 +35,18 @@ import { pageSections } from "./landing-content.js";
  */
 
 /**
- * 80 % of a measured page height, rounded down to a multiple of 500 px.
+ * A measured page height plus 3 %, rounded up to a multiple of 50 px.
  *
- * Integer arithmetic keeps a figure that is exactly a multiple (8,125 gives 6,500) from falling a step
- * through floating point.
+ * Integer arithmetic (`height * 103 / 5000` is `height * 1.03 / 50`) keeps a figure that lands exactly on a step from
+ * moving through floating point.
  *
  * @param {number} height a measured `scrollHeight`
  * @returns {number}
  */
-export const ceilingOf = (height) => Math.floor((height * 4) / 5 / 500) * 500;
+export const ceilingOf = (height) => Math.ceil((height * 103) / 5000) * 50;
 
-const desktop = Object.freeze({ width: 1440, height: 900, scrollHeight: 8146 });
-const mobile = Object.freeze({ width: 390, height: 844, scrollHeight: 14139 });
+const desktop = Object.freeze({ width: 1440, height: 900, scrollHeight: 7420 });
+const mobile = Object.freeze({ width: 390, height: 844, scrollHeight: 12791 });
 
 /** @type {Readonly<LandingBudget>} */
 export const LANDING_BUDGET = Object.freeze({

@@ -30,10 +30,10 @@ import { apiRows, sectionById } from "../../data/landing-content.js";
         <tbody>
           {apiRows.map((row) => (
             <tr class="api-row" style="border-top:1px solid var(--hairline);background:transparent;">
-              <td class="mono" style={`padding:12px 20px;color:${row.color};`}>{row.call}</td>
-              <td style="padding:12px 20px;color:var(--navlink);">{row.when}</td>
-              <td class="mono" style="padding:12px 20px;color:var(--parchment-dim);">{row.returns}</td>
-              <td style="padding:12px 20px;color:oklch(0.65 0.01 260);">{row.denial}</td>
+              <td class="mono" style={`padding:8px 20px;color:${row.color};`}>{row.call}</td>
+              <td style="padding:8px 20px;color:var(--navlink);">{row.when}</td>
+              <td class="mono" style="padding:8px 20px;color:var(--parchment-dim);">{row.returns}</td>
+              <td style="padding:8px 20px;color:oklch(0.65 0.01 260);">{row.denial}</td>
             </tr>
           ))}
         </tbody>

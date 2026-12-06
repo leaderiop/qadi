@@ -273,7 +273,7 @@ button:focus-visible,
    Verdict Teal rule on the left and a 0.07 teal tint. No other line is dimmed. */
 .hero-code .line {
   display: block;
-  padding: 2px 0 2px 10px;
+  padding: 1px 0 1px 10px;
   margin-left: -12px;
   border-left: 2px solid transparent;
   transition: background 0.45s, border-color 0.45s;
@@ -617,7 +617,7 @@ body.reveal-armed .reveal.in-view {
     gap: 8px;
   }
   .api-table-wrap table {
-    min-width: 480px !important;
+    min-width: 760px !important;
   }
   .api-table-wrap {
     position: relative;
@@ -690,14 +690,14 @@ body.reveal-armed .reveal.in-view {
    focusable scroll region, so a line longer than its column scrolls inside it and never widens the page. */
 .code-region {
   margin: 0;
-  padding: 16px;
+  padding: 12px 16px;
   overflow-x: auto;
   white-space: pre;
   background: var(--ink-void);
   border: 1px solid var(--hairline);
   border-radius: 8px;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.5;
 }
 .surface-panel {
   display: flex;
@@ -883,6 +883,13 @@ body.reveal-armed .reveal.in-view {
   font-size: 13px;
   line-height: 1.6;
   color: var(--comparison-body);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.pkgcard p {
+  -webkit-line-clamp: 2;
 }
 .ship-demo {
   margin-top: auto;
@@ -946,7 +953,7 @@ body.reveal-armed .reveal.in-view {
 .model-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -958,7 +965,7 @@ body.reveal-armed .reveal.in-view {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid oklch(0.72 0.15 195 / 0.3);
   border-radius: 999px;
   background: var(--ink-void);

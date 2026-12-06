@@ -19,7 +19,8 @@
  * (`pnpm typecheck`).
  *
  * The `[landing-budget]` rules are self-checked on planted pages on every run and judge the built
- * landing from the landing restructure on.
+ * landing: its HTML, the stylesheets it links and the scripts it runs. The page-length ceilings are the height
+ * spec's (`apps/website/e2e/landing-budget.spec.ts`).
  *
  * `[compare-table]` holds `/compare/` and its data (`compare.js`) to a closed value, a source, a date, its evidence and a note
  * for every cell, and the page to its dates, notes, links and closing section (LAND-05). Its rules are self-checked on
@@ -53,6 +54,8 @@ import {
   PLAYGROUND_MEASURED,
   checkBundle,
   checkDesignFigure,
+  closure,
+  pageRoots,
   readChunks,
   runBundleSelfCheck,
   runDesignFigureSelfCheck,
@@ -62,6 +65,7 @@ import {
   INDEX_COUNT_SELF_CHECK,
   LANDING_BUDGET_SELF_CHECK,
   checkIndexCounts,
+  checkLandingBudget,
   runIndexCountSelfCheck,
   runLandingBudgetSelfCheck,
 } from "./lib/website-landing.mjs";
@@ -197,8 +201,8 @@ console.log(
   `website-claims: [presets] ${presetResult.count} preset(s) evaluated by @qadi/core, every expected decision holds`,
 );
 
-// The landing budget's rules are proven on planted pages here, before the stated skip; they judge the built
-// landing only from the landing restructure on, so this does not read `dist/`.
+// The landing budget's rules are proven on planted pages here, before the stated skip, so this does not read
+// `dist/`; the built landing is judged below, after the claims scan.
 const landingBudgetMisjudged = runLandingBudgetSelfCheck();
 for (const label of landingBudgetMisjudged) {
   console.error(
@@ -270,6 +274,31 @@ if (problems.length > 0) process.exit(1);
 console.log(
   `website-claims: ${built.pages.size} page(s) scanned, ${literals} fact literal(s) agree with scripts/lib/website-facts.mjs (floor ${CLAIM_FLOOR}), ` +
     `${allowed} banned-phrase hit(s) allow-listed`,
+);
+
+// The landing's structure and motion (LAND-03): its HTML, the stylesheets it links and the scripts it runs.
+const landingBudget = (await import(pathToFileURL(join(ROOT, "apps/website/src/data/landing-budget.js")).href)).LANDING_BUDGET;
+const landingHtml = built.pages.get("/index.html");
+const landingRoots = pageRoots(landingHtml ?? "", "/index.html");
+const landingChunks = readChunks(DIST, built.files);
+const landingScripts = closure({ chunks: landingChunks, roots: landingRoots.srcs, follow: "static" });
+const landingStyles = [...(landingHtml ?? "").matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="(\/[^"]+\.css)"/g)].map(([, path]) =>
+  readFileSync(join(DIST, path), "utf8"),
+);
+const landingResult = checkLandingBudget({
+  html: landingHtml,
+  styles: landingStyles,
+  scripts: [...landingRoots.inline, ...landingScripts.files.map((path) => landingChunks.get(path))],
+  sections: landing.pageSections,
+  budget: landingBudget,
+});
+for (const path of landingScripts.missing) landingResult.problems.push(`[landing-budget] /index.html: scripts: ${path} is not a built chunk`);
+for (const problem of landingResult.problems) console.error(`website-claims  ${problem}`);
+if (landingResult.problems.length > 0) process.exit(1);
+console.log(
+  `website-claims: [landing-budget] ${landing.pageSections.length} section(s) of ${landingBudget.maxSections}, ` +
+    `${landingBudget.regions.length} region(s) of ${landingBudget.maxRegions}, no loop, no collapse ` +
+    `(ceilings desktop ${landingBudget.ceilings.desktop} px, mobile ${landingBudget.ceilings.mobile} px, recorded ${landingBudget.measured.date})`,
 );
 
 // Every count of features or models any page states is the length of the array it counts.
