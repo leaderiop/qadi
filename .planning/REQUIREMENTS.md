@@ -59,11 +59,11 @@ Owner decisions:
 - [x] **PLAY-03**: Four to six presets, including the landing's editor and anonymous scenarios and an "unwired resolver denies" case. The claims gate checks each preset's expected decision in Node.
 - [x] **PLAY-04**: A playground state can be shared by URL, and a shared state is decoded through the same guarded path.
 - [x] **PLAY-05**: The playground loads lazily on its own route within a 200 KB gzip budget and keeps Effect out of the landing bundle. It labels the trace as the developer view and says it evaluates main.
-- [ ] **PLAY-06**: An assertions table runs several subject and expected-decision rows at once.
-- [ ] **PLAY-07**: A diff view compares two traces (`diffTraces`).
-- [ ] **PLAY-08**: A reverse-query tab answers "who can do this?" over a list of subjects (`decideSubjects`).
-- [ ] **PLAY-09**: A SQL tab shows the policy compiled to a `WHERE` fragment (`toPredicate` and `@qadi/predicate-sql`).
-- [ ] **PLAY-10**: A CodeMirror editor highlights JSON and stays keyboard-accessible (Esc then Tab leaves the editor). The plain textarea remains the fallback.
+- [x] **PLAY-06**: An assertions table runs several subject and expected-decision rows at once.
+- [x] **PLAY-07**: A diff view compares two traces (`diffTraces`).
+- [x] **PLAY-08**: A reverse-query tab answers "who can do this?" over a list of subjects (`decideSubjects`).
+- [x] **PLAY-09**: A SQL tab shows the policy compiled to a `WHERE` fragment (`toPredicate` and `@qadi/predicate-sql`).
+- [x] **PLAY-10**: A CodeMirror editor highlights JSON and stays keyboard-accessible (Esc then Tab leaves the editor). The plain textarea remains the fallback.
 
 ### Landing value (LAND)
 
@@ -167,11 +167,11 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | PLAY-03 | Phase 132 | Complete |
 | PLAY-04 | Phase 132 | Complete |
 | PLAY-05 | Phase 132 | Complete |
-| PLAY-06 | Phase 133 | Pending |
-| PLAY-07 | Phase 133 | Pending |
-| PLAY-08 | Phase 133 | Pending |
-| PLAY-09 | Phase 133 | Pending |
-| PLAY-10 | Phase 133 | Pending |
+| PLAY-06 | Phase 133 | Complete |
+| PLAY-07 | Phase 133 | Complete |
+| PLAY-08 | Phase 133 | Complete |
+| PLAY-09 | Phase 133 | Complete |
+| PLAY-10 | Phase 133 | Complete |
 | LAND-01 | Phase 134 | Pending |
 | LAND-02 | Phase 134 | Pending |
 | LAND-03 | Phase 134 | Pending |

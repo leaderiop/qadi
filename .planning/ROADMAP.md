@@ -561,7 +561,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
 - [x] **Phase 130: Built-site gates** - A link gate and a claims gate over the built site run as `pnpm check` steps, so a broken link or a false claim fails before anyone reads it (completed 2026-12-05)
 - [x] **Phase 131: Docs versus npm** - A "docs track main" banner on every docs page and doc examples compiled against the packed tarballs, with the gap to npm 0.12.0 measured once (completed 2026-12-05)
 - [x] **Phase 132: Playground core** - On `/playground` a visitor edits a policy, a subject and a resource and sees the real `@qadi/core` decision, trace and explanation, safely, lazily and shareable by URL (completed 2026-12-06)
-- [ ] **Phase 133: Playground depth** - Assertions, a trace diff, a "who can do this?" tab, the compiled SQL `WHERE`, and an accessible highlighted editor
+- [x] **Phase 133: Playground depth** - Assertions, a trace diff, a "who can do this?" tab, the compiled SQL `WHERE`, and an accessible highlighted editor (completed 2026-12-06)
 - [ ] **Phase 134: Landing value** - An outcome-led hero, the reader's problem first, everything visible through index pages, an honest `/compare`, one policy on three surfaces, and a Part 11 control table
 - [ ] **Phase 135: Site UX** - No overlap at any width, readable hero code, bounded motion, a joined Arabic wordmark, one header everywhere, and a favicon and og:image on every page
 - [ ] **Phase 136: Docs that teach** - After v1.16 merges: a runnable quickstart, the example walkthrough, an ordered Concepts sidebar, the missing guides, fixed examples and one pack routine
@@ -725,7 +725,7 @@ Plans:
   4. A SQL tab shows the policy compiled to a `WHERE` fragment through `toPredicate` and `@qadi/predicate-sql`; a policy that cannot compile shows a readable message, not a blank tab (PLAY-09).
   5. A CodeMirror editor highlights JSON and stays keyboard-accessible (Esc then Tab leaves it), the plain textarea remains the fallback, and the route still loads within Phase 132's 200 KB gzip budget with every tab and the editor, the recorded size showing it (PLAY-10).
 
-**Plans**: 10/10 plans executed
+**Plans**: 10/10 plans complete
 **UI hint**: yes
 
 Plans:
@@ -834,7 +834,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
 | 132. Playground core | 10/10 | Complete    | 2026-12-06 |
-| 133. Playground depth | 10/10 | In Progress | - |
+| 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
 | 134. Landing value | 0/TBD | Not started | - |
 | 135. Site UX | 0/TBD | Not started | - |
 | 136. Docs that teach | 0/TBD | Not started | - |
