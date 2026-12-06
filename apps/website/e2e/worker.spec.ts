@@ -168,6 +168,8 @@ test("overlapping pins leave the baseline of the last pin posted, and the replie
   const first = presetTexts(presets[0] as Preset);
   // A large policy (near the 65,536 limit) pinned first, a small one pinned second, then a compare of the small one:
   // the compare must find no difference, so the second pin is the baseline the worker holds.
+  // This pins the observable order and baseline; it is not a failing-first proof of the serialisation, because the
+  // engine does not yield mid-run on this input today, so the race the `tail` chain guards against cannot be forced.
   const leaves = Array.from({ length: 2000 }, () => ({ _tag: "HasRole", role: "editor" }));
   const heavy = { ...first, policy: JSON.stringify({ _tag: "AllOf", policies: leaves, fieldStrategy: "Intersection" }) };
   const replies = await askAtOnce(page, url, [
