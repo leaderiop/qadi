@@ -81,6 +81,7 @@ export {
   searchTextOf,
 } from "./model/Filters.ts";
 export type { Filters } from "./model/Filters.ts";
+export { GateDecisionLink, explanationTopOf, gateDecisionLink, gateLinkReason } from "./model/GateLink.ts";
 export {
   AskedRead,
   GatesView,

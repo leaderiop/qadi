@@ -1,0 +1,109 @@
+/**
+ * A gate's link to the decision it renders, the top of that decision's explanation, and the flash
+ * on a re-decision (DVISL-07).
+ *
+ * All three are pure functions of what the registry and the timeline already hold, so the island
+ * paints them and decides nothing. The join is the decision's `evaluationId`, the key pairing uses,
+ * and never `gateKeyOf` against records: a redacted resource changes its canonical key, and a
+ * same-verdict re-decision would not show (ADR-QD-243).
+ *
+ * A gate with no decision id says why, in the words `gateLinkReason` gives. The owner amended the
+ * rule on 2026-12-06 so that a settled seed answers its own `evaluationId`, which is why "seeded from
+ * the server" is not a reason here: a hydrated seed links when the log holds its record and reads
+ * `NotInLog` when it does not.
+ */
+import * as Data from "effect/Data";
+import * as Match from "effect/Match";
+import type { GateInstance } from "@qadi/core";
+import { inspectEntry } from "./Inspect.ts";
+import type { InspectNode, NodeStatus } from "./Inspect.ts";
+import { entryKey } from "./Timeline.ts";
+import type { Timeline, TimelineEntry } from "./Timeline.ts";
+
+/**
+ * What a gate's decision id says about the log, as a closed union.
+ *
+ * `Linked` and `NotInLog` hold the id. The rest are the reasons a gate has none: `Pending` has never
+ * been answered, `Rechecking` had an answer it no longer trusts (ADR-QD-017) and `Failed` holds no
+ * decision. `Unreported` is a settled gate whose writer gave no id at all, which only a registry
+ * writer outside the two bindings can produce.
+ */
+export type GateDecisionLink = Data.TaggedEnum<{
+  /** The timeline holds the decision, under this entry. */
+  Linked: { readonly evaluationId: string; readonly entryKey: string };
+  /** The gate names a decision the timeline does not hold: evicted, or not yet arrived. */
+  NotInLog: { readonly evaluationId: string };
+  Pending: {};
+  Rechecking: {};
+  Failed: {};
+  Unreported: {};
+}>;
+
+export const GateDecisionLink = Data.taggedEnum<GateDecisionLink>();
+
+/** The no-id cases, by the gate state that gives them; a settled or unrecognised state is `Unreported`. */
+const withoutId: (state: string) => GateDecisionLink = Match.type<string>().pipe(
+  Match.when("Pending", () => GateDecisionLink.Pending()),
+  Match.when("Rechecking", () => GateDecisionLink.Rechecking()),
+  Match.when("Failed", () => GateDecisionLink.Failed()),
+  Match.orElse(() => GateDecisionLink.Unreported()),
+);
+
+/**
+ * Where a gate's decision stands in a timeline.
+ *
+ * Only a decision entry is a link: an orphan holds an obligation outcome and no explanation, so an
+ * id that only an orphan carries is `NotInLog`.
+ */
+export const gateDecisionLink = (instance: GateInstance, timeline: Timeline): GateDecisionLink => {
+  const evaluationId = instance.decisionId;
+  if (evaluationId === undefined) return withoutId(instance.state);
+  const entry = timeline.entries.find(
+    (candidate) => candidate._tag === "TimelineDecision" && candidate.evaluationId === evaluationId,
+  );
+  return entry === undefined
+    ? GateDecisionLink.NotInLog({ evaluationId })
+    : GateDecisionLink.Linked({ evaluationId, entryKey: entryKey(entry) });
+};
+
+/** The words a gate with no link shows, and `undefined` for `Linked`. */
+export const gateLinkReason: (link: GateDecisionLink) => string | undefined = Match.type<GateDecisionLink>().pipe(
+  Match.tagsExhaustive({
+    Linked: () => undefined,
+    NotInLog: () => "not in this log: evicted or not yet arrived",
+    Pending: () => "waiting for its first decision",
+    Rechecking: () => "re-checking",
+    Failed: () => "failed",
+    Unreported: () => "this gate reported no decision id",
+  }),
+);
+
+/** How many first-level lines the popover shows. */
+const TOP_LINES = 3;
+
+const STATUS_WORDS: { readonly [K in NodeStatus]: string } = {
+  Allowed: "Allowed",
+  Denied: "Denied",
+  NeverResolved: "Not reached",
+};
+
+const lineOf = (node: InspectNode): string =>
+  `${STATUS_WORDS[node.status]}: ${node.label}${node.detail === undefined ? "" : ` (${node.detail})`}`;
+
+/**
+ * The first level of a decision's explanation as one line each, at most three, and how many more
+ * there are.
+ *
+ * A tree with a single node is its own first level. An entry with no tree (an orphan, a failure, a
+ * withheld record) answers no lines and no more, never an empty tree that would read as "no
+ * requirements" (INV-QD-006). A line holds a node's status, label and qualifier and never a
+ * reason, a subject or a resource.
+ */
+export const explanationTopOf = (
+  entry: TimelineEntry,
+): { readonly lines: ReadonlyArray<string>; readonly more: number } => {
+  const root = inspectEntry(entry);
+  if (root === undefined) return { lines: [], more: 0 };
+  const level = root.children.length > 0 ? root.children : [root];
+  return { lines: level.slice(0, TOP_LINES).map(lineOf), more: Math.max(0, level.length - TOP_LINES) };
+};
