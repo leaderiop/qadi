@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { AssertionsOutcome, RefusalReason, SqlOutcome, WhoOutcome } from "../src/playground/engine.js";
+import type { AssertionsOutcome, Difference, Diffed, RefusalReason, SqlOutcome, WhoOutcome } from "../src/playground/engine.js";
 import {
   assertionsEmptyView,
   assertionsRunningView,
   assertionsView,
+  baselineLineView,
   countListEntries,
+  differenceView,
+  diffRunningView,
+  diffView,
   sqlView,
   statusLifecycleView,
   statusRefusedView,
@@ -494,5 +498,230 @@ describe("countListEntries", () => {
     ["not json", 0],
   ])("%s reads as %i entries", (text, count) => {
     expect(countListEntries(text)).toBe(count);
+  });
+});
+
+/** A verdict difference as the engine sends it: the path as text, every absent value `null`. */
+const verdictChanged = (overrides: Partial<Extract<Difference, { kind: "VerdictChanged" }>> = {}): Difference => ({
+  kind: "VerdictChanged",
+  path: "$",
+  policyTag: "AllOf",
+  label: null,
+  before: true,
+  after: false,
+  beforeReason: null,
+  afterReason: "missing role",
+  ...overrides,
+});
+
+describe("differenceView, one case per kind (PLAY-07)", () => {
+  it("VerdictChanged true to false with both reasons has both mono lines", () => {
+    expect(differenceView(verdictChanged({ beforeReason: "was fine", afterReason: "missing role" }))).toEqual({
+      path: "$",
+      policyTag: "AllOf",
+      label: undefined,
+      sentence: "Verdict: allowed before, denied now.",
+      before: "Before: was fine",
+      after: "Now: missing role",
+    });
+  });
+
+  it("VerdictChanged with no before reason has only the Now line, and false to true reads denied then allowed", () => {
+    const view = differenceView(verdictChanged({ before: false, after: true, beforeReason: null, afterReason: "now fine" }));
+    expect(view.sentence).toBe("Verdict: denied before, allowed now.");
+    expect(view.before).toBeUndefined();
+    expect(view.after).toBe("Now: now fine");
+  });
+
+  it("VerdictChanged carries its node's label, cut to 60 characters", () => {
+    expect(differenceView(verdictChanged({ label: "editor gate" })).label).toBe("editor gate");
+    expect(differenceView(verdictChanged({ label: "l".repeat(70) })).label).toBe(`${"l".repeat(60)}…`);
+  });
+
+  it("ReasonChanged reads an absent side as (no reason)", () => {
+    const view = differenceView({ kind: "ReasonChanged", path: "$.0", policyTag: "HasRole", before: null, after: "no role" });
+    expect(view.sentence).toBe("The reason changed.");
+    expect(view.before).toBe("Before: (no reason)");
+    expect(view.after).toBe("Now: no role");
+    const both = differenceView({ kind: "ReasonChanged", path: "$.0", policyTag: "HasRole", before: "a", after: null });
+    expect([both.before, both.after]).toEqual(["Before: a", "Now: (no reason)"]);
+  });
+
+  it("UndeterminedChanged says undetermined or established", () => {
+    const row = { kind: "UndeterminedChanged", path: "$.1", policyTag: "HasCustom" } as const;
+    expect(differenceView({ ...row, before: false, after: true }).sentence).toBe(
+      "This node's answer was established before and is undetermined now.",
+    );
+    expect(differenceView({ ...row, before: true, after: false }).sentence).toBe(
+      "This node's answer was undetermined before and is established now.",
+    );
+  });
+
+  it("PolicyTagChanged names both node kinds", () => {
+    const row = { kind: "PolicyTagChanged", path: "$.0", policyTag: "HasPermission", before: "HasRole", after: "HasPermission" } as const;
+    expect(differenceView(row).sentence).toBe("The node kind changed from HasRole to HasPermission.");
+  });
+
+  it("LabelChanged reads a null side as no label, and cuts a 70-character label to 60", () => {
+    const row = { kind: "LabelChanged", path: "$.0", policyTag: "Labeled" } as const;
+    expect(differenceView({ ...row, before: null, after: "b" }).sentence).toBe('The label changed from no label to "b".');
+    expect(differenceView({ ...row, before: "a", after: null }).sentence).toBe('The label changed from "a" to no label.');
+    expect(differenceView({ ...row, before: "x".repeat(70), after: "b" }).sentence).toBe(
+      `The label changed from "${"x".repeat(60)}…" to "b".`,
+    );
+  });
+
+  it("ChildCountChanged says 1 child, not 1 children, and says the nodes below are not compared", () => {
+    const row = { kind: "ChildCountChanged", path: "$", policyTag: "AllOf" } as const;
+    expect(differenceView({ ...row, before: 1, after: 3 }).sentence).toBe(
+      "The trees differ in shape here: 1 child before, 3 now. Nodes below this one are not compared.",
+    );
+    expect(differenceView({ ...row, before: 2, after: 1 }).sentence).toBe(
+      "The trees differ in shape here: 2 children before, 1 now. Nodes below this one are not compared.",
+    );
+    expect(differenceView({ ...row, before: 0, after: 2 }).sentence).toContain("0 children before, 2 now.");
+  });
+
+  it("FieldsChanged keeps all fields, no fields and a list apart", () => {
+    const row = { kind: "FieldsChanged", path: "$.1", policyTag: "HasPermission" } as const;
+    expect(differenceView({ ...row, before: null, after: [] }).sentence).toBe(
+      "Visible fields changed from all fields to no fields.",
+    );
+    expect(differenceView({ ...row, before: ["title", "body"], after: ["title"] }).sentence).toBe(
+      "Visible fields changed from title, body to title.",
+    );
+    expect(differenceView({ ...row, before: [], after: null }).sentence).toBe(
+      "Visible fields changed from no fields to all fields.",
+    );
+  });
+
+  it("ObligationsChanged lists ids, marks advisory ones and reads an empty list as none", () => {
+    const row = { kind: "ObligationsChanged", path: "$.0", policyTag: "Obliged" } as const;
+    expect(differenceView({ ...row, before: [], after: [{ id: "audit", advisory: true }] }).sentence).toBe(
+      "Obligations changed from none to audit (advisory).",
+    );
+    const before = [
+      { id: "audit", advisory: false },
+      { id: "notify", advisory: true },
+    ];
+    expect(differenceView({ ...row, before, after: [] }).sentence).toBe(
+      "Obligations changed from audit, notify (advisory) to none.",
+    );
+  });
+
+  it("an obligation id or a field name of 70 characters is cut to 60 in its sentence", () => {
+    const obligations = { kind: "ObligationsChanged", path: "$", policyTag: "Obliged", before: [] } as const;
+    expect(differenceView({ ...obligations, after: [{ id: "o".repeat(70), advisory: false }] }).sentence).toBe(
+      `Obligations changed from none to ${"o".repeat(60)}….`,
+    );
+    const fields = { kind: "FieldsChanged", path: "$", policyTag: "HasPermission", after: [] } as const;
+    expect(differenceView({ ...fields, before: ["f".repeat(70)] }).sentence).toContain(`${"f".repeat(60)}… to no fields.`);
+  });
+});
+
+const diffed = (differences: ReadonlyArray<Difference>, flippedAt: string | null): Diffed => ({
+  _tag: "Diffed",
+  differences: [...differences],
+  flippedAt,
+});
+
+describe("diffView (PLAY-07)", () => {
+  it("no differences is the no-difference sentence, with no callout and no rows", () => {
+    expect(diffView(diffed([], null))).toEqual({
+      status: { state: "answered", sentence: "No difference. This run matches the baseline at every node of the trace." },
+      callout: undefined,
+      rows: [],
+    });
+  });
+
+  it("one difference is singular, and a difference that is no flip has no callout", () => {
+    const view = diffView(diffed([{ kind: "ReasonChanged", path: "$.0", policyTag: "HasRole", before: "a", after: "b" }], null));
+    expect(view.status.sentence).toBe("1 difference from the baseline.");
+    expect(view.callout).toBeUndefined();
+    expect(view.rows).toHaveLength(1);
+  });
+
+  it("three differences are plural, and every difference is a row in core's order", () => {
+    const rows: ReadonlyArray<Difference> = [
+      verdictChanged(),
+      { kind: "ReasonChanged", path: "$.0", policyTag: "HasRole", before: null, after: "x" },
+      { kind: "ChildCountChanged", path: "$.1", policyTag: "AllOf", before: 1, after: 2 },
+    ];
+    const view = diffView(diffed(rows, "$"));
+    expect(view.status.sentence).toBe("3 differences from the baseline.");
+    expect(view.rows.map((row) => row.path)).toEqual(["$", "$.0", "$.1"]);
+  });
+
+  it("the callout is the row at flippedAt, with the path first", () => {
+    const view = diffView(diffed([verdictChanged(), verdictChanged({ path: "$.0", policyTag: "HasRole" })], "$"));
+    expect(view.callout).toEqual({
+      path: "$",
+      rest: " (AllOf) is the outermost node whose verdict changed: allowed before, denied now.",
+    });
+    const deeper = diffView(diffed([verdictChanged({ path: "$.2.1", policyTag: "HasRole", before: false, after: true })], "$.2.1"));
+    expect(deeper.callout?.path).toBe("$.2.1");
+    expect(deeper.callout?.rest).toBe(" (HasRole) is the outermost node whose verdict changed: denied before, allowed now.");
+  });
+
+  it("a shape change's row is the last row on its branch: nothing below it is listed", () => {
+    const view = diffView(
+      diffed(
+        [
+          { kind: "ChildCountChanged", path: "$.0", policyTag: "AllOf", before: 1, after: 2 },
+          { kind: "ReasonChanged", path: "$.1", policyTag: "HasRole", before: null, after: "x" },
+        ],
+        null,
+      ),
+    );
+    expect(view.rows.map((row) => row.path)).toEqual(["$.0", "$.1"]);
+  });
+
+  it("NoBaseline is the empty state, and a refused or failed current run is 132's sentence with no rows", () => {
+    expect(diffView({ _tag: "NoBaseline" }).status).toEqual({
+      state: "empty",
+      sentence: "No baseline is pinned, so there is nothing to compare. Pin a run, change an input, then choose Run policy.",
+    });
+    const refused = diffView({ _tag: "Refused", input: "policy", reason: "NotJson", message: "bad" });
+    expect(refused.status).toEqual({
+      state: "refused",
+      word: "Refused",
+      sentence: "Policy is not valid JSON. Nothing was evaluated.",
+      mono: "bad",
+    });
+    expect(refused.rows).toEqual([]);
+    const failed = diffView({ _tag: "Failed", error: "MissingAction", message: "" });
+    expect(failed.status.state).toBe("failed");
+    expect(failed.status.word).toBe("Failed");
+    expect(failed.status.sentence).toContain("Evaluation failed with MissingAction.");
+    expect(failed.rows).toEqual([]);
+  });
+
+  it("Running is Comparing with the baseline...", () => {
+    expect(diffRunningView()).toEqual({ state: "running", word: "Running", sentence: "Comparing with the baseline..." });
+  });
+});
+
+describe("baselineLineView (PLAY-07)", () => {
+  it("each state has its sentence", () => {
+    expect(baselineLineView({ _tag: "NoneYet" })).toBe(
+      "No baseline yet. Choose Pin this run as the baseline to keep this run for comparison.",
+    );
+    expect(baselineLineView({ _tag: "NoDecidedRun" })).toBe("There is no decided run to pin yet. Choose Run policy first.");
+    expect(baselineLineView({ _tag: "Pinned", verdict: "Allow" })).toBe(
+      "Baseline pinned: Allow. Later runs are compared with it until you clear it or reload the page.",
+    );
+    expect(baselineLineView({ _tag: "Pinned", verdict: "Deny" })).toContain("Baseline pinned: Deny.");
+    expect(baselineLineView({ _tag: "Cleared" })).toBe("Baseline cleared.");
+    expect(baselineLineView({ _tag: "Lost" })).toBe("The baseline was lost when the evaluator restarted. Pin a run again.");
+  });
+
+  it.each(["Refused", "Failed", "Stopped", "Crashed", "Not loaded"] as const)("a last run that was %s fills the word", (word) => {
+    expect(baselineLineView({ _tag: "NotDecided", word })).toBe(
+      `Only a decided run can be a baseline. The last run was ${word}, so there is nothing to pin.`,
+    );
+  });
+
+  it("an evaluator state that ended a pin reads as 132's sentence", () => {
+    expect(baselineLineView({ _tag: "Evaluator", kind: "crashed" })).toBe("The evaluator crashed. It restarts on your next run.");
   });
 });
