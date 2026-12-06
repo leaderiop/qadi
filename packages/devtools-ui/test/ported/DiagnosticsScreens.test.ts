@@ -40,8 +40,11 @@ type DockInputs = NonNullable<Parameters<typeof mountDock>[0]>;
 /** A layer whose build is synchronous, counted on acquire and release. */
 const counted = () => countedLayer();
 
-/** The same, but its build takes 30 ms, so "before it has rebuilt" is a window a test can stand in. */
-const slowCounted = () => countedLayer(30);
+/**
+ * The same, but its build takes 250 ms, so "before it has rebuilt" is a window a test can stand in. The window has to outlast
+ * a dock mounted, opened and navigated under a loaded machine, which the 30 ms the old file used did not.
+ */
+const slowCounted = () => countedLayer(250);
 
 /**
  * Mounts a dock over a source that reads fine and delivers nothing.

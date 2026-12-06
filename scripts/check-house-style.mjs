@@ -1315,6 +1315,8 @@ const PORT_DOUBLE_BUDGET = {
   "packages/audit/test/AuditWriteOutcome.test.ts": 1,
   // A comparison row's error, as data handed to the table.
   "packages/devtools/test/react/WhatIfTable.test.tsx": 1,
+  // The same row, in the island: a comparison row's error, as data handed to the table. Plan 34 deletes the old row with the old file.
+  "packages/devtools-ui/test/ported/WhatIfTable.test.ts": 1,
   // Every enforcement error's response mapping.
   "packages/http/test/QadiHttpError.test.ts": 12,
   // A `Failed` record carrying a resolver `cause`, as data a frame must carry

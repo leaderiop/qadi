@@ -141,7 +141,7 @@ describe("the role viewer", () => {
     const node = all(dock, "qadi-role-node")[0];
     if (node === undefined) throw new Error("expected an element");
     // `queryByText(/own$/)` matched an element whose own text ends in `own`: none inside the row.
-    assert.isUndefined(Array.from(node.querySelectorAll("*")).find((child) => child.children.length === 0 && /own$/.test(child.textContent ?? "")));
+    assert.isUndefined(Array.from(node.querySelectorAll("*")).find((child) => child.children.length === 0 && (child.textContent ?? "").endsWith("own")));
   });
 });
 

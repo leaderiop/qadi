@@ -103,7 +103,7 @@ describe("a dock's diagnostics poll across the mount's lifecycle", () => {
   });
 
   it("H2 a dock mounted again after being hidden samples afresh: Starting and no reading until the first sample", async () => {
-    const { counts, layer } = countedLayer(30);
+    const { counts, layer } = countedLayer(250);
     const first = await inAct(() => mountDock({ diagnostics: { layer } }));
     await inAct(() => vi.waitFor(() => assert.strictEqual(wiring(first), "Read")));
     assert.strictEqual(counts.builds, 1);
@@ -206,7 +206,7 @@ describe("a dock's diagnostics poll across the mount's lifecycle", () => {
   });
 
   it("K5 a dock mounted again after being hidden samples afresh: no report until the first sample after the mount", async () => {
-    const { counts, layer } = countedLayer(30);
+    const { counts, layer } = countedLayer(250);
     const first = await inAct(() => mountDock({ diagnostics: { layer } }));
     await openDock(first);
     await goTo(first, "Services");
