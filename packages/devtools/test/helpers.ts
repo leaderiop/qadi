@@ -201,6 +201,7 @@ export const guard = (
   kind: "Can",
   policy: GatePolicy.Body({ policy }),
   state: fields?.state ?? "Allowed",
+  decisionId: undefined,
   resource: fields?.resource,
   element: undefined,
 });

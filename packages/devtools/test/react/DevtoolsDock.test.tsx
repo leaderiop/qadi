@@ -1249,6 +1249,7 @@ describe("the gate registry lives as long as the dock", () => {
     kind: "Can",
     policy: GatePolicy.Body({ policy: hasPermission(read) }),
     state: "Allowed",
+    decisionId: undefined,
     resource: undefined,
     element: undefined,
   });

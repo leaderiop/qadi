@@ -36,6 +36,7 @@ const makeRegistry = (failing: boolean) => {
       kind: "Can",
       policy: GatePolicy.Body({ policy: canRead }),
       state: "Allowed",
+      decisionId: undefined,
       resource: undefined,
       element: undefined,
     },

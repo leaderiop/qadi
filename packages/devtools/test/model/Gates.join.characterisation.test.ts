@@ -36,6 +36,7 @@ const guard = (id: string, policy: Policy): GateInstance => ({
   kind: "Can",
   policy: GatePolicy.Body({ policy }),
   state: "Allowed",
+  decisionId: undefined,
   resource: undefined,
   element: undefined,
 });

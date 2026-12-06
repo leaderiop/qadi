@@ -41,6 +41,7 @@ const guardA: GateInstance = {
   kind: "Can",
   policy: GatePolicy.Body({ policy: canRead }),
   state: "Allowed",
+  decisionId: undefined,
   resource: undefined,
   element: marker(),
 };

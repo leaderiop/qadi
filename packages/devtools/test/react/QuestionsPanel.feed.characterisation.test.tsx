@@ -47,6 +47,7 @@ const gate = (
   binding: "react",
   kind: "Can",
   state: "Allowed",
+  decisionId: undefined,
   resource: undefined,
   element: undefined,
   ...fields,

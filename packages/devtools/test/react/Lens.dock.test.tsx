@@ -61,6 +61,7 @@ const guard = (id: string, element: HTMLElement): GateInstance => ({
   kind: "Can",
   policy: GatePolicy.Body({ policy: hasPermission(read) }),
   state: "Allowed",
+  decisionId: undefined,
   resource: undefined,
   element,
 });
