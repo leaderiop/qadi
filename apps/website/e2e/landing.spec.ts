@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import { runSql } from "../src/playground/engine.js";
 import { presetTexts } from "../src/playground/view.js";
 import { surfacePresetId } from "../src/data/landing-content.js";
+import { readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
 import { expect, test } from "./fixtures.ts";
 
 interface Preset {
@@ -82,4 +83,31 @@ test("LAND-06: at 320 px nothing of section 02 is wider than the window and a co
   expect(widths.overflowing).toStrictEqual([]);
   for (const region of widths.regions) expect(region.client).toBeLessThanOrEqual(320);
   expect(widths.regions.some((region) => region.scroll > region.client)).toBe(true);
+});
+
+test("LAND-04: section 04 says no Effect knowledge is needed and still states the peer range", async ({ page }) => {
+  const facts = readFacts(workspaceRoot(process.cwd()));
+  await page.goto("/", { waitUntil: "load" });
+  const callout = page.locator("#packages #promise-path");
+  await expect(callout.getByRole("heading", { level: 3 })).toHaveText("No Effect knowledge needed");
+  await expect(callout).toContainText(`effect@${facts.effectPeer} is still a peer dependency you install`);
+  await expect(callout).toContainText("A denial resolves; a failure rejects.");
+  const sample = callout.getByRole("region", { name: "Promise sample" });
+  await expect(sample).toHaveAttribute("tabindex", "0");
+  await expect(sample).toContainText("makeQadi(EvaluationServicesNone)");
+  const docs = callout.getByRole("link", { name: /@qadi\/promise docs/ });
+  await expect(docs).toHaveAttribute("href", "/docs/packages/promise/");
+  await docs.click();
+  await expect(page).toHaveURL(/\/docs\/packages\/promise\/$/);
+});
+
+test("LAND-04: at 320 px the Promise callout stacks and its code scrolls inside itself", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/", { waitUntil: "load" });
+  const callout = page.locator("#promise-path");
+  const [text, code] = await callout.evaluate((el) => [...el.children].map((child) => child.getBoundingClientRect()));
+  expect(code?.top).toBeGreaterThanOrEqual(text?.bottom ?? Infinity);
+  const box = await callout.locator(".code-region").evaluate((el) => ({ client: el.clientWidth, scroll: el.scrollWidth }));
+  expect(box.client).toBeLessThanOrEqual(320);
+  expect(box.scroll).toBeGreaterThan(box.client);
 });

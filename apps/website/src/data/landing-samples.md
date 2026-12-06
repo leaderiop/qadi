@@ -135,3 +135,17 @@ const editOwnDraft = allOf([
 </Can>;
 // landing-sample: end
 ```
+
+The Promise path in section 04: a caller who does not use Effect gets the same evaluator, and `check` resolves to a
+verdict while a failure rejects.
+
+```typescript
+import { EvaluationServicesNone, hasRole, makeSubject } from "@qadi/core";
+import { makeQadi } from "@qadi/promise";
+
+// landing-sample: promise
+const qadi = makeQadi(EvaluationServicesNone);
+const user = makeSubject({ id: "u1", roles: ["editor"] });
+await qadi.check(user, hasRole("editor"));
+// landing-sample: end
+```

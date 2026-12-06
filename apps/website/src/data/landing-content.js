@@ -286,6 +286,13 @@ export const surfaceSql = [
   ");",
 ].map(code);
 
+/** Section 04's Promise path: the `promise` region of `landing-samples.md`, for a caller who does not use Effect. */
+export const promiseCode = [
+  "const qadi = makeQadi(EvaluationServicesNone);",
+  'const user = makeSubject({ id: "u1", roles: ["editor"] });',
+  'await qadi.check(user, hasRole("editor"));',
+].map(code);
+
 export const stepInfo = [
   { n: "01", title: "Compose the policy", body: "Matchers combine with allOf: the subject must hold the editor role and the read permission, with visibility limited to id and title. Built once at module level: policies are values." },
   { n: "02", title: "Guard the Effect", body: "enforceProjected wraps loadDocument. On Deny the wrapped effect never runs; on Allow the result is projected to only the fields the policy allows." },

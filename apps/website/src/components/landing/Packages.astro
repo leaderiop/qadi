@@ -4,6 +4,8 @@
 // Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
 // so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
 import SectionDivider from "../SectionDivider.astro";
+import CodeRegion from "./CodeRegion.astro";
+import { promiseCode } from "../../data/landing-content.js";
 import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
 import type { packages } from "../../data/landing-content.js";
 
@@ -54,5 +56,15 @@ const { facts, packageRows, releasedCount, unreleasedNames } = Astro.props;
       {packageRows.length > 3 && (
         <button type="button" class="card-toggle mono" aria-expanded="false" aria-controls="packages-card-group" data-more={`+${packageRows.length - 3} more`} data-less="show less" style="display:block;margin:24px auto 0;font-size:12px;color:var(--verdict-teal-bright);background:transparent;border:1px dashed oklch(0.72 0.15 195 / 0.4);border-radius:999px;padding:8px 18px;cursor:pointer;">+{packageRows.length - 3} more</button>
       )}
+    </div>
+    {/* The Promise path (LAND-04): a caller who does not use Effect still installs it, so the peer range is stated beside the
+        sample and read from the facts. */}
+    <div id="promise-path" class="promise-callout">
+      <div>
+        <h3>No Effect knowledge needed</h3>
+        <p><code class="mono">@qadi/promise</code> wraps the same evaluator in Promises. <code class="mono">effect@{facts.effectPeer}</code> is still a peer dependency you install. A denial resolves; a failure rejects.</p>
+        <a class="mono surface-link" href="/docs/packages/promise/"><code>@qadi/promise</code>&nbsp;docs<span aria-hidden="true">&nbsp;→</span></a>
+      </div>
+      <CodeRegion label="Promise sample" lines={promiseCode} />
     </div>
   </div>
