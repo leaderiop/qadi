@@ -665,7 +665,7 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 34/35 plans executed
+**Plans**: 35/35 plans executed
 
 Plans:
 - [x] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
@@ -702,7 +702,7 @@ Plans:
 - [x] 122-34 (W25): Delete the old dock's view files, lens, theme and private hooks with their remaining mapped tests and budget rows.
 - [x] 122-30 (W26): Write the island's behaviours, invariants, traceability and devtools-spec claims.
 - [x] 122-35 (W27): AGENTS.md §13b and the updated §1, §6, §9, §13, §16, then the full gate.
-- [ ] 122-31 (W28): READMEs, website page, changesets, the surface compare, and `pnpm check:pr`.
+- [x] 122-31 (W28): READMEs, website page, changesets, the surface compare, and `pnpm check:pr`.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - The executor follows `verdict.json` and writes `branch:` and `struck:` first in the SUMMARY
@@ -816,7 +816,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
-| 122. Dock island | 34/35 | In Progress | - |
+| 122. Dock island | 35/35 | In Progress | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |

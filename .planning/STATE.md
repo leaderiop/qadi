@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-35-PLAN.md
-last_updated: "2026-12-06T14:38:40.018Z"
+stopped_at: Completed QD-122-31-PLAN.md
+last_updated: "2026-12-06T14:55:10.013Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 5ede5c45685d7e1a7951a6dbcd2a969dc4c09c2e
+state_head: 02db8d5093134c556079c1dfcfb38268f9902808
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 72
+  completed_plans: 73
   percent: 22
 ---
 
@@ -1126,6 +1126,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P34 | 1h | 3 tasks | 55 files |
 | Phase QD-122 P30 | 2h | 2 tasks | 21 files |
 | Phase 122 P35 | 5h | 2 tasks | 3 files |
+| Phase QD-122 P31 | 25 min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -2105,6 +2106,9 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 30: the island's Effect UI gates are recorded as not locatable (owner choice unlocatable-effect-ui); DVISL-07's on-page outline of an Effect UI Can is a known gap, and a settled seed's evaluationId links
 - [Phase QD-122]: Plan 30: INV-QD-477 and the decides-nothing half of INV-QD-478 are enforced by tests and review, with no house-style scan; the records say so
 - [Phase 122]: AGENTS.md 13b is lettered after 13a so nothing renumbers; it states the two enforcement gaps (no style-string scan, no component-branch scan) the spec records state (decided autonomously)
+- [Phase QD-122]: @qadi/devtools-ui joins the changesets fixed group at 0.12.0 so spec:publish agrees (decided autonomously by the orchestrator; configuration, not a release)
+- [Phase QD-122]: The @qadi/effect-ui changeset states a registered gate renders no marker, following the owner's unlocatable-effect-ui choice (BEH-QD-954)
+- [Phase QD-122]: The phase's surface compare equals the 46 pre-stated lines (ADR-QD-242 section 7 plus SUMMARY-recorded additions)
 
 ### Pending Todos
 
@@ -2229,8 +2233,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T14:38:39.718Z
-Stopped at: Completed 122-35-PLAN.md
+Last session: 2026-12-06T14:55:09.822Z
+Stopped at: Completed QD-122-31-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
