@@ -332,14 +332,6 @@ const REFUSED_SHAPE_PROBES = new Map([
 ]);
 
 /**
- * The packed roots that name types only, each with the reason, so check 3's "provided no runtime exports" does not fail them.
- *
- * Checked in both directions, like the repository's other budgets: a root that gains a runtime value fails until it leaves
- * this list, so the exemption cannot outlive its reason. Empty today: `@qadi/devtools-ui` left it with `mountDevtools`.
- */
-const TYPES_ONLY_ROOTS = new Map();
-
-/**
  * Whether the tilde range `range` admits `version`: the same major and minor, and a patch no lower. Only the plain
  * `~X.Y.Z` form is read, so a caret range, a wider tilde or a prerelease is not admitted by it (ADR-QD-242).
  */
@@ -627,11 +619,7 @@ try {
   for (const line of output.trim().split("\n")) {
     const [name, count] = line.split(" ");
     const total = Number(count);
-    if (TYPES_ONLY_ROOTS.has(name)) {
-      if (total !== 0) {
-        fail(`${name}: its root now has ${total} runtime export(s); remove it from TYPES_ONLY_ROOTS (${TYPES_ONLY_ROOTS.get(name)})`);
-      }
-    } else if (!Number.isInteger(total) || total === 0) {
+    if (!Number.isInteger(total) || total === 0) {
       fail(`${name}: imported through its exports map but provided no runtime exports`);
     }
     runtimeExports += total;
