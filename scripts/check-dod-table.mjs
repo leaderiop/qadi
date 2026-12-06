@@ -23,14 +23,17 @@
  *   2. MUTATION   — every `stryker*.mjs` at the repository root is one of those
  *                   commands, and each one breaks at the score its row promises.
  *   3. REFERENCES — every live "gate N" / "step N of `pnpm check`" names the command
- *                   it means, and N is that command's row.
- *   4. COUNT      — README.md's "all N gates" is the real number, in words.
+ *                   it means, by a token only that step has (its script, its `pnpm` alias, its
+ *                   package filter), in its own table row or paragraph, and N is that command's
+ *                   row. Read in the docs, `apps/website` and every example and package README.
+ *   4. COUNT      — README.md's "all N gates" and the roadmap's "N numbered steps" are the real
+ *                   number, in words.
  *
  * Change history is **exempt from check 2**: a CCR row saying a gate was added "as
  * merge gate 10" records what was true then, and rewriting history to keep a gate
  * green would be the gate corrupting the record it exists to protect.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -182,18 +185,58 @@ for (const { index, config } of strykerSteps) {
  * Three ways a document refers to the same step, all derived rather than listed:
  * the script's basename (`check-api-surface.mjs`), the bare command word
  * (`oxlint`, `madge`, `tstyche`, `stryker`, `tsc`), and the `pnpm` alias that
- * produced it (`typecheck`, `spec:api`). Steps 1 and 2 are only ever called
- * `pnpm typecheck` in prose, which is why the alias has to count.
+ * produced it (`pnpm typecheck`, `pnpm spec:api`). Steps 1 and 2 are only ever called
+ * `pnpm typecheck` in prose, which is why the alias has to count. A `pnpm --filter <name>`
+ * step is named by `<name>`, and a bare `stryker run` by the `stryker.config.mjs` it reads.
+ *
+ * **A token only identifies a step if no other step has it.** `stryker` and `mutation` belong
+ * to nine steps, `pnpm` and `example` to three, `tsc` to two: a paragraph holding one of
+ * those names no step in particular, and counting it as naming "step 17" is what let every
+ * stale number in WR-91 pass. A step none of whose tokens is its own (steps 1 and 2) keeps its
+ * whole set, which is the weaker judgement it always had.
  */
+const workspaceDirectories = new Map();
+for (const group of ["examples", "packages"]) {
+  for (const entry of readdirSync(join(ROOT, group))) {
+    try {
+      const { name } = JSON.parse(readFileSync(join(ROOT, group, entry, "package.json"), "utf8"));
+      if (typeof name === "string") workspaceDirectories.set(name, `${group}/${entry}`);
+    } catch {
+      // not a workspace directory
+    }
+  }
+}
+
 const identifiers = steps.map((step) => {
-  const tokens = new Set([step.alias]);
+  const tokens = new Set([`pnpm ${step.alias}`]);
   for (const match of step.command.matchAll(/([\w.-]+\.mjs|[\w.-]+\.sh)/g)) {
     tokens.add(match[1].split("/").pop());
   }
+  const filter = /^pnpm --filter (\S+)/.exec(step.command);
+  if (filter !== null) {
+    tokens.add(filter[1]);
+    // The same package is also named by its directory (`examples/nextjs-newsroom`).
+    const directory = workspaceDirectories.get(filter[1]);
+    if (directory !== undefined) tokens.add(directory);
+  }
+  if (step.command === "stryker run") tokens.add("stryker.config.mjs");
   const bare = step.command.replace(/^(?:node|bash|npx) /, "").split(" ")[0];
   tokens.add(bare.split("/").pop());
   return tokens;
 });
+
+const ownTokens = identifiers.map((set) =>
+  [...set].filter((token) => identifiers.filter((other) => other.has(token)).length === 1),
+);
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const tokenPattern = (token) => new RegExp(`(?<![\\w:-])${escapeRegExp(token)}(?![\\w-])`);
+const matchers = ownTokens.map((tokens) => tokens.map(tokenPattern));
+const sharedMatchers = identifiers.map((set) => [...set].map(tokenPattern));
+// A step with a token of its own is named only by it; one with none (steps 1 and 2, both
+// `tsc`) keeps its whole set, the weaker judgement it always had.
+const namesStep = (text, n) =>
+  (matchers[n - 1].length > 0 ? matchers[n - 1] : sharedMatchers[n - 1]).some((pattern) => pattern.test(text));
 
 /**
  * `gate 9`, `merge gate 10`, `step 11 of \`pnpm check\``, `gate 1–2`,
@@ -209,7 +252,7 @@ const identifiers = steps.map((step) => {
  * member. See the range-vs-single split below, where that distinction earns
  * its own code path rather than being flattened into one.
  */
-const REFERENCE = /\b(?:merge )?(?:gates?|steps?) (\d+)(?:\s*[–-]\s*(\d+))?\b/gi;
+const REFERENCE = /\b(?:merge )?(?:gates?|steps?) (\d+)(?:\s*[–-]\s*(\d+)|((?:\s*(?:,|and)\s*\d+)+))?\b/gi;
 
 /**
  * Lines that record what was true at a moment, not what is true.
@@ -219,16 +262,36 @@ const REFERENCE = /\b(?:merge )?(?:gates?|steps?) (\d+)(?:\s*[–-]\s*(\d+))?\b/
  */
 const HISTORICAL = /^\|\s*CCR-QD-\d+|^> \| Change History|^\|\s*Change History/;
 
-const collectMarkdown = (dir) => {
+/**
+ * A dated correction block an ADR keeps under its decision (`> **Correction (revision 1.2,
+ * CCR-QD-119).** …`, `> **Amended (revision 1.3 …`). It says what was true at that revision, with
+ * the step numbers of that day, and is history by the same argument as a CCR row.
+ */
+const HISTORICAL_BLOCK = /^> \*\*(?:Correction|Amended|Superseded)\b[^)]*\(revision \d/;
+
+const collectFiles = (dir, extensions) => {
   const out = [];
   for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry.startsWith(".")) continue;
+    if (entry === "node_modules" || entry === "dist" || entry === "lib" || entry.startsWith(".")) continue;
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) out.push(...collectMarkdown(full));
-    else if (full.endsWith(".md") || full.endsWith(".mjs")) out.push(full);
+    if (statSync(full).isDirectory()) out.push(...collectFiles(full, extensions));
+    else if (extensions.some((extension) => full.endsWith(extension))) out.push(full);
   }
   return out;
 };
+const collectMarkdown = (dir) => collectFiles(dir, [".md", ".mjs"]);
+
+/** The `README.md` of every directory directly under `dir` (an example, a package). */
+const readmesUnder = (dir) =>
+  readdirSync(dir)
+    .map((entry) => join(dir, entry, "README.md"))
+    .filter((file) => {
+      try {
+        return statSync(file).isFile();
+      } catch {
+        return false;
+      }
+    });
 
 /**
  * `.github/workflows/*.yml` — the one place `check.yml` itself carries "gate N" /
@@ -263,6 +326,12 @@ const scanned = [
   ...collectMarkdown(join(ROOT, "spec")),
   ...collectMarkdown(join(ROOT, "scripts")),
   ...collectWorkflows(join(ROOT, ".github", "workflows")),
+  // The website's pages and docs (`compliance.astro` named a gate by a number nothing checked),
+  // and the README of every example and package.
+  ...collectFiles(join(ROOT, "apps", "website", "src"), [".astro", ".md", ".mdx"]),
+  ...["PRODUCT.md", "README.md"].map((name) => join(ROOT, "apps", "website", name)).filter((file) => existsSync(file)),
+  ...readmesUnder(join(ROOT, "examples")),
+  ...readmesUnder(join(ROOT, "packages")),
 ];
 
 let references = 0;
@@ -274,26 +343,32 @@ for (const file of scanned) {
 
   for (const [index, line] of lines.entries()) {
     if (HISTORICAL.test(line)) continue;
-    // Prose here is hand-wrapped at about ninety columns (AGENTS.md §17), so the
-    // command a sentence names routinely lands on the line above or below the
-    // number. The paragraph is the unit a human reads; anything narrower would
-    // fail on correct text.
-    let start = index;
-    while (start > 0 && lines[start - 1].trim() !== "") start -= 1;
-    let end = index;
-    while (end < lines.length - 1 && lines[end + 1].trim() !== "") end += 1;
-    const paragraph = lines.slice(start, end + 1).join(" ");
+    // A table row is one claim and is judged alone: the DoD table has no blank line, so as a
+    // paragraph it holds every step's name and made every number in it pass. Prose is hand-wrapped
+    // at about ninety columns (AGENTS.md §17), so the command a sentence names routinely lands on
+    // the line above or below the number, and there the paragraph is the unit a human reads.
+    let unit = line;
+    if (!line.startsWith("|")) {
+      let start = index;
+      while (start > 0 && lines[start - 1].trim() !== "") start -= 1;
+      if (HISTORICAL_BLOCK.test(lines[start])) continue;
+      let end = index;
+      while (end < lines.length - 1 && lines[end + 1].trim() !== "") end += 1;
+      unit = lines.slice(start, end + 1).join(" ");
+    }
 
     for (const match of line.matchAll(REFERENCE)) {
       const first = Number(match[1]);
       const last = match[2] === undefined ? first : Number(match[2]);
       const isRange = last > first;
+      const listed = [...(match[3] ?? "").matchAll(/\d+/g)].map((m) => Number(m[0]));
 
       // Bounds are checked per number regardless of range vs. single — a
       // number past the end of `pnpm check` is wrong no matter how the
       // reference names it.
       const inBounds = [];
-      for (let n = first; n <= last; n += 1) {
+      const wanted = isRange ? Array.from({ length: last - first + 1 }, (_, i) => first + i) : [first, ...listed];
+      for (const n of wanted) {
         if (identifiers[n - 1] === undefined) {
           fail(`${rel}:${index + 1}`, `[range] names gate ${n}, and \`pnpm check\` has ${steps.length} steps.\n    ${line.trim()}`);
           continue;
@@ -303,14 +378,13 @@ for (const file of scanned) {
       if (inBounds.length === 0) continue;
       references += inBounds.length;
 
-      const namesNumber = (n) => [...identifiers[n - 1]].some((token) => paragraph.includes(token));
-      const named = () => identifiers.findIndex((set) => [...set].some((token) => paragraph.includes(token)));
+      const named = () => matchers.findIndex((own, i) => own.length > 0 && namesStep(unit, i + 1));
 
       if (isRange) {
         // A plural range is a claim about the family, not about every member
         // individually (see the `REFERENCE` doc comment) — one recognisable
         // member of the family named in the paragraph is enough.
-        if (inBounds.some(namesNumber)) continue;
+        if (inBounds.some((n) => namesStep(unit, n))) continue;
         const namedIndex = named();
         fail(
           `${rel}:${index + 1}`,
@@ -321,15 +395,17 @@ for (const file of scanned) {
         continue;
       }
 
-      const n = first;
-      if (namesNumber(n)) continue;
-      const namedIndex = named();
-      fail(
-        `${rel}:${index + 1}`,
-        namedIndex === -1
-          ? `[unnamed] names gate ${n} without naming the command it means, so nothing can check it. Name the script or the command.\n    ${line.trim()}`
-          : `[stale] names gate ${n}, and the command in this paragraph is step ${namedIndex + 1}.\n    ${line.trim()}`,
-      );
+      // `step 19 and 20` names each number; each has to be named in the unit by its own command.
+      for (const n of inBounds) {
+        if (namesStep(unit, n)) continue;
+        const namedIndex = named();
+        fail(
+          `${rel}:${index + 1}`,
+          namedIndex === -1
+            ? `[unnamed] names gate ${n} without naming the command it means, so nothing can check it. Name the script or the command.\n    ${line.trim()}`
+            : `[stale] names gate ${n}, and the command in this paragraph is step ${namedIndex + 1}.\n    ${line.trim()}`,
+        );
+      }
     }
   }
 }
@@ -351,6 +427,15 @@ if (total === null) {
   fail("README.md", `[count] the "all N gates, in order" line is gone. It is the only total in the repository; keep it or this check is dead.`);
 } else if (total[1] !== WORDS[steps.length]) {
   fail("README.md", `[count] says "all ${total[1]} gates" and \`pnpm check\` runs ${steps.length}.`);
+}
+
+// The roadmap states the same total, in bold: "the **thirty-two** numbered steps".
+const ROADMAP = join(ROOT, "spec", "roadmap.md");
+const roadmapTotal = readFileSync(ROADMAP, "utf8").match(/\*\*([\w-]+)\*\* numbered steps/);
+if (roadmapTotal === null) {
+  fail("spec/roadmap.md", `[count] the "**N** numbered steps" phrase is gone, so its total is no longer checked.`);
+} else if (roadmapTotal[1] !== WORDS[steps.length]) {
+  fail("spec/roadmap.md", `[count] says "${roadmapTotal[1]}" numbered steps and \`pnpm check\` runs ${steps.length}.`);
 }
 
 // ---------------------------------------------------------------------------
