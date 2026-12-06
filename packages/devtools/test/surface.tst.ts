@@ -27,6 +27,7 @@ import {
   pickedOf,
   redecidedGates,
   type AskedQuestionLike,
+  type CallRow,
   type CardTone,
   type ConnectionView,
   type Diagnostics,
@@ -85,6 +86,7 @@ export type {
   BaselineReading,
   BecameError,
   CacheReport,
+  CallRow,
   CallsView,
   CapturedAnswers,
   CardTone,
@@ -563,6 +565,7 @@ test("the display vocabulary a renderer paints with is public (ADR-QD-242)", () 
     "Allow" | "Deny" | "Error" | "Unknown" | "Pending" | "Rechecking" | "NotReached" | "Unrecognised"
   >();
   expect<CardTone>().type.toBe<"Warning" | "Plain">();
+  expect<CallRow["duration"]>().type.toBe<string>();
   expect<StopLedger<string>["count"]>().type.toBe<number>();
   expect<StopLedger<string>["stop"]>().type.toBe<string | undefined>();
 });
@@ -596,7 +599,7 @@ test("a gate's decision link is closed, its reason is absent for a link, and the
   }>();
   expect<ReturnType<typeof redecidedGates>>().type.toBe<{
     readonly flashed: ReadonlySet<string>;
-    readonly last: ReadonlyMap<string, string>;
+    readonly last: ReadonlyMap<string, ReadonlySet<string>>;
   }>();
 });
 

@@ -153,7 +153,7 @@ export type {
   SignatureHistoryCall,
 } from "./model/PortCalls.ts";
 export { CallsView } from "./model/PortCards.ts";
-export type { CardTone, PortCardRow, ServicesView } from "./model/PortCards.ts";
+export type { CallRow, CardTone, PortCardRow, ServicesView } from "./model/PortCards.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
 export { erasedInputOf } from "./model/Replay.ts";
 export type {
