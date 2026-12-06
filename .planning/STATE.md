@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 134
 current_phase_name: Landing value
 status: executing
-stopped_at: Completed QD-134-06-PLAN.md
-last_updated: "2026-12-06T14:49:50.567Z"
+stopped_at: Completed QD-134-07-PLAN.md
+last_updated: "2026-12-06T15:10:18.204Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 134 execution started
-state_head: 54aecb5070f7e3b3026af75a9f4114bd5c0ec174
+state_head: 70f84f4e6c2113c8bb2723fbc98a30cd43862a6d
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 49
-  completed_plans: 44
+  completed_plans: 45
   percent: 56
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 134 (Landing value) — EXECUTING
-Plan: 7 of 11
+Plan: 8 of 11
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 134 execution started
 
@@ -1099,6 +1099,7 @@ Last activity: 2026-12-06 — Phase 134 execution started
 | Phase QD-134 P04 | 25 min | 2 tasks | 8 files |
 | Phase QD-134 P05 | 40 min | 3 tasks | 10 files |
 | Phase QD-134 P06 | 1h | 3 tasks | 8 files |
+| Phase QD-134 P07 | 1h | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2019,6 +2020,7 @@ Last activity: 2026-12-06 — Phase 134 execution started
 - [Phase QD-134]: Plan 03: section 02 is one policy (preset author-edits-own-draft) on addGuardedRoute, Can and a build-time SQL fragment; the Promise callout states the effect peer from facts; the link gate accepts #preset=<id> for preset ids only
 - [Phase QD-134]: 134-05: the /models/ role DAG is restyled with pages.css classes and [index-count] reads digits anywhere and number words only after All
 - [Phase QD-134]: 134-06: /compare/ ships seven sourced rows (six planned rows dropped for lack of a primary source); section headings carry no numerals so the last h2 equals When not to use Qadi
+- [Phase QD-134]: 134-07: a paused architecture shows the whole scenario (step 4) so paused is a complete state; the lit hero step is a data-lit attribute so every line stays class=line
 
 ### Pending Todos
 
@@ -2144,8 +2146,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T14:49:50.064Z
-Stopped at: Completed QD-134-06-PLAN.md
+Last session: 2026-12-06T15:10:11.484Z
+Stopped at: Completed QD-134-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
