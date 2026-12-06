@@ -1047,7 +1047,7 @@ Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-
 
 - **Imports are a closed set, enforced.** In `packages/effect-ui/src`: `effect/<Module>` outside `effect/ui`, plus exactly `effect/ui`
   and `effect/ui/testing`, imported by name (§1). Never `effect/ui/html*`, `effect/ui/kit*`, `effect/ui/internal*` or a deep
-  `effect/ui/<Module>` path, and never `runSync`. `packages/{core,http,react,testing}/src` import no `effect/ui*` at all. Tests import
+  `effect/ui/<Module>` path, and never `runSync`. `packages/{core,devtools,http,react,testing}/src` import no `effect/ui*` at all. Tests import
   the same set, with one allowance: tests in `packages/effect-ui/test/hydration/`, and only there, may import `effect/ui/html` and
   `effect/ui/html/testing` (the one public way to drive a server-render adoption) and run under a DOM environment. The house-style
   rule is `effect-ui-imports`.

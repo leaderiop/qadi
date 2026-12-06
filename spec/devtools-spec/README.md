@@ -120,7 +120,7 @@ bundler may drop a module whose only job is a side effect.
 > frontend build tooling** — no bundler, no CSS pipeline, no dev server, no
 > example app — and the dock is built to need none". The first half is no longer
 > true: `examples/nextjs-newsroom` is a Next.js application, it is a workspace
-> package, and it is step 15 of `pnpm check`. The claim it was making is, and is
+> package, and it is step 15 of `pnpm check` (`pnpm --filter @qadi/example-nextjs check`). The claim it was making is, and is
 > what survives above — the dock needs no build tooling, which is why it can be
 > mounted in an application that has some.
 

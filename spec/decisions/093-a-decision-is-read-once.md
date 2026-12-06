@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-093                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-053, ADR-QD-025 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-12-04): The react mutation run is step 23, after the Effect UI example became step 16 (CCR-QD-514)<br>1.4 (2026-12-03): note: outcomeOf reads a waiting seed by its subject key (ADR-QD-228, CCR-QD-509)<br>1.3 (2026-12-03): the one read is @qadi/core's outcomeOf since ADR-QD-228 (CCR-QD-509)<br>1.2 (2026-11-28): amended by ADR-QD-218: a pending subject change reads as a re-check (CCR-QD-497)<br>1.1 (2026-11-14): Amendment: the seed precedence and its DECISION_READ_BUDGET key live in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-10-05): Initial release (CCR-QD-175) |
+> | Change History | 1.6 (2026-12-06): The react mutation run is step 24 (CCR-QD-549)<br>1.5 (2026-12-04): The react mutation run is step 23, after the Effect UI example became step 16 (CCR-QD-514)<br>1.4 (2026-12-03): note: outcomeOf reads a waiting seed by its subject key (ADR-QD-228, CCR-QD-509)<br>1.3 (2026-12-03): the one read is @qadi/core's outcomeOf since ADR-QD-228 (CCR-QD-509)<br>1.2 (2026-11-28): amended by ADR-QD-218: a pending subject change reads as a re-check (CCR-QD-497)<br>1.1 (2026-11-14): Amendment: the seed precedence and its DECISION_READ_BUDGET key live in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-10-05): Initial release (CCR-QD-175) |
 
 ---
 
@@ -101,7 +101,7 @@ export const currentDecision: (result: DecisionResult) => ClientDecision | undef
   `DecisionOutcome.ts` alone, break 80, `ignoreStatic` ([ADR-QD-076](./076-mutation-runs-skip-static-mutants.md)).
   `@qadi/react` stays excluded from mutation testing as a binding plus render code;
   this file is neither, and the exclusion's own reason does not reach it — the
-  argument `stryker.devtools.mjs` makes for `src/model/`. It is step 23 of `pnpm check`
+  argument `stryker.devtools.mjs` makes for `src/model/`. It is step 24 of `pnpm check`
   ([ADR-QD-025](./025-mutation-testing.md) revision 1.3).
 - **(h) Names.** `DecisionOutcome` / `outcomeOf`: "outcome" was already the package's
   word (`components.tsx`'s private `GateOutcome`), and it is not gate-specific.

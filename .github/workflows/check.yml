@@ -154,7 +154,7 @@ jobs:
       # and they are the one thing `pnpm check` produces that a log cannot show.
       # Nine suites (`stryker run` plus `stryker.devtools.mjs`, `stryker.predicate-sql.mjs`,
       # `stryker.predicate-prisma.mjs`, `stryker.audit.mjs`, `stryker.http.mjs`,
-      # `stryker.react.mjs`, `stryker.effect-ui.mjs` and `stryker.devtools-ui.mjs` — steps 17–25 per spec/process/definitions-of-done.md), nine
+      # `stryker.react.mjs`, `stryker.effect-ui.mjs` and `stryker.devtools-ui.mjs` — steps 18–26 per spec/process/definitions-of-done.md), nine
       # sibling report directories — `upload-artifact`'s `path` does not glob sibling
       # directories from one entry, so each needs naming or one of the nine reports is produced in CI
       # and thrown away silently (found in review: only `reports/mutation/`,

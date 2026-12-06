@@ -144,8 +144,8 @@
  *     consuming the published packages, not this library's own
  *     implementation. `examples/nextjs-newsroom` and `examples/effect-ui-newsroom`
  *     are exercised instead by `pnpm --filter @qadi/example-nextjs check`
- *     (step 15 of `pnpm check`) and `pnpm --filter @qadi/example-effect-ui check`
- *     (step 16), and `apps/website` by `node scripts/check-website-build.mjs`
+ *     (step 15 of `pnpm check`), `pnpm --filter @qadi/example-effect-ui check`
+ *     (step 16) and `pnpm --filter @qadi/example-plain-page check` (step 17), and `apps/website` by `node scripts/check-website-build.mjs`
  *     (step 28) — each holds its code to its own toolchain's rules, not this
  *     library's.
  */
