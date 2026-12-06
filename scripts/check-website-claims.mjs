@@ -29,11 +29,15 @@
  * `[index-count]` holds every "N features" and "N models" on every page outside the blog to the data's array lengths,
  * and an "All N features" or "All N models" link to its index page (LAND-03).
  *
+ * `[part11-table]` holds `/compliance/`'s 21 CFR Part 11 table and its data (`part11.js`) to the regulation's own controls, a closed
+ * set of plain verbs, a backing export or id for every cell that contributes, three disclosures above the table, its
+ * source and date, and no check mark or verdict green (LAND-07). Its data is read before the stated skip.
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { tokenText } from "./lib/landing-samples.mjs";
@@ -86,10 +90,15 @@ import {
 } from "./lib/website-runtime.mjs";
 import {
   COMPARE_SELF_CHECK,
+  PART11_SELF_CHECK,
   checkCompareData,
   checkComparePage,
+  checkPart11Data,
+  checkPart11Page,
   countQadiLossRows,
+  part11Counts,
   runCompareSelfCheck,
+  runPart11SelfCheck,
 } from "./lib/website-tables.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -236,6 +245,35 @@ const compareDataResult = checkCompareData(compareData);
 for (const problem of compareDataResult.problems) console.error(`website-claims  ${problem}`);
 if (compareDataResult.problems.length > 0) process.exit(1);
 
+// `/compliance/`'s Part 11 table is read from source too: its rows against the regulation's own structure, its verbs, and each
+// name that backs a cell against the packages' root exports and the ids in `spec/`.
+const part11Misjudged = runPart11SelfCheck();
+for (const label of part11Misjudged) {
+  console.error(
+    `website-claims  [part11-table] [part11-self-check] planted case "${label}" was not judged as planted (${PART11_SELF_CHECK.length} cases)`,
+  );
+}
+if (part11Misjudged.length > 0) process.exit(1);
+console.log(`website-tables: [part11-table] self-check passed (${PART11_SELF_CHECK.length} cases)`);
+const part11 = await import(pathToFileURL(join(ROOT, "apps/website/src/data/part11.js")).href);
+// The ids a cell may cite: an invariant or behaviour is a heading of its spec document, a decision is a file in `spec/decisions/`.
+const specIds = new Set();
+for (const file of ["spec/invariants.md", ...readdirSync(join(ROOT, "spec/behaviors")).filter((f) => f.endsWith(".md")).map((f) => `spec/behaviors/${f}`)]) {
+  for (const [, id] of readFileSync(join(ROOT, file), "utf8").matchAll(/^#{2,4} ((?:INV|BEH)-QD-\d+)\b/gm)) specIds.add(id);
+}
+for (const file of readdirSync(join(ROOT, "spec/decisions"))) {
+  const number = /^(\d+)-.*\.md$/.exec(file)?.[1];
+  if (number !== undefined) specIds.add(`ADR-QD-${number}`);
+}
+const part11Data = {
+  rows: part11.rows,
+  disclosures: part11.disclosures,
+  source: part11.PART11_SOURCE,
+};
+const part11DataResult = checkPart11Data({ ...part11Data, exports: rootExports, specIds });
+for (const problem of part11DataResult.problems) console.error(`website-claims  ${problem}`);
+if (part11DataResult.problems.length > 0) process.exit(1);
+
 const floorResult = astroFloor(join(ROOT, "apps/website"));
 if (floorResult.problem !== undefined) {
   console.error(`website-claims: ${floorResult.problem}`);
@@ -323,6 +361,21 @@ if (comparePage.problems.length > 0) process.exit(1);
 console.log(
   `website-claims: [compare-table] ${compare.rows.length} row(s), ${compare.rows.length * compare.tools.length} cell(s) sourced, ` +
     `${countQadiLossRows(compare.rows, compare.tools.map((t) => t.id))} Qadi-loss row(s), checked ${compare.checkedOn(compare.rows)}`,
+);
+
+// `/compliance/` states the Part 11 table's disclosures above it, its source and date in its caption, and carries no check
+// mark and no verdict green in its markup or its stylesheets.
+const complianceHtml = built.pages.get("/compliance/index.html");
+const complianceStyles = [...(complianceHtml ?? "").matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="(\/[^"]+\.css)"/g)].map(([, path]) =>
+  readFileSync(join(DIST, path), "utf8"),
+);
+const part11Page = checkPart11Page({ html: complianceHtml, styles: complianceStyles, data: part11Data });
+for (const problem of part11Page.problems) console.error(`website-claims  ${problem}`);
+if (part11Page.problems.length > 0) process.exit(1);
+const part11Figures = part11Counts(part11.rows);
+console.log(
+  `website-claims: [part11-table] ${part11.rows.length} row(s) covering ${part11Figures.controls} control(s), ${part11Figures.supported} with support, ` +
+    `${part11.disclosures.length} disclosures, eCFR ${part11.PART11_SOURCE.upToDate}`,
 );
 
 // The playground route's JavaScript is budgeted and Effect stays in its worker graph: both read the

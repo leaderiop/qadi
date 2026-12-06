@@ -9,6 +9,10 @@
 import strykerAudit from "../../../../stryker.audit.mjs";
 import HeadFonts from "../components/HeadFonts.astro";
 import SiteNav from "../components/SiteNav.astro";
+import { PART11_SOURCE, anchorOf, countsOf, disclosures, rows, segmentsOf, subparts } from "../data/part11.js";
+
+// The Part 11 table's figures are read from its rows, never typed here (LAND-07): the count line states the gap first.
+const { controls, supported } = countsOf(rows);
 
 const mutationFloor = strykerAudit.thresholds?.break;
 if (typeof mutationFloor !== "number") {
@@ -554,8 +558,101 @@ const description =
         </ul>
       </section>
 
+      <section id="part11">
+        <h2><span class="section-number">03</span> 21 CFR Part 11 controls</h2>
+        <p class="section-lede">
+          21 CFR Part 11 sets controls for electronic records and electronic signatures. This table
+          lists every control and says what Qadi supports and what you provide. It is a map of
+          responsibilities, not an assessment of any deployment.
+        </p>
+        <div class="disclosures">
+          <span class="disclosures-label">Read before the table</span>
+          <ul>
+            {
+              disclosures.map((disclosure) => (
+                <li>
+                  <strong>{disclosure.lead}</strong>{" "}
+                  {segmentsOf(disclosure.text, disclosure.code ?? []).map((part) =>
+                    part.code ? <code>{part.text}</code> : part.text,
+                  )}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <p class="p11-count">
+          {controls} controls. Qadi supports part of {supported} of them and does not address the other {controls - supported}. For
+          every one of the {controls}, you provide something.
+        </p>
+        <table class="p11" role="table">
+          <caption>
+            Controls of 21 CFR Part 11, as in the eCFR text up to date as of {PART11_SOURCE.upToDate}. Source:{" "}
+            <a href={PART11_SOURCE.url}>{PART11_SOURCE.url}</a>
+          </caption>
+          <colgroup>
+            <col class="col-control" />
+            <col class="col-supports" />
+            <col class="col-provide" />
+          </colgroup>
+          <thead class="p11-head" role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Control</th>
+              <th scope="col" role="columnheader">Qadi supports</th>
+              <th scope="col" role="columnheader">You provide</th>
+            </tr>
+          </thead>
+          {
+            subparts.map((subpart) => (
+              <tbody role="rowgroup">
+                <tr class="p11-subpart" role="row">
+                  <th scope="rowgroup" colspan="3" role="rowheader">
+                    Subpart {subpart.id}: {subpart.title}
+                  </th>
+                </tr>
+                {rows
+                  .filter((row) => row.subpart === subpart.id)
+                  .map((row) => (
+                    <tr id={anchorOf(row.ref)} role="row">
+                      <th scope="row" role="rowheader" class="p11-control">
+                        <span class="p11-ref">§ {row.ref}</span>
+                        <span class="p11-title">{row.title}</span>
+                        {row.editorial && <span class="p11-editorial">(editorial label)</span>}
+                      </th>
+                      <td role="cell" class="p11-supports">
+                        <span class="p11-label" aria-hidden="true">Qadi supports</span>
+                        {row.supports === null ? (
+                          <div class="p11-body p11-none">
+                            <svg class="p11-diamond" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                              <path d="M6 1 11 6 6 11 1 6Z" fill="none" stroke="currentColor" stroke-width="1.5" />
+                            </svg>
+                            Qadi does not address this.
+                          </div>
+                        ) : (
+                          <div class="p11-body">
+                            {segmentsOf(row.supports, [...row.evidence, ...(row.code ?? [])]).map((part) =>
+                              part.code ? <code>{part.text}</code> : part.text,
+                            )}
+                          </div>
+                        )}
+                      </td>
+                      <td role="cell" class="p11-provide">
+                        <span class="p11-label" aria-hidden="true">You provide</span>
+                        <div class="p11-body">
+                          {segmentsOf(row.provide, [...row.evidence, ...(row.code ?? [])]).map((part) =>
+                            part.code ? <code>{part.text}</code> : part.text,
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            ))
+          }
+        </table>
+      </section>
+
       <section>
-        <h2><span class="section-number">03</span> What this explicitly is not</h2>
+        <h2><span class="section-number">04</span> What this explicitly is not</h2>
         <p class="section-lede">
           Stated plainly rather than left implicit, because the gap between "wired and tested"
           and "compliant" is exactly the gap this page exists to be honest about.
@@ -587,7 +684,7 @@ const description =
       </section>
 
       <section>
-        <h2><span class="section-number">04</span> Evidence</h2>
+        <h2><span class="section-number">05</span> Evidence</h2>
         <p class="section-lede">
           Checked, not asserted. These numbers are enforced by the test suite, not descriptive
           claims about intent.

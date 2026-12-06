@@ -1,6 +1,12 @@
 /**
  * The tables the website publishes about other things, judged on their data and on the built page.
  *
+ * LAND-07: `/compliance/` maps the controls of 21 CFR Part 11 to what Qadi supports and what you provide, and it is read by
+ * people who may rely on it in an audit. `[part11-table]` holds `part11.js` to the regulation's own structure, which it
+ * states here independently of that file, and to a closed set of plain verbs; it holds the built page to its disclosures,
+ * its source and the absence of any check mark or verdict green. Its rules and planted self-check are below, after the
+ * comparison's.
+ *
  * LAND-05: `/compare/` states things about seven other projects, so a cell without a source, a date or a note, a
  * note nothing points at, or a page that stops ending in "When not to use Qadi" fails the claims gate before review.
  * A rule that judges a real page and its planted self-check live here; the claims gate runs the self-check on every
@@ -259,5 +265,412 @@ export const runCompareSelfCheck = () =>
     ? ["no planted case"]
     : COMPARE_SELF_CHECK.filter((planted) => {
         const { problems } = judge(planted);
+        return Array.isArray(planted.expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(planted.expect));
+      }).map(({ label }) => label);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// [part11-table] (LAND-07)
+// ---------------------------------------------------------------------------------------------------------------------
+
+const P11 = "[part11-table]";
+const P11_PAGE = `${P11} /compliance/index.html:`;
+
+/**
+ * The plain verbs a cell may claim with, as whole words in any case. `provides` is allowed only as `provides no`, the form
+ * of a disclosure. The owner approves these two sets beside the table, so what is approved is what is enforced.
+ */
+export const PART11_ALLOWED_VERBS = Object.freeze(["supports", "records", "defines a port for", "detects", "provides no"]);
+
+/** The verbs no cell may use: a claim that a control is met. Certification words stay with `[banned-phrase]`. */
+export const PART11_FORBIDDEN_VERBS = Object.freeze(["satisfy", "satisfies", "meet", "meets", "ensure", "ensures", "comply", "complies"]);
+
+/**
+ * The controls of Subparts B and C of 21 CFR Part 11 in the regulation's order, as the eCFR text states them. This is the
+ * gate's own statement of what the regulation contains, so `part11.js` is checked against it and not against itself.
+ * Section titles are eCFR's; § 11.10's paragraphs have none, so a paragraph row is labelled by the table and marked editorial.
+ */
+export const PART11_CONTROLS = Object.freeze(
+  [
+    ...["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((letter) => ({ key: `11.10(${letter})`, subpart: "B", title: undefined })),
+    { key: "11.30", subpart: "B", title: "Controls for open systems" },
+    { key: "11.50", subpart: "B", title: "Signature manifestations" },
+    { key: "11.70", subpart: "B", title: "Signature/record linking" },
+    { key: "11.100", subpart: "C", title: "General requirements" },
+    { key: "11.200", subpart: "C", title: "Electronic signature components and controls" },
+    { key: "11.300", subpart: "C", title: "Controls for identification codes/passwords" },
+  ].map((control) => Object.freeze(control)),
+);
+
+/** The three limits stated above the table, by their leads, in order. */
+export const PART11_DISCLOSURE_LEADS = Object.freeze([
+  "Qadi provides no tamper-evidence.",
+  "Timestamps come from the host clock.",
+  "Row immutability belongs to your store.",
+]);
+
+/** The sections whose "You provide" must name signer authentication, signature binding and the identification controls. */
+const SIGNATURE_SECTIONS = Object.freeze(["11.50", "11.70", "11.200", "11.300"]);
+const SIGNATURE_PHRASES = Object.freeze(["signer authentication", "signature binding", "identification controls"]);
+
+const WORD_EDGE = String.raw`(?<![\p{L}\p{N}_])`;
+const WORD_END = String.raw`(?![\p{L}\p{N}_])`;
+const phrase = (words) => new RegExp(`${WORD_EDGE}${words.replace(/ /g, String.raw`\s+`)}${WORD_END}`, "iu");
+const ALLOWED = PART11_ALLOWED_VERBS.map(phrase);
+const FORBIDDEN = PART11_FORBIDDEN_VERBS.map((word) => ({ word, re: phrase(word) }));
+/** `provides` with no `no` after it: the one form of the word a cell may not use. */
+const BARE_PROVIDES = new RegExp(`${WORD_EDGE}provides${WORD_END}(?!\\s+no${WORD_END})`, "iu");
+const SPEC_ID = /^(?:INV|BEH|ADR)-QD-\d+$/;
+const SPEC_ID_IN_TEXT = /(?<![\p{L}\p{N}_-])(?:INV|BEH|ADR)-QD-\d+(?![\p{L}\p{N}_-])/gu;
+const GLYPH =
+  /[✓✔☑✅]|&#(?:10003|10004|9745|9989);|&#x(?:2713|2714|2611|2705);|&(?:check|checkmark);/i;
+const ALLOW_GREEN = /oklch\(\s*0?\.75\s+0?\.14\s+150\b/i;
+const squash = (text) => text.replace(/\s+/g, "");
+const slugOf = (ref) => `part11-${ref.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+const controlOfRow = (row) => (row.section === "11.10" ? row.ref : row.section);
+const hasToken = (text, token) => new RegExp(`(?<![\\w@/-])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(text);
+
+/** How many controls the rows cover and how many Qadi supports in part: the count line's two figures, read from the rows. */
+export const part11Counts = (rows) => {
+  const controls = new Set(rows.map(controlOfRow));
+  return { controls: controls.size, supported: new Set(rows.filter((row) => row.supports !== null).map(controlOfRow)).size };
+};
+
+/**
+ * The count line the page states, derived from the rows and never typed.
+ * @param {{ controls: number, supported: number }} counts
+ */
+export const part11CountLine = ({ controls, supported }) =>
+  `${controls} controls. Qadi supports part of ${supported} of them and does not address the other ${controls - supported}. For every one of the ${controls}, you provide something.`;
+
+/**
+ * The problems `part11.js`'s data has, each `[part11-table] <family>: <detail>`; an unknown backing name is `[api-name]`.
+ * @param {{ rows: ReadonlyArray<any>, disclosures: ReadonlyArray<any>, source: { url: string, upToDate: string }, exports: ReadonlySet<string>, specIds: ReadonlySet<string> }} data
+ */
+export const checkPart11Data = (data) => {
+  const { rows, disclosures, source, exports, specIds } = data ?? {};
+  if (!Array.isArray(rows) || rows.length === 0 || !(exports instanceof Set) || exports.size === 0 || !(specIds instanceof Set) || specIds.size === 0) {
+    return { problems: ["[empty-input] no row, public export or spec id to check"] };
+  }
+  const problems = [];
+  const fail = (family, detail) => problems.push(`${P11} ${family}: ${detail}`);
+  const keys = PART11_CONTROLS.map((control) => control.key);
+
+  // The source: eCFR, and the day its text was up to date.
+  if (typeof source?.url !== "string" || !/^https:\/\/www\.ecfr\.gov\//.test(source.url)) fail("source", `the source "${String(source?.url)}" is not an eCFR page`);
+  if (!isDay(source?.upToDate)) fail("source", `the up-to-date date "${String(source?.upToDate)}" is not a YYYY-MM-DD day`);
+
+  // The three disclosures, by their leads.
+  if (!Array.isArray(disclosures) || disclosures.length !== PART11_DISCLOSURE_LEADS.length) {
+    fail("disclosures", `${Array.isArray(disclosures) ? disclosures.length : 0} disclosure(s), expected ${PART11_DISCLOSURE_LEADS.length}`);
+  } else {
+    for (const [i, lead] of PART11_DISCLOSURE_LEADS.entries()) {
+      if (disclosures[i]?.lead !== lead) fail("disclosures", `disclosure ${i + 1} reads "${String(disclosures[i]?.lead)}", expected "${lead}"`);
+      if (blank(disclosures[i]?.text)) fail("disclosures", `disclosure ${i + 1} has no text`);
+    }
+  }
+
+  // The rows against the regulation's own structure.
+  const seen = new Set();
+  let last = -1;
+  for (const row of rows) {
+    const where = `row "${row.ref}"`;
+    const key = controlOfRow(row);
+    const index = keys.indexOf(key);
+    const control = PART11_CONTROLS[index];
+    if (typeof row.ref !== "string" || row.section !== row.ref.split("(")[0]) fail("controls", `${where} names the section "${String(row.section)}", not the one its reference opens with`);
+    if (control === undefined) {
+      fail("controls", `${where} is not a control of Subparts B and C of 21 CFR Part 11`);
+      continue;
+    }
+    if (seen.has(row.ref)) fail("controls", `${where} appears twice`);
+    seen.add(row.ref);
+    if (index < last) fail("order", `${where} comes after a control that follows it in the regulation`);
+    last = Math.max(last, index);
+    if (row.subpart !== control.subpart) fail("subpart", `${where} is in Subpart ${String(row.subpart)}, the regulation puts it in Subpart ${control.subpart}`);
+
+    // A paragraph row carries the table's own label; a section row carries eCFR's title.
+    const paragraph = row.ref.includes("(");
+    if (paragraph !== (row.editorial === true)) fail("label", `${where} is ${paragraph ? "a paragraph row not marked editorial" : "a section row marked editorial"}`);
+    if (!paragraph && control.title !== undefined && row.title !== control.title) fail("title", `${where} is titled "${String(row.title)}", eCFR's title is "${control.title}"`);
+
+    // Three cells, none empty. A supports of `null` is the real cell "Qadi does not address this."
+    if (blank(row.title)) fail("cell", `${where} has no control title`);
+    if (row.supports !== null && blank(row.supports)) fail("cell", `${where} has an empty "Qadi supports" cell`);
+    if (blank(row.provide)) fail("cell", `${where} has an empty "You provide" cell`);
+
+    // Verbs, in every cell.
+    for (const [cell, text] of [["control", row.title], ["supports", row.supports], ["provide", row.provide]]) {
+      if (typeof text !== "string") continue;
+      for (const { word, re } of FORBIDDEN) if (re.test(text)) fail("verb", `${where} ${cell} cell uses the forbidden verb "${word}"`);
+      if (BARE_PROVIDES.test(text)) fail("provides", `${where} ${cell} cell uses "provides" without "no" after it`);
+    }
+
+    // A cell that contributes uses an allowed verb and names what backs it; one that does not names nothing.
+    const evidence = Array.isArray(row.evidence) ? row.evidence : [];
+    if (row.supports === null) {
+      if (evidence.length > 0) fail("evidence", `${where} does not address the control but cites ${evidence.join(", ")}`);
+    } else if (typeof row.supports === "string" && !blank(row.supports)) {
+      if (!ALLOWED.some((re) => re.test(row.supports))) fail("verb-none", `${where} supports cell uses none of ${PART11_ALLOWED_VERBS.join(", ")}`);
+      if (evidence.length === 0) fail("evidence", `${where} supports cell names no export or invariant that backs it`);
+      for (const name of evidence) {
+        if (blank(name) || !hasToken(row.supports, name)) {
+          fail("evidence", `${where} cites "${String(name)}", which its supports cell does not name`);
+          continue;
+        }
+        if (SPEC_ID.test(name)) {
+          if (!specIds.has(name)) fail("spec", `${where} cites ${name}, which is not in spec/`);
+        } else if (!exports.has(name)) {
+          problems.push(`[api-name] part11 row "${row.ref}": "${name}" is not a root export of a public package`);
+        }
+      }
+      for (const id of row.supports.match(SPEC_ID_IN_TEXT) ?? []) {
+        if (!evidence.includes(id)) fail("evidence", `${where} names ${id} in its supports cell without citing it`);
+      }
+    }
+  }
+  for (const control of PART11_CONTROLS) if (!rows.some((row) => controlOfRow(row) === control.key)) fail("controls", `no row covers § ${control.key}`);
+  for (const key of keys) {
+    const mine = rows.filter((row) => controlOfRow(row) === key);
+    if (mine.some((row) => !row.ref.includes("(")) && mine.some((row) => row.ref.includes("("))) fail("controls", `§ ${key} has a section row and paragraph rows`);
+  }
+
+  // The signature sections name what `hasSignature`'s trust-on-presence leaves to you, in full.
+  for (const section of SIGNATURE_SECTIONS) {
+    const provide = rows.filter((row) => row.section === section).map((row) => String(row.provide)).join(" ").toLowerCase();
+    for (const words of SIGNATURE_PHRASES) {
+      if (!provide.includes(words)) fail("signature", `§ ${section} "You provide" does not name ${words}`);
+    }
+  }
+  return { problems };
+};
+
+/**
+ * The problems the built `/compliance/` page has against `part11.js`, each `[part11-table] /compliance/index.html: <family>: <detail>`.
+ * @param {{ html: string | undefined, styles: ReadonlyArray<string>, data: { rows: ReadonlyArray<any>, disclosures: ReadonlyArray<any>, source: { url: string, upToDate: string } } }} input
+ */
+export const checkPart11Page = ({ html, styles, data }) => {
+  if (html === undefined || html.trim() === "") return { problems: ["[empty-input] no built compliance page"] };
+  const problems = [];
+  const fail = (family, detail) => problems.push(`${P11_PAGE} ${family}: ${detail}`);
+  const page = stripComments(html);
+  const text = textOf(page);
+
+  // No check mark of any form, and no verdict green in the markup or the styles: neither can read as a pass.
+  const glyph = GLYPH.exec(html);
+  if (glyph !== null) fail("glyph", `the page holds the check mark "${glyph[0]}"`);
+  if (ALLOW_GREEN.test(html) || styles.some((css) => ALLOW_GREEN.test(css))) fail("green", "the page's markup or styles use the Allow Green token");
+
+  // The existing sentence stays and agrees with the table.
+  if (!text.includes("Not 21 CFR Part 11 support out of the box.")) fail("sentence", 'the page no longer says "Not 21 CFR Part 11 support out of the box."');
+
+  const section = /<section\b[^>]*\bid="part11"[^>]*>([\s\S]*?)<\/section>/i.exec(page)?.[1];
+  if (section === undefined) {
+    fail("section", 'the page has no section with id="part11"');
+    return { problems };
+  }
+  const tableAt = section.search(/<table\b/i);
+  if (tableAt < 0) {
+    fail("table", "the section has no table");
+    return { problems };
+  }
+  const above = squash(textOf(section.slice(0, tableAt)));
+  const whole = squash(textOf(section));
+
+  // The three disclosures render, and above the table.
+  for (const d of data.disclosures) {
+    const wanted = squash(`${d.lead} ${d.text}`);
+    if (!whole.includes(wanted)) fail("disclosure", `the page does not state "${d.lead}"`);
+    else if (!above.includes(wanted)) fail("disclosure-order", `"${d.lead}" comes after the table`);
+  }
+
+  // The count line is derived from the rows, and it comes before the table too.
+  const line = squash(part11CountLine(part11Counts(data.rows)));
+  if (!above.includes(line)) fail("count", `the page does not state "${part11CountLine(part11Counts(data.rows))}" above the table`);
+
+  // The caption names its source and the date its text was up to date.
+  const caption = /<caption\b[^>]*>([\s\S]*?)<\/caption>/i.exec(section)?.[1];
+  if (caption === undefined) fail("caption", "the table has no caption");
+  else {
+    if (!caption.includes(data.source.url)) fail("caption", `the caption does not carry ${data.source.url}`);
+    if (!textOf(caption).includes(data.source.upToDate)) fail("caption", `the caption does not carry the date ${data.source.upToDate}`);
+  }
+
+  // A row each, with the anchor a change request names it by.
+  const ids = [...section.matchAll(/\bid="(part11-[^"]*)"/g)].map((m) => m[1]);
+  for (const row of data.rows) if (!ids.includes(slugOf(row.ref))) fail("anchor", `no row has the id ${slugOf(row.ref)}`);
+  if (new Set(ids).size !== ids.length) fail("anchor", "two rows share an id");
+
+  // Plain verbs, on the page as in the data.
+  for (const { word, re } of FORBIDDEN) if (re.test(textOf(section))) fail("verb", `the section uses the forbidden verb "${word}"`);
+  if (BARE_PROVIDES.test(textOf(section))) fail("provides", 'the section uses "provides" without "no" after it');
+  return { problems };
+};
+
+// Planted data and pages. The rules above are exercised against small literal fixtures, never against `part11.js`, so a
+// later edit to the real table cannot change what the self-check proves.
+const P11_EXPORTS = Object.freeze(new Set(["AuditDecisionSinkLive", "hasSignature"]));
+const P11_SPECS = Object.freeze(new Set(["BEH-QD-249", "INV-QD-054"]));
+const P11_SOURCE = Object.freeze({ url: "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-11", upToDate: "2026-12-03" });
+const P11_DISCLOSURES = Object.freeze([
+  { lead: PART11_DISCLOSURE_LEADS[0], text: "INV-QD-054 detects missing and duplicate sequence numbers." },
+  { lead: PART11_DISCLOSURE_LEADS[1], text: "Qadi does not attest them." },
+  { lead: PART11_DISCLOSURE_LEADS[2], text: "Qadi does not make a stored row unchangeable." },
+]);
+const PROVIDE_ALL = "Your own store, with signer authentication, signature binding and the identification controls in full.";
+const plantedRowFor = (control) => {
+  const paragraph = control.title === undefined;
+  const base = {
+    ref: control.key,
+    section: paragraph ? "11.10" : control.key,
+    subpart: control.subpart,
+    title: paragraph ? `Label ${control.key}` : control.title,
+    editorial: paragraph,
+    supports: null,
+    evidence: [],
+    provide: PROVIDE_ALL,
+  };
+  if (control.key === "11.10(e)") return { ...base, supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249).", evidence: ["AuditDecisionSinkLive", "BEH-QD-249"] };
+  if (control.key === "11.70") return { ...base, supports: "Supports a keyed read through hasSignature, which is trust-on-presence.", evidence: ["hasSignature"] };
+  return base;
+};
+const P11_ROWS = Object.freeze(PART11_CONTROLS.map(plantedRowFor));
+const rowIndex = (ref) => P11_ROWS.findIndex((row) => row.ref === ref);
+const patched = (ref, patch) => P11_ROWS.map((row) => (row.ref === ref ? { ...row, ...patch } : row));
+const plantedP11 = ({ rows = P11_ROWS, disclosures = P11_DISCLOSURES, source = P11_SOURCE, exports = P11_EXPORTS, specIds = P11_SPECS } = {}) => ({
+  rows,
+  disclosures,
+  source,
+  exports,
+  specIds,
+});
+const p11Data = (label, expect, input) => ({ label, kind: "data", input: plantedP11(input), expect });
+
+/** The page a clean fixture renders: the section, its disclosures, the count line, the caption, a row each, the sentence. */
+const plantedP11Page = (
+  data,
+  {
+    disclosures = data.disclosures,
+    afterTable = [],
+    count = part11CountLine(part11Counts(data.rows)),
+    caption = `Controls of 21 CFR Part 11, as in the eCFR text up to date as of ${data.source.upToDate}. Source: <a href="${data.source.url}">${data.source.url}</a>`,
+    anchors = data.rows.map((row) => slugOf(row.ref)),
+    extra = "",
+    sentence = "<li>Not 21 CFR Part 11 support out of the box.</li>",
+    section = true,
+    styles = "",
+  } = {},
+) =>
+  `<html><head><style>body{color:oklch(0.93 0.006 260)}${styles}</style></head><body>${sentence}${
+    section
+      ? `<section id="part11"><h2>21 CFR Part 11 controls</h2><ul>${disclosures
+          .map((d) => `<li><strong>${d.lead}</strong> ${d.text}</li>`)
+          .join("")}</ul><p>${count}</p><table><caption>${caption}</caption><tbody>${anchors
+          .map((id) => `<tr id="${id}"><td>row</td></tr>`)
+          .join("")}</tbody></table><ul>${afterTable.map((d) => `<li><strong>${d.lead}</strong> ${d.text}</li>`).join("")}</ul>${extra}</section>`
+      : ""
+  }</body></html>`;
+const p11Page = (label, expect, options, sheets = []) => {
+  const data = plantedP11();
+  return { label, kind: "page", input: { html: plantedP11Page(data, options), styles: sheets, data }, expect };
+};
+
+const FORBIDDEN_CASES = PART11_FORBIDDEN_VERBS.map((word, i) =>
+  p11Data(`a forbidden verb "${word}" in a cell`, `${P11} verb:`, {
+    rows: patched("11.10(a)", { provide: `${i % 2 === 0 ? word : word[0].toUpperCase() + word.slice(1)} the rule.` }),
+  }),
+);
+
+/**
+ * One control that must pass, the planted data and pages that must each fail with a `[part11-table]` problem, and the
+ * inputs that must not; the claims gate runs them on every run, so a rule that stops refusing a bad input fails there.
+ */
+export const PART11_SELF_CHECK = Object.freeze([
+  p11Data("clean data", [], {}),
+  p11Page("a clean page", [], {}),
+  p11Data("a word that only contains a forbidden verb passes", [], { rows: patched("11.10(a)", { provide: "Your meeting notes and an ensured record." }) }),
+  p11Data('"provides no" passes', [], { rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). Qadi provides no storage." }) }),
+  p11Data("a row with an empty control title", `${P11} cell:`, { rows: patched("11.30", { title: "" }) }),
+  p11Data('an empty "You provide" cell', `${P11} cell:`, { rows: patched("11.10(h)", { provide: "  " }) }),
+  p11Data("an empty supports cell that is not a does-not-address row", `${P11} cell:`, { rows: patched("11.10(h)", { supports: "" }) }),
+  p11Data("a control of the regulation with no row", `${P11} controls:`, { rows: P11_ROWS.filter((row) => row.ref !== "11.10(e)") }),
+  p11Data("a row outside the regulation's controls", `${P11} controls:`, { rows: [...P11_ROWS, { ...plantedRowFor({ key: "11.20", subpart: "B", title: "Extra" }) }] }),
+  p11Data("a paragraph of § 11.10 that does not exist", `${P11} controls:`, { rows: [...P11_ROWS.slice(0, 11), { ...plantedRowFor({ key: "11.10(l)", subpart: "B", title: undefined }) }, ...P11_ROWS.slice(11)] }),
+  p11Data("a repeated row", `${P11} controls:`, { rows: [...P11_ROWS, P11_ROWS[rowIndex("11.50")]] }),
+  p11Data("rows out of the regulation's order", `${P11} order:`, { rows: [P11_ROWS[rowIndex("11.50")], ...P11_ROWS.filter((row) => row.ref !== "11.50")] }),
+  p11Data("a row in the wrong subpart", `${P11} subpart:`, { rows: patched("11.100", { subpart: "B" }) }),
+  p11Data("a section row without eCFR's title", `${P11} title:`, { rows: patched("11.30", { title: "Open systems" }) }),
+  p11Data("a paragraph label not marked editorial", `${P11} label:`, { rows: patched("11.10(a)", { editorial: false }) }),
+  p11Data("a section row marked editorial", `${P11} label:`, { rows: patched("11.50", { editorial: true }) }),
+  ...FORBIDDEN_CASES,
+  p11Data("a forbidden verb in the supports cell", `${P11} verb:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249) and complies." }),
+  }),
+  p11Data("a contributing supports cell with no allowed verb", `${P11} verb-none:`, {
+    rows: patched("11.10(e)", { supports: "Contributes AuditDecisionSinkLive (BEH-QD-249)." }),
+  }),
+  p11Data('a "provides" not followed by "no"', `${P11} provides:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision and provides AuditDecisionSinkLive (BEH-QD-249)." }),
+  }),
+  p11Data("a supports cell naming no backing export or id", `${P11} evidence:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision.", evidence: [] }),
+  }),
+  p11Data("a cell citing a name its text does not carry", `${P11} evidence:`, {
+    rows: patched("11.10(e)", { evidence: ["AuditDecisionSinkLive", "BEH-QD-249", "hasSignature"] }),
+  }),
+  p11Data("a spec id in the text that is not cited", `${P11} evidence:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249, INV-QD-054)." }),
+  }),
+  p11Data("a does-not-address row that cites evidence", `${P11} evidence:`, { rows: patched("11.10(h)", { evidence: ["hasSignature"] }) }),
+  p11Data("a backing name that no public package root exports", "[api-name]", {
+    rows: patched("11.10(e)", { supports: "Records each decision through MadeUpSink (BEH-QD-249).", evidence: ["MadeUpSink", "BEH-QD-249"] }),
+  }),
+  p11Data("a backing id that is not in spec/", `${P11} spec:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-9999).", evidence: ["AuditDecisionSinkLive", "BEH-QD-9999"] }),
+  }),
+  p11Data("a signature section that omits signer authentication", `${P11} signature:`, {
+    rows: patched("11.50", { provide: "Your own store, with signature binding and the identification controls in full." }),
+  }),
+  p11Data("a signature section that omits signature binding", `${P11} signature:`, {
+    rows: patched("11.200", { provide: "Your own store, with signer authentication and the identification controls in full." }),
+  }),
+  p11Data("a signature section that omits the identification controls", `${P11} signature:`, {
+    rows: patched("11.300", { provide: "Your own store, with signer authentication and signature binding." }),
+  }),
+  p11Data("a missing disclosure", `${P11} disclosures:`, { disclosures: P11_DISCLOSURES.slice(0, 2) }),
+  p11Data("a disclosure with another lead", `${P11} disclosures:`, { disclosures: [{ ...P11_DISCLOSURES[0], lead: "Qadi is tamper-evident." }, ...P11_DISCLOSURES.slice(1)] }),
+  p11Data("a source that is not eCFR", `${P11} source:`, { source: { ...P11_SOURCE, url: "https://example.com/part-11" } }),
+  p11Data("an up-to-date date that is no day", `${P11} source:`, { source: { ...P11_SOURCE, upToDate: "December 2026" } }),
+  p11Data("no row at all", "[empty-input]", { rows: [] }),
+  p11Data("no public export to check against", "[empty-input]", { exports: new Set() }),
+  p11Page("a disclosure missing from the page", `${P11_PAGE} disclosure:`, { disclosures: P11_DISCLOSURES.slice(0, 2) }),
+  p11Page("a disclosure placed after the table", `${P11_PAGE} disclosure-order:`, { disclosures: P11_DISCLOSURES.slice(0, 2), afterTable: P11_DISCLOSURES.slice(2) }),
+  p11Page("a check glyph on the page", `${P11_PAGE} glyph:`, { extra: "<p>✓</p>" }),
+  p11Page("a heavy check glyph on the page", `${P11_PAGE} glyph:`, { extra: "<p>✔</p>" }),
+  p11Page("a ballot-box glyph on the page", `${P11_PAGE} glyph:`, { extra: "<p>☑</p>" }),
+  p11Page("a white-heavy-check glyph on the page", `${P11_PAGE} glyph:`, { extra: "<p>✅</p>" }),
+  p11Page("a check glyph written as an entity", `${P11_PAGE} glyph:`, { extra: "<p>&#10003;</p>" }),
+  p11Page("the Allow Green token in a style", `${P11_PAGE} green:`, { styles: ".x{color:oklch(0.75 0.14 150)}" }),
+  p11Page("the Allow Green token in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:oklch(0.75 0.14 150)}"]),
+  p11Page("the Allow Green token in the markup",`${P11_PAGE} green:`, { extra: '<p style="color: oklch(0.75 0.14 150 / 0.5)">ok</p>' }),
+  p11Page("a caption without the eCFR URL", `${P11_PAGE} caption:`, { caption: "Controls of 21 CFR Part 11, up to date as of 2026-12-03." }),
+  p11Page("a caption without the date", `${P11_PAGE} caption:`, { caption: `Controls of 21 CFR Part 11. Source: <a href="${P11_SOURCE.url}">eCFR</a>` }),
+  p11Page("a count line that disagrees with the rows", `${P11_PAGE} count:`, { count: "17 controls. Qadi supports part of 17 of them and does not address the other 0. For every one of the 17, you provide something." }),
+  p11Page("a row without its anchor", `${P11_PAGE} anchor:`, { anchors: P11_ROWS.slice(1).map((row) => slugOf(row.ref)) }),
+  p11Page("two rows sharing an id", `${P11_PAGE} anchor:`, { anchors: [slugOf("11.30"), ...P11_ROWS.map((row) => slugOf(row.ref))] }),
+  p11Page("a forbidden verb on the page", `${P11_PAGE} verb:`, { extra: "<p>This table ensures nothing.</p>" }),
+  p11Page('a "provides" on the page without "no"', `${P11_PAGE} provides:`, { extra: "<p>Qadi provides audit trails.</p>" }),
+  p11Page("a page that lost its not-support sentence", `${P11_PAGE} sentence:`, { sentence: "" }),
+  p11Page("a page with no Part 11 section", `${P11_PAGE} section:`, { section: false }),
+  { label: "no built page at all", kind: "page", input: { html: undefined, styles: [], data: plantedP11() }, expect: "[empty-input]" },
+]);
+
+const judgePart11 = ({ kind, input }) => (kind === "page" ? checkPart11Page(input) : checkPart11Data(input));
+
+/** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
+export const runPart11SelfCheck = () =>
+  PART11_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : PART11_SELF_CHECK.filter((planted) => {
+        const { problems } = judgePart11(planted);
         return Array.isArray(planted.expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(planted.expect));
       }).map(({ label }) => label);
