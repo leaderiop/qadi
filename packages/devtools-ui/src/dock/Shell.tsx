@@ -34,7 +34,9 @@ import { Log } from "./Log.tsx";
 import { Inspector } from "./panels/Inspector.tsx";
 import { PolicyExplorer } from "./panels/PolicyExplorer.tsx";
 import { RoleViewer } from "./panels/RoleViewer.tsx";
+import { QuestionsPanel } from "./panels/QuestionsPanel.tsx";
 import { ServicesPanel } from "./panels/ServicesPanel.tsx";
+import { Simulator } from "./panels/Simulator.tsx";
 import { focusWithRing } from "./Focus.ts";
 import { useStore } from "./Store.ts";
 import type { CustomProperties } from "./Store.ts";
@@ -333,6 +335,8 @@ function OpenDock(props: {
           {tab === "policies" && <PolicyExplorer session={model.explorer} />}
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} />}
           {tab === "services" && <ServicesPanel model={model} />}
+          {tab === "questions" && <QuestionsPanel model={model} sessions={sessions} />}
+          {tab === "simulator" && <Simulator session={model.simulation} />}
         </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />

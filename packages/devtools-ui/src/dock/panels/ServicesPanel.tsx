@@ -19,18 +19,13 @@ import * as Match from "effect/Match";
 import type { ReactElement, ReactNode } from "react";
 import { CallsView } from "@qadi/devtools";
 import type { DockModel, PortCardRow, ServicesView } from "@qadi/devtools";
-import { diagnosticsStopCardOf } from "../../state/StopCard.ts";
 import { useStore } from "../Store.ts";
-import { StoppedBox } from "./StoppedBox.tsx";
+import { DiagnosticsNotice } from "./DiagnosticsNotice.tsx";
 
 /** What the services tab is drawn from. */
 export interface ServicesPanelProps {
   readonly model: DockModel;
 }
-
-const STARTING_LEAD = "Waiting for the first sample.";
-const STARTING_BODY =
-  "Diagnostics has started and has not read anything yet. This screen fills in when the first sample arrives.";
 
 /**
  * What a port was actually asked, most recent first.
@@ -147,15 +142,9 @@ const screenOf: (self: ServicesView) => ReactNode = Match.type<ServicesView>().p
 export function ServicesPanel({ model }: ServicesPanelProps): ReactElement {
   const view = useStore(model.services);
   const { status } = useStore(model.diagnostics);
-  const stop = diagnosticsStopCardOf(status);
   return (
     <div className="qd-services" data-testid="qadi-services" data-diagnostics-status={status._tag}>
-      {status._tag === "Starting" && (
-        <div className="qd-card qd-wrap" data-testid="qadi-diagnostics-starting">
-          <strong>{STARTING_LEAD}</strong> {STARTING_BODY}
-        </div>
-      )}
-      {stop !== undefined && <StoppedBox view={stop} onRestart={() => model.diagnostics.restart()} />}
+      <DiagnosticsNotice model={model} />
       {screenOf(view)}
 
       <p className="qd-muted qd-wrap" data-testid="qadi-activity-scope">
