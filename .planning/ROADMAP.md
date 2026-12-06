@@ -560,7 +560,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
 - [x] **Phase 129: Facts foundation and truth corrections** - Every version, package list, Node floor and gate count the site shows renders from one reader of its repo source, and every false claim the review found is corrected (completed 2026-12-05)
 - [x] **Phase 130: Built-site gates** - A link gate and a claims gate over the built site run as `pnpm check` steps, so a broken link or a false claim fails before anyone reads it (completed 2026-12-05)
 - [x] **Phase 131: Docs versus npm** - A "docs track main" banner on every docs page and doc examples compiled against the packed tarballs, with the gap to npm 0.12.0 measured once (completed 2026-12-05)
-- [ ] **Phase 132: Playground core** - On `/playground` a visitor edits a policy, a subject and a resource and sees the real `@qadi/core` decision, trace and explanation, safely, lazily and shareable by URL
+- [x] **Phase 132: Playground core** - On `/playground` a visitor edits a policy, a subject and a resource and sees the real `@qadi/core` decision, trace and explanation, safely, lazily and shareable by URL (completed 2026-12-06)
 - [ ] **Phase 133: Playground depth** - Assertions, a trace diff, a "who can do this?" tab, the compiled SQL `WHERE`, and an accessible highlighted editor
 - [ ] **Phase 134: Landing value** - An outcome-led hero, the reader's problem first, everything visible through index pages, an honest `/compare`, one policy on three surfaces, and a Part 11 control table
 - [ ] **Phase 135: Site UX** - No overlap at any width, readable hero code, bounded motion, a joined Arabic wordmark, one header everywhere, and a favicon and og:image on every page
@@ -678,7 +678,7 @@ Plans:
   4. A playground state can be shared by URL; opening a shared URL decodes it through the same guarded path, and a hostile or malformed fragment falls back to the default with a readable error (PLAY-04).
   5. The playground loads lazily on its own route within a 200 KB gzip budget and the landing bundle contains no Effect (both measured and recorded); the page labels the trace as the developer view and says it evaluates `main`; `PRODUCT.md` no longer says no evaluator exists (PLAY-05).
 
-**Plans**: 10/10 plans executed
+**Plans**: 10/10 plans complete
 
 Plans:
 **Wave 1**
@@ -802,7 +802,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 129. Facts foundation and truth corrections | 7/7 | Complete    | 2026-12-05 |
 | 130. Built-site gates | 4/4 | Complete    | 2026-12-05 |
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
-| 132. Playground core | 10/10 | In Progress | - |
+| 132. Playground core | 10/10 | Complete    | 2026-12-06 |
 | 133. Playground depth | 0/TBD | Not started | - |
 | 134. Landing value | 0/TBD | Not started | - |
 | 135. Site UX | 0/TBD | Not started | - |

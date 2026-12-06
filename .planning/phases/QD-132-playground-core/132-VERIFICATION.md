@@ -1,7 +1,7 @@
 ---
 phase: QD-132-playground-core
 verified: 2026-12-06T00:00:00Z
-status: human_needed
+status: passed
 score: 5/5 must-haves verified
 covered_files:
   - ".planning/phases/QD-132-playground-core/132-01-PLAN.md"
@@ -49,7 +49,7 @@ human_verification:
 
 **Phase Goal:** A visitor on `/playground` edits a policy, a subject and a resource and sees the decision, the trace and the explanation computed by the real `@qadi/core` build in the browser, with hostile input handled safely, the route loaded lazily within budget, and a state a visitor can share.
 **Verified:** 2026-12-06
-**Status:** human_needed (all five success criteria verified in code and by tests I re-ran; two residual items need a human or a non-Chromium browser)
+**Status:** passed, with the two human items deferred by the owner (2026-12-06). The verifier returned human_needed: all five success criteria verified in code and by tests it re-ran, two residual items need a human or a non-Chromium browser. The orchestrator then ran the phase's specs in Playwright's Firefox and WebKit (results in `132-UAT.md`), and the owner chose to complete the phase with both items kept pending in `132-UAT.md` for `/gsd-verify-work 132` (the network item after deployment).
 **Re-verification:** No, initial verification
 
 ## Goal Achievement
