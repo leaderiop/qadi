@@ -4,8 +4,8 @@ import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
 import { GapCount } from "@qadi/core";
-import { DockExplanation, DropTotal, StoppedFeed, explanationAlert, ingestAll, makeExternalStore } from "@qadi/devtools";
-import type { DropLedger, Timeline } from "@qadi/devtools";
+import { DockExplanation, DropTotal, StoppedFeed, explanationAlert, ingestAll, makeDockModel, makeExternalStore } from "@qadi/devtools";
+import type { DropLedger, ReadableStore, Timeline } from "@qadi/devtools";
 import { makeAnnouncer, summarise } from "../../src/state/Announcer.ts";
 import { orphan, stored, timelineOf } from "../support/timelines.ts";
 
@@ -210,6 +210,22 @@ describe("the polite region (BEH-QD-944, DVISL-04, T-122-26)", () => {
     }),
   );
 
+  it.effect("adds no drop clause for drops that were already announced", () =>
+    Effect.gen(function* () {
+      const { model, arrive, drops } = fixture();
+      const announcer = yield* makeAnnouncer(model);
+      yield* started;
+      drops.set(ledger(4));
+      arrive(many(1, "allow"));
+      yield* TestClock.adjust("3 seconds");
+      assert.strictEqual(announcer.polite.getSnapshot(), "1 new: 1 allowed; 4 dropped");
+
+      arrive(many(2, "deny"));
+      yield* TestClock.adjust("3 seconds");
+      assert.strictEqual(announcer.polite.getSnapshot(), "2 new: 2 denied");
+    }),
+  );
+
   it.effect("says at least when a gap is unknown, and counts again from zero after the ledger resets", () =>
     Effect.gen(function* () {
       const { model, arrive, drops } = fixture();
@@ -227,18 +243,47 @@ describe("the polite region (BEH-QD-944, DVISL-04, T-122-26)", () => {
     }),
   );
 
-  it.effect("stops when the scope closes: no tick, no listener", () =>
+  it.effect("stops when the scope closes: no tick, and both listeners removed", () =>
     Effect.gen(function* () {
-      const { model, timeline, arrive } = fixture();
+      const { model, timeline, explanation, arrive } = fixture();
+      let live = 0;
+      const counting = <A>(store: ReadableStore<A>): ReadableStore<A> => ({
+        getSnapshot: store.getSnapshot,
+        subscribe: (listener) => {
+          live += 1;
+          const release = store.subscribe(listener);
+          return () => {
+            live -= 1;
+            release();
+          };
+        },
+      });
       const scope = yield* Scope.make();
-      const announcer = yield* makeAnnouncer(model).pipe(Scope.provide(scope));
+      const announcer = yield* makeAnnouncer({ ...model, timeline: counting(timeline), explanation: counting(explanation) }).pipe(
+        Scope.provide(scope),
+      );
       yield* started;
+      assert.strictEqual(live, 2);
       yield* Scope.close(scope, Exit.void);
+      assert.strictEqual(live, 0);
 
       arrive(many(3, "allow"));
       yield* TestClock.adjust("10 seconds");
       assert.strictEqual(announcer.polite.getSnapshot(), "");
-      assert.strictEqual(timeline.getSnapshot().entries.length, 3);
+    }),
+  );
+});
+
+describe("over the real dock model (BEH-QD-944, DVISL-04)", () => {
+  it.effect("a DockModel is what the announcer reads, and a record it accepts is announced within 3 s", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const announcer = yield* makeAnnouncer(model);
+      yield* started;
+      model.timeline.acceptMany([stored("a", 1), stored("b", 2, "deny")]);
+      yield* TestClock.adjust("3 seconds");
+      assert.strictEqual(announcer.polite.getSnapshot(), "2 new: 1 allowed, 1 denied");
+      assert.strictEqual(announcer.alert.getSnapshot(), "");
     }),
   );
 });
