@@ -121,8 +121,15 @@ try {
   process.exit(1);
 }
 const landing = await import(pathToFileURL(join(ROOT, "apps/website/src/data/landing-content.js")).href);
-const { lines: heroLines, rolesCode } = landing;
-const samples = { hero: heroLines, roles: rolesCode };
+const { lines: heroLines, rolesCode, surfaceCan, surfacePolicy, surfaceRoute, surfaceSql } = landing;
+const samples = {
+  hero: heroLines,
+  roles: rolesCode,
+  "surface-policy": surfacePolicy,
+  "surface-route": surfaceRoute,
+  "surface-can": surfaceCan,
+  "surface-sql": surfaceSql,
+};
 const sampleProblems = compareLandingSamples(mirrorText, samples);
 for (const problem of sampleProblems) console.error(`landing-samples  ${problem}`);
 if (sampleProblems.length > 0) process.exit(1);

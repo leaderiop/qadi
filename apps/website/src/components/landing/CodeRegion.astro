@@ -1,0 +1,23 @@
+---
+// One code block of the landing, rendered from tokens (LAND-06, LAND-04).
+//
+// A focusable scroll region: a line longer than its column scrolls inside the block and never widens the page. Its
+// classes live in landing.css, and its colours are the hero's `codeColors`.
+import { codeColors } from "../../data/landing-content.js";
+
+interface Props {
+  label: string;
+  lines: ReadonlyArray<{ readonly t: ReadonlyArray<readonly [string, keyof typeof codeColors]> }>;
+}
+const { label, lines } = Astro.props;
+---
+
+<div class="code-region mono" role="region" aria-label={label} tabindex="0">
+  {lines.map((line) => (
+    <div>
+      {line.t.map(([text, tag]) => (
+        <span style={`color:${codeColors[tag]}`}>{text}</span>
+      ))}
+    </div>
+  ))}
+</div>

@@ -9,6 +9,7 @@
  * is out of scope, so the merge gate takes no live input. Below astro's Node floor the site
  * build skips and leaves no `dist/`, so this gate states the same skip and exits 0.
  */
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LINKS_SELF_CHECK, checkLinks, runLinksSelfCheck } from "./lib/website-links.mjs";
 import {
@@ -65,7 +66,11 @@ try {
   process.exit(1);
 }
 
-const { problems, links, fragments, reached } = checkLinks({ ...built, floor: LINK_FLOOR });
+// The playground's state fragment `#preset=<id>` is no element id; the ids it may name are the presets'.
+const presetIds = new Set(
+  JSON.parse(readFileSync(join(ROOT, "apps/website/src/data/playground-presets.json"), "utf8")).map((preset) => preset.id),
+);
+const { problems, links, fragments, reached } = checkLinks({ ...built, floor: LINK_FLOOR, presetIds });
 for (const problem of problems) console.error(`website-links  ${problem}`);
 if (problems.length > 0) process.exit(1);
 console.log(

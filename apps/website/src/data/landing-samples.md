@@ -61,3 +61,77 @@ const reviewer = role({ name: "reviewer", permissions: [writeDoc] });
 const admin    = role({ name: "admin", inherits: [editor, reviewer] });
 // landing-sample: end
 ```
+
+The panel in section 02 is one policy on three surfaces: the route, the component and the SQL condition all read
+`editOwnDraft`, the playground preset `author-edits-own-draft`.
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import {
+  allOf,
+  eq,
+  hasResourceAttribute,
+  hasRole,
+  permission,
+  subjectId,
+  toPredicate,
+} from "@qadi/core";
+import { addGuardedRoute } from "@qadi/http";
+import { compileSql } from "@qadi/predicate-sql";
+
+declare const draft: { readonly id: string; readonly authorId: string };
+
+// landing-sample: surface-policy
+const editOwnDraft = allOf([
+  hasRole("author"),
+  hasResourceAttribute("authorId", eq(subjectId())),
+]);
+// landing-sample: end
+
+// landing-sample: surface-route
+addGuardedRoute(
+  "PUT",
+  "/drafts/:id",
+  permission("draft", "edit"),
+  editOwnDraft,
+  () => Effect.succeed(draft),
+)(() =>
+  Effect.succeed(
+    HttpServerResponse.text("saved"),
+  ),
+);
+// landing-sample: end
+
+// landing-sample: surface-sql
+const where = toPredicate(editOwnDraft, {
+  action: "edit",
+}).pipe(
+  Effect.flatMap((predicate) =>
+    compileSql(predicate, {
+      dialect: "postgres",
+    })
+  ),
+);
+// landing-sample: end
+```
+
+```tsx
+import { Can } from "@qadi/react";
+import { allOf, eq, hasResourceAttribute, hasRole, subjectId } from "@qadi/core";
+
+declare const draft: { readonly id: string; readonly authorId: string };
+const editOwnDraft = allOf([
+  hasRole("author"),
+  hasResourceAttribute("authorId", eq(subjectId())),
+]);
+
+// landing-sample: surface-can
+<Can
+  policy={editOwnDraft}
+  resource={draft}
+>
+  <button>Edit draft</button>
+</Can>;
+// landing-sample: end
+```

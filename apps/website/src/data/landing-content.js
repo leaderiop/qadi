@@ -156,7 +156,7 @@ export const proofBars = ({ gateCount, coverage }) => [
 // `hasRole` step exercises.
 export const pageSections = [
   { id: "problem", n: "01", title: "the problem" },
-  { id: "compare", n: "02", title: "where it sits" },
+  { id: "surfaces", n: "02", title: "one policy, three surfaces" },
   { id: "features", n: "03", title: "features" },
   { id: "models", n: "04", title: "models" },
   { id: "packages", n: "05", title: "packages" },
@@ -211,6 +211,80 @@ export const rolesCode = [
   { t: [["const", "k"], [" reviewer = role({ name: ", "p"], ['"reviewer"', "s"], [", permissions: [writeDoc] });", "p"]] },
   { t: [["const", "k"], [" admin    = role({ name: ", "p"], ['"admin"', "s"], [", inherits: [editor, reviewer] });", "p"]] },
 ];
+
+/**
+ * The playground preset section 02's three surfaces share (LAND-06). `Surfaces.astro` runs the preset's policy through the
+ * playground engine at build time, and `surfaces.test.ts` requires the policy shown below to equal that preset's.
+ */
+export const surfacePresetId = "author-edits-own-draft";
+
+/** @typedef {keyof typeof codeColors} Tag */
+
+const TOKEN = /("(?:[^"\\]|\\.)*")|\b(const|await)\b|([A-Za-z_$][\w$]*)(?=\()|(?<=<)([A-Z]\w*)/g;
+
+/**
+ * One source line as tokens: strings `s`, `const` and `await` `k`, a called name or a component `f`, the rest `p`. The tokens
+ * join back to `text`, so the line the page renders is the line `landing-samples.md` compiles.
+ *
+ * @param {string} text
+ * @returns {{ t: Array<[string, Tag]> }}
+ */
+const code = (text) => {
+  /** @type {Array<[string, Tag]>} */
+  const t = [];
+  let at = 0;
+  for (const m of text.matchAll(TOKEN)) {
+    if (m.index > at) t.push([text.slice(at, m.index), "p"]);
+    t.push([m[0], m[1] !== undefined ? "s" : m[2] !== undefined ? "k" : "f"]);
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) t.push([text.slice(at), "p"]);
+  return { t };
+};
+
+// The regions of `landing-samples.md` the panel shows, line for line: the doc-examples gate compiles the regions against
+// the packed packages and requires each to equal the text of these tokens.
+export const surfacePolicy = [
+  "const editOwnDraft = allOf([",
+  '  hasRole("author"),',
+  '  hasResourceAttribute("authorId", eq(subjectId())),',
+  "]);",
+].map(code);
+
+export const surfaceRoute = [
+  "addGuardedRoute(",
+  '  "PUT",',
+  '  "/drafts/:id",',
+  '  permission("draft", "edit"),',
+  "  editOwnDraft,",
+  "  () => Effect.succeed(draft),",
+  ")(() =>",
+  "  Effect.succeed(",
+  '    HttpServerResponse.text("saved"),',
+  "  ),",
+  ");",
+].map(code);
+
+export const surfaceCan = [
+  "<Can",
+  "  policy={editOwnDraft}",
+  "  resource={draft}",
+  ">",
+  "  <button>Edit draft</button>",
+  "</Can>;",
+].map(code);
+
+export const surfaceSql = [
+  "const where = toPredicate(editOwnDraft, {",
+  '  action: "edit",',
+  "}).pipe(",
+  "  Effect.flatMap((predicate) =>",
+  "    compileSql(predicate, {",
+  '      dialect: "postgres",',
+  "    })",
+  "  ),",
+  ");",
+].map(code);
 
 export const stepInfo = [
   { n: "01", title: "Compose the policy", body: "Matchers combine with allOf: the subject must hold the editor role and the read permission, with visibility limited to id and title. Built once at module level: policies are values." },

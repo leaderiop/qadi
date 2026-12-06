@@ -137,12 +137,6 @@ button:focus-visible,
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
-@keyframes beamDot {
-  0% { left: 0%; opacity: 0; }
-  8% { opacity: 1; }
-  92% { opacity: 1; }
-  100% { left: 100%; opacity: 0; }
-}
 @keyframes floaty {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-8px); }
@@ -154,16 +148,6 @@ button:focus-visible,
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
-}
-@keyframes swapA {
-  0%, 42% { opacity: 1; }
-  50%, 92% { opacity: 0; }
-  100% { opacity: 1; }
-}
-@keyframes swapB {
-  0%, 42% { opacity: 0; }
-  50%, 92% { opacity: 1; }
-  100% { opacity: 0; }
 }
 @keyframes starSpin {
   to { transform: rotate(360deg); }
@@ -681,7 +665,7 @@ body.reveal-armed .reveal.in-view {
     gap: 32px !important;
   }
   #problem,
-  #compare,
+  #surfaces,
   #dag,
   #features,
   #models,
@@ -812,5 +796,107 @@ body.reveal-armed .reveal.in-view {
   body.reveal-armed .reveal {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Section 02 (LAND-06) and the Promise callout (LAND-04): one policy panel, one code-block shape. A code block is a
+   focusable scroll region, so a line longer than its column scrolls inside it and never widens the page. */
+.code-region {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  white-space: pre;
+  background: var(--ink-void);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.surface-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: var(--ink-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+}
+.surface-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--parchment-dim);
+}
+.surface-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.surface-col {
+  min-width: 0;
+}
+.surface-sql {
+  display: block;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--parchment-code);
+  overflow-wrap: anywhere;
+}
+.surface-params {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+  overflow-wrap: anywhere;
+}
+.surface-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+.surface-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--verdict-teal-bright);
+}
+@media (min-width: 60rem) {
+  .surface-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.promise-callout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+  padding: 24px;
+  background: var(--ink-raised);
+  border: 1px solid oklch(0.72 0.15 195 / 0.3);
+  border-radius: 10px;
+}
+.promise-callout > * {
+  min-width: 0;
+}
+.promise-callout h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--parchment);
+}
+.promise-callout p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+@media (min-width: 48rem) {
+  .promise-callout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
   }
 }

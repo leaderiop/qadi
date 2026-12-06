@@ -104,6 +104,9 @@ const resolveLink = (page, value, files) => {
   return { target: candidates.find((candidate) => files.has(candidate)), path, fragment };
 };
 
+const PLAYGROUND = "/playground/index.html";
+const PRESET_FRAGMENT = "preset=";
+
 const decodeFragment = (fragment) => {
   try {
     return decodeURIComponent(fragment);
@@ -117,8 +120,12 @@ const decodeFragment = (fragment) => {
  *
  * `pages` is `Map<site path, html>` and `files` the set of every built file. A problem is
  * `[tag] <where>: <detail>`; an empty `problems` means the site passes.
+ *
+ * `presetIds` is the playground's preset ids. The playground reads its state from the fragment, so
+ * `/playground/#preset=<id>` names no element id and is accepted exactly when `<id>` is a preset
+ * (LAND-06); on any other page, or for any other value, a fragment still has to name an id.
  */
-export const checkLinks = ({ pages, files, floor }) => {
+export const checkLinks = ({ pages, files, floor, presetIds = new Set() }) => {
   if (pages.size === 0) return { problems: ["[empty-input] no built page"], links: 0, fragments: 0, reached: 0 };
   const problems = [];
   const keys = [...pages.keys()].sort(compareCodeUnits);
@@ -140,7 +147,8 @@ export const checkLinks = ({ pages, files, floor }) => {
         fragments += 1;
         const wanted = decodeFragment(fragment);
         // The HTML spec scrolls to the top for `#top` whatever the ids are, in any case.
-        if (wanted.toLowerCase() !== "top" && !scanned.get(target).ids.has(wanted)) {
+        const preset = target === PLAYGROUND && wanted.startsWith(PRESET_FRAGMENT) && presetIds.has(wanted.slice(PRESET_FRAGMENT.length));
+        if (wanted.toLowerCase() !== "top" && !preset && !scanned.get(target).ids.has(wanted)) {
           problems.push(`[missing-fragment] ${page}: ${value} (no id "${wanted}" on ${target})`);
         }
       }
@@ -191,12 +199,13 @@ const PAGES = {
   ),
   "/docs/index.html": page("", `${SIDEBAR}<a href="a/">relative</a>`),
   "/docs/a/index.html": page("", `${SIDEBAR}<a href="../">up</a><h2 id="sec">S</h2>`),
+  "/playground/index.html": page("", '<a href="#preset=known">self</a>'),
 };
 const site = (patch, floor = 1) => {
   const records = { ...PAGES, ...patch };
   for (const key of Object.keys(records)) if (records[key] === null) delete records[key];
   const pages = new Map(Object.entries(records));
-  return { pages, files: new Set([...pages.keys(), "/favicon.svg", "/img/x.png"]), floor };
+  return { pages, files: new Set([...pages.keys(), "/favicon.svg", "/img/x.png"]), floor, presetIds: new Set(["known"]) };
 };
 const planted = (label, expect, patch, floor) => ({ label, input: site(patch, floor), expect });
 const withBody = (key, extra) => ({ [key]: PAGES[key].replace("</body>", `${extra}</body>`) });
@@ -219,6 +228,9 @@ export const LINKS_SELF_CHECK = Object.freeze([
     ...withBody("/index.html", '<a href="/docs/a/#m">x</a>'),
     ...withBody("/docs/a/index.html", '<meta name="m">'),
   }),
+  planted("a link to a known preset", [], withBody("/index.html", '<a href="/playground/#preset=known">x</a>')),
+  planted("a link to a preset no one defines", "[missing-fragment]", withBody("/index.html", '<a href="/playground/#preset=unknown">x</a>')),
+  planted("a preset fragment on a page that is not the playground", "[missing-fragment]", withBody("/index.html", '<a href="/docs/a/#preset=known">x</a>')),
   planted("a docs page no sidebar link reaches", "[orphan-page]", { "/docs/z/index.html": page("", SIDEBAR) }),
   planted("a scan below the floor", "[link-floor]", {}, 1000),
   planted("no page at all", "[empty-input]", { "/index.html": null, "/docs/index.html": null, "/docs/a/index.html": null }),

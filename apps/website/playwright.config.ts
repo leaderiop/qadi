@@ -3,8 +3,8 @@ import type { EditorMode } from "./e2e/fixtures.ts";
 
 /**
  * Chromium only, in two projects: the first drives plain text boxes and the second the code editor a visitor meets,
- * so every spec that edits a field passes with and without it (PLAY-10). The second skips the three specs that edit
- * no field text or choose their own mode: `cold-start`, `nav` and `editor`. Against `astro preview` of the production build, on `localhost`.
+ * so every spec that edits a field passes with and without it (PLAY-10). The second skips the four specs that edit
+ * no field text or choose their own mode: `cold-start`, `nav`, `editor` and `landing`. Against `astro preview` of the production build, on `localhost`.
  *
  * The playground's claims are about what ships: a cold first decision through a real module worker, and a page
  * that runs under its own CSP (PLAY-01). Both depend on what the build emits, so the suite serves `dist/` and
@@ -29,7 +29,7 @@ export default defineConfig<{ editorMode: EditorMode }>({
     {
       name: "chromium-editor",
       use: { ...devices["Desktop Chrome"], editorMode: "editor" },
-      testIgnore: /(cold-start|nav|editor)\.spec\.ts$/,
+      testIgnore: /(cold-start|nav|editor|landing)\.spec\.ts$/,
     },
   ],
   webServer: {
