@@ -193,6 +193,9 @@ importers:
       '@qadi/devtools':
         specifier: workspace:*
         version: link:../../packages/devtools
+      '@qadi/devtools-ui':
+        specifier: workspace:*
+        version: link:../../packages/devtools-ui
       '@qadi/http':
         specifier: workspace:*
         version: link:../../packages/http

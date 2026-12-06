@@ -11,6 +11,7 @@
 import { expect, test } from "@playwright/test";
 import * as Result from "effect/Result";
 import { decodeStoredRecord } from "@qadi/core";
+import { dock, filteredRowCount, openDock, pill, renderedRowsFrom } from "./dock.ts";
 
 const as = (user: string) => [{
   name: "qadi-newsroom-user",
@@ -19,28 +20,25 @@ const as = (user: string) => [{
   path: "/",
 }];
 
-/** Rows in the dock's Log whose environment badge reads `environment`. */
-const rowsFrom = (page: import("@playwright/test").Page, environment: string) =>
-  page
-    .locator(`[data-testid="qadi-log-row"] [data-environment="${environment}"]`)
-    .count();
-
 test.describe("the server's decision log in the dock", () => {
   test("an Edge-ingested record appears in the dock's Log", async ({ context, page }) => {
     // The chief editor holds `devtools:read`, so `/__decisions` is not refused.
     await context.addCookies(as("hakim"));
     await page.goto("/edge/double-count");
-    // The dock mounts client-side after hydration. Clicking before it does
-    // only passes by winning that race; this test is about what the dock
-    // shows, so it waits for the dock, as a reader would see the page.
-    await expect(page.getByTestId("qadi-devtools")).toBeVisible();
+    // The dock mounts client-side after hydration, collapsed to its pill. Clicking
+    // before it does only passes by winning that race; this test is about what the
+    // dock shows, so it waits for the island, as a reader would see the page.
+    await expect(pill(page)).toBeVisible();
 
     await page.click('[data-testid="edge-call"]');
     await expect(page.getByTestId("edge-result")).toContainText("forward failures 0", {
       timeout: 15_000,
     });
 
-    await expect.poll(() => rowsFrom(page, "Edge"), { timeout: 5_000 }).toBeGreaterThan(0);
+    // Opened after the call: the island collects while collapsed, and an open dock covers the
+    // lower half of the page the button sits in.
+    await openDock(page);
+    await expect.poll(() => renderedRowsFrom(page, "Edge"), { timeout: 5_000 }).toBeGreaterThan(0);
   });
 
   test("the dock shows server decisions older than any replay window", async ({ context, page, request }) => {
@@ -56,7 +54,11 @@ test.describe("the server's decision log in the dock", () => {
 
     await context.addCookies(as("hakim"));
     await page.goto("/newsroom");
-    await expect.poll(() => rowsFrom(page, "Server"), { timeout: 20_000 }).toBeGreaterThanOrEqual(40);
+    await openDock(page);
+    // The grid renders a window of rows, never all of them, so the count is the one it declares:
+    // filtered to the server's half, `aria-rowcount` is the header row and every Server decision.
+    await dock(page).getByRole("group", { name: "Environment" }).getByRole("button", { name: "Server" }).click();
+    await expect.poll(() => filteredRowCount(page), { timeout: 20_000 }).toBeGreaterThanOrEqual(40);
   });
 
   test("/api/__decisions/backlog decodes, element by element", async ({ request }) => {

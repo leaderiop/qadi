@@ -24,6 +24,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { hasRole } from "@qadi/core";
 import type { GateRegistry } from "@qadi/core";
 import { useDiagnostics } from "@qadi/devtools/react";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
 import { Can, QadiProvider, useDevtoolsFeed } from "@qadi/react";
 import { clientPortCalls, atoms } from "../src/client/atoms.ts";
 import { users } from "../src/domain/subjects.ts";
@@ -86,6 +87,33 @@ describe("the dock's gate registry", () => {
   });
 });
 
+/** The island's open shadow root: the one place the dock draws, found from the page's own container. */
+const islandRoot = (container: HTMLElement): ShadowRoot | undefined => {
+  for (const element of container.querySelectorAll("div")) {
+    if (element.shadowRoot !== null) return element.shadowRoot;
+  }
+  return undefined;
+};
+
+describe("the dock, mounted through QadiDevtools", () => {
+  it("draws inside an open shadow root and leaves the page's own tree alone", async () => {
+    const first = users[0];
+    if (first === undefined) throw new Error("nothing to evaluate with");
+    const Mounted = () => <QadiDevtools {...useDevtoolsFeed(dockExtras)} />;
+
+    const { container } = render(
+      <QadiProvider atoms={atoms} subject={first.subject}>
+        <Mounted />
+      </QadiProvider>,
+    );
+
+    // Collapsed at first, so what the shadow root holds is the pill, named for the toggle chord.
+    await waitFor(() => expect(islandRoot(container)?.querySelector("button.qd-pill")).not.toBeNull());
+    expect(container.querySelector("button.qd-pill")).toBeNull();
+    expect(container.querySelector('[role="region"]')).toBeNull();
+  });
+});
+
 describe("the dock's props", () => {
   it("the dock is not handed a mismatch count it would never show", () => {
     // A source assertion is the honest test: the observable symptom is "nothing".
@@ -93,5 +121,11 @@ describe("the dock's props", () => {
     // `QuestionsPanel.test.tsx` already pins that `hydration` hides it.
     const source = readFileSync(join(import.meta.dirname, "../src/client/Dock.tsx"), "utf8");
     expect(source).not.toContain("hydrationMismatches=");
+  });
+
+  it("is mounted through the island, with no spacer holding room for the old fixed dock", () => {
+    const source = readFileSync(join(import.meta.dirname, "../src/client/Dock.tsx"), "utf8");
+    expect(source).toContain("@qadi/devtools-ui/react");
+    expect(source).not.toContain("45vh");
   });
 });

@@ -2,8 +2,9 @@
 /**
  * The dock, wired the way a host would copy it.
  *
- * `DevtoolsDockProps` has eleven optional fields and a dock mounted with none
- * of them still renders every tab — each empty screen saying why it is empty
+ * `<QadiDevtools>` takes the island's options as props (`MountDevtoolsOptions`),
+ * all of them optional, and a dock mounted with none of them still renders every
+ * tab — each empty screen saying why it is empty
  * ([BEH-QD-218](../../../../spec/behaviors/28-devtools-screens.md)). That is the
  * right default and it is not what this example is for: the point here is to
  * wire the ones a host supplies — `source`, `catalogue`, `unknownParents` and
@@ -37,7 +38,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { describeDecodeRefusal, permissionKey, resolveRoleGraph } from "@qadi/core";
 import type { Role } from "@qadi/core";
 import { mergeSources, sourceFromStream } from "@qadi/devtools";
-import { DevtoolsDock } from "@qadi/devtools/react";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
 import { devtoolsPath } from "@qadi/http";
 import { useDevtoolsFeed, useSubject } from "@qadi/react";
 import { catalogue } from "../domain/policies.ts";
@@ -116,6 +117,9 @@ void Effect.runSync(
  */
 const dockExtras = { collector: clientPortCalls };
 
+/** At module scope for the same reason: the model compares its inputs by identity. */
+const dockCatalogue = { policies: catalogue, roles };
+
 export const Dock = () => {
   const feed = useDevtoolsFeed(dockExtras);
   const subject = useSubject();
@@ -156,16 +160,10 @@ export const Dock = () => {
           </p>
         )
         : null}
-      {/* The dock is fixed to the bottom 45vh of the viewport and sits above the
-          page, so without room to scroll into, whatever a page renders in its
-          lower half is under it and cannot be clicked — `/edge/double-count`'s
-          button was, once the dock had mounted. A spacer as tall as the dock
-          lets every element scroll clear of it. */}
-      <div aria-hidden="true" style={{ height: "45vh" }} />
-      <DevtoolsDock
+      <QadiDevtools
         {...feed}
         source={source}
-        catalogue={{ policies: catalogue, roles }}
+        catalogue={dockCatalogue}
         unknownParents={unknownParents}
         ports={browserPorts}
       />
