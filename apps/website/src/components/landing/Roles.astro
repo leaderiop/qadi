@@ -3,17 +3,13 @@
 //
 // Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
 // so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
-import SectionDivider from "../SectionDivider.astro";
-import { rolesCode } from "../../data/landing-content.js";
+import SectionHead from "./SectionHead.astro";
+import { rolesCode, sectionById } from "../../data/landing-content.js";
 
 ---
 
   <!-- ROLE DAG -->
-  <div id="dag" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
-    <SectionDivider />
-    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">07</div>
-    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">07 · roles</div>
-    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Permissions flow through a role DAG</h2>
+  <SectionHead section={sectionById("dag")} heading="Permissions flow through a role DAG">
     <div class="dag-grid" style="display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:center;">
       {/* Below ~640px the single-column .dag-grid gives this svg the full
           section width, which — at width:100% with no floor — scaled the
@@ -95,4 +91,4 @@ import { rolesCode } from "../../data/landing-content.js";
         </div>
       </div>
     </div>
-  </div>
+  </SectionHead>

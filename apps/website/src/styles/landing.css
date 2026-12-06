@@ -789,7 +789,7 @@ body.reveal-armed .reveal.in-view {
     grid-template-columns: 1fr !important;
   }
   .hero-grid {
-    padding: 56px 20px 48px !important;
+    padding: 48px 20px 32px !important;
     gap: 32px !important;
   }
   #problem,

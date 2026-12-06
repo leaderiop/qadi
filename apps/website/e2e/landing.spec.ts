@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import * as Effect from "effect/Effect";
 import { runSql } from "../src/playground/engine.js";
 import { presetTexts } from "../src/playground/view.js";
-import { surfacePresetId } from "../src/data/landing-content.js";
+import { pageSections, surfacePresetId } from "../src/data/landing-content.js";
 import { readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
 import { expect, test } from "./fixtures.ts";
 
@@ -153,4 +153,22 @@ test("LAND-03: section 01 is a landmark labelled by its h2, with its eyebrow at 
   const eyebrow = section.locator(".eyebrow");
   await expect(eyebrow).toHaveText("01 · the problem");
   await expect(eyebrow).toHaveCSS("font-weight", "600");
+});
+
+test("LAND-03: every pageSections entry is a landmark in order, labelled by an h2, and the rail lists the same ids", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "load" });
+  const landmarks = await page.locator("section.landing-section").evaluateAll((sections) =>
+    sections.map((section) => ({
+      id: section.id,
+      eyebrow: section.querySelector(".eyebrow")?.textContent ?? null,
+      label: document.getElementById(section.getAttribute("aria-labelledby") ?? "")?.tagName ?? null,
+    })),
+  );
+  expect(landmarks).toStrictEqual(
+    pageSections.map(({ id, n, title }) => ({ id, eyebrow: `${n} · ${title}`, label: "H2" })),
+  );
+  const rail = await page.locator(".section-rail-dot").evaluateAll((dots) => dots.map((dot) => dot.getAttribute("data-section")));
+  expect(rail).toStrictEqual(pageSections.map(({ id }) => id));
 });

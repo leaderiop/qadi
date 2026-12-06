@@ -3,9 +3,9 @@
 //
 // Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
 // so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
-import SectionDivider from "../SectionDivider.astro";
+import SectionHead from "./SectionHead.astro";
 import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
-import { proofBars } from "../../data/landing-content.js";
+import { proofBars, sectionById } from "../../data/landing-content.js";
 
 type Facts = ReturnType<typeof readFacts>;
 interface Props {
@@ -15,12 +15,8 @@ const { facts } = Astro.props;
 ---
 
   <!-- PROOF / GRAPHS -->
-  <div id="proof" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
-    <SectionDivider />
-    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">09</div>
-    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">09 · proof</div>
-    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Measured, not asserted</h2>
-    <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 36px;max-width:640px;">Numbers a merge gate actually checks, not a claim in a README.</p>
+  <SectionHead section={sectionById("proof")} heading="Measured, not asserted">
+    <Fragment slot="lede">Numbers a merge gate actually checks, not a claim in a README.</Fragment>
     <div class="proof-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px 40px;">
       {proofBars(facts).map((bar) => (
         <div>
@@ -47,4 +43,4 @@ restored  <span style="color:var(--seal-gold);">"fields" is gone</span></pre>
         <a href="/blog/introducing-qadi/" class="mono" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">Read the full story</a>
       </div>
     </div>
-  </div>
+  </SectionHead>

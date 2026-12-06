@@ -5,12 +5,12 @@
 // The code is rendered from tokens that `landing-samples.md` compiles against the packed packages. The `WHERE` fragment
 // and its parameters are not typed anywhere: the playground engine compiles the preset here, at build time, and the page
 // shows its answer verbatim, so no engine code reaches the browser. The build throws unless the preset compiles.
-import SectionDivider from "../SectionDivider.astro";
+import SectionHead from "./SectionHead.astro";
 import CodeRegion from "./CodeRegion.astro";
 import presets from "../../data/playground-presets.json";
 import { runSqlPromise } from "../../playground/engine.js";
 import { sqlView } from "../../playground/view.js";
-import { surfaceCan, surfacePolicy, surfacePresetId, surfaceRoute, surfaceSql } from "../../data/landing-content.js";
+import { surfaceCan, surfacePolicy, surfacePresetId, surfaceRoute, surfaceSql, sectionById } from "../../data/landing-content.js";
 
 const preset = presets.find((p) => p.id === surfacePresetId);
 if (preset === undefined) throw new Error(`[surfaces] no preset "${surfacePresetId}"`);
@@ -25,12 +25,8 @@ if (fragment === undefined) throw new Error(`[surfaces] preset "${surfacePresetI
 ---
 
   <!-- ONE POLICY, THREE SURFACES -->
-  <div id="surfaces" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
-    <SectionDivider />
-    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">02</div>
-    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">02 · one policy, three surfaces</div>
-    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Write the rule once</h2>
-    <p style="font-size:15px;line-height:1.6;color:var(--testimony-bright);margin:0 0 40px;max-width:68ch;">One policy value guards a route, gates a React component and compiles to a SQL condition. This one is a playground preset, so you can run it.</p>
+  <SectionHead section={sectionById("surfaces")} heading="Write the rule once">
+    <Fragment slot="lede">One policy value guards a route, gates a React component and compiles to a SQL condition. This one is a playground preset, so you can run it.</Fragment>
     <div class="surface-panel">
       <div>
         <div class="mono surface-label">policy · {surfacePresetId}</div>
@@ -59,4 +55,4 @@ if (fragment === undefined) throw new Error(`[surfaces] preset "${surfacePresetI
       </div>
       <a class="mono surface-link" href={`/playground/#preset=${surfacePresetId}`}>Open this policy in the playground<span aria-hidden="true">&nbsp;→</span></a>
     </div>
-  </div>
+  </SectionHead>

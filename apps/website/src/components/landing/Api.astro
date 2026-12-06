@@ -3,20 +3,16 @@
 //
 // Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
 // so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
-import SectionDivider from "../SectionDivider.astro";
-import { apiRows } from "../../data/landing-content.js";
+import SectionHead from "./SectionHead.astro";
+import { apiRows, sectionById } from "../../data/landing-content.js";
 
 ---
 
   <!-- API -->
-  <div id="api" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
-    <SectionDivider />
-    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">06</div>
-    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">06 · api</div>
-    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Which of the six to call</h2>
-    <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 36px;max-width:68ch;">
+  <SectionHead section={sectionById("api")} heading="Which of the six to call">
+    <Fragment slot="lede">
       The line that actually divides these: reporting versus enforcing. <span class="mono">decide</span> and <span class="mono">check</span> report: they hand back an answer and run nothing. <span class="mono">assert</span>, <span class="mono">enforce</span>, <span class="mono">enforceProjected</span> and <span class="mono">filter</span> enforce: each refuses an allow whose obligation nobody has discharged.
-    </p>
+    </Fragment>
     <div class="mono" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px;">
       <span id="api-rep-chip" style="font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:var(--footnote);transition:all 0.4s;">reporting: decide · check</span>
       <span id="api-enf-chip" style="font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:var(--footnote);transition:all 0.4s;">enforcing: assert · enforce · enforceProjected · filter</span>
@@ -47,4 +43,4 @@ import { apiRows } from "../../data/landing-content.js";
     <p style="font-size:13px;line-height:1.6;color:var(--footnote);margin:16px 0 0;max-width:68ch;">
       Beyond the six: <span class="mono">guard</span> hands the handler an <span class="mono">Authorized</span> witness as a value; <span class="mono">filterStream</span>, <span class="mono">decideSubjectsStream</span> and <span class="mono">filterSubjectsStream</span> are streamed siblings for collections too large to hold in memory.
     </p>
-  </div>
+  </SectionHead>
