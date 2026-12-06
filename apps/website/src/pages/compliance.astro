@@ -45,7 +45,6 @@ const description =
         --teal-dim: oklch(0.72 0.15 195 / 0.35);
         --gold: oklch(0.75 0.13 80);
         --gold-dim: oklch(0.75 0.13 80 / 0.35);
-        --danger: oklch(0.65 0.16 25);
         --font-serif: "Marcellus", "Iowan Old Style", Georgia, serif;
         --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -191,7 +190,7 @@ const description =
       .principle .mono {
         display: block;
         margin-top: 0.35rem;
-        color: var(--text-faint);
+        color: var(--text-muted);
         font-size: 0.78rem;
       }
 
@@ -292,22 +291,23 @@ const description =
         line-height: 1.55;
       }
 
+      /* A disclosure, not a Deny: Seal Gold, as on every non-decision state. */
       .not-list .glyph {
-        color: var(--danger);
+        color: var(--gold);
         flex-shrink: 0;
         font-family: var(--font-mono);
       }
 
       .callout-warn {
         background: var(--bg-card);
-        border: 1px solid oklch(0.65 0.16 25 / 0.4);
+        border: 1px solid oklch(0.75 0.13 80 / 0.6);
         border-radius: 8px;
         padding: 1.15rem 1.4rem;
         font-size: 0.95rem;
       }
 
       .callout-warn .callout-label {
-        color: var(--danger);
+        color: var(--gold);
       }
 
       .callout-warn p:last-child {
@@ -341,7 +341,7 @@ const description =
 
       .stat .label {
         font-size: 0.82rem;
-        color: var(--text-faint);
+        color: var(--text-muted);
       }
 
       .inv-table {
@@ -370,8 +370,8 @@ const description =
         font-size: 0.72rem;
         letter-spacing: 0.06em;
         text-transform: uppercase;
-        color: var(--text-faint);
-        font-weight: 500;
+        color: var(--text-muted);
+        font-weight: 600;
       }
 
       .inv-table td.id {
@@ -397,6 +397,214 @@ const description =
       .measured-line strong {
         color: var(--teal);
         font-family: var(--font-sans);
+      }
+
+      /* ---------- 21 CFR Part 11 table ---------- */
+
+      /* The page's own tokens only; no verdict colour: a table of responsibilities is not a verdict. Text sizes are 15, 13 and 12 px. */
+      .disclosures {
+        background: var(--bg-card);
+        border: 1px solid oklch(0.75 0.13 80 / 0.6);
+        border-radius: 8px;
+        padding: 16px 24px;
+        margin-bottom: 1.4rem;
+      }
+
+      .disclosures-label {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 12px;
+      }
+
+      .disclosures ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .disclosures li {
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--text-muted);
+      }
+
+      .p11-count {
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--text);
+        margin: 0 0 1.4rem;
+      }
+
+      .p11 {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+
+      .p11 code {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+
+      .p11 caption {
+        caption-side: top;
+        text-align: left;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--text-muted);
+        padding: 0 0 12px;
+        overflow-wrap: anywhere;
+      }
+
+      .p11 caption a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .col-control {
+        width: 24%;
+      }
+
+      .col-supports,
+      .col-provide {
+        width: 38%;
+      }
+
+      .p11-head th,
+      .p11-subpart th {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        text-align: left;
+      }
+
+      .p11-head th {
+        background: var(--bg-raised);
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-soft);
+      }
+
+      .p11-subpart th {
+        padding: 24px 16px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .p11 td,
+      .p11 th.p11-control {
+        padding: 16px;
+        vertical-align: top;
+        text-align: left;
+        font-weight: 400;
+        color: var(--text-muted);
+        background: var(--bg-card);
+        border-bottom: 1px solid var(--border-soft);
+      }
+
+      .p11-ref {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--gold);
+      }
+
+      .p11-title {
+        display: block;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .p11-editorial {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      .p11-label {
+        display: none;
+      }
+
+      .p11-diamond {
+        color: var(--gold);
+        vertical-align: -1px;
+        margin-right: 8px;
+      }
+
+      /* Under 48rem each row is a stacked card. The roles are written on the elements, because a display other than
+         `table` strips them in some browsers; the header row stays for assistive technology, and each cell carries its
+         own visible label as text. */
+      @media (max-width: 47.99rem) {
+        .p11,
+        .p11 caption,
+        .p11 tbody,
+        .p11 tr,
+        .p11 th,
+        .p11 td {
+          display: block;
+        }
+
+        .p11 colgroup {
+          display: none;
+        }
+
+        .p11-head {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+
+        .p11-subpart th {
+          padding: 24px 0 8px;
+        }
+
+        .p11 tr:not(.p11-subpart) {
+          background: var(--bg-card);
+          border: 1px solid var(--border-soft);
+          border-radius: 8px;
+          padding: 16px;
+          margin-top: 16px;
+        }
+
+        .p11 td,
+        .p11 th.p11-control {
+          padding: 0;
+          background: none;
+          border-bottom: 0;
+        }
+
+        .p11 td {
+          margin-top: 16px;
+        }
+
+        .p11-label {
+          display: block;
+          font-family: var(--font-mono);
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--text-muted);
+          margin-bottom: 4px;
+        }
       }
 
       /* ---------- footer / doc links ---------- */
@@ -432,7 +640,7 @@ const description =
         border-top: 1px solid var(--border-soft);
         padding: 2rem clamp(1.25rem, 4vw, 3rem);
         text-align: center;
-        color: var(--text-faint);
+        color: var(--text-muted);
         font-size: 0.85rem;
       }
 
