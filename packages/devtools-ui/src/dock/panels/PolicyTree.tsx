@@ -1,0 +1,76 @@
+/**
+ * One requirement tree, rendered with a verdict on every node, or with none at all (ADR-QD-242, DVISL-05).
+ *
+ * Shared by the Inspector and the policy explorer, which want the same shape and emphatically not the same
+ * content. **A policy shown without an evaluation must state no verdict** (INV-QD-041): `inspect(policy,
+ * undefined)` marks every node `NeverResolved`, which in the Inspector correctly reads *this branch was
+ * short-circuited* and in the explorer would be a lie. So `showStatus` is not a display preference: it is
+ * the difference between reporting an evaluation and describing a rule.
+ *
+ * A node's depth is the custom property `--qd-depth`, written by React as a CSSOM property and read by the
+ * stylesheet; its mark's tone is the class `VerdictTreatment` names.
+ */
+import type { ReactElement } from "react";
+import { displayOfNodeStatus } from "@qadi/devtools";
+import type { InspectNode } from "@qadi/devtools";
+import { treatmentOf } from "../../state/VerdictTreatment.ts";
+import type { CustomProperties } from "../Store.ts";
+
+const STATUS_MARK: { readonly [S in InspectNode["status"]]: string } = {
+  Allowed: "✓",
+  Denied: "✗",
+  NeverResolved: "·",
+};
+
+/** What the tree is drawn from. */
+export interface PolicyTreeProps {
+  readonly node: InspectNode;
+  /**
+   * Render each node's verdict.
+   *
+   * `false` renders the rule alone (no marks, no dimming, no reasons), which is what a policy nobody has
+   * evaluated actually warrants.
+   */
+  readonly showStatus: boolean;
+  readonly depth?: number;
+}
+
+/** One node and, below it, its children. */
+export function PolicyTree({ node, showStatus, depth = 0 }: PolicyTreeProps): ReactElement {
+  const display = displayOfNodeStatus(node.status);
+  const unreached = showStatus && node.status === "NeverResolved";
+  const indent: CustomProperties = { "--qd-depth": String(depth) };
+  return (
+    <div data-testid="qadi-node" data-path={node.path} {...(showStatus ? { "data-status": node.status } : {})}>
+      {/* A node nobody evaluated is dimmed and dotted, never struck through or marked with a cross: it was not rejected, it was not reached. */}
+      <div className={unreached ? "qd-node qd-node--unreached" : "qd-node"} style={indent}>
+        {showStatus ? (
+          <span className={`qd-node-mark qd-ink--${treatmentOf(display).tone}`} data-treatment={display}>
+            {STATUS_MARK[node.status]}
+          </span>
+        ) : null}
+        {node.effect === undefined ? null : <span className="qd-muted qd-node-gap">{node.effect.toLowerCase()} when</span>}
+        <span>{node.label}</span>
+        {node.detail === undefined ? null : <span className="qd-muted qd-node-after">({node.detail})</span>}
+        {unreached ? (
+          <span className="qd-muted qd-node-after" data-testid="qadi-never-resolved">
+            never resolved
+          </span>
+        ) : null}
+        {/* A reason belongs to an evaluation. Rendering one here without a status would be the same claim made quietly. */}
+        {showStatus && node.reason !== undefined ? <span className="qd-muted qd-node-after">— {node.reason}</span> : null}
+        {showStatus && node.undetermined ? (
+          <span className="qd-muted qd-node-after" data-undetermined="true">
+            could not be established
+          </span>
+        ) : null}
+        {node.restrictsFields === undefined ? null : (
+          <span className="qd-muted qd-node-after">exposing only {node.restrictsFields.join(", ")}</span>
+        )}
+      </div>
+      {node.children.map((child) => (
+        <PolicyTree key={child.path} node={child} showStatus={showStatus} depth={depth + 1} />
+      ))}
+    </div>
+  );
+}

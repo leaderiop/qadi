@@ -9,24 +9,15 @@
  */
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
-import { entryKey, erasedInputOf, explanationFix, explanationText, verdictOf } from "@qadi/devtools";
+import { displayOfVerdict, entryKey, erasedInputOf, explanationFix, explanationText, verdictOf } from "@qadi/devtools";
 import type { DockExplanation, PairedEntry, TimelineEntry, Verdict } from "@qadi/devtools";
+import { treatmentOf } from "./VerdictTreatment.ts";
+import type { Treatment } from "./VerdictTreatment.ts";
 
-/** A verdict's tag: the word, and the treatment class it takes (ALLOW tinted, DENY solid, ERROR outlined). */
-export interface VerdictTag {
-  readonly label: string;
-  readonly tone: "allow" | "deny" | "error" | "none";
-}
+/** A verdict's tag: the word, and the tone it takes (ALLOW tinted, DENY solid, ERROR outlined), as `VerdictTreatment` decides. */
+export type VerdictTag = Treatment;
 
-const VERDICT_TAGS: Readonly<Record<Verdict, VerdictTag>> = Object.freeze({
-  Allow: { label: "ALLOW", tone: "allow" },
-  Deny: { label: "DENY", tone: "deny" },
-  Error: { label: "ERROR", tone: "error" },
-  // An obligation outcome whose decision never arrived: named for what it is, not for what is missing.
-  Unknown: { label: "NO DECISION", tone: "none" },
-});
-
-/** The verdicts a filter segment offers, in today's order; `VERDICT_TAGS` is what keeps the list closed. */
+/** The verdicts a filter segment offers, in today's order. */
 export const VERDICT_OPTIONS: ReadonlyArray<Verdict> = Object.freeze(["Allow", "Deny", "Error", "Unknown"] as const);
 
 /** The pair column's cue: `⇅ differs`, `⇅ continued` (the origin) or `⇅ continues`. */
@@ -85,7 +76,7 @@ export const logRowView = (row: PairedEntry): LogRowView => {
     action: decision?.action ?? "",
     resource: resourceOf(entry),
     erased: decision === undefined ? undefined : erasedInputOf(decision.erased),
-    verdict: VERDICT_TAGS[verdictOf(entry)],
+    verdict: treatmentOf(displayOfVerdict(verdictOf(entry))),
     duration: durationOf(entry),
     pair: pairCue(row),
     evaluationId: entry.evaluationId,

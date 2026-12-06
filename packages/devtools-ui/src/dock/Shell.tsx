@@ -31,6 +31,7 @@ import { stripItems } from "../state/StatusStrip.ts";
 import type { StripTone } from "../state/StatusStrip.ts";
 import { TAB_LABELS, tabCount, tabKey } from "../state/Tabs.ts";
 import { Log } from "./Log.tsx";
+import { Inspector } from "./panels/Inspector.tsx";
 import { useStore } from "./Store.ts";
 import type { CustomProperties } from "./Store.ts";
 
@@ -297,6 +298,7 @@ function OpenDock(props: {
           data-focus="panel"
         >
           {tab === "log" && <Log root={root} model={model} grid={grid} titleId={ids.logTitle} />}
+          {tab === "inspector" && <Inspector model={model} />}
         </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />

@@ -168,6 +168,34 @@ const LOG_RULES: ReadonlyArray<string> = [
   `@container (width < 400px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px; } .qd-col-pair { display: none; } }`,
 ];
 
+/**
+ * The panels' rules (DVISL-05): the Inspector's header and cards, a requirement tree's rows and marks, and the
+ * tone a state's inline mark is drawn in.
+ *
+ * A tree row's depth is the custom property `--qd-depth`, written through the CSSOM and read here against the
+ * spacing scale, so a deeper node indents by whole steps of one token. The `qd-ink--{tone}` rules are the
+ * text counterpart of `qd-verdict--{tone}`, named by `VerdictTreatment` and never by a colour.
+ */
+const PANEL_RULES: ReadonlyArray<string> = [
+  `.qd-inspector { flex: 1; min-height: 0; overflow: auto; padding: 4px; }`,
+  `.qd-inspector-note { margin: 0; padding: 8px; }`,
+  `.qd-insp-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }`,
+  `.qd-insp-replay { margin-bottom: 8px; }`,
+  `.qd-insp-panel { margin-bottom: 8px; padding: 8px 12px; border: 1px solid var(--qd-border); border-radius: 4px; overflow-wrap: anywhere; }`,
+  `.qd-insp-panel--error { border-color: var(--qd-warn); }`,
+  `.qd-insp-heading { margin-bottom: 4px; color: var(--qd-muted); font-size: ${String(TYPE_SIZE.label)}px; text-transform: uppercase; letter-spacing: 0.6px; }`,
+  `.qd-insp-lead, .qd-insp-trail { margin: 4px 0 0; }`,
+  `.qd-duty-kind { margin-left: 4px; }`,
+  `.qd-node { padding-left: calc(var(--qd-depth) * var(--qd-space-md)); }`,
+  `.qd-node--unreached { opacity: 0.55; }`,
+  `.qd-node-mark, .qd-node-gap { margin-right: 4px; }`,
+  `.qd-node-after { margin-left: 4px; }`,
+  `.qd-ink--allow { color: var(--qd-allow); }`,
+  `.qd-ink--deny { color: var(--qd-deny); font-weight: 700; }`,
+  `.qd-ink--error { color: var(--qd-warn); }`,
+  `.qd-ink--none { color: var(--qd-muted); }`,
+];
+
 /** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping, motion, the shell, the log and the lens. */
 export const ISLAND_CSS: string = [
   `:host { all: initial; font-family: ${FONT_FAMILY}; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; line-height: 1.5; color: var(--qd-text); box-sizing: border-box; color-scheme: light dark; ${scale} ${sizes} ${declarations(DARK)} }`,
@@ -184,6 +212,7 @@ export const ISLAND_CSS: string = [
   `@media (prefers-reduced-motion: reduce) { .qd-pill, .qd-dock { transition: none; } .qd-flash { animation: none; background: color-mix(in srgb, var(--qd-flash-color) 24%, transparent); box-shadow: 0 0 0 1px var(--qd-flash-color); } ${LENS_REDUCED_MOTION} }`,
   ...SHELL_RULES,
   ...LOG_RULES,
+  ...PANEL_RULES,
   ...LENS_RULES,
 ].join("\n");
 
