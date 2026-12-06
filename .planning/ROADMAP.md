@@ -773,7 +773,7 @@ Plans:
   4. A "one policy, three surfaces" panel shows one policy guarding a route, gating `<Can>` and compiling to SQL, using only exports a package root exports (LAND-06).
   5. The Compliance page has a Part 11 "control → Qadi supports / you provide" table with no empty "you provide" cell and no certification wording, check glyph or verdict green; it states that there is no tamper-evidence, that timestamps come from the host clock and that row immutability belongs to the store; the owner has reviewed it (LAND-07).
 
-**Plans**: 3/11 plans executed
+**Plans**: 4/11 plans executed
 **UI hint**: yes
 
 Plans:
@@ -787,7 +787,7 @@ Plans:
 - [x] 134-03-PLAN.md (W3): One policy, three surfaces in section 02 (route, `<Can>`, SQL computed at build from the preset) and the Promise callout, every line compiled against the packed packages; `[api-name]`, `[presets]` and the link gate's `#preset=` rule extended
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 134-04-PLAN.md (W4): `/packages/` and the one server-only package facts join the landing shares
+- [x] 134-04-PLAN.md (W4): `/packages/` and the one server-only package facts join the landing shares
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 134-05-PLAN.md (W5): `/features/` and `/models/` (with the static role DAG), the demo line in words, and `[index-count]`
@@ -869,7 +869,7 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 131. Docs versus npm | 7/7 | Complete    | 2026-12-05 |
 | 132. Playground core | 10/10 | Complete    | 2026-12-06 |
 | 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
-| 134. Landing value | 3/11 | In Progress | - |
+| 134. Landing value | 4/11 | In Progress | - |
 | 135. Site UX | 0/TBD | Not started | - |
 | 136. Docs that teach | 0/TBD | Not started | - |
 | 137. Devtools showcase | 0/TBD | Not started | - |
