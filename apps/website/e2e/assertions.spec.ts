@@ -61,7 +61,10 @@ const expectNoDenyColor = async (page: Page, result: Locator): Promise<void> => 
     const style = mark === null ? undefined : getComputedStyle(mark);
     return { word: word === null ? undefined : getComputedStyle(word).color, stroke: style?.stroke, fill: style?.fill };
   });
+  // A row with no mark would pass the two checks below by reading `undefined`, so the mark must be there.
   expect(colors.word).toBeDefined();
+  expect(colors.stroke).toBeDefined();
+  expect(colors.fill).toBeDefined();
   expect(colors.word).not.toBe(deny);
   expect(colors.stroke).not.toBe(deny);
   expect(colors.fill).not.toBe(deny);

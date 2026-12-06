@@ -269,7 +269,10 @@ const statusColors = (page: Page) =>
 const expectNotRed = async (page: Page) => {
   const deny = await denyColor(page);
   const colors = await statusColors(page);
+  // A status block with no mark would pass the two checks below by reading `undefined`, so the mark must be there.
   expect(colors.word).toBeDefined();
+  expect(colors.stroke).toBeDefined();
+  expect(colors.fill).toBeDefined();
   expect(colors.word).not.toBe(deny);
   expect(colors.stroke).not.toBe(deny);
   expect(colors.fill).not.toBe(deny);
