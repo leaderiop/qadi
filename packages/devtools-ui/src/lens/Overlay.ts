@@ -154,6 +154,8 @@ export const acquireOverlay = (input: OverlayInput): Effect.Effect<Overlay, neve
         const element = boxes.get(box.id) ?? div(document, "");
         if (!boxes.has(box.id)) {
           element.setAttribute("aria-hidden", "true");
+          // For a person reading the DOM; the lens finds a gate by element identity and never by this.
+          element.setAttribute("data-qadi-lens", box.id);
           boxes.set(box.id, element);
           container.insertBefore(element, legend);
         }
