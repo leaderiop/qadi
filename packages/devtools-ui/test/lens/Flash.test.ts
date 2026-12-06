@@ -50,7 +50,7 @@ describe("the flash state (pure)", () => {
   });
 });
 
-describe("a re-decision flashes the gate for 600 ms of the island's Clock (D-28)", () => {
+describe("a re-decision flashes the gate for 600 ms of the island's Clock (DVISL-07, ADR-QD-243)", () => {
   it.effect("flashes from the re-decision until 599 ms and not at 600 ms", () =>
     Effect.gen(function* () {
       const { page, lens } = yield* drivenLens;
@@ -150,7 +150,7 @@ describe("a re-decision flashes the gate for 600 ms of the island's Clock (D-28)
   );
 });
 
-describe("the flash rules in ISLAND_CSS (D-31)", () => {
+describe("the flash rules in ISLAND_CSS (DVISL-07, ADR-QD-242)", () => {
   const flash = ".qd-lens-box--flash";
 
   it("with no reduced-motion preference it is a 600 ms ease-out pulse of a box-shadow ring in the verdict colour", () => {

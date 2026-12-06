@@ -16,13 +16,17 @@
  * the guard whose row the panel shows. The popover is a presentation of that pick and so closes
  * on its own: `Escape` closes it first, and the session's pick stays.
  */
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Queue from "effect/Queue";
 import * as Scope from "effect/Scope";
 import type { GateInstance } from "@qadi/core";
-import { isPicking, makeExternalStore, pickedOf } from "@qadi/devtools";
+import { isPicking, makeExternalStore, pickedOf, redecidedGates } from "@qadi/devtools";
 import type { LensSession, LensSnapshot, QuestionsSnapshot, ReadableStore } from "@qadi/devtools";
 import type { ThemeChoice } from "../Options.ts";
+import { expire, startFlashes } from "./Flash.ts";
+import type { FlashState } from "./Flash.ts";
 import { boxesOf, gateIdAt, gateIdOfClick } from "./Geometry.ts";
 import { acquireOverlay } from "./Overlay.ts";
 import type { DrawnBox, Overlay } from "./Overlay.ts";
@@ -54,6 +58,8 @@ export interface LensSessions {
   readonly popover: ReadableStore<string | undefined>;
   /** Closes the popover and keeps the session's pick. */
   readonly closePopover: () => void;
+  /** The ids of the gates re-decided within the last 600 ms; the renderer announces none of them. */
+  readonly flashing: ReadableStore<ReadonlySet<string>>;
 }
 
 /** The overlay and the scope that owns it and its listeners. */
@@ -101,8 +107,15 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
   const { lens, questions } = model;
   const document = dockRoot.ownerDocument;
 
+  const clock = yield* Clock.clockWith(Effect.succeed);
   const popover = makeExternalStore<string | undefined>(undefined);
   const container = makeExternalStore<HTMLElement | undefined>(undefined);
+  const flashing = makeExternalStore<ReadonlySet<string>>(new Set());
+  // Each gate's last decision id, so a re-decision is a change from it; the gates present now are
+  // the baseline, because a first decision does not flash.
+  let remembered: ReadonlyMap<string, string> = redecidedGates(new Map(), questions.getSnapshot().instances).last;
+  let flashes: FlashState = new Map();
+  const wake = yield* Queue.unbounded<void>();
   let live: Live | undefined;
   let previous: LensSnapshot = lens.getSnapshot();
 
@@ -127,7 +140,7 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
         state: instance.state,
         hovered: hovered.has(box.id),
         picked: box.id === pickedId,
-        flashing: false,
+        flashing: flashes.has(box.id),
       });
     }
     live.overlay.draw(drawn);
@@ -216,7 +229,18 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
     reconcile();
   };
 
-  const releases = [lens.subscribe(onLens), questions.subscribe(reconcile)];
+  const onQuestions = (): void => {
+    const seen = redecidedGates(remembered, questions.getSnapshot().instances);
+    remembered = seen.last;
+    if (seen.flashed.size > 0) {
+      flashes = startFlashes(flashes, seen.flashed, clock.currentTimeMillisUnsafe());
+      flashing.set(new Set(flashes.keys()));
+      Queue.offerUnsafe(wake, undefined);
+    }
+    reconcile();
+  };
+
+  const releases = [lens.subscribe(onLens), questions.subscribe(onQuestions)];
   yield* Effect.addFinalizer(() =>
     Effect.sync(() => {
       for (const release of releases) release();
@@ -225,12 +249,33 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
   );
   onLens();
 
+  // One fiber for every flash: asleep until the earliest ends, parked while none runs. A flash that
+  // is restarted only moves its own end later, so waking early to find nothing due is harmless.
+  yield* Effect.forkScoped(
+    Effect.forever(
+      Effect.gen(function* () {
+        if (flashes.size === 0) {
+          yield* Queue.take(wake);
+          return;
+        }
+        const now = clock.currentTimeMillisUnsafe();
+        yield* Effect.sleep(Math.max(0, Math.min(...flashes.values()) - now));
+        const live = expire(flashes, clock.currentTimeMillisUnsafe());
+        if (live === flashes) return;
+        flashes = live;
+        flashing.set(new Set(flashes.keys()));
+        reconcile();
+      }),
+    ),
+  );
+
   const sessions: LensSessions = {
     toggle: lens.toggle,
     snapshot: lens,
     overlay: { subscribe: container.subscribe, getSnapshot: container.getSnapshot },
     popover: { subscribe: popover.subscribe, getSnapshot: popover.getSnapshot },
     closePopover,
+    flashing: { subscribe: flashing.subscribe, getSnapshot: flashing.getSnapshot },
   };
   return sessions;
 });

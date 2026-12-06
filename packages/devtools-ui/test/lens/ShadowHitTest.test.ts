@@ -54,4 +54,18 @@ describe("a guard inside an open shadow root (DVISL-07)", () => {
       handle.unmount();
     }
   });
+
+  it("is composed in the mount's own scope, so unmounting the dock while the lens is on removes the overlay host", () => {
+    const { marker } = markerInShadow();
+    const page = gatePage();
+    page.register("g1", marker);
+    const { handle, input } = mountedPage({ gates: page.registry });
+    input.sessions.lens.toggle();
+    expect(overlayHosts().length).toBe(1);
+    expect(input.sessions.lens.overlay.getSnapshot()).toBe(overlayHosts()[0]?.shadowRoot?.querySelector(".qd-lens-popover"));
+
+    handle.unmount();
+
+    expect(overlayHosts().length).toBe(0);
+  });
 });
