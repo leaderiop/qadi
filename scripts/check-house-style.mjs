@@ -72,10 +72,10 @@
  * is built, and an audit store call bounded, only by the guarded store call, so no second
  * caller can choose its own probe bound (AGENTS.md section 6).
  *
- * **`effect-ui-imports`** reads every module reach of `packages/{core,http,react,testing}/src`
+ * **`effect-ui-imports`** reads every module reach of `packages/{core,devtools,http,react,testing}/src`
  * and of `packages/effect-ui/{src,test}` from the syntax tree (`scripts/lib/signature-leaf-scan.mjs`:
  * an import, `import type`, `export … from`, `import()`, `require()`, an `import("…")` type and a
- * triple-slash reference, whatever the line break). The four sibling packages may reach no
+ * triple-slash reference, whatever the line break). The five sibling packages may reach no
  * `effect/ui*` module at all; `@qadi/effect-ui` may reach `effect/ui` and `effect/ui/testing` and no
  * other `effect/ui` path, and no specifier that is not a string literal. One allowance:
  * a file under `packages/effect-ui/test/hydration/` may also reach `effect/ui/html` and
@@ -4719,6 +4719,7 @@ for (const name of readdirSync(join(ROOT, "packages", "core", "src"))) {
 const EFFECT_UI_PACKAGE_ROOTS = ["packages/effect-ui/src/", "packages/effect-ui/test/"];
 const EFFECT_UI_SIBLING_ROOTS = [
   "packages/core/src/",
+  "packages/devtools/src/",
   "packages/http/src/",
   "packages/react/src/",
   "packages/testing/src/",
@@ -4774,6 +4775,7 @@ const effectUiImportPlants = [
   { what: "`effect/ui` import in core src", rel: "packages/core/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
   { what: "`effect/ui` import in http src", rel: "packages/http/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
   { what: "`effect/ui` import in react src", rel: "packages/react/src/P.tsx", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui` import in devtools src", rel: "packages/devtools/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
   { what: "`effect/ui` import in testing src", rel: "packages/testing/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
   { what: "`effect/ui`, `effect/ui/testing`, `effect/Effect` and `effect/http/HttpClient` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query, Command, Component, UiAtom } from "effect/ui";\nimport { TestQuery } from "effect/ui/testing";\nimport * as Effect from "effect/Effect";\nimport * as HttpClient from "effect/http/HttpClient";\n', refused: false },
   { what: "`effect/ui` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query } from "effect/ui";\n', refused: false },
@@ -4863,7 +4865,31 @@ const DEVTOOLS_UI_ROWS = [
     description: "no react*, no effect/ui*",
     refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
   },
+  {
+    prefix: `${DEVTOOLS_UI_SRC}lens/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_SRC}react/`,
+    description: "react only among react*, no effect/ui*",
+    refuses: (specifier) => (underReact(specifier) && specifier !== "react") || underEffectUi(specifier),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_SRC}effect-ui/`,
+    description: "effect/ui only among effect/ui*, no react*",
+    refuses: (specifier) => underReact(specifier) || (underEffectUi(specifier) && specifier !== "effect/ui"),
+  },
+  // Every other file of src, `src/dock/` included until the renderer's own row lands (after the spike's
+  // verdict), so no renderer code can arrive before the verdict.
+  {
+    prefix: DEVTOOLS_UI_SRC,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
 ].sort((a, b) => b.prefix.length - a.prefix.length);
+/** What a test may reach beyond its source directory's row: the testing modules and the React testing library. */
+const DEVTOOLS_UI_TEST_EXTRAS = new Set(["effect/ui/testing", "effect/ui/html/testing", "@testing-library/react"]);
 /** The row that governs the file at `rel`: a test is held to the row of the source directory it sits beside. */
 const devtoolsUiRowOf = (rel) => {
   const asSource = rel.startsWith(DEVTOOLS_UI_TEST) ? DEVTOOLS_UI_SRC + rel.slice(DEVTOOLS_UI_TEST.length) : rel;
@@ -4874,6 +4900,7 @@ const devtoolsUiImportRefusal = (rel, reach) => {
   const row = devtoolsUiRowOf(rel);
   if (row === undefined) return undefined;
   if (reach.specifier === null) return `${reach.form} with a non-literal module specifier`;
+  if (rel.startsWith(DEVTOOLS_UI_TEST) && DEVTOOLS_UI_TEST_EXTRAS.has(reach.specifier)) return undefined;
   return row.refuses(reach.specifier)
     ? `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}`
     : undefined;
@@ -4882,6 +4909,43 @@ const DEVTOOLS_UI_PLANT_STATE = `${DEVTOOLS_UI_SRC}state/P.ts`;
 const devtoolsUiImportPlants = [
   { what: "`useState` import from `react` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import { useState } from "react";\n', refused: true },
   { what: "namespace import of `effect/Effect` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import * as Effect from "effect/Effect";\n', refused: false },
+  { what: "`import type` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import type { ReactNode } from \"react\";\n", refused: true },
+  { what: "`react-dom/server` import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`effect/ui` import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`export … from` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "export { useState } from \"react\";\n", refused: true },
+  { what: "`from` and `react` on two lines in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { useState } from\n  \"react\";\n", refused: true },
+  { what: "`require` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "const r = require(\"react\");\n", refused: true },
+  { what: "`import(…)` type of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "type R = import(\"react\").ReactNode;\n", refused: true },
+  { what: "`/// <reference types>` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "/// <reference types=\"react\" />\nexport const none = 1;\n", refused: true },
+  { what: "`effect/uikit`, a different module not under `effect/ui`, in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { x } from \"effect/uikit\";\n", refused: false },
+  { what: "a file with no import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "export const none = 1;\n", refused: false },
+  { what: "a comment and a string that name `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "// import { useState } from \"react\";\nexport const word = \"react\";\n", refused: false },
+  { what: "`react-is`, a different package not under `react`, in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { isElement } from \"react-is\";\n", refused: false },
+  { what: "`react` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`effect/ui` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/Effect` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import * as Effect from \"effect/Effect\";\n", refused: false },
+  { what: "`react` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { useRef } from \"react\";\n", refused: false },
+  { what: "`react-dom/server` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`react-dom` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { createRoot } from \"react-dom\";\n", refused: true },
+  { what: "`effect/ui` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/ui` import in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: false },
+  { what: "`effect/ui/kit` import in src/effect-ui, where only `effect/ui` is allowed", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Button } from \"effect/ui/kit\";\n", refused: true },
+  { what: "`react` import in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`react` import in src, outside every named directory", rel: "packages/devtools-ui/src/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`effect/ui` import in src, where the same import in src/effect-ui stands", rel: "packages/devtools-ui/src/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`react` import in src/dock, which falls under the general src row", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`effect/ui` import in src/dock, which falls under the general src row", rel: "packages/devtools-ui/src/dock/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "a non-literal `import(name)` in src", rel: "packages/devtools-ui/src/P.ts", text: "const m = import(name);\n", refused: true },
+  { what: "a non-literal `import(name)` in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "const m = import(name);\n", refused: true },
+  { what: "a non-literal `import(name)` in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "const m = import(name);\n", refused: true },
+  { what: "a non-literal `import(name)` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "const m = import(name);\n", refused: true },
+  { what: "a non-literal `import(name)` in a test", rel: "packages/devtools-ui/test/P.test.ts", text: "const m = import(name);\n", refused: true },
+  { what: "`effect/ui/testing` import in a test", rel: "packages/devtools-ui/test/P.test.ts", text: "import { TestQuery } from \"effect/ui/testing\";\n", refused: false },
+  { what: "`effect/ui/html/testing` import in a test", rel: "packages/devtools-ui/test/P.test.ts", text: "import { Ssr } from \"effect/ui/html/testing\";\n", refused: false },
+  { what: "`@testing-library/react` import in a test", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { render } from \"@testing-library/react\";\n", refused: false },
+  { what: "`effect/ui/html` import in a test, which the extras do not name", rel: "packages/devtools-ui/test/P.test.ts", text: "import { Html } from \"effect/ui/html\";\n", refused: true },
+  { what: "`react` import in a test of src/state", rel: "packages/devtools-ui/test/state/P.test.ts", text: "import { useState } from \"react\";\n", refused: true },
+  { what: "`react` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { useState } from \"react\";\n", refused: false },
 ];
 {
   const scratch = mkdtempSync(join(tmpdir(), "devtools-ui-imports-"));
