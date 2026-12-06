@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 134
 current_phase_name: Landing value
 status: executing
-stopped_at: Phase 134 UI-SPEC approved
-last_updated: "2026-12-06T13:22:46.721Z"
+stopped_at: Completed QD-134-01-PLAN.md
+last_updated: "2026-12-06T13:28:38.540Z"
 last_activity: 2026-12-06
-last_activity_desc: Phase QD-133 complete, transitioned to Phase 134
-state_head: d1c78cc94af4af575f15c89755ce873eec3142c6
+last_activity_desc: Phase 134 execution started
+state_head: f9465aca3f293bcf5cc9aad0aebd45b3669fc42f
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 49
-  completed_plans: 38
+  completed_plans: 39
   percent: 56
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 133 — Playground depth
+**Current focus:** Phase 134 — Landing value
 
 ## Current Position
 
-Phase: 134 (Landing value) — READY TO EXECUTE
-Plan: Not started
+Phase: 134 (Landing value) — EXECUTING
+Plan: 2 of 11
 Status: Ready to execute
-Last activity: 2026-12-06 — Phase QD-133 complete, transitioned to Phase 134
+Last activity: 2026-12-06 — Phase 134 execution started
 
 
 ## Performance Metrics
@@ -1093,6 +1093,7 @@ Last activity: 2026-12-06 — Phase QD-133 complete, transitioned to Phase 134
 | Phase QD-133 P08 | 12 min | 3 tasks | 7 files |
 | Phase QD-133 P09 | 47min | 3 tasks | 5 files |
 | Phase QD-133 P10 | 56 min | 2 tasks | 8 files |
+| Phase QD-134 P01 | 18 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2008,6 +2009,7 @@ Last activity: 2026-12-06 — Phase QD-133 complete, transitioned to Phase 134
 - [Phase QD-133]: Plan 09: script-built row controls take their own border-box and a row's result sentence is Testimony, Bright, both fixed in playground.astro after the 320 px and contrast measurements found them
 - [Phase QD-133]: No D-20a cut: the finished route measured 181,289 B gzip, 18,711 B under the 200,000 B budget; editor.js untouched
 - [Phase QD-133]: The DESIGN.md figure is checked by the claims gate against PLAYGROUND_MEASURED, with four planted cases; the sink scan floor is 13 files
+- [Phase QD-134]: Landing ceilings are ceilingOf(measured fonts-stubbed height): 6,500 desktop and 11,000 mobile, in a sibling landing-budget.js that the page never imports (LAND-03)
 
 ### Pending Todos
 
@@ -2133,9 +2135,9 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T08:47:16.216Z
-Stopped at: Phase 134 UI-SPEC approved
-Resume file: .planning/phases/QD-134-landing-value/134-UI-SPEC.md
+Last session: 2026-12-06T13:28:37.535Z
+Stopped at: Completed QD-134-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
