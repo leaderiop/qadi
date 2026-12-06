@@ -40,7 +40,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [ ] **DVISL-01**: The renderer is chosen by a spike whose criteria are committed before it runs (5,000-row log interactive at 50 and 500 records/s, a gzip budget against the measured floor, Story/Play coverage of the shell, keyboard and axe inside the shadow root): Effect UI if it passes, a React island otherwise; the outcome, the island's package home and its `effect` peer range are recorded in an ADR.
 - [x] **DVISL-02**: A host mounts the dock with `mountDevtools(element, options)` into an open shadow root on a React, an Effect UI or a plain page, and host styles neither leak in nor out.
 - [x] **DVISL-03**: The shell starts as a collapsed pill, resizes, docks bottom or side, toggles from the keyboard (matched by key code) and needs no host spacer.
-- [ ] **DVISL-04**: Tabs are a `tablist` with arrow keys; the log is a virtualized `grid` with roving focus, `aria-rowcount`/`aria-rowindex` and a throttled live region.
+- [x] **DVISL-04**: Tabs are a `tablist` with arrow keys; the log is a virtualized `grid` with roving focus, `aria-rowcount`/`aria-rowindex` and a throttled live region.
 - [x] **DVISL-05**: The dock follows `prefers-color-scheme` (light and dark), and the earlier UI-review leftovers are fixed.
 - [x] **DVISL-06**: Empty and error states explain themselves from the `Wiring` report: no source, connected but silent, refused 403, sink absent, another process's log.
 - [x] **DVISL-07**: The lens is finished: toolbar toggle, hover outline by verdict, pick popover with the verdict and the top of the explanation, "Open in inspector", gate-to-decision link, a flash when a guard re-decides; its overlay paints outside the dock's shadow root and hit-tests through open shadow roots.
@@ -153,7 +153,7 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVISL-01 | Phase 122 | Pending |
 | DVISL-02 | Phase 122 | Complete |
 | DVISL-03 | Phase 122 | Complete |
-| DVISL-04 | Phase 122 | Pending |
+| DVISL-04 | Phase 122 | Complete |
 | DVISL-05 | Phase 122 | Complete |
 | DVISL-06 | Phase 122 | Complete |
 | DVISL-07 | Phase 122 | Complete |

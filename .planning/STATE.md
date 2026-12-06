@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-05-PLAN.md
-last_updated: "2026-12-05T23:54:10.707Z"
+stopped_at: Completed QD-122-10-PLAN.md
+last_updated: "2026-12-06T00:02:32.624Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 32a3d61d98bcaabe3fbc732caa8506cc8a8bc8db
+state_head: dbe95870e065aae896039476633c3427258403f0
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 45
+  completed_plans: 46
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 8 of 35
+Plan: 9 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1099,6 +1099,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P04 | 45 min | 3 tasks | 14 files |
 | Phase QD-122 P09 | 40 min | 3 tasks | 12 files |
 | Phase QD-122 P05 | 25 min | 3 tasks | 17 files |
+| Phase QD-122 P10 | 35 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -2034,6 +2035,12 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: The toggle key is read once at mount; a later configure validates a new shell but does not rebind the listener
 - [Phase QD-122]: GateHandle.update takes (state, decisionId), both required; a change of either is a registry write (plan 05)
 - [Phase QD-122]: FINDING for owner: effect-ui gates only hold seeds, so decisionIdOf (seed -> undefined) leaves an effect-ui gate's decisionId always undefined; rule left as the ADR states it (plan 05)
+- [Phase QD-122]: Guards relabel is one-way and settled (owner row 5); TAB_LABELS.questions is Guards
+- [Phase QD-122]: Separator step is placement-aware: the arrow toward the page grows the dock, cross-axis arrows are undefined (decided autonomously)
+- [Phase QD-122]: AtLeast zero reads dropped: unknown on the pill, Exact zero omits the clause
+- [Phase QD-122]: isMac read once in Mount.ts from userAgentData.platform or navigator.platform, matched case-insensitively (plan regex missed macOS)
+- [Phase QD-122]: A stored size is clamped into the bounds on open; the resize command still refuses and never clamps
+- [Phase QD-122]: Stored preferences win over host shell options; the shell reacts in the toggle listener callback beside the toggles publish
 
 ### Pending Todos
 
@@ -2157,8 +2164,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-05T23:54:10.492Z
-Stopped at: Completed QD-122-05-PLAN.md
+Last session: 2026-12-06T00:02:32.419Z
+Stopped at: Completed QD-122-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
