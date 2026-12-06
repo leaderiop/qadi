@@ -414,18 +414,25 @@ for (const file of scanned) {
 // 4. COUNT — the one hard total in the repository.
 // ---------------------------------------------------------------------------
 
-const WORDS = [
-  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-  "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
-  "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two",
-  "twenty-three", "twenty-four", "twenty-five", "twenty-six", "twenty-seven", "twenty-eight",
-  "twenty-nine", "thirty", "thirty-one", "thirty-two",
+/**
+ * A count in words, as README.md and the roadmap write it ("thirty-two"), for 0 to 99. A step
+ * past 99 is a table nobody reads, and the check says so rather than comparing with `undefined`;
+ * a count that grows is a README edit and nothing here.
+ */
+const UNITS = [
+  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+  "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
 ];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const inWords = (n) =>
+  n < 20 ? UNITS[n] : `${TENS[Math.floor(n / 10)]}${n % 10 === 0 ? "" : `-${UNITS[n % 10]}`}`;
+if (steps.length > 99) fail("package.json", `[count] \`pnpm check\` has ${steps.length} steps and the count is written in words only up to ninety-nine.`);
+const expectedWord = inWords(steps.length);
 
 const total = readFileSync(README, "utf8").match(/all ([\w-]+) gates, in order/);
 if (total === null) {
   fail("README.md", `[count] the "all N gates, in order" line is gone. It is the only total in the repository; keep it or this check is dead.`);
-} else if (total[1] !== WORDS[steps.length]) {
+} else if (total[1] !== expectedWord) {
   fail("README.md", `[count] says "all ${total[1]} gates" and \`pnpm check\` runs ${steps.length}.`);
 }
 
@@ -434,7 +441,7 @@ const ROADMAP = join(ROOT, "spec", "roadmap.md");
 const roadmapTotal = readFileSync(ROADMAP, "utf8").match(/\*\*([\w-]+)\*\* numbered steps/);
 if (roadmapTotal === null) {
   fail("spec/roadmap.md", `[count] the "**N** numbered steps" phrase is gone, so its total is no longer checked.`);
-} else if (roadmapTotal[1] !== WORDS[steps.length]) {
+} else if (roadmapTotal[1] !== expectedWord) {
   fail("spec/roadmap.md", `[count] says "${roadmapTotal[1]}" numbered steps and \`pnpm check\` runs ${steps.length}.`);
 }
 
