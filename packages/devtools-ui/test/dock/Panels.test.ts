@@ -1,4 +1,5 @@
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -12,9 +13,10 @@ import {
   makeSubjectId,
   obligation,
   permission,
+  role,
 } from "@qadi/core";
-import { FAILURE_IS_NOT_A_DENIAL, entryKey } from "@qadi/devtools";
-import type { Source } from "@qadi/devtools";
+import { FAILURE_IS_NOT_A_DENIAL, WiringRead, entryKey, explanationAlert } from "@qadi/devtools";
+import type { PortCall, PortCallCollector, PortCallLog, Source, WiringReport } from "@qadi/devtools";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { orphan, stored } from "../support/timelines.ts";
@@ -191,5 +193,194 @@ describe("the Policies tab renders today's policy list and tree inside the islan
     const empty = text(dock.within.getByRole("tabpanel")) ?? "";
     expect(empty).toContain("log has seen");
     expect(empty).toContain("catalogue");
+  });
+});
+
+const write = permission("doc", "write");
+const comment = permission("doc", "comment");
+const commenter = role({ name: "commenter", permissions: [comment] });
+const viewer = role({ name: "viewer", permissions: [permission("doc", "read")], inherits: [commenter] });
+const editor = role({ name: "editor", permissions: [write], inherits: [viewer] });
+
+const quiet = sourceOf([]);
+
+/** Mounts a dock over no records with `options`, opens it, and selects `tab`; returns the open tabpanel. */
+const showing = async (tab: RegExp, options: Parameters<typeof mountDock>[0]): Promise<{ readonly dock: MountedDock; readonly panel: HTMLElement }> => {
+  const dock = await inAct(() => mountDock({ source: quiet, ...options }));
+  await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+  await inAct(() => dock.within.getByRole("tab", tab).click());
+  return { dock, panel: dock.within.getByRole("tabpanel") };
+};
+
+describe("the Roles tab renders today's role viewer inside the island (DVISL-05, ADR-QD-242)", () => {
+  it("draws the inheritance chain indented by depth, counts own against inherited, and marks where each permission came from", async () => {
+    const { panel } = await showing(/^Roles/, { catalogue: { roles: [editor] } });
+
+    const nodes = Array.from(panel.querySelectorAll<HTMLElement>("[data-testid=qadi-role-node]"));
+    expect(nodes.map((node) => node.getAttribute("data-role"))).toEqual(["editor", "viewer", "commenter"]);
+    expect(nodes.map((node) => node.style.getPropertyValue("--qd-depth"))).toEqual(["0", "1", "2"]);
+    expect(text(panel.querySelector("[data-testid=qadi-role-counts]"))).toContain("1 own · 2 inherited");
+    const grants = Array.from(panel.querySelectorAll("[data-testid=qadi-grant]")).map((grant) => grant.textContent ?? "");
+    expect(grants.some((grant) => grant.includes("doc:write") && grant.includes("own"))).toBe(true);
+    expect(grants.some((grant) => grant.includes("doc:comment") && grant.includes("via viewer → commenter"))).toBe(true);
+    expect(text(panel.querySelector("[data-testid=qadi-cycle-note]"))).toContain("A by-value role cannot express a cycle");
+    expect(panel.querySelectorAll("[data-testid=qadi-role-chip]").length).toBe(0);
+  });
+
+  it("switches between roles with chips, and says where roles come from when there are none", async () => {
+    const { dock, panel } = await showing(/^Roles/, { catalogue: { roles: [editor, commenter] } });
+    expect(text(panel.querySelector("[data-testid=qadi-role-counts]"))).toContain("editor");
+    const chips = panel.querySelectorAll<HTMLElement>("[data-testid=qadi-role-chip]");
+    await inAct(() => chips[1]?.click());
+    expect(text(dock.within.getByRole("tabpanel").querySelector("[data-testid=qadi-role-counts]"))).toContain("commenter");
+
+    const empty = await showing(/^Roles/, {});
+    expect(text(empty.panel.querySelector("[data-testid=qadi-roles-empty]"))).toContain("not something the log can observe");
+  });
+
+  it("states the parent names the role graph dropped, and follows a configure of them", async () => {
+    const { dock, panel } = await showing(/^Roles/, { catalogue: { roles: [editor] }, unknownParents: ["ghost", "phantom"] });
+    expect(text(panel.querySelector("[data-testid=qadi-unknown-parents]"))).toBe(
+      "⚠ dropped unknown parents: ghost, phantom — those roles grant less than their author wrote.",
+    );
+    await inAct(() => dock.handle.configure({ source: quiet, catalogue: { roles: [editor] }, unknownParents: [] }));
+    expect(dock.within.getByRole("tabpanel").querySelector("[data-testid=qadi-unknown-parents]")).toBeNull();
+  });
+});
+
+const report: WiringReport = {
+  ports: [
+    {
+      port: "AttributeResolver",
+      name: "attributeResolverNone",
+      required: true,
+      present: true,
+      defaulted: true,
+      consequence: "a missing attribute resolves to undefined, so an attribute policy denies",
+    },
+    {
+      port: "RelationshipResolver",
+      name: "relationships",
+      required: true,
+      present: true,
+      defaulted: false,
+      consequence: "a relationship check denies",
+    },
+    { port: "EvaluationId", name: undefined, required: true, present: true, defaulted: undefined, consequence: "ids repeat" },
+  ],
+  cache: { present: true, size: 3 },
+};
+
+const longAttribute = `clearance-${"x".repeat(120)}`;
+
+const attributeCall: PortCall = {
+  _tag: "AttributeResolver",
+  span: "qadi.attribute",
+  traceId: "trace-1",
+  spanId: "span-1",
+  interpreter: undefined,
+  at: 1_000,
+  durationMillis: 1.25,
+  subjectId: "alice",
+  attribute: longAttribute,
+  resolved: true,
+};
+
+const portCalls: PortCallLog = { calls: [attributeCall], dropped: 0, capacity: 200 };
+
+const wired = { reading: { wiring: WiringRead.Read({ report }), activity: [], portCalls } } as const;
+
+describe("the Services tab renders today's cards inside the island (DVISL-05, ADR-QD-242)", () => {
+  it("renders a region labelled Wired services with a Services heading, a card per port and the cache card", async () => {
+    const { panel } = await showing(/^Services/, wired);
+
+    const region = panel.querySelector("[role=region]");
+    expect(region?.getAttribute("aria-label")).toBe("Wired services");
+    expect(text(region?.querySelector("h2") ?? null)).toBe("Services");
+    const cards = Array.from(panel.querySelectorAll("[data-testid=qadi-port]"));
+    expect(cards.map((card) => card.getAttribute("data-port"))).toEqual(["AttributeResolver", "RelationshipResolver", "EvaluationId"]);
+    expect(text(panel.querySelector("[data-testid=qadi-cache-size]"))).toBe("3 completed entries");
+    expect(panel.querySelector("[data-testid=qadi-cache-card]")).not.toBeNull();
+    expect(text(panel.querySelector("[data-testid=qadi-activity-scope]"))).toContain("Call counts are process-wide aggregates");
+  });
+
+  it("a service that is not a port reads 'not a port', a port nothing asked reads 'never called', and a default reads in the warning ink", async () => {
+    const { panel } = await showing(/^Services/, wired);
+    const card = (port: string): Element | undefined => Array.from(panel.querySelectorAll("[data-testid=qadi-port]")).find((c) => c.getAttribute("data-port") === port);
+
+    expect(text(card("EvaluationId")?.querySelector("[data-testid=qadi-port-activity]") ?? null)).toBe("not a port");
+    expect(text(card("RelationshipResolver")?.querySelector("[data-testid=qadi-port-activity]") ?? null)).toBe("never called");
+    expect(text(card("AttributeResolver")?.querySelector("[data-testid=qadi-port-state]") ?? null)).toBe("defaulted — attributeResolverNone");
+    expect(card("AttributeResolver")?.querySelector("[data-testid=qadi-port-consequence]")?.classList.contains("qd-ink--error")).toBe(true);
+    expect(card("RelationshipResolver")?.querySelector("[data-testid=qadi-port-consequence]")?.classList.contains("qd-ink--error")).toBe(false);
+  });
+
+  it("states each wiring outcome in words: no layer handed, and a layer that failed to build", async () => {
+    const absent = await showing(/^Services/, { reading: { wiring: WiringRead.NotHanded() }, diagnostics: {} });
+    await inAct(() => vi.waitFor(() => expect(absent.dock.within.getByRole("tabpanel").querySelector("[data-testid=qadi-wiring-absent]")).not.toBeNull()));
+    expect(text(absent.dock.within.getByRole("tabpanel").querySelector("[data-testid=qadi-wiring-absent]"))).toContain("No layer was handed to the dock");
+
+    const failed = await showing(/^Services/, { reading: { wiring: WiringRead.Failed({ reason: "the layer blew up" }) } });
+    expect(text(failed.panel.querySelector("[data-testid=qadi-wiring-failed]"))).toContain("the layer blew up");
+    expect(failed.panel.querySelector("[data-testid=qadi-port]")).toBeNull();
+  });
+});
+
+const emptyLog: PortCallLog = { calls: [], dropped: 0, capacity: 10 };
+
+/** A collector whose snapshot throws from its `failAt`th call to its `lastFailure`th, and answers an empty log outside them. */
+const collectorFailingAt = (failAt: number, lastFailure = Number.POSITIVE_INFINITY): PortCallCollector => {
+  let calls = 0;
+  return {
+    layer: Layer.empty,
+    snapshot: Effect.sync(() => {
+      calls += 1;
+      if (calls >= failAt && calls <= lastFailure) throw new Error("the sampler blew up");
+      return emptyLog;
+    }),
+  };
+};
+
+describe("the diagnostics stop in the Services tab says one sentence in the root's alert (DVISL-06, ADR-QD-242)", () => {
+  const stopped = async (failAt: number, intervalMillis?: number, lastFailure?: number): Promise<{ readonly dock: MountedDock; readonly panel: HTMLElement }> => {
+    const dock = await inAct(() =>
+      mountDock({ source: quiet, diagnostics: { collector: collectorFailingAt(failAt, lastFailure), ...(intervalMillis === undefined ? {} : { intervalMillis }) } }),
+    );
+    await inAct(() => vi.waitFor(() => expect(dock.root.querySelector("[role=alert]")?.textContent).not.toBe("")));
+    await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+    await inAct(() => dock.within.getByRole("tab", /^Services/).click());
+    return { dock, panel: dock.within.getByRole("tabpanel") };
+  };
+
+  it("a sampled and an unsampled stop each show their card here, non-live, with exactly one alert in the dock", async () => {
+    for (const [failAt, interval] of [[2, 5], [1, undefined]] as const) {
+      const { dock, panel } = await stopped(failAt, interval);
+      const card = panel.querySelector("[data-testid=qadi-stop-card]");
+      expect(card).not.toBeNull();
+      expect(card?.textContent).toContain("Diagnostics stopped.");
+      expect(card?.querySelectorAll("[role=alert], [aria-live]").length).toBe(0);
+      expect(card?.getAttribute("role")).toBeNull();
+      expect(panel.querySelectorAll("[role=alert], [aria-live]").length).toBe(0);
+      expect(dock.root.querySelectorAll("[role=alert]").length).toBe(1);
+      expect(dock.root.querySelector("[role=alert]")?.textContent).toBe(explanationAlert(dock.model.explanation.getSnapshot()));
+      expect(card?.querySelector("details")?.open).toBe(false);
+      expect(dock.within.getByRole("button", "Restart diagnostics")).not.toBeNull();
+    }
+  });
+
+  it("holds the reason in the collapsed block and never in the alert, and Restart removes the card", async () => {
+    const { dock, panel } = await stopped(1, undefined, 1);
+    expect(dock.root.querySelector("[role=alert]")?.textContent).not.toContain("the sampler blew up");
+    expect(panel.querySelector("[data-testid=qadi-stop-reason]")?.textContent).toContain("the sampler blew up");
+    await inAct(() => dock.within.getByRole("button", "Restart diagnostics").click());
+    expect(dock.within.getByRole("tabpanel").querySelector("[data-testid=qadi-stop-card]")).toBeNull();
+  });
+
+  it("says the first sample is awaited as plain text while the poll is starting, with nothing live in it", async () => {
+    const waiting: PortCallCollector = { layer: Layer.empty, snapshot: Effect.never };
+    const { panel } = await showing(/^Services/, { diagnostics: { collector: waiting } });
+    const note = panel.querySelector("[data-testid=qadi-diagnostics-starting]");
+    expect(text(note)).toContain("Waiting for the first sample.");
+    expect(note?.querySelectorAll("[role], [aria-live]").length).toBe(0);
   });
 });

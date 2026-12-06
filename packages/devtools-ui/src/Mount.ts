@@ -21,8 +21,8 @@ import * as Predicate from "effect/Predicate";
 import * as PubSub from "effect/PubSub";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import { makeDockModel } from "@qadi/devtools";
-import type { DockModel } from "@qadi/devtools";
+import { makeDockModel, makeExternalStore } from "@qadi/devtools";
+import type { DockModel, ReadableStore } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
@@ -53,6 +53,8 @@ export interface IslandSessions {
   readonly toggleKey: ToggleKey;
   /** The highlight lens: its session, the overlay's popover container and the open popover (DVISL-07). */
   readonly lens: LensSessions;
+  /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
+  readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
 }
 
 /** What a renderer is handed: the open root, the model, and the mount's sessions. */
@@ -126,6 +128,8 @@ export const mountIsland = (
   let model: DockModel | undefined;
   // The model's refusal of its inputs, kept so the synchronous mount can throw it.
   const refusals: Array<unknown> = [];
+  // A host prop and not a model input, so the renderer reads it from a store `configure` writes.
+  const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(options.unknownParents);
 
   const program = Effect.gen(function* () {
     yield* Effect.acquireRelease(Effect.void, () => Effect.sync(() => host.remove()));
@@ -160,6 +164,7 @@ export const mountIsland = (
       isMac: readIsMac(),
       toggleKey,
       lens,
+      unknownParents: { subscribe: unknownParents.subscribe, getSnapshot: unknownParents.getSnapshot },
     };
     yield* renderer.render({ root, model: built, sessions });
     return yield* Effect.never;
@@ -176,6 +181,7 @@ export const mountIsland = (
     configure: (next) => {
       validateMountOptions(next);
       model?.configure(modelInputsOf(next));
+      unknownParents.set(next.unknownParents);
     },
     unmount: () => {
       model = undefined;

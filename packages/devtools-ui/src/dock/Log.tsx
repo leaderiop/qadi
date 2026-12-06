@@ -328,7 +328,7 @@ export function Log({ root, model, grid, titleId }: LogProps): ReactElement {
       {LogBody.$match(body, {
         Card: ({ title, body: text, fix }) =>
           stop === undefined && (
-            <div className="qd-card" role="region" aria-labelledby={titleId}>
+            <div className="qd-card qd-card--empty" role="region" aria-labelledby={titleId}>
               <div className="qd-card-title" id={titleId}>
                 {title}
               </div>
@@ -337,7 +337,7 @@ export function Log({ root, model, grid, titleId }: LogProps): ReactElement {
             </div>
           ),
         FilteredEmpty: () => (
-          <div className="qd-card qd-card--filtered">
+          <div className="qd-card qd-card--empty qd-card--filtered">
             <div className="qd-card-title">No decision matches this filter.</div>
             <button className="qd-button" type="button" onClick={() => model.dock.setFilters(noFilters)}>
               Clear filters

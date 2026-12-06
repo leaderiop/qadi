@@ -8,7 +8,7 @@
  * the kept-records sentence and an assistive technology hears one sentence. The reason is a `Cause.pretty`
  * trace for the host's own process: it is carried for a collapsed block and no text here reads it (T-122-47).
  */
-import { DockExplanation, StoppedFeed, explanationText } from "@qadi/devtools";
+import { DiagnosticsStatus, DockExplanation, StoppedFeed, explanationText } from "@qadi/devtools";
 
 /** One stopped feed's card. */
 export interface StopCardView {
@@ -42,3 +42,14 @@ export const stopCardOf = (explanation: DockExplanation): StopCardView | undefin
   });
   return { feed: explanation.feed, ...text, ...labels, reason: explanation.reason };
 };
+
+/**
+ * The card the diagnostics poll's own status asks for, `undefined` unless it stopped.
+ *
+ * The Services tab reads the poll's status and not the dock's one explanation, which names the timeline's stop
+ * first when both feeds stopped; both go through `stopCardOf`, so the words are the model's either way.
+ */
+export const diagnosticsStopCardOf = (status: DiagnosticsStatus): StopCardView | undefined =>
+  DiagnosticsStatus.$is("Stopped")(status)
+    ? stopCardOf(DockExplanation.Stopped({ feed: StoppedFeed.Diagnostics({ sampled: status.sampled }), reason: status.reason }))
+    : undefined;

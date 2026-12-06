@@ -44,7 +44,7 @@ export function StoppedBox({ view, onRestart }: StoppedBoxProps): ReactElement {
       {view.reason !== "" && (
         <details className="qd-stop-why">
           <summary className="qd-stop-summary">{view.reasonLabel}</summary>
-          <pre className="qd-stop-reason" data-testid="qadi-stop-reason" role="group" aria-label={view.reasonLabel} tabIndex={0}>
+          <pre className="qd-stop-reason qd-wrap" data-testid="qadi-stop-reason" role="group" aria-label={view.reasonLabel} tabIndex={0}>
             {view.reason}
           </pre>
         </details>

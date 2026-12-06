@@ -33,6 +33,8 @@ import { TAB_LABELS, tabCount, tabKey } from "../state/Tabs.ts";
 import { Log } from "./Log.tsx";
 import { Inspector } from "./panels/Inspector.tsx";
 import { PolicyExplorer } from "./panels/PolicyExplorer.tsx";
+import { RoleViewer } from "./panels/RoleViewer.tsx";
+import { ServicesPanel } from "./panels/ServicesPanel.tsx";
 import { useStore } from "./Store.ts";
 import type { CustomProperties } from "./Store.ts";
 
@@ -301,6 +303,8 @@ function OpenDock(props: {
           {tab === "log" && <Log root={root} model={model} grid={grid} titleId={ids.logTitle} />}
           {tab === "inspector" && <Inspector model={model} />}
           {tab === "policies" && <PolicyExplorer session={model.explorer} />}
+          {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} />}
+          {tab === "services" && <ServicesPanel model={model} />}
         </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />
