@@ -4,7 +4,8 @@
  * timeline entry that holds it, with the first level of its explanation worded in the model.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { Decided, allOf, hasPermission, permission } from "@qadi/core";
+import * as Option from "effect/Option";
+import { Decided, GatePolicy, allOf, definePolicies, gateKeyOf, hasCustom, hasPermission, permission } from "@qadi/core";
 import type { GateInstance, GateState } from "@qadi/core";
 import {
   GateDecisionLink,
@@ -140,7 +141,12 @@ describe("the top of an explanation (DVISL-07)", () => {
 });
 
 describe("the flash fold, by example (DVISL-07, ADR-QD-243)", () => {
-  const holding = (id: string, decisionId: string | undefined): GateInstance => ({ ...guard(id, both), decisionId });
+  // Each gate asks of its own resource: the memory is held by the gate's key (WR-60), and one policy on
+  // one resource is one key.
+  const holding = (id: string, decisionId: string | undefined): GateInstance => ({
+    ...guard(id, both, { resource: { gate: id } }),
+    decisionId,
+  });
 
   it("a same-verdict re-decision flashes", () => {
     const first = redecidedGates(new Map(), [holding("g", "e-1")]);
@@ -157,21 +163,63 @@ describe("the flash fold, by example (DVISL-07, ADR-QD-243)", () => {
     const one = redecidedGates(new Map(), [holding("g", "e-1")]);
     const rechecking = redecidedGates(one.last, [holding("g", undefined)]);
     assert.deepStrictEqual([...rechecking.flashed], []);
-    assert.strictEqual(rechecking.last.get("g"), "e-1");
+    assert.deepStrictEqual([...rechecking.last.values()].map((held) => [...held]), [["e-1"]]);
     const two = redecidedGates(rechecking.last, [holding("g", "e-2")]);
     assert.deepStrictEqual([...two.flashed], ["g"]);
   });
 
   it("the same instances read twice flash nothing the second time", () => {
     const instances = [holding("a", "e-2"), holding("b", "e-5")];
-    const once = redecidedGates(new Map([["a", "e-1"]]), instances);
+    const once = redecidedGates(redecidedGates(new Map(), [holding("a", "e-1")]).last, instances);
     assert.deepStrictEqual([...once.flashed], ["a"]);
     assert.deepStrictEqual([...redecidedGates(once.last, instances).flashed], []);
   });
 
   it("a gate that left is forgotten, so a gate returning with the same id as before does not flash", () => {
-    const gone = redecidedGates(new Map([["g", "e-1"]]), []);
+    const gone = redecidedGates(redecidedGates(new Map(), [holding("g", "e-1")]).last, []);
     assert.strictEqual(gone.last.size, 0);
     assert.deepStrictEqual([...redecidedGates(gone.last, [holding("g", "e-1")]).flashed], []);
+  });
+});
+
+describe("the flash fold joins a gate by its stable key (WR-60, ADR-QD-240, ADR-QD-243)", () => {
+  const catalogue = definePolicies({ canRead: readPolicy });
+  // An Effect UI gate re-registers under a new instance id each time its decision changes.
+  const effectUi = (id: string, decisionId: string | undefined): GateInstance => ({
+    ...guard(id, readPolicy),
+    binding: "effect-ui",
+    policy: GatePolicy.Ref({ ref: catalogue.ref("canRead") }),
+    decisionId,
+  });
+
+  it("an Effect UI gate re-registered with a new decision id under a new instance id flashes, as the new instance", () => {
+    const first = redecidedGates(new Map(), [effectUi("qadi-effect-ui-gate-1", "e-1")]);
+    const second = redecidedGates(first.last, [effectUi("qadi-effect-ui-gate-2", "e-2")]);
+    assert.deepStrictEqual([...second.flashed], ["qadi-effect-ui-gate-2"]);
+  });
+
+  it("an Effect UI gate re-registered with the same decision id does not flash", () => {
+    const first = redecidedGates(new Map(), [effectUi("qadi-effect-ui-gate-1", "e-1")]);
+    const second = redecidedGates(first.last, [effectUi("qadi-effect-ui-gate-2", "e-1")]);
+    assert.deepStrictEqual([...second.flashed], []);
+  });
+
+  it("two guards on one question holding different ids flash nothing on a re-read", () => {
+    const instances = [{ ...guard("a", readPolicy), decisionId: "e-1" }, { ...guard("b", readPolicy), decisionId: "e-2" }];
+    const once = redecidedGates(new Map(), instances);
+    assert.deepStrictEqual([...redecidedGates(once.last, instances).flashed], []);
+  });
+
+  it("an unkeyable gate is held by its instance id", () => {
+    const custom = hasCustom("fn", { run: () => true });
+    const unkeyable = (id: string, decisionId: string): GateInstance => ({
+      ...guard(id, custom),
+      policy: GatePolicy.Ref({ ref: definePolicies({ fn: custom }).ref("fn") }),
+      decisionId,
+    });
+    assert.isTrue(Option.isNone(gateKeyOf(unkeyable("g", "e-1").policy, undefined)));
+    const first = redecidedGates(new Map(), [unkeyable("g", "e-1")]);
+    assert.deepStrictEqual([...redecidedGates(first.last, [unkeyable("g", "e-2")]).flashed], ["g"]);
+    assert.deepStrictEqual([...redecidedGates(first.last, [unkeyable("h", "e-2")]).flashed], []);
   });
 });

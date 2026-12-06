@@ -14,6 +14,8 @@
  */
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
+import { gateKeyOf } from "@qadi/core";
 import type { GateInstance } from "@qadi/core";
 import { inspectEntry } from "./Inspect.ts";
 import type { InspectNode, NodeStatus } from "./Inspect.ts";
@@ -109,24 +111,52 @@ export const explanationTopOf = (
 };
 
 /**
+ * What the flash memory holds a gate under: its stable key, and for a gate with none its instance id.
+ *
+ * An Effect UI gate re-registers under a new instance id whenever its decision changes (ADR-QD-240),
+ * so the instance id cannot say "the same gate". `gateKeyOf` can: it holds the policy's identity and the
+ * resource and neither changes with a decision. The two spellings are prefixed so one never reads as the
+ * other. An unkeyable gate has only its instance id, so it flashes only where that id survives a
+ * re-decision, which a React guard's does.
+ */
+const memoryKey = (instance: GateInstance): string =>
+  Option.match(gateKeyOf(instance.policy, instance.resource), {
+    onNone: () => `id:${instance.id}`,
+    onSome: (key) => `key:${key}`,
+  });
+
+/**
  * The gates a snapshot re-decided, with the memory the next call reads.
  *
- * A gate flashes when it holds a decision id and `last` holds a different one for it: a first
- * decision does not flash, a same-verdict re-decision does, and an interlude with no id (a re-check)
- * keeps the earlier id, so the id after it flashes. The memory holds only gates present now, so it is
- * bounded by the live gates, and reading the same instances again flashes nothing.
+ * The memory holds, per gate key (owner-approved on 2026-12-06, so an Effect UI gate that re-registers
+ * under a new instance id still flashes), the decision ids its present gates held. A gate flashes when
+ * it holds a decision id its key's memory does not hold: a first decision does not flash, a
+ * same-verdict re-decision does, and an interlude with no id (a re-check) keeps the earlier ids, so the
+ * id after it flashes. A set and not one id, because two guards on one policy and resource share a key
+ * and may hold different ids, and one id would flash both on every call. The memory holds only gates
+ * present now, so it is bounded by the live gates, and reading the same instances again flashes
+ * nothing. `flashed` names instance ids, which is what a render finds a gate by.
  */
 export const redecidedGates = (
-  last: ReadonlyMap<string, string>,
+  last: ReadonlyMap<string, ReadonlySet<string>>,
   instances: ReadonlyArray<GateInstance>,
-): { readonly flashed: ReadonlySet<string>; readonly last: ReadonlyMap<string, string> } => {
+): {
+  readonly flashed: ReadonlySet<string>;
+  readonly last: ReadonlyMap<string, ReadonlySet<string>>;
+} => {
   const flashed = new Set<string>();
-  const next = new Map<string, string>();
-  for (const { id, decisionId } of instances) {
-    const before = last.get(id);
-    if (decisionId !== undefined && before !== undefined && before !== decisionId) flashed.add(id);
-    const kept = decisionId ?? before;
-    if (kept !== undefined) next.set(id, kept);
+  const next = new Map<string, Set<string>>();
+  for (const instance of instances) {
+    const key = memoryKey(instance);
+    const before = last.get(key);
+    const held = next.get(key) ?? new Set<string>();
+    if (instance.decisionId === undefined) {
+      for (const earlier of before ?? []) held.add(earlier);
+    } else {
+      if (before !== undefined && !before.has(instance.decisionId)) flashed.add(instance.id);
+      held.add(instance.decisionId);
+    }
+    if (held.size > 0) next.set(key, held);
   }
   return { flashed, last: next };
 };

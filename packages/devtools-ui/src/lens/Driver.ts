@@ -113,9 +113,9 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
   const popover = makeExternalStore<string | undefined>(undefined);
   const container = makeExternalStore<HTMLElement | undefined>(undefined);
   const flashing = makeExternalStore<ReadonlySet<string>>(new Set());
-  // Each gate's last decision id, so a re-decision is a change from it; the gates present now are
+  // The decision ids each gate key held, so a re-decision is a change from them; the gates present now are
   // the baseline, because a first decision does not flash.
-  let remembered: ReadonlyMap<string, string> = redecidedGates(new Map(), questions.getSnapshot().instances).last;
+  let remembered: ReadonlyMap<string, ReadonlySet<string>> = redecidedGates(new Map(), questions.getSnapshot().instances).last;
   let flashes: FlashState = new Map();
   // One slot: a token already waiting says the same thing as a second one.
   const wake = yield* Queue.sliding<void>(1);
