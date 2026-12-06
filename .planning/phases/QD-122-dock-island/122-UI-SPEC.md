@@ -782,6 +782,6 @@ Each correction above is marked *Corrected plan 30* or names the plan whose SUMM
 
 **Not changed, pending an owner decision (plan 17's question):** plan 13's `.qd-pill, .qd-dock { transition: opacity 120ms linear; }`
 rule and its reduced-motion pins are redundant beside the keyframe fade and are still in place and pinned; deleting them is a
-change to a value pin, so it waits for the owner. **Not changed, by plan 09:** the contrast table, whose 56 values all matched.
+change to a value pin, so it waits for the owner. **Known gap, not closed (plan 28):** the island restates the five properties and `color` on the first element of each tree but not `letter-spacing`, `text-transform` or `word-spacing`; BEH-QD-935 records it. **Not changed, by plan 09:** the contrast table, whose 56 values all matched.
 
 **Approval:** approved 2026-12-05 (gsd-ui-checker: APPROVED with FLAGs; every FLAG resolved in place by the orchestrator, no re-check needed because each fix is the checker's own recommendation)

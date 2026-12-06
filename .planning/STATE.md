@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed 122-34-PLAN.md
-last_updated: "2026-12-06T09:07:37.230Z"
+stopped_at: Completed 122-30-PLAN.md
+last_updated: "2026-12-06T09:34:38.414Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: d8770176f13fe2622c243709d423a1a66fbbfdb7
+state_head: 2abf4695baf3c114aaa8a0091e074288252811b9
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 70
+  completed_plans: 71
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 33 of 35
+Plan: 34 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1124,6 +1124,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P28 | about 5 hours | 3 tasks | 38 files |
 | Phase QD-122 P29 | 1h | 2 tasks | 45 files |
 | Phase QD-122 P34 | 1h | 3 tasks | 55 files |
+| Phase QD-122 P30 | 2h | 2 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -2100,6 +2101,8 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 28 (owner, 2026-12-06): the shell host stays position fixed at the maximum z-index and only the lens overlay is a popover; under a host modal the dock is inert until it closes; ADR-QD-242 1.5 supersedes D-16's popover wording
 - [Phase QD-122]: 122-29: the island is the primary noun and the old React dock is removed with no alias (promote, decided autonomously); the dock row's input facts move onto the DockModelInputs row in spec/overview.md
 - [Phase QD-122]: 122-34: VerdictTreatment DOM cases ported to the island (Panels.test.ts, Guards.test.ts) on the owner's choice of 2026-12-06 before the old test and ten view files were deleted; useScoped.ts and useDockModel.ts stay
+- [Phase QD-122]: Plan 30: the island's Effect UI gates are recorded as not locatable (owner choice unlocatable-effect-ui); DVISL-07's on-page outline of an Effect UI Can is a known gap, and a settled seed's evaluationId links
+- [Phase QD-122]: Plan 30: INV-QD-477 and the decides-nothing half of INV-QD-478 are enforced by tests and review, with no house-style scan; the records say so
 
 ### Pending Todos
 
@@ -2223,8 +2226,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T09:07:36.776Z
-Stopped at: Completed 122-34-PLAN.md
+Last session: 2026-12-06T09:34:37.819Z
+Stopped at: Completed 122-30-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
