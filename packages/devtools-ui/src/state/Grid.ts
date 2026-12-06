@@ -1,0 +1,134 @@
+/**
+ * The log grid's pure rules: which rows are rendered, which key a keypress moves focus to, and
+ * the two numbers a grid's ARIA names carry (ADR-QD-242, BEH-QD-942, DVISL-04).
+ *
+ * Nothing here imports React or Effect UI, so both renderers project the same decisions and a
+ * mutation run can check them without a DOM. Rows are 28 px and fixed, so a window is arithmetic
+ * over a scroll offset, never a measurement. Focus is a row's entry key and never its index: an
+ * index moves under a focused row every time a record arrives, a key does not.
+ */
+import * as Data from "effect/Data";
+import * as Match from "effect/Match";
+
+/** A data row's height in px: fixed, so a row's offset is its index times this. */
+export const ROW_HEIGHT = 28;
+
+/** The rows rendered beyond each edge of the visible ones. */
+export const OVERSCAN = 8;
+
+/** What a window is read from. */
+export interface GridWindowInput {
+  readonly scrollTop: number;
+  readonly viewportHeight: number;
+  /** The filtered rows, not the rendered ones. */
+  readonly rowCount: number;
+  /** The focused row's position in the filtered rows, or `undefined` when nothing has focus. */
+  readonly focusIndex: number | undefined;
+}
+
+/** The rows to render: `[start, end)`, plus the focused row when it falls outside them. */
+export interface GridWindow {
+  readonly start: number;
+  readonly end: number;
+  /** The focus index when it is outside `[start, end)`, so it is rendered too; otherwise `undefined`. */
+  readonly extra: number | undefined;
+}
+
+/** A measurement from the DOM is untrusted: a negative, `NaN` or infinite value reads as zero. */
+const nonNegative = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
+
+/**
+ * The first visible row and how many rows a screen holds.
+ *
+ * The first row is clamped so a scroll offset left over from before rows were evicted shows the
+ * tail instead of nothing.
+ */
+export const visibleRows = (input: Pick<GridWindowInput, "scrollTop" | "viewportHeight" | "rowCount">) => {
+  const rowCount = Math.floor(nonNegative(input.rowCount));
+  const visible = Math.ceil(nonNegative(input.viewportHeight) / ROW_HEIGHT);
+  const first = Math.min(Math.floor(nonNegative(input.scrollTop) / ROW_HEIGHT), Math.max(0, rowCount - visible));
+  return { rowCount, visible, first };
+};
+
+/**
+ * The rows to render: `[floor(scrollTop / 28) - OVERSCAN, floor(scrollTop / 28) + visible + OVERSCAN)`
+ * clamped to the rows there are, plus the focused row when it is outside them.
+ *
+ * At most `visible + 2 * OVERSCAN` rows, and one more for the focused row, whatever the number of
+ * rows: that bound is what keeps a 5,000-row log inside the spike's 100-element criterion.
+ */
+export const gridWindow = (input: GridWindowInput): GridWindow => {
+  const { rowCount, visible, first } = visibleRows(input);
+  const start = Math.max(0, first - OVERSCAN);
+  const end = Math.min(rowCount, first + visible + OVERSCAN);
+  const { focusIndex } = input;
+  const outside = focusIndex !== undefined && focusIndex >= 0 && focusIndex < rowCount && (focusIndex < start || focusIndex >= end);
+  return { start, end, extra: outside ? focusIndex : undefined };
+};
+
+/** What a grid key asks for: move focus to a row, open a row, or return to the newest row. */
+export type GridCommand = Data.TaggedEnum<{
+  Move: { readonly key: string };
+  Inspect: { readonly key: string };
+  Follow: {};
+}>;
+
+/** Constructors and guards for {@link GridCommand}. */
+export const GridCommand = Data.taggedEnum<GridCommand>();
+
+/** The part of a keyboard event the grid reads. */
+export interface GridKeyEvent {
+  readonly key: string;
+  readonly ctrlKey: boolean;
+}
+
+/**
+ * What a key does to a grid, or `undefined` when the grid does not handle it.
+ *
+ * `keys` are the filtered rows' entry keys in timeline order and `windowKeys` the visible ones.
+ * ArrowUp and ArrowDown move one row and stop at the ends; PageUp and PageDown move a screen
+ * less one row; Home and End go to the visible list's ends; Ctrl+Home goes to the first filtered
+ * row and Ctrl+End answers `Follow`; Enter opens the focused row. A key with Ctrl held is handled
+ * only for Home and End, so a browser's own Ctrl shortcuts are never swallowed. Focus that is
+ * absent or no longer in `keys` reads as the position before the first row.
+ */
+export const gridKey = (
+  event: GridKeyEvent,
+  focus: string | undefined,
+  keys: ReadonlyArray<string>,
+  windowKeys: ReadonlyArray<string>,
+  pageSize: number,
+): GridCommand | undefined => {
+  if (keys.length === 0) return undefined;
+  const last = keys.length - 1;
+  const at = focus === undefined ? -1 : keys.indexOf(focus);
+  const step = Math.max(1, pageSize - 1);
+  const moveTo = (index: number): GridCommand | undefined => {
+    const key = keys[Math.min(last, Math.max(0, index))];
+    return key === undefined ? undefined : GridCommand.Move({ key });
+  };
+  const moveToKey = (key: string | undefined): GridCommand | undefined =>
+    key === undefined ? undefined : GridCommand.Move({ key });
+  const plain = Match.value(event.key).pipe(
+    Match.when("ArrowUp", () => moveTo(at - 1)),
+    Match.when("ArrowDown", () => moveTo(at + 1)),
+    Match.when("PageUp", () => moveTo(at - step)),
+    Match.when("PageDown", () => moveTo(at + step)),
+    Match.when("Home", () => moveToKey(windowKeys[0] ?? keys[0])),
+    Match.when("End", () => moveToKey(windowKeys[windowKeys.length - 1] ?? keys[last])),
+    Match.when("Enter", () => (at < 0 || focus === undefined ? undefined : GridCommand.Inspect({ key: focus }))),
+    Match.orElse(() => undefined),
+  );
+  const withCtrl = Match.value(event.key).pipe(
+    Match.when("Home", () => moveTo(0)),
+    Match.when("End", () => GridCommand.Follow()),
+    Match.orElse(() => undefined),
+  );
+  return event.ctrlKey ? withCtrl : plain;
+};
+
+/** A data row's `aria-rowindex`: 1 is the header, so the first data row is 2. */
+export const ariaRowIndex = (index: number): number => index + 2;
+
+/** The grid's `aria-rowcount`: the header row plus every filtered row, rendered or not. */
+export const ariaRowCount = (filtered: number): number => filtered + 1;
