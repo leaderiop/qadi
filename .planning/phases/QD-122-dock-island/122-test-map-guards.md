@@ -152,3 +152,19 @@ draws in its own overlay root outside the dock: a box is a `[data-qadi-lens]` el
 | `DevtoolsDock.test.tsx` | states a layer that failed to build instead of showing a blank panel | `test/ported/DockScreens.test.ts` | states a layer that failed to build instead of showing a blank panel | 2, 4, 5 | Row 2: mounted through `mountDock`; a re-render with new props is `handle.configure`. Row 4: a screen is reached as a `tab`, selected is `aria-selected` (the old button said `aria-pressed`). Row 5: the old `React` tab is `Guards`. Every expected text and value is the old file's. |
 | `DevtoolsDock.test.tsx` | samples nothing without the prop | `test/ported/DockScreens.test.ts` | samples nothing without the prop | 2, 4, 5 | Row 2: mounted through `mountDock`; a re-render with new props is `handle.configure`. Row 4: a screen is reached as a `tab`, selected is `aria-selected` (the old button said `aria-pressed`). Row 5: the old `React` tab is `Guards`. Every expected text and value is the old file's. |
 | `DevtoolsDock.test.tsx` | holds one subscription while visible, none while hidden, and lists a guard added meanwhile on re-show | `test/ported/DockScreens.test.ts` | holds one subscription while mounted, none once unmounted, and lists a guard added meanwhile on mounting again | 2, 4, 5, owner decision C4 (2026-12-06) | Owner decision C4 (2026-12-06): a hidden `Activity` is a dock mounted again, so the hide is `handle.unmount()` and the show a new mount over the same registry, with the guard added between. The counts (1, then 0, then 1 live listener) and the two listed guards are the old file's. Title reworded for the unmount and mount; the island has no `Activity` and the registry is not read while it is unmounted. Row 4, 5: the Guards tab is a `tab`. |
+
+## The devtools-screens acceptance steps
+
+`features/features/devtools-screens/devtools-screens.steps.test.ts` mounted `DevtoolsDock` through `@testing-library/react`. It now mounts the island with
+`mountDevtools` from `@qadi/devtools-ui` into a container of the happy-dom page, reads inside the open root of the host the mount attaches, and runs every step
+in React's `act`. All thirteen scenarios, their names and their tags are unchanged, and `devtools-screens.feature` is not edited (it names no `React` tab).
+`@qadi/devtools-ui` is added to `features/package.json` as a `workspace:*` dependency, which is the one lockfile change (a `link:` importer line).
+
+| Step | Old reading | Island reading | Owner row | Change |
+| ---- | ----------- | -------------- | --------- | ------ |
+| the reviewer chooses {string} in the policy explorer | `render(DevtoolsDock)`, `getByText("Policies")` | `mountDevtools`, opened from its pill, the `Policies` tab reached as a `tab` | 2, 4 | Row 2: the island is mounted; row 4: a screen is a tab. The rail item is chosen by the same `qadi-policy-rail-item` test id. |
+| the reviewer chooses the role {string} | `getByText("Roles")`, `qadi-role-chip` | the `Roles` tab, `qadi-role-chip` | 2, 4 | As above. |
+| opens the log and comes back | the pressed button's text, then `Log` and that button | the selected `tab`'s label (`aria-selected`), then `Log` and that tab | 2, 4 | Row 4: selected is `aria-selected`, where the old button said `aria-pressed`. |
+| the policy explorer still shows {string} | `getAllByTestId("qadi-node")` | the same test id inside the open root | 2 | Unchanged expectation. |
+| the role viewer still shows {string} | `getByTestId("qadi-role-counts")` | the same test id inside the open root | 2 | Unchanged expectation. |
+| {string} shows {string} as own / via {string}; the permissions shown are exactly the set that decides | `grantsShown` over a rendered dock | `grantsShown` over a mounted island, reading `qadi-grant` rows | 2, 4 | The step is asynchronous now (the mount and the clicks go through `act`); the `own` and `via …` texts are the old ones. |

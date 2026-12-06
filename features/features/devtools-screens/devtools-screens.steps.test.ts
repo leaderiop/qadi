@@ -38,15 +38,72 @@ import {
   type PolicySighting,
   type Timeline,
 } from "@qadi/devtools";
+import type { DevtoolsHandle, MountDevtoolsOptions } from "@qadi/devtools-ui";
 
-// Registered before `@testing-library/react` is imported: it reads `document`
+// Registered before `react` and the island are imported: they read `document`
 // at module scope. The role scenarios read the role panel through the dock a
 // host mounts, since the role tree's mechanics are package-private (ARCH-40).
 if (!GlobalRegistrator.isRegistered) GlobalRegistrator.register();
 
-const { DevtoolsDock } = await import("@qadi/devtools/react");
-const { cleanup, fireEvent, render } = await import("@testing-library/react");
-const { createElement } = await import("react");
+const { mountDevtools } = await import("@qadi/devtools-ui");
+const { act } = await import("react");
+
+// React reads this flag to decide whether an update outside `act` is worth a warning.
+Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+
+/** A dock the island mounted: the handle that closes it and the open root its screens render into. */
+interface Dock {
+  readonly handle: DevtoolsHandle;
+  readonly root: ShadowRoot;
+  readonly container: HTMLElement;
+}
+
+const docks: Array<Dock> = [];
+
+/** Runs `step`, then flushes the renders and effects it scheduled. */
+const inAct = async <A>(step: () => A): Promise<Awaited<A>> => await act(async () => await step());
+
+/** Unmounts every dock a scenario mounted, so the next one starts on a clean page. */
+const closeDocks = () => {
+  for (const { handle, container } of docks.splice(0)) {
+    handle.unmount();
+    container.remove();
+  }
+};
+
+/** Mounts the island over `options` and opens it from its pill. */
+const mountDock = async (options: MountDevtoolsOptions): Promise<Dock> => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const handle = await inAct(() => mountDevtools(container, options));
+  const root = container.firstElementChild?.shadowRoot;
+  assert.ok(root !== null && root !== undefined, "the island attaches an open root");
+  const dock: Dock = { handle, root, container };
+  docks.push(dock);
+  const pill = Array.from(root.querySelectorAll("button")).find((button) =>
+    (button.getAttribute("aria-label") ?? button.textContent ?? "").startsWith("Open Qadi devtools"),
+  );
+  assert.ok(pill !== undefined, "the collapsed dock offers its pill");
+  await inAct(() => pill.click());
+  return dock;
+};
+
+/** The tab named `name`: a `tab` of the dock's tablist, whose name is its label without the count. */
+const tabNamed = (dock: Dock, name: string): HTMLElement => {
+  const tab = Array.from(dock.root.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+    (candidate) => (candidate.firstChild?.textContent ?? "").trim() === name,
+  );
+  assert.ok(tab !== undefined, `the dock offers a ${name} tab`);
+  return tab;
+};
+
+const goTo = (dock: Dock, name: string) => inAct(() => tabNamed(dock, name).click());
+
+const selectedTab = (dock: Dock): string =>
+  dock.root.querySelector('[role="tab"][aria-selected="true"]')?.firstChild?.textContent?.trim() ?? "";
+
+const allByTestId = (dock: Dock, id: string): ReadonlyArray<HTMLElement> =>
+  Array.from(dock.root.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
 
 const feature = await loadFeature(
   fileURLToPath(new URL("./devtools-screens.feature", import.meta.url)),
@@ -78,7 +135,7 @@ interface DevtoolsScreensWorldState {
   readonly roles: Record<string, Role>;
   readonly structural: ReturnType<typeof inspect> | undefined;
   /** The dock a scenario mounted, so a later step can leave a tab and come back. */
-  readonly dock: ReturnType<typeof render> | undefined;
+  readonly dock: Dock | undefined;
   readonly at: number;
 }
 
@@ -153,16 +210,16 @@ const ingestDecision = Effect.fn("devtools-screens.ingestDecision")(function* (p
  * The same rows a reviewer reads, rather than `roleSummary`'s return value, which
  * is a screen's mechanics and no part of the package's interface.
  */
-const grantsShown = (roles: ReadonlyArray<Role>, roleName: string): Map<string, string> => {
-  cleanup();
-  const view = render(createElement(DevtoolsDock, { catalogue: { roles } }));
-  fireEvent.click(view.getByText("Roles"));
+const grantsShown = async (roles: ReadonlyArray<Role>, roleName: string): Promise<Map<string, string>> => {
+  closeDocks();
+  const dock = await mountDock({ catalogue: { roles } });
+  await goTo(dock, "Roles");
   // With one role there is no chip row; with several, the chip picks the role.
-  for (const chip of view.queryAllByTestId("qadi-role-chip")) {
-    if (chip.textContent === roleName) fireEvent.click(chip);
+  for (const chip of allByTestId(dock, "qadi-role-chip")) {
+    if (chip.textContent === roleName) await inAct(() => chip.click());
   }
   const shown = new Map<string, string>();
-  for (const row of view.getAllByTestId("qadi-grant")) {
+  for (const row of allByTestId(dock, "qadi-grant")) {
     const [permissionText, pathText] = Array.from(
       row.querySelectorAll("span"),
       (span) => span.textContent ?? "",
@@ -174,7 +231,7 @@ const grantsShown = (roles: ReadonlyArray<Role>, roleName: string): Map<string, 
 
 describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When, Then }) => {
   Before(function* () {
-    cleanup();
+    closeDocks();
     const { state } = yield* World;
     yield* Ref.set(state, initialState);
   });
@@ -182,9 +239,11 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
   // `isolate: false` (features/vitest.config.ts): without this the happy-dom
   // globals stay installed for every file that runs after this one.
   // The last scenario's dock is still mounted: unmount it first, or the next
-  // file's `cleanup()` removes nodes from a document that no longer exists.
+  // file's `closeDocks()` removes nodes from a document that no longer exists.
   AfterAllScenarios(function* () {
-    cleanup();
+    closeDocks();
+    // React's scheduler still holds work for the roots just unmounted; let it run while `window` exists.
+    yield* Effect.promise(() => inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 0))));
     yield* Effect.promise(() => GlobalRegistrator.unregister());
   });
 
@@ -290,34 +349,35 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
 
   When("the reviewer chooses {string} in the policy explorer", function* (label: string) {
     const s = yield* readState();
-    const dock = render(createElement(DevtoolsDock, { catalogue: s.declared }));
-    fireEvent.click(dock.getByText("Policies"));
-    const item = dock
-      .getAllByTestId("qadi-policy-rail-item")
-      .find((entry) => (entry.textContent ?? "").startsWith(label));
+    const dock = yield* Effect.promise(() => mountDock({ catalogue: s.declared }));
+    yield* Effect.promise(() => goTo(dock, "Policies"));
+    const item = allByTestId(dock, "qadi-policy-rail-item").find((entry) =>
+      (entry.textContent ?? "").startsWith(label),
+    );
     assert.ok(item !== undefined);
-    fireEvent.click(item);
+    yield* Effect.promise(() => inAct(() => item.click()));
     yield* patch(() => ({ dock }));
   });
 
   When("the reviewer chooses the role {string}", function* (name: string) {
     const s = yield* readState();
-    const dock = render(
-      createElement(DevtoolsDock, { catalogue: { roles: Object.values(s.roles) } }),
+    const dock = yield* Effect.promise(() =>
+      mountDock({ catalogue: { roles: Object.values(s.roles) } }),
     );
-    fireEvent.click(dock.getByText("Roles"));
-    const chip = dock.getAllByTestId("qadi-role-chip").find((entry) => entry.textContent === name);
+    yield* Effect.promise(() => goTo(dock, "Roles"));
+    const chip = allByTestId(dock, "qadi-role-chip").find((entry) => entry.textContent === name);
     assert.ok(chip !== undefined);
-    fireEvent.click(chip);
+    yield* Effect.promise(() => inAct(() => chip.click()));
     yield* patch(() => ({ dock }));
   });
 
   When("opens the log and comes back", function* () {
     const s = yield* readState();
     assert.ok(s.dock !== undefined);
-    const tab = s.dock.getByRole("button", { pressed: true }).textContent ?? "";
-    fireEvent.click(s.dock.getByRole("button", { name: "Log" }));
-    fireEvent.click(s.dock.getByRole("button", { name: tab }));
+    const { dock } = s;
+    const tab = selectedTab(dock);
+    yield* Effect.promise(() => goTo(dock, "Log"));
+    yield* Effect.promise(() => goTo(dock, tab));
   });
 
   When("it is viewed structurally", function* () {
@@ -353,14 +413,14 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
     const s = yield* readState();
     assert.ok(s.dock !== undefined);
     // The tree's root names the requirement the chosen policy states.
-    const root = s.dock.getAllByTestId("qadi-node")[0]?.textContent ?? "";
+    const root = allByTestId(s.dock, "qadi-node")[0]?.textContent ?? "";
     assert.ok(root.includes(label === "canWrite" ? "doc:write" : "doc:read"));
   });
 
   Then("the role viewer still shows {string}", function* (name: string) {
     const s = yield* readState();
     assert.ok(s.dock !== undefined);
-    assert.ok((s.dock.getByTestId("qadi-role-counts").textContent ?? "").startsWith(name));
+    assert.ok((allByTestId(s.dock, "qadi-role-counts")[0]?.textContent ?? "").startsWith(name));
   });
 
   Then("no node carries a verdict", function* () {
@@ -374,14 +434,14 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
 
   Then("{string} shows {string} as own", function* (roleName: string, key: string) {
     const s = yield* readState();
-    assert.equal(grantsShown(Object.values(s.roles), roleName).get(key), "own");
+    assert.equal((yield* Effect.promise(() => grantsShown(Object.values(s.roles), roleName))).get(key), "own");
   });
 
   Then(
     "{string} shows {string} via {string}",
     function* (roleName: string, key: string, parent: string) {
       const s = yield* readState();
-      assert.equal(grantsShown(Object.values(s.roles), roleName).get(key), `via ${parent}`);
+      assert.equal((yield* Effect.promise(() => grantsShown(Object.values(s.roles), roleName))).get(key), `via ${parent}`);
     },
   );
 
@@ -392,7 +452,7 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
       const subject = s.roles[roleName];
       assert.ok(subject !== undefined);
       assert.deepEqual(
-        new Set(grantsShown(Object.values(s.roles), roleName).keys()),
+        new Set((yield* Effect.promise(() => grantsShown(Object.values(s.roles), roleName))).keys()),
         flattenPermissions(subject),
       );
     },
