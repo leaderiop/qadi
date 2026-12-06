@@ -5,11 +5,11 @@ milestone_name: Website — Value and Truth
 current_phase: 134
 current_phase_name: Landing value
 status: executing
-stopped_at: Completed 134-10-PLAN.md
-last_updated: "2026-12-06T16:43:19.614Z"
+stopped_at: "134-11 Task 3 open: owner review of the Part 11 table, LAND-07 stays Pending until approval is recorded"
+last_updated: "2026-12-06T17:04:13.772Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 134 execution started
-state_head: 7061be98398eb9db647cfc5368edd35d9441656b
+state_head: b92cdd56ed04ecd943c7c798e0c76266fac0a35c
 progress:
   total_phases: 9
   completed_phases: 5
@@ -2149,9 +2149,9 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T16:43:18.968Z
-Stopped at: Completed 134-10-PLAN.md
-Resume file: None
+Last session: 2026-12-06T17:04:12.673Z
+Stopped at: 134-11 Task 3 open: owner review of the Part 11 table, LAND-07 stays Pending until approval is recorded
+Resume file: .planning/phases/QD-134-landing-value/134-11-SUMMARY.md
 
 ## Operator Next Steps
 
