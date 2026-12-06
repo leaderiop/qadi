@@ -179,7 +179,9 @@ describe("the playground holds no code or HTML sink (PLAY-02)", () => {
         .map((name) => ({ name, kind: "js" as const, url: new URL(name, PLAYGROUND) })),
       { name: "playground.astro", kind: "astro" as const, url: PAGE },
     ];
-    expect(files.length).toBeGreaterThanOrEqual(4);
+    // The floor is the twelve playground modules plus the page: a module that leaves `src/playground/` or stops
+    // ending in `.js` fails here instead of slipping past the scan.
+    expect(files.length).toBeGreaterThanOrEqual(13);
     for (const file of files) {
       expect({ file: file.name, sinks: findSinks(readFileSync(file.url, "utf8"), file.kind) }).toStrictEqual({
         file: file.name,
