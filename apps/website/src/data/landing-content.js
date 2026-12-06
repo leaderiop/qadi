@@ -141,6 +141,52 @@ const packageBase = [
 
 export const packages = packageBase.map((p, i) => ({ ...p, delay: i * 0.07 + "s" }));
 
+/**
+ * The items of `list` named by `names`, in the order of `names` (LAND-03). The landing shows a named few and links the
+ * rest, so a name the list lacks, a name given twice and an empty name list each throw, naming the offender: a rename
+ * in the full list fails the build instead of quietly shrinking the landing's set.
+ *
+ * @template T
+ * @param {ReadonlyArray<T>} list the full list
+ * @param {ReadonlyArray<string>} names the names to take, in the order to show them
+ * @param {(item: T) => string} key the name of an item
+ * @param {string} listName what the list is, for the message
+ * @returns {Array<T>}
+ */
+export const pickNamed = (list, names, key, listName) => {
+  if (names.length === 0) throw new Error(`[curated] no names for ${listName}`);
+  const byName = new Map(list.map((item) => [key(item), item]));
+  const seen = new Set();
+  return names.map((name) => {
+    const item = byName.get(name);
+    if (item === undefined) throw new Error(`[curated] "${name}" is not in ${listName}`);
+    if (seen.has(name)) throw new Error(`[curated] "${name}" is named twice`);
+    seen.add(name);
+    return item;
+  });
+};
+
+// What the landing's "what ships" and "packages" sections show, by name, in the order shown. The features are the ones
+// that answer the problems section's statements; the rest of each list is on its index page.
+export const curatedFeatures = /* @__PURE__ */ pickNamed(
+  features,
+  ["Field-level projection", "Explainable decisions", "Query-side enforcement", "Typed witnesses", "React, hydration included", "Obligations"],
+  (feature) => feature.title,
+  "features",
+);
+
+export const curatedModels = /* @__PURE__ */ pickNamed(
+  modelsShipped,
+  ["RBAC + role DAG", "ABAC", "ReBAC", "capability tokens", "field-level visibility", "ordered rule tables (RuBAC)", "separation of duty", "row-level security"],
+  (label) => label,
+  "modelsShipped",
+);
+
+/** The five packages section 04 shows. A page that joins the cards to the facts picks these names from its rows. */
+export const curatedPackageNames = ["@qadi/core", "@qadi/http", "@qadi/react", "@qadi/promise", "@qadi/effect-ui"];
+
+export const curatedPackages = /* @__PURE__ */ pickNamed(packages, curatedPackageNames, (pkg) => pkg.name, "packages");
+
 export const apiRows = [
   { call: "decide", color: "oklch(0.78 0.13 195)", when: "You need the full decision: trace, visible fields, obligations.", returns: "Decision", denial: "Carried in the Decision" },
   { call: "check", color: "oklch(0.78 0.13 195)", when: "A plain yes/no gate, and the policy carries no obligation.", returns: "boolean", denial: "false" },
@@ -159,28 +205,22 @@ export const proofBars = ({ gateCount, coverage }) => [
   { label: "merge-gate steps", value: String(gateCount), width: "100%" },
 ];
 
-// The homepage's own section order, shared by the section-index rail
-// (index.astro) and its scroll-spy (landing.js) — one list instead of a
-// third hand-typed copy of what every section's own eyebrow label already
-// says, so reordering a section can't silently desync the rail from it.
-// A critique found "roles" (03) sitting between "where it sits" and
-// "features" — a single-feature deep dive interrupting the wide-angle pass
-// a first-time reader is still on. Moved next to "architecture" (08), the
-// section it's actually a companion to: both are "how it works internally"
-// content, and the role DAG is the mechanism the architecture trace's
-// `hasRole` step exercises.
-export const pageSections = [
-  { id: "problem", n: "01", title: "the problem" },
-  { id: "surfaces", n: "02", title: "one policy, three surfaces" },
-  { id: "features", n: "03", title: "features" },
-  { id: "models", n: "04", title: "models" },
-  { id: "packages", n: "05", title: "packages" },
-  { id: "api", n: "06", title: "api" },
-  { id: "dag", n: "07", title: "roles" },
-  { id: "architecture", n: "08", title: "architecture" },
-  { id: "proof", n: "09", title: "proof" },
-  { id: "status", n: "10", title: "status" },
+// The homepage's own section order, shared by the section-index rail (index.astro), its scroll-spy (landing.js), each
+// section's own eyebrow and the footer's anchors: one list, so reordering a section cannot desync any of them.
+// `n` is the position and never typed, so two sections cannot share a number (LAND-03).
+const sectionList = [
+  { id: "problem", title: "the problem" },
+  { id: "surfaces", title: "one policy, three surfaces" },
+  { id: "ships", title: "what ships" },
+  { id: "packages", title: "packages" },
+  { id: "sits", title: "where it sits" },
+  { id: "api", title: "api" },
+  { id: "architecture", title: "architecture" },
+  { id: "proof", title: "proof" },
+  { id: "status", title: "status" },
 ];
+
+export const pageSections = sectionList.map((section, i) => ({ ...section, n: String(i + 1).padStart(2, "0") }));
 
 /**
  * The `pageSections` entry for an id; an unknown id throws, so no component renders a heading the list lacks.
@@ -193,12 +233,6 @@ export const sectionById = (id) => {
   if (section === undefined) throw new Error(`[sections] no section "${id}"`);
   return section;
 };
-
-export const marqueeItems = [
-  "RBAC", "ABAC", "ReBAC", "capability tokens", "field-level visibility",
-  "rule tables", "separation of duty", "Bell–LaPadula", "Biba",
-  "Chinese Wall", "row-level security", "TBAC",
-].map((label) => ({ label }));
 
 // Token colors for the typed-code walkthrough — keys match the `lines` token tags below.
 export const codeColors = {

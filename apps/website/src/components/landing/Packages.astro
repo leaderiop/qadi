@@ -1,11 +1,11 @@
 ---
-// Section 05, packages: one card per public package, joined to the facts by name.
+// Section 04, packages: the five a first-time reader needs, joined to the facts by name, and a link to all of them.
 //
-// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
-// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+// The five are named in `landing-content.js` and picked from the joined rows, so an unreleased package keeps its
+// "not yet on npm" marker from the facts and a name the rows lack fails the build. Nothing collapses.
 import SectionHead from "./SectionHead.astro";
 import CodeRegion from "./CodeRegion.astro";
-import { promiseCode, sectionById } from "../../data/landing-content.js";
+import { curatedPackageNames, pickNamed, promiseCode, sectionById } from "../../data/landing-content.js";
 import { notYetVerb } from "../../data/site-packages.js";
 import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
 import type { packages } from "../../data/landing-content.js";
@@ -19,42 +19,30 @@ interface Props {
   unreleasedNames: string[];
 }
 const { facts, packageRows, releasedCount, unreleasedNames } = Astro.props;
+const shown = pickNamed(packageRows, curatedPackageNames, (pkg) => pkg.name, "packages");
 ---
 
   <!-- PACKAGES -->
   <SectionHead section={sectionById("packages")}>
     <Fragment slot="heading">{facts.packages.length} packages, one enforcement path</Fragment>
-    <p class="mono" style="font-size:13px;color:var(--parchment-dim);margin:0 0 24px;">{releasedCount} on npm at {facts.version}{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span style="color:var(--seal-gold);">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.</p>
-    <div id="packages-card-group" class="card-group">
-      <ul class="tricol-grid" role="list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0;">
-        {packageRows.map((pkg, i) => (
-          <li style="list-style:none;">
-          <div class:list={["pkgcard", i >= 3 && "card-extra"]} style={`position:relative;overflow:hidden;padding:24px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;display:flex;flex-direction:column;gap:10px;animation:fadeUp 0.6s ease ${pkg.delay} both;`}>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <h3 class="mono" style="font-size:14px;font-weight:400;margin:0;">
-                {/* Package cards previously named the package with no way to
-                    reach its docs page short of the footer's single "Docs"
-                    link — a critique found this the one clear gap against
-                    PRODUCT.md's own stated success metric ("finding the
-                    specific package... page they need"). */}
-                <a href={pkg.href} style="color:var(--verdict-teal-bright);">{pkg.name}</a>
-              </h3>
-              <span style="display:flex;gap:6px;">
-                {!pkg.released && (
-                  <span class="mono" style="font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid oklch(0.75 0.13 80 / 0.4);color:var(--seal-gold);">not yet on npm</span>
-                )}
-                <span class="mono" style="font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:var(--footnote);">{pkg.tag}</span>
+    <p class="mono pkg-count">{releasedCount} on npm at {facts.version}{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="pkg-unreleased">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.</p>
+    <ul class="ship-grid" role="list">
+      {shown.map((pkg) => (
+        <li>
+          <div class="pkgcard" style={`animation:fadeUp 0.6s ease ${pkg.delay} both;`}>
+            <div class="pkg-head">
+              {/* The name links its docs page: PRODUCT.md's success metric is finding the page for one package. */}
+              <h3 class="mono"><a href={pkg.href}>{pkg.name}</a></h3>
+              <span class="pkg-tags">
+                {!pkg.released && <span class="mono pkg-tag pkg-tag-unreleased">not yet on npm</span>}
+                <span class="mono pkg-tag">{pkg.tag}</span>
               </span>
             </div>
-            <p style="font-size:13.5px;line-height:1.6;color:var(--comparison-body);margin:0;">{pkg.desc}</p>
+            <p>{pkg.desc}</p>
           </div>
-          </li>
-        ))}
-      </ul>
-      {packageRows.length > 3 && (
-        <button type="button" class="card-toggle mono" aria-expanded="false" aria-controls="packages-card-group" data-more={`+${packageRows.length - 3} more`} data-less="show less" style="display:block;margin:24px auto 0;font-size:12px;color:var(--verdict-teal-bright);background:transparent;border:1px dashed oklch(0.72 0.15 195 / 0.4);border-radius:999px;padding:8px 18px;cursor:pointer;">+{packageRows.length - 3} more</button>
-      )}
-    </div>
+        </li>
+      ))}
+    </ul>
     {/* The Promise path (LAND-04): a caller who does not use Effect still installs it, so the peer range is stated beside the
         sample and read from the facts. */}
     <div id="promise-path" class="promise-callout">
@@ -65,4 +53,5 @@ const { facts, packageRows, releasedCount, unreleasedNames } = Astro.props;
       </div>
       <CodeRegion label="Promise sample" lines={promiseCode} />
     </div>
+    <a class="mono index-link" href="/packages/">All {packageRows.length} packages<span aria-hidden="true">&nbsp;→</span></a>
   </SectionHead>

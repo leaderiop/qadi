@@ -15,7 +15,7 @@
  * requestAnimationFrame loop for the page's entire lifetime regardless of
  * scroll position or tab visibility.
  */
-import { arch, features, modelCount, stepInfo } from "../data/landing-content.js";
+import { arch, stepInfo } from "../data/landing-content.js";
 
 const prefersReducedMotion = () =>
   window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -469,22 +469,10 @@ function initArchitecture() {
 }
 
 // ---------------------------------------------------------------------------
-// Features grid auto-cycling highlight + API reporting/enforcing toggle
+// API reporting/enforcing toggle
 // ---------------------------------------------------------------------------
 
-const sectionState = { featIdx: 0, apiMode: 0, featTimer: null, apiTimer: null, modelTimer: null, featPaused: false, apiPaused: false };
-
-function updateFeatureHighlight() {
-  document.querySelectorAll(".feature-card").forEach((card, i) => {
-    const active = i === sectionState.featIdx;
-    card.style.borderColor = active ? "oklch(0.72 0.15 195 / 0.7)" : "oklch(1 0 0 / 0.08)";
-    const demo = card.querySelector(".feature-demo");
-    if (demo) {
-      demo.style.opacity = active ? "1" : "0";
-      demo.style.gridTemplateRows = active ? "1fr" : "0fr";
-    }
-  });
-}
+const sectionState = { apiMode: 0, apiTimer: null, apiPaused: false };
 
 function updateApiMode() {
   const repChip = document.getElementById("api-rep-chip");
@@ -504,15 +492,6 @@ function updateApiMode() {
   });
 }
 
-function startFeatureCycle() {
-  clearInterval(sectionState.featTimer);
-  if (prefersReducedMotion() || sectionState.featPaused) return;
-  sectionState.featTimer = setInterval(() => {
-    sectionState.featIdx = (sectionState.featIdx + 1) % features.length;
-    updateFeatureHighlight();
-  }, 2800);
-}
-
 function startApiCycle() {
   clearInterval(sectionState.apiTimer);
   if (prefersReducedMotion() || sectionState.apiPaused) return;
@@ -523,18 +502,7 @@ function startApiCycle() {
 }
 
 // Same WCAG 2.2.2 in-page stop mechanism as `setCodePaused`/`setArchPaused`
-// above — these two cycles didn't have one, unlike the hero and architecture
-// cycles, despite auto-advancing on the same indefinite timer.
-function setFeaturePaused(paused, pauseBtn) {
-  sectionState.featPaused = paused;
-  if (paused) clearInterval(sectionState.featTimer);
-  else startFeatureCycle();
-  if (pauseBtn) {
-    pauseBtn.textContent = paused ? "▶ play" : "⏸ pause";
-    pauseBtn.setAttribute("aria-pressed", String(paused));
-  }
-}
-
+// above.
 function setApiPaused(paused, pauseBtn) {
   sectionState.apiPaused = paused;
   if (paused) clearInterval(sectionState.apiTimer);
@@ -545,82 +513,8 @@ function setApiPaused(paused, pauseBtn) {
   }
 }
 
-// A one-shot count-up, not a perpetual cycle — triggered separately, the
-// first time #models scrolls into view (see initSections), rather than on
-// page load where it used to finish counting long before most readers
-// scrolled far enough to see it. The markup renders the real `modelCount`
-// server-side (so it's never wrong for a client with JS off or blocked);
-// this resets the display to 0 only once JS has actually taken over, then
-// counts back up as its own animation.
-function startModelCount() {
-  clearInterval(sectionState.modelTimer);
-  const modelEl = document.getElementById("model-count");
-  if (prefersReducedMotion()) {
-    if (modelEl) modelEl.textContent = String(modelCount);
-    return;
-  }
-  let count = 0;
-  if (modelEl) modelEl.textContent = "0";
-  sectionState.modelTimer = setInterval(() => {
-    if (count >= modelCount) {
-      clearInterval(sectionState.modelTimer);
-      return;
-    }
-    count += 1;
-    if (modelEl) modelEl.textContent = String(count);
-  }, 55);
-}
-
-function isFeatureCardFocused() {
-  return Boolean(document.activeElement && document.activeElement.classList.contains("feature-card"));
-}
-
-function initFeatureCardControl() {
-  const cards = document.querySelectorAll(".feature-card");
-  cards.forEach((card, i) => {
-    const inspect = () => {
-      clearInterval(sectionState.featTimer);
-      sectionState.featIdx = i;
-      updateFeatureHighlight();
-    };
-    const release = () => {
-      // A pointer leaving one card while another already has keyboard focus
-      // should not resume the auto-cycle out from under it.
-      if (isFeatureCardFocused()) return;
-      startFeatureCycle();
-    };
-    card.addEventListener("mouseenter", inspect);
-    card.addEventListener("focus", inspect);
-    card.addEventListener("mouseleave", release);
-    card.addEventListener("blur", release);
-  });
-}
-
 function initSections() {
-  updateFeatureHighlight();
   updateApiMode();
-
-  // The feature-card highlight (#features) and the API reporting/enforcing
-  // toggle (#api) each cycle on their own independent timer, gated to their
-  // own section's visibility — so a reader looking at one never sees the
-  // other silently re-tint off-screen.
-  const featuresSection = document.getElementById("features");
-  if (featuresSection) {
-    gateByVisibility(featuresSection, {
-      // A layout shift (e.g. a `.feature-demo` reveal) can toggle the
-      // IntersectionObserver's ratio and re-fire onShow while a reader still
-      // has a card focused — restarting the cycle here without the same
-      // check `release()` uses would silently move the highlight off the
-      // card the reader is actually tabbed to.
-      onShow: () => {
-        if (isFeatureCardFocused()) return;
-        startFeatureCycle();
-      },
-      onHide: () => clearInterval(sectionState.featTimer),
-    });
-  } else {
-    startFeatureCycle();
-  }
 
   const apiSection = document.getElementById("api");
   if (apiSection) {
@@ -629,89 +523,10 @@ function initSections() {
     startApiCycle();
   }
 
-  const modelsSection = document.getElementById("models");
-  if (modelsSection) {
-    let started = false;
-    gateByVisibility(modelsSection, {
-      onShow: () => {
-        if (started) return;
-        started = true;
-        startModelCount();
-      },
-      onHide: () => {},
-    });
-  } else {
-    startModelCount();
-  }
-
-  initFeatureCardControl();
-
-  const featPauseBtn = document.getElementById("features-pause-btn");
-  if (featPauseBtn) {
-    featPauseBtn.addEventListener("click", () => setFeaturePaused(!sectionState.featPaused, featPauseBtn));
-  }
   const apiPauseBtn = document.getElementById("api-pause-btn");
   if (apiPauseBtn) {
     apiPauseBtn.addEventListener("click", () => setApiPaused(!sectionState.apiPaused, apiPauseBtn));
   }
-}
-
-// ---------------------------------------------------------------------------
-// Model matrix "show more" toggles
-// ---------------------------------------------------------------------------
-
-function initPillToggles() {
-  document.querySelectorAll(".pill-toggle").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const category = btn.closest(".model-category");
-      if (!category) return;
-      const expanded = category.classList.toggle("expanded");
-      btn.textContent = expanded ? btn.dataset.less : btn.dataset.more;
-      btn.setAttribute("aria-expanded", String(expanded));
-    });
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Glossary-pill tooltip, touch path. `:focus-visible` alone (see
-// `.gloss-pill` in landing.css) is inconsistently reachable by tap across
-// mobile browsers, so a tap here toggles a `.gloss-active` class explicitly
-// instead of trusting that heuristic — the same tooltip either way, just a
-// guaranteed way in for touch. A second tap on the open pill, or a tap
-// anywhere outside it, closes it again.
-// ---------------------------------------------------------------------------
-
-function initGlossaryTooltips() {
-  const pills = document.querySelectorAll(".gloss-pill[data-gloss]");
-  if (!pills.length) return;
-  const closeAll = () => pills.forEach((p) => p.classList.remove("gloss-active"));
-  pills.forEach((pill) => {
-    pill.addEventListener("click", () => {
-      const wasActive = pill.classList.contains("gloss-active");
-      closeAll();
-      if (!wasActive) pill.classList.add("gloss-active");
-    });
-  });
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".gloss-pill")) closeAll();
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Feature / package grid "show more" toggles — same mechanic as the model
-// pill toggles above, generalized for card grids.
-// ---------------------------------------------------------------------------
-
-function initCardToggles() {
-  document.querySelectorAll(".card-toggle").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const group = btn.closest(".card-group");
-      if (!group) return;
-      const expanded = group.classList.toggle("expanded");
-      btn.textContent = expanded ? btn.dataset.less : btn.dataset.more;
-      btn.setAttribute("aria-expanded", String(expanded));
-    });
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -722,7 +537,7 @@ function initScrollProgress() {
   const progressEl = document.getElementById("scroll-progress");
   if (!progressEl) return;
   // `transform: scaleX()` instead of `.style.width` — this codebase's own
-  // marquee and bar-fill animations already avoid layout-triggering writes
+  // bar-fill animations already avoid layout-triggering writes
   // the same way; this was the one holdout, measured at a genuinely cheap
   // 0.3-0.8ms per call but still worth matching. rAF-batched so a burst of
   // native scroll events collapses to at most one write per frame.
@@ -744,13 +559,13 @@ function initScrollProgress() {
 }
 
 // ---------------------------------------------------------------------------
-// Footer in-page anchors (Roadmap / the problem / packages / architecture)
+// Footer in-page anchors (Roadmap and the explore column)
 // ---------------------------------------------------------------------------
 
 // The only legitimate use of smooth-scrolling on this page — everything else
 // relies on ordinary wheel/trackpad scrolling, which a global
 // `scroll-behavior: smooth` on `html` used to intercept (see landing.css).
-// Scoped here instead, so these four deliberate jumps stay smooth without
+// Scoped here instead, so these deliberate jumps stay smooth without
 // fighting the reader's own scroll input everywhere else.
 function initFooterAnchors() {
   document.querySelectorAll('a[href^="#"]:not([href="#main-content"])').forEach((link) => {
@@ -770,7 +585,7 @@ function initFooterAnchors() {
 
 // ---------------------------------------------------------------------------
 // Section-index rail — jump-to-section plus a live scroll-spy. The rail's
-// own markup and its 10 `data-section` ids come from `pageSections` in
+// own markup and its `data-section` ids come from `pageSections` in
 // landing-content.js (index.astro renders the buttons from the same list),
 // so this file never hand-repeats the section order a third time.
 // ---------------------------------------------------------------------------
@@ -817,7 +632,7 @@ function initSectionRail() {
       });
       if (!intersecting.size) {
         // Nothing is under the reading line right now — either above the
-        // very first section (still in the hero/marquee) or below the very
+        // very first section (still in the hero) or below the very
         // last one. Only the first case should clear the rail: a reader who
         // scrolls back up past #problem before ever reaching it hasn't
         // "returned to" whatever was last current, they've left every
@@ -840,78 +655,6 @@ function initSectionRail() {
 }
 
 // ---------------------------------------------------------------------------
-// Problem-section compare recap — see index.astro's COMPARE RECAP comment
-// and landing.css's `.compare-recap` comment for why this is a JS-toggled
-// `position: fixed` bar rather than plain CSS `position: sticky`.
-// ---------------------------------------------------------------------------
-
-function initCompareRecap() {
-  const recap = document.getElementById("compare-recap");
-  const afterCard = document.querySelector(".compare-after");
-  const nav = document.querySelector(".site-nav");
-  if (!recap || !afterCard) return;
-
-  const positionRecap = () => {
-    const navHeight = nav ? nav.getBoundingClientRect().height : 0;
-    recap.style.top = `${navHeight + 12}px`;
-  };
-  positionRecap();
-  window.addEventListener("resize", positionRecap);
-
-  const mq = window.matchMedia("(max-width: 900px)");
-  let inView = false;
-  const apply = () => recap.classList.toggle("visible", mq.matches && inView);
-
-  mq.addEventListener("change", apply);
-  const io = new IntersectionObserver(
-    (entries) => {
-      inView = entries.some((en) => en.isIntersecting);
-      apply();
-    },
-    // A reader has already seen the full "qadi" card, and the recap's job
-    // is done, once its bottom has scrolled two-thirds of the way up the
-    // viewport — the `-40%` bottom margin ends the recap there instead of
-    // leaving it visible for the whole time any sliver of the card remains
-    // on screen.
-    { rootMargin: "-80px 0px -40% 0px", threshold: 0 },
-  );
-  io.observe(afterCard);
-}
-
-// ---------------------------------------------------------------------------
-// Role-DAG diagram — decorative motion only, gated the same way as every
-// other animated section (see the module comment at the top of this file).
-// Unlike the marquee/hero-canvas/code-walkthrough/architecture cycles above, this
-// one has no JS-driven rAF/timer loop to start and stop — the flow-dots are
-// SMIL `<animateMotion>` and the node groups are a plain infinite CSS
-// `floaty` keyframe, both declared directly in the markup. `pauseAnimations`/
-// `unpauseAnimations` are real SVGSVGElement methods that suspend the whole
-// SMIL timeline; the `dag-paused` class (landing.css) does the equivalent
-// for the CSS side via `animation-play-state`.
-// ---------------------------------------------------------------------------
-
-function initDagAnimations() {
-  const svg = document.getElementById("dag-svg");
-  if (!svg) return;
-  if (prefersReducedMotion()) {
-    svg.classList.add("dag-paused");
-    if (typeof svg.pauseAnimations === "function") svg.pauseAnimations();
-    return;
-  }
-  const wrap = svg.closest(".dag-svg-wrap") || svg;
-  gateByVisibility(wrap, {
-    onShow: () => {
-      svg.classList.remove("dag-paused");
-      if (typeof svg.unpauseAnimations === "function") svg.unpauseAnimations();
-    },
-    onHide: () => {
-      svg.classList.add("dag-paused");
-      if (typeof svg.pauseAnimations === "function") svg.pauseAnimations();
-    },
-  });
-}
-
-// ---------------------------------------------------------------------------
 // Scroll-reveal
 // ---------------------------------------------------------------------------
 
@@ -930,70 +673,6 @@ function initReveals() {
     { threshold: 0.1, rootMargin: "0px 0px -40px 0px" },
   );
   els.forEach((el) => io.observe(el));
-}
-
-// ---------------------------------------------------------------------------
-// Model marquee
-// ---------------------------------------------------------------------------
-
-// Runs a `requestAnimationFrame` loop only while the marquee band is in the
-// viewport and the tab is visible — previously this ran at 60fps for the
-// entire time the page was open, including scrolled off-screen or
-// backgrounded.
-function initMarquee() {
-  const marqueeEl = document.getElementById("marquee-track");
-  if (!marqueeEl) return;
-  const band = marqueeEl.parentElement || marqueeEl;
-  const pauseBtn = document.getElementById("marquee-pause-btn");
-
-  // An indefinitely auto-scrolling ticker is WCAG 2.2.2's own canonical
-  // example of content needing a stop mechanism; under reduced motion there
-  // is nothing to pause, so the control is hidden rather than wired to a
-  // no-op.
-  if (prefersReducedMotion()) {
-    if (pauseBtn) pauseBtn.style.display = "none";
-    return;
-  }
-
-  let x = 0;
-  let last = null;
-  let rafId = null;
-  let paused = false;
-
-  const step = (ts) => {
-    if (last !== null) {
-      x += (ts - last) * 0.045;
-      const half = marqueeEl.scrollWidth / 2;
-      if (half > 0 && x >= half) x -= half;
-      marqueeEl.style.transform = "translateX(" + -x + "px)";
-    }
-    last = ts;
-    rafId = requestAnimationFrame(step);
-  };
-
-  const start = () => {
-    if (rafId !== null || paused) return;
-    last = null; // avoid a large jump computed from a stale timestamp after a pause
-    rafId = requestAnimationFrame(step);
-  };
-  const stop = () => {
-    if (rafId === null) return;
-    cancelAnimationFrame(rafId);
-    rafId = null;
-  };
-
-  if (pauseBtn) {
-    pauseBtn.addEventListener("click", () => {
-      paused = !paused;
-      pauseBtn.setAttribute("aria-pressed", String(paused));
-      pauseBtn.setAttribute("aria-label", paused ? "Play scrolling model marquee" : "Pause scrolling model marquee");
-      pauseBtn.textContent = paused ? "▶" : "⏸";
-      if (paused) stop();
-      else start();
-    });
-  }
-
-  gateByVisibility(band, { onShow: start, onHide: stop });
 }
 
 // ---------------------------------------------------------------------------
@@ -1144,17 +823,11 @@ function boot() {
   initCopyInstall();
   initArchitecture();
   initSections();
-  initPillToggles();
-  initGlossaryTooltips();
-  initCardToggles();
   initScrollProgress();
   initFooterAnchors();
   initSectionRail();
-  initCompareRecap();
   initReveals();
-  initMarquee();
   initHeroArt();
-  initDagAnimations();
 }
 
 if (document.readyState === "loading") {

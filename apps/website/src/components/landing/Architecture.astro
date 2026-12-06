@@ -40,7 +40,7 @@ const pinStyle = (active: boolean) =>
 
   <!-- ARCHITECTURE -->
   <SectionHead section={sectionById("architecture")} heading="How a decision gets made">
-    <Fragment slot="lede">The same policy from the walkthrough above, now traced step by step: which service ran, what it matched — including the role DAG you just saw resolve u1's permissions — and why the verdict landed where it did.</Fragment>
+    <Fragment slot="lede">The same policy as the hero's walkthrough, now traced step by step: which service ran, what it matched (the role DAG resolves u1's permissions) and why the verdict landed where it did.</Fragment>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:20px;">
       {arch.map((scenario, i) => (
         <button type="button" class="mono arch-scen-btn" aria-label={`Pin scenario: ${scenario.label}`} aria-pressed="false" style={pinStyle(i === 0)}>{scenario.label}</button>

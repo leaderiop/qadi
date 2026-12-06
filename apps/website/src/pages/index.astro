@@ -4,46 +4,27 @@
 // This page is intentionally outside Starlight's docs layout — it is a
 // full standalone HTML document (its own <html>/<head>/<body>), the way a
 // marketing landing page normally lives in an Astro site that also ships a
-// docs section under Starlight. Visual design, copy, layout, and all
-// interactive behavior are ported from the approved interactive prototype
-// (`Main.dc.html`); the one deliberate departure is the nav bar, which
-// points at the real site's top-level sections (Docs / Blog / Compliance)
-// instead of the prototype's same-page anchors — see the NAV block below.
+// docs section under Starlight. It is a shell: the hero and one component
+// per `pageSections` entry live under `src/components/landing/`, and the nav
+// bar points at the real site's top-level sections (Docs / Playground / Blog /
+// Compliance) — see the NAV block below.
 import "../styles/landing.css";
 import HeadFonts from "../components/HeadFonts.astro";
 import SiteNav from "../components/SiteNav.astro";
 import Hero from "../components/landing/Hero.astro";
 import Problem from "../components/landing/Problem.astro";
 import Surfaces from "../components/landing/Surfaces.astro";
-import Features from "../components/landing/Features.astro";
-import Models from "../components/landing/Models.astro";
+import Ships from "../components/landing/Ships.astro";
 import Packages from "../components/landing/Packages.astro";
+import Sits from "../components/landing/Sits.astro";
 import Api from "../components/landing/Api.astro";
-import Roles from "../components/landing/Roles.astro";
 import Architecture from "../components/landing/Architecture.astro";
 import Proof from "../components/landing/Proof.astro";
 import Status from "../components/landing/Status.astro";
 import Footer from "../components/landing/Footer.astro";
 import { formatNodeFloor, readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
 import { joinPackages } from "../data/site-packages.js";
-import {
-  marqueeItems,
-  modelGlossary,
-  packages,
-  pageSections,
-} from "../data/landing-content.js";
-
-// The marquee's labels are shortened for a single-line scroll, so a couple
-// don't match a modelGlossary key verbatim; alias them to the full key
-// rather than duplicating their gloss text under a second key.
-const glossaryAliases: Record<string, string> = {
-  RBAC: "RBAC + role DAG",
-  "rule tables": "ordered rule tables (RuBAC)",
-};
-const glossOf = (label: string) => {
-  const key = label.replace(/\*$/, "");
-  return modelGlossary[key] ?? modelGlossary[glossaryAliases[key]];
-};
+import { packages, pageSections } from "../data/landing-content.js";
 
 // `process.cwd()`, not `import.meta.url`: a bundled page's URL no longer points
 // at the source tree. No try/catch, so a missing source fails the build rather
@@ -80,12 +61,6 @@ const { rows: packageRows, peerExceptions, releasedCount, releasedNames, unrelea
     operatingSystem: "Any",
     license: "https://opensource.org/licenses/MIT",
   })} />
-  {/* Blocking and inline so it runs before body paint: `.card-extra`/
-      `.pill-extra` (landing.css) hide the models/features/packages
-      "+N more" overflow only under `.js`, so a client with JavaScript off
-      or blocked never has that content hidden with no way to reach it —
-      it renders visible, uncollapsed, from the start instead. */}
-  <script is:inline>document.documentElement.classList.add("js");</script>
   <HeadFonts />
 </head>
 <body>
@@ -93,22 +68,21 @@ const { rows: packageRows, peerExceptions, releasedCount, releasedNames, unrelea
 
 <!-- NAV
      Deliberately a sibling of the wrapper below, not nested inside it. The
-     wrapper's `overflow-x: hidden` (there to contain the model marquee's
-     wide scrolling ticker) auto-promotes its own `overflow-y` to `auto` per
-     the CSS spec's "one axis visible, one not" rule — which silently turns
-     it into `position: sticky`'s containing block. A critique reproduced
-     this live: the nav scrolled away 1:1 with the page at every scroll
-     position instead of sticking, since a `sticky` element's containing
-     block never actually scrolls itself. Sitting outside the wrapper avoids
-     the trap entirely rather than trying to out-`!important` it.
+     wrapper's `overflow-x: hidden` (there to contain the decorative layers
+     that reach past the viewport edge: the hero's star pattern, the status
+     star and the section watermarks) auto-promotes its own `overflow-y` to
+     `auto` per the CSS spec's "one axis visible, one not" rule — which
+     silently turns it into `position: sticky`'s containing block. A critique
+     reproduced this live: the nav scrolled away 1:1 with the page at every
+     scroll position instead of sticking, since a `sticky` element's
+     containing block never actually scrolls itself. Sitting outside the
+     wrapper avoids the trap entirely rather than trying to out-`!important`
+     it.
 
      Also deliberate change from the prototype: same-page anchor links
-     (#problem, #features, #models, #packages, #api, #architecture,
-     #status) are replaced with the site's real top-level navigation
-     (Docs / Blog / Compliance) plus GitHub. The scroll-spy that used to
-     highlight the active anchor was dropped with it — there was nothing
-     left in NAV to spy on. The scroll-progress bar stays; it doesn't
-     depend on what the nav links to.
+     are replaced with the site's real top-level navigation
+     (Docs / Playground / Blog / Compliance). The scroll-progress bar stays;
+     it doesn't depend on what the nav links to.
 
      A section-specific scroll-spy is back, just not here: see SECTION
      INDEX below. That is a deliberately separate element from NAV, not a
@@ -125,16 +99,16 @@ const { rows: packageRows, peerExceptions, releasedCount, releasedNames, unrelea
 
 <!-- SECTION INDEX
      A critique found that a skimming evaluator had no way to preview how
-     much of this 10-section, ~8,000-14,500px scroll remained, or jump to
-     the one section they actually wanted — the top nav (above) points at
-     real pages, not same-page anchors, so it can't answer that. This rail
-     is additive: visible from page load (the point is gauging scope
-     *before* committing to read, not after), one dot per section with a
-     hover/focus-revealed label, and a live scroll-spy so the current
-     section is always legible without depending on visual scroll position
-     alone. Sits outside the wrapper below for the same reason NAV does —
-     see NAV's own comment; `position: fixed` isn't actually caught by
-     that trap, but staying consistent with NAV costs nothing. -->
+     much of this nine-section scroll remained, or jump to the one section
+     they actually wanted — the top nav (above) points at real pages, not
+     same-page anchors, so it can't answer that. This rail is additive:
+     visible from page load (the point is gauging scope *before* committing
+     to read, not after), one dot per section with a hover/focus-revealed
+     label, and a live scroll-spy so the current section is always legible
+     without depending on visual scroll position alone. Sits outside the
+     wrapper below for the same reason NAV does — see NAV's own comment;
+     `position: fixed` isn't actually caught by that trap, but staying
+     consistent with NAV costs nothing. -->
 <nav class="section-rail" aria-label="Page sections">
   {pageSections.map((sec) => (
     <button
@@ -148,23 +122,6 @@ const { rows: packageRows, peerExceptions, releasedCount, releasedNames, unrelea
   ))}
 </nav>
 
-<!-- COMPARE RECAP
-     A critique found that below 900px `.problem-compare-grid` stacks its
-     two cards vertically, so by the time a reader reaches the "qadi" card
-     they've scrolled the "maintained by hand" card (and its drift warning)
-     out of view — the exact side-by-side argument the section exists to
-     make effortless collapses into a working-memory demand instead. `position:
-     fixed` (not `sticky`) for the same reason as NAV and SECTION INDEX
-     above: this would sit inside the `overflow-x: hidden` wrapper below,
-     which is the trap those two comments describe. `initCompareRecap` in
-     landing.js toggles `.visible` only below 900px and only while the
-     "qadi" card (`.compare-after`) is in view, so this never appears
-     alongside the side-by-side desktop layout that doesn't need it. -->
-<div id="compare-recap" class="compare-recap" aria-hidden="true">
-  <span class="compare-recap-tag">↑ vs. maintained by hand</span>
-  <span class="compare-recap-line">"body" dropped silently on JSON round-trip</span>
-</div>
-
 <div style="font-family:'IBM Plex Sans',sans-serif;background:var(--ink);color:var(--parchment);min-height:100vh;overflow-x:hidden;">
 
   <!-- HERO -->
@@ -176,54 +133,17 @@ const { rows: packageRows, peerExceptions, releasedCount, releasedNames, unrelea
       navigation covers the whole page
       body, not only the hero. */}
 
-  <!-- MODEL MARQUEE -->
-  {/* Decorative and duplicative by construction (every item is rendered
-     twice, back to back, for the seamless scroll loop): aria-hidden rather
-     than wired for accessible discovery, since the same models get a real
-     accessible gloss (aria-label + focusable tooltip) in #models below. */}
-  {/* The scrolling track itself stays aria-hidden — decorative and
-      duplicative by construction (every item renders twice for the seamless
-      loop), with the same models given a real accessible gloss in #models
-      below. The pause button is a sibling, not hidden: an indefinitely
-      auto-scrolling ticker is WCAG 2.2.2's own canonical example of content
-      that needs an in-page stop mechanism, and every other auto-cycling
-      element on this page already has one (see #pause-btn, #arch-pause-btn,
-      #features-pause-btn, #api-pause-btn). */}
-  <div style="position:relative;overflow:hidden;border-top:1px solid oklch(1 0 0 / 0.07);border-bottom:1px solid oklch(1 0 0 / 0.07);background:var(--ink-chamber);padding:13px 0;">
-    <div id="marquee-track" aria-hidden="true" style="display:flex;width:max-content;will-change:transform;">
-      <div class="mono" style="display:flex;align-items:center;gap:40px;padding-right:40px;">
-        {marqueeItems.map((mq) => (
-          <div style="display:flex;align-items:center;gap:40px;">
-            <span title={glossOf(mq.label)} style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--marquee-label);white-space:nowrap;cursor:help;">{mq.label}</span>
-            <svg width="8" height="8" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4" fill="oklch(0.75 0.13 80 / 0.5)"></polygon></svg>
-          </div>
-        ))}
-      </div>
-      <div class="mono" style="display:flex;align-items:center;gap:40px;padding-right:40px;">
-        {marqueeItems.map((mq) => (
-          <div style="display:flex;align-items:center;gap:40px;">
-            <span title={glossOf(mq.label)} style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--marquee-label);white-space:nowrap;cursor:help;">{mq.label}</span>
-            <svg width="8" height="8" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4" fill="oklch(0.75 0.13 80 / 0.5)"></polygon></svg>
-          </div>
-        ))}
-      </div>
-    </div>
-    <button id="marquee-pause-btn" type="button" class="replay-btn mono" aria-pressed="false" aria-label="Pause scrolling model marquee" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--footnote);cursor:pointer;border:none;border-radius:6px;background:var(--ink-chamber);padding:2px 8px 2px 12px;">⏸</button>
-  </div>
-
   <Problem />
 
   <Surfaces />
 
-  <Features />
-
-  <Models />
+  <Ships />
 
   <Packages facts={facts} packageRows={packageRows} releasedCount={releasedCount} unreleasedNames={unreleasedNames} />
 
-  <Api />
+  <Sits />
 
-  <Roles />
+  <Api />
 
   <Architecture />
 
