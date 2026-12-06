@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -292,11 +292,119 @@ needs it.
 
 ## Measured
 
-Filled by plan 16.
+verdict: react
+
+The renderer is React in a shadow root. The verdict was printed by `verdict.mjs` from the committed `criteria.json` and `results.json`, and the Effect UI
+candidate missed two criteria as the criteria were written: C2 (the gzip budget) and C4 (both mount routes). No criterion, bound, measure or rule was changed
+after a measurement, and every miss below is a miss.
+
+**Host and inputs.** macOS 26.6.2 on an Apple M3 Pro, Node 26.13.0, Chromium 158.0.8127.18 (headless, from Playwright 1.65.0), Vite 8.1.5 (`vite build --lib`,
+minified), `effect` 4.2.0, `react` and `react-dom` 19.3.1, `@axe-core/playwright` 4.14.1. `criteria.json` is the file committed with this record (git blob
+`26f438bb522f30f432408492723603a2ef04b14c`, identical at plan 01's commit and at the verdict). The measured state, which holds both candidates and the harness, is commit
+`65453d51d991c80e09b8936f174720a1db9f2e02`, and the spike directory is deleted in the commit after the one that records this section; `verdict.json` records the blob shas of both inputs.
+
+**The printed lines.** Columns: criterion, measure, value, operator, bound, PASS or MISS, scope. Records have no verdict.
+
+```
+C1  frame_p95_ms             16.700000000000728  <=  33.4  PASS  rate_50
+C1  keypress_to_paint_p95_ms 30.200000047683716  <=  100   PASS  rate_50
+C1  long_task_max_ms         0                   <=  200   PASS  rate_50
+C1  row_elements_max         25                  <=  100   PASS  rate_50
+C1  focus_kept               true                ==  true  PASS  rate_50
+C1  frame_p95_ms             33.399999999999636  <=  33.4  PASS  rate_500
+C1  keypress_to_paint_p95_ms 62.60000002384186   <=  100   PASS  rate_500
+C1  long_task_max_ms         0                   <=  200   PASS  rate_500
+C1  row_elements_max         25                  <=  100   PASS  rate_500
+C1  focus_kept               true                ==  true  PASS  rate_500
+C2  effect_ui_gzip_kb        198.94              <=  140   MISS  bundle
+C3  stories_missing          0                   ==  0     PASS  story_play
+C3  plays_failing            0                   ==  0     PASS  story_play
+C4  keyboard_path_ok         false               ==  true  MISS  mountEffect_in_shadow_root
+C4  axe_violations           3                   ==  0     MISS  mountEffect_in_shadow_root
+C4  keyboard_path_ok         false               ==  true  MISS  defineElement_shadow
+C4  axe_violations           3                   ==  0     MISS  defineElement_shadow
+C5  dev_build_has_dev_marker true                ==  true  PASS  dev_vs_prod
+C5  prod_build_has_dev_marker false              ==  false PASS  dev_vs_prod
+C5  behaviour_changing_diffs 0                   ==  0     PASS  dev_vs_prod
+RECORD  C1  cpu_4x  cpu_throttle_4x  (the values are in the table below)
+RECORD  C2  bundle  react_gzip_kb    213.93
+verdict: react
+```
+
+**C1, unthrottled, 5,000-record backlog, 10 s per rate.** The `rate_500` frame p95 is 33.399999999999636 against a bound of 33.4: it passes because bounds are
+inclusive, by a margin of one frame-timer step, and a rerun on another host could fall either side of it. Effect UI is judged; React is recorded.
+
+| Rate | Candidate | Frame p95 (ms) | Keypress to paint p95 (ms) | Longest task (ms) | Most row elements | Focus kept |
+| ---- | --------- | -------------- | -------------------------- | ----------------- | ----------------- | ---------- |
+| 50 | Effect UI | 16.7 | 30.2 | 0 | 25 | yes |
+| 50 | React | 16.8 | 26.7 | 0 | 24 | yes |
+| 500 | Effect UI | 33.4 | 62.6 | 0 | 25 | yes |
+| 500 | React | 16.8 | 58.3 | 0 | 24 | yes |
+
+**C1, 4x CPU throttle, recorded and not judged** (the same scenario, one run per rate; a throttled run takes longer than 10 s to finish its 60
+scroll steps and 60 presses).
+
+| Rate | Candidate | Frame p95 (ms) | Keypress to paint p95 (ms) | Longest task (ms) | Most row elements | Focus kept | Presses seen to paint |
+| ---- | --------- | -------------- | -------------------------- | ----------------- | ----------------- | ---------- | --------------------- |
+| 50 | Effect UI | 66.8 | 169 | 92 | 25 | yes | 60 |
+| 50 | React | 66.8 | 129 | 105 | 24 | yes | 60 |
+| 500 | Effect UI | 133.3 | 10,579 | 149 | 27 | yes | 60 |
+| 500 | React | 116.6 | 5,786 | 126 | 25 | no | 44 |
+
+Under the throttle at 500 records/s neither candidate keeps up with its input: key presses queue behind the frame work and the landing row differs from the
+unthrottled run (Effect UI ended on row 143, React's focus was lost on some frames and 16 presses never painted a new row). It is not judged, and it is
+recorded for the large-feed benchmark of the milestone's last phase, which is where a renderer's behaviour at that load is judged.
+
+**C2, gzip.** Production mode, minified, every dependency bundled, gzip level 9, KB of 1,024 bytes, on the size entry (the renderer, the island's mount and the
+model's `sourceFromStream`, with no traffic harness). Effect UI 198.94 KB (bound `<=` 140, so a miss; measured floor 104), React 213.93 KB (recorded, floor 89).
+The floors were measured without the model: a one-off build of the island's mount and `sourceFromStream` with no renderer is 131.24 KB gzip, and both
+candidates carry it, which is why the floors under-stated both figures by about the same amount. The entries with the traffic harness are 189.57 KB (Effect UI)
+and 204.42 KB (React).
+
+**C3.** 13 required stories and 4 required plays, all expressed and passing under `effect/ui/testing` with no DOM: `stories_missing` 0, `plays_failing` 0.
+
+**C4, keyboard path and axe, in production mode.** The path is the one this record states; each step must show a focus indicator (a computed outline of at
+least 2 px). "Escape returns" holds when Escape neither traps nor loses focus and leaves the dock open, because the dock gives Escape a meaning only for the
+lens and its popover. Both Effect UI routes and the React route behave the same way:
+
+| Route | Keyboard path | Failed steps | Axe violations (rules) |
+| ----- | ------------- | ------------ | ---------------------- |
+| `mountEffect` in a shadow root (Effect UI) | not ok | `enter_opens`, `arrows_across_tabs` | 3: `label-content-name-mismatch` (the pill), `aria-allowed-attr` and `aria-required-parent` (the open log) |
+| `defineElement` with `shadow` (Effect UI) | not ok | `enter_opens`, `arrows_across_tabs` | 3, the same rules |
+| `createRoot` in a shadow root (React, recorded) | not ok | `enter_opens`, `arrows_across_tabs`, `enter_inspects`, `escape_returns` | 2: `label-content-name-mismatch`, `aria-required-children` |
+
+`enter_opens` fails because the pill is removed when the dock opens and focus falls to the document, where the focus table of the UI specification puts it on the
+selected tab; `arrows_across_tabs` follows from it. Tab into the grid, five ArrowDowns and the inspect step hold on both Effect UI routes. These are gaps of the
+spike's candidates as built, recorded as misses because the criterion read them off the candidates as built; the renderer plans own the fixes.
+
+**C5, development against production.** `dev-marker.mjs` ran on the exact bundles the scenario loaded: the development bundle carries 16 of the 17 strings
+only `devOn.js` holds, the production bundle none. The scenario (5,000-record backlog, a switch to a stream the page answers with 403, the C4 keyboard path;
+nine steps) ran against both builds, and the root's element counts, roles and names, texts, focus and both live regions were identical after every step, as
+were the serialised markup and the console lines. `behaviour_changing_diffs` is 0 and no difference was listed.
+
+**Known gap carried to the large-feed benchmark.** The React candidate met every C1 bound at both rates unthrottled, so no unthrottled miss is carried. Two
+items are: the 4x throttle record above (a renderer's input latency at 500 records/s on a slow device), and the `rate_500` Effect UI frame p95 that sits on
+its bound.
+
+**The harness, so the large-feed benchmark can rebuild it.** Every candidate is a `vite build --lib` of one entry in one mode into one file, with the mode
+named by explicit `resolve.conditions` (`module`, `browser` and the mode) because `effect` chooses `#ui/dev` from its `package.json` imports and a `NODE_ENV`
+define does not reach that choice. Playwright runs one worker on Chromium headless against `http://spike.test/`, routed to an empty page so the island's storage
+works, loads each bundle with `addScriptTag`, and opens the dock with `Alt+Shift+KeyQ`. The traffic source is deterministic (record `i` is the same record
+in every run): the backlog is the source's `backlog`, and the live stream emits once per animation frame as many records as the rate owes. The frame sampler is
+one in-page `requestAnimationFrame` loop that records the frame delta, the row elements in the root (`[role=row][data-index]`, counted in every open root) and
+the focused row's index at every frame, beside a `longtask` observer. Keypress to paint is the time from an ArrowDown's `keydown` timestamp to the end of the
+first frame whose focused row differs, the end of the frame being a `MessageChannel` task posted from that frame's callback. The 60 scroll steps write
+`scrollTop` of the grid's viewport, 2,000 px up from the tail, 80 ms apart, and the 60 ArrowDowns follow on a focused row, 80 ms apart. Axe runs through
+`AxeBuilder.include({ fromShadowDom: [host, ...] })` with the four WCAG tags. The C5 comparison serialises the root after each step and judges element counts,
+roles and names, texts, focus and live regions as behaviour. The gzip is a script outside `src` with `node:zlib`, run on bundles with no bare import left.
 
 ## Renderer import set
 
-Filled by plan 16.
+The renderer is React in a shadow root. Its directory imports exactly `react` and `react-dom/client` (`createRoot`), and nothing else from either package: no
+`react-dom/server`, no `flushSync`, no virtualization library (the virtual window is the island's own pure function). The island's other modules import `effect`
+namespace modules and `@qadi/devtools`'s public names, as they did before the verdict. The Effect UI candidate (`effect/ui`, `effect/ui/html` and
+`effect/ui/kit`'s `VirtualList` and `Tabs`) is deleted, so no file of the package imports `effect/ui` any more. What that does to the package's peer
+range on `effect` is for the plan that sets the peers, not for this record.
 
 ## Related
 
