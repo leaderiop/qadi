@@ -45,8 +45,11 @@ import * as Schema from "effect/Schema";
 | `import { Policy } from "./Policy.ts"` (type-only) | `import type { Policy } from "./Policy.ts"` |
 
 `effect/ui` and `effect/ui/testing` are the exception, imported by name: `import { Query, Command, Component, UiAtom } from "effect/ui"`,
-the form the installed guide uses throughout. Every other `effect/*` import stays a namespace import, and §13a states which
-`effect/ui` paths `@qadi/effect-ui` may reach at all.
+the form the installed guide uses throughout. The exemption covers exactly those two specifiers and exactly two packages,
+`packages/effect-ui/` and `packages/devtools-ui/` (whose Effect UI wrapper and its tests are the other `effect/ui` caller): in any
+other package either specifier is refused, and in those two every other `effect/*` import stays a namespace import
+(`no-named-effect-submodule-import`). §13a states which `effect/ui` paths `@qadi/effect-ui` may reach at all, and §13b which
+`@qadi/devtools-ui` may.
 
 The namespace rule is for `effect` submodules specifically, not for imports in
 general. Crossing a package boundary inside this monorepo is a named import
@@ -54,8 +57,8 @@ from the dependency's root: `import { guard, CurrentSubject } from "@qadi/core"`
 (`packages/http/src/GuardRoute.ts`), `import { DecisionSink } from "@qadi/core"`
 (`packages/audit/src/AuditDecisionSinkLive.ts`). No package does
 `import * as Core from "@qadi/core"`. The one exception is a package that
-publishes a distinct entry point on purpose — `@qadi/devtools`'s React panel is
-`import { DevtoolsDock } from "@qadi/devtools/react"`, a named import from a
+publishes a distinct entry point on purpose — `@qadi/devtools-ui`'s React wrapper is
+`import { QadiDevtools } from "@qadi/devtools-ui/react"`, a named import from a
 named subpath, not a namespace import either.
 
 Relative imports carry the **`.ts` extension** (`allowImportingTsExtensions` +
@@ -826,8 +829,8 @@ type { … } from`): at most one value group and then at most one type group per
 module, no inline `type` inside a value group, the groups in module-path order and
 the names inside each group in name order, both case-sensitive ASCII, and nothing
 else in the file. `@qadi/core`, `@qadi/react`, `@qadi/audit`, `@qadi/effect-ui` and
-`@qadi/devtools` (its two barrels) are those (ARCH-40, ADR-QD-047, ADR-QD-204,
-ADR-QD-230). The `named-barrel`
+`@qadi/devtools` (its two barrels) and `@qadi/devtools-ui` (its root and its two subpath barrels) are those
+(ARCH-40, ADR-QD-047, ADR-QD-204, ADR-QD-230, ADR-QD-242). The `named-barrel`
 house-style rule reads each through TypeScript's parse and refuses there an `export
 *`, any statement that is not such a group (a declaration, an import, an `export { …
 }` with no `from`), a group whose module is outside the package's own `src/`, a
@@ -841,11 +844,11 @@ of `@qadi/promise` and the two predicate packages are their implementation, not 
 barrel. Adding a public name is a line in the package root (a barrel line, or the
 export itself where the root is the implementation) and a row in `spec/overview.md`,
 which gate 13 (`check-api-surface.mjs`) reads. A value name is a third edit in the
-five packages that have a `test/surface.test.ts` (`@qadi/audit`, `@qadi/core`,
-`@qadi/devtools`, `@qadi/effect-ui`, `@qadi/react`): a line in its value list, which catches a value
+six packages that have a `test/surface.test.ts` (`@qadi/audit`, `@qadi/core`,
+`@qadi/devtools`, `@qadi/devtools-ui`, `@qadi/effect-ui`, `@qadi/react`): a line in its value list, which catches a value
 turned type-only. A type name has no line there, because a type is not a runtime
 key; it gets a line in a type pin only where one names the package's types
-(`@qadi/devtools`' `test/surface.tst.ts`). Shared scaffolding stays **out** of
+(`@qadi/devtools`' and `@qadi/devtools-ui`'s `test/surface.tst.ts`). Shared scaffolding stays **out** of
 the barrel — exporting internal helpers leaks generic names into the flat
 namespace. Re-export internal types explicitly where `.d.ts` emission needs to
 name them (TS2883).
@@ -856,9 +859,10 @@ points" table names, each with a reason. There is no `./*` wildcard, so a module
 kept out of the barrel is package-private and free to change, and so is a
 part-public module's every other name, by the same rule. Gate 13
 (`check-api-surface.mjs`, `ENTRY`) checks the manifest and gate 14
-(`check-package-install.mjs`, check 3b) checks the packed artifact. The only
-non-root entry point is `@qadi/devtools/react`; adding one is an edit to that
-table. A module another package needs is exported from the barrel instead.
+(`check-package-install.mjs`, check 3b) checks the packed artifact. The non-root entry
+points are `@qadi/devtools/react` and the island's two wrapper subpaths, `@qadi/devtools-ui/react` and
+`@qadi/devtools-ui/effect-ui`, each separate so a host that renders with the other framework, or with neither, never
+loads the one it does not use (ADR-QD-242); adding one is an edit to that table. A module another package needs is exported from the barrel instead.
 `packages/core/src/SignatureMatch.ts` is a leaf that imports only types from `Policy.ts` and `Signature.ts`, because the verdict row it holds is read by the signature span and by `LEAF_VERDICTS` and a port module may not be a dependency of it; the `signature-row-leaf` rule in `scripts/check-house-style.mjs` holds the import list, which `pnpm circular` alone does not (ADR-QD-210).
 
 `packages/core/src/GateRegistry.ts` is a leaf too, the gate registry contract every binding registers into (ADR-QD-239): it imports only `effect/*` namespaces, `GateState.ts`, `PolicyCatalog.ts`, `PortKey.ts` and the types of `Policy.ts` and `Resource.ts`, each as a single-line import, and no core module but the barrel imports it; the `gate-registry-leaf` rule in `scripts/check-house-style.mjs` holds both, which `pnpm circular` alone does not.
@@ -1020,13 +1024,17 @@ state-management layer of its own. The rules that keep it that way:
   assertion that keeps this honest is that the React suite's existing tests pass
   untouched.
 - **`@qadi/react` calls no DOM API.** It renders a `display: contents` span and
-  holds the ref React fills in; every DOM call lives in `@qadi/devtools`, split
-  three ways rather than one. `react/Lens.ts` is a set of pure DOM operations —
-  measuring, drawing and hit-testing — that a test can drive without
-  rendering. `useLens.ts` wires `document`'s pointer/click/keydown listeners
-  for the pick gesture, each inside an effect so a server-rendered host never
-  reaches them. `QuestionsPanel.tsx` makes one `scrollIntoView` call, from a
-  ref, to bring a picked row into view.
+  holds the ref React fills in; every DOM call lives in `@qadi/devtools-ui`
+  (the dock moved there from `@qadi/devtools`, whose `@qadi/devtools/react`
+  now holds only the hooks over the feeds), split three ways rather than one.
+  `lens/Geometry.ts` is a set of pure DOM operations — measuring and hit-testing
+  through open shadow roots — and `lens/Overlay.ts` draws, each of which a test
+  can drive without rendering and neither of which imports a framework.
+  `lens/Driver.ts` wires `document`'s pointer/click/keydown listeners for the
+  pick gesture, inside the mount's scope so an unmounted island leaves none
+  behind and a server-rendered host never reaches them. `dock/panels/QuestionsPanel.tsx`
+  makes one `scrollIntoView` call, from a ref, to bring a picked row into view
+  (§13b states what the island's other directories may reach).
 - **The gate write side imports nothing from React.** Core's `GateRegistry.ts`, the contract and store every binding registers into, react's `GateWriter.ts`, the React-free leaf below the atom set, and effect-ui's `GateRegistration.ts`, the one module a mounted `Can` or `Cannot` registers through (§13a), import nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140, ADR-QD-239, ADR-QD-240).
 
 ## 13a. Effect UI
@@ -1062,6 +1070,47 @@ Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-
   its own violations on every run.
 - **Never run the suite under `NODE_ENV=production`.** `effect/ui`'s `#ui/dev` condition turns its development checks off, and the
   suite's refusals depend on them.
+
+## 13b. Devtools island
+
+**`@qadi/devtools-ui` is the devtools dock as one mount into an open shadow root; it holds the dock's rendering and decides nothing.**
+The headless model stays `@qadi/devtools`, whose `@qadi/devtools/react` holds the hooks only, and the dock is not enforcement: the
+stream it reads is guarded where it is served (ADR-QD-242, BEH-QD-933 to BEH-QD-958, INV-QD-476 to INV-QD-480). The section is lettered
+like §13a, so no later section renumbers.
+
+- **Imports are a closed set, enforced, one row per directory.** In `packages/devtools-ui/src`: `state/` and `lens/` reach neither
+  `react*` nor `effect/ui*`; `react/` reaches `react` only; `effect-ui/` reaches `effect/ui` only, imported by name (§1), and no React; and
+  every other file reaches neither. `dock/`, the renderer, is the one other row: `react` and `react-dom/client` and nothing else of
+  either package (no `react-dom/server`, no `react-dom` itself, no `react/jsx-runtime` written by hand), and no `effect/ui*`. Three test
+  directories have a row of their own, because a test of a wrapper drives its framework: `test/react/` also reaches
+  `@testing-library/react`, `test/effect-ui/` the four `effect/ui` modules a test may name (`effect/ui`, `effect/ui/testing`,
+  `effect/ui/html`, `effect/ui/html/testing`) and no React, and `test/host-kinds/`, the one test that renders every host kind, the union
+  of both. A specifier that is not a string literal is refused in every row. The house-style rule is `devtools-ui-imports`, which reads
+  each file's syntax tree and plants its own violations on every run.
+- **The renderer is React, as the spike's verdict chose.** The verdict is recorded in ADR-QD-242, and `src/dock/` is the only directory
+  that holds it: a second renderer replaces that directory and nothing else, which is why `state/` and `lens/` import no framework.
+- **Styling lives in the shadow root and goes through the CSSOM.** The island's CSS is one constant text adopted into each root (or put in
+  one `<style>` carrying the host's nonce, never in the text), and every dynamic geometry is a custom property written with
+  `style.setProperty`. No `setAttribute("style", …)`, no `cssText`, no `style="…"` in markup the island builds, so a page served under
+  `style-src 'self'` renders it styled (INV-QD-477). No house-style rule scans for this; the stylesheet tests and the plain-page
+  example's policy check hold it, and a review.
+- **No HTML sink and no `runSync` in the renderer.** `src/dock/` writes no `innerHTML`, `outerHTML`, `insertAdjacentHTML` or
+  `dangerouslySetInnerHTML` and calls no `runSync`; every string reaches the DOM as a text node. The house-style rule is
+  `devtools-ui-renderer`, read from the syntax tree, with planted violations on every run.
+- **The renderer decides nothing, and so does the mount.** A component in `src/dock/` paints what a function of `src/state/` or a public
+  name of `@qadi/devtools` answered and forwards commands: no counting, ranking, wording, key mapping or bound of its own (INV-QD-478).
+  `mountDevtools` is `mountIsland` bound to the renderer with no branch, and decides no authorization question (INV-QD-479); the host
+  decides whether to mount the dock at all. No scan reads a component for a branch: that half is held by the mutation run over
+  `state/` and `lens/` (`stryker.devtools-ui.mjs`) and by review.
+- **The wrappers only forward.** `QadiDevtools` (`@qadi/devtools-ui/react`) and `devtoolsMount` (`@qadi/devtools-ui/effect-ui`) each
+  hand the host's options to the one mount and release it, and add no behaviour. `test/host-kinds/HostKinds.test.tsx` shows a plain page, a
+  React render and an Effect UI element each leave one host through the same mount record, and reads each wrapper's imports so a stray
+  reach fails there first (BEH-QD-955, BEH-QD-956).
+- **Roots are open, and an ARIA reference stays inside one.** The dock's and the lens overlay's shadow roots are created
+  `{ mode: "open" }`, and an `aria-controls`, `aria-labelledby`, `aria-describedby` or `aria-activedescendant` names an id in its own
+  root, minted per mount (INV-QD-476). No house-style rule reads the mode; the mount, overlay and popover tests do.
+- **A decision id is a link, never a verdict.** `GateInstance.decisionId` joins a guard to its log row and is never read to decide, reuse
+  or cache a decision (INV-QD-480, §13).
 
 ## 14. `@qadi/promise`
 
@@ -1159,8 +1208,8 @@ which a consumer cannot reach.
 **`pnpm publish`, never `npm publish`.** Dependencies use pnpm's workspace-time
 protocols — `"effect": "catalog:"` in `devDependencies` and `"effect": "catalog:peer"` in
 `peerDependencies` (a range, never a pin: it expands verbatim at pack time), and `"@qadi/core": "workspace:^"`
-in every public package that depends on it (currently nine: `@qadi/http`,
-`promise`, `react`, `effect-ui`, `devtools`, `audit`, `testing`, `predicate-sql` and
+in every public package that depends on it (currently ten: `@qadi/http`,
+`promise`, `react`, `effect-ui`, `devtools`, `devtools-ui`, `audit`, `testing`, `predicate-sql` and
 `predicate-prisma` — check each package's `package.json` for the current set
 rather than trusting this count to stay in sync). `workspace:^` publishes a
 caret range rather than `workspace:*`'s exact pin, so a consumer's own
