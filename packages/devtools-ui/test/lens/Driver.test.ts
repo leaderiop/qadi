@@ -629,3 +629,80 @@ describe("turning the lens on and off twice (DVISL-07 idempotency)", () => {
     }),
   );
 });
+
+describe("a click while a popover is open (DVISL-07)", () => {
+  /** Two guards, the first picked, so its popover is open. */
+  const openOnFirst = Effect.gen(function* () {
+    const driven = yield* drivenLens;
+    const a = marker();
+    const b = marker();
+    const insideA = control(a);
+    const insideB = control(b);
+    driven.page.register("a", a);
+    driven.page.register("b", b);
+    driven.lens.toggle();
+    const undo = hitting(document, [insideA]);
+    try {
+      click(insideA);
+    } finally {
+      undo();
+    }
+    return { ...driven, insideA, insideB };
+  });
+
+  it.effect("a click on another guard picks it, moves the one popover to it and consumes the click", () =>
+    Effect.gen(function* () {
+      const { model, lens, insideB } = yield* openOnFirst;
+      assert.strictEqual(lens.popover.getSnapshot(), "a");
+
+      const undo = hitting(document, [insideB]);
+      try {
+        const event = click(insideB);
+
+        assert.isTrue(event.defaultPrevented);
+        assert.strictEqual(lens.popover.getSnapshot(), "b");
+        assert.strictEqual(pickedOf(model.lens.getSnapshot()), "b");
+        assert.strictEqual(overlayHosts().length, 1);
+      } finally {
+        undo();
+      }
+    }),
+  );
+
+  it.effect("a click on no guard is the page's own: not consumed, and the popover stays", () =>
+    Effect.gen(function* () {
+      const { lens } = yield* openOnFirst;
+      const stray = document.createElement("button");
+      document.body.appendChild(stray);
+
+      const undo = hitting(document, [stray]);
+      try {
+        const event = click(stray);
+
+        assert.isFalse(event.defaultPrevented);
+        assert.strictEqual(lens.popover.getSnapshot(), "a");
+      } finally {
+        undo();
+      }
+    }),
+  );
+
+  it.effect("a click on a guard with no popover open and no picking is the page's own, as before", () =>
+    Effect.gen(function* () {
+      const { page, lens } = yield* drivenLens;
+      const a = marker();
+      const inside = control(a);
+      page.register("a", a);
+
+      const undo = hitting(document, [inside]);
+      try {
+        const event = click(inside);
+
+        assert.isFalse(event.defaultPrevented);
+        assert.isUndefined(lens.popover.getSnapshot());
+      } finally {
+        undo();
+      }
+    }),
+  );
+});

@@ -14,7 +14,9 @@
  *
  * The session keeps a pick for as long as the reader has not picked again, because the pick is
  * the guard whose row the panel shows. The popover is a presentation of that pick and so closes
- * on its own: `Escape` closes it first, and the session's pick stays.
+ * on its own: `Escape` closes it first, and the session's pick stays. While it is open a click on
+ * another guard picks that one (the driver starts picking and chooses in one step), so the popover
+ * moves and is never doubled.
  */
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -154,10 +156,18 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
   };
 
   const onClick = (event: MouseEvent): void => {
-    if (!isPicking(lens.getSnapshot())) return;
+    // A popover open means the lens is still on: the session is idle with its pick, and a click on
+    // another guard picks again, which moves the one popover instead of opening a second.
+    const reanchoring = !isPicking(lens.getSnapshot()) && popover.getSnapshot() !== undefined;
+    if (!reanchoring && !isPicking(lens.getSnapshot())) return;
     // Swallowed, so picking a guarded button does not also press it. Only when a guard was
     // actually found, otherwise the dock's own controls would stop working while picking.
     const id = gateIdOfClick(document, event, questions.getSnapshot().instances, skip());
+    if (reanchoring) {
+      // A click on no guard is the page's own, and the popover stays as it was.
+      if (id === undefined) return;
+      lens.toggle();
+    }
     // `choose` notifies only when the pick moved, so a throw means it did: the click stays
     // swallowed, and the subscriber's failure is not caught here.
     let consumed = true;
