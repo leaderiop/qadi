@@ -8,13 +8,14 @@
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NO_DROPS } from "@qadi/core";
-import type { StoredRecord } from "@qadi/core";
+import { Allow, Decided, DecisionRecord, NO_DROPS, StoredRecord, allOf, hasPermission, makeSubjectId, permission } from "@qadi/core";
 import type { Source } from "@qadi/devtools";
+import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { mountDock, within } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { gatePage } from "../support/lensPage.ts";
 import { stored } from "../support/timelines.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { inAct } from "./act.ts";
 
 beforeEach(() => localStorage.clear());
@@ -77,5 +78,267 @@ describe("one pick end to end: the toggle, the popover, Open in inspector (DVISL
     expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(0);
     expect(dock.model.dock.getSnapshot().tab).toBe("inspector");
     expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
+  });
+});
+
+/** An allowed decision `id` whose policy holds `count` permissions, so its explanation has `count` first-level lines. */
+const wide = (id: string, count: number): StoredRecord => {
+  const policy = allOf(Array.from({ length: count }, (_, index) => hasPermission(permission("doc", `p${String(index)}`))));
+  const leaf = { policyTag: "HasPermission", allowed: true, children: [], obligations: [] } as const;
+  return new StoredRecord({
+    environment: "Server",
+    record: new DecisionRecord({
+      evaluationId: id,
+      at: 1,
+      subjectId: makeSubjectId("alice"),
+      policy,
+      outcome: new Decided({
+        decision: new Allow({
+          evaluationId: id,
+          subjectId: makeSubjectId("alice"),
+          durationMillis: 1,
+          trace: { policyTag: "AllOf", allowed: true, children: Array.from({ length: count }, () => leaf), obligations: [] },
+        }),
+      }),
+    }),
+  });
+};
+
+const dialogs = (): number => overlayRoot().querySelectorAll("[role=dialog]").length;
+
+/** The lens on, and a guard picked: its popover is open. */
+const picked = async (dock: MountedDock, guard: Element): Promise<HTMLElement> => {
+  await inAct(() => lensToggle(dock).click());
+  await press(guard);
+  return within(overlayRoot()).getByRole("dialog");
+};
+
+describe("a gate whose decision cannot be shown (DVISL-07, ADR-QD-243)", () => {
+  it("states why there is no explanation and no decision to link, and offers Open in Guards, which selects the Guards tab", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "from-the-server" });
+
+    const dialog = await picked(dock, guard);
+
+    const reason = "not in this log: evicted or not yet arrived";
+    expect(dialog.querySelector("[data-testid=qadi-popover-why]")?.textContent).toBe(`No explanation: ${reason}.`);
+    expect(dialog.querySelector("[data-testid=qadi-popover-no-decision]")?.textContent).toBe(`No decision to link: ${reason}.`);
+    expect(dialog.querySelector("[data-testid=qadi-popover-decision]")).toBeNull();
+    expect(within(overlayRoot()).queryByRole("button", "Open in inspector")).toBeNull();
+
+    await inAct(() => within(overlayRoot()).getByRole("button", "Open in Guards").click());
+
+    expect(dock.model.dock.getSnapshot().tab).toBe("questions");
+    expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(0);
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
+  });
+
+  it("says the check failed for a failed gate", async () => {
+    const { page, dock } = await openDock([]);
+    const failed = marker();
+    page.register("g1", failed, { state: "Failed", decisionId: undefined });
+
+    const dialog = await picked(dock, failed);
+
+    expect(dialog.querySelector("[data-testid=qadi-popover-why]")?.textContent).toBe("No explanation: the check failed.");
+    expect(dialog.querySelector("[data-testid=qadi-popover-no-decision]")?.textContent).toBe("No decision to link: failed.");
+    expect(dialog.textContent).toContain("State: Failed");
+  });
+});
+
+describe("the explanation's first level (DVISL-07)", () => {
+  it("shows three lines of five and says how many more the inspector holds", async () => {
+    const { page, dock } = await openDock([wide("e1", 5)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+
+    const dialog = await picked(dock, guard);
+
+    const lines = Array.from(dialog.querySelectorAll("[data-testid=qadi-popover-why] > div")).map((line) => line.textContent);
+    expect(lines).toEqual(["Why:", "Allowed: doc:p0 (permission)", "Allowed: doc:p1 (permission)", "Allowed: doc:p2 (permission)", "and 2 more in the inspector"]);
+  });
+
+  it("links the decision with a button that selects it in the Log", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await picked(dock, guard);
+
+    await inAct(() => within(overlayRoot()).getByRole("button", "Decision e1").click());
+
+    expect(dock.model.dock.getSnapshot().tab).toBe("log");
+    expect(dock.model.dock.getSnapshot().selection._tag).toBe("Selected");
+  });
+});
+
+describe("focus and Escape (DVISL-07, UI-SPEC pick popover)", () => {
+  it("focuses the dialog on opening, never traps Tab, and orders its buttons link, primary, Close", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+
+    const dialog = await picked(dock, guard);
+
+    expect(dialog.getAttribute("tabindex")).toBe("-1");
+    expect(overlayRoot().activeElement).toBe(dialog);
+    expect(Array.from(dialog.querySelectorAll("button")).map((button) => button.textContent)).toEqual([
+      "Decision e1",
+      "Open in inspector",
+      "Close",
+    ]);
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    await inAct(() => dialog.dispatchEvent(tab));
+    expect(tab.defaultPrevented).toBe(false);
+  });
+
+  it("closes on Escape, keeps the pick, and gives focus back to the Lens toggle", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    const dialog = await picked(dock, guard);
+
+    await inAct(() => dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true })));
+
+    expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(0);
+    expect(dock.root.activeElement).toBe(lensToggle(dock));
+    expect(lensToggle(dock).getAttribute("aria-pressed")).toBe("false");
+    expect(dock.sessions.lens.popover.getSnapshot()).toBeUndefined();
+  });
+
+  it("leaves the lens on the next Escape when it is picking, with no popover open", async () => {
+    const { page, dock } = await openDock([]);
+    page.register("g1", marker(), { state: "Allowed" });
+    await inAct(() => lensToggle(dock).click());
+    expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(1);
+
+    await inAct(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+
+    expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(0);
+    expect(lensToggle(dock).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("gives focus to the pill, not the toggle, when the dock is collapsed under an open popover", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    const dialog = await picked(dock, guard);
+    await inAct(() => dock.within.getByRole("button", "Collapse to pill").click());
+    expect(dialogs()).toBe(1);
+
+    await inAct(() => dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true })));
+
+    expect(dock.root.activeElement?.getAttribute("data-focus")).toBe("pill");
+  });
+
+  it("closes with Close, whose visible text is Close and whose name is Close guard details, and focuses the Lens toggle", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await picked(dock, guard);
+    const close = within(overlayRoot()).getByRole("button", "Close guard details");
+    expect(close.textContent).toBe("Close");
+
+    await inAct(() => close.click());
+
+    expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(0);
+    expect(dock.root.activeElement).toBe(lensToggle(dock));
+  });
+});
+
+describe("a second pick (DVISL-07)", () => {
+  it("re-anchors the one popover to the guard clicked next", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const first = marker();
+    const second = marker();
+    page.register("g1", first, { state: "Allowed", decisionId: "e1" });
+    page.register("g2", second, { state: "Denied", kind: "Cannot" });
+    await picked(dock, first);
+
+    await press(second);
+
+    expect(dialogs()).toBe(1);
+    expect(within(overlayRoot()).getByRole("dialog").getAttribute("aria-label")).toBe("Guard: Cannot");
+    expect(dock.sessions.lens.popover.getSnapshot()).toBe("g2");
+  });
+
+  it("keeps the popover, and passes the click on, when the next click is on no guard", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await picked(dock, guard);
+    const elsewhere = marker();
+
+    const consumed = !(await press(elsewhere));
+
+    expect(consumed).toBe(false);
+    expect(dock.sessions.lens.popover.getSnapshot()).toBe("g1");
+  });
+});
+
+describe("the Lens toggle (DVISL-07, D-27)", () => {
+  it("is aria-disabled with a reason in the dock when no gate registry was handed, and does nothing", async () => {
+    const dock = await inAct(() => mountDock());
+    await inAct(() => dock.within.getByRole("button", /^Open Qadi devtools/).click());
+    const toggle = lensToggle(dock);
+
+    expect(toggle.getAttribute("aria-disabled")).toBe("true");
+    const reason = toggle.getAttribute("aria-describedby");
+    expect(reason === null ? null : dock.root.getElementById(reason)?.textContent).toBe("no guard registry");
+
+    await inAct(() => toggle.click());
+
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(0);
+  });
+
+  it("is never disabled once a registry is handed, even an empty one, and shows its visible text", async () => {
+    const { dock } = await openDock([]);
+    const toggle = lensToggle(dock);
+
+    expect(toggle.hasAttribute("aria-disabled")).toBe(false);
+    expect(toggle.hasAttribute("aria-describedby")).toBe(false);
+    expect(toggle.textContent).toBe("⌖ Lens");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("leaves the lens when pressed with a popover open", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await picked(dock, guard);
+
+    await inAct(() => lensToggle(dock).click());
+
+    expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(0);
+    expect(lensToggle(dock).getAttribute("aria-pressed")).toBe("false");
+  });
+});
+
+describe("the popover's rules and the flash's, after this plan's stylesheet edit (DVISL-07)", () => {
+  it("states the popover body rule, hides an empty container and gives the dialog the class", async () => {
+    const rule = declarationsOf(ISLAND_CSS, ".qd-lens-popover");
+    expect(rule.get("width")).toBe("280px");
+    expect(rule.get("max-width")).toBe("calc(100vw - 16px)");
+    expect(rule.get("background")).toBe("var(--qd-surface)");
+    expect(rule.get("border")).toBe("1px solid var(--qd-border-strong)");
+    expect(rule.get("border-radius")).toBe("8px");
+    expect(rule.get("padding")).toBe("12px");
+    expect(rule.get("box-shadow")).toBe("var(--qd-shadow)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-lens-popover:empty").get("display")).toBe("none");
+
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    const dialog = await picked(dock, guard);
+    expect(dialog.classList.contains("qd-lens-popover")).toBe(true);
+  });
+
+  it("keeps the flash a 600 ms pulse, and a static highlight with no animation under reduced motion", () => {
+    const reduced = declarationsOf(ISLAND_CSS, ".qd-lens-box--flash", { media: "(prefers-reduced-motion: reduce)" });
+    expect(reduced.has("animation")).toBe(false);
+    expect(reduced.get("background")).toBe("color-mix(in srgb, var(--qd-verdict) 24%, transparent)");
+    const pulse = declarationsOf(ISLAND_CSS, ".qd-lens-box--flash", { media: "(prefers-reduced-motion: no-preference)" });
+    expect(pulse.get("animation")).toBe("qd-lens-pulse 600ms ease-out");
   });
 });
