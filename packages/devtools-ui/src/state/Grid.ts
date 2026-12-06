@@ -132,3 +132,71 @@ export const ariaRowIndex = (index: number): number => index + 2;
 
 /** The grid's `aria-rowcount`: the header row plus every filtered row, rendered or not. */
 export const ariaRowCount = (filtered: number): number => filtered + 1;
+
+/**
+ * Where focus goes when its entry is no longer in the list: the next newer surviving entry, else
+ * the next older one, by timeline order (oldest first).
+ *
+ * A focus that survived stays. When nothing of the previous list survives, or the previous list
+ * did not hold the focus, the newest row takes it, since that is where a followed tail sits. An
+ * empty list, or no focus, answers no focus.
+ */
+export const survivingNeighbour = (
+  focus: string | undefined,
+  previousKeys: ReadonlyArray<string>,
+  currentKeys: ReadonlyArray<string>,
+): string | undefined => {
+  if (focus === undefined || currentKeys.length === 0) return undefined;
+  const current = new Set(currentKeys);
+  if (current.has(focus)) return focus;
+  const at = previousKeys.indexOf(focus);
+  const newer = at < 0 ? undefined : previousKeys.slice(at + 1).find((key) => current.has(key));
+  const older = at < 0 ? undefined : previousKeys.slice(0, at).findLast((key) => current.has(key));
+  return newer ?? older ?? currentKeys[currentKeys.length - 1];
+};
+
+/**
+ * Whether the view follows the newest row, or holds a row where the reader put it.
+ *
+ * Independent of the store's pause (ADR-QD-191): a pause stops accepting records, an anchor
+ * stops the view moving, and the two are separate controls.
+ */
+export type GridFollow = Data.TaggedEnum<{
+  Following: {};
+  Anchored: { readonly key: string };
+}>;
+
+/** Constructors and guards for {@link GridFollow}. */
+export const GridFollow = Data.taggedEnum<GridFollow>();
+
+/** The one following value, so returning to Following from Following is no change to a store. */
+export const FOLLOWING: GridFollow = Object.freeze(GridFollow.Following());
+
+/** What moves the view between following and anchored. */
+export type FollowEvent = Data.TaggedEnum<{
+  /** A row took focus. */
+  Focused: { readonly key: string };
+  /** The reader scrolled away from the bottom; `key` is the top visible row. */
+  ScrolledAway: { readonly key: string };
+  /** End, Ctrl+End, `Jump to latest` or a scroll to the bottom. */
+  ReachedLatest: {};
+}>;
+
+/** Constructors and guards for {@link FollowEvent}. */
+export const FollowEvent = Data.taggedEnum<FollowEvent>();
+
+const anchoredAt = (state: GridFollow, key: string): GridFollow =>
+  GridFollow.$is("Anchored")(state) && state.key === key ? state : GridFollow.Anchored({ key });
+
+/**
+ * The follow state after an event: focusing a row or scrolling away anchors, and reaching the
+ * latest row returns to Following. The same state comes back when nothing changed.
+ */
+export const followAfter: (state: GridFollow, event: FollowEvent) => GridFollow = (state, event) =>
+  Match.value(event).pipe(
+    Match.tagsExhaustive({
+      Focused: ({ key }) => anchoredAt(state, key),
+      ScrolledAway: ({ key }) => anchoredAt(state, key),
+      ReachedLatest: () => (GridFollow.$is("Following")(state) ? state : FOLLOWING),
+    }),
+  );

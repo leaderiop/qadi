@@ -11,13 +11,25 @@
 import * as Effect from "effect/Effect";
 import { applyFilters, entryKey, makeExternalStore } from "@qadi/devtools";
 import type { Filters, ReadableStore, Timeline } from "@qadi/devtools";
-import { GridCommand, gridKey, gridWindow, visibleRows } from "./Grid.ts";
+import {
+  FOLLOWING,
+  FollowEvent,
+  GridCommand,
+  GridFollow,
+  followAfter,
+  gridKey,
+  gridWindow,
+  survivingNeighbour,
+  visibleRows,
+} from "./Grid.ts";
 import type { GridKeyEvent, GridWindow } from "./Grid.ts";
 
 /** What a renderer reads and commands. */
 export interface GridSession {
   /** The roving row, by entry key; `undefined` until a row is focused, and when there is no row. */
   readonly focusKey: ReadableStore<string | undefined>;
+  /** Following the newest row, or anchored where the reader put the view; independent of the store's pause. */
+  readonly follow: ReadableStore<GridFollow>;
   /** The filtered rows' entry keys in timeline order (oldest first); `aria-rowcount` is its length plus the header. */
   readonly keys: ReadableStore<ReadonlyArray<string>>;
   /** The rows to render, the focused row included. */
@@ -28,6 +40,10 @@ export interface GridSession {
   readonly focusRow: (key: string) => void;
   /** Reports the scroller's offset and height, in px. */
   readonly viewport: (scrollTop: number, viewportHeight: number) => void;
+  /** Reports a scroll: at the bottom returns to Following, away from it anchors to the top visible row. */
+  readonly scrolled: (atBottom: boolean) => void;
+  /** `Jump to latest`: returns to Following. */
+  readonly jumpToLatest: () => void;
 }
 
 const sameKeys = (a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean =>
@@ -52,6 +68,7 @@ export const makeGridSession = Effect.fn("qadi.devtoolsUi.makeGridSession")(func
   let scrollTop = 0;
   let viewportHeight = 0;
   const focus = makeExternalStore<string | undefined>(undefined);
+  const follow = makeExternalStore<GridFollow>(FOLLOWING);
   const keyStore = makeExternalStore<ReadonlyArray<string>>(keys);
   const windowOf = (): GridWindow => {
     const at = focus.getSnapshot();
@@ -71,8 +88,16 @@ export const makeGridSession = Effect.fn("qadi.devtoolsUi.makeGridSession")(func
   const refreshKeys = (): void => {
     const next = keysOf();
     if (sameKeys(keys, next)) return;
+    const previous = keys;
     keys = next;
     keyStore.set(next);
+    // An entry that left the list hands focus and its anchor to the nearest survivor; nothing of either is left to anchor on an empty list.
+    focus.set(survivingNeighbour(focus.getSnapshot(), previous, next));
+    const anchor = follow.getSnapshot();
+    if (GridFollow.$is("Anchored")(anchor)) {
+      const survivor = survivingNeighbour(anchor.key, previous, next);
+      follow.set(survivor === undefined ? FOLLOWING : followAfter(anchor, FollowEvent.Focused({ key: survivor })));
+    }
     refreshWindow();
   };
   const releases = [timeline.subscribe(refreshKeys), filter.subscribe(refreshKeys)];
@@ -84,7 +109,18 @@ export const makeGridSession = Effect.fn("qadi.devtoolsUi.makeGridSession")(func
   };
 
   const focusRow = (key: string): void => {
-    if (keys.includes(key)) setFocus(key);
+    if (!keys.includes(key)) return;
+    setFocus(key);
+    follow.set(followAfter(follow.getSnapshot(), FollowEvent.Focused({ key })));
+  };
+
+  const jumpToLatest = (): void => follow.set(followAfter(follow.getSnapshot(), FollowEvent.ReachedLatest()));
+
+  const scrolled = (atBottom: boolean): void => {
+    if (atBottom) return jumpToLatest();
+    const { first } = visibleRows({ scrollTop, viewportHeight, rowCount: keys.length });
+    const top = keys[first];
+    if (top !== undefined) follow.set(followAfter(follow.getSnapshot(), FollowEvent.ScrolledAway({ key: top })));
   };
 
   const key = (event: GridKeyEvent): GridCommand | undefined => {
@@ -96,6 +132,8 @@ export const makeGridSession = Effect.fn("qadi.devtoolsUi.makeGridSession")(func
       Inspect: () => undefined,
       Follow: () => focusRow(keys[keys.length - 1] ?? ""),
     });
+    // End and Ctrl+End return to Following whatever they moved focus to.
+    if (event.key === "End") jumpToLatest();
     return command;
   };
 
@@ -107,11 +145,14 @@ export const makeGridSession = Effect.fn("qadi.devtoolsUi.makeGridSession")(func
 
   const session: GridSession = {
     focusKey: { subscribe: focus.subscribe, getSnapshot: focus.getSnapshot },
+    follow: { subscribe: follow.subscribe, getSnapshot: follow.getSnapshot },
     keys: { subscribe: keyStore.subscribe, getSnapshot: keyStore.getSnapshot },
     window: { subscribe: windowStore.subscribe, getSnapshot: windowStore.getSnapshot },
     key,
     focusRow,
     viewport,
+    scrolled,
+    jumpToLatest,
   };
   return session;
 });
