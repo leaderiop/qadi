@@ -17,6 +17,9 @@
  * the names check this reads sources, so it runs before the stated skip and needs core built
  * (`pnpm typecheck`).
  *
+ * The `[landing-budget]` rules are self-checked on planted pages on every run and judge the built
+ * landing from the landing restructure on.
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
@@ -47,6 +50,7 @@ import {
   runDesignFigureSelfCheck,
 } from "./lib/website-bundle.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
+import { LANDING_BUDGET_SELF_CHECK, runLandingBudgetSelfCheck } from "./lib/website-landing.mjs";
 import {
   LOADER_SELF_CHECK,
   PRESETS_SELF_CHECK,
@@ -170,6 +174,17 @@ if (presetResult.problems.length > 0) process.exit(1);
 console.log(
   `website-claims: [presets] ${presetResult.count} preset(s) evaluated by @qadi/core, every expected decision holds`,
 );
+
+// The landing budget's rules are proven on planted pages here, before the stated skip; they judge the built
+// landing only from the landing restructure on, so this does not read `dist/`.
+const landingBudgetMisjudged = runLandingBudgetSelfCheck();
+for (const label of landingBudgetMisjudged) {
+  console.error(
+    `website-claims  [landing-budget] [landing-self-check] planted case "${label}" was not judged as planted (${LANDING_BUDGET_SELF_CHECK.length} cases)`,
+  );
+}
+if (landingBudgetMisjudged.length > 0) process.exit(1);
+console.log(`website-landing: self-check passed (${LANDING_BUDGET_SELF_CHECK.length} cases)`);
 
 const floorResult = astroFloor(join(ROOT, "apps/website"));
 if (floorResult.problem !== undefined) {
