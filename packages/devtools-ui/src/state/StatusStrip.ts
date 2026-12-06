@@ -9,8 +9,8 @@
  */
 import * as Match from "effect/Match";
 import type { DecisionRecord } from "@qadi/core";
-import { DropTotal, TimelineStatus, describeDrops, dropTotal } from "@qadi/devtools";
-import type { ConnectionView, DropLedger, SourceState, WiringReport } from "@qadi/devtools";
+import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal } from "@qadi/devtools";
+import type { ConnectionView, DiagnosticsSnapshot, DropLedger, SourceState, TimelineEntry, WiringReport } from "@qadi/devtools";
 
 /** How an item reads at a glance: a filled green, amber or red dot, or one of two hollow muted ones. */
 export type StripTone = "Healthy" | "Warn" | "Absent" | "NotHanded" | "Muted";
@@ -105,6 +105,43 @@ const dropsItem = (ledger: DropLedger): StripItem => {
   const total = dropTotal(ledger);
   const nothing = DropTotal.$is("Exact")(total) && total.count === 0;
   return item("drops", describeDrops(ledger), nothing ? "Muted" : "Warn");
+};
+
+/** What the model holds that the strip reads. */
+export interface StripSources {
+  readonly connection: ConnectionView;
+  readonly timeline: TimelineStatus;
+  readonly drops: DropLedger;
+  readonly gates: GatesView;
+  readonly guardCount: number;
+  readonly diagnostics: DiagnosticsSnapshot;
+  readonly entries: ReadonlyArray<TimelineEntry>;
+}
+
+/** The newest decision record's erased classes: the record the strip's redaction item speaks of. */
+const newestErased = (entries: ReadonlyArray<TimelineEntry>): DecisionRecord["erased"] => {
+  const newest = entries.findLast((one) => one._tag === "TimelineDecision");
+  return newest?._tag === "TimelineDecision" ? newest.decision.erased : undefined;
+};
+
+/**
+ * The strip's input from what the model holds.
+ *
+ * The wiring and the port-call flag are read from the shown diagnostics, which say nothing until a layer or a
+ * collector was handed, so they stay unknown on a dock given neither; a registry that threw has no count to state,
+ * so it reads as no registry, and the Guards tab says why.
+ */
+export const stripInputOf = (sources: StripSources): StripInput => {
+  const { reading, status } = sources.diagnostics;
+  return {
+    connection: sources.connection,
+    timeline: sources.timeline,
+    wiring: WiringRead.$is("Read")(reading.wiring) ? reading.wiring.report : undefined,
+    portCallsCollected: DiagnosticsStatus.$is("Live")(status) ? reading.portCalls !== undefined : undefined,
+    guards: GatesView.$is("Listed")(sources.gates) || GatesView.$is("Empty")(sources.gates) ? sources.guardCount : undefined,
+    erased: newestErased(sources.entries),
+    drops: sources.drops,
+  };
 };
 
 /** The strip's items in the order it shows them: source, sink, port calls, guards, erases, drops. */

@@ -6,6 +6,7 @@
  * here until it has a label, and the key function can only answer a tab that exists.
  */
 import type { TabId } from "@qadi/devtools";
+import { formatCount } from "./Words.ts";
 
 /** The tabs in the order the tablist shows them, which is today's. */
 export const TAB_ORDER: ReadonlyArray<TabId> = Object.freeze([
@@ -51,7 +52,7 @@ export const tabKey = (key: string, current: TabId): TabId | undefined => {
 };
 
 /** The Log tab's count as the tablist shows it: `0`, `1`, `5,000`. Fixed to en-US, so a host's locale never moves it. */
-export const logTabCount = (count: number): string => count.toLocaleString("en-US");
+export const logTabCount = formatCount;
 
 const TAB_COUNTS: Readonly<Record<TabId, ((logRows: number) => string) | undefined>> = Object.freeze({
   log: logTabCount,

@@ -13,6 +13,7 @@ import { displayOfVerdict, entryKey, erasedInputOf, explanationFix, explanationT
 import type { Counts, DockExplanation, PairedEntry, TimelineEntry, Verdict } from "@qadi/devtools";
 import { PARTNER_KEY } from "./Grid.ts";
 import { treatmentOf } from "./VerdictTreatment.ts";
+import { resourceText } from "./Words.ts";
 import type { Treatment } from "./VerdictTreatment.ts";
 
 /** A verdict's tag: the word, and the tone it takes (ALLOW tinted, DENY solid, ERROR outlined), as `VerdictTreatment` decides. */
@@ -20,6 +21,9 @@ export type VerdictTag = Treatment;
 
 /** The verdicts a filter segment offers, in today's order. */
 export const VERDICT_OPTIONS: ReadonlyArray<Verdict> = Object.freeze(["Allow", "Deny", "Error", "Unknown"] as const);
+
+/** Whether the body row at `index` takes the alternate stripe. */
+export const isStripedRow = (index: number): boolean => index % 2 === 1;
 
 /** The pair column's cue: `⇅ differs`, `⇅ continued` (the origin) or `⇅ continues`. */
 export const pairCue = (row: PairedEntry): string | undefined => {
@@ -68,9 +72,8 @@ const resourceOf = (entry: TimelineEntry): string => {
   if (entry._tag !== "TimelineDecision") return "";
   const resource = entry.decision.resource;
   if (resource === undefined) return "";
-  const id = resource["id"];
-  // `id` is the field a reader recognises; anything else falls back to the key list, which at least says what the resource was.
-  return typeof id === "string" ? id : Object.keys(resource).join(", ");
+  // The id is the field a reader recognises; anything else falls back to the key list, which at least says what the resource was.
+  return resourceText(resource);
 };
 
 /** Blank where there is no duration: a failed evaluation never finished, and zero would read as instantaneous. */

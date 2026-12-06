@@ -9,7 +9,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { devtoolsMount } from "../../src/effect-ui/DevtoolsMount.ts";
 import { mountDevtools } from "../../src/MountDevtools.ts";
-import { decisionRecord, sourceOf } from "../support/fixtures.ts";
+import { decisionRecord, sourceOf } from "../support/records.ts";
 import { within } from "../support/mountDock.ts";
 import { mountPage, settle } from "./support.ts";
 

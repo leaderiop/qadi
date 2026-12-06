@@ -6,6 +6,7 @@ import {
   ShellState,
   clampSize,
   dragSize,
+  lensControl,
   makeShellSessions,
   nextTheme,
   placeShell,
@@ -209,5 +210,21 @@ describe("dragSize (DVISL-02, ADR-QD-242)", () => {
     expect(dragSize("bottom", { x: 0, y: 0 }, viewport)).toBe(900);
     expect(dragSize("right", { x: 1590, y: 0 }, viewport)).toBe(120);
     expect(dragSize("right", { x: 0, y: 0 }, viewport)).toBe(1440);
+  });
+});
+
+describe("lensControl (DVISL-07, INV-QD-478)", () => {
+  it("toggles the lens when a registry was handed, and closes the popover instead while one is open", () => {
+    expect(lensControl(true, false, false)).toEqual({ pressed: false, disabled: false, title: undefined, action: "Toggle" });
+    expect(lensControl(true, true, false)).toMatchObject({ pressed: true, action: "Toggle" });
+    expect(lensControl(true, false, true)).toMatchObject({ pressed: true, action: "ClosePopover" });
+  });
+
+  it("does nothing, and says why, with no registry", () => {
+    expect(lensControl(false, true, true)).toMatchObject({
+      disabled: true,
+      title: "No gate registry was handed to the dock, so there is nothing to pick.",
+      action: "None",
+    });
   });
 });

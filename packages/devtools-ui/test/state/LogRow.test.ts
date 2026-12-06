@@ -1,6 +1,6 @@
 import { DockExplanation, StoppedFeed, explanationFix, explanationText, pairedEntries } from "@qadi/devtools";
 import { describe, expect, it } from "vitest";
-import { LogBody, VERDICT_OPTIONS, countsLine, logBody, logRowView, pairCue, pairHint } from "../../src/state/LogRow.ts";
+import { LogBody, VERDICT_OPTIONS, countsLine, isStripedRow, logBody, logRowView, pairCue, pairHint } from "../../src/state/LogRow.ts";
 import { stored, timelineOf } from "../support/timelines.ts";
 import { emptyTimeline, ingestAll } from "@qadi/devtools";
 
@@ -116,5 +116,11 @@ describe("what the log's body is (DVISL-04, DVISL-06)", () => {
     const rows = pairedEntries(timelineOf(2));
 
     expect(rows.map((row) => logRowView(row).key).length).toBe(2);
+  });
+});
+
+describe("isStripedRow (DVISL-04)", () => {
+  it("stripes every second body row, starting with the second", () => {
+    expect([0, 1, 2, 3].map(isStripedRow)).toEqual([false, true, false, true]);
   });
 });

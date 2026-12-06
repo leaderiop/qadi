@@ -11,9 +11,11 @@
  */
 import * as Data from "effect/Data";
 import { GatePolicy } from "@qadi/core";
-import type { GateInstance, GateState, Resource } from "@qadi/core";
+import type { GateInstance, GateState } from "@qadi/core";
 import { displayOfGateState, entryKey, explanationTopOf, gateDecisionLink, gateLinkReason } from "@qadi/devtools";
 import type { DisplayState, Timeline } from "@qadi/devtools";
+import { Locatability, locatability } from "../lens/Geometry.ts";
+import { resourceText, shortEvaluationId } from "./Words.ts";
 
 /** The word a guard's state takes on the lens chip and in the popover: a closed row per state. */
 const STATE_WORDS: { readonly [S in GateState]: string } = {
@@ -27,11 +29,7 @@ const STATE_WORDS: { readonly [S in GateState]: string } = {
 /** `Allowed`, `Denied`, `Checking` or `Failed`. */
 export const stateWordOf = (state: GateState): string => STATE_WORDS[state];
 
-/** A resource as the panel names it: its string id, else the names of its fields. */
-export const resourceText = (resource: Resource): string => {
-  const id = resource["id"];
-  return typeof id === "string" ? id : Object.keys(resource).join(", ");
-};
+export { resourceText };
 
 /** Whether a guard's decision can be shown in the Log, or why not. */
 export type DecisionLink = Data.TaggedEnum<{
@@ -49,6 +47,39 @@ export const decisionLinkOf = (instance: GateInstance, timeline: Timeline): Deci
   return link._tag === "Linked"
     ? DecisionLink.Linked({ evaluationId: link.evaluationId, entryKey: link.entryKey })
     : DecisionLink.Unlinked({ reason: gateLinkReason(link) ?? "no decision to show" });
+};
+
+/** The popover title's text after the verdict tag: `· kind · binding`. */
+export const popoverTitleText = (view: Pick<PopoverView, "kind" | "binding">): string => ` · ${view.kind} · ${view.binding}`;
+
+/** The popover's decision button: the start of the evaluation id; the whole id is its tooltip. */
+export const decisionButtonText = (evaluationId: string): string => `Decision ${shortEvaluationId(evaluationId)}`;
+
+/** The popover's sentence for a guard whose decision the log does not hold. */
+export const noDecisionText = (reason: string): string => `No decision to link: ${reason}.`;
+
+/** The popover's primary action, so it is never a dead end: the inspector when linked, the Guards tab otherwise. */
+export const popoverActionText = (link: DecisionLink): string => (DecisionLink.$is("Linked")(link) ? "Open in inspector" : "Open in Guards");
+
+/** The popover dialog's accessible name, from the kind of the guard it describes when it still exists. */
+export const popoverDialogName = (kind: string | undefined): string => (kind === undefined ? "Guard" : `Guard: ${kind}`);
+
+/** What the `highlight` button of a question says and does. */
+export interface HighlightControl {
+  readonly text: string;
+  /** The guards to outline; `undefined` when none of them has an element to point at, which disables the button. */
+  readonly ids: ReadonlyArray<string> | undefined;
+  readonly title: string | undefined;
+}
+
+/** The highlight button of the guards currently asking one question: only a guard with an element can be outlined. */
+export const highlightControl = (asking: ReadonlyArray<{ readonly id: string; readonly element?: unknown }>): HighlightControl => {
+  const ids = asking.filter((one) => Locatability.$is("Locatable")(locatability(one))).map((one) => one.id);
+  return {
+    text: `highlight ${String(ids.length)}`,
+    ids: ids.length === 0 ? undefined : ids,
+    title: ids.length === 0 ? "none of these guards has an element to point at" : undefined,
+  };
 };
 
 /** What the popover says under `Why:`. */

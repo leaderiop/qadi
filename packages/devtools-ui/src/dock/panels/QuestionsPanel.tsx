@@ -27,7 +27,7 @@ import { GatesView, HydrationDropsView, QuestionsView, displayOfGateState, polic
 import type { DockModel, GateGroup, HydrationView, QuestionRow, Timeline } from "@qadi/devtools";
 import { Locatability, locatability } from "../../lens/Geometry.ts";
 import type { IslandSessions } from "../../Mount.ts";
-import { DecisionLink, decisionLinkOf, resourceText } from "../../state/GuardsView.ts";
+import { DecisionLink, decisionLinkOf, highlightControl, resourceText } from "../../state/GuardsView.ts";
 import { treatmentOf } from "../../state/VerdictTreatment.ts";
 import { useStore } from "../Store.ts";
 import { DiagnosticsNotice } from "./DiagnosticsNotice.tsx";
@@ -153,7 +153,7 @@ function FlaggedGroups({ groups, rows }: { readonly groups: ReadonlyArray<GateGr
 function Question({ entry, rows }: { readonly entry: QuestionRow; readonly rows: Rows }): ReactElement {
   const { question, asking } = entry;
   // `undefined`: the registry could not be read, so this row says nothing about who is asking.
-  const locatable = (asking ?? []).filter((instance) => Locatability.$is("Locatable")(locatability(instance)));
+  const highlight = highlightControl(asking ?? []);
 
   return (
     <div data-testid="qadi-question-block">
@@ -172,13 +172,13 @@ function Question({ entry, rows }: { readonly entry: QuestionRow; readonly rows:
             className="qd-button"
             type="button"
             data-testid="qadi-highlight"
-            aria-disabled={locatable.length === 0 ? true : undefined}
-            title={locatable.length === 0 ? "none of these guards has an element to point at" : undefined}
+            aria-disabled={highlight.ids === undefined ? true : undefined}
+            title={highlight.title}
             onClick={() => {
-              if (locatable.length > 0) rows.model.lens.highlight(locatable.map((instance) => instance.id));
+              if (highlight.ids !== undefined) rows.model.lens.highlight(highlight.ids);
             }}
           >
-            {`highlight ${String(locatable.length)}`}
+            {highlight.text}
           </button>
         )}
       </div>
@@ -342,7 +342,7 @@ export function QuestionsPanel({ model, sessions }: QuestionsPanelProps): ReactE
       </div>
 
       {invalidate === undefined ? null : (
-        <button className="qd-button" type="button" data-testid="qadi-invalidate" onClick={invalidate}>
+        <button className="qd-button" type="button" data-testid="qadi-invalidate" onClick={() => invalidate()}>
           invalidate all
         </button>
       )}

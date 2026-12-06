@@ -25,6 +25,7 @@ import {
   verdictOf,
 } from "@qadi/devtools";
 import type { DockExplanation, DropLedger, ReadableStore, StopLedger, Timeline, Verdict } from "@qadi/devtools";
+import { formatCount } from "./Words.ts";
 
 /** The polite summary changes at most once per this long. */
 export const POLITE_INTERVAL = "3 seconds";
@@ -38,8 +39,9 @@ export interface VerdictCounts {
 
 const NO_COUNTS: VerdictCounts = Object.freeze({ allowed: 0, denied: 0, failed: 0 });
 
-const count = (n: number): string => n.toLocaleString("en-US");
+const count = formatCount;
 
+// The pill keeps its own table (`droppedOf`); see it for the one place the two differ.
 const droppedSentence: (total: DropTotal) => string | undefined = Match.type<DropTotal>().pipe(
   Match.tagsExhaustive({
     Exact: ({ count: n }) => (n === 0 ? undefined : `${count(n)} dropped`),

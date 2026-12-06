@@ -33,6 +33,7 @@ import type {
   SourceRefusal,
   UnseededField,
 } from "@qadi/devtools";
+import { durationText } from "../../state/Words.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
@@ -65,12 +66,11 @@ function RefusedCard({ choice, refusal }: { readonly choice: SourceChoice; reado
 
 /** The number, and what it measured: the clock is labelled, never inferred, because a live run of a trivial policy reports zero too. */
 function Duration({ outcome, clock }: { readonly outcome: EvaluationOutcome; readonly clock: EvaluationClock }): ReactElement | null {
-  if (outcome._tag !== "Decided") return null;
+  const text = durationText(outcome, clock);
+  if (text === undefined) return null;
   return (
     <span className="qd-muted qd-small" data-testid="qadi-simulator-duration">
-      {clock === "deterministic"
-        ? "not measured — the deterministic clock does not advance"
-        : `${String(outcome.decision.durationMillis)} ms in this browser, not in the deployment that logged the row`}
+      {text}
     </span>
   );
 }

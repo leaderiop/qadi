@@ -30,7 +30,7 @@ import {
   tabStopKey,
 } from "../state/Grid.ts";
 import type { GridSession } from "../state/GridSession.ts";
-import { LogBody, VERDICT_OPTIONS, countsLine, logBody, logRowView } from "../state/LogRow.ts";
+import { LogBody, VERDICT_OPTIONS, countsLine, isStripedRow, logBody, logRowView } from "../state/LogRow.ts";
 import { stopCardOf } from "../state/StopCard.ts";
 import type { LogRowView } from "../state/LogRow.ts";
 import { StoppedBox } from "./panels/StoppedBox.tsx";
@@ -286,7 +286,7 @@ function DecisionGrid({ root, model, grid }: Pick<LogProps, "root" | "model" | "
                 className={classes(
                   "qd-row",
                   "qd-row--body",
-                  index % 2 === 1 && "qd-row--even",
+                  isStripedRow(index) && "qd-row--even",
                   view.continues && "qd-row--continues",
                   view.differs && "qd-row--differs",
                   selected && "qd-row--selected",

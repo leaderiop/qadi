@@ -2,7 +2,20 @@ import { describe, expect, it } from "vitest";
 import { GatePolicy, definePolicies, hasPermission, permission } from "@qadi/core";
 import type { GateInstance, GateState } from "@qadi/core";
 import { emptyTimeline, entryKey, ingestAll } from "@qadi/devtools";
-import { DecisionLink, Why, decisionLinkOf, popoverViewOf, resourceText, stateWordOf } from "../../src/state/GuardsView.ts";
+import {
+  DecisionLink,
+  Why,
+  decisionButtonText,
+  decisionLinkOf,
+  highlightControl,
+  noDecisionText,
+  popoverActionText,
+  popoverDialogName,
+  popoverTitleText,
+  popoverViewOf,
+  resourceText,
+  stateWordOf,
+} from "../../src/state/GuardsView.ts";
 import { stored } from "../support/timelines.ts";
 
 const policy = hasPermission(permission("doc", "read"));
@@ -78,5 +91,38 @@ describe("popoverViewOf (DVISL-07)", () => {
   it("says why there is no explanation, the failed check in its own words", () => {
     expect(popoverViewOf(guard({ state: "Failed" }), timeline, undefined).why).toEqual(Why.Sentence({ text: "No explanation: the check failed." }));
     expect(popoverViewOf(guard({ state: "Rechecking" }), timeline, undefined).why).toEqual(Why.Sentence({ text: "No explanation: re-checking." }));
+  });
+});
+
+describe("the popover's words (DVISL-07, INV-QD-478)", () => {
+  it("names the kind and binding after the tag, the decision by its short id, and the missing decision by its reason", () => {
+    expect(popoverTitleText({ kind: "Can", binding: "react" })).toBe(" · Can · react");
+    expect(decisionButtonText("0123456789abcdef")).toBe("Decision 01234567");
+    expect(noDecisionText("re-checking")).toBe("No decision to link: re-checking.");
+  });
+
+  it("offers the inspector for a linked guard and the Guards tab for an unlinked one", () => {
+    expect(popoverActionText(DecisionLink.Linked({ evaluationId: "e1", entryKey: "k" }))).toBe("Open in inspector");
+    expect(popoverActionText(DecisionLink.Unlinked({ reason: "r" }))).toBe("Open in Guards");
+  });
+
+  it("names the dialog by the guard's kind, or plainly when the guard is gone", () => {
+    expect(popoverDialogName("Can")).toBe("Guard: Can");
+    expect(popoverDialogName(undefined)).toBe("Guard");
+  });
+});
+
+describe("highlightControl (DVISL-05)", () => {
+  it("counts only the guards that have an element, and offers no command when none has", () => {
+    const none = highlightControl([guard({ id: "a" }), guard({ id: "b" })]);
+
+    expect(none).toEqual({ text: "highlight 0", ids: undefined, title: "none of these guards has an element to point at" });
+
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const some = highlightControl([guard({ id: "a", element: host }), guard({ id: "b" })]);
+    host.remove();
+
+    expect(some).toEqual({ text: "highlight 1", ids: ["a"], title: undefined });
   });
 });

@@ -14,6 +14,7 @@
 import type { ReactElement } from "react";
 import { inspect } from "@qadi/devtools";
 import type { ExplorerSession, ExplorerSnapshot } from "@qadi/devtools";
+import { decisionCountText } from "../../state/Words.ts";
 import { useStore } from "../Store.ts";
 import { PolicyTree } from "./PolicyTree.tsx";
 
@@ -46,7 +47,7 @@ function Toolbar({ snapshot, session }: { readonly snapshot: Showing; readonly s
       </button>
 
       {simplification.previewing ? (
-        <button className={on(false)} type="button" onClick={session.apply}>
+        <button className={on(false)} type="button" onClick={() => session.apply()}>
           apply
         </button>
       ) : null}
@@ -90,7 +91,7 @@ function JsonView({ snapshot, session }: { readonly snapshot: Showing; readonly 
         onChange={(event) => session.editJson(event.target.value)}
       />
       <div className="qd-explorer-toolbar">
-        <button className={on(false)} type="button" onClick={session.load} data-testid="qadi-policy-load">
+        <button className={on(false)} type="button" onClick={() => session.load()} data-testid="qadi-policy-load">
           load
         </button>
         {snapshot.json.refusal === undefined ? null : (
@@ -128,9 +129,7 @@ export function PolicyExplorer({ session }: PolicyExplorerProps): ReactElement {
             onClick={() => session.choose(entry.policy)}
           >
             <div>{entry.label}</div>
-            <div className="qd-muted">
-              {entry.count === 0 ? "never evaluated" : `${entry.count} decision${entry.count === 1 ? "" : "s"}`}
-            </div>
+            <div className="qd-muted">{decisionCountText(entry.count)}</div>
           </button>
         ))}
       </div>

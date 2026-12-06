@@ -17,6 +17,7 @@ import type { ReactElement } from "react";
 import type { Role } from "@qadi/core";
 import { grantPath, heldIndex, heldValue, roleSummary } from "@qadi/devtools";
 import type { HeldChoiceStore, ReadableStore } from "@qadi/devtools";
+import { droppedParentsText } from "../../state/Words.ts";
 import { useStore } from "../Store.ts";
 import type { CustomProperties } from "../Store.ts";
 
@@ -86,7 +87,7 @@ export function RoleViewer({ choice, unknownParents }: RoleViewerProps): ReactEl
 
       {dropped === undefined || dropped.length === 0 ? null : (
         <p className="qd-ink--error qd-wrap" data-testid="qadi-unknown-parents">
-          ⚠ dropped unknown parent{dropped.length === 1 ? "" : "s"}: {dropped.join(", ")} — those roles grant less than their author wrote.
+          {droppedParentsText(dropped)}
         </p>
       )}
 

@@ -1033,7 +1033,9 @@ state-management layer of its own. The rules that keep it that way:
   `lens/Driver.ts` wires `document`'s pointer/click/keydown listeners for the
   pick gesture, inside the mount's scope so an unmounted island leaves none
   behind and a server-rendered host never reaches them. `dock/panels/QuestionsPanel.tsx`
-  makes one `scrollIntoView` call, from a ref, to bring a picked row into view
+  makes one `scrollIntoView` call, from a ref, to bring a picked row into view, and
+  `dock/Shell.tsx` makes the other, on a tab's focus, to bring the focused tab into the
+  tablist's view; both are `block: "nearest"`, and a test of the tab's call pins it
   (§13b states what the island's other directories may reach).
 - **The gate write side imports nothing from React.** Core's `GateRegistry.ts`, the contract and store every binding registers into, react's `GateWriter.ts`, the React-free leaf below the atom set, and effect-ui's `GateRegistration.ts`, the one module a mounted `Can` or `Cannot` registers through (§13a), import nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140, ADR-QD-239, ADR-QD-240).
 

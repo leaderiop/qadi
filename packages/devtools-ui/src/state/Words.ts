@@ -1,0 +1,46 @@
+/**
+ * The words and counts the panels share, as pure functions (ADR-QD-242, INV-QD-478).
+ *
+ * A component in `src/dock/` paints these strings and decides nothing, so a plural, a count's format
+ * and an abbreviation's length are here, under the mutation run that holds `state/`, and a second
+ * renderer reads the same ones. Every count is fixed to en-US, so a host's locale never moves it.
+ */
+import type { EvaluationClock, EvaluationOutcome, Resource } from "@qadi/core";
+
+/** `one` for exactly one, else `many`. */
+export const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
+
+/** A count as the pill, the announcement and the tablist show it: `0`, `1`, `5,000`. */
+export const formatCount = (count: number): string => count.toLocaleString("en-US");
+
+/** How many characters of an evaluation id the popover's button names; the full id is its tooltip. */
+export const EVALUATION_ID_SHORT = 8;
+
+/** The start of an evaluation id, as the popover's decision button names it. */
+export const shortEvaluationId = (evaluationId: string): string => evaluationId.slice(0, EVALUATION_ID_SHORT);
+
+/** A resource as the panels name it: its string id, else the names of its fields. */
+export const resourceText = (resource: Resource): string => {
+  const id = resource["id"];
+  return typeof id === "string" ? id : Object.keys(resource).join(", ");
+};
+
+/** A policy rail item's count line. */
+export const decisionCountText = (count: number): string =>
+  count === 0 ? "never evaluated" : `${count} ${plural(count, "decision", "decisions")}`;
+
+/** The Roles tab's warning that parents were dropped, naming them. */
+export const droppedParentsText = (dropped: ReadonlyArray<string>): string =>
+  `⚠ dropped unknown ${plural(dropped.length, "parent", "parents")}: ${dropped.join(", ")} — those roles grant less than their author wrote.`;
+
+/**
+ * What the simulator's duration says, or `undefined` when the run decided nothing.
+ *
+ * The clock is labelled, never inferred: a live run of a trivial policy reports zero too.
+ */
+export const durationText = (outcome: EvaluationOutcome, clock: EvaluationClock): string | undefined => {
+  if (outcome._tag !== "Decided") return undefined;
+  return clock === "deterministic"
+    ? "not measured — the deterministic clock does not advance"
+    : `${String(outcome.decision.durationMillis)} ms in this browser, not in the deployment that logged the row`;
+};

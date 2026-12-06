@@ -13,6 +13,7 @@ import * as Match from "effect/Match";
 import { DropTotal } from "@qadi/devtools";
 import type { ToggleKey } from "../Options.ts";
 import { toggleHint } from "./Shell.ts";
+import { formatCount } from "./Words.ts";
 
 /** What the pill is made from. */
 export interface PillInput {
@@ -34,8 +35,10 @@ export interface PillView {
   readonly name: string;
 }
 
-const count = (n: number): string => n.toLocaleString("en-US");
+const count = formatCount;
 
+// The announcer keeps its own table (`droppedSentence`): the two agree except on an unknown gap that has not grown,
+// which the pill says as `dropped: unknown` and the announcement leaves out.
 const droppedOf: (total: DropTotal) => string | undefined = Match.type<DropTotal>().pipe(
   Match.tagsExhaustive({
     Exact: ({ count: n }) => (n === 0 ? undefined : `${count(n)} dropped`),

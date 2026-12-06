@@ -183,6 +183,27 @@ const FROM_EDGE: Readonly<Record<DockPlacement, (pointer: PointerAt, viewport: V
 export const dragSize = (placement: DockPlacement, pointer: PointerAt, viewport: Viewport): number =>
   clampSize(FROM_EDGE[placement](pointer, viewport), sizeBounds(placement, viewport));
 
+/** What the toolbar's `Lens` button does when pressed. */
+export type LensAction = "Toggle" | "ClosePopover" | "None";
+
+/** What the `Lens` button says and does. */
+export interface LensControl {
+  /** On while picking and while a pick's popover is open; the button then leaves the lens, as Escape does. */
+  readonly pressed: boolean;
+  /** The lens needs a registry to point at; a registry that is empty or threw still lets the reader turn it on. */
+  readonly disabled: boolean;
+  readonly title: string | undefined;
+  readonly action: LensAction;
+}
+
+/** The `Lens` button for a dock whose registry was (`handed`) or was not handed, with the lens picking or a popover open. */
+export const lensControl = (handed: boolean, picking: boolean, popoverOpen: boolean): LensControl => ({
+  pressed: picking || popoverOpen,
+  disabled: !handed,
+  title: handed ? undefined : "No gate registry was handed to the dock, so there is nothing to pick.",
+  action: !handed ? "None" : popoverOpen ? "ClosePopover" : "Toggle",
+});
+
 const NEXT_THEME: Readonly<Record<ThemeChoice, ThemeChoice>> = { system: "light", light: "dark", dark: "system" };
 
 /** The theme the toolbar's theme control moves to: system, light, dark, and round again. */

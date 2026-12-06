@@ -25,9 +25,10 @@ import type { DockPlacement } from "../Options.ts";
 import type { Announcer } from "../state/Announcer.ts";
 import type { GridSession } from "../state/GridSession.ts";
 import { pillView } from "../state/Pill.ts";
-import { ShellState, dragSize, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
+import { ShellState, dragSize, lensControl, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
+import type { LensAction } from "../state/Shell.ts";
 import type { Viewport } from "../state/Shell.ts";
-import { stripItems } from "../state/StatusStrip.ts";
+import { stripInputOf, stripItems } from "../state/StatusStrip.ts";
 import { timelineStopCardAbove } from "../state/StopCard.ts";
 import type { StripTone } from "../state/StatusStrip.ts";
 import { TAB_LABELS, tabCount, tabKey } from "../state/Tabs.ts";
@@ -189,8 +190,12 @@ function Toolbar(props: {
   const questions = useStore(model.questions);
   const picking = isPicking(useStore(sessions.lens.snapshot));
   const popover = useStore(sessions.lens.popover);
-  // The lens needs a registry to point at; a registry that is empty or threw still lets the reader turn it on.
-  const handed = questions.gates._tag !== "Absent";
+  const lens = lensControl(questions.gates._tag !== "Absent", picking, popover !== undefined);
+  const lensCommands: { readonly [A in LensAction]: () => void } = {
+    Toggle: () => sessions.lens.toggle(),
+    ClosePopover: () => sessions.lens.closePopover(),
+    None: () => undefined,
+  };
   const tabRefs = useRef(new Map<TabId, HTMLButtonElement>());
   return (
     <div className="qd-toolbar">
@@ -242,16 +247,11 @@ function Toolbar(props: {
         className="qd-button"
         type="button"
         data-focus="lens"
-        // On while picking and while a pick's popover is open; the button then leaves the lens, as Escape does.
-        aria-pressed={picking || popover !== undefined}
-        aria-disabled={handed ? undefined : true}
-        aria-describedby={handed ? undefined : ids.guards}
-        title={handed ? undefined : "No gate registry was handed to the dock, so there is nothing to pick."}
-        onClick={() => {
-          if (!handed) return;
-          if (popover === undefined) sessions.lens.toggle();
-          else sessions.lens.closePopover();
-        }}
+        aria-pressed={lens.pressed}
+        aria-disabled={lens.disabled ? true : undefined}
+        aria-describedby={lens.disabled ? ids.guards : undefined}
+        title={lens.title}
+        onClick={lensCommands[lens.action]}
       >
         <span aria-hidden="true">⌖ </span>
         Lens
@@ -280,17 +280,9 @@ function Strip({ model, guardsId }: Pick<DockProps, "model"> & { readonly guards
   const timeline = useStore(model.timelineStatus);
   const drops = useStore(model.drops);
   const { gates, instances } = useStore(model.questions);
-  // The wiring report, the port-call flag and the erased classes are not the model's to hand yet: each reads as unknown.
-  const items = stripItems({
-    connection,
-    timeline,
-    wiring: undefined,
-    portCallsCollected: undefined,
-    // A registry that threw has no count to state, so it reads as no registry, and the Guards tab says why.
-    guards: gates._tag === "Listed" || gates._tag === "Empty" ? instances.length : undefined,
-    erased: undefined,
-    drops,
-  });
+  const diagnostics = useStore(model.diagnostics);
+  const { entries } = useStore(model.timeline);
+  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries }));
   return (
     <div className="qd-strip">
       {items.map((item) => (

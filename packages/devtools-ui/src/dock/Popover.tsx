@@ -24,7 +24,16 @@ import type { GateInstance } from "@qadi/core";
 import type { DockModel } from "@qadi/devtools";
 import { Locatability, boxOf, locatability, popoverPosition } from "../lens/Geometry.ts";
 import type { IslandSessions } from "../Mount.ts";
-import { DecisionLink, Why, popoverViewOf } from "../state/GuardsView.ts";
+import {
+  DecisionLink,
+  Why,
+  decisionButtonText,
+  noDecisionText,
+  popoverActionText,
+  popoverDialogName,
+  popoverTitleText,
+  popoverViewOf,
+} from "../state/GuardsView.ts";
 import type { PopoverView } from "../state/GuardsView.ts";
 import { ShellState } from "../state/Shell.ts";
 import { treatmentOf } from "../state/VerdictTreatment.ts";
@@ -120,7 +129,7 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
     <>
       <div className="qd-popover-title">
         <span className={`qd-tag qd-verdict qd-verdict--${treatment.tone}`}>{treatment.label}</span>
-        {` · ${view.kind} · ${view.binding}`}
+        {popoverTitleText(view)}
       </div>
       <div>{view.state}</div>
       <div className="qd-muted qd-wrap" data-testid="qadi-popover-policy">
@@ -140,12 +149,12 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
               model.dock.setTab("log");
             }}
           >
-            {`Decision ${evaluationId.slice(0, 8)}`}
+            {decisionButtonText(evaluationId)}
           </button>
         ),
         Unlinked: ({ reason }) => (
           <div className="qd-muted qd-wrap" data-testid="qadi-popover-no-decision">
-            {`No decision to link: ${reason}.`}
+            {noDecisionText(reason)}
           </div>
         ),
       })}
@@ -153,12 +162,12 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
         {DecisionLink.$match(view.link, {
           Linked: ({ entryKey }) => (
             <button className="qd-button qd-button--primary" type="button" onClick={() => show(() => model.dock.select(entryKey))}>
-              Open in inspector
+              {popoverActionText(view.link)}
             </button>
           ),
           Unlinked: () => (
             <button className="qd-button qd-button--primary" type="button" onClick={() => show(() => model.dock.setTab("questions"))}>
-              Open in Guards
+              {popoverActionText(view.link)}
             </button>
           ),
         })}
@@ -211,7 +220,7 @@ export const mountPopover = Effect.fn("qadi.devtoolsUi.mountPopover")(function* 
     }
     const kind = model.questions.getSnapshot().instances.find((one) => one.id === id)?.kind;
     container.setAttribute("role", "dialog");
-    container.setAttribute("aria-label", kind === undefined ? "Guard" : `Guard: ${kind}`);
+    container.setAttribute("aria-label", popoverDialogName(kind));
     container.setAttribute("tabindex", "-1");
     const current = shown ?? createShown(container);
     shown = current;

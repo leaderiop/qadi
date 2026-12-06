@@ -17,6 +17,7 @@ import { sizeBounds } from "../../src/state/Shell.ts";
 import { TAB_ORDER } from "../../src/state/Tabs.ts";
 import { mountDock, nameOf, within } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
+import { decisionRecord } from "../support/records.ts";
 import { stored } from "../support/timelines.ts";
 import { inAct } from "./act.ts";
 
@@ -479,6 +480,17 @@ describe("the status strip (DVISL-06, BEH-QD-948)", () => {
     ]);
     expect(items.every((item) => item.querySelector(".qd-strip-dot")?.getAttribute("aria-hidden") === "true")).toBe(true);
     expect(dock.root.querySelector(".qd-strip")?.getAttribute("role")).toBeNull();
+  });
+
+  it("states the redaction the newest record carries, so the strip never says none when a row is marked erased", async () => {
+    const dock = await inAct(() => mountDock({ source: sourceOf([decisionRecord({ evaluationId: "r1", erased: { resourceId: 1 } })]) }));
+    await open(dock);
+    await inAct(() => vi.waitFor(() => expect(dock.root.querySelector("[data-testid=qadi-erased-mark]")).not.toBeNull()));
+
+    const items = Array.from(dock.root.querySelectorAll(".qd-strip-item")).map((item) => item.textContent);
+
+    expect(items).toContain("erases: resource id");
+    expect(items).not.toContain("no redaction stated");
   });
 });
 

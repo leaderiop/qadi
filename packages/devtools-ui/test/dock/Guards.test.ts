@@ -103,6 +103,8 @@ describe("the Guards tab, with and without what it reads (DVISL-05)", () => {
     await inAct(() => button?.click());
 
     expect(invalidate).toHaveBeenCalledTimes(1);
+    // The host's function is called as the host typed it, with no argument, never with the click's event.
+    expect(invalidate).toHaveBeenCalledWith();
   });
 });
 

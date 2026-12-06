@@ -2,14 +2,20 @@ import { GapCount } from "@qadi/core";
 import type { DecisionRecord } from "@qadi/core";
 import {
   ConnectionView,
+  DiagnosticsStatus,
   DisconnectCause,
+  GatesView,
   SourceState,
   TimelineStatus,
+  WiringRead,
   describeDrops,
+  emptyTimeline,
+  ingestAll,
 } from "@qadi/devtools";
-import type { DropLedger, PortReport, WiringReport } from "@qadi/devtools";
+import type { Diagnostics, DropLedger, PortReport, WiringReport } from "@qadi/devtools";
+import { decisionRecord } from "../support/records.ts";
 import { describe, expect, it } from "vitest";
-import { stripItems } from "../../src/state/StatusStrip.ts";
+import { stripInputOf, stripItems } from "../../src/state/StatusStrip.ts";
 import type { StripInput, StripItem } from "../../src/state/StatusStrip.ts";
 
 const NO_DROPS: DropLedger = {
@@ -166,5 +172,56 @@ describe("stripItems: order and disclosure (T-122-25)", () => {
 
     expect(text).not.toContain("secret");
     expect(text).toContain("erases: text");
+  });
+});
+
+describe("stripInputOf: what the model hands the strip (DVISL-06, BEH-QD-948)", () => {
+  const reading = (fields: Partial<Diagnostics>): Diagnostics => ({
+    wiring: WiringRead.NotHanded(),
+    activity: [],
+    hydration: undefined,
+    portCalls: undefined,
+    ...fields,
+  });
+  const sources = (diagnostics: Parameters<typeof stripInputOf>[0]["diagnostics"], entries: Parameters<typeof stripInputOf>[0]["entries"] = []) => ({
+    connection: base.connection,
+    timeline: base.timeline,
+    drops: NO_DROPS,
+    gates: GatesView.Listed(),
+    guardCount: 3,
+    diagnostics,
+    entries,
+  });
+
+  it("states the redaction of the newest decision record, so a row's erased mark and the strip agree", () => {
+    const entries = ingestAll(emptyTimeline({ capacity: 10 }), [
+      decisionRecord({ evaluationId: "old", at: 1, erased: { resourceId: 1 } }),
+      decisionRecord({ evaluationId: "new", at: 2, erased: { text: 2 } }),
+    ]).entries;
+
+    const input = stripInputOf(sources({ status: DiagnosticsStatus.Off(), reading: reading({}) }, entries));
+
+    expect(input.erased).toEqual({ text: 2 });
+    expect(item(input, "erases").text).toBe("erases: text");
+  });
+
+  it("reads the sink from a handed wiring report and the port-call flag from a live sample", () => {
+    const live = { status: DiagnosticsStatus.Live(), reading: reading({ wiring: WiringRead.Read({ report: wiring(false) }), portCalls: undefined }) };
+
+    const input = stripInputOf(sources(live));
+
+    expect(item(input, "sink").text).toBe("sink absent");
+    expect(item(input, "portCalls").text).toBe("port calls not collected");
+    expect(item(stripInputOf(sources({ ...live, reading: reading({ portCalls: { calls: [], dropped: 0, capacity: 1 } }) })), "portCalls").text).toBe(
+      "port calls collected",
+    );
+  });
+
+  it("leaves the sink and the port calls unknown when nothing was sampled or handed, and counts guards only for a readable registry", () => {
+    const off = stripInputOf(sources({ status: DiagnosticsStatus.Off(), reading: reading({}) }));
+
+    expect(off).toMatchObject({ wiring: undefined, portCallsCollected: undefined, guards: 3, erased: undefined });
+    expect(stripInputOf({ ...sources({ status: DiagnosticsStatus.Off(), reading: reading({}) }), gates: GatesView.Failed({ reason: "x" }) }).guards).toBeUndefined();
+    expect(stripInputOf({ ...sources({ status: DiagnosticsStatus.Off(), reading: reading({}) }), gates: GatesView.Absent() }).guards).toBeUndefined();
   });
 });
