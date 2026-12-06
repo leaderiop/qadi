@@ -94,8 +94,13 @@ export interface PolicyCatalog<R extends Readonly<Record<string, Policy>>> {
   readonly refsOf: (policy: Policy) => ReadonlyArray<PolicyRefWire>;
 }
 
-/** What an unkeyable policy's ref carries in place of a hash; `resolve` refuses it before comparing. */
-const UNKEYABLE_HASH = "00000000";
+/**
+ * What an unkeyable policy's ref carries in place of a hash; `resolve` refuses it before comparing.
+ *
+ * Exported for `GateRegistry.ts`'s `gateKeyOf`, which reads it back as "no key", so the sentinel has
+ * one declaration. Not in the barrel.
+ */
+export const UNKEYABLE_HASH = "00000000";
 
 /** The rendered hash of each policy object, computed once; `none` when the policy has no key. */
 const hashes = new WeakMap<Policy, Option.Option<string>>();

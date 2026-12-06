@@ -25,7 +25,7 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import type { GateState } from "./GateState.ts";
-import { policyHashOf } from "./PolicyCatalog.ts";
+import { policyHashOf, UNKEYABLE_HASH } from "./PolicyCatalog.ts";
 import type { PolicyRefWire } from "./PolicyCatalog.ts";
 import type { Policy } from "./Policy.ts";
 import { canonicalKey } from "./PortKey.ts";
@@ -331,9 +331,6 @@ const contained = <Told extends ReadonlyArray<unknown>>(
  */
 export const makeGateRegistry = (options?: GateRegistryOptions): GateRegistry =>
   buildGateRegistry(contained(options?.onIdCollision), contained(options?.onListenerThrew));
-
-/** What a policy ref carries in place of a hash when its policy has no key (`PolicyCatalog.ts`). */
-const UNKEYABLE_HASH = "00000000";
 
 /** The hash part of a ref, the eight digits after its last `#`; none for an unkeyable ref. */
 const refHashOf = (ref: PolicyRefWire): Option.Option<string> => {
