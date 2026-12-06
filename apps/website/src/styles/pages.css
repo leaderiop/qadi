@@ -423,8 +423,51 @@ h2 {
   margin-bottom: 1.5rem;
 }
 
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin: 0 0 3rem;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.word {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* The table keeps a 960px floor and scrolls inside its own region below that, so the page never scrolls sideways and a
+   question stays beside its row (the sticky first column). The region is a tab stop, so a keyboard reads it too. */
+.scroll-hint {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+}
+
+@media (min-width: 60rem) {
+  .scroll-hint {
+    display: none;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+
 table.compare {
   width: 100%;
+  min-width: 960px;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 13px;
@@ -461,12 +504,26 @@ table.compare th.tool a {
 }
 
 table.compare th.row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 128px;
   min-width: 128px;
+  max-width: 128px;
+  border-right: 1px solid var(--border-soft);
   font-family: var(--font-sans);
   font-size: 16px;
   font-weight: 400;
   line-height: 1.4;
   color: var(--text);
+}
+
+@media (min-width: 40rem) {
+  table.compare th.row-label {
+    width: 200px;
+    min-width: 200px;
+    max-width: 200px;
+  }
 }
 
 table.compare td {
@@ -478,12 +535,6 @@ table.compare td {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-.val .word {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--text);
 }
 
 .val .fnref {
@@ -508,6 +559,36 @@ table.compare td.qadi {
 table.compare th.qadi {
   border-top: 1px solid var(--teal);
   color: var(--teal-bright);
+}
+
+.source-tool {
+  margin: 16px 0 4px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 68ch;
+}
+
+.sources li {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sources a {
+  text-decoration: underline;
+}
+
+.sources .source-rows {
+  display: block;
+  color: var(--text-faint);
 }
 
 .tool-note {

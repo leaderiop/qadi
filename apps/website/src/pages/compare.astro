@@ -34,6 +34,20 @@ const notes = [...numbers.entries()]
     return { n, text: cell.note ?? "", tool, row };
   });
 const toolNotes = columns.filter((t) => t.note !== undefined);
+// Each tool's unique source URLs, once, with the rows each supports and the days they were read: the page links every
+// cell's source without a link in every cell.
+const sources = columns.map((tool) => {
+  const byUrl = new Map<string, { rows: string[]; days: Set<string> }>();
+  for (const row of rows) {
+    const cell = row.cells[tool.id];
+    if (cell === undefined) continue;
+    const entry = byUrl.get(cell.source) ?? { rows: [], days: new Set<string>() };
+    entry.rows.push(row.label);
+    entry.days.add(cell.checked);
+    byUrl.set(cell.source, entry);
+  }
+  return { tool, entries: [...byUrl.entries()].map(([url, e]) => ({ url, rows: e.rows, days: [...e.days].sort() })) };
+});
 const checked = checkedOn(rows);
 const competitors = columns.length - 1;
 const lede = `${countWord(competitors)} tools, checked against their own documentation. Qadi does not win every row, and the rows it loses are in the table.`;
@@ -71,8 +85,17 @@ const description = `Qadi next to ${columns
       <p class="lede">{lede.charAt(0).toUpperCase() + lede.slice(1)}</p>
       <p class="mono checked-line">Checked on {checked}. Something wrong or out of date? <a href={issues}>Open an issue</a></p>
 
+      <ul class="legend mono" role="list" aria-label="How to read a cell">
+        {(["yes", "partial", "no"] as const).map((value) => (
+          <li><Mark shape={shape[value]} color="var(--text)" size={12} /> <span class="word">{value}</span></li>
+        ))}
+        <li class="legend-text"><span class="word">partial</span> and <span class="word">no</span> carry a numbered note.</li>
+      </ul>
+
       <section class="compare-section" id="comparison">
         <h2>The comparison</h2>
+        <p class="mono scroll-hint">Scroll sideways to see all {countWord(columns.length)} columns.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table, scrolls sideways">
         <table class="compare">
           <caption class="sr-only">Qadi and seven other tools, compared row by row, grouped by architecture</caption>
           <thead>
@@ -107,6 +130,7 @@ const description = `Qadi next to ${columns
             ))}
           </tbody>
         </table>
+        </div>
 
         {toolNotes.map((t) => (
           <p class="tool-note"><strong>{t.column}.</strong> {t.note}</p>
@@ -121,6 +145,21 @@ const description = `Qadi next to ${columns
             </li>
           ))}
         </ol>
+
+        <h3 class="mono caps">Sources</h3>
+        {sources.map(({ tool, entries }) => (
+          <>
+            <h4 class="mono source-tool">{tool.name}</h4>
+            <ul class="sources" role="list">
+              {entries.map((e) => (
+                <li>
+                  <a href={e.url}>{e.url}</a>
+                  <span class="source-rows">{e.rows.join("; ")} (read {e.days.join(", ")})</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))}
       </section>
 
       <section class="compare-section" id="when-not-to-use">
