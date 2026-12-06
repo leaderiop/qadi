@@ -278,6 +278,8 @@ test.describe("the marks", () => {
     await expect(differs.locator(".word")).toHaveText("Differs");
     await expect(differs.locator(".sentence")).toHaveText("Expected Deny; got Allow.");
     await expectNoDenyColor(page, differs);
+    // One row that differs: the singular, "0 of 1 row matches." and never "0 of 1 rows match."
+    await expect(page.locator("#assertions-status")).toHaveText("0 of 1 row matches. 1 differs.");
     // A Differs row whose real decision is a Deny: the Deny is words in the sentence and a mono reason.
     await subjectOf(page, 1).fill(presetTexts(second).subject);
     await expectedOf(page, 1).selectOption("Allow");

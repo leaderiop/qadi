@@ -321,7 +321,7 @@ Voice: measured, not asserted; numbers over adjectives; uncertainty stated plain
 | Empty list (`#assertions-status`, state `empty`) | No rows yet. Add a row to run a subject against this policy. |
 | Running | `Running` label, then: Running {n} rows... (`Running 1 row...` for one) |
 | Count, all match (`answered`) | All {n} rows match. (n = 1: The row matches.) |
-| Count, otherwise (`answered`) | {m} of {n} rows match. then, each only if above zero and in this order: {d} differ. ({d} = 1: 1 differs.) {r} refused. {f} failed. Example: 2 of 5 rows match. 1 differs. 1 refused. 1 failed. |
+| Count, otherwise (`answered`) | {m} of {n} rows match. (n = 1 agrees in number: 0 of 1 row matches.) then, each only if above zero and in this order: {d} differ. ({d} = 1: 1 differs.) {r} refused. {f} failed. Example: 2 of 5 rows match. 1 differs. 1 refused. 1 failed. |
 | Row Matches | `Matches`, then: Expected {X}; got {X}. |
 | Row Differs | `Differs`, then: Expected {X}; got {Y}. Got Deny adds a mono `Reason: {reason}`. |
 | Row Refused | `Refused`, then: The subject {sentence} Nothing was evaluated for this row. and the engine message in mono. `{sentence}` is 132's: is too large. / is not valid JSON. / is nested too deeply. / does not match the expected shape. |

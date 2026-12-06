@@ -248,6 +248,15 @@ describe("assertionsView counts", () => {
     );
   });
 
+  it("a single row that does not match reads 'row matches', and every other count 'rows match'", () => {
+    expect(assertionsView(["Allow"], asserted(decided(0, "Deny"))).status.sentence).toBe("0 of 1 row matches. 1 differs.");
+    const failed: AssertedRow = { _tag: "RowFailed", index: 0, error: "E", message: "m" };
+    expect(assertionsView(["Allow"], asserted(failed)).status.sentence).toBe("0 of 1 row matches. 1 failed.");
+    expect(assertionsView(["Allow", "Allow", "Allow"], asserted(decided(0, "Allow"), decided(1, "Allow"), decided(2, "Deny"))).status.sentence).toBe(
+      "2 of 3 rows match. 1 differs.",
+    );
+  });
+
   it("the count line holds fixed words and counts, never visitor text", () => {
     const failed: AssertedRow = { _tag: "RowFailed", index: 0, error: "Visitor tag", message: "Visitor message" };
     expect(assertionsView(["Allow"], asserted(failed)).status.sentence).not.toMatch(/Visitor/);

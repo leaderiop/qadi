@@ -303,7 +303,7 @@ export const assertionsRunningView = (count) =>
 const countLine = ({ total, matches, differs, refused, failed }) => {
   if (matches === total) return total === 1 ? "The row matches." : `All ${total} rows match.`;
   return [
-    `${matches} of ${total} rows match.`,
+    `${matches} of ${total} ${total === 1 ? "row matches" : "rows match"}.`,
     ...(differs > 0 ? [differs === 1 ? "1 differs." : `${differs} differ.`] : []),
     ...(refused > 0 ? [`${refused} refused.`] : []),
     ...(failed > 0 ? [`${failed} failed.`] : []),
