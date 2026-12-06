@@ -30,7 +30,7 @@ consumer gets. `pnpm build` first, therefore.
 | `src/server/runtime.ts` | One `ManagedRuntime` per process, pinned to `globalThis`. |
 | `src/server/decide.ts` | Name the questions, decide them in one pass, project the answers. |
 | `src/client/Providers.tsx` | `hydrateDecisions` → `initialValues` → `QadiProvider`. |
-| `src/client/Dock.tsx` | The dock, wired the way a host would copy it: `useDevtoolsFeed` supplies the atom-set half (`questions` beside `gates` and `onInvalidate`, and `diagnostics` over the provider's own built services), `diagnostics` samples the Services and React panels, and no host-side timer or hoisted layer remains. |
+| `src/client/Dock.tsx` | The dock, wired the way a host would copy it: `<QadiDevtools>` from `@qadi/devtools-ui/react` is the whole mount, and it only forwards its props to the island, which draws inside its own open shadow root, collapsed to a pill until the page presses the toggle chord (Alt+Shift+Q, matched by code). `useDevtoolsFeed` supplies the atom-set half (`questions` beside `gates` and `onInvalidate`, and `diagnostics` over the provider's own built services), `diagnostics` samples the Services and Guards tabs, and no host-side timer or hoisted layer remains. The dock is a fixed overlay, so the page holds no spacer for it and its scroll height does not change when it opens. |
 | `src/domain/` | Six policies chosen for coverage: every port, a rule table, a negation, an obligation, field restriction, and the label lattice. |
 
 Four topologies are hosted: client-only (`/spa`), SSR/hydration (`/newsroom`),
@@ -260,3 +260,9 @@ lens measures a `display: contents` marker with `Range.selectNodeContents`;
 happy-dom has no layout, so `packages/devtools/test/react/Lens.test.ts` stubs the
 measurement. The one claim that needed an engine was the one nothing had ever run
 in one.
+
+The dock draws inside an open shadow root, which Playwright's CSS and role
+locators pierce (`e2e/dock.ts` holds the few the specs share). `e2e/island.spec.ts`
+checks what only an engine can: a viewer the stream refuses reads the `Refused`
+explanation, the toggle chord opens and collapses the dock from the page and does
+nothing in a text field, and opening the dock leaves the page's scroll height alone.
