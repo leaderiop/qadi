@@ -48,8 +48,16 @@ test("a 60,000-character policy and engine message wrap or scroll inside their o
   const policy = await page.locator(scroller).evaluate((element) => ({
     scrollWidth: element.scrollWidth,
     clientWidth: element.clientWidth,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
   }));
-  expect(policy.scrollWidth).toBeGreaterThan(policy.clientWidth);
+  // The textarea scrolls sideways (wrap="off"); the editor wraps the line, so its text scrolls down inside the box.
+  if (editorMode === "editor") {
+    expect(policy.scrollWidth).toBeLessThanOrEqual(policy.clientWidth);
+    expect(policy.scrollHeight).toBeGreaterThan(policy.clientHeight);
+  } else {
+    expect(policy.scrollWidth).toBeGreaterThan(policy.clientWidth);
+  }
   // The card's engine text wraps: its computed rules say so and the card has no sideways overflow of its own.
   const engine = await verdict.locator(".engine-text").evaluate((element) => {
     const computed = getComputedStyle(element);
