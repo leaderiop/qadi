@@ -10,30 +10,34 @@ requires:
 provides:
   - "The nine-section landing: pageSections with n from the position, pickNamed and the curated sets, Ships, Sits, the outcome hero, the reader's problem, static API chips, the rebuilt footer"
   - "The marquee, canvas, cycles, collapses, role DAG section, compare recap and inline js class script deleted with their script and style code"
-  - "The structural [landing-budget] guard wiring, prepared and proven against the built page but NOT switched on (patch in the scratchpad)"
-affects: [QD-134 plan 10, plan 11, the owner's decision on the page-length ceilings]
+  - "[landing-budget] judging the built landing and the height spec at both viewports, switched on in the plan's last task"
+  - "Page-length ceilings rebased by the owner (D-02b): 7,650 px desktop and 13,200 px mobile, derived by a rule in landing-budget.js"
+affects: [QD-134 plan 10, plan 11, Phase 135 (fonts)]
 
-status: partial
+status: complete
 actuals:
-  tokens: 150000
-  tasks: 2
-  commits: 2
+  tokens: 190000
+  tasks: 3
+  commits: 4
 plan_head_before: 308f6df8903211dff8cbf30d3067ada4c2acda49
-plan_head_after: 60e3fc31ac4d87594727b9214ccb2b0d582b75d3
+plan_head_after: f2bb8c62ec0210c72890a7fe659c8cc7c1fd057e
 
 tech-stack:
   added: []
   patterns:
     - "A landing set is named in landing-content.js and picked with pickNamed, which throws on a missing, repeated or empty name"
     - "Section 05 renders from compare.js (groups, whenNotToUse.slice(0, 3), countWord); nothing is retyped from /compare/"
+    - "A ceiling is ceilingOf(measured): the figure plus 3 %, rounded up to 50 px, never typed"
 
 key-files:
   created:
     - apps/website/src/components/landing/Ships.astro
     - apps/website/src/components/landing/Sits.astro
     - apps/website/test/curated.test.ts
+    - apps/website/e2e/landing-budget.spec.ts
   modified:
     - apps/website/src/data/landing-content.js
+    - apps/website/src/data/landing-budget.js
     - apps/website/src/pages/index.astro
     - apps/website/src/components/landing/Hero.astro
     - apps/website/src/components/landing/Problem.astro
@@ -46,117 +50,87 @@ key-files:
     - apps/website/DESIGN.md
     - apps/website/PRODUCT.md
     - apps/website/e2e/landing.spec.ts
+    - apps/website/e2e/landing-motion.spec.ts
+    - apps/website/test/landing-budget.test.ts
+    - apps/website/playwright.config.ts
+    - scripts/check-website-claims.mjs
   deleted:
     - apps/website/src/components/landing/Features.astro
     - apps/website/src/components/landing/Models.astro
     - apps/website/src/components/landing/Roles.astro
 
 key-decisions:
-  - "Task 3 (the guard and the height spec) is NOT committed: the page is 7,691 px desktop and 13,636 px mobile against ceilings of 6,500 and 11,000, and every low-risk lever measured leaves it over. Per the orchestrator's note the guard stays off and the gap is reported instead of a ceiling raised or the guard weakened"
-  - "STATE.md was not advanced (state.advance-plan not called) because the plan is not complete; the continuation that finishes Task 3 calls it once"
+  - "D-02b (owner, 2026-12-06): after the restructure the page measured 7,691 / 13,636 px, shorter than the original 8,146 / 14,139 px but over D-02's 80 % ceilings (6,500 / 11,000). Safe CSS tightening was applied and the ceilings were rebased once to the trimmed figure plus about 3 %, by a rule in landing-budget.js. The 80 % target was NOT met. The rebased ceilings are never raised"
+  - "Task 3 was first stopped (the guard stayed off) because the page did not fit; D-02b let it finish, so the guard, the height spec and the motion additions are in the plan's last commit, as D-09a requires"
 
 requirements-completed: []
 
-duration: about 2 h
+duration: about 3 h
 completed: 2026-12-06
 ---
 
 # Phase QD-134 Plan 09: The restructure Summary
 
-**The landing is now nine sections with an outcome hero, the reader's problem, curated "what ships" and packages, a "where it sits" summary rendered from the compare data and no loop beyond the two marked regions, but it is 1,191 px (desktop) and 2,636 px (mobile) over its ceilings, so Task 3 (the guard and the height spec on) was not committed.**
+**The landing is nine sections with an outcome hero, the reader's problem, curated "what ships" and packages, a "where it sits" summary rendered from the compare data and no loop beyond the two marked regions; `[landing-budget]` and the height spec are on, at ceilings rebased by the owner to 7,650 px (desktop) and 13,200 px (mobile).**
 
-## Status: partial, Tasks 1 and 2 done, Task 3 blocked on page length
+## Final measured heights and headroom
 
-The orchestrator's instruction for this case was to stop before switching the guard on and report the measured figures and the gap per section. Nothing was raised or weakened.
+Method as plan 01: fonts stubbed (`e2e/fixtures.ts`), `astro preview` of the production build, `load`, `document.fonts.ready`, 1,500 ms, three runs each, identical every run.
 
-### Final measured heights (HEAD `60e3fc31a`, same method as plan 01: fonts stubbed, `load`, `document.fonts.ready`, 1,500 ms)
+| Viewport | Original (plan 01) | After restructure | Trimmed (recorded) | Ceiling | Headroom |
+|----------|--------------------|-------------------|--------------------|---------|----------|
+| 1440x900 | 8,146 | 7,691 | 7,420 px | 7,650 px | 230 px (3.1 %) |
+| 390x844 | 14,139 | 13,636 | 12,791 px | 13,200 px | 409 px (3.2 %) |
 
-| Viewport | Measured | Ceiling (`LANDING_BUDGET.ceilings`) | Over by | Headroom |
-|----------|----------|--------------------------------------|---------|----------|
-| 1440x900 | 7,691 px | 6,500 px | 1,191 px (18.3 %) | negative |
-| 390x844 | 13,636 px | 11,000 px | 2,636 px (24.0 %) | negative |
+**The 80 % target was not met.** The first rule (80 % of the plan 01 figure, 6,500 / 11,000 px) is superseded by D-02b. Both headrooms are under 5 %: flagged as a CI-font risk for Phase 135, which owns the fonts (ubuntu CI's fallback fonts may measure taller, research A1). The page is 8.9 % (desktop) and 9.5 % (mobile) shorter than before this phase's restructure, and the rebased ceilings are never raised.
 
-The orchestrator's brief said plan 08 left the page at 8,341 / 14,652 px; this plan removed 650 px (desktop) and 1,016 px (mobile) of the 1,841 / 3,652 px needed.
+Per section after tightening (desktop / mobile px): hero 772 / 1,468, problem 597 / 1,016, surfaces 870 / 1,361, ships 869 / 1,968, packages 773 / 1,393, sits 618 / 883, api 702 / 941, architecture 782 / 1,440, proof 506 / 820, status 538 / 968, footer 329 / 466.
 
-### Per section, against the UI-SPEC targets (px)
+## Tightening applied (Task 3, CSS only, content unchanged)
 
-| Block | Desktop now | Target | Mobile now | Target |
-|-------|-------------|--------|------------|--------|
-| hero | 861 | 640 | 1,574 | 1,000 |
-| 01 problem | 597 | 540 | 1,016 | 900 |
-| 02 surfaces | 919 | 660 | 1,471 | 1,080 |
-| 03 ships | 932 | 780 | 2,019 | 1,600 |
-| 04 packages | 794 | 660 | 1,472 | 1,310 |
-| 05 sits | 618 | 460 | 883 | 950 |
-| 06 api | 750 | 620 | 1,394 | 700 |
-| 07 architecture | 782 | 700 | 1,487 | 1,100 |
-| 08 proof | 506 | 540 | 820 | 860 |
-| 09 status | 538 | 460 | 968 | 700 |
-| footer | 329 | 300 | 466 | 450 |
-
-The overrun is in sections plans 02-07 built (hero code panel, surfaces, architecture, api, status) as much as in this plan's own. This plan's new sections are within 90-160 px of target on desktop; section 05 on mobile is under target.
-
-### Levers measured, by injecting CSS into the built page (not committed)
-
-| Set | Desktop | Mobile |
-|-----|---------|--------|
-| as committed | 7,691 | 13,636 |
-| A: feature description clamp 3 lines, package description clamp 2 lines, model pills 10 px padding and 6 px gap (all eight fit one row at 1440) | 7,607 | 13,522 |
-| B: A plus code-region line-height 1.5 and 12 px padding, hero code line-height 1.5 and 1 px line padding, trace line-height 1.6, api rows 8 px block padding | 7,420 | 13,196 |
-| C: B plus the api table at 760 px minimum width on mobile | 7,420 | 12,791 |
-
-Even C leaves 920 px (desktop) and 1,791 px (mobile) over. Closing it needs content decisions that are outside this plan's authority (D-02: never raise a ceiling; the requirements need the content): for example dropping or collapsing the "Why one Schema" panel (about 250 px), the Promise callout (about 330 px), the surfaces SQL notes, the architecture note, or the hero code panel's line count, or re-opening the ceilings with the owner.
-
-### What is prepared for the continuation
-
-- `/private/tmp/claude-502/s/093317744701/scratchpad/p9-t3-guard.patch` wires `[landing-budget]` into `scripts/check-website-claims.mjs` (HTML, linked stylesheets, scripts reachable from `pageRoots`/`closure`). Applied to the committed tree it passes: `[landing-budget] 9 section(s) of 9, 2 region(s) of 2, no loop, no collapse (ceilings desktop 6500 px, mobile 11000 px, recorded 2026-12-06)`. So the structure and motion budget already holds; only the height does not.
-- `/private/tmp/claude-502/s/093317744701/scratchpad/p9-t3-landing-budget.spec.ts` is the height spec (both viewports, `LANDING_BUDGET.ceilings`, the measured figure attached as an annotation). It fails today by the figures above and so was not added. The `landing-motion.spec.ts` additions (two `[data-animated-region]`, no `Infinity` animation at load and after 6 s) and the `landing-budget` entry in `chromium-editor`'s `testIgnore` were also left for the final commit.
+- Feature descriptions clamp to 3 lines, package descriptions to 2 (the full text is on `/features/` and `/packages/`).
+- The 8 model pills fit one row at 1440 (10 px side padding, 6 px gap, still 32 px high).
+- Code regions: line-height 1.5, 12 px vertical padding. Hero code: line-height 1.5, 1 px line padding (the lit step's rule and tint unchanged).
+- Architecture trace line-height 1.6; api rows 8 px block padding; the api table is 760 px wide on mobile (it scrolls inside its focusable region).
+- Four sizes, two weights and every 44 px target are unchanged; the full website suite (contrast, 320 px) passes.
 
 ## Accomplishments
 
 - `pageSections` is the nine sections in D-01's order with `n` derived from the position; the rail, watermarks, eyebrows and the footer's anchors follow it. `marqueeItems` is gone.
-- `pickNamed(list, names, key, listName)` throws `[curated] "<name>" is not in <list>`, `"<name>" is named twice` and `no names for <list>`; `curatedFeatures` (6), `curatedModels` (8) and `curatedPackages` (5) are picked by name. `curated.test.ts` (12 tests) pins the throws, the order, the counts and that each curated model and feature has an anchor on its index page.
-- Section 03 (`Ships.astro`): six feature cards with the demo line always visible and no focus stop, the eight-pill models strip linking `/models/#slug`, and "All 14 features" / "All 34 models". Section 04: five packages through `pickNamed` over the joined rows (`@qadi/effect-ui` shows "not yet on npm" from the facts), the Promise callout and "All 10 packages". Section 05 (`Sits.astro`): three categories, the first three `whenNotToUse` lines and "Compare all seven tools", all from `compare.js`.
-- Hero: the h1 states the outcome ("Write an access rule once. Your API, UI and queries follow it."), carries no `.hero-in` and measures opacity 1 at load; the lead states `effect@<peer>` and, while the version starts with `0.`, "it is pre-1.0, so the API may still move"; Get started, Open the playground, GitHub in order; the install button is 44 px high. The canvas mount and its pause button are gone.
-- Section 01 is four static statements in LAND-02's order, each with one link, rendered identically with scripts off and under reduced motion (e2e). Section 06 shows both chips at rest with no pause control.
-- Deleted with their code: the marquee, compare recap, feature highlight cycle, API chip cycle, model count-up, drift demo (`floaty`, `driftOut`, `driftAlarm`, `dashFlow`), role DAG section (it lives on `/models/`), every collapse, glossary tooltips, hero canvas and the inline `.js` class script. `--marquee-label` is removed from `landing.css` (the guard forbids the word in a stylesheet).
-- `DESIGN.md` and `PRODUCT.md`: no marquee, drift warning, `+N more` toggles or replay control remain (`grep -ci marquee DESIGN.md` is 0); the landing ramp is stated as four sizes and two weights with the watermark and wordmark outside it; the button padding, section padding and card padding match the page; PRODUCT.md describes the outcome headline and "Get started".
+- `pickNamed` throws `[curated] "<name>" is not in <list>`, `"<name>" is named twice` and `no names for <list>`; `curatedFeatures` (6), `curatedModels` (8) and `curatedPackages` (5). `curated.test.ts` has 12 tests.
+- Section 03 (`Ships.astro`): six feature cards with the demo always visible and no focus stop, eight model pills linking `/models/#slug`, "All 14 features" and "All 34 models". Section 04: five packages (`@qadi/effect-ui` shows "not yet on npm" from the facts), the Promise callout, "All 10 packages". Section 05 (`Sits.astro`): three categories, the first three `whenNotToUse` lines, "Compare all seven tools".
+- Hero: the h1 states the outcome, has no `.hero-in` and opacity 1; the lead gives `effect@<peer>` and, while the version starts with `0.`, "it is pre-1.0, so the API may still move"; Get started, Open the playground, GitHub in order; a 44 px copy button; a clipboard that refuses shows `copy failed` and the command stays selectable.
+- Section 01 is four static statements in LAND-02's order with one link each, identical with scripts off and under reduced motion. Section 06 shows both chips at rest, no pause control.
+- Deleted with their code: marquee, compare recap, feature and API cycles, model count-up, drift demo, role DAG section (it lives on `/models/`), every collapse, glossary tooltips, hero canvas, the inline `.js` script, `--marquee-label`.
+- `DESIGN.md` and `PRODUCT.md` describe the new landing (`grep -ci marquee DESIGN.md` is 0): four sizes, two weights, the watermark and wordmark outside the ramp, no toggles or replay control.
+- Task 3: `[landing-budget]` judges `dist/index.html`, its linked stylesheets and the scripts reachable from it: `[landing-budget] 9 section(s) of 9, 2 region(s) of 2, no loop, no collapse (ceilings desktop 7650 px, mobile 13200 px, recorded 2026-12-06)`. `landing-budget.spec.ts` asserts `scrollHeight` at 1440x900 and 390x844 against `LANDING_BUDGET.ceilings` and attaches the figure; `landing-motion.spec.ts` asserts exactly the two named regions with one control each, no endless animation at load or after 6 s, and Play on both controls under reduced motion; `landing-budget` is in `chromium-editor`'s `testIgnore`; `landing-budget.test.ts` pins the new rule (figure plus 3 %, up to 50 px, never under the figure).
 
 ## Task Commits
 
 1. **Task 1 (tracer): nine sections, curated sets, where it sits, the old sections gone** - `c27010eaf`
 2. **Task 2: the outcome hero and the reader's problem** - `60e3fc31a`
-3. **Task 3: the guard and the height spec** - not committed (see Status)
+3. **(between) docs: plan recorded as partial while the page was over its ceilings** - `8155f0dae`
+4. **Task 3: the restructured landing within its budget, with the guard on** - `f2bb8c62e`
 
-## Verification (exit codes in the scratchpad `f9-*.exit` and `p9-t2-website.exit`)
+## Verification (exit codes captured in the scratchpad, `g9-*.exit`)
 
-- `pnpm website`: 0 on the Task 1 tree (469 passed) and on the Task 2 tree (475 passed, 2 skipped), both projects.
-- `pnpm --filter @qadi/website typecheck`: 0. `pnpm --filter @qadi/website exec tsc --noEmit -p .`: 0.
-- `node scripts/check-website-claims.mjs`: 0. `node scripts/check-website-links.mjs`: 0. `pnpm spec:website-examples`: 0.
-- `oxlint` on landing.js, landing-content.js, curated.test.ts and landing.spec.ts: no output.
-- Acceptance: card-toggle/pill-toggle/card-extra/pill-extra/data-more/compare-recap/marquee count in `dist/index.html` 0; `<section id="` 9; `infinite` in the landing HTML 0 and in its linked CSS and script 0 (it appears only in the editor and worker chunks, which the landing never loads); `font-weight: 500` in `src/components/landing/` and `landing.css` 0.
+All exit 0: `pnpm --filter @qadi/website typecheck`, `pnpm --filter @qadi/website exec tsc --noEmit -p .`, `pnpm website` (480 passed, 2 skipped, both projects, including the height spec and the motion additions), `node scripts/check-website-claims.mjs`, `node scripts/check-website-links.mjs`, `pnpm spec:website-examples` and `oxlint` on the changed files.
+
+One flake to know about: `states.spec.ts` "reduced motion › no editor draws a cursor of its own" (a playground test in the `chromium-editor` project, unrelated to the landing) failed in two full `pnpm website` runs with two `.cm-editor.cm-focused` elements, then passed in a third full run and in every isolated run (the file alone, the whole editor project alone). It is a timing flake of the editor focus hand-off; this plan touches nothing the playground loads.
 
 ## Deviations from Plan
 
 ### Auto-fixed Issues
 
-**1. [Rule 1 - Bug] Architecture lede referred to a removed section**
-- **Found during:** Task 1 (copy scan after deleting the role DAG section)
-- **Issue:** "including the role DAG you just saw resolve u1's permissions" pointed at a section that no longer exists on the landing.
-- **Fix:** reworded to "the same policy as the hero's walkthrough ... (the role DAG resolves u1's permissions)".
-- **Files modified:** `apps/website/src/components/landing/Architecture.astro`
-- **Commit:** `c27010eaf`
+**1. [Rule 1 - Bug] Architecture lede referred to a removed section** - reworded ("the role DAG you just saw" no longer exists on the landing). `c27010eaf`.
 
-**2. [Rule 3 - Blocking] `--marquee-label` token had to leave `landing.css`**
-- **Found during:** Task 1 (the planted `[landing-budget]` marker list forbids the word `marquee` in a stylesheet)
-- **Fix:** removed the token and the scrollbar hover now uses `--footnote-gold`; `marquee-label` also left DESIGN.md's front matter.
-- **Commit:** `c27010eaf`, `60e3fc31a`
+**2. [Rule 3 - Blocking] `--marquee-label` had to leave `landing.css`** - the guard forbids the word in a stylesheet; the scrollbar hover uses `--footnote-gold`. `c27010eaf`, `60e3fc31a`.
 
-### Plan items not delivered
+### Plan items changed
 
-- Task 3 (guard on, height spec, motion-spec extension, `chromium-editor` ignore) and its single commit, for the reason above. `state.advance-plan` was not called and no LAND requirement or ROADMAP row was marked, because the plan is not complete.
-- The plan asked for the footer links at 44 px high; they were left at the shipped 13 px rows (a 44 px row would add about 140 px to a page that is already over budget).
-- The footer wordmark (21 px) and the footer headings' size were not brought into the four roles beyond 13 px text; plan 10's ramp assertion owns any remainder.
+- The ceilings are rebased (D-02b) and the plan's "never raise" clause is superseded for this one rebase; the rule in `landing-budget.js` changed from 80 % rounded down to 500 px to the figure plus 3 % rounded up to 50 px.
+- The footer links stay at their shipped row height rather than 44 px (a 44 px row adds about 140 px to a page that is at its ceiling). The footer wordmark (21 px) is outside the four-size ramp and left for plan 10's ramp assertion.
+- A docs commit (`8155f0dae`) sits between Tasks 2 and 3 because the plan was reported partial before D-02b; this summary supersedes it.
 
 ## Known Stubs
 
@@ -164,8 +138,8 @@ None.
 
 ## Threat Flags
 
-None. T-134-21 (a loop or third region) is mitigated in the browser: both tests pass and the structural guard passes on the built page; it is not yet enforced by the gate. T-134-24 (a quietly raised ceiling) is untouched: `landing-budget.js` is unchanged.
+None. T-134-21 is mitigated by the gate (`[landing-budget]`) and the motion spec; T-134-24 is addressed by D-02b's one recorded rebase, after which `landing-budget.js` derives the ceilings and a test pins the rule.
 
 ## Self-Check: PASSED
 
-Files found: Ships.astro, Sits.astro, curated.test.ts; Features.astro, Models.astro and Roles.astro absent. Commits `c27010eaf` and `60e3fc31a` are in `HEAD` history. The summary reports `status: partial` because Task 3 is open.
+Ships.astro, Sits.astro, curated.test.ts and landing-budget.spec.ts found; Features.astro, Models.astro and Roles.astro absent; the commits above are in `HEAD` history.
