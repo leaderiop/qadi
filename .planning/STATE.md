@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 133
 current_phase_name: Playground depth
 status: executing
-stopped_at: Completed 133-02-PLAN.md
-last_updated: "2026-12-06T02:02:42.653Z"
+stopped_at: Completed QD-133-03-PLAN.md
+last_updated: "2026-12-06T02:14:45.509Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 133 execution started
-state_head: 0dfe439abcaf660639e0f8f87ae205d76b7fbddb
+state_head: 9fe5acac5949c418974e70061586b9df1eea027a
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 38
-  completed_plans: 30
+  completed_plans: 31
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 133 (Playground depth) — EXECUTING
-Plan: 3 of 10
+Plan: 4 of 10
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 133 execution started
 
@@ -1084,6 +1084,7 @@ Last activity: 2026-12-06 — Phase 133 execution started
 | Phase QD-132 P10 | 66 min | 3 tasks | 5 files |
 | Phase QD-133 P01 | 45min | 2 tasks | 10 files |
 | Phase QD-133 P02 | 25 min | 2 tasks | 5 files |
+| Phase QD-133 P03 | 25 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1983,6 +1984,8 @@ Last activity: 2026-12-06 — Phase 133 execution started
 - [Phase QD-133]: Retry once means at most two editor chunk requests per page load; the status line says Using the code editor. only when the toggle is unchecked with the chunk loaded
 - [Phase QD-133]: The editor font size is a clamp step on the root, because style-mod renders an ampersand key inside an at-media rule without its selector
 - [Phase QD-133]: The Not loaded line is written only while the toggle is unchecked; markField writes refusal marks on the textarea and the mounted editor content element
+- [Phase QD-133]: Editor-mode bulk text is one synthetic paste after select-all; the textarea must equal it afterwards — CodeMirror handled it for every vector up to 5 MB, so no fill fallback exists; the helper fails if the editor did not mirror
+- [Phase QD-133]: Hostile and layout vectors are built in the spec and written through setField, not by in-page evaluate writers — One write path for both modes; a 5 MB string crosses the protocol once (543 ms in the editor)
 
 ### Pending Todos
 
@@ -2108,8 +2111,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T02:02:42.217Z
-Stopped at: Completed 133-02-PLAN.md
+Last session: 2026-12-06T02:14:44.951Z
+Stopped at: Completed QD-133-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
