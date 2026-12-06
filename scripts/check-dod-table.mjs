@@ -21,7 +21,8 @@
  *   1. TABLE      — the table's rows are exactly the commands `pnpm check` runs, in
  *                   order.
  *   2. MUTATION   — every `stryker*.mjs` at the repository root is one of those
- *                   commands, and each one breaks at the score its row promises.
+ *                   commands, each one breaks at the score its row promises, and every
+ *                   `mutate` pattern of each matches a file.
  *   3. REFERENCES — every live "gate N" / "step N of `pnpm check`" names the command
  *                   it means, by a token only that step has (its script, its `pnpm` alias, its
  *                   package filter), in its own table row or paragraph, and N is that command's
@@ -33,7 +34,7 @@
  * merge gate 10" records what was true then, and rewriting history to keep a gate
  * green would be the gate corrupting the record it exists to protect.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, globSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -172,6 +173,12 @@ for (const { index, config } of strykerSteps) {
     fail("spec/process/definitions-of-done.md", `[mutation] step ${index + 1} runs Stryker and its row does not say the score it breaks at ("at or above N%").`);
   } else if (Number(promised[1]) !== threshold) {
     fail(config, `[mutation] breaks at ${threshold}, and step ${index + 1}'s row promises ${promised[1]}%.`);
+  }
+  // A `mutate` pattern that names no file is a typo that passes with fewer mutants than intended.
+  for (const pattern of (options?.mutate ?? []).filter((entry) => typeof entry === "string" && !entry.startsWith("!"))) {
+    if (globSync(pattern, { cwd: ROOT }).length === 0) {
+      fail(config, `[mutation] the \`mutate\` pattern ${pattern} matches no file, so step ${index + 1} mutates less than it names.`);
+    }
   }
 }
 

@@ -13,9 +13,9 @@
  *
  * A separate configuration for the `vitest.dir` reason every per-package config here gives:
  * `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a mutant in this package would have
- * no covering test there. A pattern that matches no file yet is not an error: the directories
- * and modules named below arrive with the plans that write them, and `perTest` coverage analysis
- * runs only the tests that reach a mutant.
+ * no covering test there. Every pattern below matches a file, and `scripts/check-dod-table.mjs`
+ * fails when one stops: a pattern that matches nothing would be a mistyped path passing with fewer
+ * mutants than it names.
  *
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */
