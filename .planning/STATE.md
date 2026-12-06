@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-28-PLAN.md
-last_updated: "2026-12-06T08:27:15.366Z"
+stopped_at: Completed 122-29-PLAN.md
+last_updated: "2026-12-06T08:46:38.206Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 57e6eb1fa28b9ebedb229dea46e84e8a09f678c2
+state_head: 19696d75db75a5758d901225d76cfc67113aa4dd
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 68
+  completed_plans: 69
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 31 of 35
+Plan: 32 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1122,6 +1122,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P26 | 20 min | 3 tasks | 14 files |
 | Phase QD-122 P27 | about 2 hours | 3 tasks | 17 files |
 | Phase QD-122 P28 | about 5 hours | 3 tasks | 38 files |
+| Phase QD-122 P29 | 1h | 2 tasks | 45 files |
 
 ## Accumulated Context
 
@@ -2096,6 +2097,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: The Effect UI example derives the Guards tab's questions from its registered gates
 - [Phase QD-122]: Plan 28 (owner, 2026-12-06): the pill's only text node is qadi, its glyph, counts and chord are generated content, and its name is 'Qadi devtools: {allowed} allowed, {denied} denied, {failed} failed[, dropped]. Open with {chord}.'
 - [Phase QD-122]: Plan 28 (owner, 2026-12-06): the shell host stays position fixed at the maximum z-index and only the lens overlay is a popover; under a host modal the dock is inert until it closes; ADR-QD-242 1.5 supersedes D-16's popover wording
+- [Phase QD-122]: 122-29: the island is the primary noun and the old React dock is removed with no alias (promote, decided autonomously); the dock row's input facts move onto the DockModelInputs row in spec/overview.md
 
 ### Pending Todos
 
@@ -2219,8 +2221,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T08:27:15.020Z
-Stopped at: Completed QD-122-28-PLAN.md
+Last session: 2026-12-06T08:46:38.019Z
+Stopped at: Completed 122-29-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
