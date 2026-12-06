@@ -2,8 +2,8 @@
  * The Playwright harness: loads a built candidate into Chromium on an `http` origin (so the
  * island's storage works), opens the dock by its toggle key and reads what the page shows.
  *
- * This plan holds the one tracer test, "row elements": a smoke count of the row elements the
- * production Effect UI mount renders over a 5,000-record backlog, with no rate and no 10 s run. It
+ * This file holds the tracer test, "row elements", once per candidate: a smoke count of the row elements the
+ * production mount of each candidate renders over a 5,000-record backlog, with no rate and no 10 s run. It
  * is not criterion C1's `row_elements_max`, which only the C1 run writes, under `rate_50` and
  * `rate_500`; the count goes to `notes.tracer_row_elements` so it can never be judged in its place.
  */
@@ -31,15 +31,23 @@ export const loadCandidate = async (page: Page, name: string, query = ""): Promi
   return errors;
 };
 
-test("row elements: the production Effect UI mount renders a bounded set of rows over a 5,000-record backlog", async ({ page }) => {
-  const errors = await loadCandidate(page, "effect-ui-mount-production", "?backlog=5000");
-  await page.keyboard.press("Alt+Shift+KeyQ");
-  const rows = page.locator(ROWS);
-  await expect(rows.first()).toBeVisible({ timeout: 30_000 });
-  // The grid has scrolled to the tail by now; give the virtual list a few frames to settle.
-  await page.waitForTimeout(500);
-  const count = await rows.count();
-  mergePartial("effect-ui", "notes", { tracer_row_elements: count, tracer_page_errors: [...errors] });
-  expect(errors).toEqual([]);
-  expect(count).toBeGreaterThan(0);
-});
+/** The candidates whose production mount the smoke test loads, by the name `partial-<candidate>.json` and the bundle carry. */
+const SMOKE = [
+  { candidate: "effect-ui", bundleName: "effect-ui-mount-production", label: "Effect UI" },
+  { candidate: "react", bundleName: "react-mount-production", label: "React" },
+] as const;
+
+for (const { candidate, bundleName, label } of SMOKE) {
+  test(`row elements: the production ${label} mount renders a bounded set of rows over a 5,000-record backlog`, async ({ page }) => {
+    const errors = await loadCandidate(page, bundleName, "?backlog=5000");
+    await page.keyboard.press("Alt+Shift+KeyQ");
+    const rows = page.locator(ROWS);
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    // The grid has scrolled to the tail by now; give the grid a few frames to settle.
+    await page.waitForTimeout(500);
+    const count = await rows.count();
+    mergePartial(candidate, "notes", { tracer_row_elements: count, tracer_page_errors: [...errors] });
+    expect(errors).toEqual([]);
+    expect(count).toBeGreaterThan(0);
+  });
+}

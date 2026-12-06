@@ -1,6 +1,6 @@
 {
   "extends": "../../../tsconfig.react-base.json",
-  "include": ["./**/*.ts"],
+  "include": ["./**/*.ts", "./**/*.tsx"],
   "exclude": ["dist", "node_modules"],
   "compilerOptions": {
     "noEmit": true,

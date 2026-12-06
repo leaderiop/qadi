@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const ENTRIES = {
   "effect-ui-mount": "effect-ui/entry.ts",
   "effect-ui-element": "effect-ui/entry-element.ts",
+  "react-mount": "react/entry.tsx",
 };
 
 rmSync(`${root}dist`, { recursive: true, force: true });
