@@ -145,9 +145,6 @@ button:focus-visible,
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes starSpin {
-  to { transform: rotate(360deg); }
-}
 
 /* The role-DAG's floaty node groups and dag-flow-dot SMIL animateMotion
    elements otherwise run unconditionally from page load, unlike every other
@@ -342,6 +339,19 @@ button:focus-visible,
 }
 .step-dot[aria-current="step"]::after {
   background: var(--verdict-teal-bright);
+}
+
+/* The "Why one Schema" panel in the proof section: one column, then text beside snippet from 60rem. */
+.why-schema {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px 24px;
+}
+@media (min-width: 60rem) {
+  .why-schema {
+    grid-template-columns: 1.3fr 1fr;
+    align-items: start;
+  }
 }
 
 .api-row {

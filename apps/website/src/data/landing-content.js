@@ -199,6 +199,7 @@ export const codeColors = {
 
 // `s: 0` lines are always shown (spacer/context); `s: N` lines light up
 // when the walkthrough is on step N (step index is 1-based to match `s`).
+/** @type {ReadonlyArray<{ s: number, t: ReadonlyArray<readonly [string, Tag]> }>} */
 export const lines = [
   { s: 1, t: [["// 1 · compose a policy from matchers", "c"]] },
   { s: 1, t: [["const", "k"], [" canReadTitle = ", "p"], ["allOf", "f"], ["([", "p"]] },

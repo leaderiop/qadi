@@ -34,4 +34,17 @@ const { facts } = Astro.props;
         </div>
       ))}
     </div>
+    {/* The predecessor story (LAND-02): static, and the post it summarises tells it in full. The two snippet lines
+        are an example of the failure (the wire shape of the `fields` list on a `HasPermission` node), not a quote. */}
+    <div class="why-schema" style="margin-top:40px;padding:24px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+      <div>
+        <h3 style="font-size:15px;font-weight:600;line-height:1.6;margin:0 0 8px;color:var(--parchment);">Why one Schema</h3>
+        <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0;max-width:68ch;">The predecessor kept a hand-maintained serializer beside its policy type, and on a JSON round trip it dropped a field. A round trip that loses a field can silently change what a stored policy grants. Qadi derives the type and the codec from one Schema, so there is no second description to drift.</p>
+      </div>
+      <div>
+        <pre class="mono" style="margin:0 0 8px;padding:12px 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;line-height:1.5;color:var(--testimony);overflow-x:auto;">stored    <span style="color:var(--seal-gold);">"fields": ["id", "title"]</span>
+restored  <span style="color:var(--seal-gold);">"fields" is gone</span></pre>
+        <a href="/blog/introducing-qadi/" class="mono" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">Read the full story</a>
+      </div>
+    </div>
   </div>

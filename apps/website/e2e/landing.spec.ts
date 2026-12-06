@@ -111,3 +111,34 @@ test("LAND-04: at 320 px the Promise callout stacks and its code scrolls inside 
   expect(box.client).toBeLessThanOrEqual(320);
   expect(box.scroll).toBeGreaterThan(box.client);
 });
+
+test("LAND-02: the proof section tells the one-Schema story and links the post, which resolves", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+  const proof = page.locator("#proof");
+  await expect(proof.getByRole("heading", { level: 3, name: "Why one Schema" })).toBeVisible();
+  const link = proof.getByRole("link", { name: "Read the full story" });
+  await expect(link).toHaveAttribute("href", "/blog/introducing-qadi/");
+  expect((await page.request.get("/blog/introducing-qadi/")).status()).toBe(200);
+  expect((await proof.locator(".why-schema").boundingBox())?.height).toBeLessThanOrEqual(220);
+});
+
+test("LAND-02: the status section closes with Get started, Open the playground and GitHub, in that order", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const hrefs = await page.locator("#status a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+  expect(hrefs.slice(-3)).toStrictEqual(["/docs/", "/playground/", "https://github.com/leaderiop/qadi"]);
+  expect((await page.locator("#status a").allTextContents()).slice(-3)).toStrictEqual(["Get started", "Open the playground", "GitHub"]);
+});
+
+test("LAND-03: no section divider and no watermark star runs an animation", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  expect(await page.locator(".section-divider").count()).toBeGreaterThan(0);
+  const running = await page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .map((animation) => (animation.effect instanceof KeyframeEffect ? animation.effect.target : null))
+        .filter((target) => target?.closest(".section-divider, #status svg") != null).length,
+  );
+  expect(running).toBe(0);
+});

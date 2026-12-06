@@ -144,7 +144,7 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 - **Comparison Body, Bright** (`oklch(0.8 0.01 260)`): declared and unused since section 02 became the one-policy panel; it was the reading color of the "qadi" card, the one highlighted card of the old three-way comparison.
 - **Nav Link** (`oklch(0.75 0.01 260)`): the resting-state color for top-nav text links, a step brighter than body copy since it sits on the nav's own darker glass surface.
 - **Parchment, Code** (`oklch(0.82 0.006 260)`): a brighter code-text tone than Parchment, Dim — used where a code line needs to read closer to full emphasis without reaching Parchment's heading-level brightness.
-- **Code Function** (`oklch(0.75 0.12 200)`): the function-name token color in syntax-highlighted code — the hero's interactive typed-code panel (`codeColors.f`) and the problem section's static comparison snippet both use this exact value for the same syntactic role.
+- **Code Function** (`oklch(0.75 0.12 200)`): the function-name token color in syntax-highlighted code — the hero's server-rendered code panel (`codeColors.f`) and the problem section's static comparison snippet both use this exact value for the same syntactic role.
 - **Table Header** (`oklch(0.63 0.01 260)`): the API-reference table's column-label color, tuned to clear 4.5:1 against the table header row's `oklch(0.21 ...)` background specifically (a step brighter than Footnote's general-purpose floor).
 - **Footnote, Gold** (`oklch(0.65 0.03 80)`): the gold-tinted counterpart to Footnote, for the least-important label when it sits in gold's semantic territory — the nav's "قاضي · the judge" subtitle, the footer's "Effect v4 · TypeScript" line.
 - **Marquee Label** (`oklch(0.68 0.05 80)`): the model-marquee band's uppercase labels — brighter and more saturated than Footnote Gold since the marquee band is its own fixed-architecture strip (see `Chamber`), not running prose.
@@ -191,7 +191,7 @@ Below Label (12px), inside Body's 15-18px range, and above it, eight more steps 
 
 ## Layout
 
-Single-column, centered content at `max-width: 1280px` (1080-1280px on inner card grids), 48px horizontal gutters that narrow on mobile. Sections stack vertically with generous top padding (44-76px) rather than a persistent grid — this is a long-form scroll narrative on the homepage, not a dashboard. Card grids use CSS grid with `gap: 16-24px`; two- and three-column comparison layouts are the most common grid shape. The hero uses a two-column `1fr 1.1fr` split (copy left, live code panel right) that collapses to one column on narrow viewports. Docs pages use Starlight's own sidebar + content + right-rail TOC layout unmodified.
+Single-column, centered content at `max-width: 1280px` (1080-1280px on inner card grids), 48px horizontal gutters that narrow on mobile. Sections stack vertically with generous top padding (44-76px) rather than a persistent grid — this is a long-form scroll narrative on the homepage, not a dashboard. Card grids use CSS grid with `gap: 16-24px`; two- and three-column comparison layouts are the most common grid shape. The hero uses a two-column `1fr 1.1fr` split (copy left, a server-rendered code panel with a step highlight right) that collapses to one column on narrow viewports. Docs pages use Starlight's own sidebar + content + right-rail TOC layout unmodified.
 
 ## Elevation & Depth
 
@@ -209,7 +209,7 @@ Flat with colored glow, not drop-shadow elevation. Depth comes from four tonal s
 
 ## Shapes
 
-Angular only. The system's one recurring geometric form is an eight-point star (`clip-path`/SVG polygon, `points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"`), used as the site's logo mark, as a slowly-rotating watermark in the status section, and as small satellite marks (diamonds and quarter-stars) flanking section dividers and the model marquee. Corners on functional UI (cards, panels, code blocks) are gently rounded — 8-10px on containers, 6px on buttons and inputs, fully round (999px) on pills and badges — but no decorative shape is ever circular or curved. Borders are hairline (1px), always a stepped white-alpha value, never a solid gray.
+Angular only. The system's one recurring geometric form is an eight-point star (`clip-path`/SVG polygon, `points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"`), used as the site's logo mark, as a static watermark in the status section, and as small satellite marks (diamonds and quarter-stars) flanking section dividers and the model marquee. Corners on functional UI (cards, panels, code blocks) are gently rounded — 8-10px on containers, 6px on buttons and inputs, fully round (999px) on pills and badges — but no decorative shape is ever circular or curved. Borders are hairline (1px), always a stepped white-alpha value, never a solid gray.
 
 ### Named Rules
 **The Angles-Not-Circles Rule.** Every decorative or ornamental shape is a polygon. A circle, blob, or curved medallion never appears as decoration anywhere on the site — this was a deliberate, explicit correction made during design and is a hard invariant, not a style preference.
@@ -232,7 +232,7 @@ Angular only. The system's one recurring geometric form is an eight-point star (
 - **Internal Padding:** 20-28px, scaling loosely with the card's content density.
 
 ### Section Dividers (signature component)
-Every homepage section opens with the same ornament instead of a plain rule: two gradient hairlines (fading from the page edge toward the center) meeting a slowly-rotating outlined eight-point star flanked by two small 45°-rotated gold diamonds. This replaces a conventional `<hr>` or `border-top` everywhere on the homepage — it is the system's signature transition, not a one-off flourish.
+Every homepage section opens with the same ornament instead of a plain rule: two gradient hairlines (fading from the page edge toward the center) meeting a static outlined eight-point star flanked by two small 45°-rotated gold diamonds. This replaces a conventional `<hr>` or `border-top` everywhere on the homepage — it is the system's signature transition, not a one-off flourish.
 
 ### Navigation
 - **Style:** a sticky glass bar (blurred, semi-transparent Ink-to-Chamber gradient) with a thin teal-to-gold scroll-progress line along its very top edge and a gold-fading-to-teal hairline along its bottom edge.
