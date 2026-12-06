@@ -1,0 +1,149 @@
+---
+// `/compare/`: Qadi next to seven other tools, by architecture, every cell read from that tool's own documentation (LAND-05).
+//
+// Standalone, in the Compliance shell: no UI framework, no script and no animation. Everything on the page comes from
+// `compare.js`, which `[compare-table]` holds to its sources, dates and notes, so a cell cannot lose its source unseen.
+import "../styles/pages.css";
+import HeadFonts from "../components/HeadFonts.astro";
+import Mark from "../components/Mark.astro";
+import SiteNav from "../components/SiteNav.astro";
+import { checkedOn, countWord, groups, noteNumbers, rows, tools, whenNotToUse } from "../data/compare.js";
+
+if (groups.length === 0 || rows.length === 0 || whenNotToUse.length === 0) {
+  throw new Error("[compare] no group, row or when-not-to-use item to render");
+}
+const byId = new Map(tools.map((t) => [t.id, t]));
+// Columns in group order, then the tools in each group's declared order.
+const columns = groups.flatMap((g) =>
+  g.tools.map((id) => {
+    const tool = byId.get(id);
+    if (tool === undefined) throw new Error(`[compare] group "${g.name}" names unknown tool "${id}"`);
+    return tool;
+  }),
+);
+const numbers = noteNumbers(rows, columns);
+// The notes in numbering order, each with the tool and the question it belongs to.
+const notes = [...numbers.entries()]
+  .sort((a, b) => a[1] - b[1])
+  .map(([key, n]) => {
+    const [rowId, toolId] = key.split(":");
+    const row = rows.find((r) => r.id === rowId);
+    const tool = byId.get(toolId ?? "");
+    const cell = row?.cells[toolId ?? ""];
+    if (row === undefined || tool === undefined || cell === undefined) throw new Error(`[compare] note ${n} names no cell: ${key}`);
+    return { n, text: cell.note ?? "", tool, row };
+  });
+const toolNotes = columns.filter((t) => t.note !== undefined);
+const checked = checkedOn(rows);
+const competitors = columns.length - 1;
+const lede = `${countWord(competitors)} tools, checked against their own documentation. Qadi does not win every row, and the rows it loses are in the table.`;
+const issues = "https://github.com/leaderiop/qadi/issues";
+const shape = { yes: "filled", partial: "half", no: "hollow" } as const;
+
+const title = "Compare — Qadi";
+const description = `Qadi next to ${columns
+  .filter((t) => t.id !== "qadi")
+  .map((t) => t.name)
+  .join(", ")}, by architecture, with every cell sourced.`;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <HeadFonts />
+  </head>
+  <body>
+    <SiteNav
+      links={[
+        { href: "/docs/", label: "Docs" },
+        { href: "/playground/", label: "Playground" },
+        { href: "/blog/", label: "Blog" },
+        { href: "/compliance/", label: "Compliance" },
+      ]}
+    />
+
+    <main>
+      <p class="eyebrow">Compare</p>
+      <h1>Qadi next to the alternatives</h1>
+      <p class="lede">{lede.charAt(0).toUpperCase() + lede.slice(1)}</p>
+      <p class="mono checked-line">Checked on {checked}. Something wrong or out of date? <a href={issues}>Open an issue</a></p>
+
+      <section class="compare-section" id="comparison">
+        <h2>The comparison</h2>
+        <table class="compare">
+          <caption class="sr-only">Qadi and seven other tools, compared row by row, grouped by architecture</caption>
+          <thead>
+            <tr>
+              <th scope="col" rowspan="2" class="row-label">Question</th>
+              {groups.map((g) => <th scope="colgroup" colspan={g.tools.length} class="group">{g.name}</th>)}
+            </tr>
+            <tr>
+              {columns.map((t) => (
+                <th scope="col" class={t.id === "qadi" ? "tool qadi" : "tool"}><a href={t.docs}>{t.column}</a></th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr>
+                <th scope="row" class="row-label">{row.label}</th>
+                {columns.map((t) => {
+                  const cell = row.cells[t.id];
+                  const n = numbers.get(`${row.id}:${t.id}`);
+                  return (
+                    <td class={t.id === "qadi" ? "qadi" : undefined}>
+                      <span class="val">
+                        <Mark shape={shape[cell?.value ?? "no"]} color="var(--text)" size={12} />
+                        <span class="word">{cell?.value}</span>
+                        {n !== undefined && <a class="fnref" id={`fnref-${n}`} href={`#fn-${n}`} aria-label={`Note ${n}`}>[{n}]</a>}
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {toolNotes.map((t) => (
+          <p class="tool-note"><strong>{t.column}.</strong> {t.note}</p>
+        ))}
+
+        <h3 class="mono caps">Notes</h3>
+        <ol class="notes">
+          {notes.map(({ n, text, tool, row }) => (
+            <li id={`fn-${n}`}>
+              <p>{text}</p>
+              <p class="mono note-for">{tool.name}: {row.label} <a href={`#fnref-${n}`}>Back to the table</a></p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="compare-section" id="when-not-to-use">
+        <h2>When not to use Qadi</h2>
+        <ul class="not-use" role="list">
+          {whenNotToUse.map((item) => (
+            <li>
+              <p class="situation">{item.situation}</p>
+              <p class="mono fit">
+                A better fit:{" "}
+                {typeof item.betterFit === "string"
+                  ? item.betterFit
+                  : item.betterFit.map((f, i) => <>{i > 0 && ", "}<a href={f.href}>{f.name}</a></>)}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p class="closing">Want to see Qadi decide? <a href="/playground/">Open the playground</a> / <a href="/docs/">Get started</a></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Qadi is an Effect-native authorization library for TypeScript.</p>
+    </footer>
+  </body>
+</html>

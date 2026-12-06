@@ -510,7 +510,7 @@ export const whenNotToUse = [
   { situation: "You need a policy admin UI or central hot reload.", betterFit: fit("cerbos", "opa") },
   {
     situation: "You need a frozen API today. Qadi is pre-1.0.",
-    betterFit: "Wait for a 1.0 release, or pin an exact version of each @qadi package.",
+    betterFit: "wait for a 1.0 release, or pin an exact version of each @qadi package.",
   },
   {
     situation: "You need simple role checks in a codebase that does not use Effect. The effect package is still a peer dependency, even for Promise callers.",
@@ -518,7 +518,7 @@ export const whenNotToUse = [
   },
   {
     situation: "You need a product that holds a certification for your regulated use. Qadi is a library and makes no such claim.",
-    betterFit: "A product that holds the certification you need.",
+    betterFit: "a product that holds the certification you need.",
   },
 ];
 

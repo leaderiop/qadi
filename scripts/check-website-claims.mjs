@@ -21,6 +21,10 @@
  * The `[landing-budget]` rules are self-checked on planted pages on every run and judge the built
  * landing from the landing restructure on.
  *
+ * `[compare-table]` holds `/compare/` and its data (`compare.js`) to a closed value, a source, a date, its evidence and a note
+ * for every cell, and the page to its dates, notes, links and closing section (LAND-05). Its rules are self-checked on
+ * planted cases on every run and the data is read before the stated skip.
+ *
  * `[index-count]` holds every "N features" and "N models" on every page outside the blog to the data's array lengths,
  * and an "All N features" or "All N models" link to its index page (LAND-03).
  *
@@ -76,6 +80,13 @@ import {
   runRuntimeSelfCheck,
   runtimeVersion,
 } from "./lib/website-runtime.mjs";
+import {
+  COMPARE_SELF_CHECK,
+  checkCompareData,
+  checkComparePage,
+  countQadiLossRows,
+  runCompareSelfCheck,
+} from "./lib/website-tables.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIST = join(ROOT, "apps/website/dist");
@@ -206,6 +217,21 @@ for (const label of indexCountMisjudged) {
 if (indexCountMisjudged.length > 0) process.exit(1);
 console.log(`website-landing: [index-count] self-check passed (${INDEX_COUNT_SELF_CHECK.length} cases)`);
 
+// `/compare/`'s data is read from source, so its sources, dates and notes are held on every leg, the skip included.
+const compareMisjudged = runCompareSelfCheck();
+for (const label of compareMisjudged) {
+  console.error(
+    `website-claims  [compare-table] [compare-self-check] planted case "${label}" was not judged as planted (${COMPARE_SELF_CHECK.length} cases)`,
+  );
+}
+if (compareMisjudged.length > 0) process.exit(1);
+console.log(`website-tables: [compare-table] self-check passed (${COMPARE_SELF_CHECK.length} cases)`);
+const compare = await import(pathToFileURL(join(ROOT, "apps/website/src/data/compare.js")).href);
+const compareData = { tools: compare.tools, groups: compare.groups, rows: compare.rows, whenNotToUse: compare.whenNotToUse };
+const compareDataResult = checkCompareData(compareData);
+for (const problem of compareDataResult.problems) console.error(`website-claims  ${problem}`);
+if (compareDataResult.problems.length > 0) process.exit(1);
+
 const floorResult = astroFloor(join(ROOT, "apps/website"));
 if (floorResult.problem !== undefined) {
   console.error(`website-claims: ${floorResult.problem}`);
@@ -256,6 +282,18 @@ for (const problem of indexCounts.problems) console.error(`website-claims  ${pro
 if (indexCounts.problems.length > 0) process.exit(1);
 console.log(
   `website-claims: [index-count] ${indexCounts.literals} literal(s) agree (features ${landing.features.length}, models ${landing.modelCount})`,
+);
+
+// `/compare/` states its date, numbers its notes as the data does, links every tool's docs and ends with its closing section.
+const comparePage = checkComparePage({
+  html: built.pages.get("/compare/index.html"),
+  data: { ...compareData, notes: compare.noteNumbers(compare.rows, compare.tools), checkedOn: compare.checkedOn(compare.rows) },
+});
+for (const problem of comparePage.problems) console.error(`website-claims  ${problem}`);
+if (comparePage.problems.length > 0) process.exit(1);
+console.log(
+  `website-claims: [compare-table] ${compare.rows.length} row(s), ${compare.rows.length * compare.tools.length} cell(s) sourced, ` +
+    `${countQadiLossRows(compare.rows, compare.tools.map((t) => t.id))} Qadi-loss row(s), checked ${compare.checkedOn(compare.rows)}`,
 );
 
 // The playground route's JavaScript is budgeted and Effect stays in its worker graph: both read the

@@ -407,6 +407,180 @@ h2 {
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
+/* `/compare/`: the comparison table, its notes and the closing list (LAND-05). A value is marked by a diamond and its
+   word in Parchment; nothing here takes a verdict colour, and the Qadi column is marked by a Verdict Teal border and
+   tint, never by its values. Nothing moves. */
+.checked-line {
+  margin: -1.5rem 0 3rem;
+  color: var(--text-muted);
+}
+
+.compare-section {
+  margin: 0 0 4rem;
+}
+
+.compare-section > h2 {
+  margin-bottom: 1.5rem;
+}
+
+table.compare {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+table.compare th,
+table.compare td {
+  padding: 8px 16px;
+  text-align: left;
+  vertical-align: middle;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+table.compare thead th {
+  background: oklch(0.21 0.014 260);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+table.compare th.group {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--border);
+}
+
+table.compare th.tool a {
+  color: var(--teal-bright);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+table.compare th.row-label {
+  min-width: 128px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+table.compare td {
+  min-height: 44px;
+  height: 44px;
+}
+
+.val {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.val .word {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.val .fnref {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  font-family: var(--font-mono);
+  color: var(--teal-bright);
+  text-decoration: underline;
+}
+
+/* The Qadi column: a teal hairline down both sides and a faint tint. The border marks the column, not any value. */
+table.compare th.qadi,
+table.compare td.qadi {
+  background-image: linear-gradient(oklch(0.72 0.15 195 / 0.07), oklch(0.72 0.15 195 / 0.07));
+  border-left: 1px solid var(--teal);
+  border-right: 1px solid var(--teal);
+}
+
+table.compare th.qadi {
+  border-top: 1px solid var(--teal);
+  color: var(--teal-bright);
+}
+
+.tool-note {
+  margin: 16px 0 0;
+  max-width: 68ch;
+  color: var(--text-muted);
+}
+
+h3.caps {
+  margin: 32px 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.notes {
+  margin: 0;
+  padding-left: 24px;
+  max-width: 68ch;
+  color: var(--text-muted);
+}
+
+.notes li {
+  margin: 0 0 12px;
+}
+
+.notes li p {
+  margin: 0;
+}
+
+.notes .note-for {
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
+}
+
+.notes .note-for a {
+  margin-left: 8px;
+  text-decoration: underline;
+}
+
+.not-use {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+  max-width: 68ch;
+}
+
+.not-use .situation {
+  margin: 0 0 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.not-use .fit {
+  margin: 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.not-use .fit a,
+.closing a {
+  text-decoration: underline;
+}
+
+.closing {
+  margin: 0;
+  color: var(--text-muted);
+}
+
 footer.site-footer {
   border-top: 1px solid var(--border-soft);
   padding: 2rem clamp(1.25rem, 4vw, 3rem);
