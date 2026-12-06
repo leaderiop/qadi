@@ -62,6 +62,7 @@ export const PACKAGE_PATHS = {
   "@qadi/promise": ["../packages/promise/src/index.ts"],
   "@qadi/http": ["../packages/http/src/index.ts"],
   "@qadi/devtools": ["../packages/devtools/src/index.ts"],
+  "@qadi/devtools-ui": ["../packages/devtools-ui/src/index.ts"],
   // A distinct entry point on purpose (AGENTS.md §1), so an example can render the dock.
   "@qadi/devtools/react": ["../packages/devtools/src/react/index.ts"],
   "@qadi/predicate-sql": ["../packages/predicate-sql/src/index.ts"],

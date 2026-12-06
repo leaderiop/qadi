@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -271,6 +271,24 @@ holds; the renderer directory is the one place a renderer's imports are allowed.
 the first commit that touches `criteria.json` and every commit that touches a spike file is the proof that the criteria came
 first. The island's closed renderer import set is held by a house-style rule written in the phase, and the open-root and
 no-inline-style rules by tests and an invariant each.
+
+## Peer-range probe
+
+Gate 14 (`scripts/check-package-install.mjs`, `pnpm spec:package`) packs `@qadi/devtools-ui` beside `@qadi/core` and
+`@qadi/devtools`, installs the tarballs into a sandbox against the workspace's `effect`, reads the packed manifests and prints
+both peer ranges. It fails unless the island's is a plain tilde range that admits the installed `effect` version, and its
+reading of a range runs against planted cases first on every run. The result when it ran, on `effect` 4.2.0:
+
+```
+@qadi/devtools-ui peer effect ~4.2.0
+@qadi/devtools peer effect ^4.0.0
+```
+
+The probe passes, and the separate package stands. A subpath of `@qadi/devtools` would put `@qadi/devtools`' caret range
+(`^4.0.0`) on files that import `effect/ui`, which is `@stability unstable` and may change in a minor release, so a host on
+`effect` 4.3 would install cleanly and have the island's imports break silently. The island's tilde range makes the install
+itself refuse that pairing. Widening it past 4.2.x is a change to `catalog:peerUi` made in the same change as the upgrade that
+needs it.
 
 ## Measured
 

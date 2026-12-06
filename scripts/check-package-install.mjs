@@ -129,10 +129,12 @@ const TYPE_ONLY_PROBES = [
   "DecisionRecordOutcome",
   "DeclaredPoliciesShape",
   "DevtoolsCorsOptions",
+  "DevtoolsHandle",
   "DiagnosticsReadOptions",
   "DiagnosticsRouteOptions",
   "DisplayState",
   "DockExplanation",
+  "DockPlacement",
   "DroppedRecords",
   "ExplanationText",
   "ExternalStore",
@@ -145,17 +147,21 @@ const TYPE_ONLY_PROBES = [
   "GateRegistryOptions",
   "GateWriter",
   "HydrationDropsView",
+  "MountDevtoolsOptions",
   "NotRetainedReason",
   "PortCardRow",
   "PortDescription",
   "PortFixtureData",
   "PortSpanName",
   "Redaction",
+  "ShellOptions",
   "SourceConnection",
   "StopLedger",
   "StoppedFeed",
   "StreamSourceOptions",
   "SubjectAttributesRedaction",
+  "ThemeChoice",
+  "ToggleKey",
   "UndeterminedChanged",
   "WithheldKept",
 ];
@@ -324,6 +330,34 @@ const REFUSED_SHAPE_PROBES = new Map([
   ["DiagnosticsOptions", "schedule"],
   ["PortDescription", "fixture"],
 ]);
+
+/**
+ * The packed roots that name types only, each with the reason, so check 3's "provided no runtime exports" does not fail them.
+ *
+ * Checked in both directions, like the repository's other budgets: a root that gains a runtime value fails until it leaves
+ * this list, so the exemption cannot outlive its reason. `@qadi/devtools-ui`'s mount is named once a renderer is bound to it.
+ */
+const TYPES_ONLY_ROOTS = new Map([["@qadi/devtools-ui", "its mount is named once a renderer is bound to it (ADR-QD-242)"]]);
+
+/**
+ * Whether the tilde range `range` admits `version`: the same major and minor, and a patch no lower. Only the plain
+ * `~X.Y.Z` form is read, so a caret range, a wider tilde or a prerelease is not admitted by it (ADR-QD-242).
+ */
+const tildeAdmits = (range, version) => {
+  const r = /^~(\d+)\.(\d+)\.(\d+)$/.exec(range);
+  const v = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  return r !== null && v !== null && r[1] === v[1] && r[2] === v[2] && Number(v[3]) >= Number(r[3]);
+};
+/** The planted cases the peer-range probe's reading is judged against first, every run: each is [range, version, admitted]. */
+const TILDE_SELF_CHECK = [
+  ["~4.2.0", "4.2.0", true],
+  ["~4.2.0", "4.2.7", true],
+  ["~4.2.3", "4.2.2", false],
+  ["~4.2.0", "4.3.0", false],
+  ["~4.2.0", "5.2.0", false],
+  ["^4.0.0", "4.2.0", false],
+  ["~4.2.0", "4.2.0-beta.1", false],
+];
 
 /** Workspace-time protocols. Valid in a manifest, meaningless in a tarball. */
 const UNRESOLVED = /^(catalog:|workspace:|link:|file:|portal:)/;
@@ -495,10 +529,13 @@ for (const { name, target } of installed) {
 
 const linked = new Set();
 
-const link = (dependency) => {
+// A dependency pnpm keeps out of the root's `node_modules` (`react-dom`, hoisted nowhere because only
+// `@qadi/devtools-ui` declares it) is read from the declaring package's own `node_modules`.
+const link = (dependency, packageDir) => {
   if (dependency.startsWith("@qadi/") || linked.has(dependency)) return;
-  const source = join(ROOT, "node_modules", dependency);
-  if (!existsSync(source)) {
+  const own = packageDir === undefined ? undefined : join(packageDir, "node_modules", dependency);
+  const source = existsSync(join(ROOT, "node_modules", dependency)) ? join(ROOT, "node_modules", dependency) : own;
+  if (source === undefined || !existsSync(source)) {
     fail(`${dependency} is not installed at the repository root, so the sandbox cannot resolve it`);
     return;
   }
@@ -515,16 +552,51 @@ const link = (dependency) => {
   linked.add(dependency);
 };
 
-for (const { target } of installed) {
+for (const { name, target } of installed) {
   const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
+  const packageDir = publicPackages.find((candidate) => candidate.manifest.name === name)?.dir;
   for (const field of DEPENDENCY_FIELDS) {
-    for (const dependency of Object.keys(packed[field] ?? {})) link(dependency);
+    for (const dependency of Object.keys(packed[field] ?? {})) link(dependency, packageDir);
   }
 }
 
 // `@types/react` is a devDependency of @qadi/react rather than a dependency of
 // the tarball, and check 4 needs it to type-check the fixture's react import.
 link("@types/react");
+
+// ---------------------------------------------------------------------------
+// Peer-range probe (ADR-QD-242). `effect/ui` is `@stability unstable`, so the island ships its own package with a
+// tilde peer range where `@qadi/devtools` keeps its caret one: a subpath would put the caret range on files that
+// import `effect/ui`. The packed manifests are read, both ranges are printed, and the island's must be a tilde
+// range that admits the `effect` the sandbox resolved. The probe's own reading runs against planted cases first.
+// ---------------------------------------------------------------------------
+
+for (const [range, version, admitted] of TILDE_SELF_CHECK) {
+  if (tildeAdmits(range, version) !== admitted) {
+    fail(`[peer-range-self-check] planted case ${range} against ${version} was not judged as planted (${TILDE_SELF_CHECK.length} cases)`);
+  }
+}
+{
+  const peerEffect = (name) => {
+    const entry = installed.find((candidate) => candidate.name === name);
+    return entry === undefined
+      ? undefined
+      : JSON.parse(readFileSync(join(entry.target, "package.json"), "utf8")).peerDependencies?.effect;
+  };
+  const island = peerEffect("@qadi/devtools-ui");
+  const model = peerEffect("@qadi/devtools");
+  console.log(`@qadi/devtools-ui peer effect ${island ?? "(none)"}`);
+  console.log(`@qadi/devtools peer effect ${model ?? "(none)"}`);
+  const resolved = join(modules, "effect", "package.json");
+  if (island === undefined) fail("@qadi/devtools-ui is not packed or declares no peer effect, so the peer-range probe has nothing to read");
+  else if (!existsSync(resolved)) fail("the install did not resolve effect, so the peer-range probe has no version to admit");
+  else {
+    const version = JSON.parse(readFileSync(resolved, "utf8")).version;
+    if (!tildeAdmits(island, version)) {
+      fail(`@qadi/devtools-ui peers effect ${island}, which is not a tilde range admitting the installed effect ${version}`);
+    }
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Check 3 — every entry point imports through the exports map.
@@ -555,7 +627,11 @@ try {
   for (const line of output.trim().split("\n")) {
     const [name, count] = line.split(" ");
     const total = Number(count);
-    if (!Number.isInteger(total) || total === 0) {
+    if (TYPES_ONLY_ROOTS.has(name)) {
+      if (total !== 0) {
+        fail(`${name}: its root now has ${total} runtime export(s); remove it from TYPES_ONLY_ROOTS (${TYPES_ONLY_ROOTS.get(name)})`);
+      }
+    } else if (!Number.isInteger(total) || total === 0) {
       fail(`${name}: imported through its exports map but provided no runtime exports`);
     }
     runtimeExports += total;
@@ -924,6 +1000,14 @@ import {
   withheldSentence,
 } from "@qadi/devtools";
 import { DevtoolsDock, type DevtoolsDockProps } from "@qadi/devtools/react";
+import type {
+  DevtoolsHandle,
+  DockPlacement,
+  MountDevtoolsOptions,
+  ShellOptions,
+  ThemeChoice,
+  ToggleKey,
+} from "@qadi/devtools-ui";
 import { compileSql } from "@qadi/predicate-sql";
 import { compilePrismaWhere } from "@qadi/predicate-prisma";
 import {
@@ -1430,6 +1514,20 @@ expect("the store of a panel rendered alone is frozen", Object.isFrozen(unwiredH
 const external: ExternalStore<number> = makeExternalStore(1);
 external.set(2);
 expect("an external store holds what it was set to", external.getSnapshot(), 2);
+
+// The island's root names types only, each written against here so a broken declaration is a compile error.
+const islandPlacement: DockPlacement = "right";
+const islandTheme: ThemeChoice = "dark";
+const islandKey: ToggleKey = { code: "KeyQ", alt: true, shift: true };
+const islandShell: ShellOptions = { placement: islandPlacement, theme: islandTheme, toggleKey: islandKey };
+const islandOptions: MountDevtoolsOptions = { shell: islandShell };
+const islandHandle: DevtoolsHandle = {
+  configure: (options) => {
+    expect("an island handle is configured with the shell it was given", options.shell, islandShell);
+  },
+  unmount: () => {},
+};
+islandHandle.configure(islandOptions);
 const linkedGate: GateInstance = { ...gate, decisionId: decided.evaluationId };
 const gateLink: GateDecisionLink = gateDecisionLink(linkedGate, timeline);
 expect("a gate links to the timeline entry of the decision it rendered", gateLink._tag, "Linked");
