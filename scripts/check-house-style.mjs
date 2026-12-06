@@ -84,6 +84,15 @@
  * `effect/ui`. The companion `effect-ui-no-run-sync` is a line rule scoped by `under`. Both
  * carry planted self-tests.
  *
+ * **`devtools-ui-imports`** reads every module reach of `packages/devtools-ui/{src,test}` from the same
+ * syntax tree and holds each directory of the island to its own import set, so the headless state and
+ * lens code reaches neither React nor `effect/ui*`, the React wrapper reaches `react` only, the Effect UI
+ * wrapper reaches `effect/ui` only, and every other file reaches neither. The rows are matched
+ * first-match-wins from the longest path prefix, a specifier is compared whole, and a specifier that is
+ * not a string literal is refused in every row. It fails when its walk of `src` finds no file or its scan
+ * cannot run, and it carries planted self-tests in both directions (BEH-QD-935, INV-QD-478, AGENTS.md
+ * section 13b).
+ *
  * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
  * `HydrationCounts.ts` (its one `EXEMPTIONS` entry) may name core's five hydration counters, which
  * it writes to the default registry the dock reads, so an on-fiber write cannot detach the reader
@@ -4825,6 +4834,105 @@ const effectUiImportPlants = [
     failures += 1;
     console.error(
       `scripts/lib/signature-leaf-scan.mjs  [effect-ui-imports-scan] could not read the effect-ui reaches ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-242 / INV-QD-478 — the import set of each directory of `@qadi/devtools-ui`. The island's
+// headless state reaches neither React nor `effect/ui*`, so the two wrappers stay thin and the
+// renderer stays swappable. Read from the syntax tree through the scan `effect-ui-imports` uses.
+// ---------------------------------------------------------------------------
+const DEVTOOLS_UI_SRC = "packages/devtools-ui/src/";
+const DEVTOOLS_UI_TEST = "packages/devtools-ui/test/";
+/** Whether a specifier is `react`, `react-dom` or a path under either, compared whole: `react-is` is neither. */
+const underReact = (specifier) =>
+  specifier === "react" || specifier.startsWith("react/") || specifier === "react-dom" || specifier.startsWith("react-dom/");
+/**
+ * One row per directory of the island: the path prefix it governs, what it may reach, and whether a
+ * specifier is refused there. The rows are sorted longest prefix first below, so first-match-wins is the
+ * most specific row by construction and a row for `src/` never shadows `src/state/`.
+ */
+const DEVTOOLS_UI_ROWS = [
+  {
+    prefix: `${DEVTOOLS_UI_SRC}state/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
+].sort((a, b) => b.prefix.length - a.prefix.length);
+/** The row that governs the file at `rel`: a test is held to the row of the source directory it sits beside. */
+const devtoolsUiRowOf = (rel) => {
+  const asSource = rel.startsWith(DEVTOOLS_UI_TEST) ? DEVTOOLS_UI_SRC + rel.slice(DEVTOOLS_UI_TEST.length) : rel;
+  return DEVTOOLS_UI_ROWS.find((row) => asSource.startsWith(row.prefix));
+};
+/** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
+const devtoolsUiImportRefusal = (rel, reach) => {
+  const row = devtoolsUiRowOf(rel);
+  if (row === undefined) return undefined;
+  if (reach.specifier === null) return `${reach.form} with a non-literal module specifier`;
+  return row.refuses(reach.specifier)
+    ? `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}`
+    : undefined;
+};
+const DEVTOOLS_UI_PLANT_STATE = `${DEVTOOLS_UI_SRC}state/P.ts`;
+const devtoolsUiImportPlants = [
+  { what: "`useState` import from `react` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import { useState } from "react";\n', refused: true },
+  { what: "namespace import of `effect/Effect` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import * as Effect from "effect/Effect";\n', refused: false },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "devtools-ui-imports-"));
+  try {
+    const real = [DEVTOOLS_UI_SRC, DEVTOOLS_UI_TEST]
+      .flatMap((root) => listEffectUiFiles(join(ROOT, root)))
+      .map((file) => relative(ROOT, file));
+    if (!real.some((rel) => rel.startsWith(DEVTOOLS_UI_SRC))) {
+      throw new Error(`the walk of ${DEVTOOLS_UI_SRC} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...devtoolsUiImportPlants,
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const refusalsOf = (i) =>
+      parsed[i].flatMap((reach) => {
+        const reason = devtoolsUiImportRefusal(judged[i].rel, reach);
+        return reason === undefined ? [] : [{ reach, reason }];
+      });
+    real.forEach((rel, i) => {
+      for (const { reach, reason } of refusalsOf(i)) {
+        failures += 1;
+        console.error(`${rel}:${reach.line}  [devtools-ui-imports] ${reason} (BEH-QD-935, AGENTS.md section 13b).`);
+      }
+    });
+    devtoolsUiImportPlants.forEach((plant, j) => {
+      const refused = refusalsOf(real.length + j).length > 0;
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [devtools-ui-imports-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [devtools-ui-imports-scan] could not read the island's reaches ` +
         `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
