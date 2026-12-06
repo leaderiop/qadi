@@ -23,6 +23,8 @@ import {
   explanationOf,
   explanationText,
   deliveredSpansOf,
+  ForeignBaseline,
+  newestCallAt,
   isConnected,
   makeSilenceWindow,
   SILENCE_WINDOW_MILLIS,
@@ -82,6 +84,8 @@ const logOf = (...calls: ReadonlyArray<PortCall>): PortCallLog => ({ calls, drop
 
 const NOWHERE: ProcessReading = { environment: "server", wiring: WiringRead.NotHanded(), portCalls: undefined };
 
+const NOT_WAITING = { connectedAt: undefined, silentSince: undefined, baseline: ForeignBaseline.NotTaken() };
+
 /** A stream connected, no record, no stop, nothing read elsewhere: the input every case departs from. */
 const base: ExplanationInput = {
   connection: ConnectionView.Stream({ state: SourceState.Connected() }),
@@ -92,7 +96,7 @@ const base: ExplanationInput = {
   inProcess: { environment: "browser", wiring: WiringRead.NotHanded(), portCalls: undefined },
   elsewhere: undefined,
   guardCount: 0,
-  connectedAt: undefined,
+  baseline: ForeignBaseline.NotTaken(),
   silentSince: undefined,
 };
 
@@ -119,7 +123,7 @@ const conditions: ReadonlyArray<readonly [DockExplanation["_tag"], (input: Expla
     "ForeignLog",
     (i) => ({
       ...i,
-      connectedAt: 1_000,
+      baseline: ForeignBaseline.Taken({ newestAt: 1_000 }),
       elsewhere: elsewhere(i, { portCalls: logOf(callAt(2_000, "parent-a"), callAt(2_001, "parent-b", 1)) }),
     }),
   ],
@@ -269,12 +273,12 @@ describe("ForeignLog joins port calls to delivered records by parent span (DVISL
   const foreign = (calls: ReadonlyArray<PortCall>, patch: Partial<ExplanationInput> = {}): DockExplanation =>
     explanationOf({
       ...base,
-      connectedAt: 1_000,
+      baseline: ForeignBaseline.Taken({ newestAt: 1_000 }),
       elsewhere: { environment: "server", wiring: wiringWithSink(true), portCalls: logOf(...calls) },
       ...patch,
     });
 
-  it("three calls after the connection opened that no record accounts for read ForeignLog with calls 3", () => {
+  it("three calls newer than the baseline that no record accounts for read ForeignLog with calls 3", () => {
     const explanation = foreign([callAt(2_000, "p1"), callAt(2_001, "p2", 1), callAt(2_002, "p3", 2)]);
     assert.deepStrictEqual(explanation, DockExplanation.ForeignLog({ environment: "server", calls: 3 }));
   });
@@ -293,10 +297,24 @@ describe("ForeignLog joins port calls to delivered records by parent span (DVISL
     );
   });
 
-  it("calls from before the connection opened never count, and the opening instant does", () => {
-    assert.strictEqual(foreign([callAt(999, "old")])._tag, "Showing");
+  it("calls at or below the baseline never count, and the first one above it does", () => {
+    assert.strictEqual(foreign([callAt(999, "old"), callAt(1_000, "edge", 1)])._tag, "Showing");
     assert.deepStrictEqual(
-      foreign([callAt(999, "old"), callAt(1_000, "edge", 1)]),
+      foreign([callAt(999, "old"), callAt(1_000, "edge", 1), callAt(1_001, "new", 2)]),
+      DockExplanation.ForeignLog({ environment: "server", calls: 1 }),
+    );
+  });
+
+  it("a baseline of a reading that held no calls counts every call", () => {
+    const explanation = foreign([callAt(0, "first")], { baseline: ForeignBaseline.Taken({ newestAt: undefined }) });
+    assert.deepStrictEqual(explanation, DockExplanation.ForeignLog({ environment: "server", calls: 1 }));
+  });
+
+  it("the page's clock is not read: a baseline and calls hours away from any local time classify the same", () => {
+    const hoursAhead = 3 * 3_600_000;
+    assert.strictEqual(foreign([callAt(hoursAhead, "old")], { baseline: ForeignBaseline.Taken({ newestAt: hoursAhead }) })._tag, "Showing");
+    assert.deepStrictEqual(
+      foreign([callAt(hoursAhead + 1, "new")], { baseline: ForeignBaseline.Taken({ newestAt: hoursAhead }) }),
       DockExplanation.ForeignLog({ environment: "server", calls: 1 }),
     );
   });
@@ -307,17 +325,17 @@ describe("ForeignLog joins port calls to delivered records by parent span (DVISL
 
   it("a page whose reading holds no port calls (cache hits only) never reads foreign", () => {
     assert.strictEqual(foreign([])._tag, "Showing");
-    assert.strictEqual(tagOf({ ...base, connectedAt: 1_000, elsewhere: { ...NOWHERE, portCalls: undefined } }), "Showing");
+    assert.strictEqual(tagOf({ ...base, baseline: ForeignBaseline.Taken({ newestAt: 1_000 }), elsewhere: { ...NOWHERE, portCalls: undefined } }), "Showing");
   });
 
-  it("no known connection time means nothing counts as since the connection opened", () => {
-    assert.strictEqual(foreign([callAt(2_000, "p1")], { connectedAt: undefined })._tag, "Showing");
+  it("no baseline taken yet means nothing counts as newer than it", () => {
+    assert.strictEqual(foreign([callAt(2_000, "p1")], { baseline: ForeignBaseline.NotTaken() })._tag, "Showing");
   });
 
   it("only another process's calls count, never the ones this page sampled", () => {
     const input = {
       ...base,
-      connectedAt: 1_000,
+      baseline: ForeignBaseline.Taken({ newestAt: 1_000 }),
       inProcess: { environment: "browser", wiring: WiringRead.NotHanded(), portCalls: logOf(callAt(2_000, "p1")) },
     };
     assert.strictEqual(tagOf(input), "Showing");
@@ -326,7 +344,7 @@ describe("ForeignLog joins port calls to delivered records by parent span (DVISL
   it("the reading's own environment names it", () => {
     const explanation = explanationOf({
       ...base,
-      connectedAt: 0,
+      baseline: ForeignBaseline.Taken({ newestAt: 0 }),
       elsewhere: { environment: "edge", wiring: wiringWithSink(true), portCalls: logOf(callAt(5, "p1")) },
     });
     assert.deepStrictEqual(explanation, DockExplanation.ForeignLog({ environment: "edge", calls: 1 }));
@@ -515,7 +533,7 @@ describe("the model reads the wiring, the guards and the other process's calls (
     }),
   );
 
-  it.effect("port calls from before the connection never read foreign, and calls after it do, as soon as the reading is handed over", () =>
+  it.effect("port calls already in the reading when it is handed over never read foreign, and newer ones do, as soon as the reading is handed over", () =>
     Effect.gen(function* () {
       yield* TestClock.adjust("1 seconds");
       const state = yield* SubscriptionRef.make<SourceState>(SourceState.Connected());
@@ -537,6 +555,81 @@ describe("the model reads the wiring, the guards and the other process's calls (
       });
 
       assert.deepStrictEqual(model.explanation.getSnapshot(), DockExplanation.ForeignLog({ environment: "server", calls: 2 }));
+    }),
+  );
+
+  // The port calls' `at` is the other process's clock, so the rule compares calls with each other and never with this page's.
+  for (const [skew, pageNow, callBase] of [
+    ["a server clock hours ahead of the page", "1 seconds", 10_800_000],
+    ["a server clock hours behind the page", "5 hours", 0],
+  ] as const) {
+    it.effect(`${skew}: calls already in the reading when it is handed over are not foreign, and calls above them are`, () =>
+      Effect.gen(function* () {
+        yield* TestClock.adjust(pageNow);
+        const state = yield* SubscriptionRef.make<SourceState>(SourceState.Connected());
+        const source = streamSource(state);
+        const model = yield* makeDockModel();
+        model.configure({
+          source,
+          reading: { wiring: wiringWithSink(true), portCalls: logOf(callAt(callBase + 500, "early")) },
+        });
+        yield* settleTurns;
+        assert.strictEqual(shown(model), "Showing");
+
+        model.configure({
+          source,
+          reading: {
+            wiring: wiringWithSink(true),
+            portCalls: logOf(callAt(callBase + 500, "early"), callAt(callBase + 1_500, "p1", 1), callAt(callBase + 1_600, "p2", 2)),
+          },
+        });
+
+        assert.deepStrictEqual(model.explanation.getSnapshot(), DockExplanation.ForeignLog({ environment: "server", calls: 2 }));
+      }),
+    );
+  }
+
+  it.effect("a reading first handed over after the connection opened takes its baseline then, and a later reading keeps it", () =>
+    Effect.gen(function* () {
+      const state = yield* SubscriptionRef.make<SourceState>(SourceState.Connected());
+      const source = streamSource(state);
+      const model = yield* makeDockModel();
+      model.configure({ source });
+      yield* settleTurns;
+      assert.strictEqual(shown(model), "Showing");
+
+      model.configure({ source, reading: { wiring: wiringWithSink(true), portCalls: logOf(callAt(500, "early")) } });
+      assert.strictEqual(shown(model), "Showing");
+
+      model.configure({
+        source,
+        reading: { wiring: wiringWithSink(true), portCalls: logOf(callAt(500, "early"), callAt(900, "p1", 1)) },
+      });
+      assert.deepStrictEqual(model.explanation.getSnapshot(), DockExplanation.ForeignLog({ environment: "server", calls: 1 }));
+
+      model.configure({
+        source,
+        reading: {
+          wiring: wiringWithSink(true),
+          portCalls: logOf(callAt(500, "early"), callAt(900, "p1", 1), callAt(1_200, "p2", 2)),
+        },
+      });
+      assert.deepStrictEqual(model.explanation.getSnapshot(), DockExplanation.ForeignLog({ environment: "server", calls: 2 }));
+    }),
+  );
+
+  it.effect("a reading handed over with no calls counts every call that comes after it", () =>
+    Effect.gen(function* () {
+      const state = yield* SubscriptionRef.make<SourceState>(SourceState.Connected());
+      const source = streamSource(state);
+      const model = yield* makeDockModel();
+      model.configure({ source, reading: { wiring: wiringWithSink(true), portCalls: logOf() } });
+      yield* settleTurns;
+      assert.strictEqual(shown(model), "Showing");
+
+      model.configure({ source, reading: { wiring: wiringWithSink(true), portCalls: logOf(callAt(1, "p1")) } });
+
+      assert.deepStrictEqual(model.explanation.getSnapshot(), DockExplanation.ForeignLog({ environment: "server", calls: 1 }));
     }),
   );
 
@@ -690,15 +783,15 @@ describe("the silence window on its own (DVISL-06)", () => {
   it.effect("it holds nothing until told to expect a record, then the clock reading, then the same time once 30 s have run out", () =>
     Effect.gen(function* () {
       const window = yield* makeSilenceWindow();
-      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: undefined, silentSince: undefined });
+      assert.deepStrictEqual(window.state.getSnapshot(), NOT_WAITING);
 
       yield* TestClock.adjust("5 seconds");
       window.expectRecord(true);
       yield* settleTurns;
-      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 5_000, silentSince: undefined });
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 5_000, silentSince: undefined, baseline: ForeignBaseline.NotTaken() });
 
       yield* TestClock.adjust(`${SILENCE_WINDOW_MILLIS} millis`);
-      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 5_000, silentSince: 5_000 });
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 5_000, silentSince: 5_000, baseline: ForeignBaseline.NotTaken() });
     }),
   );
 
@@ -710,10 +803,10 @@ describe("the silence window on its own (DVISL-06)", () => {
       yield* TestClock.adjust("10 seconds");
 
       window.expectRecord(false);
-      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: undefined, silentSince: undefined });
+      assert.deepStrictEqual(window.state.getSnapshot(), NOT_WAITING);
       yield* TestClock.adjust("60 seconds");
 
-      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: undefined, silentSince: undefined });
+      assert.deepStrictEqual(window.state.getSnapshot(), NOT_WAITING);
     }),
   );
 
@@ -728,7 +821,33 @@ describe("the silence window on its own (DVISL-06)", () => {
       yield* settleTurns;
       yield* TestClock.adjust("10 seconds");
 
-      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 0, silentSince: 0 });
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 0, silentSince: 0, baseline: ForeignBaseline.NotTaken() });
     }),
   );
+
+  it.effect("the first hand-over of a wait fixes the baseline and a later one, or one outside a wait, changes nothing", () =>
+    Effect.gen(function* () {
+      const window = yield* makeSilenceWindow();
+      window.handOver(7);
+      assert.deepStrictEqual(window.state.getSnapshot(), NOT_WAITING);
+
+      window.expectRecord(true);
+      window.handOver(500);
+      yield* settleTurns;
+      window.handOver(900);
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 0, silentSince: undefined, baseline: ForeignBaseline.Taken({ newestAt: 500 }) });
+
+      window.expectRecord(false);
+      window.expectRecord(true);
+      window.handOver(undefined);
+      yield* settleTurns;
+      assert.deepStrictEqual(window.state.getSnapshot(), { connectedAt: 0, silentSince: undefined, baseline: ForeignBaseline.Taken({ newestAt: undefined }) });
+    }),
+  );
+
+  it("the newest call of a log is the largest `at`, whatever the order, and none for no log or an empty one", () => {
+    assert.strictEqual(newestCallAt(logOf(callAt(5, "a"), callAt(9, "b", 1), callAt(7, "c", 2))), 9);
+    assert.strictEqual(newestCallAt(logOf()), undefined);
+    assert.strictEqual(newestCallAt(undefined), undefined);
+  });
 });

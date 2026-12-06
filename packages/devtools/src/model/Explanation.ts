@@ -17,9 +17,10 @@
  * way in.
  *
  * `ForeignLog` is the one case read from another process: a reading taken elsewhere whose port
- * calls started after the connection opened and joined no delivered record by `parentSpanId`
- * (ADR-QD-234). Activity alone would call a page that only hits its cache foreign, and matching log
- * epochs needs a hello frame the stream does not carry.
+ * calls are newer than the newest one it held when it was first handed over after the connection
+ * opened, and joined no delivered record by `parentSpanId` (ADR-QD-234). Activity alone would call a
+ * page that only hits its cache foreign, and matching log epochs needs a hello frame the stream does
+ * not carry.
  *
  * The 30 s window is a `Clock`-driven fiber in the model's own scope (`makeSilenceWindow`), so the
  * model reads no timer of its own and the window is exact under `TestClock`.
@@ -102,12 +103,26 @@ export const IN_PROCESS_ENVIRONMENT = "browser";
 export const ELSEWHERE_ENVIRONMENT = "server";
 
 /**
+ * The newest port call a reading taken elsewhere held when it was first handed over after the connection
+ * opened, in that process's own clock.
+ *
+ * `NotTaken` until a reading has been handed over; `Taken` with no `newestAt` for a reading that held no
+ * calls, which every later call is newer than.
+ */
+export type ForeignBaseline = Data.TaggedEnum<{
+  NotTaken: {};
+  Taken: { readonly newestAt: number | undefined };
+}>;
+
+export const ForeignBaseline = Data.taggedEnum<ForeignBaseline>();
+
+/**
  * Everything `explanationOf` decides from, as plain values.
  *
  * `inProcess` is what this page sampled and `elsewhere` a reading taken in another process, if one
  * was supplied. `delivered` reads the `spanId`s of the records the log holds, which a port call joins
  * by `parentSpanId`; it is a thunk because only an empty log asks, so a busy one pays nothing.
- * `connectedAt` and `silentSince` come from `makeSilenceWindow`.
+ * `baseline` and `silentSince` come from `makeSilenceWindow`.
  */
 export interface ExplanationInput {
   readonly connection: ConnectionView;
@@ -118,7 +133,7 @@ export interface ExplanationInput {
   readonly inProcess: ProcessReading;
   readonly elsewhere: ProcessReading | undefined;
   readonly guardCount: number;
-  readonly connectedAt: number | undefined;
+  readonly baseline: ForeignBaseline;
   readonly silentSince: number | undefined;
 }
 
@@ -157,25 +172,31 @@ const sinkAbsent = (reading: ProcessReading): boolean =>
   reading.wiring._tag === "Read" &&
   reading.wiring.report.ports.some((row) => row.port === "DecisionSink" && !row.present);
 
+/** The newest `at` among a reading's port calls, `undefined` when it holds none. */
+export const newestCallAt = (log: PortCallLog | undefined): number | undefined =>
+  log === undefined || log.calls.length === 0 ? undefined : log.calls.reduce((newest, call) => Math.max(newest, call.at), -Infinity);
+
 /**
- * The port calls another process made since the connection opened that no delivered record accounts
- * for, and what that process is called; `undefined` when there are none.
+ * The port calls another process made after the newest one its reading held when it was first handed
+ * over, that no delivered record accounts for, and what that process is called; `undefined` when there
+ * are none.
  *
- * A call counts when it started at or after `connectedAt` and names a parent span no delivered record
- * carries. A call with no parent was not made by an evaluation, and one from before the connection
- * belongs to a decision the stream could not have delivered.
+ * A call counts when it started after the baseline and names a parent span no delivered record carries.
+ * A call with no parent was not made by an evaluation, and one at or below the baseline was already in
+ * the reading before it was handed over, so a decision the stream could not have delivered.
  *
- * Skew limit: `call.at` is the other process's clock and `connectedAt` is this page's, so the cut is
- * only as exact as the two clocks agree. A server behind this page by `d` milliseconds hides its calls
- * from the first `d` after the connection, and one ahead by `d` counts the last `d` before it. A
- * single-clock rule is the owner's decision to make (WR-65): it changes what `connectedAt` means.
+ * Both sides of the comparison are the other process's own timestamps, so a skew between its clock and
+ * this page's moves nothing. A call that shares the baseline's millisecond is read as already there.
  */
 const foreignOf = (input: ExplanationInput): { readonly environment: string; readonly calls: number } | undefined => {
-  const { connectedAt, elsewhere } = input;
-  if (connectedAt === undefined || elsewhere === undefined) return undefined;
+  const { baseline, elsewhere } = input;
+  if (!ForeignBaseline.$is("Taken")(baseline) || elsewhere === undefined) return undefined;
   const delivered = input.delivered();
   const calls = (elsewhere.portCalls?.calls ?? []).filter(
-    (call) => call.at >= connectedAt && call.parentSpanId !== undefined && !delivered.has(call.parentSpanId),
+    (call) =>
+      (baseline.newestAt === undefined || call.at > baseline.newestAt) &&
+      call.parentSpanId !== undefined &&
+      !delivered.has(call.parentSpanId),
   ).length;
   return calls === 0 ? undefined : { environment: elsewhere.environment, calls };
 };
@@ -366,13 +387,18 @@ export const explanationAlert: (explanation: DockExplanation) => string | undefi
   }),
 );
 
-/** What the silence window knows: when the wait began and, once it has run out, the same time again. */
+/**
+ * What the silence window knows: when the wait began and, once it has run out, the same time again, in
+ * this page's clock, and the baseline the `ForeignLog` rule compares the other process's calls with,
+ * which is in that process's clock and never compared with the first two.
+ */
 export interface SilenceState {
   readonly connectedAt: number | undefined;
   readonly silentSince: number | undefined;
+  readonly baseline: ForeignBaseline;
 }
 
-const NOT_WAITING: SilenceState = { connectedAt: undefined, silentSince: undefined };
+const NOT_WAITING: SilenceState = { connectedAt: undefined, silentSince: undefined, baseline: ForeignBaseline.NotTaken() };
 
 /** The window `explanationOf` reads, and the one call that says whether the model is waiting for a first record. */
 export interface SilenceWindow {
@@ -381,10 +407,16 @@ export interface SilenceWindow {
    * Says whether the source is connected with no record, which is what the window waits on.
    *
    * Entering the wait reads the clock and sleeps `SILENCE_WINDOW_MILLIS`; leaving it, for a record, a
-   * state change or a clear, interrupts the sleep and forgets the time. Saying what is already said does
-   * nothing.
+   * state change or a clear, interrupts the sleep and forgets the time and the baseline. Saying what is
+   * already said does nothing.
    */
   readonly expectRecord: (expecting: boolean) => void;
+  /**
+   * Hands over the newest call `at` of the reading taken elsewhere, `undefined` when it holds none.
+   *
+   * The first hand-over of a wait fixes the baseline; later ones, and any outside a wait, change nothing.
+   */
+  readonly handOver: (newestAt: number | undefined) => void;
 }
 
 /**
@@ -396,10 +428,20 @@ export const makeSilenceWindow = Effect.fn("qadi.devtools.makeSilenceWindow")(fu
   const state = makeExternalStore<SilenceState>(NOT_WAITING);
   const run = yield* makeSupersedingRun();
   let expecting = false;
+  let connectedAt: number | undefined;
+  let silentSince: number | undefined;
+  let baseline: ForeignBaseline = ForeignBaseline.NotTaken();
+  // A baseline taken before the fiber has read the clock waits in `baseline` and is published with the time.
+  const publish = () => {
+    if (connectedAt !== undefined) state.set({ connectedAt, silentSince, baseline });
+  };
 
   const expectRecord = (next: boolean): void => {
     if (next === expecting || run.closed()) return;
     expecting = next;
+    connectedAt = undefined;
+    silentSince = undefined;
+    baseline = ForeignBaseline.NotTaken();
     if (!next) {
       run.stop();
       state.set(NOT_WAITING);
@@ -408,14 +450,26 @@ export const makeSilenceWindow = Effect.fn("qadi.devtools.makeSilenceWindow")(fu
     run.fork(
       run.begin(),
       Effect.gen(function* () {
-        const connectedAt = yield* Clock.currentTimeMillis;
-        yield* Effect.sync(() => state.set({ connectedAt, silentSince: undefined }));
+        const now = yield* Clock.currentTimeMillis;
+        yield* Effect.sync(() => {
+          connectedAt = now;
+          publish();
+        });
         yield* Effect.sleep(SILENCE_WINDOW_MILLIS);
-        yield* Effect.sync(() => state.set({ connectedAt, silentSince: connectedAt }));
+        yield* Effect.sync(() => {
+          silentSince = now;
+          publish();
+        });
       }),
     );
   };
 
-  const window: SilenceWindow = { state: { subscribe: state.subscribe, getSnapshot: state.getSnapshot }, expectRecord };
+  const handOver = (newestAt: number | undefined): void => {
+    if (!expecting || ForeignBaseline.$is("Taken")(baseline)) return;
+    baseline = ForeignBaseline.Taken({ newestAt });
+    publish();
+  };
+
+  const window: SilenceWindow = { state: { subscribe: state.subscribe, getSnapshot: state.getSnapshot }, expectRecord, handOver };
   return window;
 });

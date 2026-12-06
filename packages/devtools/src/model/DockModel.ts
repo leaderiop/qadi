@@ -71,6 +71,7 @@ import {
   IN_PROCESS_ENVIRONMENT,
   isConnected,
   makeSilenceWindow,
+  newestCallAt,
   type SilenceState,
 } from "./Explanation.ts";
 import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts";
@@ -496,8 +497,14 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // The window waits on a source that is connected and has delivered nothing. It is told on every change
   // of either, so a record, a clear, a reconnect and a new source each end or begin a wait.
   const silence = yield* makeSilenceWindow();
-  const rearm = () =>
+  // The other process's reading, handed to the window so it fixes the baseline the first time one is in hand.
+  const handOver = () => {
+    if (held.reading !== undefined) silence.handOver(newestCallAt(held.reading.portCalls));
+  };
+  const rearm = () => {
     silence.expectRecord(isConnected(timelineFeed.connection.getSnapshot()) && timeline.getSnapshot().entries.length === 0);
+    handOver();
+  };
   timelineFeed.connection.subscribe(rearm);
   timeline.subscribe(rearm);
   // Reads the in-process reading as sampled, not as merged: a supplied reading wins the merge, and it is
@@ -535,7 +542,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
                 portCalls: key.supplied.portCalls,
               },
         guardCount: key.guards,
-        connectedAt: key.window.connectedAt,
+        baseline: key.window.baseline,
         silentSince: key.window.silentSince,
       });
       if (Equal.equals(next, shown)) return shown;
@@ -592,7 +599,9 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         // A reading that moved is a new shown reading, which the cards follow through
         // their parent.
         () => shownReading.refresh(),
-        // The supplied reading names another process, so a reading that moved can change the explanation.
+        // The supplied reading names another process, so a reading that moved can change the explanation,
+        // and the first one handed over in a wait fixes the baseline its calls are judged against.
+        () => handOver(),
         () => explanation.refresh(),
         // The feed's restart empties the pending batch and sets its bound without publishing a store `bounds`
         // listens to, so what the steps above left behind is read here, and moves nothing when it matches.

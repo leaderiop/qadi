@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_
 
@@ -569,8 +569,13 @@ REQUIREMENT: `DockModel.explanation` MUST be one case of the nine above, chosen 
 REQUIREMENT: `Silent` MUST be chosen when the source is connected, a wiring report says the sink is present
              and nothing has arrived in 30 s, read on the injected `Clock` and exact under `TestClock`; the
              first 30 s of a connected, empty, wired dock read `Showing`. `ForeignLog` MUST join the port
-             calls that ran in the other process against the spans this log delivered, by parent span, and a
-             clear of the log starts a new wait from the clear. `SinkAbsent` MUST read the in-process report
+             calls that ran in the other process against the spans this log delivered, by parent span, and
+             count only the calls newer than a baseline: the newest call `at` the other process's reading
+             held the first time it was handed over in the current wait (no baseline, or none yet, counts
+             nothing; a reading with no calls then counts every later call). The comparison MUST be between
+             that process's own timestamps and MUST NOT read this page's clock, so a server clock hours
+             ahead of or behind the page classifies the same. A clear of the log, or a reconnect, ends the
+             wait and starts a new one from the clear with a new baseline. `SinkAbsent` MUST read the in-process report
              for a record log and the supplied reading for a stream.
 
 REQUIREMENT: A `Refused` MUST never imply a retry and `Silent` MUST name both causes. Plurals MUST be
