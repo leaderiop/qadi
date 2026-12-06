@@ -760,13 +760,13 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         display: none;
       }
 
-      .status .line {
+      :is(.status, .row-result) .line {
         display: flex;
         align-items: center;
         gap: 8px;
       }
 
-      .status .word {
+      :is(.status, .row-result) .word {
         font-family: var(--font-mono);
         font-size: 13px;
         font-weight: 600;
@@ -781,12 +781,12 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         color: var(--parchment);
       }
 
-      .status .sentence {
+      :is(.status, .row-result) .sentence {
         max-width: 68ch;
         margin: 8px 0 0;
       }
 
-      .status .line + .sentence {
+      :is(.status, .row-result) .line + .sentence {
         margin-top: 8px;
       }
 
@@ -795,7 +795,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         color: var(--parchment);
       }
 
-      .status .mono {
+      :is(.status, .row-result) .mono {
         margin: 16px 0 0;
         font-family: var(--font-mono);
         font-size: 13px;
@@ -878,6 +878,173 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         min-width: 0;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
+      }
+
+      /* Assertions: the rows are built by the page script, so their controls restate the field and button looks. */
+      #add-row {
+        flex: none;
+        margin: 8px 0 0;
+        border: 1px solid var(--footnote);
+        background: transparent;
+        color: var(--parchment);
+      }
+
+      #add-row:hover {
+        border-color: var(--gold);
+      }
+
+      #rows-note {
+        margin: 16px 0 0;
+        color: var(--testimony-bright);
+        overflow-wrap: anywhere;
+      }
+
+      #rows-note:empty {
+        display: none;
+      }
+
+      #rows-note .label {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--gold-bright);
+      }
+
+      .rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .rows > li {
+        min-width: 0;
+      }
+
+      .rows > li + li {
+        margin-top: 16px;
+      }
+
+      .row-card {
+        min-width: 0;
+        margin: 0;
+        padding: 16px;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--ink-raised);
+      }
+
+      .row-card legend {
+        padding: 0 8px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--parchment);
+      }
+
+      .row-card label {
+        display: block;
+        margin: 16px 0 4px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--parchment-dim);
+      }
+
+      .row-card legend + label {
+        margin-top: 0;
+      }
+
+      .row-card textarea,
+      .row-card select {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 12px 16px;
+        border: 1px solid var(--footnote);
+        border-radius: 6px;
+        background: var(--ink-void);
+        color: var(--parchment-code);
+        caret-color: var(--teal-bright);
+        font-family: var(--font-mono);
+        font-size: 16px;
+        line-height: 1.5;
+        font-variant-ligatures: none;
+        font-feature-settings: "liga" 0;
+        tab-size: 2;
+      }
+
+      .row-card textarea {
+        resize: vertical;
+        white-space: pre;
+        overflow: auto;
+      }
+
+      .row-card textarea:hover,
+      .row-card select:hover {
+        border-color: var(--testimony-bright);
+      }
+
+      .row-card textarea[aria-invalid="true"] {
+        border-color: var(--gold);
+      }
+
+      .row-card textarea::selection {
+        background: oklch(0.72 0.15 195 / 0.3);
+      }
+
+      .row-result {
+        margin: 16px 0 0;
+      }
+
+      .row-result svg {
+        width: 12px;
+        height: 12px;
+      }
+
+      .row-result[data-mark="matches"] .word {
+        color: var(--parchment);
+      }
+
+      button.remove-row {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        margin: 16px 0 0;
+        padding: 12px 20px;
+        border: 1px solid var(--footnote);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--parchment);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button.remove-row:hover {
+        border-color: var(--gold);
+      }
+
+      @media (min-width: 40rem) {
+        .row-card textarea,
+        .row-card select {
+          font-size: 13px;
+        }
+
+        button.remove-row {
+          width: auto;
+          margin-left: auto;
+        }
       }
     </style>
   </head>
@@ -1101,7 +1268,16 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
             </section>
           </div>
 
-          <div id="panel-assertions" class="tabpanel" role="tabpanel" aria-labelledby="tab-assertions" hidden></div>
+          <div id="panel-assertions" class="tabpanel" role="tabpanel" aria-labelledby="tab-assertions" hidden>
+            <p class="purpose">
+              Run several subjects against the policy, resource and action above. Each row says what you expect, and is
+              marked against the real decision.
+            </p>
+            <button id="add-row" type="button">Add row</button>
+            <p id="rows-note" role="status" aria-live="polite"></p>
+            <div id="assertions-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
+            <ol id="rows" class="rows"></ol>
+          </div>
           <div id="panel-diff" class="tabpanel" role="tabpanel" aria-labelledby="tab-diff" hidden></div>
           <div id="panel-who" class="tabpanel" role="tabpanel" aria-labelledby="tab-who" hidden></div>
 

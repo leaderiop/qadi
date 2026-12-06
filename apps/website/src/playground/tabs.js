@@ -26,8 +26,8 @@
  * @property {string} kind The request kind the tab asks and the tab's name (`tab-<kind>`).
  * @property {HTMLElement} status The tab's status block, for scrolling it into view.
  * @property {() => string} inputsKey Every input the tab's answer depends on, as one string; equal keys, same answer.
- * @property {() => { readonly kind: string, readonly input: unknown }} request The request the tab asks now.
- * @property {(outcome: any) => void} show Writes an answer into the tab.
+ * @property {() => { readonly kind: string, readonly input: unknown } | undefined} request The request the tab asks now; `undefined` when it has nothing to ask (no rows), and the page then shows the tab with no outcome.
+ * @property {(outcome: any) => void} show Writes an answer into the tab; `undefined` writes the tab's empty state.
  * @property {(kind: import("./view.js").LifecycleKind, message?: string) => void} showLifecycle Writes an evaluator state into the tab's status block.
  */
 

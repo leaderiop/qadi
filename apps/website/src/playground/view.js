@@ -240,6 +240,113 @@ export const sqlView = (outcome, dialect) => {
 };
 
 /**
+ * One assertion row's result line. `matches` is the neutral filled square, `notice` the gold hollow diamond: a row
+ * that differs, was refused or failed is never a Deny, so it is never the Deny mark.
+ *
+ * @typedef {object} RowView
+ * @property {number} index The row's 0-based position in the request.
+ * @property {"matches" | "notice"} mark
+ * @property {string} word
+ * @property {string} sentence
+ * @property {string} [mono] Engine text in a mono block; absent hides it.
+ * @property {boolean} [invalid] True for a refused subject, whose textarea is marked invalid.
+ */
+
+/**
+ * @typedef {object} AssertionsView
+ * @property {import("./tabs.js").StatusView} status
+ * @property {ReadonlyArray<RowView>} rows Empty for a whole-request refusal: no row is marked then.
+ */
+
+/** @type {import("./tabs.js").StatusView} */
+const NO_ROWS = { state: "empty", sentence: "No rows yet. Add a row to run a subject against this policy." };
+
+/** The Assertions status block with no rows: a sentence, no request behind it. */
+export const assertionsEmptyView = () => NO_ROWS;
+
+/**
+ * The Assertions status block while `count` rows run.
+ *
+ * @param {number} count
+ * @returns {import("./tabs.js").StatusView}
+ */
+export const assertionsRunningView = (count) =>
+  statusLifecycleView("running", count === 1 ? "Running 1 row..." : `Running ${count} rows...`);
+
+/**
+ * The count line: fixed words and counts only, never visitor text.
+ *
+ * @param {{ readonly total: number, readonly matches: number, readonly differs: number, readonly refused: number, readonly failed: number }} counts
+ */
+const countLine = ({ total, matches, differs, refused, failed }) => {
+  if (matches === total) return total === 1 ? "The row matches." : `All ${total} rows match.`;
+  return [
+    `${matches} of ${total} rows match.`,
+    ...(differs > 0 ? [differs === 1 ? "1 differs." : `${differs} differ.`] : []),
+    ...(refused > 0 ? [`${refused} refused.`] : []),
+    ...(failed > 0 ? [`${failed} failed.`] : []),
+  ].join(" ");
+};
+
+/**
+ * The Assertions answer: each row's result compared with what the visitor expected of it, and the count line. A row
+ * is marked from core's decision alone, and a row that is not a decision is never a Deny. Rows keep input order and
+ * two equal rows are two rows.
+ *
+ * @param {ReadonlyArray<"Allow" | "Deny">} expectations Each asked row's expected verdict, in request order.
+ * @param {import("./engine.js").AssertionsOutcome} outcome
+ * @returns {AssertionsView}
+ */
+export const assertionsView = (expectations, outcome) => {
+  if (outcome._tag === "Refused") return { status: statusRefusedView(outcome), rows: [] };
+  if (outcome.rows.length === 0) return { status: NO_ROWS, rows: [] };
+  const counts = { total: outcome.rows.length, matches: 0, differs: 0, refused: 0, failed: 0 };
+  /** @type {Array<RowView>} */
+  const rows = [];
+  for (const row of outcome.rows) {
+    const { index } = row;
+    if (row._tag === "RowRefused") {
+      counts.refused += 1;
+      rows.push({
+        index,
+        mark: "notice",
+        word: "Refused",
+        sentence: `The subject ${REFUSAL_SENTENCE[row.reason]} Nothing was evaluated for this row.`,
+        ...(row.message === "" ? {} : { mono: row.message }),
+        invalid: true,
+      });
+    } else if (row._tag === "RowFailed") {
+      counts.failed += 1;
+      rows.push({
+        index,
+        mark: "notice",
+        word: "Failed",
+        sentence: `Evaluation failed with ${cutForNotice(row.error)}. No decision was made for this row; this is not a Deny.`,
+        ...(row.message === "" ? {} : { mono: row.message }),
+      });
+    } else {
+      const expected = expectations[index];
+      if (expected === undefined) throw new Error(`playground: row ${index} has no expectation`);
+      const sentence = `Expected ${expected}; got ${row.verdict}.`;
+      if (row.verdict === expected) {
+        counts.matches += 1;
+        rows.push({ index, mark: "matches", word: "Matches", sentence });
+      } else {
+        counts.differs += 1;
+        rows.push({
+          index,
+          mark: "notice",
+          word: "Differs",
+          sentence,
+          ...(row.verdict === "Deny" ? { mono: `Reason: ${row.reason ?? ""}` } : {}),
+        });
+      }
+    }
+  }
+  return { status: { state: "answered", sentence: countLine(counts) }, rows };
+};
+
+/**
  * The panels for a lifecycle state: `undefined` keeps the previous panels (loading and running wait for a
  * reply), and every other kind made no decision, so it shows the empty line.
  *

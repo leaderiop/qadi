@@ -8,6 +8,7 @@
  * because policy names, roles and engine messages are visitor text.
  */
 import presets from "../data/playground-presets.json";
+import { assertionsController } from "./assertions.js";
 import { sqlController } from "./sql.js";
 import { decodeFragment, encodeState, presetFragment } from "./share.js";
 import { mountTabs, selectedTab } from "./tabs.js";
@@ -474,8 +475,9 @@ const ask = (kind, input) => {
 /** @param {import("./tabs.js").TabController} controller */
 const askTab = (controller) => {
   lastKey.set(controller.kind, controller.inputsKey());
-  const { kind, input } = controller.request();
-  ask(kind, input);
+  const request = controller.request();
+  if (request === undefined) controller.show(undefined);
+  else ask(request.kind, request.input);
 };
 
 /** The shown tab's controller, or `undefined` when the Result tab is shown. */
@@ -630,6 +632,9 @@ plainToggle.addEventListener("change", () => {
 
 const sql = sqlController({ fields: currentFields, markRefused, ask: () => runTab("sql") });
 controllers.set(sql.kind, sql);
+
+const assertions = assertionsController({ fields: currentFields, markRefused });
+controllers.set(assertions.kind, assertions);
 
 // Selecting a tab asks it only when an input changed since its last request; otherwise it shows its last answer.
 mountTabs({
