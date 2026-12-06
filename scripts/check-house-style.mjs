@@ -1324,7 +1324,6 @@ const PORT_DOUBLE_BUDGET = {
   // A staging error as a value: the `CommitFailed` cause the outcome carries.
   "packages/audit/test/AuditWriteOutcome.test.ts": 1,
   // A comparison row's error, as data handed to the table.
-  "packages/devtools/test/react/WhatIfTable.test.tsx": 1,
   // The same row, in the island: a comparison row's error, as data handed to the table. Plan 34 deletes the old row with the old file.
   "packages/devtools-ui/test/ported/WhatIfTable.test.ts": 1,
   // Every enforcement error's response mapping.
