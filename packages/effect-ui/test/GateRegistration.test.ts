@@ -397,3 +397,50 @@ describe("a registry shared by several pages", () => {
     }).pipe(Effect.scoped),
   );
 });
+
+/** A page placing one `Cannot` for `adminOnly`, which denies alice. */
+const cannotPage = Component.define({ name: "CannotPageForServer", model: Schema.Number, message: Schema.Never }).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) =>
+    Cannot(h, {
+      props: { policy: catalog.ref("adminOnly") },
+      view: ({ render }) => h.el("span").children(render({ denied: () => "no" }) ?? ""),
+    }),
+});
+
+describe("an Effect UI gate is enumerable and not locatable (DVISL-07, ADR-QD-243)", () => {
+  it.effect("a registered Can and Cannot hand the registry no element: the gate is headless and has no node of its own", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const state = yield* stateOf(alice);
+      const elements = yield* Effect.gen(function* () {
+        yield* TestHost.mount(canPage, {});
+        yield* TestHost.mount(cannotPage, {});
+        yield* TestHost.settle;
+        return gates.instances().map((instance) => [instance.kind, instance.element]);
+      }).pipe(Effect.scoped, Effect.provide(host(state, gates)));
+      assert.deepStrictEqual(elements, [
+        ["Can", undefined],
+        ["Cannot", undefined],
+      ]);
+    }),
+  );
+
+  it.effect("under the server role a Cannot registers nothing and renders as with no registry", () =>
+    Effect.gen(function* () {
+      const state = yield* stateOf(alice);
+      const gates = makeGateRegistry();
+      const text = (layer: ReturnType<typeof host>) =>
+        Effect.gen(function* () {
+          const root = yield* TestHost.mount(cannotPage, {});
+          yield* TestHost.settle;
+          return root.text();
+        }).pipe(Effect.scoped, Effect.provide(layer));
+      const served = yield* text(host(state, gates, "server"));
+      const bare = yield* text(host(state, undefined));
+      assert.strictEqual(served, bare);
+      assert.deepStrictEqual(gates.instances(), []);
+    }),
+  );
+});
