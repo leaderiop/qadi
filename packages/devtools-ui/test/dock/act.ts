@@ -10,5 +10,5 @@ import { act } from "react";
 // React reads this flag to decide whether an update outside `act` is worth a warning.
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
-/** Runs `step`, then flushes the renders and effects it scheduled; resolves with what `step` returned. */
-export const inAct = <A>(step: () => A): Promise<A> => act(() => step());
+/** Runs `step`, then flushes the renders and effects it scheduled; resolves with what `step` returned, awaited. */
+export const inAct = async <A>(step: () => A): Promise<Awaited<A>> => await act(async () => await step());
