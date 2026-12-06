@@ -80,6 +80,10 @@ export const WORKER_SINKS = Object.freeze([
   { name: "eval(", pattern: /(?<![\w$])eval\s*\(/ },
   { name: "new Function", pattern: /\bnew\s+Function\b/ },
   { name: "importScripts", pattern: /\bimportScripts\b/ },
+  // The bare call a bundled library uses for a globalThis shim, and how a minifier writes an indirect eval.
+  { name: "Function(", pattern: /(?<![\w$.])Function\s*\(/ },
+  { name: "indirect eval", pattern: /\(\s*0\s*,\s*eval\s*\)/ },
+  { name: "string timer", pattern: /\bset(?:Timeout|Interval)\s*\(\s*["'`]/ },
 ]);
 
 /** Gzip size of `text` as UTF-8, with zlib's defaults (level 6): the one stated method. */
@@ -583,6 +587,22 @@ export const BUNDLE_SELF_CHECK = Object.freeze([
   }),
   planted("importScripts in a worker chunk", "holds importScripts", (s) => {
     s.chunks.set(WORKER, `const a="${FINGERPRINT}";importScripts("x.js")`);
+    return s;
+  }),
+  planted("a bare Function( call in a worker chunk", "holds Function(", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";const g=Function("return this")()`);
+    return s;
+  }),
+  planted("an indirect eval in a worker chunk", "holds indirect eval", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";(0,eval)("1")`);
+    return s;
+  }),
+  planted("a string setTimeout in a worker chunk", "holds string timer", (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";setTimeout("go()",1)`);
+    return s;
+  }),
+  planted("a function-valued setTimeout and a method named Function are clean", [], (s) => {
+    s.chunks.set(WORKER, `const a="${FINGERPRINT}";setTimeout(go,1);x.Function(1);const o=function(){}`);
     return s;
   }),
   planted("a fingerprint the worker lacks", "is in no worker chunk", (s) => {
