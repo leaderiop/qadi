@@ -6,6 +6,7 @@ import {
   Deny,
   Failed,
   MissingResource,
+  ObligationRecord,
   StoredRecord,
   hasPermission,
   makeSubjectId,
@@ -53,3 +54,10 @@ export const timelineOf = (count: number, capacity = Math.max(count, 1)): Timeli
 
 /** The entry keys of a timeline, oldest first. */
 export const keysOf = (timeline: Timeline): ReadonlyArray<string> => timeline.entries.map(entryKey);
+
+/** An obligation outcome whose decision never arrived: a record with no verdict. */
+export const orphan = (id: string, at: number): StoredRecord =>
+  new StoredRecord({
+    environment: "Server",
+    record: new ObligationRecord({ evaluationId: id, at, outcome: "Discharged", obligationIds: ["audit"] }),
+  });
