@@ -164,6 +164,11 @@ const sinkAbsent = (reading: ProcessReading): boolean =>
  * A call counts when it started at or after `connectedAt` and names a parent span no delivered record
  * carries. A call with no parent was not made by an evaluation, and one from before the connection
  * belongs to a decision the stream could not have delivered.
+ *
+ * Skew limit: `call.at` is the other process's clock and `connectedAt` is this page's, so the cut is
+ * only as exact as the two clocks agree. A server behind this page by `d` milliseconds hides its calls
+ * from the first `d` after the connection, and one ahead by `d` counts the last `d` before it. A
+ * single-clock rule is the owner's decision to make (WR-65): it changes what `connectedAt` means.
  */
 const foreignOf = (input: ExplanationInput): { readonly environment: string; readonly calls: number } | undefined => {
   const { connectedAt, elsewhere } = input;
