@@ -665,7 +665,7 @@ Plans:
   - Also settle shadow-root focus and ARIA in the target browsers, and the CSP and `adoptedStyleSheets` fallback. Open root only (a closed root breaks Playwright, axe and the lens).
   - If Effect UI wins, `effect/ui` and `effect/ui/kit` imports in the island directory are a closed set (a new rule, an AGENTS section and an ADR for the `kit` widening); the lens moves to `devtools/lens`, pure.
   - UI spec starts from the interactive example in `.planning/devtools-enhancement/index.html`; run `/gsd-ui-phase 122` first.
-**Plans**: 28/35 plans executed
+**Plans**: 29/35 plans executed
 
 Plans:
 - [x] 122-01 (W1): Reserve every phase id, write the island ADR with its pre-registered spike criteria and `criteria.json`, the decision-id ADR, and rewrite DVISL-08's home.
@@ -696,7 +696,7 @@ Plans:
 - [x] 122-24 (W19): Close the renderer's import set, refuse `runSync` and HTML sinks, and on Effect UI write the kit ADR and canary.
 - [x] 122-25 (W20): The thin wrappers `QadiDevtools` and `devtoolsMount`, and the invariant that every host mounts through `mountDevtools`.
 - [x] 122-26 (W21): The Next.js example on `QadiDevtools` with no spacer, shadow-piercing e2e, and the UI-review leftovers audit.
-- [ ] 122-27 (W22): The Effect UI example serves a decision stream and mounts the dock; e2e proves the lens on a `Can`.
+- [x] 122-27 (W22): The Effect UI example serves a decision stream and mounts the dock; e2e proves the lens on a `Can`.
 - [ ] 122-28 (W23): A plain hostile page proves isolation, CSP, keyboard, axe, the computed styles and the host-modal behaviour.
 - [ ] 122-29 (W24): Remove the old React dock export with every old test that imports it, and rewrite the compiled fences and comments that named it.
 - [ ] 122-34 (W25): Delete the old dock's view files, lens, theme and private hooks with their remaining mapped tests and budget rows.
@@ -816,7 +816,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
-| 122. Dock island | 28/35 | In Progress | - |
+| 122. Dock island | 29/35 | In Progress | - |
 | 123. Presets and production | 0/TBD | Not started | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |

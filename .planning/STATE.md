@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-26-PLAN.md
-last_updated: "2026-12-06T06:50:49.166Z"
+stopped_at: Completed QD-122-27-PLAN.md
+last_updated: "2026-12-06T07:17:45.158Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: b1ed4f16e277cec1fc2e34b63d6f00d9bbfb638e
+state_head: 2de08e81b844891bdd44e6f6272bf80154a908b5
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 66
+  completed_plans: 67
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 29 of 35
+Plan: 30 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1120,6 +1120,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P24 | 40min | 3 tasks | 3 files |
 | Phase QD-122 P25 | 70min | 3 tasks | 18 files |
 | Phase QD-122 P26 | 20 min | 3 tasks | 14 files |
+| Phase QD-122 P27 | about 2 hours | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2090,6 +2091,8 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: 122-25: the named effect/ui import exemption covers devtools-ui; test/react, test/effect-ui and test/host-kinds have their own devtools-ui-imports rows
 - [Phase QD-122]: Plan 26: the newsroom e2e opens the dock by the toggle chord and counts log rows through the grid's aria-rowcount, since the island starts collapsed and the grid renders a window
 - [Phase QD-122]: Plan 26: the leftovers audit has 20 fixed and 16 kept rows, none open; kept rows beyond D-19's two named keeps follow each review's own no-action or not-debt disposition
+- [Phase QD-122]: The owner chose option 1 for plan 27: the e2e wait ignores the dock's open stream, assertions unchanged
+- [Phase QD-122]: The Effect UI example derives the Guards tab's questions from its registered gates
 
 ### Pending Todos
 
@@ -2213,8 +2216,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T06:50:48.621Z
-Stopped at: Completed QD-122-26-PLAN.md
+Last session: 2026-12-06T07:17:44.629Z
+Stopped at: Completed QD-122-27-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
