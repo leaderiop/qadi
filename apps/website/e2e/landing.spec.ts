@@ -142,3 +142,15 @@ test("LAND-03: no section divider and no watermark star runs an animation", asyn
   );
   expect(running).toBe(0);
 });
+
+test("LAND-03: section 01 is a landmark labelled by its h2, with its eyebrow at weight 600", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const section = page.locator("section#problem");
+  await expect(section).toHaveCount(1);
+  const labelledBy = await section.getAttribute("aria-labelledby");
+  expect(labelledBy).not.toBeNull();
+  await expect(page.locator(`h2#${labelledBy}`)).toHaveText("Two representations of one thing will drift");
+  const eyebrow = section.locator(".eyebrow");
+  await expect(eyebrow).toHaveText("01 · the problem");
+  await expect(eyebrow).toHaveCSS("font-weight", "600");
+});

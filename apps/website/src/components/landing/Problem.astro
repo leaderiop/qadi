@@ -3,19 +3,15 @@
 //
 // Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
 // so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
-import SectionDivider from "../SectionDivider.astro";
-import { principles } from "../../data/landing-content.js";
+import SectionHead from "./SectionHead.astro";
+import { principles, sectionById } from "../../data/landing-content.js";
 ---
 
   <!-- PROBLEM -->
-  <div id="problem" class="reveal" tabindex="-1" style="position:relative;max-width:1280px;margin:0 auto;padding:44px 48px 76px;">
-    <SectionDivider />
-    <div class="serif sec-num" aria-hidden="true" style="position:absolute;top:56px;right:48px;font-size:130px;line-height:1;color:oklch(1 0 0 / 0.035);pointer-events:none;">01</div>
-    <div class="mono" style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:var(--verdict-teal-bright);margin-bottom:12px;">01 · the problem</div>
-    <h2 class="serif" style="font-size:36px;font-weight:400;margin:0 0 12px;letter-spacing:-0.01em;">Two representations of one thing will drift</h2>
-    <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0 0 40px;max-width:68ch;">
+  <SectionHead section={sectionById("problem")} heading="Two representations of one thing will drift">
+    <Fragment slot="lede">
       In the previous implementation the policy serializer and the policy type were maintained by hand, and drifted, silently narrowing field-level visibility on a JSON round-trip. Watch it happen, then watch why it can't happen here.
-    </p>
+    </Fragment>
     <div class="problem-compare-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
       <div style="padding:28px;background:var(--ink-raised);border:1px solid oklch(0.75 0.13 80 / 0.3);border-radius:10px;position:relative;overflow:hidden;">
         <div class="mono" style="font-size:12px;color:var(--seal-gold);margin-bottom:20px;">maintained by hand</div>
@@ -74,4 +70,4 @@ import { principles } from "../../data/landing-content.js";
         </div>
       ))}
     </div>
-  </div>
+  </SectionHead>

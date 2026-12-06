@@ -182,6 +182,18 @@ export const pageSections = [
   { id: "status", n: "10", title: "status" },
 ];
 
+/**
+ * The `pageSections` entry for an id; an unknown id throws, so no component renders a heading the list lacks.
+ *
+ * @param {string} id
+ * @returns {{ id: string, n: string, title: string }}
+ */
+export const sectionById = (id) => {
+  const section = pageSections.find((entry) => entry.id === id);
+  if (section === undefined) throw new Error(`[sections] no section "${id}"`);
+  return section;
+};
+
 export const marqueeItems = [
   "RBAC", "ABAC", "ReBAC", "capability tokens", "field-level visibility",
   "rule tables", "separation of duty", "Bell–LaPadula", "Biba",

@@ -681,6 +681,52 @@ button:focus-visible,
 .d5 { animation-delay: 0.41s; }
 .d6 { animation-delay: 0.28s; }
 
+/* Section chrome (LAND-03): one rule set for the ten numbered sections, rendered by SectionHead.astro. */
+.landing-section {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 48px 48px;
+}
+.landing-section .sec-num {
+  position: absolute;
+  top: 56px;
+  right: 48px;
+  font-size: 130px;
+  line-height: 1;
+  color: oklch(1 0 0 / 0.035);
+  pointer-events: none;
+}
+.landing-section .eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--verdict-teal-bright);
+  margin-bottom: 12px;
+}
+.landing-section h2 {
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  font-weight: 400;
+  margin: 0 0 12px;
+  letter-spacing: -0.01em;
+}
+.landing-section h2.no-lede {
+  margin-bottom: 24px;
+}
+.section-lede {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--testimony);
+  margin: 0 0 24px;
+  max-width: 68ch;
+}
+@media (min-width: 40rem) {
+  .landing-section h2 {
+    font-size: 36px;
+  }
+}
+
 body.reveal-armed .reveal {
   opacity: 0;
   transform: translateY(26px);
