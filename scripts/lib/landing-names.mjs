@@ -6,7 +6,11 @@
  * surface `scripts/lib/public-surface.mjs` reads for `node scripts/check-api-surface.mjs`;
  * there is no second list of what a package exports. The architecture scenarios' last trace
  * line must also name a call the hero sample makes, so the diagram and the code agree.
+ *
+ * The one-policy panel's token lines and the Promise sample are read the same way as the demos (LAND-06, LAND-04): they
+ * are compiled against the packed packages too, and this check is what ties a name the page shows to a root export.
  */
+import { tokenText } from "./landing-samples.mjs";
 
 /**
  * Names a demo declares itself, which are no export of any package. The typed-witness demo
@@ -17,13 +21,23 @@ const LOCAL_NAMES = Object.freeze(new Set(["handler"]));
 const IDENT = "[A-Za-z_$][\\w$]*";
 // A call: an identifier directly followed by `(`, not a member (`.check(`) or part of a longer word.
 const CALL = new RegExp(`(?<![.\\w$])(${IDENT})\\(`, "g");
-// A component: `<Name`, not a generic (`Authorized<P>`) or a closing tag (`</Can>`).
-const COMPONENT = new RegExp(`(?<!\\w)<(${IDENT})`, "g");
+// A component: `<Name` with a capital first letter, not a generic (`Authorized<P>`) or a closing tag (`</Can>`).
+// A lowercase tag (`<button>`) is an HTML element, never an export of a package.
+const COMPONENT = /(?<!\w)<([A-Z][\w$]*)/g;
 
 const escapeRegExp = (text) => text.replace(/[$.*+?^{}()|[\]\\]/g, "\\$&");
 
-/** Every `{ where, name }` the landing shows; an empty `name` is a label with an empty part. */
-export const landingNames = ({ features, apiRows, featDemos }) => {
+const SAMPLES = ["surfacePolicy", "surfaceRoute", "surfaceCan", "surfaceSql", "promiseCode"];
+
+/** The calls and components of `text`, minus the names a demo declares itself. */
+const namesIn = (text) =>
+  [CALL, COMPONENT].flatMap((re) => [...text.matchAll(re)].map((match) => match[1]).filter((name) => !LOCAL_NAMES.has(name)));
+
+/**
+ * Every `{ where, name }` the landing shows; an empty `name` is a label with an empty part. A sample absent from `input`
+ * is no sample, and a sample's `where` is its name and the index of its line (`surfaceRoute[2]`).
+ */
+export const landingNames = ({ features, apiRows, featDemos, ...rest }) => {
   const items = [];
   for (const [i, feature] of features.entries()) {
     for (const part of feature.api.split("·")) {
@@ -32,10 +46,11 @@ export const landingNames = ({ features, apiRows, featDemos }) => {
   }
   for (const [i, row] of apiRows.entries()) items.push({ where: `apiRows[${i}].call`, name: row.call });
   for (const [i, demo] of featDemos.entries()) {
-    for (const re of [CALL, COMPONENT]) {
-      for (const match of demo.matchAll(re)) {
-        if (!LOCAL_NAMES.has(match[1])) items.push({ where: `featDemos[${i}]`, name: match[1] });
-      }
+    for (const name of namesIn(demo)) items.push({ where: `featDemos[${i}]`, name });
+  }
+  for (const key of SAMPLES) {
+    for (const [i, line] of (rest[key] ?? []).entries()) {
+      for (const name of namesIn(tokenText(line))) items.push({ where: `${key}[${i}]`, name });
     }
   }
   return items;
@@ -63,14 +78,30 @@ export const checkLandingNames = ({ items, exports, packageNames, arch, heroText
   return problems;
 };
 
-const EXPORTS = new Set(["enforce", "enforceProjected", "guard", "Authorized", "obliged", "decide", "ObligationHandler"]);
+const EXPORTS = new Set([
+  "enforce",
+  "enforceProjected",
+  "guard",
+  "Authorized",
+  "obliged",
+  "decide",
+  "ObligationHandler",
+  "allOf",
+  "Can",
+  "makeQadi",
+]);
 const PACKAGES = new Set(["@qadi/core"]);
 const HERO = "const view = enforceProjected(loadDocument, canReadTitle);";
 const ARCH = [{ label: "subject: editor", trace: [["▶ evaluate", "c"], ["enforceProjected → { id, title }", "c"]] }];
+const sample = (...texts) => texts.map((text) => ({ t: [[text, "p"]] }));
 const BASE = {
   features: [{ api: "enforceProjected" }, { api: "guard · Authorized<P>" }, { api: "@qadi/core" }],
   apiRows: [{ call: "decide" }],
   featDemos: ["obliged(x)", "await qadi.check(x)", "handler(auth)"],
+  surfacePolicy: sample("const p = allOf([", "]);"),
+  surfaceRoute: sample("allOf(p)(() => qadi.check(x))"),
+  surfaceCan: sample("<Can policy={p}>", "  <button>Edit draft</button>", "</Can>;"),
+  promiseCode: sample("const qadi = makeQadi(layer);", "await qadi.check(user, p);"),
   arch: ARCH,
   heroText: HERO,
 };
@@ -87,13 +118,25 @@ export const LANDING_NAMES_SELF_CHECK = Object.freeze([
   planted("a package that does not exist", "[unknown-package]", { features: [{ api: "@qadi/nope" }] }),
   planted("a demo calling an unexported name", "[unknown-export]", { featDemos: ["bogus(x)"] }),
   planted("a demo using an unexported component", "[unknown-export]", { featDemos: ["<Bogus x>"] }),
+  planted("a surface sample calling an unexported name", "[unknown-export]", { surfaceRoute: sample("bogus(x)") }),
+  planted("a surface sample using an unexported component", "[unknown-export]", { surfaceCan: sample("<Bogus x>") }),
+  planted("a lowercase button tag in a surface sample is an HTML element", [], { surfaceCan: sample("<button>Edit draft</button>") }),
+  planted("a promise sample calling an unexported name", "[unknown-export]", { promiseCode: sample("await bogus(user)") }),
   planted("an arch line naming a call the hero does not make", "[arch-disagrees]", {
     arch: [{ label: "subject: anonymous", trace: [["enforce → AccessDenied", "c"]] }],
   }),
   planted("an arch line beginning with a non-export", "[unknown-export]", {
     arch: [{ label: "subject: anonymous", trace: [["bogus → AccessDenied", "c"]] }],
   }),
-  planted("no labels at all", "[empty-input]", { features: [], apiRows: [], featDemos: [] }),
+  planted("no labels at all", "[empty-input]", {
+    features: [],
+    apiRows: [],
+    featDemos: [],
+    surfacePolicy: [],
+    surfaceRoute: [],
+    surfaceCan: [],
+    promiseCode: [],
+  }),
   planted("an empty part between two separators", "[empty-input]", { features: [{ api: "guard ·  · Authorized<P>" }] }),
 ]);
 

@@ -157,8 +157,12 @@ const named = (preset, index) => (typeof preset?.id === "string" ? preset.id : `
  * `who` is the Who can tab's answer per preset (omitted by a caller that does not ask lists). Each preset carries 2 to 6
  * subjects, the first being the preset's own subject, so the Who can tab and the Result card agree about it: its
  * decision is the preset's `expect`, no subject fails, and at least one list mixes Allow and Deny.
+ *
+ * `surface` is the id of the preset the landing's one-policy panel shows (LAND-06; omitted by a caller that does not
+ * judge the panel): some preset must have it, and its SQL answer must be a compiled fragment, since the page renders
+ * that fragment at build time.
  */
-export const checkPresets = ({ presets, outcomes = [], sql, rows, who, arch }) => {
+export const checkPresets = ({ presets, outcomes = [], sql, rows, who, arch, surface }) => {
   if (!Array.isArray(presets)) return ["[presets] the presets file is missing or is not an array"];
   const problems = [];
   if (presets.length < MIN_PRESETS || presets.length > MAX_PRESETS) {
@@ -240,6 +244,13 @@ export const checkPresets = ({ presets, outcomes = [], sql, rows, who, arch }) =
       problems.push("[presets] every preset compiles to SQL; the SQL tab needs one that is not compilable");
     }
   }
+  if (surface !== undefined) {
+    const at = presets.findIndex((p) => p?.id === surface);
+    if (at < 0) problems.push(`[presets] the landing's surfaces panel names preset "${surface}", which no preset has`);
+    else if (Array.isArray(sql) && sql[at]?._tag !== "Compiled") {
+      problems.push(`[presets] the landing's surfaces panel preset "${surface}" does not compile to SQL`);
+    }
+  }
   for (const [index, scenario] of (arch ?? []).slice(0, 2).entries()) {
     const preset = presets[index];
     if (preset === undefined || !VERDICTS.includes(preset?.expect)) continue;
@@ -264,14 +275,14 @@ export const checkPresets = ({ presets, outcomes = [], sql, rows, who, arch }) =
  * as a failed outcome, never swallowed, and a SQL compile that throws (or no `runSql` at all) is a missing SQL
  * outcome, which `checkPresets` reports; so is a rows run that throws, or none at all.
  */
-export const checkPresetText = async ({ text, source, arch, run, runSql, runAssertions, runWhoCan }) => {
+export const checkPresetText = async ({ text, source, arch, surface, run, runSql, runAssertions, runWhoCan }) => {
   let presets;
   try {
     presets = JSON.parse(text);
   } catch (error) {
     return { problems: [`[presets] ${source} is not JSON: ${error.message}`], count: 0 };
   }
-  if (!Array.isArray(presets)) return { problems: checkPresets({ presets, arch }), count: 0 };
+  if (!Array.isArray(presets)) return { problems: checkPresets({ presets, arch, surface }), count: 0 };
   const outcomes = [];
   const sql = [];
   const rows = [];
@@ -338,14 +349,14 @@ export const checkPresetText = async ({ text, source, arch, run, runSql, runAsse
       outcomes.push({ _tag: "Failed", error: "Defect", message: String(error?.message ?? error) });
     }
   }
-  return { problems: checkPresets({ presets, outcomes, sql, rows, who, arch }), count: presets.length };
+  return { problems: checkPresets({ presets, outcomes, sql, rows, who, arch, surface }), count: presets.length };
 };
 
 /** Reads the presets at `path` and judges them with `checkPresetText`; a missing file is `checkPresets`' own problem. */
-export const loadAndCheckPresets = async ({ path, arch, run, runSql, runAssertions, runWhoCan }) =>
+export const loadAndCheckPresets = async ({ path, arch, surface, run, runSql, runAssertions, runWhoCan }) =>
   existsSync(path)
-    ? checkPresetText({ text: readFileSync(path, "utf8"), source: path, arch, run, runSql, runAssertions, runWhoCan })
-    : { problems: checkPresets({ presets: undefined, arch }), count: 0 };
+    ? checkPresetText({ text: readFileSync(path, "utf8"), source: path, arch, surface, run, runSql, runAssertions, runWhoCan })
+    : { problems: checkPresets({ presets: undefined, arch, surface }), count: 0 };
 
 const ARCH = Object.freeze([{ allow: true }, { allow: false }]);
 const row = (expect, mark) => ({ subject: {}, expect, mark });
@@ -414,6 +425,7 @@ const clean = (patch = (set) => set) =>
     // Each list's first subject is decided as its preset expects, and the second the other way, so every list mixes.
     who: ["Allow", "Deny", "Deny", "Deny", "Allow", "Deny"].map((verdict) => answeredWho([verdict, opposite(verdict)])),
     arch: ARCH,
+    surface: "author-edits-own-draft",
   });
 const planted = (label, expect, patch) => ({ label, input: clean(patch), expect });
 
@@ -436,6 +448,11 @@ export const PRESETS_SELF_CHECK = Object.freeze([
     outcomes: [...set.outcomes, decided("Deny")],
   })),
   planted("an empty file", "0 entries", (set) => ({ ...set, presets: [], outcomes: [] })),
+  planted("a surfaces panel preset no preset has", "surfaces panel names preset", (set) => ({ ...set, surface: "nobody-edits-a-draft" })),
+  planted("a surfaces panel preset that does not compile to SQL", "surfaces panel preset", (set) => {
+    set.sql[4] = notCompilable;
+    return set;
+  }),
   planted("a missing key", 'lacks key "summary"', (set) => {
     delete set.presets[3].summary;
     return set;

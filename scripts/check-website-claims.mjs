@@ -13,7 +13,8 @@
  * it runs even where the site build is skipped.
  *
  * The playground's presets are evaluated here with the real engine over `@qadi/core`'s built
- * `lib/` and must return the verdict they promise; two of them must agree with the landing. Like
+ * `lib/` and must return the verdict they promise; two of them must agree with the landing, and the preset the
+ * one-policy panel shows must exist and compile to SQL (LAND-06). Like
  * the names check this reads sources, so it runs before the stated skip and needs core built
  * (`pnpm typecheck`).
  *
@@ -164,6 +165,7 @@ try {
 const presetResult = await loadAndCheckPresets({
   path: join(ROOT, "apps/website/src/data/playground-presets.json"),
   arch: landing.arch,
+  surface: landing.surfacePresetId,
   run: engine.runPlaygroundPromise,
   runSql: engine.runSqlPromise,
   runAssertions: engine.runAssertionsPromise,
