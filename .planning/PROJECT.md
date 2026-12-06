@@ -4,8 +4,9 @@
 
 Qadi is an Effect v4-native authorization library: a pnpm monorepo of `@qadi/core`,
 `@qadi/http`, `@qadi/react`, `@qadi/audit`, `@qadi/promise`, `@qadi/testing`,
-`@qadi/devtools`, `@qadi/predicate-sql`, `@qadi/predicate-prisma` and (since v1.15) `@qadi/effect-ui`, the
-binding to Effect UI (`effect/ui`, `effect@4.2.0`). Milestone v1.0
+`@qadi/devtools`, `@qadi/predicate-sql`, `@qadi/predicate-prisma`, (since v1.15) `@qadi/effect-ui`, the
+binding to Effect UI (`effect/ui`, `effect@4.2.0`), and (since v1.16) `@qadi/devtools-ui`, the devtools dock mounted
+as a React island in an open shadow root on any host page. Milestone v1.0
 (shipped 2026-11-09) was the fifth architecture-deepening wave. It resolved the nine findings
 from the 2026-11-08 architecture review: one live logging defect and eight places where
 knowledge about one concept was spread across several modules (poor locality) or where a
@@ -762,8 +763,11 @@ logged, counted or spanned.
 - ✓ EUI The Effect UI binding (EUI-01..13): `@qadi/effect-ui` (spec `spec/behaviors/35-effect-ui.md`, five prototypes first, a closed `effect/ui` import set enforced by `effect-ui-imports`): `QadiSubject`/`SetSubject`, the `QadiDecision` query, `decisionLayer(catalog, { role, evaluate, disclose? })` with a required role and remote evaluation by default, `decision`/`decisions` as the only entry constructors, `gate`/`isAllowed`/`decisionAt`/`visibleOf`/`isVisible` reading through `outcomeOf`, headless `Can`/`Cannot`, `RecheckDecisions`, `readPageState` through `untrustedDecoder`, a canary that a sentinel attribute and a trace never reach page state; `@qadi/testing`'s `subjectState`; `@qadi/react`'s `useProjected`/`useCan`/`Can` refuse an allow owing a binding obligation (minor changeset) — v1.15, Phase 118
 - ✓ EXAPP The Effect UI example app (EXAPP-01..04): `examples/effect-ui-newsroom` renders on the server around `renderToHtml` with the `qadi_subject` cookie and `private, no-store` + `Vary: Cookie` on every HTML answer; hydration shows no flash; the desk asks 200 rows in two `/__decide` requests and never renders `Edit` but for `Allowed`; the guarded routes load the server-held article, so a forged projection is still 403; switch, sign-out, back and tab change re-ask as the new subject; 18 Chromium specs; step 16 of `pnpm check` — v1.15, Phase 119 (2026-12-04)
 - ✓ The v1.15 audit's 21 tech_debt rows, each fixed with a commit or a recorded disposition: a decisions body not declared `application/json` is `Malformed`, core's `thrownName` names a thrown value in every log line, the grouped resolver keys on the pair under `Equal`, the e2e hook is compiled out of the production bundle, the newsroom's sticky header, hover and spacing, its readable document title, and `[no-planning-id]` refuses a `D-NN` id in a test title (77 titles fixed) — v1.15, Phase 119.1 (2026-12-04)
+- ✓ DVISL The dock island (DVISL-01..09): a pre-registered spike (five criteria committed before it ran) chose React over Effect UI, which missed C2 (198.94 KB gzip against 140) and C4 (keyboard and axe) (ADR-QD-242); the new package `@qadi/devtools-ui` mounts the dock with `mountDevtools(element, options)` into an open shadow root on a React, an Effect UI or a plain page, with one adopted stylesheet (light and dark at AA, styled under `style-src 'self'`); the shell starts as a collapsed pill, resizes, docks bottom or side and toggles by key code with no host spacer; a `tablist` and a virtualized `grid` log with roving focus and a throttled live region; empty and error states explained by the model's closed `DockExplanation`; the lens finished (overlay outside the dock's root, hit-testing through open shadow roots, pick popover, gate-to-decision link by `GateInstance.decisionId`, a flash on re-decision), with Effect UI gates listed but not outlined (owner, ADR-QD-243); thin wrappers `@qadi/devtools-ui/react` (`QadiDevtools`) and `@qadi/devtools-ui/effect-ui` (`devtoolsMount`); `@qadi/devtools/react` is hooks only and `DevtoolsDock` is removed; the island's imports are closed by `devtools-ui-imports` and its renderer's HTML sinks by `devtools-ui-renderer` — v1.16, Phase 122 (2026-12-06)
 
 ### Active
+
+- [ ] Effect UI gates are locatable on the page: a registered Effect UI `Can`/`Cannot` hands the gate registry no element, so the lens lists it in the Guards tab but draws no outline (the owner chose not to build a marker in Phase 122, unlocatable-effect-ui, ADR-QD-243; DVISL-07's outline holds for React and plain hosts only; reopening it needs an owner decision on the host-DOM change)
 
 v1.16 Devtools Enhancement: requirements in `.planning/REQUIREMENTS.md` (defined by `/gsd-new-milestone`, 2026-12-04).
 
@@ -1125,6 +1129,14 @@ v1.16 Devtools Enhancement: requirements in `.planning/REQUIREMENTS.md` (defined
 | The gate registry contract is `@qadi/core`'s: a leaf module with an ES-private writer slot, key-based grouping by `gateKeyOf`; react writes it and Effect UI registers through `decisionLayer({ gates })` | Both bindings must feed one dock; a type in react made Effect UI depend on React. The 48-cell join characterisation stayed unchanged | ✓ Good — Phase 121 (ADR-QD-239, ADR-QD-240) |
 | The model's two benchmarks were pre-registered before any model code and decided by `scripts/bench/criteria.mjs` over at least 3 runs; a miss is recorded, never retuned | A threshold chosen after measuring proves nothing; B1 passed at 1.034 (bound 1.5), B2 at 5.852 ms (bound 100 ms) | ✓ Good — Phase 121 (ADR-QD-241) |
 | Every lost record is counted by stage (`serverQueue`, `disconnectGap`, `clientRing`, `backgrounded`), and an unknown stage makes the total `AtLeast`, never "0 dropped"; retention eviction is not a loss; a restart resets the ledger (decided autonomously) | A viewer judges completeness from the count, so a zero it does not know is a lie | ✓ Good — Phase 121 (ADR-QD-241) |
+| The dock island renders with React, not Effect UI, by the mechanical verdict of a spike whose five criteria were committed before it ran | The Effect UI candidate passed C1, C3 and C5 but missed C2 (198.94 KB gzip against 140) and C4 (keyboard path and axe on both mount routes); a verdict chosen after measuring proves nothing. The renderer lives only in `src/dock/`, so a second renderer replaces one directory | ✓ Good — Phase 122 (ADR-QD-242) |
+| The dock moves to a new package, `@qadi/devtools-ui`, and `DevtoolsDock` is removed with no alias; `@qadi/devtools/react` keeps only the hooks | A host that renders with the other framework, or with neither, never loads the one it does not use; the headless model stays in `@qadi/devtools`. Every old dock test title (207) was mapped to a passing island test before deletion | ✓ Good — Phase 122 (ADR-QD-242, breaking for `@qadi/devtools/react`) |
+| Effect UI `Can`/`Cannot` gates get no on-page marker: they are listed in the Guards tab, link to and flash with their decision, but have no outline (owner, unlocatable-effect-ui) | A `display: contents` marker would change an Effect UI host's DOM; the registry's element stays `undefined` and the lens says why | ⚠️ Revisit — Phase 122 (ADR-QD-243; DVISL-07's outline holds for React and plain hosts) |
+| The pill's only text node is `qadi`; its glyph, counts and chord are generated content and its accessible name carries the counts (owner) | axe's `label-content-name-mismatch` failed when the visible text and the name disagreed | ✓ Good — Phase 122 (plan 28) |
+| The shell host stays `position: fixed` at the maximum `z-index`; only the lens overlay is a top-layer popover (owner) | Under a host modal the dock is inert until the modal closes, which is the host's choice; measured in the hostile-page Chromium cases | ✓ Good — Phase 122 (ADR-QD-242 rev 1.5, supersedes the popover shell) |
+| `ForeignLog` compares port calls against a server-time baseline, not this page's clock (owner, WR-65) | A remote process's wall clock and the page's are not comparable; the baseline's edge cases (a call in the baseline's millisecond, calls before the first reading) are flagged for human verification | — Pending — Phase 122 (BEH-QD-947) |
+| A re-decided gate is remembered by gate key plus decision id, so Effect UI gates flash too (owner, WR-60) | Each Effect UI decision change re-registers under a fresh instance id; keying by instance never saw a re-decision. ADR-QD-240 unchanged | ✓ Good — Phase 122 |
+| `@qadi/devtools-ui` joins the changesets fixed group at 0.12.0 (decided autonomously; configuration, not a release) | `spec:publish` requires every public package and document to agree on one version; the package was `0.0.0` | ✓ Good — Phase 122 (plan 31) |
 
 ## Evolution
 
@@ -1144,4 +1156,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-05 after Phase 121*
+*Last updated: 2026-12-06 after Phase 122*

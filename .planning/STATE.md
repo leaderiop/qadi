@@ -22,7 +22,7 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-05)
+See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** An authorization decision is never wrong and never silent.
 **Current focus:** Phase 123 — Presets and production
@@ -34,7 +34,7 @@ Plan: Not started
 Status: Ready to plan
 Last activity: 2026-12-06 — Phase QD-122 complete, transitioned to Phase 123
 
-Progress: [███░░░░░░░] 33%
+Progress: [████████████████████] 73/73 plans (100%)
 
 
 ## Performance Metrics
@@ -2110,6 +2110,10 @@ Progress: [███░░░░░░░] 33%
 - [Phase QD-122]: @qadi/devtools-ui joins the changesets fixed group at 0.12.0 so spec:publish agrees (decided autonomously by the orchestrator; configuration, not a release)
 - [Phase QD-122]: The @qadi/effect-ui changeset states a registered gate renders no marker, following the owner's unlocatable-effect-ui choice (BEH-QD-954)
 - [Phase QD-122]: The phase's surface compare equals the 46 pre-stated lines (ADR-QD-242 section 7 plus SUMMARY-recorded additions)
+- [Phase 122 transition]: The dock island renders with React (ADR-QD-242): the pre-registered spike's Effect UI candidate missed C2 (198.94 KB gzip against 140) and C4; the renderer lives only in `@qadi/devtools-ui`'s `src/dock/`
+- [Phase 122 transition]: `@qadi/devtools-ui` is the dock's package and `DevtoolsDock` is removed with no alias; `@qadi/devtools/react` is hooks only; `@qadi/devtools-ui` joined the changesets fixed group at 0.12.0
+- [Phase 122 transition]: Effect UI gates are listed, linked and flashed but never outlined (owner, unlocatable-effect-ui, ADR-QD-243); re-decided gates are remembered by gate key plus decision id (WR-60)
+- [Phase 122 transition]: The shell host stays `position: fixed` (only the lens overlay is a popover); the pill's text is `qadi`; `ForeignLog` uses a server-time baseline (WR-65, BEH-QD-947)
 
 ### Pending Todos
 
@@ -2200,7 +2204,10 @@ Progress: [███░░░░░░░] 33%
 - [Phase 94] Review (94-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 13 findings, 12 fixed, 1 skipped by design (every commit held to its explanation). WR-01 moved the codec record's one-writer/one-reader rule into the merge gate as `AUDIT_ROW_RECORD_BUDGET`, later read from the syntax tree (35136fa7, 631c252a); WR-02 pinned the `qadi.audit.encodeAuditEntry` span name (027b5d31). Regression at 70fd1459: `pnpm check:pr` 18/19 green (7029 tests), `94-check.mjs close` 53; verification passed 5/5; security 31/31 closed; validation nyquist-compliant.
 - [Phase 96] Review (96-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds, the last clean; 7 findings, 6 fixed, 1 skipped (an `it.each` table would rename ledgered titles). WR-01 gave the `react-free-write-side` rule a standing self-test, a backtick specifier and an empty-list refusal (7413bc20); f7f99757 pinned its `raw` flag and file list and read a comment before the specifier; f1e9f853 rewrapped two doc comments and dropped two implied type assertions. After the loop the records judge reads the deciding field, not the section (1e1918c3, plant 7 seen failing), the review fix's madge line came from a clone of its own sha (b5acb56b), and mutation and coverage re-taken equal the close (f5aec1b1). Verification passed 7/7; security 39/39 closed; validation compliant.
 - [Phase 97] Review (97-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 12 findings, 9 fixed, 1 partial, 2 skipped (a locked agreement-test header; an `AGENTS.md` paragraph split that would add a second line). WR-01 made the `signature-row-leaf` rule read the whole file (38682429), then the syntax tree through `scripts/lib/signature-leaf-scan.mjs` (429ec612) and triple-slash references (9e7b607c); 32715840 pinned the verdict table's type exactly. After the loop two phase judges were corrected through a table row (776474cb: a bare root file in the commit table, and D-09's one barrel type line), the review fixes' madge lines came from clones of their own shas (d6b291ba), and mutation and coverage re-taken equal the close (6efda868). Regression at 06852de3: `pnpm check:pr` exit 0 (7074 + 568 + 43 tests, 946 exports), `97-check.mjs close` 59, earlier checks 121; verification passed 5/5; security 26/26 closed; validation compliant. `phase.complete` left SROW-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
-- 122-35: pnpm spec:publish fails: packages/devtools-ui is 0.0.0 and not in the changesets fixed group (0.12.0); needs the initial version and fixed-group entry (release config, owner or plan 31)
+- [Phase 122] Five Chromium-only items await human verification (122-VERIFICATION.md): plan 18's eviction focus and id ellipsis; plan 13's flash, reduced-motion and forced-colours rendering; the lens halo over varied host colours; a real screen-reader pass; WR-65's server-time baseline edge cases (a call in the baseline's millisecond reads as already there; calls between connect and the first reading fall into the baseline).
+- [Phase 122] `vitest run` from inside a package directory fails at collection (IN-40: 46 of 78 `@qadi/devtools-ui` files, `Cannot read properties of undefined (reading 'config')`); ten other packages share the script. Use the root `--project <pkg>` route.
+- [Phase 122] UI polish follow-ups (IN-09): forced-colours rules for the selected row, `aria-pressed` fill, tab underline, verdict tag fills and strip dots; the decorative `.qd-strip-dot--absent` colour; hover states for `.qd-tab` and `.qd-row--body`.
+- [Phase 122] `scripts/check-dod-table.mjs` cannot catch a paragraph that names both the right and the wrong step, nor a step range.
 
 ### Roadmap Evolution
 
@@ -2234,7 +2241,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T14:55:09.822Z
+Last session: 2026-12-06
 Stopped at: Phase QD-122 complete, ready to plan Phase 123
 Resume file: None
 
