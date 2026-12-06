@@ -148,7 +148,7 @@ try {
   engine = await import(pathToFileURL(join(ROOT, "apps/website/src/playground/engine.js")).href);
 } catch (error) {
   console.error(
-    `website-claims  [presets] cannot import the playground engine (${String(error.message).split("\n")[0]}); build @qadi/core's lib/ first (pnpm typecheck)`,
+    `website-claims  [presets] cannot import the playground engine (${String(error.message).split("\n")[0]}); build @qadi/core's and @qadi/predicate-sql's lib/ first (pnpm typecheck)`,
   );
   process.exit(1);
 }

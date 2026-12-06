@@ -83,6 +83,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         --allow-green: oklch(0.75 0.14 150);
         --deny-red: oklch(0.65 0.16 25);
         --deny-red-emphasis: oklch(0.7 0.16 25);
+        --code-function: oklch(0.75 0.12 200);
         --font-serif: "Marcellus", "Iowan Old Style", Georgia, serif;
         --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -320,6 +321,65 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
         resize: vertical;
         white-space: pre;
         overflow: auto;
+      }
+
+      textarea::selection {
+        background: oklch(0.72 0.15 195 / 0.3);
+      }
+
+      /* The plain-text toggle: a 20px box that shows a Parchment diamond when checked, in a 44px-high row. */
+      .toggle {
+        margin-top: 24px;
+      }
+
+      .toggle label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      .toggle input {
+        display: grid;
+        place-content: center;
+        flex: none;
+        width: 20px;
+        min-width: 20px;
+        height: 20px;
+        min-height: 20px;
+        margin: 0;
+        padding: 0;
+        appearance: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .toggle input::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: var(--parchment);
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        transform: scale(0);
+      }
+
+      .toggle input:checked::before {
+        transform: scale(1);
+      }
+
+      .toggle .hint {
+        margin: 4px 0 0;
+      }
+
+      #editor-status {
+        margin: 8px 0 0;
+        color: var(--testimony-bright);
+      }
+
+      #editor-status:empty {
+        display: none;
       }
 
       @media (min-width: 40rem) {
@@ -677,7 +737,16 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
           <p id="preset-summary" class="hint">{first.summary}</p>
           <p class="hint">Choosing a preset replaces the four fields and runs it.</p>
 
-          <label for="policy">Policy (JSON)</label>
+          <div id="editor-toggle" class="toggle" hidden>
+            <label for="plain-editor"><input id="plain-editor" type="checkbox" /><span>Plain text editor</span></label>
+            <p id="plain-hint" class="hint">
+              Use plain text boxes for the Policy, Subject, Resource and Subjects fields instead of the code editor.
+              This lasts until you reload the page.
+            </p>
+            <p id="editor-status" role="status" aria-live="polite"></p>
+          </div>
+
+          <label id="policy-label" for="policy">Policy (JSON)</label>
           <p id="policy-hint" class="hint">A Qadi policy as JSON, as <code>fromJson</code> reads it.</p>
           <textarea
             id="policy"
@@ -692,7 +761,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
           >
           <p id="policy-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
-          <label for="subject">Subject (JSON)</label>
+          <label id="subject-label" for="subject">Subject (JSON)</label>
           <p id="subject-hint" class="hint">
             Who is asking: an id, roles, permissions written as <code>type:action</code>, and attributes.
           </p>
@@ -709,7 +778,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
           >
           <p id="subject-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
 
-          <label for="resource">Resource (JSON)</label>
+          <label id="resource-label" for="resource">Resource (JSON)</label>
           <p id="resource-hint" class="hint">What they ask about: a JSON object.</p>
           <textarea
             id="resource"

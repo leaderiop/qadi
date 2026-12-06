@@ -12,11 +12,30 @@ export const stubFontHosts = async (context: BrowserContext): Promise<void> => {
   await context.route("https://fonts.gstatic.com/**", (route) => route.abort());
 };
 
-/** `test` with the font hosts stubbed for every spec, so the suite needs no network. */
-export const test = base.extend<{ fontHosts: void }>({
+/**
+ * Which editor a spec drives. `plain` checks the page's "Plain text editor" toggle as soon as the document is parsed,
+ * before any focus, so the editor chunk is never requested and every field stays a textarea; `editor` leaves the page
+ * as a visitor finds it.
+ */
+export type EditorMode = "plain" | "editor";
+
+/** `test` with the font hosts stubbed for every spec, so the suite needs no network, and plain text editing by default. */
+export const test = base.extend<{ fontHosts: void; editorMode: EditorMode; editorSetup: void }>({
   fontHosts: [
     async ({ context }, use) => {
       await stubFontHosts(context);
+      await use();
+    },
+    { auto: true },
+  ],
+  editorMode: ["plain", { option: true }],
+  editorSetup: [
+    async ({ context, editorMode }, use) => {
+      if (editorMode === "plain") {
+        await context.addInitScript(() => {
+          document.addEventListener("DOMContentLoaded", () => document.getElementById("plain-editor")?.click());
+        });
+      }
       await use();
     },
     { auto: true },

@@ -60,6 +60,16 @@ const caption = cardChild(".caption");
 /** The four text fields, in the order the engine reads them. */
 const FIELD_IDS = /** @type {const} */ (["policy", "subject", "resource", "action"]);
 
+/** The fields that may wear the lazy JSON editor (PLAY-10); Action is a single line and never does. */
+const JSON_FIELDS = /** @type {const} */ (["policy", "subject", "resource"]);
+
+/** @type {Map<string, import("./editor.js").EditorHandle>} */
+const editors = new Map();
+/** The editor chunk's request, kept so it is made once. @type {Promise<typeof import("./editor.js")> | undefined} */
+let editorChunk;
+const plainToggle = byId("plain-editor");
+if (!(plainToggle instanceof HTMLInputElement)) throw new Error("playground: #plain-editor is not an input");
+
 const CUSTOM_SUMMARY = "Your own input. Copy link puts all four fields into the link.";
 
 /** How long the worker may take to say `ready`, and how long a run may take once posted to a ready worker. */
@@ -336,6 +346,7 @@ const fillPreset = (id) => {
   resetFields();
   const texts = presetTexts(preset);
   for (const name of FIELD_IDS) fieldById(name).value = texts[name];
+  pushToEditors();
   summary.textContent = preset.summary;
 };
 
@@ -343,6 +354,45 @@ const fillPreset = (id) => {
 for (const name of FIELD_IDS) fieldById(name).removeAttribute("readonly");
 select.removeAttribute("disabled");
 byId("run").removeAttribute("hidden");
+byId("editor-toggle").removeAttribute("hidden");
+
+/** Shows each mounted editor the text its textarea now holds; the caller wrote every field first. */
+const pushToEditors = () => {
+  for (const [name, handle] of editors) handle.push(fieldById(name).value);
+};
+
+/**
+ * Swaps an editor in for every JSON field that has none, unless the visitor chose plain text since the chunk was
+ * asked for: the toggle is read here, at the moment of the swap.
+ *
+ * @param {typeof import("./editor.js")} chunk
+ */
+const mountEditors = (chunk) => {
+  if (plainToggle.checked) return;
+  for (const name of JSON_FIELDS) {
+    const field = fieldById(name);
+    if (!editors.has(name) && field instanceof HTMLTextAreaElement) editors.set(name, chunk.mountEditor(field, form));
+  }
+};
+
+// The first focus of a JSON field asks for the editor chunk, never the page load, and never while plain text is chosen.
+form.addEventListener("focusin", (event) => {
+  const target = event.target;
+  if (plainToggle.checked || !(target instanceof HTMLTextAreaElement)) return;
+  if (!JSON_FIELDS.some((name) => name === target.id)) return;
+  editorChunk ??= import("./editor.js");
+  editorChunk.then(mountEditors, () => {
+    editorChunk = undefined;
+  });
+});
+
+// A toggle click fires `input`, which would start the worker as a typed key does; the toggle is not typing.
+plainToggle.addEventListener("input", (event) => event.stopPropagation());
+plainToggle.addEventListener("change", () => {
+  if (!plainToggle.checked) return;
+  for (const handle of editors.values()) handle.destroy();
+  editors.clear();
+});
 
 /** Starts the worker ahead of a run, so the first evaluation does not wait for it. */
 const warm = () => {
@@ -392,6 +442,7 @@ const openFragment = async () => {
   } else {
     resetFields();
     for (const name of FIELD_IDS) fieldById(name).value = opened.fields[name];
+    pushToEditors();
     select.value = "custom";
     summary.textContent = CUSTOM_SUMMARY;
     run(false);
