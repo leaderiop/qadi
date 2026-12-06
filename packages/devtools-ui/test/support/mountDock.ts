@@ -103,12 +103,12 @@ afterEach(() => {
   }
 });
 
-const mountInto = (container: HTMLElement, options: MountDevtoolsOptions) => {
+const mountInto = (container: HTMLElement, options: MountDevtoolsOptions, adapt: ModelAdapter) => {
   const seen: Array<IslandInput> = [];
   const handle = mountIsland(container, options, {
     render: (input) => {
       seen.push(input);
-      return dockRenderer.render(input);
+      return dockRenderer.render({ ...input, model: adapt(input.model) });
     },
   });
   const [input] = seen;
@@ -116,19 +116,27 @@ const mountInto = (container: HTMLElement, options: MountDevtoolsOptions) => {
   return { handle, input };
 };
 
+/** Changes what the renderer reads from the model: the one seam a panel test uses to hand a panel a view it wrote out. */
+export type ModelAdapter = (model: DockModel) => DockModel;
+
 /**
  * Mounts a dock into a fresh `div` of the page, with the real renderer.
  *
  * `remount` mounts, unmounts and mounts again on the one element before it answers, which is what
  * React's StrictMode does to an effect and what `mountIsland` allows (a StrictMode remount): the
  * island's renderer does not wrap its tree in `StrictMode`, so a ported `[StrictMode]` case runs
- * against the boundary where the double mount happens.
+ * against the boundary where the double mount happens. `adapt` changes the model the renderer reads
+ * (the dock's own `model` stays the real one).
  */
-export const mountDock = (options: MountDevtoolsOptions = {}, remount = false): MountedDock => {
+export const mountDock = (
+  options: MountDevtoolsOptions = {},
+  remount = false,
+  adapt: ModelAdapter = (model) => model,
+): MountedDock => {
   const container = document.createElement("div");
   document.body.appendChild(container);
-  if (remount) mountInto(container, options).handle.unmount();
-  const { handle, input } = mountInto(container, options);
+  if (remount) mountInto(container, options, adapt).handle.unmount();
+  const { handle, input } = mountInto(container, options, adapt);
   mounted.push({ container, handle });
   return { container, root: input.root, handle, model: input.model, sessions: input.sessions, within: within(input.root) };
 };
