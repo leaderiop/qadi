@@ -235,7 +235,6 @@ test.describe("when a tab computes", () => {
   test("a tab with no controller yet and a hidden tab post nothing", async ({ page }) => {
     await recordPosts(page);
     await page.goto("/playground/", { waitUntil: "load" });
-    await page.locator("#tab-assertions").click();
     await page.locator("#tab-diff").click();
     await page.locator("#tab-who").click();
     await page.locator("#tab-result").click();

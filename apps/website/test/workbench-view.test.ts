@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { RefusalReason, SqlOutcome } from "../src/playground/engine.js";
-import { sqlView, statusLifecycleView, statusRefusedView } from "../src/playground/view.js";
+import type { AssertionsOutcome, RefusalReason, SqlOutcome } from "../src/playground/engine.js";
+import {
+  assertionsEmptyView,
+  assertionsRunningView,
+  assertionsView,
+  sqlView,
+  statusLifecycleView,
+  statusRefusedView,
+} from "../src/playground/view.js";
 
 /** Every lifecycle kind, with the sentence 132 shows for it; `running` takes the tab's own. */
 const LIFECYCLE = [
@@ -164,5 +171,173 @@ describe("sqlView", () => {
       sentence: "Policy is not valid JSON. Nothing was evaluated.",
       mono: "Unexpected end",
     });
+  });
+});
+
+type Verdict = "Allow" | "Deny";
+type AssertedRow = Extract<AssertionsOutcome, { readonly _tag: "Asserted" }>["rows"][number];
+
+const decided = (index: number, verdict: Verdict): AssertedRow => ({
+  _tag: "RowDecided",
+  index,
+  verdict,
+  reason: verdict === "Deny" ? "no role" : null,
+});
+
+const asserted = (...rows: ReadonlyArray<AssertedRow>): AssertionsOutcome => ({ _tag: "Asserted", rows: [...rows] });
+
+describe("assertionsView counts", () => {
+  it("one matching row is 'The row matches.', and three are 'All 3 rows match.'", () => {
+    expect(assertionsView(["Allow"], asserted(decided(0, "Allow"))).status).toEqual({
+      state: "answered",
+      sentence: "The row matches.",
+    });
+    expect(
+      assertionsView(["Allow", "Deny", "Allow"], asserted(decided(0, "Allow"), decided(1, "Deny"), decided(2, "Allow")))
+        .status.sentence,
+    ).toBe("All 3 rows match.");
+  });
+
+  it("names each non-zero group, in order: differs, refused, failed", () => {
+    const outcome = asserted(
+      decided(0, "Allow"),
+      decided(1, "Deny"),
+      decided(2, "Deny"),
+      { _tag: "RowRefused", index: 3, input: "subject", reason: "NotJson", message: "bad" },
+      { _tag: "RowFailed", index: 4, error: "MissingAction", message: "" },
+    );
+    expect(assertionsView(["Allow", "Deny", "Allow", "Allow", "Allow"], outcome).status.sentence).toBe(
+      "2 of 5 rows match. 1 differs. 1 refused. 1 failed.",
+    );
+  });
+
+  it("two differs read '2 differ.' and zero groups are left out", () => {
+    const view = assertionsView(
+      ["Allow", "Allow", "Deny"],
+      asserted(decided(0, "Deny"), decided(1, "Deny"), decided(2, "Deny")),
+    );
+    expect(view.status.sentence).toBe("1 of 3 rows match. 2 differ.");
+    expect(view.status.sentence).not.toMatch(/refused|failed/);
+  });
+
+  it("only refused and only failed rows are counted on their own", () => {
+    const refused: AssertedRow = { _tag: "RowRefused", index: 0, input: "subject", reason: "TooLarge", message: "" };
+    const failed: AssertedRow = { _tag: "RowFailed", index: 1, error: "E", message: "m" };
+    expect(assertionsView(["Allow", "Allow"], asserted(refused, failed)).status.sentence).toBe(
+      "0 of 2 rows match. 1 refused. 1 failed.",
+    );
+  });
+
+  it("the count line holds fixed words and counts, never visitor text", () => {
+    const failed: AssertedRow = { _tag: "RowFailed", index: 0, error: "Visitor tag", message: "Visitor message" };
+    expect(assertionsView(["Allow"], asserted(failed)).status.sentence).not.toMatch(/Visitor/);
+  });
+});
+
+describe("assertionsView rows", () => {
+  it("two identical rows are two row views, each marked and both counted", () => {
+    const view = assertionsView(["Allow", "Allow"], asserted(decided(0, "Deny"), decided(1, "Deny")));
+    expect(view.rows).toHaveLength(2);
+    expect(view.rows[0]).toEqual({ ...view.rows[1], index: 0 });
+    expect(view.status.sentence).toBe("0 of 2 rows match. 2 differ.");
+  });
+
+  it("row views follow input order whatever the verdicts, and the counts do not depend on it", () => {
+    const forward = assertionsView(
+      ["Allow", "Allow", "Deny"],
+      asserted(decided(0, "Deny"), decided(1, "Allow"), decided(2, "Deny")),
+    );
+    expect(forward.rows.map((row) => row.index)).toEqual([0, 1, 2]);
+    expect(forward.rows.map((row) => row.word)).toEqual(["Differs", "Matches", "Matches"]);
+    const reordered = assertionsView(
+      ["Deny", "Allow", "Allow"],
+      asserted(decided(0, "Deny"), decided(1, "Allow"), decided(2, "Deny")),
+    );
+    expect(reordered.rows.map((row) => row.index)).toEqual([0, 1, 2]);
+    expect(reordered.status.sentence).toBe(forward.status.sentence);
+  });
+
+  it("a match reads 'Expected X; got X.', and a differing Deny adds core's reason in mono", () => {
+    const view = assertionsView(["Deny", "Allow"], asserted(decided(0, "Deny"), decided(1, "Deny")));
+    expect(view.rows[0]).toEqual({ index: 0, mark: "matches", word: "Matches", sentence: "Expected Deny; got Deny." });
+    expect(view.rows[1]).toEqual({
+      index: 1,
+      mark: "notice",
+      word: "Differs",
+      sentence: "Expected Allow; got Deny.",
+      mono: "Reason: no role",
+    });
+  });
+
+  it("a differing Allow has no reason line", () => {
+    const view = assertionsView(["Deny"], asserted(decided(0, "Allow")));
+    expect(view.rows[0]).toEqual({ index: 0, mark: "notice", word: "Differs", sentence: "Expected Deny; got Allow." });
+  });
+
+  it("a row that differs or failed is a gold notice, never the Deny mark, and a failed row says it is not a Deny", () => {
+    const failed: AssertedRow = { _tag: "RowFailed", index: 1, error: "MissingAction", message: "" };
+    const view = assertionsView(["Allow", "Allow"], asserted(decided(0, "Deny"), failed));
+    expect(view.rows.map((row) => row.mark)).toEqual(["notice", "notice"]);
+    expect(view.rows[1]?.sentence).toBe(
+      "Evaluation failed with MissingAction. No decision was made for this row; this is not a Deny.",
+    );
+  });
+
+  it("a failed row's mono is absent when its message is empty and shown when it is not", () => {
+    const empty: AssertedRow = { _tag: "RowFailed", index: 0, error: "MissingAction", message: "" };
+    const full: AssertedRow = { _tag: "RowFailed", index: 0, error: "AttributeResolveError", message: "down" };
+    expect(assertionsView(["Allow"], asserted(empty)).rows[0]).not.toHaveProperty("mono");
+    expect(assertionsView(["Allow"], asserted(full)).rows[0]?.mono).toBe("down");
+  });
+
+  it("a refused row names the subject and marks itself invalid; the other rows are not invalid", () => {
+    const refused: AssertedRow = {
+      _tag: "RowRefused",
+      index: 1,
+      input: "subject",
+      reason: "NotJson",
+      message: "Unexpected end",
+    };
+    const view = assertionsView(["Allow", "Allow"], asserted(decided(0, "Allow"), refused));
+    expect(view.rows[1]).toEqual({
+      index: 1,
+      mark: "notice",
+      word: "Refused",
+      sentence: "The subject is not valid JSON. Nothing was evaluated for this row.",
+      mono: "Unexpected end",
+      invalid: true,
+    });
+    expect(view.rows[0]).not.toHaveProperty("invalid");
+  });
+
+  it("a long failure tag is cut to 60 characters in the sentence", () => {
+    const failed: AssertedRow = { _tag: "RowFailed", index: 0, error: "T".repeat(100), message: "" };
+    const sentence = assertionsView(["Allow"], asserted(failed)).rows[0]?.sentence ?? "";
+    expect(sentence).toContain(`${"T".repeat(60)}…`);
+    expect(sentence).not.toContain("T".repeat(61));
+  });
+});
+
+describe("assertionsView whole requests", () => {
+  it("a whole-request refusal is the Refused status block and marks no row", () => {
+    const view = assertionsView(["Allow"], { _tag: "Refused", input: "policy", reason: "NotJson", message: "bad" });
+    expect(view.rows).toEqual([]);
+    expect(view.status).toEqual({
+      state: "refused",
+      word: "Refused",
+      sentence: "Policy is not valid JSON. Nothing was evaluated.",
+      mono: "bad",
+    });
+  });
+
+  it("an answer with no rows is the empty state, as is the empty view", () => {
+    const empty = { state: "empty", sentence: "No rows yet. Add a row to run a subject against this policy." };
+    expect(assertionsView([], asserted()).status).toEqual(empty);
+    expect(assertionsEmptyView()).toEqual(empty);
+  });
+
+  it("running says 'Running 1 row...' for one and 'Running 3 rows...' for more", () => {
+    expect(assertionsRunningView(1)).toEqual({ state: "running", word: "Running", sentence: "Running 1 row..." });
+    expect(assertionsRunningView(3).sentence).toBe("Running 3 rows...");
   });
 });
