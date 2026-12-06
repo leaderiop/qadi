@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import * as Effect from "effect/Effect";
 import { runPlayground } from "../src/playground/engine.js";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import { expect, setField, test } from "./fixtures.ts";
 
 interface Preset {
   readonly id: string;
@@ -486,6 +486,28 @@ test.describe("labels and refusal marks reach the editor", () => {
     await expect(page.locator(".cm-lintRange")).toHaveCount(0);
     await expect(page.locator(".cm-lint-marker")).toHaveCount(0);
   });
+});
+
+test.describe("a long line wraps inside the editor box (UI review, 320 px)", () => {
+  for (const width of [1200, 320]) {
+    test(`a 400-character line never scrolls the box sideways at ${width} px wide`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/playground/", { waitUntil: "load" });
+      await page.locator("#policy").focus();
+      await expect(page.locator(".cm-editor")).toHaveCount(3);
+      await setField(page, "policy", JSON.stringify({ _tag: "HasPermission", permission: `doc:${"x".repeat(400)}` }, null, 2));
+      const scroller = page.locator(".cm-editor").first().locator(".cm-scroller");
+      const metrics = await scroller.evaluate((element) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        whiteSpace: getComputedStyle(element.querySelector(".cm-content") ?? element).whiteSpace,
+      }));
+      expect(metrics.whiteSpace).toMatch(/^(pre-wrap|break-spaces)$/);
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
+      // The box keeps its fixed height: the text scrolls inside it, down, and the page does not widen.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+  }
 });
 
 test.describe("the editor box is its textarea's box", () => {

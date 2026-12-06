@@ -108,6 +108,8 @@ export const mountEditor = (textarea, form) => {
         indentUnit.of("  "),
         EditorState.tabSize.of(2),
         syntaxHighlighting(siteHighlight),
+        // A long line wraps inside the box rather than scrolling out of it: at 320px a 280px box shows about 22 characters.
+        EditorView.lineWrapping,
         json(),
         keymap.of([
           { key: "Ctrl-Enter", run: submit, stopPropagation: true },
