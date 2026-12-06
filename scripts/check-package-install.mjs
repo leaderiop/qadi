@@ -798,10 +798,19 @@ const problems = [];
 const element = win.document.createElement("div");
 win.document.body.appendChild(element);
 const handle = mountDevtools(element, {});
+// The mount and the open render are asynchronous (the dock model batches through a frame, then React
+// renders), so each claim polls until it holds or a deadline passes and reports what it last saw. A
+// fixed sleep is red on a loaded runner with the package fine.
+const until = async (probe, ms = 5000) => {
+  const end = Date.now() + ms;
+  for (;;) {
+    const found = probe();
+    if (found || Date.now() > end) return found;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+};
 const root = element.children[0]?.shadowRoot;
-const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
-await settle();
-const pill = root?.querySelector("button[aria-expanded='false']");
+const pill = await until(() => root?.querySelector("button[aria-expanded='false']"));
 if (root === null || root === undefined) problems.push("the mount left no open root");
 else if (pill === null) problems.push("the mount rendered no collapsed pill");
 // The chord is written for the platform the sandbox reports, so either form is the default chord.
@@ -809,12 +818,13 @@ else if (!/^Qadi devtools: 0 allowed, 0 denied, 0 failed\. Open with (?:Alt\+Shi
   problems.push("the pill is named " + pill.getAttribute("aria-label"));
 } else {
   pill.click();
-  await settle();
-  if (root.querySelector("[role=region][aria-label='Qadi devtools']") === null) problems.push("the click opened no region");
+  const region = await until(() => root.querySelector("[role=region][aria-label='Qadi devtools']"));
+  if (!region) problems.push("the click opened no region");
+  await until(() => root.querySelectorAll("[role=tab]").length === 7);
   if (root.querySelectorAll("[role=tab]").length !== 7) problems.push("the open dock has " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 7");
 }
 handle.unmount();
-await settle();
+await until(() => element.children.length === 0);
 if (element.children.length !== 0) problems.push("unmount left " + element.children.length + " child(ren) in the element");
 console.log(JSON.stringify(problems));
 process.exit(0);
@@ -1597,7 +1607,9 @@ expect("a linked gate states no reason", gateLinkReason(gateLink), undefined);
 expect("a gate naming a decision the log lacks says so", gateLinkReason(gateDecisionLink({ ...gate, decisionId: "gone" }, timeline)), "not in this log: evicted or not yet arrived");
 expect("a settled gate with no decision id reports none", GateDecisionLink.$is("Unreported")(gateDecisionLink(gate, timeline)), true);
 expect("a decision with one requirement is its own first level", only === undefined ? -1 : explanationTopOf(only).lines.length, 1);
-expect("a gate whose decision id changed is flashed", redecidedGates(new Map([[gate.id, "e-0"]]), [linkedGate]).flashed.has(gate.id), true);
+// The memory is keyed by the gate's stable key, so the probe asks \`redecidedGates\` for it rather than building one.
+const flashMemory = redecidedGates(new Map(), [{ ...gate, decisionId: "e-0" }]).last;
+expect("a gate whose decision id changed is flashed", redecidedGates(flashMemory, [linkedGate]).flashed.has(gate.id), true);
 
 // Built here: the probe below shadows \`read\` with its own.
 const suppliedPolicy = hasPermission(read);
