@@ -3,10 +3,9 @@
  *
  * The page mounts the island with `mountDevtools` over a fixed set of records and one gate registry
  * holding a guard that stands for the marker inside the host widget's own shadow root. It exposes nothing
- * global. Three query parameters let a spec read the page two ways: `hostile=off` drops the hostile
- * stylesheet (the reference the dock's computed styles are compared with), `mount=button` leaves the
- * mounting to a host button (so a host element's styles are read before and after), and `records=many`
- * adds the records a scrolled grid needs.
+ * global. Two query parameters let a spec read the page two ways: `hostile=off` drops the hostile
+ * stylesheet (the reference the dock's computed styles are compared with), and `mount=button` leaves the
+ * mounting to a host button (so a host element's styles are read before and after).
  */
 import {
   Allow,
@@ -41,26 +40,48 @@ const denyTrace: DenyingTrace = {
 /** A resource id of 300 characters, so a cell that does not wrap or truncate widens its panel. */
 const LONG_ID = `long-resource-${"x".repeat(286)}`;
 
-const record = (index: number): StoredRecord => {
-  const evaluationId = `ev-${index}`;
-  const subjectId = makeSubjectId(index % 2 === 0 ? "alice" : "bob");
-  const allowed = index % 3 !== 0;
-  const decision = allowed
+const stored = (options: {
+  readonly evaluationId: string;
+  readonly at: number;
+  readonly environment: string;
+  readonly subject: string;
+  readonly resourceId: string;
+  readonly allowed: boolean;
+}): StoredRecord => {
+  const { evaluationId, subject } = options;
+  const subjectId = makeSubjectId(subject);
+  const decision = options.allowed
     ? new Allow({ evaluationId, subjectId, durationMillis: 1, trace: allowTrace })
     : new Deny({ evaluationId, subjectId, durationMillis: 1, trace: denyTrace });
   return new StoredRecord({
-    environment: index % 4 === 0 ? "Client" : "Server",
+    environment: options.environment,
     record: new DecisionRecord({
       evaluationId,
-      at: 1_000 + index,
+      at: options.at,
       subjectId,
       policy,
       action: "read",
-      resource: { id: index % 5 === 0 ? LONG_ID : `doc-${index}` },
+      resource: { id: options.resourceId },
       outcome: new Decided({ decision }),
     }),
   });
 };
+
+const record = (index: number): StoredRecord =>
+  stored({
+    evaluationId: `ev-${index}`,
+    at: 1_000 + index,
+    environment: index % 4 === 0 ? "Client" : "Server",
+    subject: index % 2 === 0 ? "alice" : "bob",
+    resourceId: index % 5 === 0 ? LONG_ID : `doc-${index}`,
+    allowed: index % 3 !== 0,
+  });
+
+/** One evaluation seen twice, by the server and by the client, which disagree: the log pairs the two rows. */
+const pair: ReadonlyArray<StoredRecord> = [
+  stored({ evaluationId: "ev-pair", at: 2_000, environment: "Server", subject: "alice", resourceId: "doc-pair", allowed: true }),
+  stored({ evaluationId: "ev-pair", at: 2_001, environment: "Client", subject: "alice", resourceId: "doc-pair", allowed: false }),
+];
 
 const params = new URLSearchParams(window.location.search);
 if (params.get("hostile") === "off") {
@@ -86,7 +107,7 @@ if (writer !== undefined && marker !== undefined) {
   });
 }
 
-const records = Array.from({ length: params.get("records") === "many" ? 400 : 40 }, (_, index) => record(index));
+const records = [...Array.from({ length: 40 }, (_, index) => record(index)), ...pair];
 const host = document.querySelector("#dock-mount");
 const mount = (): void => {
   if (host === null) return;
