@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -405,6 +405,45 @@ The renderer is React in a shadow root. Its directory imports exactly `react` an
 namespace modules and `@qadi/devtools`'s public names, as they did before the verdict. The Effect UI candidate (`effect/ui`, `effect/ui/html` and
 `effect/ui/kit`'s `VirtualList` and `Tabs`) is deleted, so no file of the package imports `effect/ui` any more. What that does to the package's peer
 range on `effect` is for the plan that sets the peers, not for this record.
+
+## Host modals
+
+*Addendum, plan 28, 2026-12-06. Measured in Chromium on `examples/plain-page` (`e2e/csp-and-modal.spec.ts`).*
+
+A host `<dialog>` opened with `showModal()` makes the dock inoperable until it closes. The plan's assumption, that the top layer would keep
+the dock reachable beside a modal, is refuted:
+
+- With the dialog open, a point on the collapsed pill hit-tests to the `dialog` (its backdrop), not to the pill, and a click there opens nothing.
+- The toggle chord still toggles the dock. It is a capture-phase listener on `window`, and a keydown inside the dialog reaches it, so the dock
+  opens. It is drawn under the backdrop and takes no pointer: a point on one of its tabs hits the `dialog`, and a click there selects nothing.
+- Showing a popover after the modal does not change that. A `popover="manual"` host shown with `showPopover()` while the modal is open
+  paints above the backdrop and still hit-tests to the `dialog`, because everything outside a modal dialog's subtree is inert, the top layer
+  included. By the same rule the lens overlay's popover container, which takes a pointer elsewhere, would take none while a host modal is open (not measured separately).
+- **The escape is the host's own: close the host dialog.** The dock is operable again the moment it closes, with its state (open or collapsed,
+  selected tab) as the chord and the keys left it. A dock cannot lift a host modal's inertness, and making itself a modal would trap the host,
+  which this record rejects above.
+
+One divergence from the list under "The top layer" above is recorded and not resolved here: the island's shell host is `position: fixed` at the
+maximum `z-index` and is not a popover; only the lens overlay's host is. Given the measurement, a popover shell would paint above a modal's backdrop
+and still be inert, so the interactive outcome is the same either way. Whether the shell host should still be a popover is the owner's call, and
+Phase 128's hostile-host journey re-checks this behaviour against whatever is chosen.
+
+## Chromium findings
+
+*Addendum, plan 28, 2026-12-06.*
+
+- **A page rule for the host element beat `:host`.** `* { all: unset }` on a page makes the island's host inherit the page's serif, its
+  30 px root size, its normal line height and its content-box model, because a page's own rule for an element wins over that element's `:host`
+  rule, and everything in the root inherits from the host. The dock's computed styles differed from a reference captured without the page's
+  stylesheet in `font-family`, `font-size`, `line-height` and `box-sizing`. The rule "the root restates its font, colour, line height and box
+  sizing" is now carried by the first element of each tree (`.qd-root`, and the lens overlay's container), which no page selector reaches.
+  The dock now equals the reference, and the page's own elements are unchanged by mounting it.
+- **A 320 px dock width overflowed on two tabs.** The Policies tab's 200 px rail left the editor 103 px and both scrolled sideways, and the
+  Simulator's wide input kept a 320 px minimum. Under 560 px the rail stacks above the editor, and the input's minimum is bounded by its panel.
+  No element of the dock's root but the tablist scrolls sideways at 320 px on any of the seven tabs.
+- **Axe, scoped into the dock's root at the four WCAG tags, passes** with the dock collapsed or open on each of its seven tabs and with the pick's
+  popover open, in the light and the dark scheme, with one exception: the collapsed pill reports `label-content-name-mismatch`, because its
+  visible text is not contained in its accessible name. It is recorded as an open finding that changes the pill's approved name or content.
 
 ## Related
 
