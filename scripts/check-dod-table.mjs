@@ -28,7 +28,8 @@
  *                   package filter), in its own table row or paragraph, and N is that command's
  *                   row. Read in the docs, `apps/website` and every example and package README.
  *   4. COUNT      — README.md's "all N gates" and the roadmap's "N numbered steps" are the real
- *                   number, in words.
+ *                   number, in words; the website's "N / N" gate bar and "N total merge gates"
+ *                   are it, in digits.
  *
  * Change history is **exempt from check 2**: a CCR row saying a gate was added "as
  * merge gate 10" records what was true then, and rewriting history to keep a gate
@@ -450,6 +451,25 @@ if (roadmapTotal === null) {
   fail("spec/roadmap.md", `[count] the "**N** numbered steps" phrase is gone, so its total is no longer checked.`);
 } else if (roadmapTotal[1] !== expectedWord) {
   fail("spec/roadmap.md", `[count] says "${roadmapTotal[1]}" numbered steps and \`pnpm check\` runs ${steps.length}.`);
+}
+
+// The website states the total in digits, twice: the landing page's gate bar ("32 / 32") and the product brief
+// ("32 total merge gates"). Neither is a place to restate it without this check reading it.
+const WEBSITE_TOTALS = [
+  [
+    "apps/website/src/data/landing-content.js",
+    /label: "merge gates passing", value: "(\d+) \/ (\d+)"/,
+    (match) => (match[1] === match[2] ? Number(match[1]) : undefined),
+  ],
+  ["apps/website/PRODUCT.md", /(\d+) total merge gates/, (match) => Number(match[1])],
+];
+for (const [file, pattern, read] of WEBSITE_TOTALS) {
+  const match = readFileSync(join(ROOT, file), "utf8").match(pattern);
+  if (match === null) {
+    fail(file, `[count] the merge-gate total is gone, so it is no longer checked.`);
+  } else if (read(match) !== steps.length) {
+    fail(file, `[count] says ${match[0].trim()} and \`pnpm check\` runs ${steps.length}.`);
+  }
 }
 
 // ---------------------------------------------------------------------------
