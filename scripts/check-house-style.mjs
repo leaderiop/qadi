@@ -98,9 +98,12 @@
  * test that renders every host kind, the union of both; no other directory gains that union.
  *
  * **`devtools-ui-renderer`** reads the syntax tree of every file under `packages/devtools-ui/src/dock/`
- * (`scripts/lib/renderer-sink-scan.mjs`) and refuses an identifier `runSync`, `innerHTML`,
- * `outerHTML`, `insertAdjacentHTML` or `dangerouslySetInnerHTML`, or one of them as the string index
- * of an element access; a comment or any other string names nothing. It fails when its walk finds no
+ * (`scripts/lib/renderer-sink-scan.mjs`) and refuses an identifier `runSync` (and `runSyncExit`,
+ * `runSyncWith`, `runSyncExitWith`), `innerHTML`, `outerHTML`, `insertAdjacentHTML`,
+ * `dangerouslySetInnerHTML`, `setHTMLUnsafe`, `parseHTMLUnsafe`, `srcdoc` or `createContextualFragment`;
+ * one of the HTML names as the string index of an element access, an object-literal key (quoted or
+ * computed) or a string argument of `Reflect.*`, `set`, `defineProperty` or `setAttribute`; and a
+ * `document.write` or `document.writeln` call. A comment or any other string names nothing. It fails when its walk finds no
  * file or its scan cannot run, and carries planted self-tests in both directions (INV-QD-478).
  *
  * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
@@ -5097,7 +5100,7 @@ const devtoolsUiImportPlants = [
 
 // ---------------------------------------------------------------------------
 // ADR-QD-242 / INV-QD-478 — what the island's renderer may not name. `runSync` runs an effect
-// without letting a fiber interrupt it, and the four HTML sinks turn a string into markup; either one
+// without letting a fiber interrupt it, and the eight HTML sinks turn a string into markup; either one
 // in `packages/devtools-ui/src/dock/` is refused, read from the syntax tree
 // (`scripts/lib/renderer-sink-scan.mjs`) so a comment or an unrelated string names nothing.
 // ---------------------------------------------------------------------------
@@ -5113,8 +5116,24 @@ const rendererSinkPlants = [
   { what: "`dangerouslySetInnerHTML` JSX attribute", text: "export const v = <div dangerouslySetInnerHTML={{ __html: s }} />;\n", token: "dangerouslySetInnerHTML" },
   { what: "`dangerouslySetInnerHTML` object key", text: "export const p = { dangerouslySetInnerHTML: { __html: s } };\n", token: "dangerouslySetInnerHTML" },
   { what: '`el["innerHTML"]` element access', text: 'el["innerHTML"] = s;\n', token: "innerHTML" },
+  { what: "`runSyncExit` call", text: "const x = Effect.runSyncExit(program);\n", token: "runSyncExit" },
+  { what: "`runSyncWith` call", text: "const x = Effect.runSyncWith(refs)(program);\n", token: "runSyncWith" },
+  { what: "`setHTMLUnsafe` call", text: "el.setHTMLUnsafe(s);\n", token: "setHTMLUnsafe" },
+  { what: "`parseHTMLUnsafe` call", text: "const d = Document.parseHTMLUnsafe(s);\n", token: "parseHTMLUnsafe" },
+  { what: "`srcdoc` assignment", text: "frame.srcdoc = s;\n", token: "srcdoc" },
+  { what: "`createContextualFragment` call", text: "const f = range.createContextualFragment(s);\n", token: "createContextualFragment" },
+  { what: "`document.write` call", text: "document.write(s);\n", token: "document.write" },
+  { what: "`document.writeln` call", text: "document.writeln(s);\n", token: "document.writeln" },
+  { what: "`globalThis.document.write` call", text: "globalThis.document.write(s);\n", token: "document.write" },
+  { what: "`el[`innerHTML`]` template-literal element access", text: "el[`innerHTML`] = s;\n", token: "innerHTML" },
+  { what: "quoted object-literal key", text: 'Object.assign(el, { "innerHTML": s });\n', token: "innerHTML" },
+  { what: "computed object-literal key", text: 'Object.assign(el, { ["outerHTML"]: s });\n', token: "outerHTML" },
+  { what: "`Reflect.set` with the property name as a string", text: 'Reflect.set(el, "innerHTML", s);\n', token: "innerHTML" },
+  { what: "`Object.defineProperty` with the property name as a string", text: 'Object.defineProperty(el, "outerHTML", { value: s });\n', token: "outerHTML" },
+  { what: '`setAttribute("srcdoc", …)` call', text: 'frame.setAttribute("srcdoc", s);\n', token: "srcdoc" },
   { what: "a comment, a string and a template that name every token", text: '// el.innerHTML = s; Effect.runSync(p); dangerouslySetInnerHTML outerHTML insertAdjacentHTML\nexport const w = "innerHTML runSync";\nexport const t = `outerHTML`;\n', token: null },
   { what: "`textContent` assignment and an `Effect.runPromise` call", text: "el.textContent = s;\nEffect.runPromise(p);\n", token: null },
+  { what: "a stream's `write`, a keyed `textContent` and a `Reflect.get` of an unrelated name", text: 'stream.write(s);\nObject.assign(el, { "textContent": s });\nReflect.get(el, "id");\nel.setAttribute("class", c);\nmap.set("srcdocs", 1);\n', token: null },
 ];
 {
   const scratch = mkdtempSync(join(tmpdir(), "devtools-ui-renderer-"));

@@ -1096,9 +1096,12 @@ like §13a, so no later section renumbers.
   `style.setProperty`. No `setAttribute("style", …)`, no `cssText`, no `style="…"` in markup the island builds, so a page served under
   `style-src 'self'` renders it styled (INV-QD-477). No house-style rule scans for this; the stylesheet tests and the plain-page
   example's policy check hold it, and a review.
-- **No HTML sink and no `runSync` in the renderer.** `src/dock/` writes no `innerHTML`, `outerHTML`, `insertAdjacentHTML` or
-  `dangerouslySetInnerHTML` and calls no `runSync`; every string reaches the DOM as a text node. The house-style rule is
-  `devtools-ui-renderer`, read from the syntax tree, with planted violations on every run.
+- **No HTML sink and no `runSync` in the renderer.** `src/dock/` writes no `innerHTML`, `outerHTML`, `insertAdjacentHTML`,
+  `dangerouslySetInnerHTML`, `setHTMLUnsafe`, `parseHTMLUnsafe`, `srcdoc` or `createContextualFragment`, calls no `document.write` or
+  `document.writeln`, and calls none of the `runSync` family (`runSync`, `runSyncExit`, `runSyncWith`, `runSyncExitWith`); every string
+  reaches the DOM as a text node. The HTML names are read as identifiers and as strings used as an element index, an object-literal key or
+  the property-name argument of `Reflect.*`, `defineProperty` and `setAttribute`. The house-style rule is `devtools-ui-renderer`, read from
+  the syntax tree, with a planted violation for each token and form on every run. Not read: an alias of a sink, and a key built at run time.
 - **The renderer decides nothing, and so does the mount.** A component in `src/dock/` paints what a function of `src/state/` or a public
   name of `@qadi/devtools` answered and forwards commands: no counting, ranking, wording, key mapping or bound of its own (INV-QD-478).
   `mountDevtools` is `mountIsland` bound to the renderer with no branch, and decides no authorization question (INV-QD-479); the host
