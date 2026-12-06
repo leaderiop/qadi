@@ -117,7 +117,8 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
   // the baseline, because a first decision does not flash.
   let remembered: ReadonlyMap<string, string> = redecidedGates(new Map(), questions.getSnapshot().instances).last;
   let flashes: FlashState = new Map();
-  const wake = yield* Queue.unbounded<void>();
+  // One slot: a token already waiting says the same thing as a second one.
+  const wake = yield* Queue.sliding<void>(1);
   let live: Live | undefined;
   let previous: LensSnapshot = lens.getSnapshot();
 
@@ -195,19 +196,27 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
 
   const open = (): void => {
     const scope = Scope.makeUnsafe();
-    const overlay = Effect.runSync(
-      Effect.gen(function* () {
-        const made = yield* acquireOverlay({ document, theme, nonce: input.nonce });
-        yield* onDocument(document, "pointermove", onMove);
-        // Capture, so the click is intercepted before the page's target and bubble handlers see it.
-        yield* onDocument(document, "click", onClick, true);
-        yield* onDocument(document, "keydown", onKey);
-        // Capture on `scroll`, so a scroller inside the page moves the boxes too.
-        yield* onWindow(document, "scroll", draw, { capture: true, passive: true });
-        yield* onWindow(document, "resize", draw);
-        return made;
-      }).pipe(Scope.provide(scope)),
-    );
+    const overlay = (() => {
+      try {
+        return Effect.runSync(
+          Effect.gen(function* () {
+            const made = yield* acquireOverlay({ document, theme, nonce: input.nonce });
+            yield* onDocument(document, "pointermove", onMove);
+            // Capture, so the click is intercepted before the page's target and bubble handlers see it.
+            yield* onDocument(document, "click", onClick, true);
+            yield* onDocument(document, "keydown", onKey);
+            // Capture on `scroll`, so a scroller inside the page moves the boxes too.
+            yield* onWindow(document, "scroll", draw, { capture: true, passive: true });
+            yield* onWindow(document, "resize", draw);
+            return made;
+          }).pipe(Scope.provide(scope)),
+        );
+      } catch (error) {
+        // What a part-way open acquired (the host on the page, the listeners it added) goes with it.
+        Effect.runSync(Scope.close(scope, Exit.void));
+        throw error;
+      }
+    })();
     live = { scope, overlay };
     container.set(overlay.popover);
   };

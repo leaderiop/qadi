@@ -15,7 +15,7 @@ import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
 import { makeDockModel, makeExternalStore, pickedOf } from "@qadi/devtools";
 import type { LensSession, QuestionsSnapshot, ReadableStore } from "@qadi/devtools";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 import { makeLensDriver } from "../../src/lens/Driver.ts";
 import type { ThemeChoice } from "../../src/Options.ts";
 import { boxIds, boxOfGate, drivenLens, hitting, measuring, overlayHosts } from "../support/lensPage.ts";
@@ -416,6 +416,23 @@ describe("what the driver refuses to act on (DVISL-07, T-122-34)", () => {
         undo();
       }
       assert.strictEqual(reached, 0, "the page's own handlers never saw the pick");
+    }),
+  );
+
+  it.effect("an open that throws part-way closes what it acquired, so no overlay host stays on the page", () =>
+    Effect.gen(function* () {
+      const { page, lens } = yield* drivenLens;
+      page.register("a", marker());
+      const add = document.addEventListener.bind(document);
+      const spy = vi.spyOn(document, "addEventListener").mockImplementation((...args: Parameters<Document["addEventListener"]>) => {
+        if (args[0] === "keydown") throw new Error("the page refused a listener");
+        add(...args);
+      });
+      yield* Effect.addFinalizer(() => Effect.sync(() => spy.mockRestore()));
+
+      assert.throws(() => lens.toggle(), /the page refused a listener/);
+
+      assert.strictEqual(overlayHosts().length, 0, "the host the failed open added is gone");
     }),
   );
 
