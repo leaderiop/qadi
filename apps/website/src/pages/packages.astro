@@ -8,11 +8,13 @@ import HeadFonts from "../components/HeadFonts.astro";
 import SiteNav from "../components/SiteNav.astro";
 import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
 import { packages } from "../data/landing-content.js";
-import { joinPackages } from "../data/site-packages.js";
+import { joinPackages, notYetVerb } from "../data/site-packages.js";
 
 // `process.cwd()`, not `import.meta.url`: a bundled page's URL no longer points at the source tree.
 const facts = readFacts(workspaceRoot(process.cwd()));
-const { rows } = joinPackages(facts, packages);
+const { rows, peerExceptions, releasedCount, unreleasedNames } = joinPackages(facts, packages);
+// A package whose own peer range differs from the shared one states it on its card.
+const peerOf = new Map(peerExceptions.map((p) => [p.name, p.effectPeer]));
 
 const title = "Packages — Qadi";
 const description = `Every public Qadi package, with its release state at ${facts.version}.`;
@@ -39,6 +41,9 @@ const description = `Every public Qadi package, with its release state at ${fact
     <main>
       <p class="eyebrow">Packages</p>
       <h1>Packages</h1>
+      <p class="lede">
+        {rows.length} packages at {facts.version}. {releasedCount} are on npm{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono gold">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.
+      </p>
       <ul class="grid" role="list">
         {rows.map((pkg) => (
           <li>
@@ -46,7 +51,11 @@ const description = `Every public Qadi package, with its release state at ${fact
               <h2><a href={pkg.href}>{pkg.name}</a></h2>
               <div class="pills">
                 {!pkg.released && <span class="pill gold">not yet on npm</span>}
+                <span class="pill">{pkg.tag}</span>
               </div>
+              <p>{pkg.desc}</p>
+              {peerOf.has(pkg.name) && <p class="mono peer">peers on <code>effect@{peerOf.get(pkg.name)}</code></p>}
+              {pkg.released && <code class="install">pnpm add {pkg.name}</code>}
             </div>
           </li>
         ))}

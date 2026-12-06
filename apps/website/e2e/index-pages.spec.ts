@@ -27,3 +27,55 @@ test("LAND-03: /packages/ runs no animation", async ({ page }) => {
   await page.goto("/packages/", { waitUntil: "load" });
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
+
+test("LAND-03: the /packages/ lede counts come from the facts", async ({ page }) => {
+  await page.goto("/packages/", { waitUntil: "load" });
+  const unreleased = facts.packages.filter((p) => !p.released).map((p) => p.name);
+  const releasedCount = facts.packages.length - unreleased.length;
+  const verb = unreleased.length === 1 ? "is" : "are";
+  const tail = unreleased.length > 0 ? `; ${unreleased.join(", ")} ${verb} not yet` : "";
+  await expect(page.locator("main .lede")).toHaveText(
+    `${facts.packages.length} packages at ${facts.version}. ${releasedCount} are on npm${tail}.`,
+  );
+});
+
+test("LAND-03: an install line appears exactly on released packages, a peer line exactly on the exceptions", async ({
+  page,
+}) => {
+  await page.goto("/packages/", { waitUntil: "load" });
+  const exceptions = new Map(facts.packages.filter((p) => p.effectPeer !== facts.effectPeer).map((p) => [p.name, p]));
+  for (const pkg of packages) {
+    const card = page.locator("main li").filter({ has: page.getByRole("heading", { name: pkg.name }) });
+    const install = card.locator(".install");
+    if (released.get(pkg.name) === true) {
+      await expect(install, pkg.name).toHaveText(`pnpm add ${pkg.name}`);
+    } else {
+      await expect(install, pkg.name).toHaveCount(0);
+    }
+    const peer = exceptions.get(pkg.name);
+    if (peer === undefined) {
+      await expect(card.locator(".peer"), pkg.name).toHaveCount(0);
+    } else {
+      await expect(card.locator(".peer"), pkg.name).toHaveText(`peers on effect@${peer.effectPeer}`);
+    }
+  }
+});
+
+test.describe("at 320px", () => {
+  test.use({ viewport: { width: 320, height: 700 } });
+
+  test("LAND-03: /packages/ does not scroll sideways and no card is wider than the viewport", async ({ page }) => {
+    await page.goto("/packages/", { waitUntil: "load" });
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(innerWidth).toBe(320);
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+    const widths = await page
+      .locator("main .card")
+      .evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().width));
+    expect(widths).toHaveLength(packages.length);
+    for (const width of widths) expect(width).toBeLessThanOrEqual(320);
+  });
+});
