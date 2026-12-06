@@ -16,7 +16,6 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
 import { makeExternalStore } from "@qadi/devtools";
 import { afterEach } from "vitest";

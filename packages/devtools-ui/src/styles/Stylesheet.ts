@@ -32,7 +32,32 @@ const FOLLOWS_SYSTEM = ':host(:not([data-theme="light"]):not([data-theme="dark"]
 /** The classes whose text wraps anywhere, so long ids and reasons never widen a panel. */
 const WRAPPING = [".qd-prose", ".qd-port-call", ".qd-consequence", ".qd-reason"].join(", ");
 
-/** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping and motion. */
+/**
+ * The lens overlay's rules (DVISL-07). Everything in the overlay takes no pointer except the popover
+ * container, so the page stays usable beneath it; the line style carries the verdict, so it survives
+ * forced colours and colour-blindness. A box's rect arrives as `--qd-x`, `--qd-y`, `--qd-w` and
+ * `--qd-h`, written with `style.setProperty`; `--qd-verdict` is each verdict's own colour, read by
+ * the caret, the chip and the flash.
+ */
+const LENS_RULES: ReadonlyArray<string> = [
+  `.qd-lens-overlay { position: fixed; inset: 0; pointer-events: none; }`,
+  `.qd-lens-overlay--fallback { z-index: 2147483647; }`,
+  `.qd-lens-box { position: fixed; left: var(--qd-x); top: var(--qd-y); width: var(--qd-w); height: var(--qd-h); pointer-events: none; outline-width: 2px; outline-offset: 2px; box-shadow: inset 0 0 0 1px var(--qd-halo); }`,
+  `.qd-lens-box--allowed { outline-style: solid; outline-color: var(--qd-allow); --qd-verdict: var(--qd-allow); }`,
+  `.qd-lens-box--denied { outline-style: dashed; outline-color: var(--qd-deny); --qd-verdict: var(--qd-deny); }`,
+  `.qd-lens-box--checking { outline-style: dotted; outline-color: var(--qd-warn); --qd-verdict: var(--qd-warn); }`,
+  `.qd-lens-box--failed { outline-style: double; outline-width: 3px; outline-color: var(--qd-warn); --qd-verdict: var(--qd-warn); }`,
+  `.qd-lens-box--hovered, .qd-lens-box--picked { outline-width: 3px; }`,
+  `.qd-lens-box--failed.qd-lens-box--hovered, .qd-lens-box--failed.qd-lens-box--picked { outline-width: 4px; }`,
+  `.qd-lens-box--empty { background: var(--qd-verdict); }`,
+  `.qd-lens-chip { position: absolute; left: 0; bottom: calc(100% + 4px); font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; background: var(--qd-surface); color: var(--qd-text); border: 1px solid var(--qd-verdict); padding: 0 4px; white-space: nowrap; }`,
+  `.qd-lens-chip--below { bottom: auto; top: calc(100% + 4px); }`,
+  `.qd-lens-legend { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); padding: 8px 12px; font-size: ${String(TYPE_SIZE.body)}px; max-width: 90vw; box-shadow: var(--qd-shadow); pointer-events: none; }`,
+  `.qd-lens-popover { pointer-events: auto; position: fixed; left: var(--qd-popover-x); top: var(--qd-popover-y); }`,
+  `@media (forced-colors: active) { .qd-lens-box--allowed { outline-style: solid; outline-color: Highlight; } .qd-lens-box--denied { outline-style: dashed; outline-color: CanvasText; } .qd-lens-box--checking { outline-style: dotted; outline-color: CanvasText; } .qd-lens-box--failed { outline-style: double; outline-color: CanvasText; } }`,
+];
+
+/** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping, motion and the lens. */
 export const ISLAND_CSS: string = [
   `:host { all: initial; font-family: ${FONT_FAMILY}; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; line-height: 1.5; color: var(--qd-text); box-sizing: border-box; color-scheme: light dark; ${scale} ${sizes} ${declarations(DARK)} }`,
   `*, *::before, *::after { box-sizing: inherit; }`,
@@ -46,6 +71,7 @@ export const ISLAND_CSS: string = [
   `@keyframes qd-flash { from { box-shadow: 0 0 0 0 var(--qd-flash-color); } to { box-shadow: 0 0 0 8px transparent; } }`,
   `.qd-flash { animation: qd-flash 600ms ease-out; }`,
   `@media (prefers-reduced-motion: reduce) { .qd-pill, .qd-dock { transition: none; } .qd-flash { animation: none; background: color-mix(in srgb, var(--qd-flash-color) 24%, transparent); box-shadow: 0 0 0 1px var(--qd-flash-color); } }`,
+  ...LENS_RULES,
 ].join("\n");
 
 /** What a root's `adoptedStyleSheets` held, or the `<style>` the fallback added. */
