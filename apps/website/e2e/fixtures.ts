@@ -1,6 +1,6 @@
-import { test as base, type BrowserContext } from "@playwright/test";
+import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
 
-export { expect } from "@playwright/test";
+export { expect };
 
 /**
  * Answers the Google Fonts hosts locally. They are the pages' only external requests, and an unanswered
@@ -19,6 +19,15 @@ export const stubFontHosts = async (context: BrowserContext): Promise<void> => {
  */
 export type EditorMode = "plain" | "editor";
 
+/** The mode each context runs in, recorded by the `editorSetup` fixture so a helper reads the option and never guesses. */
+const modes = new WeakMap<BrowserContext, EditorMode>();
+
+const modeOf = (page: Page): EditorMode => {
+  const mode = modes.get(page.context());
+  if (mode === undefined) throw new Error("no editor mode is recorded for this page: take `test` from fixtures.ts");
+  return mode;
+};
+
 /** `test` with the font hosts stubbed for every spec, so the suite needs no network, and plain text editing by default. */
 export const test = base.extend<{ fontHosts: void; editorMode: EditorMode; editorSetup: void }>({
   fontHosts: [
@@ -31,6 +40,7 @@ export const test = base.extend<{ fontHosts: void; editorMode: EditorMode; edito
   editorMode: ["plain", { option: true }],
   editorSetup: [
     async ({ context, editorMode }, use) => {
+      modes.set(context, editorMode);
       if (editorMode === "plain") {
         await context.addInitScript(() => {
           document.addEventListener("DOMContentLoaded", () => document.getElementById("plain-editor")?.click());
@@ -41,3 +51,57 @@ export const test = base.extend<{ fontHosts: void; editorMode: EditorMode; edito
     { auto: true },
   ],
 });
+
+/** The JSON fields a visitor edits, each a textarea that an editor may sit over. */
+export type JsonField = "policy" | "subject" | "resource";
+
+/** A mounted editor's editable element, found by the label it points at. */
+const contentOf = (page: Page, field: JsonField) => page.locator(`.cm-content[aria-labelledby="${field}-label"]`);
+
+/**
+ * Puts keyboard focus where a visitor types in `field`: the textarea in plain mode, and in editor mode the editor's
+ * content element, waiting for the chunk to load and mount when this is the first focus of a JSON field.
+ */
+export const focusField = async (page: Page, field: JsonField): Promise<void> => {
+  if (modeOf(page) === "plain") {
+    await page.locator(`#${field}`).focus();
+    return;
+  }
+  const content = contentOf(page, field);
+  if ((await content.count()) === 0) await page.locator(`#${field}`).focus();
+  await content.waitFor();
+  await content.focus();
+};
+
+/** The text a run, a share and a preset read: the textarea's value, which the editor mirrors into in both modes. */
+export const getField = (page: Page, field: JsonField): Promise<string> => page.locator(`#${field}`).inputValue();
+
+/**
+ * Replaces the whole text of `field` the way a visitor would. Plain mode fills the textarea. Editor mode focuses the
+ * editor, selects everything and delivers `text` as one paste, a single transaction whatever its length, so a
+ * megabyte-long vector is one change and not a million key events; it then requires the textarea to equal `text`, so
+ * a helper that bypassed the editor could not pass.
+ */
+export const setField = async (page: Page, field: JsonField, text: string): Promise<void> => {
+  if (modeOf(page) === "plain") {
+    await page.locator(`#${field}`).fill(text);
+    return;
+  }
+  await focusField(page, field);
+  await page.keyboard.press("ControlOrMeta+a");
+  await contentOf(page, field).evaluate((element, value) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", value);
+    element.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, text);
+  await expect(page.locator(`#${field}`)).toHaveValue(text);
+};
+
+/** The name of the control holding focus: its id, or for an editor's content element the field its label names. */
+export const activeName = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const active = document.activeElement;
+    if (active === null) return "";
+    if (active.classList.contains("cm-content")) return (active.getAttribute("aria-labelledby") ?? "").replace(/-label$/, "");
+    return active.id;
+  });

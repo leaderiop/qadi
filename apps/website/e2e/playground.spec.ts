@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "./fixtures.ts";
+import { expect, focusField, getField, setField, test } from "./fixtures.ts";
 import * as Effect from "effect/Effect";
 import { EFFECT_FINGERPRINTS } from "../../../scripts/lib/website-bundle.mjs";
 import { CHANGESET_FOLDER_URL, readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
@@ -33,8 +33,10 @@ const textOf = async (page: import("@playwright/test").Page, selector: string): 
 
 test("each preset's browser result equals the same run in Node", async ({ page }) => {
   await page.goto("/playground/", { waitUntil: "load" });
+  // With the editor, mount it first so every preset fill below goes through it.
+  await focusField(page, "policy");
 
-  const options = await page.locator("#preset option:not([hidden])").allTextContents();
+  const options =await page.locator("#preset option:not([hidden])").allTextContents();
   expect(options).toEqual(presets.map((preset) => preset.title));
   await expect(page.locator("#preset")).toHaveValue(presets[0]?.id ?? "");
 
@@ -60,7 +62,7 @@ test("each preset's browser result equals the same run in Node", async ({ page }
       expect(await textOf(page, "#verdict .engine-text")).toBe(`Reason: ${expected.reason}`);
     }
     // The fields hold exactly what the preset loads.
-    expect(await page.locator("#policy").inputValue()).toBe(texts(preset).policy);
+    expect(await getField(page, "policy")).toBe(texts(preset).policy);
     expect(await page.locator("#action").inputValue()).toBe(preset.action);
   }
 });
@@ -94,7 +96,7 @@ test("an advisory obligation is marked in the Obligations row, a required one is
       policy: { _tag: "HasRole", role: "editor" },
     },
   };
-  await page.locator("#policy").fill(JSON.stringify(policy));
+  await setField(page, "policy", JSON.stringify(policy));
   await page.locator("#run").click();
   await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
   await expect(page.locator("#obligations-row")).toBeVisible();
