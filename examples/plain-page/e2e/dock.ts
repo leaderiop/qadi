@@ -1,0 +1,108 @@
+/**
+ * Locators, reads and gestures for the dock island on the plain page, shared by the specs.
+ *
+ * The dock draws in an open shadow root. Playwright's CSS and role engines pierce it, so a spec finds
+ * the dock by role and by the few class names the island's stylesheet owns. Where a spec needs the root
+ * itself (the active element inside it, or a computed style) it reads it through the host element the
+ * island appended to the page's mount point.
+ *
+ * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
+ */
+import { expect } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+/** The default toggle chord, pressed by code, which Alt+Shift+Q on macOS does not change. */
+export const TOGGLE_CHORD = "Alt+Shift+KeyQ";
+
+/** The island's host element: the one child the mount added to the page's mount point. */
+export const dockHost = (page: Page): Locator => page.locator("#dock-mount > div");
+
+/** The collapsed dock's pill: present once the island has mounted, whether or not the dock is open. */
+export const pill = (page: Page): Locator => page.locator('button[data-focus="pill"]');
+
+/** The open dock. */
+export const dock = (page: Page): Locator => page.getByRole("region", { name: "Qadi devtools" });
+
+/** The log's decisions grid, inside the open dock. */
+export const grid = (page: Page): Locator => dock(page).getByRole("grid", { name: "Decisions" });
+
+/** Waits for the island to mount, then opens the dock with the toggle chord. */
+export const openDock = async (page: Page): Promise<void> => {
+  await expect(pill(page)).toBeVisible();
+  await page.keyboard.press(TOGGLE_CHORD);
+  await expect(dock(page)).toBeVisible();
+};
+
+/** What a spec needs to know about an element: enough to say which one it is. */
+export interface Who {
+  readonly tag: string;
+  readonly role: string | null;
+  readonly label: string | null;
+  readonly focus: string | null;
+  readonly rowindex: string | null;
+  readonly selected: string | null;
+}
+
+/**
+ * The element focused inside the dock's root, read through the root and never through the document
+ * (the document's `activeElement` is the island's host). `undefined` when focus is not in the dock.
+ */
+export const focusedInDock = (page: Page): Promise<Who | undefined> =>
+  dockHost(page).evaluate((host) => {
+    const active = host.shadowRoot?.activeElement;
+    if (active === null || active === undefined) return undefined;
+    return {
+      tag: active.tagName.toLowerCase(),
+      role: active.getAttribute("role"),
+      label: active.getAttribute("aria-label") ?? active.textContent,
+      focus: active.getAttribute("data-focus"),
+      rowindex: active.getAttribute("aria-rowindex"),
+      selected: active.getAttribute("aria-selected"),
+    };
+  });
+
+/** What the browser computed for the focus ring of the element focused inside the dock, and the accent it should be. */
+export interface Ring {
+  readonly style: string;
+  readonly width: string;
+  readonly color: string;
+  readonly accent: string;
+}
+
+/**
+ * The computed outline of the dock's focused element, and the computed `--qd-accent` it is drawn in.
+ *
+ * The accent is resolved to the colour a property computes to by giving a probe element in the root
+ * `color: var(--qd-accent)` through the CSSOM, which a strict style policy does not govern.
+ */
+export const focusRing = (page: Page): Promise<Ring | undefined> =>
+  dockHost(page).evaluate((host) => {
+    const root = host.shadowRoot;
+    const active = root?.activeElement;
+    if (root === null || root === undefined || active === null || active === undefined) return undefined;
+    const outline = getComputedStyle(active);
+    const probe = document.createElement("span");
+    probe.style.setProperty("color", "var(--qd-accent)");
+    root.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      style: outline.outlineStyle,
+      width: outline.outlineWidth,
+      color: outline.outlineColor,
+      accent,
+    };
+  });
+
+/** Asserts the dock's focused element wears the island's ring: solid, 2 px, in the accent. */
+export const expectRing = async (page: Page, where: string): Promise<void> => {
+  const ring = await focusRing(page);
+  expect(ring, `${where}: focus is in the dock`).toBeDefined();
+  expect(ring?.style, `${where}: outline-style`).toBe("solid");
+  expect(ring?.width, `${where}: outline-width`).toBe("2px");
+  expect(ring?.color, `${where}: outline-color is the computed --qd-accent`).toBe(ring?.accent);
+};
+
+/** One computed property of an element, wherever its root is. */
+export const computed = (locator: Locator, property: string): Promise<string> =>
+  locator.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);

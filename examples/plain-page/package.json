@@ -1,0 +1,31 @@
+{
+  "name": "@qadi/example-plain-page",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "A framework-free page that mounts the Qadi devtools dock on a hostile host, under a strict style CSP",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "check": "pnpm typecheck && pnpm build && playwright install --with-deps chromium && playwright test"
+  },
+  "dependencies": {
+    "@qadi/core": "workspace:*",
+    "@qadi/devtools": "workspace:*",
+    "@qadi/devtools-ui": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.0",
+    "@types/node": "^22.12.0",
+    "typescript": "catalog:",
+    "vite": "8.1.5"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  // Deliberately standalone, like the Effect UI example's: this page consumes the packages through their
+  // `exports` maps against the emitted `lib/`, as any other consumer does, so a missing declaration or an
+  // unreachable entry point shows up here. Vite compiles the browser bundle; nothing is emitted by `tsc`.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node", "vite/client"],
+    "noEmit": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noErrorTruncation": true
+  },
+  "include": ["src", "e2e", "*.config.ts"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,102 @@
+/**
+ * The plain host: no framework, a hostile stylesheet, one dock.
+ *
+ * The page mounts the island with `mountDevtools` over a fixed set of records and one gate registry
+ * holding a guard that stands for the marker inside the host widget's own shadow root. It exposes nothing
+ * global. Three query parameters let a spec read the page two ways: `hostile=off` drops the hostile
+ * stylesheet (the reference the dock's computed styles are compared with), `mount=button` leaves the
+ * mounting to a host button (so a host element's styles are read before and after), and `records=many`
+ * adds the records a scrolled grid needs.
+ */
+import {
+  Allow,
+  Decided,
+  DecisionRecord,
+  Deny,
+  GatePolicy,
+  StoredRecord,
+  gateWriterFor,
+  hasPermission,
+  makeGateRegistry,
+  makeSubjectId,
+  permission,
+} from "@qadi/core";
+import type { AllowingTrace, DenyingTrace } from "@qadi/core";
+import { sourceFromRecords } from "@qadi/devtools";
+import { mountDevtools } from "@qadi/devtools-ui";
+import { HostWidget, defineHostWidget } from "./HostWidget.ts";
+
+const read = permission("doc", "read");
+const policy = hasPermission(read);
+
+const allowTrace: AllowingTrace = { policyTag: "HasPermission", allowed: true, children: [], obligations: [] };
+const denyTrace: DenyingTrace = {
+  policyTag: "HasPermission",
+  allowed: false,
+  reason: "the subject does not hold doc:read",
+  children: [],
+  obligations: [],
+};
+
+/** A resource id of 300 characters, so a cell that does not wrap or truncate widens its panel. */
+const LONG_ID = `long-resource-${"x".repeat(286)}`;
+
+const record = (index: number): StoredRecord => {
+  const evaluationId = `ev-${index}`;
+  const subjectId = makeSubjectId(index % 2 === 0 ? "alice" : "bob");
+  const allowed = index % 3 !== 0;
+  const decision = allowed
+    ? new Allow({ evaluationId, subjectId, durationMillis: 1, trace: allowTrace })
+    : new Deny({ evaluationId, subjectId, durationMillis: 1, trace: denyTrace });
+  return new StoredRecord({
+    environment: index % 4 === 0 ? "Client" : "Server",
+    record: new DecisionRecord({
+      evaluationId,
+      at: 1_000 + index,
+      subjectId,
+      policy,
+      action: "read",
+      resource: { id: index % 5 === 0 ? LONG_ID : `doc-${index}` },
+      outcome: new Decided({ decision }),
+    }),
+  });
+};
+
+const params = new URLSearchParams(window.location.search);
+if (params.get("hostile") === "off") {
+  for (const link of document.querySelectorAll('link[rel="stylesheet"]')) link.remove();
+}
+
+defineHostWidget();
+const widget = document.querySelector("host-widget");
+const marker = widget instanceof HostWidget ? widget.marker : undefined;
+
+const gates = makeGateRegistry();
+const writer = gateWriterFor(gates);
+if (writer !== undefined && marker !== undefined) {
+  writer.register({
+    id: "widget-action",
+    binding: "react",
+    kind: "Can",
+    policy: GatePolicy.Body({ policy }),
+    state: "Allowed",
+    decisionId: undefined,
+    resource: undefined,
+    element: marker,
+  });
+}
+
+const records = Array.from({ length: params.get("records") === "many" ? 400 : 40 }, (_, index) => record(index));
+const host = document.querySelector("#dock-mount");
+const mount = (): void => {
+  if (host === null) return;
+  mountDevtools(host, { source: sourceFromRecords(records), gates });
+};
+
+if (params.get("mount") === "button") {
+  document.querySelector('[data-testid="mount-dock"]')?.addEventListener("click", mount, { once: true });
+} else mount();
+
+const dialog = document.querySelector("dialog");
+document.querySelector('[data-testid="open-host-dialog"]')?.addEventListener("click", () => dialog?.showModal());
+document.querySelector('[data-testid="close-host-dialog"]')?.addEventListener("click", () => dialog?.close());
