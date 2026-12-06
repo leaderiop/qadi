@@ -117,7 +117,8 @@ test.describe("the SQL tab's states", () => {
     );
     await expect(page.locator("#sql-params-note")).toHaveText("No parameters.");
     await expect(page.locator("#sql-params")).toBeHidden();
-    await expect(page.locator("#sql-status")).toBeEmpty();
+    await expect(page.locator("#sql-status")).toHaveAttribute("data-state", "answered");
+    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for postgres. No parameters.");
   });
 
   test("an always-true policy shows TRUE and says so in words", async ({ page }) => {
@@ -163,11 +164,13 @@ test.describe("the SQL tab's states", () => {
     await expect(rows.locator(".index")).toHaveText(["1", "2", "3"]);
     await expect(rows.locator("code")).toHaveText(['"alpha-1"', '"beta-2"', '"gamma-3"']);
     await expect(page.locator("#sql-params-note")).toHaveText("Numbered in the text as $1, $2, and so on.");
+    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for postgres. 3 parameters.");
     expect(await page.locator("#sql-text").textContent()).not.toMatch(/alpha|beta|gamma/);
     // MySQL marks them ?, in this order, with the same three rows.
     await page.locator("#dialect").selectOption("mysql");
     await expect(page.locator("#sql-text")).toHaveText("`status` IN (?, ?, ?)");
     await expect(page.locator("#sql-params-note")).toHaveText("Marked ? in the text, in this order.");
+    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for mysql. 3 parameters.");
     await expect(rows).toHaveCount(3);
   });
 
@@ -229,7 +232,9 @@ test.describe("the SQL tab's states", () => {
     const expected = await compileInNode(authored, "sqlite");
     if (expected._tag !== "Compiled") throw new Error("the author preset does not compile");
     await expect(page.locator("#sql-text")).toHaveText(expected.text);
-    await expect(page.locator("#sql-status")).toBeEmpty();
+    // The authored preset binds one value: the singular, in the dialect chosen.
+    expect(expected.params).toHaveLength(1);
+    await expect(page.locator("#sql-status .sentence")).toHaveText("Compiled for sqlite. 1 parameter.");
     await expect(page.locator("#sql-fragment")).toBeVisible();
     expect(first.id).not.toBe(authored.id);
   });

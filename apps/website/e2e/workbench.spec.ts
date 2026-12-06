@@ -170,7 +170,9 @@ test("SQL: every preset compiles to what runSql gives, in each of the three dial
         note: fragment.note,
         params: [...fragment.params],
       });
-      await expect(page.locator("#sql-status"), message).toBeEmpty();
+      await expect
+        .poll(() => statusOf(page, "sql-status"), { message })
+        .toEqual({ state: view.status.state, word: undefined, sentence: view.status.sentence, mono: undefined });
     }
   }
   // The loop is not vacuous: the presets hold compiled fragments, parameterised ones and ones that cannot compile.

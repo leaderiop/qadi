@@ -223,8 +223,13 @@ export const sqlView = (outcome, dialect) => {
       fragment: undefined,
     };
   }
+  const count = outcome.params.length;
   return {
-    status: { state: "empty", sentence: "" },
+    // The one sentence a screen reader hears when a compile finishes: the fragment and parameters are not live.
+    status: {
+      state: "answered",
+      sentence: `Compiled for ${dialect}. ${count === 0 ? "No parameters." : count === 1 ? "1 parameter." : `${count} parameters.`}`,
+    },
     fragment: {
       text: outcome.text,
       constant:

@@ -138,8 +138,19 @@ describe("sqlView", () => {
     expect(sqlView(compiled('a = $1', ["x"]), "postgres").fragment?.constant).toBeUndefined();
   });
 
-  it("a compiled answer leaves the status block empty", () => {
-    expect(sqlView(compiled("a = $1", ["x"]), "postgres").status).toEqual({ state: "empty", sentence: "" });
+  it("a compiled answer says so in the live region, naming the dialect and the parameter count", () => {
+    expect(sqlView(compiled("FALSE", [], "false"), "postgres").status).toEqual({
+      state: "answered",
+      sentence: "Compiled for postgres. No parameters.",
+    });
+    expect(sqlView(compiled("a = $1", ["x"]), "postgres").status).toEqual({
+      state: "answered",
+      sentence: "Compiled for postgres. 1 parameter.",
+    });
+    expect(sqlView(compiled("a IN (?, ?, ?)", ["a", "b", "c"]), "mysql").status).toEqual({
+      state: "answered",
+      sentence: "Compiled for mysql. 3 parameters.",
+    });
   });
 
   it("not compilable names core's tag and shows core's message, with no fragment", () => {
