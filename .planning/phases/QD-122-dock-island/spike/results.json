@@ -1,0 +1,97 @@
+{
+  "effect-ui": {
+    "dev_vs_prod": {
+      "dev_build_has_dev_marker": true,
+      "prod_build_has_dev_marker": false
+    },
+    "notes": {
+      "dev_marker_count": 17,
+      "literals_shared_with_other_modules": [
+        "./queryCore.js",
+        " places its slot ",
+        " twice, in the view it gives ",
+        "preventDefault",
+        " on one element",
+        "[effect/ui] "
+      ],
+      "dev_markers_found": {
+        "effect-ui-element-development.js": [
+          ": two siblings share the key ",
+          " renders a child at ",
+          ", which it binds",
+          ": a part of ",
+          " was applied outside its view",
+          ": two owners set the ",
+          " isn't available, because a Layer above it is still building or failed. Pass `fallback`.",
+          " places the slot ",
+          ", and is a root",
+          " in a component with a view and bind that one in its parent's children",
+          "bind it in its parent's children with Component.child",
+          " unmounted and mounted again in the same flush, as a new instance",
+          ". Its Model was reset, and these Commands were stopped: ",
+          ". To keep the work, ",
+          ", or issue the Commands from a component that stays mounted.",
+          " If these are two different children, give each its own key."
+        ],
+        "effect-ui-mount-development.js": [
+          ": two siblings share the key ",
+          " renders a child at ",
+          ", which it binds",
+          ": a part of ",
+          " was applied outside its view",
+          ": two owners set the ",
+          " isn't available, because a Layer above it is still building or failed. Pass `fallback`.",
+          " places the slot ",
+          ", and is a root",
+          " in a component with a view and bind that one in its parent's children",
+          "bind it in its parent's children with Component.child",
+          " unmounted and mounted again in the same flush, as a new instance",
+          ". Its Model was reset, and these Commands were stopped: ",
+          ". To keep the work, ",
+          ", or issue the Commands from a component that stays mounted.",
+          " If these are two different children, give each its own key."
+        ]
+      },
+      "prod_markers_found": {
+        "effect-ui-element-production.js": [],
+        "effect-ui-mount-production.js": []
+      },
+      "tracer_row_elements": 16,
+      "tracer_page_errors": [],
+      "stories_missing_names": [],
+      "plays_failing_names": [],
+      "floor_effect_ui_kb": 104,
+      "floor_react_kb": 89,
+      "bundle_file": "spike/dist/effect-ui-size-production.js",
+      "bundle_bytes": 704051,
+      "bundle_gzip_bytes": 203716,
+      "mount_entry_with_traffic_file": "spike/dist/effect-ui-mount-production.js",
+      "mount_entry_with_traffic_bytes": 674683,
+      "mount_entry_with_traffic_gzip_kb": 189.57
+    },
+    "story_play": {
+      "stories_missing": 0,
+      "plays_failing": 0
+    },
+    "bundle": {
+      "effect_ui_gzip_kb": 198.94
+    }
+  },
+  "react": {
+    "notes": {
+      "tracer_row_elements": 16,
+      "tracer_page_errors": [],
+      "floor_effect_ui_kb": 104,
+      "floor_react_kb": 89,
+      "bundle_file": "spike/dist/react-size-production.js",
+      "bundle_bytes": 805689,
+      "bundle_gzip_bytes": 219062,
+      "mount_entry_with_traffic_file": "spike/dist/react-mount-production.js",
+      "mount_entry_with_traffic_bytes": 775800,
+      "mount_entry_with_traffic_gzip_kb": 204.42
+    },
+    "bundle": {
+      "react_gzip_kb": 213.93
+    }
+  }
+}
