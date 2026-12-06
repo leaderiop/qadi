@@ -42,6 +42,8 @@ secure never stores them, and every gate reads `Pending`.
   from an emptied container.
 - **Switching user and going back.** Sign-out, sign-in and the browser's back button
   never show the previous subject's allow in any frame.
+- **The Qadi devtools dock**, mounted by `devtoolsMount` on one element of the app
+  (see "The devtools dock" below).
 
 ## The session is an unsigned demo selector
 
@@ -83,6 +85,33 @@ Nothing secret rides in page state. The canary is a sentinel string, `CANARY` in
 `src/domain/articles.ts`, in the body of a draft the reader may not read; the tests
 look for it in every place a browser could receive it.
 
+## The devtools dock
+
+`src/ui/Devtools.ts` renders one empty `div`, and `devtoolsMount` from `@qadi/devtools-ui/effect-ui`
+puts the dock on it once the browser has committed the element. A mount never runs on the server, so the
+served markup and the markup the browser adopts are identical: the dock adds no client-only element and
+cannot break adoption. The browser entry holds the dock's options (`src/client/devtools.ts`) before the app
+starts; a server render and the in-process tests hold none, so no dock starts there.
+
+- **The stream.** The server keeps one decision log per app build (capacity 500), fed by the evaluation
+  layer's decision sink, and serves `devtoolsRoutes` (`/__decisions`, `/__decisions/backlog`,
+  `/__permissions`) behind `devtools:read`. The editor persona holds the permission; the reporter, the reader
+  and a request with no session are refused `403` (`test/devtools-routes.test.ts`). The dock reads the
+  stream as the session that loaded the page, so after signing in as the editor, reload to read the
+  server's half.
+- **The gates.** The client makes one `makeGateRegistry()` and hands it to `decisionLayer({ gates })` and to
+  the dock, so every mounted `Can` registers and the status strip counts it.
+- **The Guards tab.** It lists a guard under the question it asks, and an Effect UI gate has no atom set
+  to read the asked questions from, so `src/client/devtools.ts` derives them from the registered gates (each
+  gate's policy reference, resolved through the catalog, once per question).
+- **Not locatable.** An Effect UI `Can` is headless: it has no node of its own, so the lens cannot outline it.
+  The Guards tab lists each one as `not locatable: headless, it has no node of its own`, and its highlight
+  control says there is nothing to point at. `e2e/devtools.spec.ts` asserts that listing, never an outline.
+- **No production gate.** The dock is in the client bundle for every visitor, behind the server's
+  `devtools:read` for what it can read. Gating it for production is a later phase's work.
+
+Open the dock from its pill, or with `Alt+Shift+Q`.
+
 ---
 
 ## What building it found
@@ -116,13 +145,14 @@ look for it in every place a browser could receive it.
 
 | Path | What it is |
 | ---- | ---------- |
-| `src/server/app.ts` | The app as one layer: the pages, the session routes, `/__decide`, the two guarded routes. Runtime-neutral; tests drive it through `HttpRouter.toWebHandler`. |
+| `src/server/app.ts` | The app as one layer: the pages, the session routes, `/__decide`, the two guarded routes, the decision log and the devtools routes. Runtime-neutral; tests drive it through `HttpRouter.toWebHandler`. |
 | `src/server/main.ts` | The Node entry: the server, the signal handling and the build's files. The only Node file. |
 | `src/server/page.ts` | One render per request: the markup, the embedded page state and the cache headers (`private, no-store`, `Vary: Cookie`). |
 | `src/server/session.ts` | The two cookies, the demo subject extractor and the session routes. |
 | `src/client/start.ts` | `readPageState`, then `Adopt` hydrates and `Fresh` empties the container and mounts. |
 | `src/ui/` | The components: `Desk`, `Article`, `Toolbar`, and `App`, whose subscriptions re-read the cookie on `pageshow`, `visibilitychange` and `focus`. |
-| `src/domain/` | The catalog, the 200 deterministic articles and the three demo users. |
+| `src/ui/Devtools.ts`, `src/client/devtools.ts` | The dock's host element and the options the browser hands it: the stream, the gate registry and the questions its gates ask. |
+| `src/domain/` | The catalog, the `devtools:read` permission, the 200 deterministic articles and the three demo users. |
 
 ---
 
