@@ -141,7 +141,11 @@ function RowCells({ view }: { readonly view: LogRowView }): ReactElement {
       <Cell column="action">{view.action}</Cell>
       <Cell column="resource">
         {view.resource}
-        {view.erased !== undefined && <span className="qd-muted">{" (erased)"}</span>}
+        {view.erased !== undefined && (
+          <span className="qd-muted" data-testid="qadi-erased-mark" title={`${view.erased} erased by this record's redaction`}>
+            {" (erased)"}
+          </span>
+        )}
       </Cell>
       <Cell column="verdict">
         <span className={`qd-tag qd-verdict qd-verdict--${view.verdict.tone}`}>{view.verdict.label}</span>

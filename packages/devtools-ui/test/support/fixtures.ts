@@ -7,9 +7,14 @@
  * probe: a collector whose snapshot counts its calls and answers by script, where a script that throws is
  * a defect in the sample and stops the poll.
  */
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
+import * as Sse from "effect/encoding/Sse";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { expect, vi } from "vitest";
 import {
   Allow,
@@ -25,15 +30,20 @@ import {
   makeSubjectId,
   permission,
 } from "@qadi/core";
+import { GatePolicy, NO_DROPS, encodeStoredRecordString } from "@qadi/core";
 import type {
   AllowingTrace,
   DenyingTrace,
   EvaluationError,
+  GateInstance,
+  GateRegistry,
   ObligationOutcome,
   Policy,
 } from "@qadi/core";
+import { sourceFromStream } from "@qadi/devtools";
 import type { PortCallCollector, PortCallLog, Source } from "@qadi/devtools";
 import { inAct } from "../dock/act.ts";
+import { mountDock } from "./mountDock.ts";
 import type { MountedDock } from "./mountDock.ts";
 
 export const read = permission("doc", "read");
@@ -88,6 +98,8 @@ export const decisionRecord = (options?: {
   readonly policy?: Policy;
   readonly action?: string;
   readonly resource?: Record<string, unknown>;
+  readonly cache?: DecisionRecord["cache"];
+  readonly erased?: DecisionRecord["erased"];
   readonly outcome?: DecisionRecord["outcome"];
 }): StoredRecord =>
   new StoredRecord({
@@ -99,6 +111,8 @@ export const decisionRecord = (options?: {
       policy: options?.policy ?? readPolicy,
       ...(options?.resource === undefined ? {} : { resource: options.resource }),
       ...(options?.action === undefined ? {} : { action: options.action }),
+      ...(options?.cache === undefined ? {} : { cache: options.cache }),
+      ...(options?.erased === undefined ? {} : { erased: options.erased }),
       outcome:
         options?.outcome ?? new Decided({ decision: allow({ evaluationId: options?.evaluationId ?? "ev-1" }) }),
     }),
@@ -217,4 +231,168 @@ export const stopCard = async (dock: MountedDock): Promise<HTMLElement> => {
   const [card] = stopCards(dock);
   if (card === undefined) throw new Error("no stop card");
   return card;
+};
+
+/** A source that delivers `records` as its backlog and nothing live. */
+export const sourceOf = (records: ReadonlyArray<StoredRecord>): Source => ({
+  read: Effect.succeed({ backlog: records, live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
+});
+
+/** The body rows of the grid on the screen: every `row` but the header, which is `aria-rowindex` 1. */
+export const bodyRows = (dock: MountedDock): ReadonlyArray<HTMLElement> =>
+  dock.within.queryAllByRole("row").filter((row) => row.getAttribute("aria-rowindex") !== "1");
+
+/** The cells of one row, in column order: environment, subject, action, resource, verdict, duration, pair, evaluation. */
+export const cellsOf = (row: HTMLElement): ReadonlyArray<HTMLElement> => Array.from(row.querySelectorAll<HTMLElement>("[role=gridcell]"));
+
+/** The text of one column of every body row. */
+export const column = (dock: MountedDock, name: "env" | "subject" | "action" | "resource" | "verdict" | "ms" | "pair" | "evaluation"): ReadonlyArray<string> =>
+  bodyRows(dock).map((row) => row.querySelector(`.qd-col-${name}`)?.textContent ?? "");
+
+/** Clicks an element and lets the render it causes commit. */
+export const click = (element: Element): Promise<void> => inAct(() => (element instanceof HTMLElement ? element.click() : undefined));
+
+/** Mounts a dock over `records`, waits for its rows and opens it. */
+/** `rows` is how many grid rows the records make: an outcome record joins its decision's row. */
+export const mountOpen = async (
+  records: ReadonlyArray<StoredRecord>,
+  options: Parameters<typeof mountDock>[0] = {},
+  rows = records.length,
+): Promise<MountedDock> => {
+  const dock = await inAct(() => mountDock({ source: sourceOf(records), ...options }));
+  await inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(rows)));
+  await openDock(dock);
+  return dock;
+};
+
+/** One live guard asking `policy`, in the Allowed state. */
+export const guard = (id: string): GateInstance => ({
+  id,
+  binding: "react",
+  kind: "Can",
+  policy: GatePolicy.Body({ policy: readPolicy }),
+  state: "Allowed",
+  decisionId: undefined,
+  resource: undefined,
+  element: undefined,
+});
+
+/** A gate registry that counts its listeners, and can fail its reads or its `subscribe` on demand. */
+export const makeGateRegistryDouble = (initial: ReadonlyArray<GateInstance> = []) => {
+  const entries = new Map<string, GateInstance>(initial.map((instance) => [instance.id, instance]));
+  const live = new Set<() => void>();
+  const counts = { subscribed: 0 };
+  let snapshot: ReadonlyArray<GateInstance> = [...entries.values()];
+  let readFailure: { readonly thrown: unknown } | undefined;
+  const changed = () => {
+    snapshot = [...entries.values()];
+    for (const listener of live) listener();
+  };
+  const registry: GateRegistry = {
+    instances: () => {
+      if (readFailure !== undefined) throw readFailure.thrown;
+      return snapshot;
+    },
+    subscribe: (listener) => {
+      counts.subscribed += 1;
+      live.add(listener);
+      return () => {
+        live.delete(listener);
+      };
+    },
+  };
+  return {
+    registry,
+    add: (instance: GateInstance) => {
+      entries.set(instance.id, instance);
+      changed();
+    },
+    listeners: () => live.size,
+    subscriptions: () => counts.subscribed,
+    failReads: (thrown: unknown) => {
+      readFailure = { thrown };
+      changed();
+    },
+  };
+};
+
+/**
+ * Records every text the root's alert region holds, in order, with the empty text between two
+ * announcements kept, so a region that was set once is one entry and a second set is a second.
+ */
+export const watchAlert = (dock: MountedDock) => {
+  const seen: Array<string> = [];
+  let last = "";
+  const take = () => {
+    const now = alertText(dock);
+    if (now === last) return;
+    seen.push(now);
+    last = now;
+  };
+  const observer = new MutationObserver(take);
+  observer.observe(dock.root, { childList: true, characterData: true, subtree: true });
+  return {
+    announced: (): ReadonlyArray<string> => {
+      take();
+      return seen.filter((text) => text !== "");
+    },
+    stop: () => observer.disconnect(),
+  };
+};
+
+
+/**
+ * A stream source over a scripted client that counts its connections: a current server sends an empty prelude, then one
+ * live frame. `opened` is the urls requested and `closed` the bodies the reader cancelled, which a reader closing its
+ * scope does.
+ */
+export const streaming = () => {
+  const frame = Result.getOrElse(
+    encodeStoredRecordString(decisionRecord({ evaluationId: "streamed", at: 100 })),
+    () => "refused",
+  );
+  const body = [
+    { event: "synced", data: '{"backlog":0}' },
+    { event: "message", data: frame },
+  ]
+    .map((one) => Sse.encoder.write({ _tag: "Event", event: one.event, id: undefined, data: one.data }))
+    .join("");
+  const counts = { opened: 0, closed: 0 };
+  const client = HttpClient.make((request) =>
+    Effect.sync(() => {
+      counts.opened += 1;
+      const stream = new ReadableStream<Uint8Array>({
+        start: (controller) => controller.enqueue(new TextEncoder().encode(body)),
+        cancel: () => {
+          counts.closed += 1;
+        },
+      });
+      return HttpClientResponse.fromWeb(
+        request,
+        new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } }),
+      );
+    }),
+  );
+  const source = sourceFromStream({ url: "/__decisions", httpClient: Layer.succeed(HttpClient.HttpClient, client) });
+  return { counts, source };
+};
+
+/** A diagnostics layer counted on acquire and release; its build takes `buildMillis` (none for a synchronous one). */
+export const countedLayer = (buildMillis?: number) => {
+  const counts = { builds: 0, releases: 0 };
+  const layer = Layer.effectDiscard(
+    Effect.acquireRelease(
+      Effect.andThen(
+        buildMillis === undefined ? Effect.void : Effect.sleep(Duration.millis(buildMillis)),
+        Effect.sync(() => {
+          counts.builds += 1;
+        }),
+      ),
+      () =>
+        Effect.sync(() => {
+          counts.releases += 1;
+        }),
+    ),
+  );
+  return { counts, layer };
 };

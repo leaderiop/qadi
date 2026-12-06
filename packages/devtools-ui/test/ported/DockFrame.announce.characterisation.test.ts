@@ -29,6 +29,7 @@ import {
   stopCard,
   stopCards,
   throwing,
+  watchAlert,
 } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
@@ -63,30 +64,6 @@ const stopsAgain = () => {
     }),
   };
   return { state, source, collector };
-};
-
-/**
- * Records every text the root's alert region holds, in order, with the empty text between two
- * announcements kept, so a region that was set once is one entry and a second set is a second.
- */
-const watchAlert = (dock: MountedDock) => {
-  const seen: Array<string> = [];
-  let last = "";
-  const take = () => {
-    const now = alertText(dock);
-    if (now === last) return;
-    seen.push(now);
-    last = now;
-  };
-  const observer = new MutationObserver(take);
-  observer.observe(dock.root, { childList: true, characterData: true, subtree: true });
-  return {
-    announced: (): ReadonlyArray<string> => {
-      take();
-      return seen.filter((text) => text !== "");
-    },
-    stop: () => observer.disconnect(),
-  };
 };
 
 /**
