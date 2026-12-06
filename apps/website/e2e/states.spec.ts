@@ -900,15 +900,20 @@ test("the editor's syntax pairs and its selected-text pairs clear their minimums
   await focusField(page, "resource");
   await page.keyboard.press("ControlOrMeta+a");
   // Name one token of each kind, so a pair can point at it.
-  await page.evaluate((root) => {
-    const spans = [...document.querySelectorAll(`${root} .cm-line span`)];
-    const name = (probe: string, text: string) => spans.find((span) => span.textContent === text)?.setAttribute("data-probe", probe);
-    name("property", '"count"');
-    name("string", '"doc-1"');
-    name("number", "42");
-    name("literal", "true");
-    name("punctuation", "{");
-  }, content);
+  // Polled until all five are named: the highlighter and a selection's re-render can each replace the spans after the first look.
+  await expect
+    .poll(() =>
+      page.evaluate((root) => {
+        const spans = [...document.querySelectorAll(`${root} .cm-line span`)];
+        const name = (probe: string, text: string) => {
+          const span = spans.find((candidate) => candidate.textContent === text);
+          span?.setAttribute("data-probe", probe);
+          return span === undefined ? 0 : 1;
+        };
+        return name("property", '"count"') + name("string", '"doc-1"') + name("number", "42") + name("literal", "true") + name("punctuation", "{");
+      }, content),
+    )
+    .toBe(5);
   const editor = ".cm-editor";
   const void_: readonly [string, string] = [editor, "background-color"];
   const tokens = ["property", "string", "number", "literal", "punctuation"] as const;
