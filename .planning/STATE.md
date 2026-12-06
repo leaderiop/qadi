@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-07-PLAN.md
-last_updated: "2026-12-06T01:02:20.066Z"
+stopped_at: Completed QD-122-12-PLAN.md
+last_updated: "2026-12-06T01:16:51.334Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 9971553b29a178f811ad0e3af08a0accc88e8538
+state_head: 26fe45da21ede80477bd2dcb23a494bd00dfc664
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 50
+  completed_plans: 51
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 13 of 35
+Plan: 14 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1104,6 +1104,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P06 | 15 min | 3 tasks | 1 files |
 | Phase QD-122 P32 | 40 min | 2 tasks | 18 files |
 | Phase QD-122 P07 | 55 min | 3 tasks | 17 files |
+| Phase QD-122 P12 | 35 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2050,6 +2051,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 11: the announcer keeps counts in closure variables (effect Ref has no synchronous write), counts only decision records arriving after construction, adds no clause for AtLeast 0 drops, and empties the alert when a stop is left
 - [Phase QD-122]: Plan 06: Effect UI gates stay unlocatable (owner, 2026-12-06): no display: contents marker; DVISL-07 outline of an Effect UI Can is a known gap
 - [Phase QD-122]: Plan 07: decisionIdOf answers a settled seed's evaluationId (owner amendment); the no-id link cases are Pending, Rechecking, Failed and Unreported (Seeded dropped)
+- [Phase QD-122]: Plan 12: gate 14 lists @qadi/devtools-ui in TYPES_ONLY_ROOTS (both directions) until its mount is named; the Entry points table has no root row because gate 13 lists non-root entry points only
 
 ### Pending Todos
 
@@ -2173,8 +2175,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T01:02:19.865Z
-Stopped at: Completed QD-122-07-PLAN.md
+Last session: 2026-12-06T01:16:50.707Z
+Stopped at: Completed QD-122-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
