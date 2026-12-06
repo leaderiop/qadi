@@ -17,11 +17,14 @@
  *   2. a `Range` over its contents really has a non-zero one;
  *   3. `elementFromPoint` inside that box really walks up to the marker.
  *
- * It reads the DOM the guard produced rather than mounting the dock, because the
+ * The first four read the DOM the guard produced rather than mounting the dock, because the
  * dock's own rendering is covered by its package's suite. What is not covered
- * anywhere else is whether the geometry these functions assume is real.
+ * anywhere else is whether the geometry these functions assume is real. The last two open the
+ * dock and press its toolbar `Lens`: the overlay draws in its own shadow root on `body`, outside
+ * the dock's, and a box there is the lens locating a guard in an engine that has layout.
  */
 import { expect, test } from "@playwright/test";
+import { dock, openDock } from "./dock.ts";
 
 test.describe("a guard can be found on screen", () => {
   test.beforeEach(async ({ context, page }) => {
@@ -71,9 +74,8 @@ test.describe("a guard can be found on screen", () => {
     const found = await page.locator("[data-qadi-gate]").first().evaluate((node) => {
       const range = document.createRange();
       range.selectNodeContents(node);
-      // The dock is fixed over the bottom 45vh once it mounts, a moment after the
-      // body is visible, and a point under it hits the dock, not the page. Scroll
-      // the box to the top first; the dock's spacer leaves room for it (Dock.tsx).
+      // An open dock is fixed over the bottom of the viewport and a point under it hits the
+      // dock, not the page. Scroll the box to the top first, so the point is clear of it.
       window.scrollTo({ top: window.scrollY + range.getBoundingClientRect().top, behavior: "instant" });
       const rect = range.getBoundingClientRect();
 
@@ -99,5 +101,38 @@ test.describe("a guard can be found on screen", () => {
     // wrapper with a no-op style, no wrapper.
     await page.goto("/");
     await expect(page.locator("[data-qadi-gate]")).toHaveCount(0);
+  });
+
+  test("the toolbar Lens draws a box over a guard, in the overlay's own shadow root", async ({ page }) => {
+    await openDock(page);
+    const lens = dock(page).getByRole("button", { name: "Lens" });
+    await expect(lens).toHaveAttribute("aria-pressed", "false");
+
+    await lens.click();
+    await expect(lens).toHaveAttribute("aria-pressed", "true");
+
+    // The overlay is a host on `body`, never inside the dock's root, and its boxes are scenery:
+    // `aria-hidden`, with a real size because the lens measured the marker's contents.
+    const boxes = page.locator(".qd-lens-host [data-qadi-lens]");
+    await expect.poll(() => boxes.count()).toBeGreaterThan(0);
+    const size = await boxes.first().evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return { width: rect.width, height: rect.height, hidden: node.getAttribute("aria-hidden") };
+    });
+    expect(size.width).toBeGreaterThan(0);
+    expect(size.height).toBeGreaterThan(0);
+    expect(size.hidden).toBe("true");
+    await expect(dock(page).locator("[data-qadi-lens]")).toHaveCount(0);
+  });
+
+  test("turning the Lens off removes the overlay", async ({ page }) => {
+    await openDock(page);
+    const lens = dock(page).getByRole("button", { name: "Lens" });
+    await lens.click();
+    await expect(page.locator(".qd-lens-host [data-qadi-lens]").first()).toBeAttached();
+
+    await lens.click();
+    await expect(lens).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-qadi-lens]")).toHaveCount(0);
   });
 });

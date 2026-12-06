@@ -7,6 +7,7 @@
  * after hydration would pass on a page with a flash and prove nothing.
  */
 import { expect, test } from "@playwright/test";
+import { dock, filteredRowCount, openDock } from "./dock.ts";
 
 const as = (user: string) => [{
   name: "qadi-newsroom-user",
@@ -294,17 +295,11 @@ test.describe("regressions found by driving the app", () => {
     await switchTo(page, "hakim");
 
     await expect(page.getByTestId("server-feed-refused")).toHaveCount(0, { timeout: 15_000 });
-    await expect
-      .poll(
-        () =>
-          page
-            .locator('[data-testid="qadi-devtools"] tbody tr')
-            .evaluateAll((rows) =>
-              rows.filter((row) => row.textContent?.startsWith("Server")).length
-            ),
-        { timeout: 20_000 },
-      )
-      .toBeGreaterThan(0);
+    // The grid renders a window of rows, so the Server half is counted the way the grid declares it:
+    // filtered to Server, `aria-rowcount` is the header row and every Server decision.
+    await openDock(page);
+    await dock(page).getByRole("group", { name: "Environment" }).getByRole("button", { name: "Server" }).click();
+    await expect.poll(() => filteredRowCount(page), { timeout: 20_000 }).toBeGreaterThan(0);
   });
 
   test("a disagreement with the seed is announced", async ({ context, page }) => {
