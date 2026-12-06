@@ -57,6 +57,8 @@ const siteTheme = EditorView.theme(
       borderRadius: "6px",
     },
     "&:hover": { borderColor: "var(--testimony-bright)" },
+    // A refused field: `page.js` mirrors `aria-invalid` onto the content element, and the box wears the textarea's gold border.
+    '&:has(.cm-content[aria-invalid="true"])': { borderColor: "var(--gold)" },
     "&.cm-focused": { outline: "2px solid var(--gold)", outlineOffset: "2px" },
     ".cm-scroller": {
       fontFamily: "var(--font-mono)",

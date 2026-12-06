@@ -622,6 +622,8 @@ test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built
   await setField(page, "policy", "");
   await page.locator("#run").click();
   await expect(verdict).toHaveAttribute("data-state", "refused");
+  // The refused field's box: the textarea, or the editor that replaced it (its `.cm-editor` carries the border).
+  const control = editorMode === "editor" ? ".cm-editor" : "#policy";
   expectClears("refused", await measure(page, [
     { name: "Refused word (gold bright) on raised", fg: ["#verdict .word", "color"], min: 4.5 },
     { name: "Refused diamond (gold) on raised", fg: ["#verdict svg", "stroke"], bg: ["#verdict", "background-color"], min: 3 },
@@ -629,9 +631,19 @@ test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built
     { name: "Refused engine text on raised", fg: ["#verdict .engine-text", "color"], min: 4.5 },
     { name: "field error label (gold bright) on ink", fg: ["#policy-error .label", "color"], min: 4.5 },
     { name: "field error message (gold bright) on ink", fg: ["#policy-error .message", "color"], min: 4.5 },
-    { name: "invalid border (gold) on ink", fg: ["#policy", "border-top-color"], bg: INK, min: 3 },
-    { name: "invalid border (gold) on void", fg: ["#policy", "border-top-color"], bg: ["#policy", "background-color"], min: 3 },
+    { name: "invalid border (gold) on ink", fg: [control, "border-top-color"], bg: INK, min: 3 },
+    { name: "invalid border (gold) on void", fg: [control, "border-top-color"], bg: [control, "background-color"], min: 3 },
   ]));
+  // The contrast pair above passes for the idle border too, so the border is also required to be the gold token itself.
+  const gold = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--gold)";
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  expect(await page.locator(control).first().evaluate((element) => getComputedStyle(element).borderTopColor)).toBe(gold);
 });
 
 test.describe("the review's small copy and markup fixes", () => {
