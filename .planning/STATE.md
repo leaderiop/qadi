@@ -5,11 +5,11 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: "Checkpoint in 122-21-PLAN.md: six owner decisions block the map"
-last_updated: "2026-12-06T04:50:19.996Z"
+stopped_at: Completed 122-21-PLAN.md
+last_updated: "2026-12-06T05:01:06.065Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: f40f1e04a59bef49835f2e31c88e676699ac0b58
+state_head: 36a2b909c23254bdac30a1da97bd69d492b0f947
 progress:
   total_phases: 9
   completed_phases: 2
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 23 of 35
+Plan: 24 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1114,6 +1114,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P19 | about one session | 2 tasks | 18 files |
 | Phase QD-122 P33 | 25 min | 2 tasks | 11 files |
 | Phase QD-122 P20 | 2 sessions | 3 tasks | 19 files |
+| Phase 122 P21 | about four sessions | 3 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -2074,6 +2075,8 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: A click on another guard while a popover is open re-anchors it inside the lens driver; a click on no guard is the page's own
 - [Phase QD-122]: Run, what if, highlight and an unavailable source are aria-disabled, not disabled, so the reason stays reachable by keyboard
 - [Phase QD-122]: An Effect UI gate or a gate in a closed shadow root is listed with the lens's own reason and never outlined
+- [Phase 122]: 122-21: the partner key is plain p, decided autonomously (no grid, tab or toggle key uses it; a Ctrl, Alt or Meta chord is never the grid's)
+- [Phase 122]: 122-21: the owner approved Space to select, the Log counts line, the stop card above Inspector, Policies and Simulator, and C4 (1 and 2 subscribes) and C6 (1@50 first read) on 2026-12-06
 
 ### Pending Todos
 
@@ -2164,7 +2167,6 @@ Progress: [██░░░░░░░░] 22%
 - [Phase 94] Review (94-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 13 findings, 12 fixed, 1 skipped by design (every commit held to its explanation). WR-01 moved the codec record's one-writer/one-reader rule into the merge gate as `AUDIT_ROW_RECORD_BUDGET`, later read from the syntax tree (35136fa7, 631c252a); WR-02 pinned the `qadi.audit.encodeAuditEntry` span name (027b5d31). Regression at 70fd1459: `pnpm check:pr` 18/19 green (7029 tests), `94-check.mjs close` 53; verification passed 5/5; security 31/31 closed; validation nyquist-compliant.
 - [Phase 96] Review (96-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds, the last clean; 7 findings, 6 fixed, 1 skipped (an `it.each` table would rename ledgered titles). WR-01 gave the `react-free-write-side` rule a standing self-test, a backtick specifier and an empty-list refusal (7413bc20); f7f99757 pinned its `raw` flag and file list and read a comment before the specifier; f1e9f853 rewrapped two doc comments and dropped two implied type assertions. After the loop the records judge reads the deciding field, not the section (1e1918c3, plant 7 seen failing), the review fix's madge line came from a clone of its own sha (b5acb56b), and mutation and coverage re-taken equal the close (f5aec1b1). Verification passed 7/7; security 39/39 closed; validation compliant.
 - [Phase 97] Review (97-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 12 findings, 9 fixed, 1 partial, 2 skipped (a locked agreement-test header; an `AGENTS.md` paragraph split that would add a second line). WR-01 made the `signature-row-leaf` rule read the whole file (38682429), then the syntax tree through `scripts/lib/signature-leaf-scan.mjs` (429ec612) and triple-slash references (9e7b607c); 32715840 pinned the verdict table's type exactly. After the loop two phase judges were corrected through a table row (776474cb: a bare root file in the commit table, and D-09's one barrel type line), the review fixes' madge lines came from clones of their own shas (d6b291ba), and mutation and coverage re-taken equal the close (6efda868). Regression at 06852de3: `pnpm check:pr` exit 0 (7074 + 568 + 43 tests, 946 exports), `97-check.mjs close` 59, earlier checks 121; verification passed 5/5; security 26/26 closed; validation compliant. `phase.complete` left SROW-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
-- 122-21: six titles unported pending owner (pair navigation, counts line, Space selects, C4 and C6 counts, TN2 card placement); see 122-21-SUMMARY.md
 
 ### Roadmap Evolution
 
@@ -2198,9 +2200,9 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T04:50:17.006Z
-Stopped at: Checkpoint in 122-21-PLAN.md: six owner decisions block the map
-Resume file: .planning/phases/QD-122-dock-island/122-21-SUMMARY.md
+Last session: 2026-12-06T05:01:05.858Z
+Stopped at: Completed 122-21-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
