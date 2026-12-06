@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 133
 current_phase_name: Playground depth
 status: executing
-stopped_at: Completed QD-133-03-PLAN.md
-last_updated: "2026-12-06T02:14:45.509Z"
+stopped_at: Completed QD-133-04-PLAN.md
+last_updated: "2026-12-06T02:34:24.805Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 133 execution started
-state_head: 9fe5acac5949c418974e70061586b9df1eea027a
+state_head: b9a841e78922040eff210dd5338e74a82aa716f5
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 38
-  completed_plans: 31
+  completed_plans: 32
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 133 (Playground depth) — EXECUTING
-Plan: 4 of 10
+Plan: 5 of 10
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 133 execution started
 
@@ -1085,6 +1085,7 @@ Last activity: 2026-12-06 — Phase 133 execution started
 | Phase QD-133 P01 | 45min | 2 tasks | 10 files |
 | Phase QD-133 P02 | 25 min | 2 tasks | 5 files |
 | Phase QD-133 P03 | 25 min | 2 tasks | 8 files |
+| Phase QD-133 P04 | 16 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1986,6 +1987,8 @@ Last activity: 2026-12-06 — Phase 133 execution started
 - [Phase QD-133]: The Not loaded line is written only while the toggle is unchecked; markField writes refusal marks on the textarea and the mounted editor content element
 - [Phase QD-133]: Editor-mode bulk text is one synthetic paste after select-all; the textarea must equal it afterwards — CodeMirror handled it for every vector up to 5 MB, so no fill fallback exists; the helper fails if the editor did not mirror
 - [Phase QD-133]: Hostile and layout vectors are built in the spec and written through setField, not by in-page evaluate writers — One write path for both modes; a 5 MB string crosses the protocol once (543 ms in the editor)
+- [Phase QD-133]: 133-04: Refused is generic over the field it names (default the four run fields), so a tab's refusal may name subjects or rows without widening a run's
+- [Phase QD-133]: 133-04: the diff baseline is a makeDiffSession closure owned by the worker; compare decides before answering NoBaseline; assertion rows are 0-based index, who-can positions 1-based
 
 ### Pending Todos
 
@@ -2111,8 +2114,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T02:14:44.951Z
-Stopped at: Completed QD-133-03-PLAN.md
+Last session: 2026-12-06T02:34:24.558Z
+Stopped at: Completed QD-133-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
