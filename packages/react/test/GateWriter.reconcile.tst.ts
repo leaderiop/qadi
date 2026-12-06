@@ -93,6 +93,6 @@ test("GateIdentity, GateWanted and Registered hold exactly their fields", () => 
   expect<keyof GateIdentity>().type.toBe<
     "kind" | "atom" | "policy" | "resource" | "marker"
   >();
-  expect<keyof GateWanted>().type.toBe<"identity" | "state">();
+  expect<keyof GateWanted>().type.toBe<"identity" | "state" | "decisionId">();
   expect<keyof Registered>().type.toBe<"identity" | "handle">();
 });
