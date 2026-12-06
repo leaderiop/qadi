@@ -122,6 +122,22 @@ core's and predicate-sql's public exports as they are.
 - **D-25 Gate evidence as in 132:** `pnpm check:pr` exit 0 plus the separate mutation run before PLAY-06 to PLAY-10
   are marked complete.
 
+### Amendments after the UI contract (2026-12-06, decided autonomously)
+- **D-14a Editor scope:** CodeMirror covers Policy, Subject, Resource and the Who can subjects field. Assertion row
+  subjects stay plain textareas (up to 20 editor instances in rows would cost weight and focus stops for no gain; a
+  textarea cannot trap the keyboard). The "Plain text editor" toggle hint names the fields it governs.
+- **D-14b Ctrl/Cmd+Enter inside the editor:** the editor keymap binds `Ctrl-Enter` and `Mod-Enter` before
+  `defaultKeymap` (which maps Mod-Enter to "insert blank line") and submits the form, so Run works from every field.
+- **D-21a Six dependencies, not five:** `@lezer/highlight` is declared, exact-pinned, so the highlight style can map
+  `tags` to the site's tokens; it is already in the lockfile as a transitive of `@codemirror/language`, so the
+  installed set does not grow.
+- **D-02a New refusal shapes:** a `TooMany` refusal naming the input (`subjects` past 100, assertion rows past 20)
+  and a `NotCompilable` SQL outcome (tag plus core's message), beside a constant-true/false flag on `Compiled`.
+- **D-11a Count line first:** the Who can count line sits at the top of the answer, in the tab's live status block
+  (`#who-status`), and the list follows it (allowed, denied, failed); "then a count line" in D-11 means "and".
+- **D-07a Presets cover both SQL answers:** `[presets]` requires at least one preset whose policy compiles to SQL and
+  one that does not (preset 1 restricts visible fields, so `toPredicate` refuses it).
+
 ### Claude's Discretion
 - Exact copy of every new label, hint and empty state, within the Phase 132 voice and the UI-SPEC the UI phase writes.
 - Table versus list markup per tab, as long as it is semantic and readable at 320 px.
