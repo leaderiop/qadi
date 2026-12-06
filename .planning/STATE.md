@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-24-PLAN.md
-last_updated: "2026-12-06T06:13:22.983Z"
+stopped_at: Completed QD-122-25-PLAN.md
+last_updated: "2026-12-06T06:33:21.706Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: 280cc3d0e9e382527e81ec815d618d3d776d6083
+state_head: aedd798625eeb50137d2ad913578bfd0ed919139
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 64
+  completed_plans: 65
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 27 of 35
+Plan: 28 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1118,6 +1118,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P22 | about three sessions | 3 tasks | 18 files |
 | Phase QD-122 P23 | about four sessions | 3 tasks | 19 files |
 | Phase QD-122 P24 | 40min | 3 tasks | 3 files |
+| Phase QD-122 P25 | 70min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -2084,6 +2085,8 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 23: a guard reaches the island as the dock's gates registry and a question as its questions thunk; a view the join must not build is handed through mountDock's adapt
 - [Phase QD-122]: Plan 23: @qadi/devtools-ui is a workspace dependency of the features package (a link importer line in the lockfile) so the devtools-screens steps mount the island
 - [Phase QD-122]: Plan 24: renderer sink refusal is its own rule devtools-ui-renderer with its own scan; adr-kit (ADR-QD-244) stays an unused number on the react verdict
+- [Phase QD-122]: 122-25: devtoolsMount is the Mount.Factory issued as devtoolsMount({ options }), options a guarded arg compared by identity; its body is Effect.scoped
+- [Phase QD-122]: 122-25: the named effect/ui import exemption covers devtools-ui; test/react, test/effect-ui and test/host-kinds have their own devtools-ui-imports rows
 
 ### Pending Todos
 
@@ -2207,8 +2210,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T06:13:22.474Z
-Stopped at: Completed QD-122-24-PLAN.md
+Last session: 2026-12-06T06:33:21.373Z
+Stopped at: Completed QD-122-25-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
