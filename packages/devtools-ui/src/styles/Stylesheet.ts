@@ -194,6 +194,12 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-ink--deny { color: var(--qd-deny); font-weight: 700; }`,
   `.qd-ink--error { color: var(--qd-warn); }`,
   `.qd-ink--none { color: var(--qd-muted); }`,
+  `.qd-stop { margin: 0 0 8px; padding: 8px 12px; background: var(--qd-warn-tint); border: 1px solid var(--qd-warn); border-radius: 4px; overflow-wrap: anywhere; }`,
+  `.qd-stop-text { margin: 0; }`,
+  `.qd-stop-lead { font-weight: 600; color: var(--qd-warn); }`,
+  `.qd-stop-restart { margin-top: 8px; border-color: var(--qd-warn); }`,
+  `.qd-stop-summary { margin-top: 8px; color: var(--qd-muted); cursor: pointer; }`,
+  `.qd-stop-reason { margin: 8px 0 0; padding: 8px; max-height: 96px; overflow: auto; background: var(--qd-surface); border: 1px solid var(--qd-border); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.label)}px; white-space: pre-wrap; overflow-wrap: anywhere; }`,
 ];
 
 /** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping, motion, the shell, the log and the lens. */

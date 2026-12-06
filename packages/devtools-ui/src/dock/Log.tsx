@@ -15,7 +15,7 @@
  */
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ReactElement, ReactNode } from "react";
-import { noFilters } from "@qadi/devtools";
+import { StoppedFeed, noFilters } from "@qadi/devtools";
 import type { DockModel, Verdict } from "@qadi/devtools";
 import {
   GridCommand,
@@ -31,7 +31,9 @@ import {
 } from "../state/Grid.ts";
 import type { GridSession } from "../state/GridSession.ts";
 import { LogBody, VERDICT_OPTIONS, logBody, logRowView } from "../state/LogRow.ts";
+import { stopCardOf } from "../state/StopCard.ts";
 import type { LogRowView } from "../state/LogRow.ts";
+import { StoppedBox } from "./panels/StoppedBox.tsx";
 import { useStore } from "./Store.ts";
 import type { CustomProperties } from "./Store.ts";
 
@@ -297,24 +299,43 @@ function DecisionGrid({ root, model, grid }: Pick<LogProps, "root" | "model" | "
   );
 }
 
-/** The log tab: its toolbar, and the card, the filtered-empty state or the grid under it. */
+/**
+ * The log tab: its toolbar, the stop card when a feed stopped, and the card, the filtered-empty state or the
+ * grid under it.
+ *
+ * A stop's card (`StoppedBox`) carries the stop's whole text and its way out, so the explanation's own card and
+ * one-line notice give way to it rather than say the same words twice; the rows, if there are any, stay.
+ */
 export function Log({ root, model, grid, titleId }: LogProps): ReactElement {
   const dock = useStore(model.dock);
   const explanation = useStore(model.explanation);
   const body = logBody({ records: dock.counts.decisions + dock.counts.orphans, rows: dock.rows.length, explanation });
+  const stop = stopCardOf(explanation);
   return (
     <div className="qd-log">
       <LogToolbar model={model} />
+      {stop !== undefined && (
+        <StoppedBox
+          view={stop}
+          onRestart={() =>
+            StoppedFeed.$match(stop.feed, {
+              Timeline: () => model.timelineStatus.restart(),
+              Diagnostics: () => model.diagnostics.restart(),
+            })
+          }
+        />
+      )}
       {LogBody.$match(body, {
-        Card: ({ title, body: text, fix }) => (
-          <div className="qd-card" role="region" aria-labelledby={titleId}>
-            <div className="qd-card-title" id={titleId}>
-              {title}
+        Card: ({ title, body: text, fix }) =>
+          stop === undefined && (
+            <div className="qd-card" role="region" aria-labelledby={titleId}>
+              <div className="qd-card-title" id={titleId}>
+                {title}
+              </div>
+              <p className="qd-card-body">{text}</p>
+              {fix !== undefined && <p className="qd-card-fix">{`Fix: ${fix}`}</p>}
             </div>
-            <p className="qd-card-body">{text}</p>
-            {fix !== undefined && <p className="qd-card-fix">{`Fix: ${fix}`}</p>}
-          </div>
-        ),
+          ),
         FilteredEmpty: () => (
           <div className="qd-card qd-card--filtered">
             <div className="qd-card-title">No decision matches this filter.</div>
@@ -325,7 +346,7 @@ export function Log({ root, model, grid, titleId }: LogProps): ReactElement {
         ),
         Grid: ({ notice }) => (
           <>
-            {notice !== undefined && (
+            {notice !== undefined && stop === undefined && (
               <div className="qd-notice" role="region" aria-labelledby={titleId}>
                 <span id={titleId}>{notice}</span>
               </div>
