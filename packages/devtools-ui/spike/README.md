@@ -34,7 +34,8 @@ No file here may change a criterion, a bound or a rule in that file.
 pnpm --filter @qadi/devtools-ui spike:build          # both modes of every entry
 node packages/devtools-ui/spike/harness/dev-marker.mjs
 pnpm --filter @qadi/devtools-ui spike -- --grep "row elements"
-pnpm --filter @qadi/devtools-ui exec vitest run --config spike/vitest.config.ts
+# from the repo root: the package's own `vitest` is a second copy next to `@effect/vitest`'s, and fails to collect
+pnpm exec vitest run --config packages/devtools-ui/spike/vitest.config.ts
 ```
 
 Results go to `.planning/phases/QD-122-dock-island/spike/partial-<candidate>.json`, written by the
