@@ -56,6 +56,12 @@
       "effect-ui-mount-production.js": []
     },
     "tracer_row_elements": 16,
-    "tracer_page_errors": []
+    "tracer_page_errors": [],
+    "stories_missing_names": [],
+    "plays_failing_names": []
+  },
+  "story_play": {
+    "stories_missing": 0,
+    "plays_failing": 0
   }
 }

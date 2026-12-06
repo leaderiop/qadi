@@ -255,6 +255,8 @@ export const Dock = Html.component({
             virtual.viewport(h.div.class("qd-viewport")).children(
               virtual.list(h.div.attr("role", "rowgroup")).children(
                 virtual.items.map((index) => {
+                  // The one tab stop: the focused row, or the first rendered one while none is.
+                  const tabStop = grid.focusKey ?? grid.keys[virtual.items[0] ?? 0];
                   const rowView = grid.rowAt(index);
                   const key = grid.keys[index];
                   if (rowView === undefined || key === undefined) return h.div.key(`gap-${index}`).class("qd-row");
@@ -266,8 +268,9 @@ export const Dock = Html.component({
                         .class("qd-row")
                         .attr("role", "row")
                         .attr("aria-selected", grid.selectedKey === key ? "true" : "false")
-                        .attr("tabindex", grid.focusKey === key ? "0" : "-1")
+                        .attr("tabindex", tabStop === key ? "0" : "-1")
                         .on("click", DockMessage.FocusedRow({ key }))
+                        .on("focus", DockMessage.FocusedRow({ key }))
                         .on(
                           "keydown",
                           ({ key: pressed, ctrl }) =>
