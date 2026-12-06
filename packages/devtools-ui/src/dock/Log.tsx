@@ -13,7 +13,7 @@
  * is rendered. Every string reaches the DOM as a text node, so a record whose resource looks like markup
  * is text.
  */
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { StoppedFeed, noFilters } from "@qadi/devtools";
 import type { DockModel, Verdict } from "@qadi/devtools";
@@ -182,10 +182,11 @@ function DecisionGrid({ root, model, grid }: Pick<LogProps, "root" | "model" | "
   // A key moved focus, so DOM focus follows once the row it names is rendered.
   const moved = useRef(false);
   const held = useRef<{ readonly key: string; readonly index: number } | undefined>(undefined);
-  // The newest row when the view was anchored: what is "new" is what came after it.
-  const newest = useRef<string | undefined>(undefined);
-  if (GridFollow.$is("Following")(follow)) newest.current = undefined;
-  else if (newest.current === undefined) newest.current = keys[keys.length - 1];
+  // The newest row when the view was anchored: what is "new" is what came after it. State, adjusted while rendering
+  // (React's own pattern for a value derived from a prop change), so a render that is started and thrown away leaves nothing.
+  const [newest, setNewest] = useState<string | undefined>(undefined);
+  const anchoredAt = GridFollow.$is("Following")(follow) ? undefined : (newest ?? keys[keys.length - 1]);
+  if (anchoredAt !== newest) setNewest(anchoredAt);
 
   const scrollTo = (top: number): void => {
     const element = scroller.current;
@@ -238,7 +239,7 @@ function DecisionGrid({ root, model, grid }: Pick<LogProps, "root" | "model" | "
     window.extra === undefined ? span : window.extra < window.start ? [window.extra, ...span] : [...span, window.extra];
   const stop = tabStopKey(focusKey, follow, keys, window);
   const rowsHeight: CustomProperties = { "--qd-rows": String(keys.length) };
-  const newer = GridFollow.$is("Anchored")(follow) ? newerThan(keys, newest.current) : 0;
+  const newer = GridFollow.$is("Anchored")(follow) ? newerThan(keys, anchoredAt) : 0;
 
   return (
     <div className="qd-grid-wrap">

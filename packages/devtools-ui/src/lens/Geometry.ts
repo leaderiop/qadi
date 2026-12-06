@@ -2,7 +2,7 @@
  * Pointing at a guard on the page, in both directions: measuring where a guard is, and
  * finding which guard a point or a click is on (DVISL-07).
  *
- * Moved from `@qadi/devtools`'s `react/Lens.ts` with the measuring rules kept: this file
+ * The measuring rules are the former `@qadi/devtools` React dock's, kept: this file
  * imports no React and no `effect/ui`, so the same geometry serves every renderer. What it
  * adds is reach into open shadow roots, which a plain `elementFromPoint` stops at.
  *

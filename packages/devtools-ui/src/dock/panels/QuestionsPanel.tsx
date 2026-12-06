@@ -16,7 +16,7 @@
  *
  * Each guard that renders a decision the log holds offers `Show decision`; one that does not states the
  * model's reason in plain text, never a disabled button (ADR-QD-243). The toolbar's `Lens` toggle replaced
- * the old pick button. Every word is today's or the model's, and every string reaches the DOM as a text node.
+ * the old pick button. Every word is the former `DevtoolsDock`'s, kept, or the model's, and every string reaches the DOM as a text node.
  */
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";

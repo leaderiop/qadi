@@ -262,6 +262,35 @@ describe("a second pick (DVISL-07)", () => {
     expect(dock.sessions.lens.popover.getSnapshot()).toBe("g2");
   });
 
+  it("follows its guard when the page scrolls or the window resizes", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
+    // The one measured rectangle the test moves, as a scroll moves a guard on the page.
+    let top = 100;
+    const rect = vi.spyOn(Range.prototype, "getBoundingClientRect").mockImplementation(
+      (): DOMRect => ({ top, left: 50, width: 80, height: 20, right: 130, bottom: top + 20, x: 50, y: top, toJSON: () => ({}) }),
+    );
+    try {
+      await picked(dock, guard);
+      const container = dock.sessions.lens.overlay.getSnapshot();
+      if (container === undefined) throw new Error("no popover container");
+      const spot = () => container.style.getPropertyValue("--qd-popover-y");
+      const opened = spot();
+
+      top = 300;
+      await inAct(() => void window.dispatchEvent(new Event("scroll")));
+      const scrolled = spot();
+      expect(scrolled).not.toBe(opened);
+
+      top = 500;
+      await inAct(() => void window.dispatchEvent(new Event("resize")));
+      expect(spot()).not.toBe(scrolled);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it("keeps the popover, and passes the click on, when the next click is on no guard", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();

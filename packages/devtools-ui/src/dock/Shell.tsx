@@ -307,7 +307,7 @@ function OpenDock(props: {
 }): ReactElement {
   const { placement, size, root, model, sessions, ids, viewport, grid } = props;
   const tab = useStore(model.dock).tab;
-  // The timeline's stop is drawn above the old dock's other timeline screens; the Log draws its own, and the card is silent.
+  // The timeline's stop is drawn above every timeline screen but the Log; the Log draws its own, and the card is silent.
   const stop = timelineStopCardAbove(tab, useStore(model.explanation));
   const geometry: CustomProperties = { "--qd-size": `${size}px` };
   return (

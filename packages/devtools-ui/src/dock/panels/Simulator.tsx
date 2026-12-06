@@ -33,7 +33,7 @@ import type {
   SourceRefusal,
   UnseededField,
 } from "@qadi/devtools";
-import { durationText } from "../../state/Words.ts";
+import { durationText, inOrder } from "../../state/Words.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
@@ -46,7 +46,7 @@ export interface SimulatorProps {
   readonly session: SimulationSession;
 }
 
-const CLOCKS: ReadonlyArray<EvaluationClock> = ["live", "deterministic"];
+const CLOCKS: ReadonlyArray<EvaluationClock> = inOrder<EvaluationClock>({ live: 0, deterministic: 1 });
 
 const on = (active: boolean): string => (active ? "qd-button qd-button--on" : "qd-button");
 

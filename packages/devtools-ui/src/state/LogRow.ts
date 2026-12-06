@@ -1,7 +1,7 @@
 /**
  * What one log row says, as plain text and closed values (ADR-QD-242, DVISL-04).
  *
- * The cells are today's: the subject, action and resource of the decision, the resource's id (or its
+ * The cells are the subject, action and resource of the decision, the resource's id (or its
  * keys when it has none), the duration only a decided record has, the pair cue and the erased mark.
  * Nothing here imports React or Effect UI, so a renderer projects a row and writes no word of its own
  * (INV-QD-478). A column a record has no value for renders blank, because writing `undefined` into a
@@ -13,14 +13,14 @@ import { displayOfVerdict, entryKey, erasedInputOf, explanationFix, explanationT
 import type { Counts, DockExplanation, PairedEntry, TimelineEntry, Verdict } from "@qadi/devtools";
 import { PARTNER_KEY } from "./Grid.ts";
 import { treatmentOf } from "./VerdictTreatment.ts";
-import { resourceText } from "./Words.ts";
+import { inOrder, resourceText } from "./Words.ts";
 import type { Treatment } from "./VerdictTreatment.ts";
 
 /** A verdict's tag: the word, and the tone it takes (ALLOW tinted, DENY solid, ERROR outlined), as `VerdictTreatment` decides. */
 export type VerdictTag = Treatment;
 
-/** The verdicts a filter segment offers, in today's order. */
-export const VERDICT_OPTIONS: ReadonlyArray<Verdict> = Object.freeze(["Allow", "Deny", "Error", "Unknown"] as const);
+/** The verdicts a filter segment offers, in the order the former `DevtoolsDock` offered. */
+export const VERDICT_OPTIONS: ReadonlyArray<Verdict> = inOrder<Verdict>({ Allow: 0, Deny: 1, Error: 2, Unknown: 3 });
 
 /** Whether the body row at `index` takes the alternate stripe. */
 export const isStripedRow = (index: number): boolean => index % 2 === 1;
@@ -37,7 +37,7 @@ export const pairHint = (pair: string | undefined): string | undefined =>
   pair === undefined ? undefined : `Press ${PARTNER_KEY} to move to the other row of this pair.`;
 
 /**
- * The counts of the whole timeline, in the old dock's words: decisions, denied and errors, and the unattached
+ * The counts of the whole timeline, in the former `DevtoolsDock`'s words: decisions, denied and errors, and the unattached
  * outcomes only when there are any. Never of the filtered rows, so a filter does not move them.
  */
 export const countsLine = (counts: Counts): string =>

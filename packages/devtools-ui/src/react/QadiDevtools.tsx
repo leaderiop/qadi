@@ -23,7 +23,8 @@ export type QadiDevtoolsProps = MountDevtoolsOptions;
 export function QadiDevtools(props: QadiDevtoolsProps) {
   const point = useRef<HTMLDivElement>(null);
   const handle = useRef<DevtoolsHandle | undefined>(undefined);
-  // The props the island was last handed, so a render that changed nothing configures nothing.
+  // The props object the island was last handed, compared by identity: a re-render of the same props object configures
+  // nothing, and a parent that renders again hands a new object, so `configure` runs and compares per field itself.
   const applied = useRef<QadiDevtoolsProps>(props);
   const latest = useRef<QadiDevtoolsProps>(props);
 

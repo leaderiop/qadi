@@ -2,7 +2,7 @@
  * The decision Inspector (ADR-QD-242, DVISL-05).
  *
  * Four panels, and three of them exist to say something the row itself cannot: *why* it was decided, *what*
- * the caller may see, and *what they still owe*. Every word is today's. Two states are rendered explicitly
+ * the caller may see, and *what they still owe*. Every word is the former `DevtoolsDock`'s, kept. Two states are rendered explicitly
  * rather than as an empty panel, because an empty panel reads as "nothing was required", which reads as
  * "allowed": a **failed** evaluation has no tree at all, and a **hydrated** decision may carry a reduced one.
  * Both say so in words.

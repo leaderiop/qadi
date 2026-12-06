@@ -8,7 +8,7 @@
  * and here would say a policy was skipped when it was simply never run.
  *
  * It renders the model's explorer session and decides nothing: which policy is shown, what a preview is and
- * what the JSON pane describes are the session's. Every word is today's, and every string reaches the DOM as
+ * what the JSON pane describes are the session's. Every word is the former `DevtoolsDock`'s, kept, and every string reaches the DOM as
  * a text node.
  */
 import type { ReactElement } from "react";

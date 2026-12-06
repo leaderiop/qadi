@@ -36,7 +36,7 @@ export type TokenName = (typeof TOKEN_NAMES)[number];
 /** One colour set: a value per token. */
 export type TokenSet = Readonly<Record<TokenName, string>>;
 
-/** Today's `theme.ts` values, kept. */
+/** The dark set: `@qadi/devtools`'s `theme.ts` values, kept. */
 export const DARK: TokenSet = Object.freeze({
   surface: "#14161a",
   raised: "#1c1f26",

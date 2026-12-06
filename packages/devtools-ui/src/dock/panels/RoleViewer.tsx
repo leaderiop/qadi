@@ -10,7 +10,7 @@
  * `resolveRoleGraph` rejects; a by-value `Role` cannot express one at all (ADR-QD-015). A tick here would be a
  * reassurance about a check that never ran, which is worse than showing nothing.
  *
- * It reads the model's held role choice and decides nothing. Every word is today's, and every string reaches the
+ * It reads the model's held role choice and decides nothing. Every word is the former `DevtoolsDock`'s, kept, and every string reaches the
  * DOM as a text node.
  */
 import type { ReactElement } from "react";

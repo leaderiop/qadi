@@ -6,6 +6,7 @@ import {
   droppedParentsText,
   durationText,
   formatCount,
+  inOrder,
   plural,
   resourceText,
   shortEvaluationId,
@@ -19,6 +20,12 @@ describe("plural and formatCount (INV-QD-478)", () => {
 
   it("groups thousands the en-US way", () => {
     expect([0, 1, 5000, 1234567].map(formatCount)).toEqual(["0", "1", "5,000", "1,234,567"]);
+  });
+});
+
+describe("inOrder", () => {
+  it("lists a closed table's members by position, whatever order the table is written in", () => {
+    expect(inOrder({ c: 2, a: 0, b: 1 })).toEqual(["a", "b", "c"]);
   });
 });
 

@@ -106,7 +106,16 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
     place(container, id, questions.instances);
     focusWithRing(container);
     // The guard list is read when the popover opens or moves: a later registration moves no popover.
-  }, [id, container]);
+    // The popover is fixed in the viewport, so it follows its guard when the page scrolls or the window resizes, as the
+    // outline boxes do. The latest list is read through the model, not the render's.
+    const view = container.ownerDocument.defaultView;
+    if (view === null) return;
+    const follow = (): void => place(container, id, model.questions.getSnapshot().instances);
+    const listening = new AbortController();
+    view.addEventListener("scroll", follow, { capture: true, passive: true, signal: listening.signal });
+    view.addEventListener("resize", follow, { signal: listening.signal });
+    return () => listening.abort();
+  }, [id, container, model]);
 
   if (instance === undefined) return null;
   const group = questions.groups.find((one) => one.instances.includes(instance));

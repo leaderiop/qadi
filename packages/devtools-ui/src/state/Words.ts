@@ -13,6 +13,19 @@ export const plural = (count: number, one: string, many: string): string => (cou
 /** A count as the pill, the announcement and the tablist show it: `0`, `1`, `5,000`. */
 export const formatCount = (count: number): string => count.toLocaleString("en-US");
 
+/**
+ * The members of a closed union, in the order `table` positions them.
+ *
+ * `table` is a `Record` over the union, so a member added to it is a compile error until the table places it,
+ * where a literal `ReadonlyArray<Union>` would compile and offer no control for the new member.
+ */
+export const inOrder = <T extends string>(table: Readonly<Record<T, number>>): ReadonlyArray<T> =>
+  Object.freeze(
+    Object.keys(table)
+      .filter((key): key is T => Object.hasOwn(table, key))
+      .sort((a, b) => table[a] - table[b]),
+  );
+
 /** How many characters of an evaluation id the popover's button names; the full id is its tooltip. */
 export const EVALUATION_ID_SHORT = 8;
 

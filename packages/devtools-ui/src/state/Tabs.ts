@@ -8,7 +8,7 @@
 import type { TabId } from "@qadi/devtools";
 import { formatCount } from "./Words.ts";
 
-/** The tabs in the order the tablist shows them, which is today's. */
+/** The tabs in the order the tablist shows them, which the former `DevtoolsDock` kept. */
 export const TAB_ORDER: ReadonlyArray<TabId> = Object.freeze([
   "log",
   "inspector",

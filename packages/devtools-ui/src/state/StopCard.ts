@@ -4,7 +4,7 @@
  *
  * The words are the model's: `explanationText` holds the title and body, and `explanationAlert` the one
  * sentence the dock root's alert region announces, once per stop, through the announcer. The card shows the
- * whole of today's card as plain, non-live text beside that sentence, so a sighted reader sees the lead and
+ * whole of the former `DevtoolsDock` card as plain, non-live text beside that sentence, so a sighted reader sees the lead and
  * the kept-records sentence and an assistive technology hears one sentence. The reason is a `Cause.pretty`
  * trace for the host's own process: it is carried for a collapsed block and no text here reads it (T-122-47).
  */
@@ -17,7 +17,7 @@ export interface StopCardView {
   readonly feed: StoppedFeed;
   /** `Timeline stopped.` or `Diagnostics stopped.`, the card's bold lead. */
   readonly title: string;
-  /** The rest of the card's sentence text, today's words. */
+  /** The rest of the card's sentence text, in the former `DevtoolsDock`'s words. */
   readonly body: string;
   /** The button's text, and the word the model's fix line names it by. */
   readonly restart: string;
@@ -56,7 +56,7 @@ export const diagnosticsStopCardOf = (status: DiagnosticsStatus): StopCardView |
     : undefined;
 
 /**
- * The tabs the shell draws the timeline's stop card above: the old dock's timeline screens other than the Log. The Log
+ * The tabs the shell draws the timeline's stop card above: the timeline screens other than the Log. The Log
  * draws its own card for either feed, so it is `false` here; a closed row per tab, so a tab the model gains says whether
  * a stop is drawn above it.
  */
