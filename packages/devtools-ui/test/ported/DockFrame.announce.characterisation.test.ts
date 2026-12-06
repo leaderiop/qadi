@@ -12,23 +12,23 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import { vi } from "vitest";
-import type { PortCallCollector, Source } from "@qadi/devtools";
+import type { Source } from "@qadi/devtools";
 import { inAct } from "../dock/act.ts";
 import {
   alertCount,
   alertText,
-  decisionRecord,
   dyingSource,
   goTo,
   makeCollectorDouble,
   openDock,
   settle,
-  stopCard,
+  diagnosticsCard,
   stopCards,
+  stopsAgain,
   throwing,
+  timelineCard,
   watchAlert,
 } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
@@ -36,35 +36,6 @@ import type { MountedDock } from "../support/mountDock.ts";
 
 /** What the model's two sentences read for a stop of each feed, today's words. */
 const TIMELINE_ALERT = "Timeline stopped. The source failed with an unexpected error and is no longer delivering decisions.";
-
-/**
- * A source that dies on every read, and a collector that throws on every sample, each of which can be told to take 30 ms
- * over it from now on.
- *
- * The old dock remounted a stop's box in the commit that showed the new stop, so a second stop was an element of its own.
- * The island's card is plain text and the one alert region is what announces, and a feed that stops again in the very tick
- * it restarted never lets a commit draw the gap between its two stops. A stop that takes 30 ms to come back is what a
- * real source and a real poll do, and it lets the region be read empty between the two.
- */
-const stopsAgain = () => {
-  const state = { slow: false, calls: 0 };
-  const dying = Effect.succeed({
-    backlog: [decisionRecord({ evaluationId: "a", at: 100 })],
-    live: Stream.die(new Error("boom")),
-  });
-  const source: Source = { read: Effect.suspend(() => (state.slow ? Effect.delay(dying, "30 millis") : dying)) };
-  const blow = Effect.sync((): never => {
-    throw new Error("the collector blew up");
-  });
-  const collector: PortCallCollector = {
-    layer: Layer.empty,
-    snapshot: Effect.suspend(() => {
-      state.calls += 1;
-      return state.slow ? Effect.delay(blow, "30 millis") : blow;
-    }),
-  };
-  return { state, source, collector };
-};
 
 /**
  * Records each distinct stop card the page is given, so a card mounted twice is counted twice and
@@ -100,17 +71,6 @@ const mountWatched = async (options: Parameters<typeof mountDock>[0], strict: bo
     const dock = mountDock(options, strict);
     return { dock, alerts: watchAlert(dock), cards: watchCards(dock) };
   });
-
-/** The one stop card whose lead is `lead`, once the screen has drawn it: a feed that stops again shows the other's card until then. */
-const cardLed = async (dock: MountedDock, lead: string): Promise<HTMLElement> => {
-  await inAct(() => vi.waitFor(() => assert.include(stopCards(dock)[0]?.textContent ?? "", lead)));
-  return stopCard(dock);
-};
-
-/** The diagnostics card, once the poll has stopped and the Services screen has drawn it. */
-const diagnosticsCard = (dock: MountedDock): Promise<HTMLElement> => cardLed(dock, "Diagnostics stopped.");
-
-const timelineCard = (dock: MountedDock): Promise<HTMLElement> => cardLed(dock, "Timeline stopped.");
 
 const eachFeedStopIsAnnouncedOnce = async (strict: boolean) => {
   const { collector } = throwing();

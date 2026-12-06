@@ -15,6 +15,7 @@ import * as Stream from "effect/Stream";
 import * as Sse from "effect/encoding/Sse";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import { assert } from "@effect/vitest";
 import { expect, vi } from "vitest";
 import {
   Allow,
@@ -396,3 +397,44 @@ export const countedLayer = (buildMillis?: number) => {
   );
   return { counts, layer };
 };
+
+/**
+ * A source that dies on every read, and a collector that throws on every sample, each of which can be told to take 30 ms
+ * over it from now on.
+ *
+ * The old dock remounted a stop's box in the commit that showed the new stop, so a second stop was an element of its own.
+ * The island's card is plain text and the one alert region is what announces, and a feed that stops again in the very tick
+ * it restarted never lets a commit draw the gap between its two stops. A stop that takes 30 ms to come back is what a
+ * real source and a real poll do, and it lets the region be read empty between the two.
+ */
+export const stopsAgain = () => {
+  const state = { slow: false, calls: 0 };
+  const dying = Effect.succeed({
+    backlog: [decisionRecord({ evaluationId: "a", at: 100 })],
+    live: Stream.die(new Error("boom")),
+  });
+  const source: Source = { read: Effect.suspend(() => (state.slow ? Effect.delay(dying, "30 millis") : dying)) };
+  const blow = Effect.sync((): never => {
+    throw new Error("the collector blew up");
+  });
+  const collector: PortCallCollector = {
+    layer: Layer.empty,
+    snapshot: Effect.suspend(() => {
+      state.calls += 1;
+      return state.slow ? Effect.delay(blow, "30 millis") : blow;
+    }),
+  };
+  return { state, source, collector };
+};
+
+/** The one stop card whose lead is `lead`, once the screen has drawn it: a feed that stops again shows the other's card until then. */
+export const cardLed = async (dock: MountedDock, lead: string): Promise<HTMLElement> => {
+  await inAct(() => vi.waitFor(() => assert.include(stopCards(dock)[0]?.textContent ?? "", lead)));
+  return stopCard(dock);
+};
+
+/** The diagnostics card, once the poll has stopped and the Services screen has drawn it. */
+export const diagnosticsCard = (dock: MountedDock): Promise<HTMLElement> => cardLed(dock, "Diagnostics stopped.");
+
+export const timelineCard = (dock: MountedDock): Promise<HTMLElement> => cardLed(dock, "Timeline stopped.");
+
