@@ -1,8 +1,10 @@
 ---
-// The landing's hero: headline, install line, version badge and the code walkthrough (LAND-01).
+// The landing's hero: the reader's outcome as the headline, what Qadi costs in the lead, the install line, the version
+// badge and the code walkthrough (LAND-01).
 //
-// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
-// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+// Everything a first-time reader needs is server-rendered: the headline is the page's LCP element, so it carries no
+// fade-in, and the whole listing is in the HTML. The facts it reads arrive as props, so the peer range and the
+// pre-1.0 clause cannot outlive the release that makes them false.
 import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
 import PauseControl from "./PauseControl.astro";
 import { codeColors, lines, stepInfo } from "../../data/landing-content.js";
@@ -15,54 +17,40 @@ interface Props {
   releasedCount: number;
 }
 const { facts, nodeFloor, peerExceptions, releasedCount } = Astro.props;
+// "pre-1.0" is true exactly while the shared version's major is 0.
+const preOne = facts.version.startsWith("0.");
 ---
 
    {/* `main` stays position:relative for the whole page (see the note below),
-       so the hero's absolutely-positioned decorative layers — including the
-       canvas mount `initHeroArt` sizes itself against — need their own
+       so the hero's absolutely-positioned decorative layer needs its own
        position:relative wrapper here. Without one, "inset:0" resolves
        against `main`'s full-page containing block instead of the hero's own
-       bounds, stretching the canvas (and the cost of redrawing it every
-       frame) to the height of the entire page. */}
+       bounds. */}
    <div style="position:relative;">
     <div style="position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0.5;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23c9a227' stroke-opacity='0.16' stroke-width='1'%3E%3Cpolygon points='50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4'/%3E%3Cpolygon points='16,0 0,16 -16,0 0,-16'/%3E%3Cpolygon points='106,0 90,16 74,0 90,-16'/%3E%3Cpolygon points='16,90 0,106 -16,90 0,74'/%3E%3Cpolygon points='106,90 90,106 74,90 90,74'/%3E%3C/g%3E%3C/svg%3E&quot;);background-size:90px 90px;-webkit-mask-image:radial-gradient(ellipse 75% 85% at 50% 32%, black, transparent 78%);mask-image:radial-gradient(ellipse 75% 85% at 50% 32%, black, transparent 78%);"></div>
-    {/* A critique flagged the radial-gradient color wash this block used to
-        carry as brushing against DESIGN.md's own Don't ("a gradient-heavy
-        hero background") — restrained as it was, it's still that pattern,
-        and it duplicated the angular star-pattern overlay immediately above
-        as a second, redundant ambient layer. Removed rather than tuned
-        further: the star pattern alone already carries the hero's texture,
-        with no non-angular wash competing for the same job. */}
-    <div id="hero-art-mount" style="position:absolute;inset:0;z-index:0;opacity:0.55;pointer-events:none;"></div>
     <div class="hero-grid" style="position:relative;z-index:1;display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:center;max-width:1280px;margin:0 auto;padding:72px 48px;">
       <div>
-        {/* Was the first thing on the page, above the H1: a critique flagged
-            that a skim-reader hit "unpublished" before any differentiator
-            copy. The status is unchanged — same words, same prominence,
-            still above the fold — just reordered to the end of the hero
-            column so the pitch reads first. Animation-delay classes are
-            renumbered (d2→d5) to match this new visual order; the right
-            column's code panel (d6) is untouched. */}
-        {/* Deliberately not `.hero-in` like d2-d6 below: this is the hero's
-            (and the page's) most likely LCP element, so it paints
-            immediately rather than starting at opacity:0 under a fade-in —
-            a critique flagged the fade as inflating measured LCP for the
-            one element that matters most for it. Everything after it still
-            gets the cascading reveal. */}
-        <h1 class="serif hero-title" style="font-size:58px;line-height:1.12;font-weight:400;margin:0 0 24px;letter-spacing:0.005em;">
-          Effect-native<br /><span style="color:var(--verdict-teal-bright);">authorization</span><br />for TypeScript.
+        {/* Deliberately not `.hero-in`: this is the page's LCP element, so it
+            paints immediately rather than starting at opacity:0 under a
+            fade-in. Everything after it still gets the cascading reveal. The
+            headline states the reader's outcome; the category line,
+            "Effect-native authorization for TypeScript", is in the lead and
+            the page title. */}
+        <h1 class="serif hero-title" style="line-height:1.12;font-weight:400;margin:0 0 24px;letter-spacing:0.005em;">
+          Write an access rule <span style="color:var(--verdict-teal-bright);">once</span>. Your API, UI and queries follow it.
         </h1>
-        <p class="hero-in d2" style="font-size:18px;line-height:1.6;color:var(--testimony-bright);margin:0 0 36px;max-width:480px;">
-          One call decides who can do what, and which fields they can see. Built from permission tokens, a role DAG, a schema-derived policy ADT, and a single <span class="mono" style="color:var(--parchment-dim);">Effect</span>-returning evaluator — one definition per concept, so the type and its JSON codec can't drift apart.
+        <p class="hero-in d2" style="font-size:15px;line-height:1.6;color:var(--testimony-bright);margin:0 0 24px;max-width:480px;">
+          Qadi is Effect-native authorization for TypeScript. It needs <span class="mono" style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span> as a peer dependency{preOne && <>, and it is pre-1.0, so the API may still move</>}.
         </p>
-        <div class="hero-in d3" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px;">
-          <a href="https://github.com/leaderiop/qadi" class="btn-primary" style="display:flex;align-items:center;gap:8px;padding:12px 20px;background:var(--verdict-teal);border-radius:6px;color:var(--ink-void);font-weight:600;font-size:14px;">View on GitHub</a>
-          <a href="/docs/" class="btn-outline" style="display:flex;align-items:center;gap:8px;padding:12px 20px;border:1px solid oklch(1 0 0 / 0.16);border-radius:6px;color:var(--parchment);font-size:14px;background:oklch(0.17 0.014 260 / 0.7);">Read the docs</a>
+        <div class="hero-in d3" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:20px;">
+          <a href="/docs/" class="btn-primary" style="display:flex;align-items:center;min-height:44px;padding:0 24px;background:var(--verdict-teal);border-radius:6px;color:var(--ink-void);font-weight:600;font-size:15px;">Get started</a>
+          <a href="/playground/" class="btn-outline" style="display:flex;align-items:center;min-height:44px;padding:0 24px;border:1px solid oklch(1 0 0 / 0.16);border-radius:6px;color:var(--parchment);font-size:15px;background:oklch(0.17 0.014 260 / 0.7);">Open the playground</a>
+          <a href="https://github.com/leaderiop/qadi" class="mono" style="display:flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">GitHub</a>
         </div>
-        <div class="mono hero-in d4" style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;color:var(--navlink);max-width:340px;margin-bottom:20px;">
+        <div class="mono hero-in d4" style="display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;color:var(--navlink);max-width:340px;margin-bottom:12px;">
           <span style="color:var(--verdict-teal-bright);">$</span>
-          <span style="flex:1;">pnpm add @qadi/core effect</span>
-          <button id="copy-install" type="button" class="copy-btn mono" aria-label="Copy install command" style="cursor:pointer;color:var(--footnote);border:none;border-left:1px solid var(--hairline);background:transparent;padding-left:12px;font-size:13px;">copy</button>
+          <span style="flex:1;user-select:text;">pnpm add @qadi/core effect</span>
+          <button id="copy-install" type="button" class="copy-btn mono" aria-label="Copy install command" style="cursor:pointer;color:var(--footnote);border:none;border-left:1px solid var(--hairline);background:transparent;min-height:44px;min-width:44px;padding:0 8px 0 12px;font-size:13px;">copy</button>
           {/* A `role="status"` region separate from the button itself: a
               screen reader does not reliably announce an aria-live update on
               the element the user's own focus is currently sitting on (a
@@ -71,19 +59,11 @@ const { facts, nodeFloor, peerExceptions, releasedCount } = Astro.props;
               the button's own text already carries the sighted-user feedback. */}
           <span id="copy-install-status" class="sr-only" role="status" aria-live="polite"></span>
         </div>
-        <p class="mono hero-in d4" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 20px;">Requires Node {nodeFloor}. Every package peers on <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span>{peerExceptions.map((p, i) => <>{i === 0 ? ", except " : ", "}<span style="color:var(--parchment-dim);">{p.name}</span> (effect@{p.effectPeer})</>)}.</p>
-        <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:12px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
+        <p class="mono hero-in d4" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 12px;">Requires Node {nodeFloor}. Every package peers on <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span>{peerExceptions.map((p, i) => <>{i === 0 ? ", except " : ", "}<span style="color:var(--parchment-dim);">{p.name}</span> (effect@{p.effectPeer})</>)}.</p>
+        <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:13px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
           <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>
           v{facts.version} · pre-1.0, API may move · {releasedCount} of {facts.packages.length} packages on npm
         </div>
-        {/* The hero's ambient star-field canvas (`initHeroArt` in landing.js)
-            otherwise runs indefinitely with no stop mechanism beyond the
-            OS-level prefers-reduced-motion setting — a critique flagged that
-            as the one auto-animating element on the page without the WCAG
-            2.2.2 in-page pause every other cycle here already has. In normal
-            document flow, not absolutely positioned over the art itself, so
-            it never sits on top of the hero copy it controls. */}
-        <button id="hero-art-pause-btn" type="button" class="replay-btn mono hero-in d5" aria-pressed="false" style="margin-top:4px;font-size:11px;color:var(--footnote);cursor:pointer;border:none;background:transparent;padding:0;">⏸ pause background</button>
       </div>
 
       <div id="hero-walkthrough" data-animated-region="hero-walkthrough" class="mono hero-in d6" style="background:oklch(0.13 0.012 260 / 0.92);border:1px solid oklch(1 0 0 / 0.1);border-radius:10px;overflow:hidden;box-shadow:0 24px 60px oklch(0 0 0 / 0.45);backdrop-filter:blur(4px);">

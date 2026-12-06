@@ -21,7 +21,6 @@ colors:
   navlink: "oklch(0.75 0.01 260)"
   parchment-code: "oklch(0.82 0.006 260)"
   footnote-gold: "oklch(0.65 0.03 80)"
-  marquee-label: "oklch(0.68 0.05 80)"
   table-header: "oklch(0.63 0.01 260)"
   comparison-body: "oklch(0.7 0.01 260)"
   comparison-body-bright: "oklch(0.8 0.01 260)"
@@ -44,18 +43,16 @@ typography:
     letterSpacing: "normal"
   label:
     fontFamily: "'IBM Plex Mono', monospace"
-    fontSize: "12px"
-    fontWeight: 500
-    lineHeight: 1.4
-    letterSpacing: "0.14em"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.5
+    letterSpacing: "0.12em"
   scale:
     watermark: "130px"
-    fine: "11px"
-    fine-plus: "11.5px"
-    caption: "13px"
-    caption-plus: "13.5px"
-    control: "14px"
-    body-tight: "15px"
+    heading: "36px"
+    body: "15px"
+    small: "13px"
+    wordmark: "21px"
 rounded:
   xs: "4px"
   sm: "6px"
@@ -74,14 +71,14 @@ components:
     backgroundColor: "{colors.verdict-teal}"
     textColor: "{colors.ink-void}"
     rounded: "{rounded.sm}"
-    padding: "12px 20px"
+    padding: "0 24px"
   button-primary-hover:
     backgroundColor: "{colors.verdict-teal}"
   button-outline:
     backgroundColor: "transparent"
     textColor: "{colors.parchment}"
     rounded: "{rounded.sm}"
-    padding: "12px 20px"
+    padding: "0 24px"
   button-outline-hover:
     textColor: "{colors.seal-gold}"
   card:
@@ -127,14 +124,14 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 - **Seal Gold, Bright** (`oklch(0.85 0.08 80)`): the hover-state form of Seal Gold for footer text links — a brighter, less saturated step than the ornament use, since it needs to read as emphasis rather than as a mark or line.
 
 ### Tertiary (verdict semantics, not brand accents)
-- **Allow Green** (`oklch(0.75 0.14 150)`): exclusively an affirmative *verdict* — the "Allow" state inside decision diagrams and the DAG's decided-allow chip. Never used as a UI accent for anything that isn't itself standing in for an Allow/affirmative verdict: general "everything is fine" markers that aren't a policy decision — the hero's roadmap badge, the install snippet's `$` prompt, the model matrix's "shipped" label — stay in Seal Gold or Verdict Teal Bright instead. (An earlier draft of this entry cited those three as Allow Green examples; they were never built that way, and keeping green meaning-locked to an actual Allow/Deny verdict is what the Two-Accent Rule below depends on.)
-- **Deny Red** (`oklch(0.65 0.16 25)`): exclusively the "Deny" state and the drift-defect warning in the problem section. Same rule — meaning-locked, not decorative.
-- **Deny Red, Emphasis** (`oklch(0.7 0.16 25)`): a brighter step of Deny Red for text sitting inside its own Deny Red-bordered badge (the problem section's drift-alarm warning) — the same "text needs to stand out against an already-tinted surface" role Verdict Teal, Emphasis plays for teal.
+- **Allow Green** (`oklch(0.75 0.14 150)`): exclusively an affirmative *verdict* — the "Allow" state inside decision diagrams and the architecture diagram's decided-allow chip. Never used as a UI accent for anything that isn't itself standing in for an Allow/affirmative verdict: general "everything is fine" markers that aren't a policy decision — the hero's roadmap badge, the install snippet's `$` prompt, the model matrix's "shipped" label — stay in Seal Gold or Verdict Teal Bright instead. (An earlier draft of this entry cited those three as Allow Green examples; they were never built that way, and keeping green meaning-locked to an actual Allow/Deny verdict is what the Two-Accent Rule below depends on.)
+- **Deny Red** (`oklch(0.65 0.16 25)`): exclusively the "Deny" state. Same rule — meaning-locked, not decorative.
+- **Deny Red, Emphasis** (`oklch(0.7 0.16 25)`): a brighter step of Deny Red for text sitting inside its own Deny Red-bordered badge — the same "text needs to stand out against an already-tinted surface" role Verdict Teal, Emphasis plays for teal. Declared and unused since the problem section's drift demo left the landing.
 
 ### Neutral
 - **Void** (`oklch(0.13 0.012 260)`): the deepest surface — code panels, the hero code-walkthrough background.
 - **Ink** (`oklch(0.17 0.014 260)`): the page background.
-- **Chamber** (`oklch(0.15 0.013 260)`): the nav bar and the model marquee band — one step darker than the page, marking them as fixed architecture rather than scrolling content.
+- **Chamber** (`oklch(0.15 0.013 260)`): the nav bar — one step darker than the page, marking it as fixed architecture rather than scrolling content.
 - **Ink, Raised** (`oklch(0.19 0.014 260)`): card and panel surfaces — one step lighter than the page, the system's only elevation cue besides glow.
 - **Parchment** (`oklch(0.93 0.006 260)`): primary text and headings.
 - **Parchment, Dim** (`oklch(0.85 0.006 260)`): code text and secondary emphasis.
@@ -144,14 +141,13 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 - **Comparison Body, Bright** (`oklch(0.8 0.01 260)`): declared and unused since section 02 became the one-policy panel; it was the reading color of the "qadi" card, the one highlighted card of the old three-way comparison.
 - **Nav Link** (`oklch(0.75 0.01 260)`): the resting-state color for top-nav text links, a step brighter than body copy since it sits on the nav's own darker glass surface.
 - **Parchment, Code** (`oklch(0.82 0.006 260)`): a brighter code-text tone than Parchment, Dim — used where a code line needs to read closer to full emphasis without reaching Parchment's heading-level brightness.
-- **Code Function** (`oklch(0.75 0.12 200)`): the function-name token color in syntax-highlighted code — the hero's server-rendered code panel (`codeColors.f`) and the problem section's static comparison snippet both use this exact value for the same syntactic role.
+- **Code Function** (`oklch(0.75 0.12 200)`): the function-name token color in syntax-highlighted code — the hero's server-rendered code panel (`codeColors.f`) and the one-policy panel's code blocks use this exact value for the same syntactic role.
 - **Table Header** (`oklch(0.63 0.01 260)`): the API-reference table's column-label color, tuned to clear 4.5:1 against the table header row's `oklch(0.21 ...)` background specifically (a step brighter than Footnote's general-purpose floor).
 - **Footnote, Gold** (`oklch(0.65 0.03 80)`): the gold-tinted counterpart to Footnote, for the least-important label when it sits in gold's semantic territory — the nav's "قاضي · the judge" subtitle, the footer's "Effect v4 · TypeScript" line.
-- **Marquee Label** (`oklch(0.68 0.05 80)`): the model-marquee band's uppercase labels — brighter and more saturated than Footnote Gold since the marquee band is its own fixed-architecture strip (see `Chamber`), not running prose.
 - **Footnote** (`oklch(0.6 0.01 260)`): captions, timestamps, and the least important label on a screen. Raised from an earlier `0.55` after an accessibility audit found the darker value fell as low as 3.8:1 against `Ink, Raised` — below the WCAG AA floor this site commits to (see Accessibility & Inclusion in PRODUCT.md).
 - **Window Chrome** (`oklch(0.4 0.01 260)`): the hero code panel's decorative macOS-style window-chrome dot only. Originally shared the Deny Red hue with the architecture section's actual Deny verdicts; a critique found that the one place on the page where red carried no verdict meaning at all, breaking the Two-Accent Rule below. Recolored to this neutral gray so red stays meaning-locked — the panel's other two chrome dots keep Seal Gold and Verdict Teal, since brand-accent use (not verdict semantics) was never the conflict.
 - **Hairline** (`oklch(1 0 0 / 0.08)`): the canonical value for the white-at-low-opacity border/divider scale below — every hairline border and divider is this same white, stepped only in alpha, never a solid gray.
-- White at low, stepped opacity (`oklch(1 0 0 / 0.07)` through `/ 0.16`) draws every hairline border and divider — never a solid gray. The steps in active use: `0.07` (the marquee band's top/bottom rule, the lightest touch), `0.08` (the default card/panel border — the most common step by far), `0.1` (code-block borders, secondary panel emphasis), `0.12` (divider-gradient midpoints, muted card borders), `0.14` (pill/badge borders, the install-snippet's copy-button divider), `0.15` (the hero's unlit step-dots), `0.16` (the strongest hairline — the outline button and the nav's GitHub link). Two more steps reuse this same white ladder for a small filled shape rather than a border or divider — a critique found the section-rail's original `0.15` dot fill unreadable as a table of contents: `0.32` (the rail's resting dot fill) and `0.5` (the same dot on hover/focus).
+- White at low, stepped opacity (`oklch(1 0 0 / 0.07)` through `/ 0.16`) draws every hairline border and divider — never a solid gray. The steps in active use: `0.07` (the footer's top rule, the lightest touch), `0.08` (the default card/panel border — the most common step by far), `0.1` (code-block borders, secondary panel emphasis), `0.12` (divider-gradient midpoints, muted card borders), `0.14` (pill/badge borders, the install-snippet's copy-button divider), `0.15` (the architecture scenario pins' resting border), `0.16` (the strongest hairline — the outline button and the nav's GitHub link). Two more steps reuse this same white ladder for a small filled shape rather than a border or divider — a critique found the section-rail's original `0.15` dot fill unreadable as a table of contents: `0.32` (the rail's resting dot fill) and `0.5` (the same dot on hover/focus).
 
 ### Named Rules
 **The Two-Accent Rule.** Only verdict teal and seal gold ever function as brand accents. Green and red exist solely as Allow/Deny verdict semantics inside diagrams and never appear as a generic UI accent, a link color, or a decorative highlight.
@@ -167,31 +163,26 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 **Character:** A Roman-inscription serif for anything that renders a judgment, set against a technical monospace for anything that renders evidence — the pairing itself is the "judge vs. citation" split made visible before a reader parses a single word.
 
 ### Hierarchy
-- **Display / H1** (400, 58px / `clamp(2.25rem, 4vw, 3.625rem)`, 1.12 line-height, 0.005em tracking): the hero headline only — one per page, ever.
-- **Headline / H2** (400, 36px, 1.2 line-height, -0.01em tracking): section titles. Always paired with a mono eyebrow label above it and a near-invisible oversized serif page-number watermark (`oklch(1 0 0 / 0.035)`, 130px) in the section's top-right corner.
-- **Body** (400, 15-18px, 1.6 line-height, max ~68ch): prose paragraphs, set in Testimony gray, never full Parchment brightness — full brightness is reserved for headings and short emphasis spans.
-- **Label** (500, 12px, 1.4 line-height, 0.14em tracking, uppercase): section eyebrows ("01 · the problem"), nav links, badges, and code comments. Mono only, always tracked wide, always uppercase when it names a section.
-- **Code** (400/500, 12-13px, IBM Plex Mono): inline code and full code panels, syntax-colored against the Void background.
 
-### Extended Scale
+The landing has four sizes and two weights (400 and 600); nothing on it takes a weight of 500.
 
-Below Label (12px), inside Body's 15-18px range, and above it, eight more steps recur often enough to be sizes rather than drift:
+- **Display / H1** (400, `clamp(2.25rem, 4vw, 3.625rem)`, 1.12 line-height, 0.005em tracking): the hero headline only — one per page, ever. It states the reader's outcome and is the page's LCP element, so it carries no fade-in.
+- **Headline / H2** (400, 36px, `clamp(1.75rem, 6vw, 2.25rem)` under 40rem, 1.2 line-height, -0.01em tracking): section titles. Always paired with a mono eyebrow label above it and a near-invisible oversized serif page-number watermark (`oklch(1 0 0 / 0.035)`, 130px) in the section's top-right corner.
+- **Body** (400, 15px, 1.6 line-height, max ~68ch): prose paragraphs, the hero lead, section ledes and card statements, set in Testimony gray, never full Parchment brightness — full brightness is reserved for headings and short emphasis spans. Card titles, statements and the two hero buttons' labels are 600.
+- **Small** (400, 13px, 1.5 line-height, IBM Plex Mono for code, labels and links that name an export, IBM Plex Sans for card descriptions): code panels, table cells, "All N" and GitHub links, package names, the tag pills, API chips, the install line and the pause control. Labels, chips and tool names are 600.
+- **Label** (600, 13px, 0.12em tracking, uppercase): section eyebrows ("01 · the problem"), column labels and the footer's headings. It is the Small role set in capitals and tracked wide, mono only, always uppercase when it names a section.
 
-- **Watermark** (130px): the near-invisible oversized section-number digit, already named in Headline/H2 above — listed here too so it reads as one enumerated ramp rather than a one-off exception.
-- **Fine** (11px): the smallest real text on the page — table `on denial` copy, card sub-captions, the architecture trace's service labels.
-- **Fine, Plus** (11.5px): a half-step up from Fine for a cluster of small secondary text that reads slightly under Fine's own card-sub-caption role — the model-pill-group's `+N more` toggles, the models section's `* shipped in part` footnote, and each feature card's hover-revealed API-call demo line.
-- **Caption** (13px): the single most common step below Body — nav links, code-panel chrome (`document.ts`, `↺ replay`), card labels, comparison-card body text.
-- **Caption, Plus** (13.5px): a half-step up from Caption for slightly higher-emphasis captions — the package cards' description text, the hero panel's caption body.
-- **Control** (14px): interactive control text — the hero's primary/outline button labels.
-- **Body, Tight** (15px): the lower bound of Body's documented 15-18px range, called out explicitly since several section intros (`p` tags directly under an H2) sit at exactly this step rather than the wider range.
-- **Wordmark** (21px): the serif "qadi" brand logotype specifically — sits between Body (18px) and Headline (36px) with nothing else at that step, used identically (same size, tracking, and color) in the nav's `.wordmark` and the footer lockup so the brand mark reads as one fixed size everywhere it appears, never scaled to fit its container.
+### Outside the ramp
+
+- **Watermark** (130px): the near-invisible oversized section-number digit, already named in Headline/H2 above — the one ornament on the landing that is not a type role, decorative and `aria-hidden`.
+- **Wordmark** (21px): the serif "qadi" brand logotype specifically, used identically (same size, tracking, and color) in the nav's `.wordmark` and the footer lockup so the brand mark reads as one fixed size everywhere it appears, never scaled to fit its container. The nav keeps its own sizes until the header is reworked.
 
 ### Named Rules
 **The Serif-Judges, Mono-Cites Rule.** A serif face renders a claim or a heading; a monospace face renders a citation, a label, or a fact. The sans body face renders everything else. No exceptions swap a job between faces.
 
 ## Layout
 
-Single-column, centered content at `max-width: 1280px` (1080-1280px on inner card grids), 48px horizontal gutters that narrow on mobile. Sections stack vertically with generous top padding (44-76px) rather than a persistent grid — this is a long-form scroll narrative on the homepage, not a dashboard. Card grids use CSS grid with `gap: 16-24px`; two- and three-column comparison layouts are the most common grid shape. The hero uses a two-column `1fr 1.1fr` split (copy left, a server-rendered code panel with a step highlight right) that collapses to one column on narrow viewports. Docs pages use Starlight's own sidebar + content + right-rail TOC layout unmodified.
+Single-column, centered content at `max-width: 1280px` (1080-1280px on inner card grids), 48px horizontal gutters that narrow on mobile. Sections stack vertically with a 32px top and a 48px bottom padding rather than a persistent grid — this is a long-form scroll narrative on the homepage, not a dashboard. Card grids use CSS grid with `gap: 16-24px`; two- and three-column comparison layouts are the most common grid shape. The hero uses a two-column `1fr 1.1fr` split (copy left, a server-rendered code panel with a step highlight right) that collapses to one column on narrow viewports. Docs pages use Starlight's own sidebar + content + right-rail TOC layout unmodified.
 
 ## Elevation & Depth
 
@@ -201,7 +192,7 @@ Flat with colored glow, not drop-shadow elevation. Depth comes from four tonal s
 - **Ambient lift** (`box-shadow: 0 24px 60px oklch(0 0 0 / 0.45)`): the hero code panel only — the system's one "this floats above the page" moment.
 - **Accent glow, wide** (`box-shadow: 0 0 40px oklch(0.72 0.15 195 / 0.12)`): marks the single highlighted/recommended option in a side-by-side comparison.
 - **Accent glow, tight** (`box-shadow: 0 0 10px oklch(0.75 0.13 80 / 0.5)`): the nav's scroll-progress line, a small in-motion accent rather than a resting-state treatment.
-- **Accent glow, active-step** (`box-shadow: 0 0 20px oklch(<hue> / 0.25)`): marks whichever node is currently active in a live, multi-step animated walkthrough (the architecture trace's chips and eval/output boxes, the DAG's decided allow/deny chip) — teal while the step is in progress, the reached Allow-green/Deny-red once a verdict lands. Distinct from Accent glow, wide: this one is per-step and JS-driven rather than a static highlighted comparison card.
+- **Accent glow, active-step** (`box-shadow: 0 0 20px oklch(<hue> / 0.25)`): marks whichever node is currently active in a live, multi-step animated walkthrough (the architecture trace's chips and eval/output boxes and its decided allow/deny chip) — teal while the step is in progress, the reached Allow-green/Deny-red once a verdict lands. Distinct from Accent glow, wide: this one is per-step and JS-driven rather than a static highlighted comparison card.
 - **Accent glow, button hover** (`box-shadow: 0 10px 28px oklch(0.72 0.15 195 / 0.35)`): the primary button's own hover-lift glow, paired with its 2px `translateY` lift (see Buttons below). Distinct from the three above: it tracks a moving, interactive element rather than marking a static one, so it carries a vertical offset the others don't.
 
 ### Named Rules
@@ -209,17 +200,17 @@ Flat with colored glow, not drop-shadow elevation. Depth comes from four tonal s
 
 ## Shapes
 
-Angular only. The system's one recurring geometric form is an eight-point star (`clip-path`/SVG polygon, `points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"`), used as the site's logo mark, as a static watermark in the status section, and as small satellite marks (diamonds and quarter-stars) flanking section dividers and the model marquee. Corners on functional UI (cards, panels, code blocks) are gently rounded — 8-10px on containers, 6px on buttons and inputs, fully round (999px) on pills and badges — but no decorative shape is ever circular or curved. Borders are hairline (1px), always a stepped white-alpha value, never a solid gray.
+Angular only. The system's one recurring geometric form is an eight-point star (`clip-path`/SVG polygon, `points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"`), used as the site's logo mark, as a static watermark in the status section, and as small satellite marks (diamonds and quarter-stars) flanking section dividers. Corners on functional UI (cards, panels, code blocks) are gently rounded — 8-10px on containers, 6px on buttons and inputs, fully round (999px) on pills and badges — but no decorative shape is ever circular or curved. Borders are hairline (1px), always a stepped white-alpha value, never a solid gray.
 
 ### Named Rules
 **The Angles-Not-Circles Rule.** Every decorative or ornamental shape is a polygon. A circle, blob, or curved medallion never appears as decoration anywhere on the site — this was a deliberate, explicit correction made during design and is a hard invariant, not a style preference.
 
-**Scope: decoration, not informational connectors.** The rule governs ornamental shapes — the eight-point star, its diamond satellites, section-divider marks — not the edges of a functional diagram. The role-DAG's connector lines (index.astro's `#dag` section) are cubic-bezier curves, not straight elbow routes: this went angular → curved → angular → curved again during design, and the current curved state is a deliberate reversal ("flexible arrows read better than rigid elbow routes against this page's softer surfaces"), not an unnoticed drift. Recorded here so a future audit doesn't flag it as one.
+**Scope: decoration, not informational connectors.** The rule governs ornamental shapes — the eight-point star, its diamond satellites, section-divider marks — not the edges of a functional diagram. The role diagram's connector lines (on `/models/`) are cubic-bezier curves, not straight elbow routes: this went angular → curved → angular → curved again during design, and the current curved state is a deliberate reversal ("flexible arrows read better than rigid elbow routes against this page's softer surfaces"), not an unnoticed drift. Recorded here so a future audit doesn't flag it as one.
 
 ## Components
 
 ### Buttons
-- **Shape:** 6px radius, 12px/20px padding.
+- **Shape:** 6px radius, 44px high, 0/24px padding.
 - **Primary:** Verdict Teal fill, Void text, 600 weight — lifts 2px and gains a soft teal glow on hover.
 - **Outline / Ghost:** transparent fill, hairline white-alpha border, Parchment text — border shifts to Seal Gold and the button lifts 2px on hover.
 - **Nav link:** no fill, Footnote-to-Parchment text on hover, and a gold-to-teal gradient underline that draws in from the left on hover — the underline is the only affordance a nav link gets.
@@ -229,7 +220,7 @@ Angular only. The system's one recurring geometric form is an eight-point star (
 - **Background:** Ink Raised against the Ink page background; Void for code/terminal-style panels.
 - **Border:** 1px hairline, white-alpha (`oklch(1 0 0 / 0.08)` typical); the one highlighted card in a comparison gets a Verdict Teal border instead.
 - **Signature hover behavior — the Ornate Rule:** a feature card reveals a Seal Gold corner bracket (top-left and bottom-right, `border-top`/`border-left` and `border-bottom`/`border-right` only) fading in on hover, like a wax-seal corner appearing on an authenticated page. A package card instead draws a teal-to-gold gradient hairline across its top edge on hover. Both effects are invisible at rest — nothing on the card announces its own interactivity before the reader engages it.
-- **Internal Padding:** 20-28px, scaling loosely with the card's content density.
+- **Internal Padding:** 24px on a landing card.
 
 ### Section Dividers (signature component)
 Every homepage section opens with the same ornament instead of a plain rule: two gradient hairlines (fading from the page edge toward the center) meeting a static outlined eight-point star flanked by two small 45°-rotated gold diamonds. This replaces a conventional `<hr>` or `border-top` everywhere on the homepage — it is the system's signature transition, not a one-off flourish.

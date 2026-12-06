@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
 import * as Effect from "effect/Effect";
 import { runSql } from "../src/playground/engine.js";
 import { presetTexts } from "../src/playground/view.js";
@@ -159,7 +160,7 @@ test("LAND-03: section 01 is a landmark labelled by its h2, with its eyebrow at 
   await expect(section).toHaveCount(1);
   const labelledBy = await section.getAttribute("aria-labelledby");
   expect(labelledBy).not.toBeNull();
-  await expect(page.locator(`h2#${labelledBy}`)).toHaveText("Two representations of one thing will drift");
+  await expect(page.locator(`h2#${labelledBy}`)).toHaveText("Where access rules go wrong");
   const eyebrow = section.locator(".eyebrow");
   await expect(eyebrow).toHaveText("01 · the problem");
   await expect(eyebrow).toHaveCSS("font-weight", "600");
@@ -248,6 +249,105 @@ test("LAND-03: the footer's explore anchors name sections that exist and its sit
   const site = await footer.locator('a[href^="/"]').evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
   expect(site).toStrictEqual(["/docs/", "/features/", "/models/", "/packages/", "/compare/", "/blog/", "/compliance/"]);
   for (const href of site) expect((await page.request.get(href)).status()).toBe(200);
+});
+
+test("LAND-01: the h1 states the outcome, carries no fade-in and is never transparent", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const h1 = page.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveText("Write an access rule once. Your API, UI and queries follow it.");
+  expect(await h1.getAttribute("class")).not.toContain("hero-in");
+  await expect(h1).toHaveCSS("opacity", "1");
+  await expect(h1).toHaveCSS("animation-name", "none");
+  await expect(page).toHaveTitle("Qadi — Effect-native authorization for TypeScript");
+});
+
+test("LAND-01: the lead states the peer range from the facts, and the actions run in order", async ({ page }) => {
+  const facts = readFacts(workspaceRoot(process.cwd()));
+  await page.goto("/", { waitUntil: "load" });
+  const lead = page.locator(".hero-grid p").first();
+  await expect(lead).toContainText("Qadi is Effect-native authorization for TypeScript.");
+  await expect(lead).toContainText(`effect@${facts.effectPeer} as a peer dependency`);
+  // The pre-1.0 clause renders exactly while the version's major is 0.
+  if (facts.version.startsWith("0.")) await expect(lead).toContainText("it is pre-1.0, so the API may still move");
+  const actions = page.locator(".hero-grid a").filter({ hasText: /Get started|Open the playground|GitHub/ });
+  await expect(actions).toHaveText(["Get started", "Open the playground", "GitHub"]);
+  const hrefs = await actions.evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+  expect(hrefs).toStrictEqual(["/docs/", "/playground/", "https://github.com/leaderiop/qadi"]);
+  for (const path of ["/docs/", "/playground/"]) expect((await page.request.get(path)).status()).toBe(200);
+  await expect(page.locator("#copy-install")).toBeVisible();
+  await expect(page.getByText(`v${facts.version} · pre-1.0`)).toBeVisible();
+});
+
+const PROBLEMS = [
+  "Checks scattered across handlers",
+  "Denials nobody can explain",
+  "Fields leaking",
+  "The UI and the API disagreeing",
+];
+
+/** Reads section 01 and requires each statement's link to resolve: an in-page id, or a path and a fragment the target holds. */
+const expectProblemsIntact = async (page: Page) => {
+  await page.goto("/", { waitUntil: "load" });
+  const cards = page.locator("#problem .problem-card");
+  await expect(cards.locator("h3")).toHaveText(PROBLEMS);
+  await expect(cards.locator("a")).toHaveCount(4);
+  const hrefs = await cards.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
+  expect(hrefs).toStrictEqual(["#surfaces", "/playground/", `/features/#${slugOf("Field-level projection")}`, "#surfaces"]);
+  for (const href of hrefs) {
+    if (href.startsWith("#")) {
+      await expect(page.locator(href)).toHaveCount(1);
+      continue;
+    }
+    const [path, fragment] = href.split("#");
+    const response = await page.request.get(path ?? "/");
+    expect(response.status()).toBe(200);
+    if (fragment !== undefined) expect(await response.text()).toContain(`id="${fragment}"`);
+  }
+};
+
+test.describe("LAND-02: section 01 without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("holds the four statements in order and every link's target exists", async ({ page }) => {
+    await expectProblemsIntact(page);
+  });
+});
+
+test.describe("LAND-02: section 01 under reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("holds the four statements in order and every link's target exists", async ({ page }) => {
+    await expectProblemsIntact(page);
+    expect(
+      await page.locator("#problem").evaluate((section) => section.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length),
+    ).toBe(0);
+  });
+});
+
+test("LAND-03: section 06 has both chips at rest and no pause control", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const api = page.locator("#api");
+  await expect(api.getByText("reporting: decide · check")).toBeVisible();
+  await expect(api.getByText("enforcing: assert · enforce · enforceProjected · filter")).toBeVisible();
+  expect(await api.locator("button").count()).toBe(0);
+  const before = await api.locator("span", { hasText: /^reporting:/ }).evaluate((el) => getComputedStyle(el).color);
+  await page.waitForTimeout(3500);
+  expect(await api.locator("span", { hasText: /^reporting:/ }).evaluate((el) => getComputedStyle(el).color)).toBe(before);
+});
+
+test("LAND-01: a clipboard that refuses shows copy failed in the button and the status region, and the command stays text", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Clipboard.prototype.writeText = () => Promise.reject(new Error("denied"));
+  });
+  await page.goto("/", { waitUntil: "load" });
+  await page.locator("#copy-install").click();
+  await expect(page.locator("#copy-install")).toHaveText("copy failed");
+  await expect(page.locator("#copy-install-status")).toHaveText("Copy failed");
+  const command = page.getByText("pnpm add @qadi/core effect", { exact: true });
+  await expect(command).toBeVisible();
+  expect(await command.evaluate((el) => getComputedStyle(el).userSelect)).not.toBe("none");
 });
 
 test("LAND-03: the landing logs no console error and raises no page error on load", async ({ page }) => {

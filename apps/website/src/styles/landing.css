@@ -115,26 +115,9 @@ button:focus-visible,
    instead, so the one legitimate use case keeps its smooth jump without
    fighting ordinary scrolling. */
 
-@keyframes driftOut {
-  0%, 18% { opacity: 1; transform: none; }
-  26%, 60% { opacity: 0.15; transform: translateX(6px); }
-  68%, 100% { opacity: 1; transform: none; }
-}
-@keyframes driftAlarm {
-  0%, 24% { opacity: 0; }
-  30%, 58% { opacity: 1; }
-  66%, 100% { opacity: 0; }
-}
-@keyframes dashFlow {
-  to { stroke-dashoffset: -24; }
-}
 @keyframes barGrow {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
-}
-@keyframes floaty {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
 }
 @keyframes traceIn {
   from { opacity: 0; transform: translateY(5px); }
@@ -245,10 +228,10 @@ button:focus-visible,
   transform: translateY(-2px);
 }
 
-.copy-btn, .replay-btn {
+.copy-btn {
   transition: color 0.3s;
 }
-.copy-btn:hover, .replay-btn:hover {
+.copy-btn:hover {
   color: var(--parchment-dim) !important;
 }
 
@@ -586,10 +569,9 @@ body.reveal-armed .reveal.in-view {
    live on `.arch-grid`'s second column: at a 350px mobile track it measured
    a 386.8px minimum and bled 17px past the viewport edge. Every grid here
    collapses to a single column below 900px (see the media query just below),
-   so every one of them is exposed to the same blowout; fixing it for all six
+   so every one of them is exposed to the same blowout; fixing it for all of them
    at once rather than waiting for each to surface its own bug report. */
 .hero-grid > *,
-.problem-compare-grid > *,
 .arch-grid > *,
 .proof-grid > *,
 .status-grid > * {
@@ -598,24 +580,14 @@ body.reveal-armed .reveal.in-view {
 
 @media (max-width: 900px) {
   .hero-grid,
-  .problem-compare-grid,
   .arch-grid,
   .status-grid,
   .proof-grid {
     grid-template-columns: 1fr !important;
   }
-  .tricol-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-  .problem-inner-split {
-    flex-direction: column !important;
-  }
 }
 
 @media (max-width: 640px) {
-  .tricol-grid {
-    grid-template-columns: 1fr !important;
-  }
   .hero-grid {
     padding: 48px 20px 32px !important;
     gap: 32px !important;
@@ -807,6 +779,47 @@ body.reveal-armed .reveal.in-view {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
   }
+}
+
+/* Section 01 (LAND-02): four statements, two by two from 40rem. They are statements and not controls, so a card has no
+   hover lift and no fixed height. */
+.problem-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 40rem) {
+  .problem-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.problem-card {
+  min-width: 0;
+  padding: 24px;
+  background: var(--ink-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  list-style: none;
+}
+.problem-card h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--parchment);
+}
+.problem-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+.problem-card code {
+  font-size: 13px;
+  color: var(--parchment-code);
 }
 
 /* Sections 03 and 04 (LAND-03): the curated feature and package cards, three columns from 60rem, two from 40rem. A

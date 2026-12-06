@@ -1,19 +1,15 @@
 /**
  * Interactive behavior for the Qadi landing page.
  *
- * Ported from the approved interactive prototype's `DCLogic` component
- * (`Main.dc.html`) — same state machine, same timings, same easing — but
- * rewritten as plain DOM manipulation instead of a virtual-DOM re-render
- * model. Each `init*`/`start*` function below corresponds to the prototype
- * method of the same name.
+ * Plain DOM manipulation over server-rendered markup. The landing has exactly two moving regions, the hero code
+ * walkthrough and the architecture scenarios, each with one pause control; everything else on the page is static.
  *
  * The hero code and the architecture diagram are rendered on the server, and
  * the script mutates only the properties that change per tick — an earlier version
  * reassigned `innerHTML` on every timer tick, which reflows the whole
- * subtree every 2-4.5s. Same for the hero canvas and marquee: both now pause
- * via IntersectionObserver/visibilitychange instead of running their
- * requestAnimationFrame loop for the page's entire lifetime regardless of
- * scroll position or tab visibility.
+ * subtree every 2-4.5s. Both regions pause via
+ * IntersectionObserver/visibilitychange while off-screen instead of running
+ * for the page's entire lifetime regardless of scroll position or tab visibility.
  */
 import { arch, stepInfo } from "../data/landing-content.js";
 
@@ -75,17 +71,6 @@ function showPaused(control, paused) {
 
 const codeState = { step: 0, timer: null, paused: false, lineEls: [], dotEls: [] };
 
-// A critique found the hero running three concurrent motion sources once
-// settled — this walkthrough, the ambient star canvas (`initHeroArt`),
-// and the marquee ticker further down — reading busier than a system
-// documented as "evidentiary... rather than persuasive" intends.
-// `heroArtState.dimmed` keeps the canvas visually secondary for as long as
-// the walkthrough is the thing actively narrating, then lets it rise to its
-// full, documented presence once the walkthrough completes its tour and
-// auto-pauses (see `setCodePaused`) — one motion source is primary at a
-// time, not both competing throughout.
-const heroArtState = { dimmed: false };
-
 // The listing and the first step's caption are in the server HTML; this only moves the lit step.
 function renderCodeStep() {
   const active = codeState.step + 1;
@@ -107,11 +92,7 @@ function renderCodeStep() {
 
 function startCycle() {
   clearInterval(codeState.timer);
-  if (codeState.paused) {
-    heroArtState.dimmed = false;
-    return;
-  }
-  heroArtState.dimmed = true;
+  if (codeState.paused) return;
   const secs = 4.5;
   codeState.timer = setInterval(() => {
     codeState.step = (codeState.step + 1) % stepInfo.length;
@@ -131,7 +112,6 @@ function setCodePaused(paused) {
   codeState.paused = paused;
   if (paused) {
     clearInterval(codeState.timer);
-    heroArtState.dimmed = false;
   } else {
     startCycle();
   }
@@ -161,13 +141,7 @@ function initCodeWalkthrough() {
   showPaused(control, codeState.paused);
   // Gated on the panel, so the walkthrough only moves while a reader is looking at it. Off-screen is a performance
   // rule: it changes nothing on the control.
-  gateByVisibility(region, {
-    onShow: startCycle,
-    onHide: () => {
-      clearInterval(codeState.timer);
-      heroArtState.dimmed = false;
-    },
-  });
+  gateByVisibility(region, { onShow: startCycle, onHide: () => clearInterval(codeState.timer) });
 }
 
 // ---------------------------------------------------------------------------
@@ -469,67 +443,6 @@ function initArchitecture() {
 }
 
 // ---------------------------------------------------------------------------
-// API reporting/enforcing toggle
-// ---------------------------------------------------------------------------
-
-const sectionState = { apiMode: 0, apiTimer: null, apiPaused: false };
-
-function updateApiMode() {
-  const repChip = document.getElementById("api-rep-chip");
-  const enfChip = document.getElementById("api-enf-chip");
-  if (repChip) {
-    repChip.style.borderColor = sectionState.apiMode === 0 ? "oklch(0.72 0.15 195 / 0.6)" : "oklch(1 0 0 / 0.14)";
-    repChip.style.color = sectionState.apiMode === 0 ? "oklch(0.78 0.13 195)" : "oklch(0.6 0.01 260)";
-  }
-  if (enfChip) {
-    enfChip.style.borderColor = sectionState.apiMode === 1 ? "oklch(0.75 0.13 80 / 0.6)" : "oklch(1 0 0 / 0.14)";
-    enfChip.style.color = sectionState.apiMode === 1 ? "oklch(0.78 0.11 80)" : "oklch(0.6 0.01 260)";
-  }
-  document.querySelectorAll(".api-row").forEach((row, i) => {
-    const reporting = i < 2;
-    const highlighted = reporting ? sectionState.apiMode === 0 : sectionState.apiMode === 1;
-    row.style.background = highlighted ? (reporting ? "oklch(0.72 0.15 195 / 0.06)" : "oklch(0.75 0.13 80 / 0.05)") : "transparent";
-  });
-}
-
-function startApiCycle() {
-  clearInterval(sectionState.apiTimer);
-  if (prefersReducedMotion() || sectionState.apiPaused) return;
-  sectionState.apiTimer = setInterval(() => {
-    sectionState.apiMode = 1 - sectionState.apiMode;
-    updateApiMode();
-  }, 2800);
-}
-
-// Same WCAG 2.2.2 in-page stop mechanism as `setCodePaused`/`setArchPaused`
-// above.
-function setApiPaused(paused, pauseBtn) {
-  sectionState.apiPaused = paused;
-  if (paused) clearInterval(sectionState.apiTimer);
-  else startApiCycle();
-  if (pauseBtn) {
-    pauseBtn.textContent = paused ? "▶ play" : "⏸ pause";
-    pauseBtn.setAttribute("aria-pressed", String(paused));
-  }
-}
-
-function initSections() {
-  updateApiMode();
-
-  const apiSection = document.getElementById("api");
-  if (apiSection) {
-    gateByVisibility(apiSection, { onShow: startApiCycle, onHide: () => clearInterval(sectionState.apiTimer) });
-  } else {
-    startApiCycle();
-  }
-
-  const apiPauseBtn = document.getElementById("api-pause-btn");
-  if (apiPauseBtn) {
-    apiPauseBtn.addEventListener("click", () => setApiPaused(!sectionState.apiPaused, apiPauseBtn));
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Scroll progress bar (nav top border)
 // ---------------------------------------------------------------------------
 
@@ -676,145 +589,6 @@ function initReveals() {
 }
 
 // ---------------------------------------------------------------------------
-// Hero canvas star-geometry animation
-// ---------------------------------------------------------------------------
-
-// Same visibility/intersection gating as the marquee above — this drew every
-// frame for the page's whole lifetime before, even when the hero was
-// scrolled out of view.
-function initHeroArt() {
-  const mount = document.getElementById("hero-art-mount");
-  if (!mount) return;
-  const pauseBtn = document.getElementById("hero-art-pause-btn");
-  const canvas = document.createElement("canvas");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;";
-  mount.appendChild(canvas);
-  const ctx = canvas.getContext("2d");
-  let w = 0;
-  let h = 0;
-  const size = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = mount.clientWidth;
-    h = mount.clientHeight;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  };
-  size();
-  window.addEventListener("resize", size);
-
-  const gold = "#c9a227";
-  const teal = "#4fb6c4";
-  const star = (cx, cy, r, rot, color, alpha, lw) => {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(rot);
-    ctx.beginPath();
-    for (let k = 0; k < 16; k++) {
-      const rr = k % 2 === 0 ? r : r * 0.42;
-      const a = (Math.PI / 8) * k;
-      const x = Math.cos(a) * rr;
-      const y = Math.sin(a) * rr;
-      if (k === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-    ctx.restore();
-  };
-
-  let t = 0;
-  const drawFrame = () => {
-    ctx.clearRect(0, 0, w, h);
-    // See `heroArtState`'s own comment above: recede while the code
-    // walkthrough is actively narrating so it reads as atmosphere behind the
-    // panel's motion rather than a second, equally-weighted subject.
-    const k = heroArtState.dimmed ? 0.55 : 1;
-    const cx = w * 0.72;
-    const cy = h * 0.46;
-    const pulse = 0.5 + Math.sin(t * 0.8) * 0.5;
-    star(cx, cy, 300, t * 0.05, gold, (0.08 + pulse * 0.05) * k, 1);
-    star(cx, cy, 210, -t * 0.07, teal, (0.09 + pulse * 0.06) * k, 1);
-    star(cx, cy, 130, t * 0.09, gold, (0.13 + pulse * 0.06) * k, 1.2);
-    star(cx, cy, 62, -t * 0.12, teal, 0.18 * k, 1.2);
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2 + t * 0.03 * (i % 2 === 0 ? 1 : -1);
-      const rad = 330 + (i % 3) * 42;
-      const x = cx + Math.cos(a) * rad;
-      const y = cy + Math.sin(a) * rad * 0.55;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.PI / 4);
-      ctx.globalAlpha = (0.08 + 0.07 * (0.5 + Math.sin(t + i) * 0.5)) * k;
-      ctx.fillStyle = i % 2 === 0 ? gold : teal;
-      ctx.fillRect(-2.5, -2.5, 5, 5);
-      ctx.restore();
-    }
-  };
-
-  if (prefersReducedMotion()) {
-    drawFrame();
-    if (pauseBtn) pauseBtn.style.display = "none";
-    return;
-  }
-
-  let rafId = null;
-  let paused = false;
-
-  const loop = () => {
-    t += 0.016;
-    drawFrame();
-    rafId = requestAnimationFrame(loop);
-  };
-  const start = () => {
-    if (rafId !== null || paused) return;
-    rafId = requestAnimationFrame(loop);
-  };
-  const stop = () => {
-    if (rafId === null) return;
-    cancelAnimationFrame(rafId);
-    rafId = null;
-  };
-
-  // This ambient canvas previously had no in-page stop mechanism beyond the
-  // OS-level prefers-reduced-motion setting, unlike every other auto-cycling
-  // element on the page (code walkthrough, architecture, feature, API and marquee
-  // all have one) — a WCAG 2.2.2 gap most sighted readers have no way to
-  // trigger.
-  if (pauseBtn) {
-    pauseBtn.addEventListener("click", () => {
-      paused = !paused;
-      pauseBtn.textContent = paused ? "▶ play background" : "⏸ pause background";
-      pauseBtn.setAttribute("aria-pressed", String(paused));
-      if (paused) stop();
-      else start();
-    });
-  }
-
-  // The hero's code walkthrough starts its own cycle immediately on load
-  // (see initCodeWalkthrough); starting this ambient canvas at the same instant
-  // gave a first-time visitor two independent, competing motion sources
-  // before they'd finished reading the H1 — a critique's cognitive-load pass
-  // caught this. Delaying only the FIRST start (not re-entries after
-  // scrolling away and back) lets the headline and code panel read alone
-  // first, then lets this fade in as atmosphere rather than a second subject.
-  let hasStartedOnce = false;
-  const gatedStart = () => {
-    if (hasStartedOnce) {
-      start();
-      return;
-    }
-    hasStartedOnce = true;
-    setTimeout(start, 1500);
-  };
-
-  gateByVisibility(mount, { onShow: gatedStart, onHide: stop });
-}
-
-// ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
 
@@ -822,12 +596,10 @@ function boot() {
   initCodeWalkthrough();
   initCopyInstall();
   initArchitecture();
-  initSections();
   initScrollProgress();
   initFooterAnchors();
   initSectionRail();
   initReveals();
-  initHeroArt();
 }
 
 if (document.readyState === "loading") {
