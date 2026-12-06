@@ -287,13 +287,20 @@ export const guard = (id: string): GateInstance => ({
   element: undefined,
 });
 
-/** A gate registry that counts its listeners, and can fail its reads or its `subscribe` on demand. */
+/**
+ * A gate registry that counts its listeners, and can fail on demand.
+ *
+ * `failReads` makes `instances()` throw and announces it; `mendReads` stops that and announces, `mendReadsQuietly`
+ * stops it and tells nobody (a registry that mends without telling anyone). `failSubscribe` makes the next `subscribe`
+ * calls throw until `mendSubscribe`. `remove` takes a guard away, as an unmount does.
+ */
 export const makeGateRegistryDouble = (initial: ReadonlyArray<GateInstance> = []) => {
   const entries = new Map<string, GateInstance>(initial.map((instance) => [instance.id, instance]));
   const live = new Set<() => void>();
   const counts = { subscribed: 0 };
   let snapshot: ReadonlyArray<GateInstance> = [...entries.values()];
   let readFailure: { readonly thrown: unknown } | undefined;
+  let subscribeFailure: { readonly thrown: unknown } | undefined;
   const changed = () => {
     snapshot = [...entries.values()];
     for (const listener of live) listener();
@@ -305,6 +312,7 @@ export const makeGateRegistryDouble = (initial: ReadonlyArray<GateInstance> = []
     },
     subscribe: (listener) => {
       counts.subscribed += 1;
+      if (subscribeFailure !== undefined) throw subscribeFailure.thrown;
       live.add(listener);
       return () => {
         live.delete(listener);
@@ -317,11 +325,27 @@ export const makeGateRegistryDouble = (initial: ReadonlyArray<GateInstance> = []
       entries.set(instance.id, instance);
       changed();
     },
+    remove: (id: string) => {
+      if (entries.delete(id)) changed();
+    },
     listeners: () => live.size,
     subscriptions: () => counts.subscribed,
     failReads: (thrown: unknown) => {
       readFailure = { thrown };
       changed();
+    },
+    mendReads: () => {
+      readFailure = undefined;
+      changed();
+    },
+    mendReadsQuietly: () => {
+      readFailure = undefined;
+    },
+    failSubscribe: (thrown: unknown) => {
+      subscribeFailure = { thrown };
+    },
+    mendSubscribe: () => {
+      subscribeFailure = undefined;
     },
   };
 };
