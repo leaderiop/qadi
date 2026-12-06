@@ -50,9 +50,10 @@ Delivery rules (all D-14, D-15, D-16, D-18; restated because the executor and th
    var(--qd-size)`). The stylesheet never contains a host-supplied string.
 3. `:host { all: initial; }`, then the root restates `font`, `color`, `line-height`, `box-sizing: border-box`,
    `color-scheme`. Sizes are `px`, never `rem` or `em` on the root. No global style is written.
-4. The shell host and the lens overlay host are `popover="manual"` + `showPopover()` where the platform has it (top
-   layer, above host modals), otherwise `position: fixed` with `z-index: 2147483647`. A host `<dialog>` opened with
-   `showModal()` may make the dock inert; the outcome is recorded in the ADR (D-16), not designed around here.
+4. The shell host is `position: fixed` at `z-index: 2147483647`, and only the lens overlay host is a `popover="manual"`
+   (`showPopover()`, top layer). *Corrected plan 30 (plan 28's Chromium finding; ADR-QD-242 Rev 1.5): the original text made
+   both hosts popovers and so superseded D-16.* A host `<dialog>` opened with `showModal()` makes the dock inert until the
+   modal closes, which is the host's choice; the outcome is recorded in the ADR.
 5. Every ARIA id reference stays inside one shadow root (an `aria-controls`, `aria-labelledby` or
    `aria-activedescendant` cannot cross a root). The overlay's popover labels itself with ids in the overlay root.
 
@@ -237,7 +238,7 @@ fix.
 
 | Element | Copy |
 |---------|------|
-| Primary CTA (shell) | Pill: accessible name `Open Qadi devtools`. In the open dock, the primary CTA is the popover's `Open in inspector`. |
+| Primary CTA (shell) | Pill: accessible name `Qadi devtools: {counts}. Open with {chord}.` (corrected plan 30, plan 28). In the open dock, the primary CTA is the popover's `Open in inspector`. |
 | Primary CTA (popover) | `Open in inspector` |
 | Toolbar toggle names | `Lens` (name), `aria-pressed`; `Theme: system` / `Theme: light` / `Theme: dark` (cycles); `Dock to the right` / `Dock to the bottom` (names the action, not the state); `Collapse to pill` |
 | Resize separator name | `Resize dock` (with `aria-valuenow` in px) |
@@ -271,7 +272,13 @@ The card is a `region` labelled by its title. It is not a live region (D-22 keep
 | 9 | Showing | no card | The log renders its rows. The strip still reports the source and the wiring. | none |
 
 Notes on the table:
-- `{environment}` is the environment's own name from the wiring report (`server`, `edge`, and so on), lower-case.
+- `{environment}` is `browser` for this page's own reading and `server` for a reading the host supplies. *Corrected plan 30
+  (plan 04): neither `WiringReport` nor `DiagnosticsReading` carries an environment name, so the originally specified
+  "environment's own name from the wiring report" had no source; phase 123's diagnostics client should supply a real one.*
+- `Reconnecting`'s `{cause}` reads `the server answered {status}`, `the request failed before the server answered` or
+  `the server closed the stream` (plan 04); its record count reads `keeps the 12 records`, `the 1 record` and `the 0 records`.
+  `ForeignLog` with one call reads `1 port call ran there since this stream connected, and none of their decisions reached it.`
+  `Silent`'s title is built from the window constant, `Connected. Nothing received in 30 s.` (plan 04).
 - Plural: `1 port call ran there`, never `1 port calls`. Same for `1 record`.
 - The strings above start from the UI example's `refused`, `nosink` and `quiet` cards, with the example's references to
   `devtools:read`, `devtoolsServer(…)` and `/__qadi` removed: the first two do not exist before Phase 123, and the stream
@@ -304,6 +311,9 @@ faults and view-as items join in Phases 125 and 126 and are not specified here.
 | Polite summary | `role="status"`, `aria-live="polite"`, `aria-atomic="true"`, in the dock root, visually hidden, present and empty from mount (D-19 item 3) | At most once per 3 s (Clock + Schedule, exact under `TestClock`). Counts by verdict since the last announcement. Nothing while no record arrived. A single record never produces its own announcement. | `{n} new: {a} allowed, {d} denied, {f} failed`, zero parts omitted, singular honoured: `1 new: 1 denied`. Example `12 new: 9 allowed, 3 denied`. After a drop: the sentence is followed by `; {m} dropped` using the drop total's short form (`at least 12` when a gap is unknown). |
 | Alert | `role="alert"`, in the dock root, present and empty from mount | One sentence per terminal event, once per stop (the `DockFrame.announce` rule, kept). Refused and Stopped only. | Refused 403: `The decision stream refused this viewer (403).` Refused 401: `The decision stream asked for a sign-in (401).` Other: `The decision stream was refused ({status}).` Timeline stopped: `Timeline stopped. The source failed with an unexpected error and is no longer delivering decisions.` Diagnostics stopped, sampled: `Diagnostics stopped. The sampler failed with an unexpected error and is no longer polling.` Diagnostics stopped, unsampled: `Diagnostics stopped. The sampler failed with an unexpected error before it took a reading, and is no longer polling.` Each is today's `StoppedBox.tsx` lead plus the first sentence of its body, byte for byte (owner row 12: the texts are kept); the body's remaining sentence sits beside the alert and the reason in its collapsed block. |
 
+- *Stop card placement, corrected plan 30 (owner decision, plan 21): the timeline's stop card stands first in the tabpanel on
+  the Inspector, Policies and Simulator tabs, and the Log draws its own; Roles, Services and Guards draw none. The root's one
+  alert holds the sentence on every tab.*
 - The alert holds the one sentence. The remainder of the stop card (the kept-records sentence, the `Restart` button, the
   collapsed `Why …` reason block with the `Cause.pretty` text) sits outside the alert node (D-19 item 2, owner row 12).
   The words are today's, split across the alert and the adjacent paragraph **(decided autonomously)**; the planner
@@ -327,8 +337,11 @@ shows nothing at zero too), then the toggle hint `⌥⇧Q` rendered from `toggle
 the bottom-right even when the dock is placed right. The pill is the dock's only collapsed element; it does not move
 host content.
 
-Accessible name, one string stating the same counts: `Open Qadi devtools. 12 allowed, 3 denied, 0 failed, 1,284 dropped.`
-(the dropped clause omitted at zero). `aria-expanded="false"`, `aria-controls` is not set (the dock is not yet rendered).
+Accessible name, one string stating the same counts: `Qadi devtools: 12 allowed, 3 denied, 0 failed, 1,284 dropped. Open with ⌥⇧Q.`
+(the dropped clause omitted at zero; `{chord}` is the host's own toggle chord written for the platform, `⌥⇧Q` on Apple,
+`Alt+Shift+Q` elsewhere). *Corrected plan 30 (plan 28, axe `label-content-name-mismatch`): the old name was
+`Open Qadi devtools. {counts}.`; the button's only text node is now `qadi`, and the glyph, counts, dropped short form and
+chord are `::before` generated content, so the visible label is contained in the accessible name.* `aria-expanded="false"`, `aria-controls` is not set (the dock is not yet rendered).
 Count changes do not announce; the polite region is the only announcer.
 
 **Expanded dock.** Overlays the page; never pushes host layout, no host spacer (D-17). `--qd-surface` background, a 1px
@@ -338,7 +351,9 @@ status strip, tabpanel. The dock root is a `region` labelled `Qadi devtools`. St
 preferences restore placement, size and theme, never the open state (D-17).
 
 **Open and collapse transition.** The pill is replaced by the dock with no animation. (A 120 ms opacity fade is allowed
-only when `prefers-reduced-motion: no-preference`; reduced motion is instant.) The dock is mounted at once, before the
+only when `prefers-reduced-motion: no-preference`; reduced motion is instant.) *Corrected plan 30 (plan 17): the fade is a
+keyframe animation on `.qd-dock` under that media query, because a CSS `transition` on a freshly created element never
+runs; `.qd-pill` has none.* The dock is mounted at once, before the
 model's first publish, with a labelled empty body (D-19 item 5).
 
 **Toggle by key code (D-17).** One `keydown` on `window`, capture phase. Matches `event.code` plus the modifiers of
@@ -399,7 +414,9 @@ Order inside the panel: log toolbar, optional pinned items (Phase 125, not here)
 
 **Log toolbar.** The filter input (`Filter decisions`, placeholder `subject, action, resource…`), the environment
 segment, the verdict segment, the `live` / `paused` toggle (today's text and `aria-pressed`, kept) and the `Jump to
-latest` control. 32px controls, 8px gaps, wraps. Segments are buttons with `aria-pressed`; their group is a `group`
+latest` control, and the counts line `N decisions · N denied · N errors` (plus `· N unattached` when an outcome has no
+decision; plan 21), over the whole timeline and never the filtered rows. 32px controls, 8px gaps, wraps. *The `Jump to latest`
+control is the grid's bottom-right overlay named under "Anchored" below, not a toolbar control (plan 18).* Segments are buttons with `aria-pressed`; their group is a `group`
 labelled `Environment` and `Verdict`. The input has a visible label `filter` (11px label style) and an accessible name.
 
 **The `grid` (D-21).** `role="grid"`, `aria-label="Decisions"`, `aria-rowcount` = header row + the filtered row count
@@ -418,8 +435,8 @@ Columns (a CSS grid template shared by header and rows), left to right:
 | resource | `minmax(0, 1.4fr)` | Resource, one line, ellipsis |
 | verdict | 72px | Verdict tag (ALLOW, DENY, ERROR) |
 | ms | 56px | Duration, right-aligned, tabular, muted |
-| pair | 88px | `⇅ continues` (accent glyph, muted text), `⇅ differs` (warn, 600), or empty for `Alone` (a column of "alone" costs a glance per row) |
-| evaluation | 96px | Evaluation id, middle-ellipsis, muted |
+| pair | 88px | `⇅ continues` (accent glyph, muted text), `⇅ continued` on the origin of a pair that agrees (plan 18), `⇅ differs` (warn, 600), or empty for `Alone` (a column of "alone" costs a glance per row) |
+| evaluation | 96px | Evaluation id, end-ellipsis (CSS has no middle ellipsis; plan 18), muted |
 
 The dock body is a size container. At a container width below 560px the `ms` and `evaluation` columns are `display:
 none`; below 400px the `pair` column also goes (a hidden `differs` is still stated in the row's accessible name, below).
@@ -487,8 +504,12 @@ spec restates no panel content). What changes visually for all of them (D-19):
 5. Every focus stop, including the Restart button and the reason `<pre>`, shows the one focus ring (below).
 
 **Guards tab additions (D-31).** Each instance row keeps its highlight-from-panel control and gains `Show decision`
-(enabled only when the instance carries a `decisionId`; otherwise the row states why in plain text: `seeded from the
-server`, `re-checking`, or `failed`, never a disabled button with no reason). `Show decision` selects the decision in
+(enabled only when the instance carries a linkable `decisionId`; otherwise the row states why in plain text:
+`waiting for its first decision`, `re-checking`, `failed`, `this gate reported no decision id` or `not in this log: evicted
+or not yet arrived`, never a disabled button with no reason). *Corrected plan 30 (owner amendment of D-28, plans 05 and 06):
+a settled seed carries the server's `evaluationId`, so it links; the "seeded from the server" reason is gone. An Effect UI
+gate is listed as `not locatable: headless, it has no node of its own`, with its highlight control `aria-disabled`, because
+no marker was built (owner choice `unlocatable-effect-ui`).* `Show decision` selects the decision in
 the Log and moves focus to the log's tabpanel.
 
 ---
@@ -504,14 +525,20 @@ scenery: the lens never adds nodes to the host's accessibility tree.
 
 - Enter: the toolbar `Lens` toggle (`aria-pressed="true"`). Focus stays on the toggle. A one-line legend chip appears
   at the top centre of the viewport inside the overlay root (`aria-hidden`): `Lens on. Hover a guard to outline it, click
-  to pick. Esc exits.` with the three line styles as a legend (below). Chip: `--qd-raised`, `1px --qd-border-strong`, 8px
+  to pick. Esc exits.` followed by the four verdict line styles in words (`Allowed`, `Denied`, `Checking`, `Failed`; plan 13,
+  which corrects "three"). Chip: `--qd-raised`, `1px --qd-border-strong`, 8px
   by 12px padding, 12px text, max width 90vw, `--qd-shadow`.
 - The polite region announces nothing for the lens. The toggle's `aria-pressed` is the announcement, and the popover
   announces itself as a dialog when it opens.
 - Leave: the toggle, or Escape while no popover is open. Escape closes the popover first; a second Escape leaves the
   lens. Leaving removes the overlay and the legend and returns focus to the toggle (or to the pill if the dock is
   collapsed).
-- Lens works while the dock is open on any tab, and keeps working if the dock is then collapsed.
+- Lens works while the dock is open on any tab, and keeps working if the dock is then collapsed. *Owner behaviours of plan 23,
+  stated as built: a pick's popover and highlight outlive a tab switch; the pick keeps its guard's box until the popover
+  closes; Escape closes the popover first; entering picking again takes two presses; a switch to the log keeps picking.*
+- *An Effect UI gate has no marker and so no box: the lens lists it as `not locatable: headless, it has no node of its own`
+  and draws nothing for it (plan 06, owner choice `unlocatable-effect-ui`). The `display: contents` marker measured with a
+  `Range` below applies to a React gate only.*
 
 ### Outline by verdict
 
@@ -547,8 +574,8 @@ Content, top to bottom (14px title, 12px body):
 1. Title: the verdict tag and the gate's kind and binding: `ALLOW · Can · react` or `DENY · Cannot · effect-ui`.
 2. State line: `State: {Allowed | Denied | Checking | Failed}`.
 3. Policy line (muted): the policy's name or `inline policy`, and the resource id when not redacted.
-4. Explanation, top level only (D-31): `Why: {first level of the explanation tree, one line each, up to 3, then "and {n} more in the inspector"}`. A seeded or failed gate states `No explanation: seeded from the server.` or `No explanation: the check failed.` The full why-not is Phase 124, so the popover never grows a tree.
-5. Gate-to-decision link (D-28): `Decision {evaluationId short form}` as a button that selects that decision in the Log. Without a decision id the line states the reason instead, no button: `No decision to link: seeded from the server.` / `re-checking` / `failed`.
+4. Explanation, top level only (D-31): `Why: {first level of the explanation tree, one line each, up to 3, then "and {n} more in the inspector"}`. A failed gate states `No explanation: the check failed.` (a seed's explanation is stated as for any settled gate; plan 05). The full why-not is Phase 124, so the popover never grows a tree.
+5. Gate-to-decision link (D-28): `Decision {evaluationId short form}` as a button that selects that decision in the Log. Without a linkable decision the line states the reason instead, no button: `No decision to link: {reason}.` with the reasons of the Guards tab above.
 6. Actions: primary `Open in inspector` (accent fill, `--qd-on-accent`; exits the lens, opens the dock if collapsed, selects the linked decision, switches to Inspector, moves focus to the Inspector tabpanel), secondary `Close guard details` (visible text `Close`, accessible name `Close guard details`).
 
 When the gate has no linked decision, `Open in inspector` is replaced by `Open in Guards`, which selects the gate's row
@@ -605,7 +632,7 @@ globally, and only while the lens or a popover is open. The toggle key works fro
 |---------|-----|--------|
 | Page | `Alt+Shift+Q` (default `toggleKey.code`) | Toggle pill and dock |
 | Tablist | ArrowLeft/Right, Home, End | Previous, next, first, last tab (automatic activation, wraps) |
-| Grid | ArrowUp/Down, PageUp/Down, Home/End, Ctrl+Home/End, Enter | As above |
+| Grid | ArrowUp/Down, PageUp/Down, Home/End, Ctrl+Home/End, Enter, Space, `p` | As above; Space selects as Enter, and `p` moves focus and selection to the focused row's pair partner (a row with no partner does nothing). Copy: `Press p to move to the other row of this pair.` (plan 21) |
 | Separator | Arrows (16px), Shift+Arrows (64px), Home, End | Resize |
 | Lens | Escape | Close popover, then leave the lens |
 | Popover | Escape, Tab | Close, move through its buttons |
@@ -698,7 +725,7 @@ lives in the Copywriting Contract and is referenced here, never restated.
 | loading | Stream connecting, reconnecting | ✅ covered | `Connecting` and `Reconnecting` cards and strip items; words, no spinner; not announced. |
 | loading | First render before the model's first publish | ✅ covered | The shell renders at mount with a labelled empty body (D-19 item 5); no blank first render. |
 | partial | Records present while the stream is refused or reconnecting | ✅ covered | Rows stay; a one-line notice with the card's title sits above the grid; the strip item states the source. |
-| partial | A gate with no decision id (seeded, re-checking, failed) | ✅ covered | The popover and Guards row state the reason in words and drop the link button. |
+| partial | A gate with no linkable decision (waiting, re-checking, failed, unreported, not in this log) | ✅ covered | The popover and Guards row state the reason in words and drop the link button. |
 | overflow | 5,000 rows | ✅ covered | Virtualized window (28px rows, overscan 8, at most 100 row elements); `aria-rowcount` reports the filtered count. |
 | overflow | Dropped records | ✅ covered | The strip's drops item shows `describeDrops`; the pill shows the short form; the polite summary appends it. |
 | long-text | Subject, action, resource, evaluation id in a grid cell | ✅ covered | One line with ellipsis; full text is in the cell's text node and the inspector. |
@@ -730,5 +757,31 @@ lives in the Copywriting Contract and is referenced here, never restated.
 - [x] Dimension 5 Spacing: FLAG, resolved. 12px is stated as deliberate.
 - [x] Dimension 6 Registry Safety: PASS
 - [x] Dimension 7 Inventory Provenance: PASS
+
+## Plan 30 reconciliation (2026-12-06)
+
+Each correction above is marked *Corrected plan 30* or names the plan whose SUMMARY reported it. The list, with its source:
+
+| Section | Was | Is | Source |
+|---------|-----|----|--------|
+| Shell host (4) | shell and overlay are `popover="manual"` | shell is `position: fixed`; only the overlay is a popover | plan 28, ADR-QD-242 Rev 1.5 |
+| Pill name | `Open Qadi devtools. {counts}.` | `Qadi devtools: {counts}. Open with {chord}.`; the only text node is `qadi` | plan 28 |
+| Reconnecting `{cause}`, ForeignLog, Silent, record counts | unworded | worded as the tests fix | plan 04 |
+| `{environment}` | the wiring report's own name | `browser` / `server` | plan 04 |
+| Fade | a `transition` | a keyframe animation on `.qd-dock` | plan 17 |
+| Evaluation id cell | middle-ellipsis | end-ellipsis | plan 18 |
+| Pair cell | `continues`, `differs` | adds `continued` | plan 18 |
+| Jump control | toolbar | grid overlay, bottom-right | plan 18 |
+| Grid keys | Enter | Enter, Space and `p`; the `p` hint copy | plan 21 |
+| Log toolbar | no counts | the counts line | plan 21 |
+| Stop card | log only | first in three more tabpanels | plan 21 |
+| Lens legend | three styles | four, in words | plan 13 |
+| Lens behaviours | none | the five of plan 23 | plan 23 |
+| Guards reasons and links | `seeded from the server` | the five reasons; a settled seed links | plans 05, 06 |
+| Effect UI gate | outlined through a marker | not locatable, no marker | plan 06 |
+
+**Not changed, pending an owner decision (plan 17's question):** plan 13's `.qd-pill, .qd-dock { transition: opacity 120ms linear; }`
+rule and its reduced-motion pins are redundant beside the keyframe fade and are still in place and pinned; deleting them is a
+change to a value pin, so it waits for the owner. **Not changed, by plan 09:** the contrast table, whose 56 values all matched.
 
 **Approval:** approved 2026-12-05 (gsd-ui-checker: APPROVED with FLAGs; every FLAG resolved in place by the orchestrator, no re-check needed because each fix is the checker's own recommendation)

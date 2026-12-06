@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-DVT-01                                    |
-> | Revision       | 0.7 (draft)                                    |
+> | Revision       | 0.8 (draft)                                    |
 > | Effective Date | 2026-08-24                                     |
 > | Status         | Draft — pending CCR                            |
 > | Author         | Qadi Engineering                               |
 > | Classification | Design Specification (draft)                    |
-> | Change History | 0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
+> | Change History | 0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
 
 ---
 
@@ -20,15 +20,21 @@
 An **in-page overlay dock** sliding up from the bottom of the host
 application, plus an **element-picking lens** merged into its toolbar.
 
-**Built**, the lens included (CCR-QD-073): `DevtoolsDock` in
-`@qadi/devtools/react` is the dock, and
-[BEH-QD-210](../behaviors/27-devtools-timeline.md) is where its rules are
-normative. Two of them are worth repeating here because they constrain the
-form: the dock **does not mount itself** — the host renders it, since a module
-whose only job is a side effect may be dropped by a bundler under
-`"sideEffects": false` — and its styling is **inline objects**, because this
-repository has no CSS pipeline and an injected `<style>` would need exactly the
-import-time side effect the first rule forbids.
+**Built**, the lens included (CCR-QD-073, CCR-QD-546): the dock is the **island** of `@qadi/devtools-ui`
+(ADR-QD-242), mounted by the host with `mountDevtools`, `<QadiDevtools>` or `devtoolsMount` into an **open shadow root**,
+and [BEH-QD-933](../behaviors/36-devtools-island.md#beh-qd-933-mountdevtools-mounts-the-dock-into-one-open-shadow-root-per-element-and-returns-a-handle)
+is where its rules are normative. Two of them constrain the form: the dock **does not mount itself** — the host mounts
+it, since a module whose only job is a side effect may be dropped by a bundler under `"sideEffects": false`
+([BEH-QD-210](../behaviors/27-devtools-timeline.md)) — and its styling is **one adopted stylesheet inside the shadow
+root**, with no style attribute string, so a strict `style-src` renders it
+([BEH-QD-934](../behaviors/36-devtools-island.md#beh-qd-934-the-islands-one-stylesheet-is-adopted-falls-back-to-one-style-and-a-style-attribute-string-is-never-written)).
+The dock starts as a collapsed pill and opens at the bottom by default, or at the right.
+
+> Superseded 2026-12-06 (CCR-QD-546): "**Built**, the lens included (CCR-QD-073): `DevtoolsDock` in
+> `@qadi/devtools/react` is the dock … its styling is **inline objects**, because this repository has no CSS pipeline
+> and an injected `<style>` would need exactly the import-time side effect the first rule forbids." The React component
+> was replaced by the island, and the shadow root gives the isolation the inline objects gave, so a stylesheet needs no
+> pipeline: it is one constant text.
 
 **This is one surface, not the only one.** The dock presupposes a browser page
 running the host application, and
@@ -57,9 +63,13 @@ a mode, not a shell.
 
 - **Toolbar**: product mark, SRV/CLI legend, live/paused indicator,
   element-pick (lens) toggle, clear.
-- **Tabs**: Log · Inspector · Policies · Roles · Simulate · Services · React.
-  Log and Inspector are built; the tab model is data-driven so the rest are
-  additions rather than a rewrite.
+- **Tabs**: Log · Inspector · Policies · Roles · Services · Simulator · Guards, a `tablist` with roving focus
+  ([BEH-QD-941](../behaviors/36-devtools-island.md#beh-qd-941-the-tabs-are-a-tablist-with-roving-focus-and-arrow-keys)).
+  All seven are built.
+
+> Superseded 2026-12-06 (CCR-QD-546): "Tabs: Log · Inspector · Policies · Roles · Simulate · Services · React. Log and
+> Inspector are built; the tab model is data-driven so the rest are additions rather than a rewrite." The seven are
+> built, Services and Simulator swapped places, and the React tab is `Guards`, which also links a guard to its decision.
 - **Body**: the active screen (02-screens.md).
 
 ## Lens mode
@@ -74,6 +84,13 @@ Toggling the crosshair enters element-picking mode over the host page:
 The React panel's "highlight" action is the inverse mapping: from a gate in
 the tree to its DOM element.
 
+> **Amended 2026-12-06 (ADR-QD-242, CCR-QD-546).** The island's lens is a toolbar toggle that works from every tab, so a
+> tab switch no longer ends picking and a pick's popover and highlight outlive it
+> ([BEH-QD-949](../behaviors/36-devtools-island.md#beh-qd-949-the-lens-is-a-toolbar-toggle-that-works-from-every-tab)).
+> An Effect UI gate has no node of its own, so it is listed as not locatable and drawn no box
+> ([BEH-QD-954](../behaviors/36-devtools-island.md#beh-qd-954-an-effect-ui-gate-renders-no-marker-so-the-lens-lists-it-as-not-locatable)).
+> The note below is the history.
+>
 > **Noted 2026-11-24 (ADR-QD-193, CCR-QD-472).** The built lens lives in the React
 > panel, so leaving that panel is the exit this section names for lens mode: a tab
 > switch, or any other unmount, ends picking, clears the highlight and detaches the
