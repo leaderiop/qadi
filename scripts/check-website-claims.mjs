@@ -157,6 +157,7 @@ const presetResult = await loadAndCheckPresets({
   path: join(ROOT, "apps/website/src/data/playground-presets.json"),
   arch: landing.arch,
   run: engine.runPlaygroundPromise,
+  runSql: engine.runSqlPromise,
 });
 for (const problem of presetResult.problems) console.error(`website-claims  ${problem}`);
 if (presetResult.problems.length > 0) process.exit(1);

@@ -27,10 +27,14 @@ const named = (preset, index) => (typeof preset?.id === "string" ? preset.id : `
  * The problems with a preset set, each starting `[presets]`.
  *
  * `presets` is the parsed file (`undefined` when it is missing), `outcomes` the engine's answer per
- * preset in the same order (`undefined` where a preset was too malformed to run), and `arch` the
- * landing's architecture scenarios, whose `allow` the first two presets' `expect` must match.
+ * preset in the same order (`undefined` where a preset was too malformed to run), `sql` the SQL tab's answer per
+ * preset under the postgres dialect (omitted by a caller that does not judge SQL; `undefined` where the compile
+ * threw), and `arch` the landing's architecture scenarios, whose `allow` the first two presets' `expect` must match.
+ *
+ * The SQL rules keep both of the tab's answers on show: at least one preset compiles and at least one does not, so
+ * the page never ships presets that exercise only the fragment or only the refusal.
  */
-export const checkPresets = ({ presets, outcomes = [], arch }) => {
+export const checkPresets = ({ presets, outcomes = [], sql, arch }) => {
   if (!Array.isArray(presets)) return ["[presets] the presets file is missing or is not an array"];
   const problems = [];
   if (presets.length < MIN_PRESETS || presets.length > MAX_PRESETS) {
@@ -58,6 +62,17 @@ export const checkPresets = ({ presets, outcomes = [], arch }) => {
     if (Object.hasOwn(preset, "expect") && !expectValid) {
       problems.push(`[presets] ${id}: expect is ${JSON.stringify(preset.expect)}, not "Allow" or "Deny"`);
     }
+    // A preset the engine could run must have an SQL answer, and that answer must not be a refusal of its text.
+    if (Array.isArray(sql) && outcomes[index] !== undefined) {
+      const answer = sql[index];
+      if (answer === undefined) {
+        problems.push(`[presets] ${id}: no SQL outcome`);
+      } else if (answer._tag === "Refused") {
+        problems.push(`[presets] ${id}: the SQL tab refused the ${answer.input} (${answer.reason}): ${answer.message}`);
+      } else if (answer._tag !== "Compiled" && answer._tag !== "NotCompilable") {
+        problems.push(`[presets] ${id}: SQL answered an unknown outcome ${JSON.stringify(answer._tag)}`);
+      }
+    }
     const outcome = outcomes[index];
     if (outcome === undefined) continue;
     if (outcome._tag === "Refused") {
@@ -77,6 +92,13 @@ export const checkPresets = ({ presets, outcomes = [], arch }) => {
   for (const verdict of VERDICTS) {
     if (!expects.has(verdict)) problems.push(`[presets] no preset expects "${verdict}"; both verdicts need one`);
   }
+  if (Array.isArray(sql)) {
+    const tags = new Set(sql.map((answer) => answer?._tag));
+    if (!tags.has("Compiled")) problems.push("[presets] no preset compiles to SQL; the SQL tab needs one that does");
+    if (!tags.has("NotCompilable")) {
+      problems.push("[presets] every preset compiles to SQL; the SQL tab needs one that is not compilable");
+    }
+  }
   for (const [index, scenario] of (arch ?? []).slice(0, 2).entries()) {
     const preset = presets[index];
     if (preset === undefined || !VERDICTS.includes(preset?.expect)) continue;
@@ -95,11 +117,13 @@ export const checkPresets = ({ presets, outcomes = [], arch }) => {
 /**
  * Judges the presets file's `text` (read from `source`): `{ problems, count }`.
  *
- * `run` is the engine's `runPlaygroundPromise`, passed in so this file imports neither `effect` nor the engine. A
- * preset the engine cannot be asked (a key missing, or an action that is not text) has no outcome and is reported
- * by `checkPresets` for that cause; a defect thrown by the engine is reported as a failed outcome, never swallowed.
+ * `run` is the engine's `runPlaygroundPromise` and `runSql` its `runSqlPromise`, passed in so this file imports
+ * neither `effect` nor the engine. A preset the engine cannot be asked (a key missing, or an action that is not
+ * text) has no outcome and is reported by `checkPresets` for that cause; a defect thrown by the engine is reported
+ * as a failed outcome, never swallowed, and a SQL compile that throws (or no `runSql` at all) is a missing SQL
+ * outcome, which `checkPresets` reports.
  */
-export const checkPresetText = async ({ text, source, arch, run }) => {
+export const checkPresetText = async ({ text, source, arch, run, runSql }) => {
   let presets;
   try {
     presets = JSON.parse(text);
@@ -108,11 +132,25 @@ export const checkPresetText = async ({ text, source, arch, run }) => {
   }
   if (!Array.isArray(presets)) return { problems: checkPresets({ presets, arch }), count: 0 };
   const outcomes = [];
+  const sql = [];
   for (const preset of presets) {
     const runnable = typeof preset === "object" && preset !== null && PRESET_KEYS.every((key) => Object.hasOwn(preset, key));
     if (!runnable || typeof preset.action !== "string") {
       outcomes.push(undefined);
+      sql.push(undefined);
       continue;
+    }
+    try {
+      sql.push(
+        await runSql({
+          policy: JSON.stringify(preset.policy, null, 2),
+          subject: JSON.stringify(preset.subject, null, 2),
+          action: preset.action,
+          dialect: "postgres",
+        }),
+      );
+    } catch {
+      sql.push(undefined);
     }
     try {
       outcomes.push(
@@ -127,13 +165,13 @@ export const checkPresetText = async ({ text, source, arch, run }) => {
       outcomes.push({ _tag: "Failed", error: "Defect", message: String(error?.message ?? error) });
     }
   }
-  return { problems: checkPresets({ presets, outcomes, arch }), count: presets.length };
+  return { problems: checkPresets({ presets, outcomes, sql, arch }), count: presets.length };
 };
 
 /** Reads the presets at `path` and judges them with `checkPresetText`; a missing file is `checkPresets`' own problem. */
-export const loadAndCheckPresets = async ({ path, arch, run }) =>
+export const loadAndCheckPresets = async ({ path, arch, run, runSql }) =>
   existsSync(path)
-    ? checkPresetText({ text: readFileSync(path, "utf8"), source: path, arch, run })
+    ? checkPresetText({ text: readFileSync(path, "utf8"), source: path, arch, run, runSql })
     : { problems: checkPresets({ presets: undefined, arch }), count: 0 };
 
 const ARCH = Object.freeze([{ allow: true }, { allow: false }]);
@@ -148,7 +186,9 @@ const preset = (id, expect) => ({
   expect,
 });
 const decided = (verdict) => ({ _tag: "Decided", verdict });
-/** A clean six-preset set and the engine's matching answers; `patch` changes either. */
+const compiles = { _tag: "Compiled", text: "FALSE", params: [], constant: "false" };
+const notCompilable = { _tag: "NotCompilable", error: "PolicyNotTranslatable", message: "the policy restricts visible fields" };
+/** A clean six-preset set and the engine's matching answers, SQL included; `patch` changes either. */
 const clean = (patch = (set) => set) =>
   patch({
     presets: [
@@ -167,6 +207,7 @@ const clean = (patch = (set) => set) =>
       decided("Allow"),
       decided("Deny"),
     ],
+    sql: [notCompilable, notCompilable, notCompilable, compiles, compiles, compiles],
     arch: ARCH,
   });
 const planted = (label, expect, patch) => ({ label, input: clean(patch), expect });
@@ -253,6 +294,26 @@ export const PRESETS_SELF_CHECK = Object.freeze([
     return set;
   }),
   planted("no landing scenarios", "fewer than two architecture scenarios", (set) => ({ ...set, arch: [] })),
+  planted("no preset compiles to SQL", "no preset compiles to SQL", (set) => ({
+    ...set,
+    sql: set.sql.map(() => notCompilable),
+  })),
+  planted("every preset compiles to SQL", "every preset compiles to SQL", (set) => ({
+    ...set,
+    sql: set.sql.map(() => compiles),
+  })),
+  planted("a preset the SQL tab refused", "the SQL tab refused the policy", (set) => {
+    set.sql[3] = { _tag: "Refused", input: "policy", reason: "Malformed", message: "bad" };
+    return set;
+  }),
+  planted("a missing SQL outcome", "no SQL outcome", (set) => {
+    set.sql[3] = undefined;
+    return set;
+  }),
+  planted("an unknown SQL outcome", "SQL answered an unknown outcome", (set) => {
+    set.sql[3] = { _tag: "Pending" };
+    return set;
+  }),
 ]);
 
 /** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
@@ -280,16 +341,29 @@ export const LOADER_SELF_CHECK = Object.freeze([
     run: () => Promise.reject(new Error("engine down")),
     expect: "engine failed (Defect): engine down",
   },
+  {
+    label: "a SQL compile that throws",
+    text: JSON.stringify(clean().presets),
+    run: () => Promise.resolve(decided("Allow")),
+    runSql: () => Promise.reject(new Error("sql down")),
+    expect: "no SQL outcome",
+  },
+  {
+    label: "no SQL runner at all",
+    text: JSON.stringify(clean().presets),
+    run: () => Promise.resolve(decided("Allow")),
+    expect: "no SQL outcome",
+  },
 ]);
 
 /** The labels of the loader cases that were not judged as expected; an emptied table is itself one. */
 export const runLoaderSelfCheck = async () => {
   const misjudged = [];
-  for (const { label, text, run = () => Promise.reject(new Error("not run")), expect } of LOADER_SELF_CHECK) {
+  for (const { label, text, run = () => Promise.reject(new Error("not run")), runSql, expect } of LOADER_SELF_CHECK) {
     const { problems } =
       text === undefined
-        ? await loadAndCheckPresets({ path: "/nonexistent/presets.json", arch: ARCH, run })
-        : await checkPresetText({ text, source: "presets.json", arch: ARCH, run });
+        ? await loadAndCheckPresets({ path: "/nonexistent/presets.json", arch: ARCH, run, runSql })
+        : await checkPresetText({ text, source: "presets.json", arch: ARCH, run, runSql });
     if (!problems.some((p) => p.startsWith("[presets]") && p.includes(expect))) misjudged.push(label);
   }
   return LOADER_SELF_CHECK.length === 0 ? ["no loader case"] : misjudged;
