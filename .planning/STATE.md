@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 122
 current_phase_name: Dock island
 status: executing
-stopped_at: Completed QD-122-19-PLAN.md
-last_updated: "2026-12-06T03:45:36.291Z"
+stopped_at: Completed 122-33-PLAN.md
+last_updated: "2026-12-06T03:57:34.987Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-122 execution started
-state_head: cc2a2577ce03eebc99407c96a64b9f1d15b1a2a7
+state_head: dd3dfb277e729d73f46c1448c23b50196a67f7d5
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 73
-  completed_plans: 58
+  completed_plans: 59
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: QD-122 (Dock island) — EXECUTING
-Plan: 21 of 35
+Plan: 22 of 35
 Status: Executing Phase QD-122
 Last activity: 2026-12-05 — Phase QD-122 execution started
 
@@ -1112,6 +1112,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-122 P17 | 1 session | 3 tasks | 22 files |
 | Phase QD-122 P18 | one session | 2 tasks | 14 files |
 | Phase QD-122 P19 | about one session | 2 tasks | 18 files |
+| Phase QD-122 P33 | 25 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2066,6 +2067,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-122]: Plan 17: each store read with its own useSyncExternalStore; focus follows the shell state change (open focuses the selected tab, collapse the pill); gate 14 mounts the packed island under happy-dom in a child process
 - [Phase QD-122]: Plan 18: the renderer builds the grid session so focus and anchor outlive a tab visit; Jump to latest counts rows newer than the newest at anchoring; the pair cue is read once in the first cell (pair cell aria-hidden); the pair partner button is not kept (one tab stop).
 - [Phase QD-122]: Plan 19: a verdict treatment is a word and a closed tone the stylesheet draws; the stop card shows today's whole text non-live beside the root's one alert region; the log shows the stop card in place of the explanation card and notice; Restart focuses the tabpanel with focusWithRing
+- [Phase QD-122]: 122-33: Services region labelled 'Wired services' with an h2 'Services' (decided autonomously); .qd-card is the panel card and the log's empty-state look moved to .qd-card--empty; unknownParents reaches the renderer as an IslandSessions store
 
 ### Pending Todos
 
@@ -2189,8 +2191,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-06T03:45:36.095Z
-Stopped at: Completed QD-122-19-PLAN.md
+Last session: 2026-12-06T03:57:34.736Z
+Stopped at: Completed 122-33-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
