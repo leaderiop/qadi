@@ -190,6 +190,16 @@ describe("the mount's sessions: preferences and the toggle (DVISL-02, ADR-QD-242
     return { seen, stop: () => Effect.runFork(Fiber.interrupt(fiber)) };
   };
 
+  it("hands the renderer the toggle chord it listens for: the host's, or the default", () => {
+    const named = mountedWith({ shell: { toggleKey: { code: "KeyD", ctrl: true } } });
+    expect(named.sessions.toggleKey).toEqual({ code: "KeyD", ctrl: true });
+    named.handle.unmount();
+
+    const defaulted = mountedWith();
+    expect(defaulted.sessions.toggleKey).toEqual({ code: "KeyQ", alt: true, shift: true });
+    defaulted.handle.unmount();
+  });
+
   it("hands the renderer the preferences the storage held at mount", () => {
     localStorage.setItem(PREFERENCES_KEY, '{"v":1,"placement":"right","size":400,"theme":"light"}');
 

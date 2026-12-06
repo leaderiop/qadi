@@ -148,6 +148,41 @@ export const separatorStep = (
   return undefined;
 };
 
+/** What the toolbar's placement control says and does: the placement it moves to, its accessible name and its visible text. */
+export interface PlacementControl {
+  readonly next: DockPlacement;
+  readonly name: string;
+  readonly text: string;
+}
+
+// The control names the action, not the state, so a dock at the bottom offers the right; a closed row per placement.
+const PLACEMENT_CONTROLS: Readonly<Record<DockPlacement, PlacementControl>> = Object.freeze({
+  bottom: Object.freeze({ next: "right", name: "Dock to the right", text: "⇨ Right" }),
+  right: Object.freeze({ next: "bottom", name: "Dock to the bottom", text: "⇩ Bottom" }),
+});
+
+/** The placement control of a dock placed at `placement`. */
+export const placementControl = (placement: DockPlacement): PlacementControl => PLACEMENT_CONTROLS[placement];
+
+/** Where the pointer is, in viewport coordinates. */
+export interface PointerAt {
+  readonly x: number;
+  readonly y: number;
+}
+
+// How far the pointer is from the edge the dock sits against; a closed row per placement.
+const FROM_EDGE: Readonly<Record<DockPlacement, (pointer: PointerAt, viewport: Viewport) => number>> = {
+  bottom: (pointer, viewport) => viewport.height - pointer.y,
+  right: (pointer, viewport) => viewport.width - pointer.x,
+};
+
+/**
+ * The size a drag of the separator asks for: the distance from the pointer to the viewport edge
+ * the dock sits against, stopped at the bounds, so the handle never leaves them.
+ */
+export const dragSize = (placement: DockPlacement, pointer: PointerAt, viewport: Viewport): number =>
+  clampSize(FROM_EDGE[placement](pointer, viewport), sizeBounds(placement, viewport));
+
 const NEXT_THEME: Readonly<Record<ThemeChoice, ThemeChoice>> = { system: "light", light: "dark", dark: "system" };
 
 /** The theme the toolbar's theme control moves to: system, light, dark, and round again. */

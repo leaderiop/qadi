@@ -335,9 +335,9 @@ const REFUSED_SHAPE_PROBES = new Map([
  * The packed roots that name types only, each with the reason, so check 3's "provided no runtime exports" does not fail them.
  *
  * Checked in both directions, like the repository's other budgets: a root that gains a runtime value fails until it leaves
- * this list, so the exemption cannot outlive its reason. `@qadi/devtools-ui`'s mount is named once a renderer is bound to it.
+ * this list, so the exemption cannot outlive its reason. Empty today: `@qadi/devtools-ui` left it with `mountDevtools`.
  */
-const TYPES_ONLY_ROOTS = new Map([["@qadi/devtools-ui", "its mount is named once a renderer is bound to it (ADR-QD-242)"]]);
+const TYPES_ONLY_ROOTS = new Map();
 
 /**
  * Whether the tilde range `range` admits `version`: the same major and minor, and a patch no lower. Only the plain

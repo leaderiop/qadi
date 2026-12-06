@@ -1,6 +1,6 @@
 import type { TabId } from "@qadi/devtools";
 import { describe, expect, it } from "vitest";
-import { TAB_LABELS, TAB_ORDER, logTabCount, tabKey } from "../../src/state/Tabs.ts";
+import { TAB_LABELS, TAB_ORDER, logTabCount, tabCount, tabKey } from "../../src/state/Tabs.ts";
 
 describe("TAB_ORDER and TAB_LABELS (DVISL-04, ADR-QD-242)", () => {
   it("lists the seven tabs in today's order", () => {
@@ -64,5 +64,13 @@ describe("logTabCount (DVISL-04)", () => {
     [1234567, "1,234,567"],
   ])("writes %d as %s", (count, text) => {
     expect(logTabCount(count)).toBe(text);
+  });
+});
+
+describe("tabCount (DVISL-04)", () => {
+  it("is the Log tab's formatted row count and nothing for any other tab", () => {
+    expect(tabCount("log", 5000)).toBe("5,000");
+    expect(tabCount("log", 0)).toBe("0");
+    for (const tab of TAB_ORDER.filter((candidate) => candidate !== "log")) expect(tabCount(tab, 5000)).toBeUndefined();
   });
 });

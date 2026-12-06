@@ -4880,8 +4880,15 @@ const DEVTOOLS_UI_ROWS = [
     description: "effect/ui only among effect/ui*, no react*",
     refuses: (specifier) => underReact(specifier) || (underEffectUi(specifier) && specifier !== "effect/ui"),
   },
-  // Every other file of src, `src/dock/` included until the renderer's own row lands (after the spike's
-  // verdict), so no renderer code can arrive before the verdict.
+  // The renderer's row, from the spike's verdict (react): `react` and `react-dom/client` only, no
+  // `effect/ui*`. More specific than the general `src/` row, so it wins for `src/dock/` and its tests.
+  {
+    prefix: `${DEVTOOLS_UI_SRC}dock/`,
+    description: "react and react-dom/client only among react*, no effect/ui*",
+    refuses: (specifier) =>
+      (underReact(specifier) && specifier !== "react" && specifier !== "react-dom/client") || underEffectUi(specifier),
+  },
+  // Every other file of src, `src/dock/` excepted: it has the row above.
   {
     prefix: DEVTOOLS_UI_SRC,
     description: "no react*, no effect/ui*",
@@ -4933,8 +4940,13 @@ const devtoolsUiImportPlants = [
   { what: "`react` import in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
   { what: "`react` import in src, outside every named directory", rel: "packages/devtools-ui/src/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
   { what: "`effect/ui` import in src, where the same import in src/effect-ui stands", rel: "packages/devtools-ui/src/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
-  { what: "`react` import in src/dock, which falls under the general src row", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { useRef } from \"react\";\n", refused: true },
-  { what: "`effect/ui` import in src/dock, which falls under the general src row", rel: "packages/devtools-ui/src/dock/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`react` import in src/dock, the renderer's row", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { useRef } from \"react\";\n", refused: false },
+  { what: "`react-dom/client` import in src/dock, the renderer's row", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { createRoot } from \"react-dom/client\";\n", refused: false },
+  { what: "`react-dom/server` import in src/dock, where only `react` and `react-dom/client` are allowed", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`react-dom` import in src/dock, where only `react` and `react-dom/client` are allowed", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { flushSync } from \"react-dom\";\n", refused: true },
+  { what: "`effect/ui` import in src/dock, the renderer's row", rel: "packages/devtools-ui/src/dock/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`react` import in src/support, which falls under the general src row", rel: "packages/devtools-ui/src/support/P.ts", text: "import { act } from \"react\";\n", refused: true },
+  { what: "`react` import in a test of src/dock", rel: "packages/devtools-ui/test/dock/P.test.ts", text: "import { act } from \"react\";\n", refused: false },
   { what: "a non-literal `import(name)` in src", rel: "packages/devtools-ui/src/P.ts", text: "const m = import(name);\n", refused: true },
   { what: "a non-literal `import(name)` in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "const m = import(name);\n", refused: true },
   { what: "a non-literal `import(name)` in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "const m = import(name);\n", refused: true },

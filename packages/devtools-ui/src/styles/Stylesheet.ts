@@ -65,7 +65,58 @@ const LENS_RULES: ReadonlyArray<string> = [
   `@media (forced-colors: active) { .qd-lens-box--allowed { outline-style: solid; outline-color: Highlight; } .qd-lens-box--denied { outline-style: dashed; outline-color: CanvasText; } .qd-lens-box--checking { outline-style: dotted; outline-color: CanvasText; } .qd-lens-box--failed { outline-style: double; outline-color: CanvasText; } }`,
 ];
 
-/** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping, motion and the lens. */
+/**
+ * The shell's rules (DVISL-02, DVISL-04, DVISL-06): the pill, the dock in each placement, its
+ * body, the separator, the toolbar and its buttons, the tablist, the status strip and the two
+ * visually hidden live regions.
+ *
+ * The dock's size is the custom property `--qd-size`, which the renderer sets through the CSSOM
+ * and the placement classes read, so no rule here depends on a number the host chose. The
+ * separator's box is its 12 px hit area; the 4 px line is the content box's background, painted
+ * by `background-clip`. The 120 ms fade is a keyframe on the dock alone and only where the
+ * reader has not asked for reduced motion, so reduced motion is instant by never being declared.
+ */
+const SHELL_RULES: ReadonlyArray<string> = [
+  `.qd-root { display: contents; }`,
+  `.qd-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`,
+  `.qd-pill { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2147483647; display: inline-flex; align-items: center; gap: 8px; height: 36px; max-width: calc(100vw - 32px); padding: 0 12px; overflow: hidden; white-space: nowrap; background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 999px; box-shadow: var(--qd-shadow); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }`,
+  `.qd-pill-mark { color: var(--qd-accent); font-weight: 600; }`,
+  `.qd-pill-allow { color: var(--qd-allow); font-weight: 600; }`,
+  `.qd-pill-deny { color: var(--qd-deny); font-weight: 600; }`,
+  `.qd-pill-failed { color: var(--qd-warn); font-weight: 600; }`,
+  `.qd-pill-hint { color: var(--qd-muted); }`,
+  `.qd-dock { position: fixed; z-index: 2147483647; display: flex; flex-direction: column; background: var(--qd-surface); color: var(--qd-text); box-shadow: var(--qd-shadow); }`,
+  `.qd-dock--bottom { left: 0; right: 0; bottom: 0; height: var(--qd-size); border-top: 1px solid var(--qd-border-strong); }`,
+  `.qd-dock--right { top: 0; right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); }`,
+  `.qd-dock-body { display: flex; flex-direction: column; flex: 1; min-height: 0; container-type: inline-size; overflow-x: hidden; }`,
+  `.qd-separator { position: absolute; z-index: 1; padding: 4px; background-color: var(--qd-border-strong); background-clip: content-box; touch-action: none; }`,
+  `.qd-separator--bottom { top: 0; left: 0; right: 0; height: 12px; padding-inline: 0; cursor: ns-resize; }`,
+  `.qd-separator--right { top: 0; bottom: 0; left: 0; width: 12px; padding-block: 0; cursor: ew-resize; }`,
+  `.qd-separator:hover, .qd-separator:focus-visible, .qd-separator--dragging { background-color: var(--qd-accent); }`,
+  `.qd-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--qd-raised); }`,
+  `.qd-mark { color: var(--qd-accent); font-weight: 600; }`,
+  `.qd-spacer { flex: 1; }`,
+  `.qd-button { min-height: 32px; padding: 0 8px; background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; cursor: pointer; }`,
+  `.qd-button:hover { background: var(--qd-surface); }`,
+  `.qd-button[aria-pressed="true"] { background: var(--qd-accent); color: var(--qd-on-accent); font-weight: 600; }`,
+  `.qd-button[aria-disabled="true"] { opacity: 0.4; cursor: default; }`,
+  `.qd-tablist { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; }`,
+  `.qd-tab { min-height: 32px; padding: 0 12px; background: transparent; color: var(--qd-muted); border: 0; border-bottom: 2px solid transparent; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; white-space: nowrap; cursor: pointer; }`,
+  `.qd-tab[aria-selected="true"] { background: var(--qd-surface); color: var(--qd-text); font-weight: 600; border-bottom-color: var(--qd-accent); }`,
+  `.qd-tab-count { font-size: ${String(TYPE_SIZE.label)}px; color: var(--qd-muted); }`,
+  `.qd-strip { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 8px; font-size: ${String(TYPE_SIZE.body)}px; border-bottom: 1px solid var(--qd-border); }`,
+  `.qd-strip-item { display: inline-flex; align-items: center; gap: 4px; }`,
+  `.qd-strip-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid transparent; }`,
+  `.qd-strip-dot--healthy { background: var(--qd-allow); }`,
+  `.qd-strip-dot--warn { background: var(--qd-warn); }`,
+  `.qd-strip-dot--absent { background: var(--qd-deny); }`,
+  `.qd-strip-dot--not-handed, .qd-strip-dot--muted { border-color: var(--qd-muted); }`,
+  `.qd-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 8px; }`,
+  `@keyframes qd-dock-fade { from { opacity: 0; } to { opacity: 1; } }`,
+  `@media (prefers-reduced-motion: no-preference) { .qd-dock { animation: qd-dock-fade 120ms linear; } }`,
+];
+
+/** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping, motion, the shell and the lens. */
 export const ISLAND_CSS: string = [
   `:host { all: initial; font-family: ${FONT_FAMILY}; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; line-height: 1.5; color: var(--qd-text); box-sizing: border-box; color-scheme: light dark; ${scale} ${sizes} ${declarations(DARK)} }`,
   `*, *::before, *::after { box-sizing: inherit; }`,
@@ -79,6 +130,7 @@ export const ISLAND_CSS: string = [
   `@keyframes qd-flash { from { box-shadow: 0 0 0 0 var(--qd-flash-color); } to { box-shadow: 0 0 0 8px transparent; } }`,
   `.qd-flash { animation: qd-flash 600ms ease-out; }`,
   `@media (prefers-reduced-motion: reduce) { .qd-pill, .qd-dock { transition: none; } .qd-flash { animation: none; background: color-mix(in srgb, var(--qd-flash-color) 24%, transparent); box-shadow: 0 0 0 1px var(--qd-flash-color); } ${LENS_REDUCED_MOTION} }`,
+  ...SHELL_RULES,
   ...LENS_RULES,
 ].join("\n");
 

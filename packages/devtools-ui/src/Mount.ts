@@ -26,7 +26,7 @@ import type { DockModel } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
-import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
+import type { DevtoolsHandle, MountDevtoolsOptions, ToggleKey } from "./Options.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
 import type { Preferences } from "./Preferences.ts";
 import { makeShellSessions } from "./state/Shell.ts";
@@ -49,6 +49,8 @@ export interface IslandSessions {
   readonly shell: ShellSessions;
   /** Whether the page runs on an Apple platform, read once, so the pill and the tooltip agree. */
   readonly isMac: boolean;
+  /** The chord that toggles the dock: the host's, or the default. The pill and the tooltip show it. */
+  readonly toggleKey: ToggleKey;
   /** The highlight lens: its session, the overlay's popover container and the open popover (DVISL-07). */
   readonly lens: LensSessions;
 }
@@ -142,12 +144,13 @@ export const mountIsland = (
     });
     yield* bindTheme(host, shell.theme);
     const lens = yield* makeLensDriver({ model: built, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
+    const toggleKey = options.shell?.toggleKey ?? DEFAULT_SHELL.toggleKey;
     // The shell reacts in the listener itself: a press right after mount is never lost to a
     // consumer fiber that has not subscribed yet, and `toggles` still carries each press.
     yield* toggleListener(() => {
       PubSub.publishUnsafe(toggles, undefined);
       shell.toggle();
-    }, options.shell?.toggleKey ?? DEFAULT_SHELL.toggleKey);
+    }, toggleKey);
     const sessions: IslandSessions = {
       ids: (name) => `${name}-${nextId++}`,
       preferences,
@@ -155,6 +158,7 @@ export const mountIsland = (
       writePreferences: (next) => writePreferences(storage, next),
       shell,
       isMac: readIsMac(),
+      toggleKey,
       lens,
     };
     yield* renderer.render({ root, model: built, sessions });

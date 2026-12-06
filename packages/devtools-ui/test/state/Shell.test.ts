@@ -5,9 +5,11 @@ import {
   ResizeOutcome,
   ShellState,
   clampSize,
+  dragSize,
   makeShellSessions,
   nextTheme,
   placeShell,
+  placementControl,
   resizeShell,
   separatorStep,
   sizeBounds,
@@ -184,5 +186,28 @@ describe("makeShellSessions", () => {
     sessions.collapse();
 
     expect(notified).toBe(0);
+  });
+});
+
+describe("placementControl (DVISL-02, ADR-QD-242)", () => {
+  it("names the action: a bottom dock offers the right and a right dock the bottom", () => {
+    expect(placementControl("bottom")).toEqual({ next: "right", name: "Dock to the right", text: "\u21e8 Right" });
+    expect(placementControl("right")).toEqual({ next: "bottom", name: "Dock to the bottom", text: "\u21e9 Bottom" });
+  });
+});
+
+describe("dragSize (DVISL-02, ADR-QD-242)", () => {
+  const viewport = { width: 1600, height: 1000 };
+
+  it("is the distance from the pointer to the edge the dock sits against", () => {
+    expect(dragSize("bottom", { x: 10, y: 600 }, viewport)).toBe(400);
+    expect(dragSize("right", { x: 1100, y: 10 }, viewport)).toBe(500);
+  });
+
+  it("stops at both bounds instead of leaving them", () => {
+    expect(dragSize("bottom", { x: 0, y: 990 }, viewport)).toBe(120);
+    expect(dragSize("bottom", { x: 0, y: 0 }, viewport)).toBe(900);
+    expect(dragSize("right", { x: 1590, y: 0 }, viewport)).toBe(120);
+    expect(dragSize("right", { x: 0, y: 0 }, viewport)).toBe(1440);
   });
 });

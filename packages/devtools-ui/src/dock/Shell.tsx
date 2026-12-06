@@ -1,0 +1,342 @@
+/**
+ * The dock's shell as React components: the pill, the open dock with its toolbar, separator,
+ * tablist, status strip and tabpanel frame, and the two live regions (ADR-QD-242, DVISL-02,
+ * DVISL-04, DVISL-06).
+ *
+ * The components project state and decide nothing: every count, name, key step, bound and word
+ * is a call into `src/state/**` or a public `@qadi/devtools` function, and every command is a
+ * call on the mount's sessions or the model (INV-QD-478). Each store is read with its own
+ * `useSyncExternalStore`, so a record batch re-renders only the parts that show it.
+ *
+ * Focus reads the open root's `activeElement` and never the document's, which is the host. A
+ * shell that changes from collapsed to open focuses the selected tab, and from open to collapsed
+ * the pill (DVISL-02's focus table); the first render moves nothing. The dock's size is
+ * the custom property `--qd-size`, written by React as a CSSOM property when the element is
+ * created, before any child's layout effect reads its height; a parent layout effect writing it
+ * after the children's stalled the first render for seconds in the spike. Every string reaches the
+ * DOM as a text node.
+ */
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, ReactElement } from "react";
+import { dropTotal } from "@qadi/devtools";
+import type { DockModel, ReadableStore, TabId } from "@qadi/devtools";
+import type { IslandSessions } from "../Mount.ts";
+import type { DockPlacement } from "../Options.ts";
+import type { Announcer } from "../state/Announcer.ts";
+import { pillView } from "../state/Pill.ts";
+import { ShellState, dragSize, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
+import type { Viewport } from "../state/Shell.ts";
+import { stripItems } from "../state/StatusStrip.ts";
+import type { StripTone } from "../state/StatusStrip.ts";
+import { TAB_LABELS, tabCount, tabKey } from "../state/Tabs.ts";
+
+/** One tab and the id its element carries, minted by the mount. */
+export interface TabIds {
+  readonly tab: TabId;
+  readonly id: string;
+}
+
+/** The ids the open dock's elements reference one another by, minted once per mount, in tab order. */
+export interface ShellIds {
+  readonly tabs: ReadonlyArray<TabIds>;
+  readonly panel: string;
+}
+
+/** The window's size as the stores `useSyncExternalStore` reads, so the separator's bounds follow a resized window. */
+export interface ViewportStores {
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly width: () => number;
+  readonly height: () => number;
+}
+
+/** What the shell is drawn from. */
+export interface DockProps {
+  readonly root: ShadowRoot;
+  readonly model: DockModel;
+  readonly sessions: IslandSessions;
+  readonly announcer: Announcer;
+  readonly ids: ShellIds;
+  readonly viewport: ViewportStores;
+}
+
+/** A style object that also takes custom properties, which React writes with `setProperty`. */
+type CustomProperties = CSSProperties & { readonly [name: `--${string}`]: string };
+
+// What the shell's two states focus when they arrive; a closed row per state.
+const FOCUS_ON_ARRIVAL: Readonly<Record<ShellState["_tag"], string>> = {
+  Collapsed: '[data-focus="pill"]',
+  Open: '[role="tab"][aria-selected="true"]',
+};
+
+const ORIENTATION: Readonly<Record<DockPlacement, "horizontal" | "vertical">> = {
+  bottom: "horizontal",
+  right: "vertical",
+};
+
+const DOT_CLASS: Readonly<Record<StripTone, string>> = {
+  Healthy: "qd-strip-dot--healthy",
+  Warn: "qd-strip-dot--warn",
+  Absent: "qd-strip-dot--absent",
+  NotHanded: "qd-strip-dot--not-handed",
+  Muted: "qd-strip-dot--muted",
+};
+
+function useStore<A>(store: ReadableStore<A>): A {
+  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+}
+
+const useViewport = (viewport: ViewportStores): Viewport => ({
+  width: useSyncExternalStore(viewport.subscribe, viewport.width),
+  height: useSyncExternalStore(viewport.subscribe, viewport.height),
+});
+
+function Pill({ model, sessions }: Pick<DockProps, "model" | "sessions">): ReactElement {
+  const dock = useStore(model.dock);
+  const drops = useStore(model.drops);
+  const pill = pillView({
+    allowed: dock.counts.allows,
+    denied: dock.counts.denies,
+    failed: dock.counts.errors,
+    drops: dropTotal(drops),
+    toggleKey: sessions.toggleKey,
+    isMac: sessions.isMac,
+  });
+  // The name states the counts, so the visible content is hidden from assistive technology.
+  return (
+    <button
+      className="qd-pill"
+      type="button"
+      aria-expanded="false"
+      aria-label={pill.name}
+      data-focus="pill"
+      onClick={() => sessions.shell.toggle()}
+    >
+      <span className="qd-pill-mark" aria-hidden="true">
+        ◆ qadi
+      </span>
+      <span className="qd-pill-allow" aria-hidden="true">{`✓ ${pill.allowed}`}</span>
+      <span className="qd-pill-deny" aria-hidden="true">{`✕ ${pill.denied}`}</span>
+      <span className="qd-pill-failed" aria-hidden="true">{`! ${pill.failed}`}</span>
+      {pill.dropped !== undefined && <span aria-hidden="true">{pill.dropped}</span>}
+      <span className="qd-pill-hint" aria-hidden="true">
+        {pill.hint}
+      </span>
+    </button>
+  );
+}
+
+function Separator(props: {
+  readonly placement: DockPlacement;
+  readonly size: number;
+  readonly sessions: IslandSessions;
+  readonly viewport: ViewportStores;
+}): ReactElement {
+  const { placement, size, sessions } = props;
+  const viewport = useViewport(props.viewport);
+  const bounds = sizeBounds(placement, viewport);
+  const [dragging, setDragging] = useState(false);
+  return (
+    <div
+      className={`qd-separator qd-separator--${placement}${dragging ? " qd-separator--dragging" : ""}`}
+      role="separator"
+      tabIndex={0}
+      aria-label="Resize dock"
+      aria-orientation={ORIENTATION[placement]}
+      aria-valuenow={size}
+      aria-valuemin={bounds.min}
+      aria-valuemax={bounds.max}
+      onKeyDown={(event) => {
+        const next = separatorStep(event.key, event.shiftKey, size, bounds, placement);
+        if (next === undefined) return;
+        event.preventDefault();
+        sessions.shell.resize(next);
+      }}
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setDragging(true);
+      }}
+      onPointerMove={(event) => {
+        if (dragging) sessions.shell.resize(dragSize(placement, { x: event.clientX, y: event.clientY }, viewport));
+      }}
+      onPointerUp={(event) => {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+        setDragging(false);
+      }}
+      onPointerCancel={() => setDragging(false)}
+    />
+  );
+}
+
+function Toolbar(props: {
+  readonly placement: DockPlacement;
+  readonly model: DockModel;
+  readonly sessions: IslandSessions;
+  readonly ids: ShellIds;
+}): ReactElement {
+  const { placement, model, sessions, ids } = props;
+  const dock = useStore(model.dock);
+  const theme = useStore(sessions.shell.theme);
+  const control = placementControl(placement);
+  const tabRefs = useRef(new Map<TabId, HTMLButtonElement>());
+  return (
+    <div className="qd-toolbar">
+      <span className="qd-mark" aria-hidden="true">
+        ◆ qadi
+      </span>
+      <div className="qd-tablist" role="tablist" aria-label="Qadi devtools sections">
+        {ids.tabs.map(({ tab: value, id }) => {
+          const count = tabCount(value, dock.rows.length);
+          return (
+            <button
+              key={value}
+              ref={(node) => {
+                if (node === null) tabRefs.current.delete(value);
+                else tabRefs.current.set(value, node);
+              }}
+              className="qd-tab"
+              type="button"
+              role="tab"
+              id={id}
+              aria-selected={dock.tab === value}
+              aria-controls={ids.panel}
+              tabIndex={dock.tab === value ? 0 : -1}
+              onClick={() => model.dock.setTab(value)}
+              onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
+              onKeyDown={(event) => {
+                const next = tabKey(event.key, value);
+                if (next === undefined) return;
+                event.preventDefault();
+                model.dock.setTab(next);
+                tabRefs.current.get(next)?.focus();
+              }}
+            >
+              {TAB_LABELS[value]}
+              {count !== undefined && (
+                <>
+                  {" "}
+                  <span className="qd-tab-count" aria-hidden="true">
+                    {count}
+                  </span>
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <span className="qd-spacer" />
+      <button className="qd-button" type="button" onClick={() => sessions.shell.cycleTheme()}>
+        {`Theme: ${theme}`}
+      </button>
+      <button className="qd-button" type="button" aria-label={control.name} onClick={() => sessions.shell.place(control.next)}>
+        {control.text}
+      </button>
+      <button
+        className="qd-button"
+        type="button"
+        aria-label="Collapse to pill"
+        title={toggleHint(sessions.toggleKey, sessions.isMac)}
+        onClick={() => sessions.shell.collapse()}
+      >
+        —
+      </button>
+    </div>
+  );
+}
+
+function Strip({ model }: Pick<DockProps, "model">): ReactElement {
+  const connection = useStore(model.connection);
+  const timeline = useStore(model.timelineStatus);
+  const drops = useStore(model.drops);
+  // The wiring report, the port-call flag, the guard count and the erased classes are not the model's to hand yet: each reads as unknown.
+  const items = stripItems({
+    connection,
+    timeline,
+    wiring: undefined,
+    portCallsCollected: undefined,
+    guards: undefined,
+    erased: undefined,
+    drops,
+  });
+  return (
+    <div className="qd-strip">
+      {items.map((item) => (
+        <span key={item.id} className="qd-strip-item">
+          <span className={`qd-strip-dot ${DOT_CLASS[item.tone]}`} aria-hidden="true" />
+          {item.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function OpenDock(props: {
+  readonly placement: DockPlacement;
+  readonly size: number;
+  readonly model: DockModel;
+  readonly sessions: IslandSessions;
+  readonly ids: ShellIds;
+  readonly viewport: ViewportStores;
+}): ReactElement {
+  const { placement, size, model, sessions, ids, viewport } = props;
+  const tab = useStore(model.dock).tab;
+  const geometry: CustomProperties = { "--qd-size": `${size}px` };
+  return (
+    <div className={`qd-dock qd-dock--${placement}`} role="region" aria-label="Qadi devtools" style={geometry}>
+      <div className="qd-dock-body">
+        <Toolbar placement={placement} model={model} sessions={sessions} ids={ids} />
+        <Strip model={model} />
+        <div
+          className="qd-panel"
+          role="tabpanel"
+          id={ids.panel}
+          aria-labelledby={ids.tabs.find((entry) => entry.tab === tab)?.id}
+          tabIndex={0}
+          data-focus="panel"
+        />
+      </div>
+      <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />
+    </div>
+  );
+}
+
+function LiveRegions({ announcer }: Pick<DockProps, "announcer">): ReactElement {
+  const polite = useStore(announcer.polite);
+  const alert = useStore(announcer.alert);
+  return (
+    <>
+      <div className="qd-visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+        {polite}
+      </div>
+      <div className="qd-visually-hidden" role="alert">
+        {alert}
+      </div>
+    </>
+  );
+}
+
+/** The island's root component: the pill or the open dock, and both live regions, present from mount. */
+export function Dock(props: DockProps): ReactElement {
+  const { root, model, sessions, announcer, ids, viewport } = props;
+  const shell = useStore(sessions.shell.state);
+  const arrivedFrom = useRef<ShellState["_tag"] | undefined>(undefined);
+
+  // The first render moves no focus (and a StrictMode remount sees the same tag), so only a real change does.
+  useLayoutEffect(() => {
+    const was = arrivedFrom.current;
+    arrivedFrom.current = shell._tag;
+    if (was === undefined || was === shell._tag) return;
+    root.querySelector<HTMLElement>(FOCUS_ON_ARRIVAL[shell._tag])?.focus();
+  }, [shell._tag, root]);
+
+  return (
+    <div className="qd-root">
+      {ShellState.$match(shell, {
+        Collapsed: () => <Pill model={model} sessions={sessions} />,
+        Open: ({ placement, size }) => (
+          <OpenDock placement={placement} size={size} model={model} sessions={sessions} ids={ids} viewport={viewport} />
+        ),
+      })}
+      <LiveRegions announcer={announcer} />
+    </div>
+  );
+}

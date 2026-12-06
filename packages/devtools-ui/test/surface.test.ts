@@ -11,13 +11,13 @@
  * re-exported type-only keeps its name there and drops out of the module at run
  * time, which is what this list catches and that script cannot.
  *
- * The list is empty while the root names types only: the mount itself is named once a
- * renderer is bound to it.
+ * The list is the one mount: `mountDevtools`, the island's mount bound to the renderer the spike's
+ * verdict chose.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Root from "../src/index.ts";
 
-const ROOT_VALUES: ReadonlyArray<string> = [];
+const ROOT_VALUES: ReadonlyArray<string> = ["mountDevtools"];
 
 describe("@qadi/devtools-ui's root", () => {
   it("exports exactly these runtime values", () => {
