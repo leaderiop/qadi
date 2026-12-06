@@ -92,7 +92,10 @@
  * not a string literal is refused in every row. It fails when its walk of `src` finds no file or its scan
  * cannot run, and it carries planted self-tests in both directions (BEH-QD-935, INV-QD-478, AGENTS.md
  * section 13b). Its `src/dock/` row is the renderer's, from the spike's verdict: `react` and
- * `react-dom/client` only, no `effect/ui*`.
+ * `react-dom/client` only, no `effect/ui*`. Three test directories have a row of their own, because a test
+ * of a wrapper drives its framework: `test/react/` reaches the React family and `@testing-library/react`,
+ * `test/effect-ui/` the four `effect/ui` modules a test may name and no React, and `test/host-kinds/`, the one
+ * test that renders every host kind, the union of both; no other directory gains that union.
  *
  * **`devtools-ui-renderer`** reads the syntax tree of every file under `packages/devtools-ui/src/dock/`
  * (`scripts/lib/renderer-sink-scan.mjs`) and refuses an identifier `runSync`, `innerHTML`,
@@ -3003,6 +3006,7 @@ const NAMED_BARRELS = [
   "packages/audit/src/index.ts",
   "packages/core/src/index.ts",
   "packages/devtools-ui/src/index.ts",
+  "packages/devtools-ui/src/react/index.ts",
   "packages/devtools/src/index.ts",
   "packages/devtools/src/react/index.ts",
   "packages/effect-ui/src/index.ts",
@@ -4904,10 +4908,46 @@ const DEVTOOLS_UI_ROWS = [
     refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
   },
 ].sort((a, b) => b.prefix.length - a.prefix.length);
+/** The `effect/ui` modules a test of the Effect UI wrapper may name: the vocabulary and its testing modules. */
+const EFFECT_UI_TEST_MODULES = new Set(["effect/ui", "effect/ui/testing", "effect/ui/html", "effect/ui/html/testing"]);
+/** The React modules the one test that renders every host kind may name. */
+const HOST_KINDS_REACT_MODULES = new Set(["react", "react-dom/client", "@testing-library/react"]);
+/**
+ * The test directories that have a row of their own, longest prefix first like the source rows. A test
+ * in one is held to its row alone: the extras below do not widen it. A wrapper's test drives its
+ * framework, so `test/react/` reaches React and its testing library and `test/effect-ui/` reaches the
+ * `effect/ui` testing modules; `test/host-kinds/` is the one test that renders every host kind, so it
+ * reaches both, and no other directory gains that union (BEH-QD-955, BEH-QD-956, INV-QD-478).
+ */
+const DEVTOOLS_UI_TEST_ROWS = [
+  {
+    prefix: `${DEVTOOLS_UI_TEST}react/`,
+    description: "the React family and @testing-library/react, no effect/ui*",
+    refuses: (specifier) => underEffectUi(specifier),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_TEST}effect-ui/`,
+    description: "effect/ui, effect/ui/testing, effect/ui/html and effect/ui/html/testing, no react*",
+    refuses: (specifier) =>
+      underReact(specifier) ||
+      specifier === "@testing-library/react" ||
+      (underEffectUi(specifier) && !EFFECT_UI_TEST_MODULES.has(specifier)),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_TEST}host-kinds/`,
+    description:
+      "react, react-dom/client and @testing-library/react among react*, effect/ui, effect/ui/testing, effect/ui/html and effect/ui/html/testing among effect/ui*",
+    refuses: (specifier) =>
+      (underReact(specifier) && !HOST_KINDS_REACT_MODULES.has(specifier)) ||
+      (underEffectUi(specifier) && !EFFECT_UI_TEST_MODULES.has(specifier)),
+  },
+].sort((a, b) => b.prefix.length - a.prefix.length);
 /** What a test may reach beyond its source directory's row: the testing modules and the React testing library. */
 const DEVTOOLS_UI_TEST_EXTRAS = new Set(["effect/ui/testing", "effect/ui/html/testing", "@testing-library/react"]);
 /** The row that governs the file at `rel`: a test is held to the row of the source directory it sits beside. */
 const devtoolsUiRowOf = (rel) => {
+  const own = rel.startsWith(DEVTOOLS_UI_TEST) ? DEVTOOLS_UI_TEST_ROWS.find((row) => rel.startsWith(row.prefix)) : undefined;
+  if (own !== undefined) return { ...own, own: true };
   const asSource = rel.startsWith(DEVTOOLS_UI_TEST) ? DEVTOOLS_UI_SRC + rel.slice(DEVTOOLS_UI_TEST.length) : rel;
   return DEVTOOLS_UI_ROWS.find((row) => asSource.startsWith(row.prefix));
 };
@@ -4916,7 +4956,7 @@ const devtoolsUiImportRefusal = (rel, reach) => {
   const row = devtoolsUiRowOf(rel);
   if (row === undefined) return undefined;
   if (reach.specifier === null) return `${reach.form} with a non-literal module specifier`;
-  if (rel.startsWith(DEVTOOLS_UI_TEST) && DEVTOOLS_UI_TEST_EXTRAS.has(reach.specifier)) return undefined;
+  if (row.own !== true && rel.startsWith(DEVTOOLS_UI_TEST) && DEVTOOLS_UI_TEST_EXTRAS.has(reach.specifier)) return undefined;
   return row.refuses(reach.specifier)
     ? `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}`
     : undefined;
@@ -4974,6 +5014,23 @@ const devtoolsUiImportPlants = [
   { what: "`effect/ui/html` import in a test, which the extras do not name", rel: "packages/devtools-ui/test/P.test.ts", text: "import { Html } from \"effect/ui/html\";\n", refused: true },
   { what: "`react` import in a test of src/state", rel: "packages/devtools-ui/test/state/P.test.ts", text: "import { useState } from \"react\";\n", refused: true },
   { what: "`react` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { useState } from \"react\";\n", refused: false },
+  { what: "`react-dom/client` import in a test of src/react, which reaches the React family", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { createRoot } from \"react-dom/client\";\n", refused: false },
+  { what: "`effect/ui` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/ui/testing` import in a test of src/react, where the extras no longer widen the row", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { TestQuery } from \"effect/ui/testing\";\n", refused: true },
+  { what: "`effect/ui` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { Mount } from \"effect/ui\";\n", refused: false },
+  { what: "`effect/ui/testing` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { Scene } from \"effect/ui/testing\";\n", refused: false },
+  { what: "`effect/ui/html` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { BrowserHost } from \"effect/ui/html\";\n", refused: false },
+  { what: "`effect/ui/html/testing` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { HtmlPlay } from \"effect/ui/html/testing\";\n", refused: false },
+  { what: "`effect/ui/kit` import in a test of src/effect-ui, which the row does not name", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { Tabs } from \"effect/ui/kit\";\n", refused: true },
+  { what: "`react` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
+  { what: "`react`, `react-dom/client` and `@testing-library/react` imports in the host-kinds test", rel: "packages/devtools-ui/test/host-kinds/P.test.tsx", text: "import { StrictMode } from \"react\";\nimport { createRoot } from \"react-dom/client\";\nimport { render } from \"@testing-library/react\";\n", refused: false },
+  { what: "`effect/ui`, `effect/ui/testing`, `effect/ui/html` and `effect/ui/html/testing` imports in the host-kinds test", rel: "packages/devtools-ui/test/host-kinds/P.test.tsx", text: "import { Mount } from \"effect/ui\";\nimport { Scene } from \"effect/ui/testing\";\nimport { BrowserHost } from \"effect/ui/html\";\nimport { HtmlPlay } from \"effect/ui/html/testing\";\n", refused: false },
+  { what: "`react-dom/server` import in the host-kinds test, which the union does not name", rel: "packages/devtools-ui/test/host-kinds/P.test.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`effect/ui/kit` import in the host-kinds test, which the union does not name", rel: "packages/devtools-ui/test/host-kinds/P.test.tsx", text: "import { Tabs } from \"effect/ui/kit\";\n", refused: true },
+  { what: "the host-kinds union, `effect/ui` and `react-dom/client`, in a test of src/state", rel: "packages/devtools-ui/test/state/P.test.ts", text: "import { Mount } from \"effect/ui\";\nimport { createRoot } from \"react-dom/client\";\n", refused: true },
+  { what: "`react-dom/client` import in a test of src/dock, the one directory the union does not widen", rel: "packages/devtools-ui/test/dock/P.test.tsx", text: "import { createRoot } from \"react-dom/client\";\n", refused: false },
+  { what: "`effect/ui` import in a test of src/dock", rel: "packages/devtools-ui/test/dock/P.test.tsx", text: "import { Mount } from \"effect/ui\";\n", refused: true },
 ];
 {
   const scratch = mkdtempSync(join(tmpdir(), "devtools-ui-imports-"));
