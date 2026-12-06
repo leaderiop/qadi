@@ -40,7 +40,7 @@ export interface MountedPage {
 }
 
 /** Mounts a page carrying `mount` into a fresh container of the document; `end` closes the page's scope. */
-export const mountPage = (mount: DivMount): Effect.Effect<MountedPage> =>
+export const mountPage = (mount: DivMount): Effect.Effect<MountedPage, never, Scope.Scope> =>
   Effect.gen(function* () {
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -50,9 +50,12 @@ export const mountPage = (mount: DivMount): Effect.Effect<MountedPage> =>
       Scope.provide(scope),
     );
     yield* settle;
+    const end = Effect.andThen(Scope.close(scope, Exit.void), settle).pipe(Effect.ensuring(Effect.sync(() => container.remove())));
+    // The test's own scope ends the page too, so a failed assertion leaves no mounted dock behind; ending twice is a no-op.
+    yield* Effect.addFinalizer(() => end);
     return {
       container,
       setMount: (next) => Effect.andThen(Effect.sync(() => root.setProps({ mount: next })), settle),
-      end: Effect.andThen(Scope.close(scope, Exit.void), settle).pipe(Effect.ensuring(Effect.sync(() => container.remove()))),
+      end,
     };
   });

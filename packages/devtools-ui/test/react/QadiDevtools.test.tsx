@@ -8,9 +8,9 @@ import { act, cleanup, render } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { QadiDevtools } from "../../src/react/QadiDevtools.tsx";
-import { decisionRecord, sourceOf } from "../support/fixtures.ts";
+import { decisionRecord, sourceOf } from "../support/records.ts";
 import { mountDevtools } from "../../src/MountDevtools.ts";
-import { within } from "../support/mountDock.ts";
+import { within } from "../support/within.ts";
 
 afterEach(cleanup);
 

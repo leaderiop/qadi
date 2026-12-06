@@ -399,9 +399,16 @@ describe("what the driver refuses to act on (DVISL-07, T-122-34)", () => {
       inside.addEventListener("click", () => {
         reached += 1;
       });
-      document.addEventListener("click", () => {
-        reached += 1;
-      });
+      // Removed with the test's scope, so a page handler this case adds is not heard by the cases after it.
+      const pageListener = new AbortController();
+      yield* Effect.addFinalizer(() => Effect.sync(() => pageListener.abort()));
+      document.addEventListener(
+        "click",
+        () => {
+          reached += 1;
+        },
+        { signal: pageListener.signal },
+      );
       const undo = hitting(document, [inside]);
       try {
         click(inside);

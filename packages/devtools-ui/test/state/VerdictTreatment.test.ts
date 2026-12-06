@@ -2,7 +2,19 @@ import { describe, expect, it } from "vitest";
 import type { DisplayState } from "@qadi/devtools";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { treatmentOf } from "../../src/state/VerdictTreatment.ts";
+import { DARK, LIGHT, TOKEN_NAMES } from "../../src/styles/Tokens.ts";
+import type { TokenSet } from "../../src/styles/Tokens.ts";
 import { declarationsOf } from "../styles/cssRule.ts";
+
+const TOKEN = /^var\(--qd-([a-z-]+)\)$/;
+
+/** The colour a declared `var(--qd-name)` is in `set`, so two tokens that collide on one hex fail where two names alone would not. */
+const resolved = (value: string | undefined, set: TokenSet): string => {
+  const written = value === undefined ? undefined : TOKEN.exec(value)?.[1];
+  const name = TOKEN_NAMES.find((one) => one === written);
+  if (name === undefined) throw new Error(`not a token reference: ${String(value)}`);
+  return set[name];
+};
 
 const ALL_STATES: ReadonlyArray<DisplayState> = [
   "Allow",
@@ -54,6 +66,20 @@ describe("treatmentOf (DVISL-05, INV-QD-006)", () => {
     expect(drawn(deny.tone).get("font-weight")).toBe("600");
     expect(drawn(error.tone).get("font-weight")).toBeUndefined();
     expect(drawn(error.tone).get("background")).toBe("transparent");
+  });
+
+  it("draws allow, deny and error in three different colours, in both themes, from the stylesheet's own token references", () => {
+    // Text of the rules and the theme's token values, not the cascade: a computed value in a browser is plan 28's Chromium check.
+    for (const [theme, set] of [["dark", DARK], ["light", LIGHT]] as const) {
+      const colours = (selector: (tone: string) => string, property: string) =>
+        ["allow", "deny", "error"].map((tone) => resolved(declarationsOf(ISLAND_CSS, selector(tone)).get(property), set));
+      for (const [what, selector, property] of [
+        ["verdict tag text", (tone: string) => `.qd-verdict--${tone}`, "color"],
+        ["verdict ink", (tone: string) => `.qd-ink--${tone}`, "color"],
+      ] as const) {
+        expect(new Set(colours(selector, property)).size, `${theme} ${what}`).toBe(3);
+      }
+    }
   });
 
   it("shows Pending and Rechecking alike but for their word, and every state that is not an answer as muted", () => {

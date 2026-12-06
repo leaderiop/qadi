@@ -91,7 +91,7 @@ describe("the gate registry reads of a dock built through the mount", () => {
 
       assert.strictEqual(counts.reads, reads);
       assert.strictEqual(counts.subscribes, subscribes);
-      dock.handle.unmount();
+      await inAct(() => dock.handle.unmount());
     }
   });
 
@@ -105,7 +105,7 @@ describe("the gate registry reads of a dock built through the mount", () => {
 
       assert.strictEqual(counts.reads, 0);
       assert.strictEqual(counts.subscribes, subscribes);
-      dock.handle.unmount();
+      await inAct(() => dock.handle.unmount());
     }
   });
 
@@ -151,7 +151,7 @@ describe("the gate registry reads of a dock built through the mount", () => {
     assert.strictEqual(counts.reads, 0);
     assert.strictEqual(heard, 0);
     for (const unsubscribe of unsubscribes) unsubscribe();
-    dock.handle.unmount();
+    await inAct(() => dock.handle.unmount());
   });
 
   it("a registry that stops refusing is watched and read by the next commit, and then left alone", async () => {
@@ -176,6 +176,6 @@ describe("the gate registry reads of a dock built through the mount", () => {
     assert.deepStrictEqual(counts, mended);
     assert.strictEqual(heard, heardMended);
     unsubscribe();
-    dock.handle.unmount();
+    await inAct(() => dock.handle.unmount());
   });
 });

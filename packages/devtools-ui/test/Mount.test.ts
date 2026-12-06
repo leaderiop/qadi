@@ -2,10 +2,26 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Stream from "effect/Stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mountIsland, nextFrame } from "../src/Mount.ts";
+import { mountIsland as mountOnce, nextFrame } from "../src/Mount.ts";
+import type { DevtoolsHandle } from "../src/Options.ts";
 import { PREFERENCES_KEY } from "../src/Preferences.ts";
 import { ResizeOutcome, ShellState, sizeBounds } from "../src/state/Shell.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
+
+// Every mount a test makes is released after it, with its mocks and its elements, so one failing case leaves no
+// dock, key listener or element for the cases that follow. `unmount` is idempotent, so a test may unmount itself.
+const handles: Array<DevtoolsHandle> = [];
+const mountIsland: typeof mountOnce = (element, options, renderer) => {
+  const handle = mountOnce(element, options, renderer);
+  handles.push(handle);
+  return handle;
+};
+
+afterEach(() => {
+  for (const handle of handles.splice(0)) handle.unmount();
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
 
 describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
   it("mounts one host whose open shadow root and model reach the renderer, and unmount removes the host and closes the scope", () => {

@@ -17,6 +17,7 @@ import { sizeBounds } from "../../src/state/Shell.ts";
 import { TAB_ORDER } from "../../src/state/Tabs.ts";
 import { mountDock, nameOf, within } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
+import type { DevtoolsHandle } from "../../src/Options.ts";
 import { decisionRecord } from "../support/records.ts";
 import { stored } from "../support/timelines.ts";
 import { inAct } from "./act.ts";
@@ -49,6 +50,26 @@ const sourceOf = (records: ReadonlyArray<ReturnType<typeof stored>>, dropped: Dr
 const settled = (dock: MountedDock, rows: number): Promise<void> =>
   inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(rows)));
 
+// What a test mounts by hand is released after it, whether or not its body reached the end, so one failure
+// does not leave a dock, a key listener or a scope behind for the tests that follow.
+const cleanups: Array<() => Promise<void>> = [];
+
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
+
+/** `mountDevtools` on a fresh container of the page, released after the test. */
+const mountPublic = async (): Promise<{ readonly container: HTMLElement; readonly handle: DevtoolsHandle }> => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const handle = await inAct(() => mountDevtools(container, {}));
+  cleanups.push(async () => {
+    await inAct(() => handle.unmount());
+    container.remove();
+  });
+  return { container, handle };
+};
+
 const viewportOf = (dock: MountedDock): { readonly width: number; readonly height: number } => {
   const win = dock.root.ownerDocument.defaultView;
   return { width: win?.innerWidth ?? 0, height: win?.innerHeight ?? 0 };
@@ -56,10 +77,7 @@ const viewportOf = (dock: MountedDock): { readonly width: number; readonly heigh
 
 describe("mountDevtools renders the verdict's shell into the open root (ADR-QD-242, DVISL-02)", () => {
   it("renders one pill named with the counts, and nothing in the light DOM but the host", async () => {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-
-    const handle = await inAct(() => mountDevtools(container, {}));
+    const { container } = await mountPublic();
 
     const host = container.children[0];
     const root = host?.shadowRoot;
@@ -69,15 +87,10 @@ describe("mountDevtools renders the verdict's shell into the open root (ADR-QD-2
     const pills = within(root).queryAllByRole("button", "Qadi devtools: 0 allowed, 0 denied, 0 failed. Open with Alt+Shift+Q.");
     expect(pills.length).toBe(1);
     expect(pills[0]?.getAttribute("aria-expanded")).toBe("false");
-
-    await inAct(() => handle.unmount());
-    container.remove();
   });
 
   it("opens a region named Qadi devtools with a tablist of seven tabs whose last reads Guards when the pill is clicked", async () => {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const handle = await inAct(() => mountDevtools(container, {}));
+    const { container } = await mountPublic();
     const root = container.children[0]?.shadowRoot;
     if (root === null || root === undefined) throw new Error("no open root");
     const queries = within(root);
@@ -90,21 +103,15 @@ describe("mountDevtools renders the verdict's shell into the open root (ADR-QD-2
     expect(tabs.length).toBe(7);
     expect(tabs.at(-1)?.textContent).toBe("Guards");
     expect(queries.queryByRole("button", OPEN_PILL)).toBeNull();
-
-    await inAct(() => handle.unmount());
-    container.remove();
   });
 
   it("leaves the container empty when it unmounts", async () => {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const handle = await inAct(() => mountDevtools(container, {}));
+    const { container, handle } = await mountPublic();
     expect(container.children.length).toBe(1);
 
     await inAct(() => handle.unmount());
 
     expect(container.children.length).toBe(0);
-    container.remove();
   });
 });
 
@@ -431,12 +438,12 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
   it("clicking a tab selects it and the tabpanel is labelled by it", async () => {
     const dock = await inAct(() => mountDock());
     await open(dock);
-    const roles = tabsOf(dock)[3];
+    const roles = dock.within.getByRole("tab", /^Roles/);
 
-    await inAct(() => roles?.click());
+    await inAct(() => roles.click());
 
     const panel = dock.within.getByRole("tabpanel");
-    expect(panel.getAttribute("aria-labelledby")).toBe(roles?.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(roles.id);
     expect(panel.tabIndex).toBe(0);
     expect(panel.getAttribute("data-focus")).toBe("panel");
     expect(dock.within.getByRole("tabpanel", "Roles")).toBe(panel);
@@ -445,7 +452,10 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
   it("resolves every aria-controls and aria-labelledby inside the dock's root, with ids unique within it", async () => {
     const dock = await inAct(() => mountDock());
     await open(dock);
-    await inAct(() => tabsOf(dock)[5]?.click());
+    const simulator = dock.within.getByRole("tab", /^Simulator/);
+    await inAct(() => simulator.click());
+    // The click took: the references below are checked with the Simulator's panel open, not the Log's.
+    expect(simulator.getAttribute("aria-selected")).toBe("true");
 
     const references = Array.from(dock.root.querySelectorAll("[aria-controls], [aria-labelledby]"));
     expect(references.length).toBeGreaterThanOrEqual(8);
@@ -524,6 +534,11 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
     document.body.appendChild(host);
     const react = createRoot(host);
     const scope = Scope.makeUnsafe();
+    cleanups.push(async () => {
+      await inAct(() => react.unmount());
+      Effect.runSync(Scope.close(scope, Exit.void));
+      host.remove();
+    });
     const grid = Effect.runSync(makeGridSession(dock.model.timeline, makeExternalStore<Filters>(noFilters)).pipe(Scope.provide(scope)));
     await inAct(() =>
       react.render(
@@ -548,10 +563,6 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
       "Timeline stopped. The source failed with an unexpected error and is no longer delivering decisions.",
     );
     expect(host.querySelectorAll("[role=alert]").length).toBe(1);
-
-    await inAct(() => react.unmount());
-    Effect.runSync(Scope.close(scope, Exit.void));
-    host.remove();
   });
 });
 

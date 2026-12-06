@@ -51,11 +51,15 @@ describe("a dock's timeline across the mount's lifecycle", () => {
     await inAct(() => dock.handle.configure({ source }));
     await inAct(() => dock.handle.configure({ source }));
     await openDock(dock);
-    await inAct(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.strictEqual(counts.closed, 0);
+
+    // The unmount is the later event: it closes the one connection, and a second open the configures started would have
+    // landed before that close was seen, where a fixed sleep would only have waited and hoped.
+    await inAct(() => dock.handle.unmount());
+    await vi.waitFor(() => {
+      assert.strictEqual(counts.closed, 1);
     });
     assert.strictEqual(counts.opened, 1);
-    assert.strictEqual(counts.closed, 0);
   });
 
   it("L3 a capacity change keeps the store and reads the source again into the new bound", async () => {
@@ -151,11 +155,14 @@ describe("a dock's diagnostics poll across the mount's lifecycle", () => {
     await inAct(() => dock.handle.configure({ diagnostics: { layer } }));
     await inAct(() => dock.handle.configure({ diagnostics: { layer } }));
     await settle();
-    await inAct(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.strictEqual(counts.releases, 0);
+
+    // The unmount releases the one layer; a second build the configures started would show by then.
+    await inAct(() => dock.handle.unmount());
+    await vi.waitFor(() => {
+      assert.strictEqual(counts.releases, 1);
     });
     assert.strictEqual(counts.builds, 1);
-    assert.strictEqual(counts.releases, 0);
   });
 
   it("K2 unmounting the dock releases the layer", async () => {

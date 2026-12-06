@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import { devtoolsMount } from "../../src/effect-ui/DevtoolsMount.ts";
 import { mountDevtools } from "../../src/MountDevtools.ts";
 import { decisionRecord, sourceOf } from "../support/records.ts";
-import { within } from "../support/mountDock.ts";
+import { within } from "../support/within.ts";
 import { mountPage, settle } from "./support.ts";
 
 const hostsOf = (container: HTMLElement): ReadonlyArray<Element> =>
@@ -35,8 +35,6 @@ describe("devtoolsMount (DVISL-08)", () => {
 
       assert.strictEqual(hostsOf(page.container).length, 1);
       assert.strictEqual(hostsOf(page.container)[0]?.shadowRoot?.mode, "open");
-
-      yield* page.end;
     }),
   );
 
@@ -51,8 +49,6 @@ describe("devtoolsMount (DVISL-08)", () => {
 
       assert.strictEqual(yield* rowsOf(page.container), 2);
       assert.strictEqual(hostsOf(page.container).length, 1);
-
-      yield* page.end;
     }),
   );
 
@@ -78,8 +74,6 @@ describe("devtoolsMount (DVISL-08)", () => {
       if (point === null || point === undefined) return yield* Effect.die(new Error("no mount point"));
 
       assert.throws(() => mountDevtools(point, {}), /already holds a mounted dock/);
-
-      yield* page.end;
     }),
   );
 });

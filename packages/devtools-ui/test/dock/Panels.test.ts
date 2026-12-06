@@ -1,9 +1,8 @@
 import { createElement } from "react";
-import { createRoot } from "react-dom/client";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Allow,
   Decided,
@@ -33,6 +32,7 @@ import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { orphan, stored } from "../support/timelines.ts";
 import { inAct } from "./act.ts";
+import { drawAlone } from "./draw.ts";
 
 beforeEach(() => localStorage.clear());
 
@@ -398,23 +398,8 @@ describe("the diagnostics stop in the Services tab says one sentence in the root
 });
 
 describe("a verdict mark is drawn from one treatment, and a denial never looks like a failure (INV-QD-006, ADR-QD-242)", () => {
-  const hosts: Array<{ readonly host: HTMLElement; readonly unmount: () => void }> = [];
-  afterEach(() => {
-    for (const { host, unmount } of hosts.splice(0)) {
-      unmount();
-      host.remove();
-    }
-  });
-
   /** One component drawn alone into a host outside any dock, so a node or a tag is read without a decision around it. */
-  const drawn = async (element: ReturnType<typeof createElement>): Promise<HTMLElement> => {
-    const host = document.createElement("div");
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    hosts.push({ host, unmount: () => root.unmount() });
-    await inAct(() => root.render(element));
-    return host;
-  };
+  const drawn = drawAlone;
 
   const tree = (node: InspectNode, showStatus = true) => createElement(PolicyTree, { node, showStatus });
 
@@ -561,7 +546,9 @@ describe("a verdict mark is drawn from one treatment, and a denial never looks l
     expect(declared(".qd-verdict--deny").get("background")).not.toBe("transparent");
     expect(declared(".qd-verdict--deny").get("font-weight")).toBe("600");
     expect(declared(".qd-verdict--error").get("background")).toBe("transparent");
-    expect(declared(".qd-verdict--error").get("border-color")).not.toBe("transparent");
+    // The failure is outlined in the error colour itself, not in any colour at all.
+    expect(declared(".qd-verdict--error").get("border-color")).toBe("var(--qd-warn)");
+    expect(declared(".qd-verdict--error").get("color")).toBe("var(--qd-warn)");
     expect(declared(".qd-verdict--deny").get("color")).not.toBe(declared(".qd-verdict--error").get("color"));
   });
 });

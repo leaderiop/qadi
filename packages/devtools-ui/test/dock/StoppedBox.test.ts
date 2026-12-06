@@ -1,30 +1,23 @@
 import { createElement } from "react";
-import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DockExplanation, StoppedFeed } from "@qadi/devtools";
 import { StoppedBox } from "../../src/dock/panels/StoppedBox.tsx";
 import { stopCardOf } from "../../src/state/StopCard.ts";
 import type { StopCardView } from "../../src/state/StopCard.ts";
 import { inAct } from "./act.ts";
+import { drawAlone } from "./draw.ts";
 
-const hosts: Array<{ readonly host: HTMLElement; readonly unmount: () => void }> = [];
+// What a test installs on the window or the console is undone after it, whether or not its body reached the end.
+const listening = new AbortController();
 
 afterEach(() => {
-  for (const { host, unmount } of hosts.splice(0)) {
-    unmount();
-    host.remove();
-  }
+  vi.restoreAllMocks();
+  listening.abort();
 });
 
 /** The card of one stop, drawn alone into a host outside any dock, so a stop with no reason can be drawn. */
-const draw = async (view: StopCardView, onRestart: () => void = () => undefined): Promise<HTMLElement> => {
-  const host = document.createElement("div");
-  document.body.appendChild(host);
-  const root = createRoot(host);
-  hosts.push({ host, unmount: () => root.unmount() });
-  await inAct(() => root.render(createElement(StoppedBox, { view, onRestart })));
-  return host;
-};
+const draw = (view: StopCardView, onRestart: () => void = () => undefined): Promise<HTMLElement> =>
+  drawAlone(createElement(StoppedBox, { view, onRestart }));
 
 const timeline = (reason: string): StopCardView => {
   const card = stopCardOf(DockExplanation.Stopped({ feed: StoppedFeed.Timeline(), reason }));
@@ -64,18 +57,17 @@ describe("the stop card drawn from a view (DVISL-06, ADR-QD-242)", () => {
     const heard = (event: ErrorEvent) => {
       failures.push(event.error);
     };
-    window.addEventListener("error", heard);
+    window.addEventListener("error", heard, { signal: listening.signal });
     const host = await draw(timeline("boom"), () => {
       calls.restarts += 1;
     });
 
     await inAct(() => host.querySelector<HTMLElement>("[data-testid=qadi-stop-restart]")?.click());
-    window.removeEventListener("error", heard);
+    listening.abort();
 
     expect(calls.restarts).toBe(1);
     expect(document.activeElement).toBe(document.body);
     expect(failures).toEqual([]);
     expect(quiet.mock.calls.length).toBe(0);
-    quiet.mockRestore();
   });
 });

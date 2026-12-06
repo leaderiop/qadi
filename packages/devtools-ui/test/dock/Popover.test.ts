@@ -62,7 +62,7 @@ describe("one pick end to end: the toggle, the popover, Open in inspector (DVISL
   it("turns the lens on, opens a dialog named for the guard in the overlay, and lands focus on the linked decision", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
 
     await inAct(() => lensToggle(dock).click());
     expect(lensToggle(dock).getAttribute("aria-pressed")).toBe("true");
@@ -117,7 +117,7 @@ describe("a gate whose decision cannot be shown (DVISL-07, ADR-QD-243)", () => {
   it("states why there is no explanation and no decision to link, and offers Open in Guards, which selects the Guards tab", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "from-the-server" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "from-the-server" }));
 
     const dialog = await picked(dock, guard);
 
@@ -137,7 +137,7 @@ describe("a gate whose decision cannot be shown (DVISL-07, ADR-QD-243)", () => {
   it("says the check failed for a failed gate", async () => {
     const { page, dock } = await openDock([]);
     const failed = marker();
-    page.register("g1", failed, { state: "Failed", decisionId: undefined });
+    await inAct(() => page.register("g1", failed, { state: "Failed", decisionId: undefined }));
 
     const dialog = await picked(dock, failed);
 
@@ -151,7 +151,7 @@ describe("the explanation's first level (DVISL-07)", () => {
   it("shows three lines of five and says how many more the inspector holds", async () => {
     const { page, dock } = await openDock([wide("e1", 5)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
 
     const dialog = await picked(dock, guard);
 
@@ -162,7 +162,7 @@ describe("the explanation's first level (DVISL-07)", () => {
   it("links the decision with a button that selects it in the Log", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
     await picked(dock, guard);
 
     await inAct(() => within(overlayRoot()).getByRole("button", "Decision e1").click());
@@ -176,7 +176,7 @@ describe("focus and Escape (DVISL-07, UI-SPEC pick popover)", () => {
   it("focuses the dialog on opening, never traps Tab, and orders its buttons link, primary, Close", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
 
     const dialog = await picked(dock, guard);
 
@@ -195,7 +195,7 @@ describe("focus and Escape (DVISL-07, UI-SPEC pick popover)", () => {
   it("closes on Escape, keeps the pick, and gives focus back to the Lens toggle", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
     const dialog = await picked(dock, guard);
 
     await inAct(() => dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true })));
@@ -208,7 +208,7 @@ describe("focus and Escape (DVISL-07, UI-SPEC pick popover)", () => {
 
   it("leaves the lens on the next Escape when it is picking, with no popover open", async () => {
     const { page, dock } = await openDock([]);
-    page.register("g1", marker(), { state: "Allowed" });
+    await inAct(() => page.register("g1", marker(), { state: "Allowed" }));
     await inAct(() => lensToggle(dock).click());
     expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(1);
 
@@ -221,7 +221,7 @@ describe("focus and Escape (DVISL-07, UI-SPEC pick popover)", () => {
   it("gives focus to the pill, not the toggle, when the dock is collapsed under an open popover", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
     const dialog = await picked(dock, guard);
     await inAct(() => dock.within.getByRole("button", "Collapse to pill").click());
     expect(dialogs()).toBe(1);
@@ -234,7 +234,7 @@ describe("focus and Escape (DVISL-07, UI-SPEC pick popover)", () => {
   it("closes with Close, whose visible text is Close and whose name is Close guard details, and focuses the Lens toggle", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
     await picked(dock, guard);
     const close = within(overlayRoot()).getByRole("button", "Close guard details");
     expect(close.textContent).toBe("Close");
@@ -251,8 +251,8 @@ describe("a second pick (DVISL-07)", () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const first = marker();
     const second = marker();
-    page.register("g1", first, { state: "Allowed", decisionId: "e1" });
-    page.register("g2", second, { state: "Denied", kind: "Cannot" });
+    await inAct(() => page.register("g1", first, { state: "Allowed", decisionId: "e1" }));
+    await inAct(() => page.register("g2", second, { state: "Denied", kind: "Cannot" }));
     await picked(dock, first);
 
     await press(second);
@@ -265,7 +265,7 @@ describe("a second pick (DVISL-07)", () => {
   it("keeps the popover, and passes the click on, when the next click is on no guard", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
     await picked(dock, guard);
     const elsewhere = marker();
 
@@ -305,7 +305,7 @@ describe("the Lens toggle (DVISL-07, ADR-QD-242)", () => {
   it("leaves the lens when pressed with a popover open", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
     await picked(dock, guard);
 
     await inAct(() => lensToggle(dock).click());
@@ -329,7 +329,7 @@ describe("the popover's rules and the flash's, after this plan's stylesheet edit
 
     const { page, dock } = await openDock([stored("e1", 1)]);
     const guard = marker();
-    page.register("g1", guard, { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
     const dialog = await picked(dock, guard);
     expect(dialog.classList.contains("qd-lens-popover")).toBe(true);
   });

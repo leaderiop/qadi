@@ -81,8 +81,8 @@ describe("the Guards tab, with and without what it reads (DVISL-05)", () => {
 
   it("lists a question, the guards asking it, and how many of them the lens can point at", async () => {
     const { page, dock } = await openGuards();
-    page.register("g1", element(), { state: "Allowed" });
-    page.register("g2", element(), { state: "Denied", kind: "Cannot" });
+    await inAct(() => page.register("g1", element(), { state: "Allowed" }));
+    await inAct(() => page.register("g2", element(), { state: "Denied", kind: "Cannot" }));
     await inAct(() => Promise.resolve());
     const tab = panel(dock.root);
 
@@ -111,7 +111,7 @@ describe("the Guards tab, with and without what it reads (DVISL-05)", () => {
 describe("a guard whose decision the log holds (DVISL-07, ADR-QD-243)", () => {
   it("offers Show decision, which selects its decision in the Log and gives the panel focus", async () => {
     const { page, dock } = await openGuards([stored("e1", 1)]);
-    page.register("g1", element(), { state: "Allowed", decisionId: "e1" });
+    await inAct(() => page.register("g1", element(), { state: "Allowed", decisionId: "e1" }));
     await inAct(() => Promise.resolve());
 
     await inAct(() => byTestId(panel(dock.root), "qadi-show-decision")[0]?.click());
@@ -123,8 +123,8 @@ describe("a guard whose decision the log holds (DVISL-07, ADR-QD-243)", () => {
 
   it("states the model's reason, in plain text with no Show decision, when the log does not hold it", async () => {
     const { page, dock } = await openGuards([stored("e1", 1)]);
-    page.register("g1", element(), { state: "Allowed", decisionId: "from-the-server" });
-    page.register("g2", element(), { state: "Allowed" });
+    await inAct(() => page.register("g1", element(), { state: "Allowed", decisionId: "from-the-server" }));
+    await inAct(() => page.register("g2", element(), { state: "Allowed" }));
     await inAct(() => Promise.resolve());
     const tab = panel(dock.root);
 
@@ -137,8 +137,8 @@ describe("a guard whose decision the log holds (DVISL-07, ADR-QD-243)", () => {
 
   it("states that a failed gate failed, and a gate being re-checked is re-checking, with no decision to show", async () => {
     const { page, dock } = await openGuards();
-    page.register("g1", element(), { state: "Failed" });
-    page.register("g2", element(), { state: "Rechecking" });
+    await inAct(() => page.register("g1", element(), { state: "Failed" }));
+    await inAct(() => page.register("g2", element(), { state: "Rechecking" }));
     await inAct(() => Promise.resolve());
 
     expect(byTestId(panel(dock.root), "qadi-instance-no-decision").map((note) => note.textContent)).toEqual(["failed", "re-checking"]);
@@ -148,17 +148,18 @@ describe("a guard whose decision the log holds (DVISL-07, ADR-QD-243)", () => {
 describe("a guard the lens cannot outline (DVISL-07)", () => {
   it("lists an Effect UI gate with the lens's reason, disables highlight, and draws no box for it under the lens", async () => {
     const { page, dock } = await openGuards();
-    page.register("ui", undefined, { binding: "effect-ui", state: "Allowed" });
+    await inAct(() => page.register("ui", undefined, { binding: "effect-ui", state: "Allowed" }));
     await inAct(() => Promise.resolve());
     const tab = panel(dock.root);
 
     expect(byTestId(tab, "qadi-instance-unlocatable")[0]?.textContent).toBe(HEADLESS_REASON);
     const highlight = byTestId(tab, "qadi-highlight")[0];
-    expect(highlight?.textContent).toBe("highlight 0");
-    expect(highlight?.getAttribute("aria-disabled")).toBe("true");
-    expect(highlight?.getAttribute("title")).toBe("none of these guards has an element to point at");
+    if (highlight === undefined) throw new Error("no highlight button");
+    expect(highlight.textContent).toBe("highlight 0");
+    expect(highlight.getAttribute("aria-disabled")).toBe("true");
+    expect(highlight.getAttribute("title")).toBe("none of these guards has an element to point at");
 
-    await inAct(() => highlight?.click());
+    await inAct(() => highlight.click());
     await inAct(() => dock.within.getByRole("button", "Lens").click());
 
     expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(1);
@@ -167,7 +168,7 @@ describe("a guard the lens cannot outline (DVISL-07)", () => {
 
   it("shows a gate inside a closed shadow root its own reason, never the headless one", async () => {
     const { page, dock } = await openGuards();
-    page.register("closed", insideClosedRoot(), { state: "Allowed" });
+    await inAct(() => page.register("closed", insideClosedRoot(), { state: "Allowed" }));
     await inAct(() => Promise.resolve());
 
     expect(byTestId(panel(dock.root), "qadi-instance-unlocatable")[0]?.textContent).toBe(CLOSED_ROOT_REASON);
@@ -175,8 +176,8 @@ describe("a guard the lens cannot outline (DVISL-07)", () => {
 
   it("does not mark a locatable gate unlocatable, and counts only it in highlight", async () => {
     const { page, dock } = await openGuards();
-    page.register("here", element(), { state: "Allowed" });
-    page.register("ui", undefined, { binding: "effect-ui" });
+    await inAct(() => page.register("here", element(), { state: "Allowed" }));
+    await inAct(() => page.register("ui", undefined, { binding: "effect-ui" }));
     await inAct(() => Promise.resolve());
     const tab = panel(dock.root);
 

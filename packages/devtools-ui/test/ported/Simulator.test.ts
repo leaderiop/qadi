@@ -210,10 +210,21 @@ describe("Simulator", () => {
 
   describe("a run left behind — C4", () => {
     it("is dropped when the policy changes while it runs", async () => {
+      // The resolver waits on a latch the test opens after the switch, so the run is known to be in flight when the policy
+      // changes and to be released after, however loaded the machine is.
+      let release: () => void = () => undefined;
+      const latch = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const asked = { value: false };
       const slowPorts = portsLayer({
         AttributeResolver: Layer.succeed(AttributeResolver, {
           name: "slow",
-          resolve: () => Effect.sleep("40 millis").pipe(Effect.as(9)),
+          resolve: () =>
+            Effect.sync(() => void (asked.value = true)).pipe(
+              Effect.andThen(Effect.promise(() => latch)),
+              Effect.as(9),
+            ),
         }),
       });
       const { dock } = await mountSimulator({
@@ -222,8 +233,13 @@ describe("Simulator", () => {
       });
       await click(one(dock, "qadi-source-Live"));
       await click(one(dock, "qadi-simulator-run"));
+      await inAct(() => vi.waitFor(() => assert.isTrue(asked.value)));
       await choose(one(dock, "qadi-simulator-policy"), "1");
-      await inAct(() => new Promise((resolve) => setTimeout(resolve, 120)));
+      release();
+      // The scheduler hops a stale result would need after the resolver returns are ordered, not timed.
+      await inAct(async () => {
+        for (let tick = 0; tick < 10; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+      });
 
       assert.isNull(maybe(dock, "qadi-simulator-result"));
       // And the buttons are not left disabled by the run that never reported.

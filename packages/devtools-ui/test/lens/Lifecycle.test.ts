@@ -4,7 +4,9 @@
  * listeners removed as were added, on `document` and on `window` both.
  *
  * The count wraps `addEventListener` and `removeEventListener` on both for the test's duration
- * and restores them after. happy-dom has no layout and no hit testing, so the pick's hit is
+ * and restores them after, and keeps the set of listeners still registered, keyed as the DOM keys
+ * them (type, listener and capture flag): a removal that names another capture flag, or a listener
+ * never added, leaves the set non-empty or empty for the right reason, where equal counts could cancel. happy-dom has no layout and no hit testing, so the pick's hit is
  * stubbed (`../support/lensPage.ts`).
  */
 import { assert, describe, it } from "@effect/vitest";
@@ -25,19 +27,45 @@ afterEach(() => {
 interface Count {
   added: number;
   removed: number;
+  /** The listeners registered and not yet removed, as `type|listener id|capture`. */
+  readonly live: Set<string>;
 }
+
+const identities = new WeakMap<object, number>();
+let issued = 0;
+
+/** A listener's identity: a function or an object with `handleEvent`, numbered as first seen. */
+const identityOf = (listener: EventListenerOrEventListenerObject | null): number => {
+  if (listener === null) return -1;
+  const known = identities.get(listener);
+  if (known !== undefined) return known;
+  issued += 1;
+  identities.set(listener, issued);
+  return issued;
+};
+
+const captureOf = (options: boolean | AddEventListenerOptions | EventListenerOptions | undefined): boolean =>
+  typeof options === "boolean" ? options : (options?.capture ?? false);
+
+const keyOf = (
+  type: string,
+  listener: EventListenerOrEventListenerObject | null,
+  options: boolean | AddEventListenerOptions | EventListenerOptions | undefined,
+): string => `${type}|${String(identityOf(listener))}|${String(captureOf(options))}`;
 
 /** Counts the listeners `target` was given and had taken away, until the returned restore runs. */
 const counting = (target: EventTarget): { readonly count: Count; readonly restore: () => void } => {
-  const count: Count = { added: 0, removed: 0 };
+  const count: Count = { added: 0, removed: 0, live: new Set() };
   const add = target.addEventListener;
   const remove = target.removeEventListener;
   target.addEventListener = (...args: Parameters<EventTarget["addEventListener"]>) => {
     count.added += 1;
+    count.live.add(keyOf(args[0], args[1], args[2]));
     add.apply(target, args);
   };
   target.removeEventListener = (...args: Parameters<EventTarget["removeEventListener"]>) => {
     count.removed += 1;
+    count.live.delete(keyOf(args[0], args[1], args[2]));
     remove.apply(target, args);
   };
   return {
@@ -93,8 +121,8 @@ describe("unmount while the lens is on, a popover is open and a flash is running
         yield* Scope.close(scope, Exit.void);
 
         assert.strictEqual(overlayHosts().length, 0, "no overlay host remains");
-        assert.strictEqual(onDocument.count.removed, onDocument.count.added, "document listeners added equal removed");
-        assert.strictEqual(onWindow.count.removed, onWindow.count.added, "window listeners added equal removed");
+        assert.deepStrictEqual([...onDocument.count.live], [], "no document listener is still registered");
+        assert.deepStrictEqual([...onWindow.count.live], [], "no window listener is still registered");
         yield* TestClock.adjust("2 seconds");
         assert.strictEqual(published, 0, "the flash fiber was interrupted: its expiry published nothing");
         assert.deepStrictEqual([...driver.flashing.getSnapshot()], ["g"], "nothing expired it");

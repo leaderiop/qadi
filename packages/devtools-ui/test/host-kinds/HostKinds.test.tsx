@@ -16,13 +16,22 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach } from "vitest";
+import { afterEach, beforeAll } from "vitest";
 import { devtoolsMount } from "../../src/effect-ui/DevtoolsMount.ts";
 import { mountDevtools } from "../../src/MountDevtools.ts";
 import { QadiDevtools } from "../../src/react/QadiDevtools.tsx";
 import { mountPage } from "../effect-ui/support.ts";
 
-afterEach(cleanup);
+const plain: Array<{ readonly container: HTMLElement; readonly unmount: () => void }> = [];
+
+// Released after the test, whether or not its body reached the end (`unmount` is idempotent).
+afterEach(() => {
+  cleanup();
+  for (const { container, unmount } of plain.splice(0)) {
+    unmount();
+    container.remove();
+  }
+});
 
 const hostsOf = (container: Element): ReadonlyArray<Element> =>
   Array.from(container.querySelectorAll("div")).filter((element) => element.shadowRoot !== null);
@@ -40,11 +49,9 @@ describe("every host kind mounts through mountDevtools (DVISL-08)", () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     const handle = mountDevtools(container, {});
+    plain.push({ container, unmount: handle.unmount });
 
     assertMountedThroughTheIsland(container, container);
-
-    handle.unmount();
-    container.remove();
   });
 
   it("a <QadiDevtools> leaves one host with an open root, and its mount point refuses a second mount", () => {
@@ -62,8 +69,6 @@ describe("every host kind mounts through mountDevtools (DVISL-08)", () => {
       if (point === null || point === undefined) return yield* Effect.die(new Error("no mount point"));
 
       assertMountedThroughTheIsland(page.container, point);
-
-      yield* page.end;
     }),
   );
 });
@@ -125,7 +130,11 @@ const strays = (reaches: ReadonlyArray<Reach>, framework: ReadonlySet<string>): 
   });
 
 describe("each wrapper imports only its framework, the one mount and the option types", () => {
-  const reaches = reachesOfWrappers();
+  // Read when the file runs, not while it is collected: a missing scan or a slow child fails these cases, not the file.
+  let reaches: ReadonlyArray<ReadonlyArray<Reach>> = [];
+  beforeAll(() => {
+    reaches = reachesOfWrappers();
+  });
 
   it("src/react/QadiDevtools.tsx reaches `react`, ../MountDevtools.ts and types of ../Options.ts", () => {
     const own = reaches[0] ?? [];
