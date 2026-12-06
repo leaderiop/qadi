@@ -86,7 +86,7 @@ status: complete
 | ---- | ---- | -- |
 | adr-island | ADR | ADR-QD-242 |
 | adr-decision-id | ADR | ADR-QD-243 |
-| adr-kit | ADR | ADR-QD-244 (written only on the Effect UI verdict; on the React verdict a recorded gap) |
+| adr-kit | ADR | ADR-QD-244 (written only on the Effect UI verdict; on the React verdict a recorded gap). **Amended by plan 24 (verdict: react): ADR-QD-244 is an unused number and stays a gap; no kit ADR is written.** |
 | beh-island-mount | BEH | BEH-QD-933 |
 | beh-island-styles | BEH | BEH-QD-934 |
 | beh-island-isolation | BEH | BEH-QD-935 |
@@ -174,7 +174,7 @@ The commit trailer is the one the dispatch's standing constraints name (`Claude 
 
 - ADR-QD-241 is amended as well as the five ADRs the phase decision names, because the model's store list (13 to 15) is that ADR's subject. Its note says BEH-QD-700's list grows with it.
 - `makeExternalStore` and `ExternalStore` join the pre-stated public list so the island's sessions reuse the model's store and its listener isolation (ADR-QD-177). Decided autonomously.
-- `adr-kit` (ADR-QD-244) is reserved and unwritten.
+- `adr-kit` (ADR-QD-244) is reserved and unwritten. Plan 24 amendment: the verdict is `react`, so it stays an unused number, a recorded gap.
 - DVISL-08 has no probe category in the coverage report; it is carried by the requirement rewrite here and the wrapper tests in plan 25.
 
 ## Known Stubs
