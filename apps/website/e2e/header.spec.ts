@@ -679,3 +679,48 @@ test.describe("icons", () => {
     });
   }
 });
+
+test.describe("the 404", () => {
+  const NOT_FOUND = "/no-such-page/";
+  const actions = (page: Page) => page.locator(".sl-link-button");
+
+  test("SUX-06: an unknown path says Page not found, offers three actions, and carries the one header and its card", async ({ page }) => {
+    await page.goto(NOT_FOUND, { waitUntil: "load" });
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+    await expect(page.getByText("Nothing is published at this address. The page may have moved, or the link may be mistyped.")).toBeVisible();
+    expect(
+      await actions(page).evaluateAll((anchors) => anchors.map((a) => ({ label: a.textContent?.trim() ?? "", href: a.getAttribute("href") ?? "" }))),
+    ).toEqual([
+      { label: "Go to the home page", href: "/" },
+      { label: "Open the docs", href: "/docs/" },
+      { label: "Search the site", href: "/docs/#search" },
+    ]);
+    await expect(page.locator(".brand-link").first()).toHaveAttribute("href", "/");
+    expect(await linksOf(page)).toEqual(NAV_LINKS.map(({ href, label }) => ({ label, href })));
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://qadi.dev/og/404.png");
+    // The three actions are DESIGN.md's buttons: 6px radius, whole 44px targets.
+    expect(await actions(page).evaluateAll((a) => a.map((e) => getComputedStyle(e).borderTopLeftRadius))).toEqual(["6px", "6px", "6px"]);
+    expect(await withoutHitArea44(actions(page)), "actions without a whole 44px hit area").toStrictEqual([]);
+  });
+
+  test.describe("at 360px", () => {
+    test.use({ viewport: { width: 360, height: 900 } });
+
+    test("SUX-06: the three actions wrap with no sideways scroll and each keeps a 44px target", async ({ page }) => {
+      await page.goto(NOT_FOUND, { waitUntil: "load" });
+      await expect(actions(page)).toHaveCount(3);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
+      expect(await withoutHitArea44(actions(page)), "actions without a whole 44px hit area").toStrictEqual([]);
+    });
+  });
+
+  test.describe("the search dialog's close button at 390px", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("SUX-06: reads Close search, the UI-SPEC's copy, from the site's own i18n entry", async ({ page }) => {
+      await page.goto("/docs/#search", { waitUntil: "load" });
+      await expect(dialogOf(page)).toHaveJSProperty("open", true);
+      await expect(dialogOf(page).locator("button[data-close-modal]")).toHaveText("Close search");
+    });
+  });
+});

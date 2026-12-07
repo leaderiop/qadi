@@ -184,7 +184,8 @@ export const checkLinks = ({ pages, files, floor, presetIds = new Set() }) => {
     }
     if (!held) problems.push('[empty-input] no docs page holds the sidebar (<ul class="top-level">)');
     else {
-      // The docs index is the sidebar's own home, so it counts as reached.
+      // The docs index is the sidebar's own home, so it counts as reached. The 404 entry is a Starlight route built
+      // at `/404.html`, outside `/docs/`, so this rule never reads it; the self-check plants one to prove that.
       const unreached = docs.filter((key) => key !== "/docs/index.html" && !hit.has(key));
       for (const key of unreached) problems.push(`[orphan-page] ${key.slice(0, -"index.html".length)}: no sidebar link reaches it`);
       reached = docs.length - unreached.length;
@@ -344,6 +345,7 @@ export const LINKS_SELF_CHECK = Object.freeze([
   }),
   planted("a #search link to a page without site-search", "[missing-fragment]", withBody("/index.html", '<a href="/docs/a/#search">x</a>')),
   planted("a docs page no sidebar link reaches", "[orphan-page]", { "/docs/z/index.html": page("", SIDEBAR) }),
+  planted("a built 404 outside the docs tree is not an orphan", [], { "/404.html": page("", "<p>Page not found</p>") }),
   planted("a scan below the floor", "[link-floor]", {}, 1000),
   planted("no page at all", "[empty-input]", { "/index.html": null, "/docs/index.html": null, "/docs/a/index.html": null }),
   planted("docs pages with no sidebar", "[empty-input]", { "/docs/index.html": page("", ""), "/docs/a/index.html": page("", "") }),

@@ -13,7 +13,8 @@
  */
 
 /** Removes ANSI colour and cursor codes. */
-const stripAnsi = (text) => text.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "");
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, "g");
+const stripAnsi = (text) => text.replace(ANSI, "");
 
 // A warning runs to the end of its line, or to where the next timestamp and `[WARN]` begin.
 const WARNING = /\[WARN\]\s+(\[[^\]\n]+\])\s+(.*?)(?=\d{2}:\d{2}:\d{2}\s+\[WARN\]|$)/gm;
@@ -27,10 +28,6 @@ export const warningsOf = (text) =>
  * entry that accepts one is a reviewed edit.
  */
 export const BUILD_WARNING_ALLOW = Object.freeze([
-  Object.freeze({
-    line: '[WARN] [content] The collection "i18n" does not exist or is empty. Please check your content config file for errors.',
-    reason: "Starlight reads an optional UI-strings collection this site does not define",
-  }),
   Object.freeze({
     line: "[WARN] [build] Could not render `/404` from route `/[...slug]` as it conflicts with higher priority route `/404`.",
     reason:
