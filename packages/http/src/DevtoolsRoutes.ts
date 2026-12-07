@@ -12,6 +12,7 @@
 import * as Layer from "effect/Layer";
 import type * as Effect from "effect/Effect";
 import type * as Schema from "effect/Schema";
+import { hasPermission } from "@qadi/core";
 import type { DecisionLog, Permission, Policy } from "@qadi/core";
 import { decisionBacklogRoute } from "./DecisionBacklogRoute.ts";
 import { decisionStreamRoute } from "./DecisionStreamRoute.ts";
@@ -21,11 +22,12 @@ import type { DevtoolsCorsOptions } from "./DevtoolsCors.ts";
 import type { DevtoolsRoute } from "./DevtoolsRouteAddress.ts";
 import { diagnosticsRoute } from "./DiagnosticsRoute.ts";
 import { permissionRegistryRoute } from "./PermissionRegistryRoute.ts";
+import { remediesRoute } from "./RemediesRoute.ts";
 
 /**
  * How `devtoolsRoutes` serves: `prefix` for every route, `onRefused` for the stream and the
  * backlog, `reauth` for the stream (on by default, `"off"` to opt out, as `decisionStreamRoute`
- * states), and `diagnostics` for the host's diagnostics reading.
+ * states), `diagnostics` for the host's diagnostics reading, and `remedies` for the remedies grant.
  */
 export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
   /**
@@ -33,6 +35,12 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
    * same guard. Absent, no diagnostics route is mounted (see `diagnosticsRoute`).
    */
   readonly diagnostics?: Effect.Effect<Schema.Json>;
+  /**
+   * The remedies grant (ADR-QD-246): its own permission and policy (absent, `hasPermission(permission)`),
+   * served at `devtoolsPath("remedies", prefix)` as `remediesRoute` answers. Absent, no remedies route is
+   * mounted. It is guarded by this permission alone: the read permission never grants remedies.
+   */
+  readonly remedies?: { readonly permission: Permission; readonly policy?: Policy | undefined };
   /**
    * The origins that may read the routes from another origin, answered ahead of the guard by
    * `devtoolsCors` (BEH-QD-913). Absent, no CORS header is sent.
@@ -43,7 +51,8 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
 /**
  * Mounts `decisionStreamRoute`, `decisionBacklogRoute` and `permissionRegistryRoute`, and
  * `diagnosticsRoute` when `options.diagnostics` is given, each behind `permission` and `policy`,
- * at `devtoolsPath(route, options.prefix)`.
+ * at `devtoolsPath(route, options.prefix)`, and `remediesRoute` when `options.remedies` is given,
+ * behind that option's own permission and policy.
  *
  * `log` is anything that can `read` and `snapshot`, a `DecisionLog` or a structural fake, so the
  * routes cannot write to the log they serve. The stream reauthorizes by default, and a revocation
@@ -61,13 +70,23 @@ export const devtoolsRoutes = <P extends Permission>(
     decisionBacklogRoute(permission, policy, log, options),
     permissionRegistryRoute(permission, policy, options),
   );
-  const served = options?.diagnostics === undefined
+  const withDiagnostics = options?.diagnostics === undefined
     ? routes
     : Layer.merge(routes, diagnosticsRoute(permission, policy, options.diagnostics, options));
+  const remedies = options?.remedies;
+  const served = remedies === undefined
+    ? withDiagnostics
+    : Layer.merge(
+        withDiagnostics,
+        remediesRoute(remedies.permission, remedies.policy ?? hasPermission(remedies.permission), options),
+      );
   if (options?.cors === undefined) return served;
-  const mounted: ReadonlyArray<DevtoolsRoute> =
-    options.diagnostics === undefined
-      ? ["decisions", "backlog", "permissions"]
-      : ["decisions", "backlog", "permissions", "diagnostics"];
+  const mounted: ReadonlyArray<DevtoolsRoute> = [
+    "decisions",
+    "backlog",
+    "permissions",
+    ...(options.diagnostics === undefined ? [] : (["diagnostics"] as const)),
+    ...(remedies === undefined ? [] : (["remedies"] as const)),
+  ];
   return Layer.merge(served, devtoolsCors({ ...options.cors, prefix: options.prefix, routes: mounted }));
 };

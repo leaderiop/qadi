@@ -48,7 +48,7 @@ export interface DevtoolsCorsOptions {
   readonly credentials?: boolean | undefined;
   /** The prefix the routes are mounted under, as `devtoolsPath` takes it. */
   readonly prefix?: `/${string}` | undefined;
-  /** The routes the layer acts on. Absent, all four. */
+  /** The routes the layer acts on. Absent, every devtools route. */
   readonly routes?: ReadonlyArray<DevtoolsRoute> | undefined;
 }
 
@@ -88,7 +88,7 @@ const varyOrigin = (response: HttpServerResponse.HttpServerResponse) => {
       : HttpServerResponse.setHeader(response, "vary", `${existing}, Origin`);
 };
 
-const ALL_ROUTES: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics"];
+const ALL_ROUTES: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics", "remedies"];
 
 /**
  * The layer that answers CORS for the devtools routes, for an allowlisted origin.
