@@ -9,7 +9,7 @@
  */
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import { dock, dockHost, grid, openDock, pill } from "./dock.ts";
+import { dock, dockHost, grid, openDock, pill, showPill } from "./dock.ts";
 
 /** The properties the dock states for itself and a host could change: text, box model, colour. */
 const PROPERTIES = [
@@ -33,7 +33,7 @@ const read = (locator: Locator): Promise<Record<string, string>> =>
 
 /** The pill, then, once the dock is open, a tab, a grid row and the status strip. */
 const readDock = async (page: Page): Promise<Record<string, Record<string, string>>> => {
-  await expect(pill(page)).toBeVisible();
+  await showPill(page);
   const collapsed = await read(pill(page));
   await openDock(page);
   const row = grid(page).locator('[role="row"][aria-rowindex]:not([aria-rowindex="1"])');
@@ -82,7 +82,7 @@ test.describe("a hostile host and the dock leave each other's styles alone (DVIS
 
   test("the pill, the open dock and the bottom separator compute what the stylesheet states", async ({ page }) => {
     await page.goto("/");
-    await expect(pill(page)).toBeVisible();
+    await showPill(page);
     await expect(pill(page)).toHaveCSS("position", "fixed");
     await expect(pill(page)).toHaveCSS("height", "36px");
 

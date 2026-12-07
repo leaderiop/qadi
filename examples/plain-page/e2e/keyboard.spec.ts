@@ -7,12 +7,12 @@
  * open shadow root, which the page's own selectors cannot reach and the lens must descend into.
  */
 import { expect, test } from "@playwright/test";
-import { TOGGLE_CHORD, computed, dock, expectRing, focusedInDock, openDock, pill } from "./dock.ts";
+import { TOGGLE_CHORD, computed, dock, expectRing, focusedInDock, openDock, pill, showPill } from "./dock.ts";
 
 test.describe("the toggle by code (DVISL-04)", () => {
   test("Alt+Shift+KeyQ opens the dock and collapses it again, and focus follows", async ({ page }) => {
     await page.goto("/");
-    await expect(pill(page)).toBeVisible();
+    await showPill(page);
     await page.keyboard.press(TOGGLE_CHORD);
     await expect(dock(page)).toBeVisible();
     expect(await focusedInDock(page)).toMatchObject({ role: "tab", selected: "true" });
@@ -25,7 +25,7 @@ test.describe("the toggle by code (DVISL-04)", () => {
 
   test("the chord is ignored inside a host input, and works again outside it", async ({ page }) => {
     await page.goto("/");
-    await expect(pill(page)).toBeVisible();
+    await showPill(page);
     await page.getByTestId("host-input").focus();
     await page.keyboard.press(TOGGLE_CHORD);
     await expect(dock(page)).toHaveCount(0);
@@ -48,7 +48,7 @@ const focusedTab = async (page: Parameters<typeof focusedInDock>[0]): Promise<st
 test.describe("the tablist, the grid and the ring on every keyboard stop (DVISL-04)", () => {
   test("Tab reaches the pill, Enter opens, the tablist and the grid answer their keys, Enter inspects", async ({ page }) => {
     await page.goto("/");
-    await expect(pill(page)).toBeVisible();
+    await showPill(page);
     // The last focusable thing before the dock in the page's order: Tab goes from it to the pill.
     await page.getByTestId("open-host-dialog").focus();
     await page.keyboard.press("Tab");

@@ -14,7 +14,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { dock, grid, openDock, pill } from "./dock.ts";
+import { dock, grid, openDock, showPill } from "./dock.ts";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -112,7 +112,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     test("the collapsed pill has no violation", async ({ page }) => {
       await page.goto("/");
-      await expect(pill(page)).toBeVisible();
+      await showPill(page);
       expect(await violationsIn(page, DOCK_ROOT)).toEqual([]);
     });
 

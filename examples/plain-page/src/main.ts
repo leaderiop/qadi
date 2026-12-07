@@ -6,6 +6,9 @@
  * global. Two query parameters let a spec read the page two ways: `hostile=off` drops the hostile
  * stylesheet (the reference the dock's computed styles are compared with), and `mount=button` leaves the
  * mounting to a host button (so a host element's styles are read before and after).
+ *
+ * The mount is the one call a host writes. In a production build it is Dormant until the toggle chord's probe of
+ * `/api/__diagnostics` answers 200, which the preview server decides (`vite.config.ts`).
  */
 import {
   Allow,

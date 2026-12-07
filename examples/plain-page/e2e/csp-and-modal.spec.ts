@@ -7,32 +7,10 @@
  */
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import { TOGGLE_CHORD, dock, openDock, pill } from "./dock.ts";
+import { TOGGLE_CHORD, dock, openDock, pill, showPill, watchPolicy } from "./dock.ts";
 
 /** `#1c1f26`, the dark set's `--qd-raised`, as the browser computes it. */
 const DARK_RAISED = "rgb(28, 31, 38)";
-
-/** Records every policy violation the page reports, and every console error, from before the page's scripts run. */
-const watchPolicy = async (page: Page): Promise<{ readonly violations: () => Promise<ReadonlyArray<string>>; readonly errors: ReadonlyArray<string> }> => {
-  const errors: Array<string> = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  await page.addInitScript(() => {
-    const seen: Array<string> = [];
-    Reflect.set(window, "__violations", seen);
-    document.addEventListener("securitypolicyviolation", (event) => {
-      seen.push(`${event.violatedDirective} ${event.blockedURI} ${event.sourceFile}`);
-    });
-  });
-  return {
-    violations: () => page.evaluate(() => {
-      const seen: unknown = Reflect.get(window, "__violations");
-      return Array.isArray(seen) ? seen.map(String) : [];
-    }),
-    errors,
-  };
-};
 
 test.describe("the dock under style-src 'self' (DVISL-03, ADR-QD-242)", () => {
   test.use({ colorScheme: "dark" });
@@ -42,7 +20,7 @@ test.describe("the dock under style-src 'self' (DVISL-03, ADR-QD-242)", () => {
     const response = await page.goto("/");
     expect(response?.headers()["content-security-policy"]).toBe("style-src 'self'; script-src 'self'");
 
-    await expect(pill(page)).toBeVisible();
+    await showPill(page);
     // Styled: the dark `--qd-raised`, set by the adopted sheet, and not the browser's button grey.
     await expect(pill(page)).toHaveCSS("background-color", DARK_RAISED);
     expect(await policy.violations()).toEqual([]);
@@ -52,7 +30,7 @@ test.describe("the dock under style-src 'self' (DVISL-03, ADR-QD-242)", () => {
   test("the policy bites: an inline style element is refused, so a clean run is not vacuous", async ({ page }) => {
     const policy = await watchPolicy(page);
     await page.goto("/");
-    await expect(pill(page)).toBeVisible();
+    await showPill(page);
     await page.evaluate(() => {
       const style = document.createElement("style");
       style.textContent = "body { color: blue; }";
@@ -96,7 +74,7 @@ const centreOf = async (locator: Locator): Promise<{ readonly x: number; readonl
 test.describe("a host modal dialog beside the dock (ADR-QD-242 addendum, Host modals)", () => {
   test("showModal() puts the dock behind the dialog's backdrop and out of reach; closing the dialog gives it back", async ({ page }) => {
     await page.goto("/");
-    await expect(pill(page)).toBeVisible();
+    await showPill(page);
     const pillCentre = await centreOf(pill(page));
     expect(await hitAt(page, pillCentre), "before the dialog, the point is the dock's").toBe("div");
 

@@ -41,9 +41,10 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
       res.end();
     }
   } else if (path === "/api/__decisions") {
-    // An open event stream that never sends an event, closed when the page goes.
+    // An empty log as the real route serves one: no record, the one `synced` frame, then held open until the page
+    // goes. Without `synced` the client waits out its sync timeout before it shows any record of its own.
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
-    res.flushHeaders();
+    res.write('event: synced\ndata: {"backlog":0}\n\n');
   } else next();
 };
 
