@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-245                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
+> | Change History | 1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
 
 ---
 
@@ -318,6 +318,27 @@ ADR-QD-242 (the mount resolves through `#mount`, and the wrappers read the provi
 Negative type pins with positive twins and a unit test per refusal for the server; both resolutions of the packed artifact, the
 sentinel closure and the on-demand runtime check in gate 14; the syntax-tree global-write rule with planted violations; the three
 example production e2e specs and the plain page's CSP cases; and the surface comparison, which must equal the lines below.
+
+## The pre-stated surface diff
+
+`node scripts/surface-diff.mjs compare` from the snapshot taken before the phase's first edit (the phase directory's
+`123-surface-base.json`, from a fresh `pnpm build`) to a snapshot of the final build must print exactly these lines, with no removal
+and no kind change:
+
+```
+ADDED @qadi/devtools FetchDiagnosticsOptions (type)
+ADDED @qadi/devtools RemoteDiagnostics (type)
+ADDED @qadi/devtools fetchDiagnostics (value)
+ADDED @qadi/devtools-ui DevtoolsLoad (type)
+ADDED @qadi/react ProvidedDevtoolsFeed (type)
+ADDED @qadi/react useProvidedDevtoolsFeed (value)
+ENTRY @qadi/devtools/server is only in the second snapshot
+```
+
+`compare` prints a new entry point as that one `ENTRY` line and does not list the names under it. The names `@qadi/devtools/server`
+must export are `devtoolsServer` (value), and `DevtoolsServerOptions`, `DevtoolsServer` and `DevtoolsDeployment` (types); the
+exact-shape type pins and the packed-package probe hold them, one name each. In the phase's `123-surface-expected.txt` they are
+`#` lines, which the comparison ignores. Any name a later plan adds is recorded in its SUMMARY and joins that file in the same commit.
 
 ## Related
 
