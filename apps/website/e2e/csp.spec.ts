@@ -30,18 +30,21 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the default scenario runs under the page CSP with no violation, and the fonts swap", async ({ page }) => {
+test("the default scenario runs under the page CSP with no violation, and the self-hosted faces load", async ({
+  page,
+}) => {
   await page.goto("/playground/", { waitUntil: "load" });
   await page.locator("#run").click();
   await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow");
 
   expect(await page.evaluate(() => window.__cspViolations ?? ["listener missing"])).toEqual([]);
   expect(consoleMessages).toEqual([]);
-  // HeadFonts' `onload` handler ran under the `script-src-attr` hash.
-  await expect(page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]')).toHaveAttribute(
-    "media",
-    "all",
+  // `font-src 'self'` admits the faces: one Plex Sans face from the page's own origin is loaded.
+  await page.evaluate(() => document.fonts.ready);
+  const loaded = await page.evaluate(() =>
+    [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family.replaceAll('"', "")),
   );
+  expect(loaded.filter((family) => family.startsWith("IBM Plex Sans")).length).toBeGreaterThan(0);
 });
 
 /**
@@ -52,9 +55,8 @@ test("the default scenario runs under the page CSP with no violation, and the fo
 const SHIPPED_CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "script-src-attr 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "worker-src 'self'",
   "connect-src 'self'",
@@ -77,6 +79,12 @@ test.describe("with the code editor loaded", () => {
     expect(consoleMessages).toEqual([]);
     await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", SHIPPED_CSP);
   });
+});
+
+test("the shipped CSP admits the site's own fonts and no eval or wasm source", () => {
+  expect(SHIPPED_CSP).toContain("font-src 'self'");
+  expect(SHIPPED_CSP).not.toContain("'unsafe-eval'");
+  expect(SHIPPED_CSP).not.toContain("'wasm-unsafe-eval'");
 });
 
 test("the built playground page holds no inline script", () => {

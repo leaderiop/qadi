@@ -1,0 +1,11 @@
+---
+/**
+ * Starlight's `Head` override: its default head, then the self-hosted brand faces, so the docs read the same faces
+ * as the standalone pages (SUX-04, SUX-05).
+ */
+import Default from "@astrojs/starlight/components/Head.astro";
+import HeadFonts from "./HeadFonts.astro";
+---
+
+<Default><slot /></Default>
+<HeadFonts />

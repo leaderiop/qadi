@@ -1,10 +1,63 @@
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import starlight from "@astrojs/starlight";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 
+// Fontsource 5.3.0's own latin `unicode-range`, the same on every Latin face below.
+const LATIN = (
+  "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+).split(",");
+const face = (pkg, weight) => ({
+  src: [`@fontsource/${pkg}/files/${pkg}-latin-${weight}-normal.woff2`],
+  weight,
+  style: "normal",
+  unicodeRange: LATIN,
+});
+
 export default defineConfig({
   site: "https://qadi.dev",
+  // The brand faces, served from the site's own origin from the installed `@fontsource` files; nothing is fetched at
+  // build or by a reader (SUX-04, SUX-05). CSS reads each face through its variable, never its name, which Astro hashes.
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: "Marcellus",
+      cssVariable: "--font-marcellus",
+      fallbacks: ["serif"],
+      options: { variants: [face("marcellus", 400)] },
+    },
+    {
+      provider: fontProviders.local(),
+      name: "IBM Plex Sans",
+      cssVariable: "--font-plex-sans",
+      fallbacks: ["sans-serif"],
+      options: { variants: [face("ibm-plex-sans", 400), face("ibm-plex-sans", 500), face("ibm-plex-sans", 600)] },
+    },
+    {
+      provider: fontProviders.local(),
+      name: "IBM Plex Mono",
+      cssVariable: "--font-plex-mono",
+      fallbacks: ["monospace"],
+      options: { variants: [face("ibm-plex-mono", 400), face("ibm-plex-mono", 500), face("ibm-plex-mono", 600)] },
+    },
+    {
+      provider: fontProviders.local(),
+      name: "IBM Plex Sans Arabic",
+      cssVariable: "--font-plex-arabic",
+      fallbacks: ["sans-serif"],
+      options: {
+        variants: [
+          {
+            src: ["@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2"],
+            weight: 500,
+            style: "normal",
+            // The four letters of the wordmark and the zero-width non-joiner.
+            unicodeRange: ["U+0627", "U+0636", "U+0642", "U+064A", "U+200C"],
+          },
+        ],
+      },
+    },
+  ],
   integrations: [
     sitemap(),
     starlight({
@@ -14,6 +67,7 @@ export default defineConfig({
       customCss: ["./src/styles/starlight.css"],
       routeMiddleware: "./src/route-middleware.ts",
       components: {
+        Head: "./src/components/Head.astro",
         Header: "./src/components/Header.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",
         Sidebar: "./src/components/Sidebar.astro",
