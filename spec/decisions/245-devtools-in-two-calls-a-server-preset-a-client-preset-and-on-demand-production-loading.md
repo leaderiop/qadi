@@ -180,7 +180,8 @@ covers every host.
 **Why it inverts effect's precedent.** Effect resolves `#ui/dev` to the development file by default and to the production file only
 under an explicit `production` condition: a toolchain that says nothing gets the checks. Here the unsafe outcome is the eager one,
 so the default is the on-demand mount, and only a toolchain that says `development` (Vite dev, `next dev`, webpack in development
-mode) gets the eager one. A production build, Node without flags, a test runner and any unknown toolchain all fail closed. A
+mode) gets the eager one. A production build, Node without flags, a test runner that does not set `development` and any unknown toolchain all fail closed; Vite
+resolves `development` whenever `NODE_ENV` is not `production`, so a Vitest suite gets the eager mount (corrected by review fix IN-01, CCR-QD-555). A
 `production` condition for the on-demand module with the eager one as the default was rejected: an unconditioned consumer would get
 the dock eagerly, which is the accident this decision exists to prevent. A flag on the mount was rejected: library source cannot read
 the build mode (AGENTS.md section 6), and a flag defaults to whatever its author thought.

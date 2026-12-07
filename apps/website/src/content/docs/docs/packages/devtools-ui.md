@@ -169,8 +169,9 @@ The package's `#mount` import condition picks one of two mounts, and the default
 
 - Under the **`development`** condition (Vite's dev server, `next dev`, webpack in development mode)
   the eager mount draws the pill at once.
-- Under **every other** condition (a production build, Node without flags, a test runner, a toolchain
-  that says nothing) the **on-demand** mount draws nothing and loads no dock code. It holds only the
+- Under **every other** condition (a production build, Node without flags, a toolchain that says
+  nothing, a test runner that does not set `development`: Vitest and other Vite-based runners do, unless
+  `NODE_ENV` is `production`) the **on-demand** mount draws nothing and loads no dock code. It holds only the
   toggle-chord listener, so the page is Dormant.
 
 The chord, or `handle.open()`, starts one probe: a `GET` of the diagnostics route under `url`, with the

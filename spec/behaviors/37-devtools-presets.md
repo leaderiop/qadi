@@ -540,8 +540,9 @@ ADR-QD-245.
 ```
 REQUIREMENT: `@qadi/devtools-ui` MUST declare `#mount` in `imports` with the keys `types`, `bun`, `development`,
              `default`, in that order. The `development` condition MUST yield the eager mount and every other
-             condition (a production build, Node without flags, a test runner, an unknown toolchain) the
-             on-demand one, `bun` resolving `src` under the same two rules. `MountDevtools.ts` MUST import the
+             condition (a production build, Node without flags, a test runner that does not set `development`, an
+             unknown toolchain) the on-demand one, Vitest and the other Vite-based runners resolving
+             `development` unless `NODE_ENV` is `production`, `bun` resolving `src` under the same two rules. `MountDevtools.ts` MUST import the
              mount through `#mount` and re-export a binding annotated with the public signature, so all three
              entry points (`.`, `./react`, `./effect-ui`) take one switch. The package's own tests MUST resolve
              `#mount` to the eager source (a `vitest` alias).
