@@ -89,7 +89,7 @@ const installCommand = "pnpm add @qadi/core effect";
         </div>
         {/* The whole listing is in the HTML (LAND-01). `landing.js` only moves `data-lit` from one step's lines to
             the next; no line is dimmed and nothing is typed. */}
-        <div style="padding:22px 22px 16px;"><pre class="hero-code" style="margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap;font-family:'IBM Plex Mono',monospace;">{lines.map((line) => (
+        <div style="padding:22px 22px 16px;"><pre class="hero-code" style="margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap;font-family:var(--font-plex-mono);">{lines.map((line) => (
           <span class="line" data-step={line.s} data-lit={line.s === 1 ? "" : undefined}>{line.t.map(([text, tag]) => <span style={`color:${codeColors[tag]}`}>{text}</span>)}</span>
         ))}</pre></div>
         <div style="border-top:1px solid var(--hairline);padding:16px 22px 18px;">

@@ -1,4 +1,4 @@
-import { expect, stubFontHosts, test } from "./fixtures.ts";
+import { expect, recordForeignRequests, test } from "./fixtures.ts";
 
 /** The ceiling for the median cold first decision, in milliseconds (PLAY-01). */
 const BUDGET_MS = 1_500;
@@ -16,10 +16,11 @@ const median = (figures: ReadonlyArray<number>): number => {
  */
 const coldDecision = async (
   browser: import("@playwright/test").Browser,
+  origin: string,
   throttle: number | undefined,
 ): Promise<number> => {
   const context = await browser.newContext();
-  await stubFontHosts(context);
+  const foreign = recordForeignRequests(context, origin);
   try {
     const page = await context.newPage();
     if (throttle !== undefined) {
@@ -31,21 +32,23 @@ const coldDecision = async (
     await page.locator("#run").click();
     await expect(page.locator("#verdict")).toHaveAttribute("data-state", "allow", { timeout: 30_000 });
     const finished = await page.evaluate(() => performance.now());
+    expect(foreign, "requests to a host other than the preview server").toEqual([]);
     return finished - started;
   } finally {
     await context.close();
   }
 };
 
-test("the median cold first decision is within budget", async ({ browser }) => {
+test("the median cold first decision is within budget", async ({ browser, baseURL }) => {
+  if (baseURL === undefined) throw new Error("no baseURL is configured: the cold-start gate needs the preview server's");
   const plain: Array<number> = [];
-  for (let run = 0; run < RUNS; run++) plain.push(await coldDecision(browser, undefined));
+  for (let run = 0; run < RUNS; run++) plain.push(await coldDecision(browser, baseURL, undefined));
   const plainMedian = median(plain);
   console.log(`cold-start: unthrottled runs ms = ${plain.map((ms) => ms.toFixed(1)).join(", ")}`);
   console.log(`cold-start: unthrottled median ms = ${plainMedian.toFixed(1)} (budget ${BUDGET_MS})`);
 
   const throttled: Array<number> = [];
-  for (let run = 0; run < RUNS; run++) throttled.push(await coldDecision(browser, 4));
+  for (let run = 0; run < RUNS; run++) throttled.push(await coldDecision(browser, baseURL, 4));
   console.log(`cold-start: 4x throttled runs ms = ${throttled.map((ms) => ms.toFixed(1)).join(", ")}`);
   console.log(`cold-start: 4x throttled median ms = ${median(throttled).toFixed(1)} (information only)`);
 

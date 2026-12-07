@@ -81,7 +81,7 @@ button:focus-visible,
 }
 
 .mono {
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--font-plex-mono);
 }
 
 /* Visually hidden but present for screen readers — for text equivalents of
@@ -99,7 +99,7 @@ button:focus-visible,
 }
 
 .serif {
-  font-family: "Marcellus", Georgia, "Times New Roman", serif;
+  font-family: var(--font-marcellus);
   font-weight: 400;
   text-wrap: balance;
 }
@@ -430,7 +430,7 @@ button:focus-visible,
   background: var(--ink-chamber);
   border: 1px solid oklch(1 0 0 / 0.14);
   color: var(--parchment-code);
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--font-plex-mono);
   font-size: 11px;
   font-weight: 400;
   letter-spacing: normal;
@@ -667,7 +667,7 @@ body.reveal-armed .reveal.in-view {
     position: absolute;
     top: 8px;
     right: 8px;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-plex-mono);
     font-size: 10px;
     letter-spacing: 0.08em;
     text-transform: uppercase;

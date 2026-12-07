@@ -23,14 +23,23 @@ export const withoutHitArea44 = (locator: Locator): Promise<Array<string>> =>
     }),
   );
 
+/** The schemes whose requests leave the browser; `data:` and `blob:` never do. */
+const NETWORK_SCHEMES = new Set(["http:", "https:", "ws:", "wss:"]);
+
 /**
- * Answers the Google Fonts hosts locally. They are the pages' only external requests, and an unanswered
- * stylesheet preload holds the `load` event, so a spec that reaches them depends on the runner's network.
- * A spec that opens its own context (the cold-start gate) calls this on that context.
+ * Records, without intercepting, every request `context` makes to a host other than `origin`'s, and returns the live
+ * array of their URLs. A listener, not a route: a route pauses every request, and the cold-start gate times a page
+ * against a budget. A spec that opens its own context (the cold-start gate) calls this on that context and expects
+ * the array empty at the end (SUX-04, SUX-05).
  */
-export const stubFontHosts = async (context: BrowserContext): Promise<void> => {
-  await context.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
-  await context.route("https://fonts.gstatic.com/**", (route) => route.abort());
+export const recordForeignRequests = (context: BrowserContext, origin: string): Array<string> => {
+  const own = new URL(origin).host;
+  const foreign: Array<string> = [];
+  context.on("request", (request) => {
+    const url = new URL(request.url());
+    if (NETWORK_SCHEMES.has(url.protocol) && url.host !== own) foreign.push(url.href);
+  });
+  return foreign;
 };
 
 /**
@@ -49,12 +58,14 @@ const modeOf = (page: Page): EditorMode => {
   return mode;
 };
 
-/** `test` with the font hosts stubbed for every spec, so the suite needs no network, and plain text editing by default. */
-export const test = base.extend<{ fontHosts: void; editorMode: EditorMode; editorSetup: void }>({
-  fontHosts: [
-    async ({ context }, use) => {
-      await stubFontHosts(context);
+/** `test` with every spec failing on a request to a host other than the preview server, and plain text editing by default. */
+export const test = base.extend<{ ownOrigin: void; editorMode: EditorMode; editorSetup: void }>({
+  ownOrigin: [
+    async ({ context, baseURL }, use) => {
+      if (baseURL === undefined) throw new Error("no baseURL is configured: the own-origin fixture needs the preview server's");
+      const foreign = recordForeignRequests(context, baseURL);
       await use();
+      expect(foreign, "requests to a host other than the preview server").toEqual([]);
     },
     { auto: true },
   ],

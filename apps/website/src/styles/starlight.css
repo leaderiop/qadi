@@ -43,7 +43,7 @@
 /* Headings read as a ruling, not a citation — Marcellus, everywhere except
    the sidebar/nav chrome, which stays in the mono/sans "evidence" register. */
 main :is(h1, h2, h3, h4, h5, h6) {
-  font-family: "Marcellus", Georgia, "Times New Roman", serif;
+  font-family: var(--font-marcellus);
   font-weight: 400;
 }
 
@@ -175,7 +175,7 @@ button[data-open-modal] {
   max-width: none;
   height: auto;
   gap: 0.5rem;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--font-plex-mono);
   font-size: 0.8125rem;
   color: oklch(0.75 0.01 260);
 }
@@ -246,7 +246,7 @@ starlight-menu-button[aria-expanded="true"] button {
   box-shadow: none;
 }
 .sl-banner code {
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--font-plex-mono);
   font-size: 13px;
   font-weight: 400;
   color: oklch(0.82 0.006 260); /* parchment-code */
