@@ -27,18 +27,18 @@ const sourceOf = (dropped: DroppedRecords = NO_DROPS): Source => ({
 });
 
 describe("the shell's rules (DVISL-02, DVISL-04, DVISL-06, ADR-QD-242)", () => {
-  it(".qd-pill is a fixed 36 px pill 16 px plus the safe area from the bottom right, raised, bordered, round and shadowed", () => {
+  it(".qd-pill is a fixed 36 px pill --qd-space-lg plus the safe area from the bottom right, raised, bordered, round and shadowed", () => {
     declares(".qd-pill", {
       position: "fixed",
-      right: "calc(16px + env(safe-area-inset-right))",
-      bottom: "calc(16px + env(safe-area-inset-bottom))",
+      right: "calc(var(--qd-space-lg) + env(safe-area-inset-right))",
+      bottom: "calc(var(--qd-space-lg) + env(safe-area-inset-bottom))",
       height: "36px",
       background: "var(--qd-raised)",
       border: "1px solid var(--qd-border-strong)",
       "border-radius": "999px",
       "box-shadow": "var(--qd-shadow)",
       "font-variant-numeric": "tabular-nums",
-      "max-width": "calc(100vw - 32px)",
+      "max-width": "calc(100vw - 2 * var(--qd-space-lg))",
       "z-index": "2147483647",
     });
   });

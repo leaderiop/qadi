@@ -94,7 +94,7 @@ const LENS_RULES: ReadonlyArray<string> = [
 const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-root { display: contents; ${RESTATED} }`,
   `.qd-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`,
-  `.qd-pill { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2147483647; display: inline-flex; align-items: center; gap: var(--qd-space-sm); height: 36px; max-width: calc(100vw - 32px); padding: 0 var(--qd-space-md); overflow: hidden; white-space: nowrap; background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 999px; box-shadow: var(--qd-shadow); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }`,
+  `.qd-pill { position: fixed; right: calc(var(--qd-space-lg) + env(safe-area-inset-right)); bottom: calc(var(--qd-space-lg) + env(safe-area-inset-bottom)); z-index: 2147483647; display: inline-flex; align-items: center; gap: var(--qd-space-sm); height: 36px; max-width: calc(100vw - 2 * var(--qd-space-lg)); padding: 0 var(--qd-space-md); overflow: hidden; white-space: nowrap; background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 999px; box-shadow: var(--qd-shadow); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }`,
   `.qd-pill-mark { color: var(--qd-accent); font-weight: 600; }`,
   `.qd-pill-mark::before { content: "◆ "; }`,
   `.qd-pill-allow::before, .qd-pill-deny::before, .qd-pill-failed::before, .qd-pill-dropped::before, .qd-pill-hint::before { content: attr(data-text); }`,
