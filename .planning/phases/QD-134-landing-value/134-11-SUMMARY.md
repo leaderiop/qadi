@@ -115,6 +115,12 @@ the per-cell evidence and the allowed and forbidden verb sets, on the live page 
 
 No source change followed the approval, so the verify commands of Tasks 1 and 2 stand as run before the checkpoint.
 
+**Re-approval after the code review (2026-12-07).** The phase code review (WR-10) found two cited ids that did not back
+their cells, and the fixer changed only the citations: § 11.10(b) now cites INV-QD-399 (was BEH-QD-722), and § 11.10(e)
+now cites BEH-QD-183, BEH-QD-249 (was INV-QD-051, INV-QD-052, BEH-QD-249). The verb rule also became a closed set, with
+four existing descriptive sentences pinned by name (`PART11_DESCRIPTIVE_SENTENCES`). Shown both changes and the pinned
+sentences, the owner chose "Approve both changes". No other cell text changed.
+
 LAND-07 stays unmarked here (T-134-30, D-27): the orchestrator marks it after its phase regression gate (`pnpm check:pr`
 exit 0 and the separate mutation run), now that the approval and its date are recorded in this file and in
 `.planning/STATE.md`.
