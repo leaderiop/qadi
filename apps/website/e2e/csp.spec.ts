@@ -94,6 +94,18 @@ test("the built playground page holds no inline script", () => {
   expect(tags.filter((tag) => !/\ssrc=/.test(tag))).toEqual([]);
 });
 
+test("the built playground's CSP meta precedes every link, style and script in its head (SUX-05)", () => {
+  const html = readFileSync(new URL("../dist/playground/index.html", import.meta.url), "utf8");
+  const head = html.slice(0, html.indexOf("</head>"));
+  const csp = head.indexOf('http-equiv="Content-Security-Policy"');
+  expect(csp).toBeGreaterThan(-1);
+  for (const tag of ["<link", "<style", "<script"]) {
+    const first = head.indexOf(tag);
+    expect(first, `${tag} is in the head`).toBeGreaterThan(-1);
+    expect(csp, `the CSP precedes the first ${tag}`).toBeLessThan(first);
+  }
+});
+
 test("the shared nav toggle still opens and closes on /compliance/", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/compliance/", { waitUntil: "load" });

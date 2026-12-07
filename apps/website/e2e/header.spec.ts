@@ -45,6 +45,44 @@ const expectSkipLink = async (page: Page, browserName: string) => {
   await expect(page.locator("main#main-content")).toBeFocused();
 };
 
+/**
+ * The pages that carry the one header: the landing, the docs, a blog post, and the three standalone pages beside
+ * `/features/`. `shell` marks those rendered through `SitePage`, whose skip link is this spec's to prove; the docs
+ * carry Starlight's own, and the blog joins the shell with its restyle.
+ */
+const PAGES = [
+  { path: "/", shell: true },
+  { path: "/docs/", shell: false },
+  { path: "/blog/introducing-qadi/", shell: false },
+  { path: "/compliance/", shell: true },
+  { path: "/playground/", shell: true },
+  { path: "/compare/", shell: true },
+] as const;
+
+for (const { path, shell } of PAGES) {
+  test(`SUX-05: ${path} reads the one link list, the brand to /, and marks only its own link${shell ? ", and its skip link reaches main" : ""}`, async ({
+    page,
+    browserName,
+  }) => {
+    await expectHeader(page, path);
+    if (shell) await expectSkipLink(page, browserName);
+  });
+}
+
+for (const [path, maxWidth] of [
+  ["/compliance/", 780],
+  ["/playground/", 1120],
+] as const) {
+  test(`SUX-05: the shell's main on ${path} keeps the page's own ${maxWidth}px rule`, async ({ page }) => {
+    await page.goto(path, { waitUntil: "load" });
+    const main = page.locator("main#main-content");
+    await expect(main).toHaveCSS("max-width", `${maxWidth}px`);
+    await expect(main).toHaveCSS("box-sizing", "border-box");
+    const box = await main.boundingBox();
+    expect(box?.width ?? Infinity).toBeLessThanOrEqual(maxWidth);
+  });
+}
+
 test("SUX-05: /features/ reads the one link list, the brand to /, its own canonical and title, and a skip link that reaches main", async ({
   page,
   browserName,
