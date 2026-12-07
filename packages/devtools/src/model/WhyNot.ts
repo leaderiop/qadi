@@ -10,6 +10,7 @@ import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Order from "effect/Order";
 import { isAllowed } from "@qadi/core";
+import type { Policy } from "@qadi/core";
 import { inspect, isNeverResolved, isTruncated } from "./Inspect.ts";
 import type { InspectKind, InspectNode } from "./Inspect.ts";
 import type { TimelineEntry } from "./Timeline.ts";
@@ -247,3 +248,22 @@ export const whyNot: (entry: TimelineEntry) => WhyNot = Match.type<TimelineEntry
       ),
   }),
 );
+
+type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
+
+/** What a sub-run of one never-asked leaf said. */
+export type LeafAnswer = "Allowed" | "Denied" | "Undetermined";
+
+/** The distinct never-asked leaves of the listed branches, in list order. */
+export const neverAskedLeaves = (_denied: Denied): ReadonlyArray<InspectNode> => [];
+
+/** The sub-policy at `target`, or `undefined` when the tree and the policy do not agree. */
+export const subPolicyAt = (
+  _policy: Policy,
+  _root: InspectNode,
+  _target: InspectNode,
+): Policy | undefined => undefined;
+
+/** The reading after the leaves in `answers` were run. */
+export const remeasure = (denied: Denied, _answers: ReadonlyMap<string, LeafAnswer>): Denied =>
+  denied;
