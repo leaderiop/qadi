@@ -5,6 +5,7 @@
  * `fetch` is stubbed, so the probe is the request a browser would make, and `load` is a counting import of the
  * eager module, so a test reads how many times the dock's code was asked for.
  */
+import * as Effect from "effect/Effect";
 import { afterEach, describe, expect, it, vi } from "vitest";
 // Loads the dock's modules while this file is imported, before any test runs. A load made inside a test is
 // credited to that test by the mutation run, which then counts every constant in the dock's modules as covered
@@ -150,6 +151,30 @@ describe("the on-demand mount loads the dock only after a 200 (ADR-QD-245, DVPRE
     expect(route.requests()).toBe(2);
     expect(loads()).toBe(2);
     expect(element.children.length).toBe(0);
+  });
+
+  it("DVPRE-03: a headers effect that dies is Failed at the probe, makes no request, and the next chord probes again and loads", async () => {
+    const outcomes: Array<DevtoolsLoad> = [];
+    const route = stubDiagnostics(() => new Response(BODY, { status: 200 }));
+    const { mount, loads } = makeMount();
+    const element = host();
+    let dying = true;
+    const headers = Effect.suspend(() => (dying ? Effect.die("token store gone") : Effect.succeed({})));
+
+    mountInto(mount, element, { url: "/api", headers, onLoad: (outcome) => outcomes.push(outcome) });
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+
+    expect(outcomes).toEqual([{ _tag: "Failed", stage: "probe" }]);
+    expect(route.requests()).toBe(0);
+    expect(loads()).toBe(0);
+    expect(element.children.length).toBe(0);
+
+    dying = false;
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(2)));
+    expect(outcomes.map((outcome) => outcome._tag)).toEqual(["Failed", "Loaded"]);
+    expect(loads()).toBe(1);
   });
 
   it("DVPRE-03: without a url the chord and open() do nothing and no request is made", async () => {

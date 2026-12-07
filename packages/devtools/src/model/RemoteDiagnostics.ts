@@ -16,6 +16,7 @@
  * **The wire's `Failed` wiring carries no text**, so a reading's `WiringRead.Failed` says only that
  * the server's wiring read failed; nothing from the body reaches a reason.
  */
+import * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
@@ -161,12 +162,7 @@ export const readingOfWire = (wire: DiagnosticsWire): DiagnosticsReading => ({
     : { log: { environment: wire.environment, epoch: wire.epoch } }),
 });
 
-/**
- * Reads a host's diagnostics route once.
- *
- * Never fails: every outcome is a {@link RemoteDiagnostics}. The headers effect runs on each call.
- */
-export const fetchDiagnostics = Effect.fn("qadi.devtools.fetchDiagnostics")(function* (
+const readDiagnostics = Effect.fn("qadi.devtools.fetchDiagnostics")(function* (
   options: FetchDiagnosticsOptions,
 ): Effect.fn.Return<RemoteDiagnostics> {
   const headers = yield* options.headers ?? Effect.succeed({});
@@ -192,4 +188,19 @@ export const fetchDiagnostics = Effect.fn("qadi.devtools.fetchDiagnostics")(func
     onSuccess: (answer) => answer,
   });
 });
+
+/**
+ * Reads a host's diagnostics route once.
+ *
+ * Never fails: every outcome is a {@link RemoteDiagnostics}, and a host's `headers` effect that dies or fails (a
+ * throwing token read) answers `Unreachable` like any request that could not be made, so a caller is never left
+ * waiting on a fiber that ended. An interruption is not an answer and passes through. The headers effect runs on
+ * each call.
+ */
+export const fetchDiagnostics = (options: FetchDiagnosticsOptions): Effect.Effect<RemoteDiagnostics> =>
+  readDiagnostics(options).pipe(
+    Effect.catchCause((cause) =>
+      Cause.hasInterrupts(cause) ? Effect.failCause(cause) : Effect.succeed(RemoteDiagnostics.Unreachable()),
+    ),
+  );
 

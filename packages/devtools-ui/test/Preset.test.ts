@@ -12,6 +12,9 @@ import * as Sse from "effect/encoding/Sse";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeStoredRecordString } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
+import * as Fiber from "effect/Fiber";
+import type { DiagnosticsReading } from "@qadi/devtools";
+import { pollReading } from "../src/Preset.ts";
 import { ISLAND_CSS } from "../src/styles/Stylesheet.ts";
 import { inAct } from "./dock/act.ts";
 import { bodyRows, decisionRecord, goTo, openDock, sourceOf } from "./support/fixtures.ts";
@@ -202,5 +205,24 @@ describe("the merged log and the empty dock (ADR-QD-245, DVPRE-02)", () => {
 
     await until(() => expect(dock.root.querySelector(".qd-card--empty .qd-card-title")?.textContent).toBe(`The ${label} has no DecisionSink.`));
     expect(declarationsOf(ISLAND_CSS, ".qd-card--empty").get("overflow-wrap")).toBe("anywhere");
+  });
+});
+
+describe("the poll survives a host headers effect that dies (ADR-QD-245, DVPRE-02)", () => {
+  it("a headers effect that dies reads as no reading for that tick, and the next tick polls again and shows the reading", async () => {
+    const script = stubFetch(() => new Promise<Response>(() => {}), [OK(true)]);
+    let dying = true;
+    const readings: Array<DiagnosticsReading | undefined> = [];
+    const headers = Effect.suspend(() => (dying ? Effect.die("token store gone") : TOKEN));
+    const fiber = Effect.runFork(pollReading({ url: "/api", headers, intervalMillis: 20 }, (reading) => readings.push(reading)));
+    try {
+      await vi.waitFor(() => expect(readings).toEqual([undefined]));
+      expect(script.polls()).toBe(0);
+      dying = false;
+      await vi.waitFor(() => expect(readings.some((reading) => reading !== undefined)).toBe(true));
+      expect(script.polls()).toBeGreaterThanOrEqual(1);
+    } finally {
+      await Effect.runPromise(Fiber.interrupt(fiber));
+    }
   });
 });

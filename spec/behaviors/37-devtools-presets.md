@@ -248,15 +248,16 @@ REQUIREMENT: `fetchDiagnostics` MUST send one `GET` of exactly `url`, with `cach
              no trace context. The answer MUST be `Read` only for an exact 200 whose body decodes through
              `decodeDiagnostics` (a reading, its port calls rebuilt through each port description's own
              question and answer structs); `Refused { status }` for any other status, an opaque redirect (status
-             0) and a body that does not decode; and `Unreachable` for a transport error. It MUST never fail in
-             its error channel.
+             0) and a body that does not decode; and `Unreachable` for a transport error and for a host `headers`
+             effect that dies or fails, with no request made. It MUST never fail in its error channel or die for
+             the host's `headers`, and an interruption MUST pass through.
 ```
 
 `RemoteDiagnostics` is exported as a type; a caller matches on `_tag`. The same function is the on-demand mount's probe
 (BEH-QD-967), so the probe and the client preset's reading cannot read a status two ways.
 
 Pinned by `packages/devtools/test/model/RemoteDiagnostics.test.ts` (each of 200, 403, 500, 302, 0, 201, 204, non-JSON, an unknown
-key, a too-deep body and a transport error; per-call headers; no header in the URL; the one-key identities; the wire's port-call
+key, a too-deep body and a transport error; a dying `headers` effect; per-call headers; no header in the URL; the one-key identities; the wire's port-call
 and activity rows rebuilt), `packages/devtools/test/surface.test.ts` and `packages/devtools/test/surface.tst.ts` (the value and the
 two types) and gate 14 (`scripts/check-package-install.mjs`, the packed value called once for a decodable 200 and once for a 403). Specified in ADR-QD-245.
 

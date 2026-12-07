@@ -5,7 +5,9 @@
  * one a deployment runs, and each test also reads back the request the client was given.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
@@ -133,6 +135,24 @@ describe("fetchDiagnostics answers every other outcome (ADR-QD-245, DVPRE-02)", 
 
       assert.deepStrictEqual(script.requests.map((request) => request.headers["authorization"]), ["Bearer 1", "Bearer 2"]);
       assert.deepStrictEqual(script.requests.map((request) => request.url), [URL_, URL_]);
+    }));
+
+  it.effect("a headers effect that dies is Unreachable and makes no request, and the next call runs it again", () =>
+    Effect.gen(function* () {
+      const script = scriptedClient([{ status: 200, body: bodyOf(true, "") }]);
+      const dying = yield* fetchDiagnostics({ url: URL_, httpClient: script.layer, headers: Effect.die("token store gone") });
+      const fixed = yield* fetchDiagnostics({ url: URL_, httpClient: script.layer, headers: Effect.succeed({}) });
+
+      assert.deepStrictEqual(dying, RemoteDiagnostics.Unreachable());
+      assert.strictEqual(fixed._tag, "Read");
+      assert.strictEqual(script.requests.length, 1);
+    }));
+
+  it.effect("an interruption is not an answer: a headers effect that is interrupted ends the call interrupted", () =>
+    Effect.gen(function* () {
+      const script = scriptedClient([{ status: 200, body: bodyOf(true, "") }]);
+      const exit = yield* Effect.exit(fetchDiagnostics({ url: URL_, httpClient: script.layer, headers: Effect.interrupt }));
+      assert.isTrue(Exit.isFailure(exit) && Cause.hasInterrupts(exit.cause));
     }));
 
   it.effect("the request carries no trace context, even under a span", () =>
