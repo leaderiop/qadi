@@ -111,11 +111,12 @@ export const rows = [
         evidence: 'Integration page: "Use the low-level github.com/open-policy-agent/opa/v1/rego package to embed OPA as a library inside services written in Go". Philosophy page: "You can integrate OPA as a sidecar, host-level daemon, or library." Wasm page: "OPA is able to compile Rego policies into executable Wasm modules".',
       },
       cerbos: {
-        value: "no",
-        note: "Its deployment patterns are a service, a sidecar and a daemonset.",
-        source: "https://docs.cerbos.dev/cerbos/latest/deployment/index.html",
-        checked: DAY,
-        evidence: 'Deployment patterns page: "Cerbos can be deployed as a service or as a sidecar." with service, sidecar and DaemonSet models described. What-is page: "Cerbos PDP has been built as a standalone service".',
+        value: "partial",
+        note: "Cerbos also offers an embedded PDP that runs in your process as WebAssembly, delivered through Cerbos Hub, which supplies its policy bundle at runtime. The open-source PDP's documented deployment patterns are a service, a sidecar and a daemonset.",
+        source: "https://docs.cerbos.dev/cerbos-hub/deployments-epdp-rules",
+        checked: "2026-12-07",
+        evidence:
+          'Embedded PDP page (read 2026-12-07): "Embedded policy decision points (ePDPs) execute authorization logic locally using WebAssembly, without requiring network calls to a Cerbos PDP." and "Policies are fetched separately from Cerbos Hub at runtime by @cerbos/embedded-client and held in memory." cerbos/cerbos README: Cerbos Hub offers "an exclusive Embedded PDP solution for deploying your policies to browsers and serverless/edge applications". Deployment patterns page: "Cerbos can be deployed as a service or as a sidecar."',
       },
       spicedb: {
         value: "no",
