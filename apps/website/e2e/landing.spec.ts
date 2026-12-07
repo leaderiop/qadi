@@ -389,7 +389,7 @@ test("LAND-03: the landing logs no console error and raises no page error on loa
   expect(problems).toStrictEqual([]);
 });
 
-// The tests below locate by structure and visible text, not by hooks the fixes added, so each fails on the page
+// The five tests below locate by structure and visible text, not by hooks the fixes added, so each fails on the page
 // before its fix for the reason it names.
 test("UI 134: the proof section's bars are percentages of 100 and the step count is a figure with no bar", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
@@ -444,6 +444,18 @@ test("UI 134: at 1440 the playground link sits under the route and component cod
   expect(link.x + link.width).toBeLessThanOrEqual(query.x);
   expect(link.y).toBeGreaterThanOrEqual(route.y + route.height - 1);
   expect(link.y + link.height).toBeLessThanOrEqual(query.y + query.height + 1);
+});
+
+test("UI 134: at 1440 the status card is only as tall as its text and the actions sit under it, beside the facts", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+  const text = await page.locator("#status .status-grid > div").nth(0).boundingBox();
+  const facts = await page.locator("#status .status-grid > div").nth(1).boundingBox();
+  const cta = await page.locator("#status").getByText("Read the source, check the gates yourself").locator("..").boundingBox();
+  if (text === null || cta === null || facts === null) throw new Error("no box");
+  expect(text.height).toBeLessThan(facts.height - 40);
+  expect(cta.y).toBeGreaterThanOrEqual(text.y + text.height);
+  expect(cta.x + cta.width).toBeLessThanOrEqual(facts.x);
 });
 
 /** The tooltip a rail dot would show: `visibility` of its `::after`, which is `hidden` until hover or keyboard focus. */

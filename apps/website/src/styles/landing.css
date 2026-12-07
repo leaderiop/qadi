@@ -569,6 +569,26 @@ body.reveal-armed .reveal.in-view {
   min-width: 0;
 }
 
+/* Section 09: from 901px the actions sit under the status card, in the column the facts card leaves a gap beside, so
+   the card is no longer stretched to the facts card's height with nothing in it. Below that the three stack in
+   source order. */
+@media (min-width: 901px) {
+  .status-grid {
+    grid-template-areas: "text facts" "cta facts";
+    grid-template-rows: auto 1fr;
+  }
+  .status-text {
+    grid-area: text;
+  }
+  .status-facts {
+    grid-area: facts;
+  }
+  .status-cta {
+    grid-area: cta;
+    align-self: start;
+  }
+}
+
 @media (max-width: 900px) {
   .hero-grid,
   .arch-grid,
