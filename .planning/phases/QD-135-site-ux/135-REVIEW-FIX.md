@@ -245,3 +245,35 @@ _Iteration: 2_
 **Verification** (main checkout `apps/website`, fresh `astro build` at the end): Playwright chromium 420 passed, 2 skipped; chromium-editor 196 passed, 1 failed (`share.spec.ts` "invalid base64url", a load flake: 18 of 18 pass when the file is re-run alone); firefox and webkit together 176 passed, 8 skipped, 0 failed. Website vitest 346 passed in 20 files. `check-website-claims.mjs` and `check-website-links.mjs` exit 0 (51 pages, 4046 internal links; `[head-asset]` self-check 12 cases); `check-website-build.mjs --explain` self-check passed (10 cases); `astro check` 0 errors, 0 warnings, 0 hints.
 
 _Iteration: info-pass_
+
+## Iteration 4
+
+**Findings in scope:** 3 (WR-08, IN-10, IN-11). **Fixed:** 3. **Skipped:** 0.
+
+### WR-08: The `#search` step's reader guard is installed after Starlight's Search is live, so an action in between is not seen
+
+**Status:** fixed
+**Files modified:** `apps/website/src/components/HeaderSearch.astro`, `apps/website/e2e/header.spec.ts`
+**Commit:** ea02dc6b6
+**Applied fix:** the Ctrl+K stopper and the reader-acted recorder are an `is:inline` script placed before `<Search />` inside the dialog branch, so both are live before Starlight's module can run. The recorder sets `data-search-acted` on the root element; the module's `#search` step reads it (`readerActed()`) and no longer installs either listener. The playground renders the link branch, so no inline script reaches it: `dist/playground/index.html` has no `searchActed` and only `type="module"` scripts, and `csp.spec.ts` passes in all engines.
+**Test:** `header.spec.ts`, in "#search before the page has finished loading", with `HeaderSearch.astro_astro_type_script*` delayed 1.5 s: Ctrl+K then Esc on `/docs/` and on `/features/` (no open dialog without a box in between, closed after `load`), and a trigger click then Esc on `/docs/` (closed after `load`). All nine runs failed against the previous build in Chromium, Firefox and WebKit and pass after the rebuild.
+
+### IN-10: Any key, including a bare modifier, counts as the reader having acted
+
+**Status:** fixed
+**Files modified:** `apps/website/src/components/HeaderSearch.astro`, `apps/website/e2e/header.spec.ts`
+**Commit:** 23708aecf
+**Applied fix:** the recorder ignores `Shift`, `Control`, `Alt`, `AltGraph`, `Meta` and the lock keys; it is no longer `once`, so a modifier does not consume it.
+**Test:** two specs with DOMContentLoaded held back: a bare Shift before the step leaves the step to open the dialog (failed in all three engines before the change), and a Tab before the step leaves the dialog closed with the fragment dropped.
+
+### IN-11: The classic-scrollbar spec measures sideways overflow against `innerWidth`, which includes the bar
+
+**Status:** fixed
+**Files modified:** `apps/website/e2e/header.spec.ts`
+**Commit:** 9962a6cb7
+**Applied fix:** `headerFault` compares `document.documentElement.scrollWidth` with `clientWidth`.
+**Test:** the classic-scrollbar spec still passes on `/features/` and `/docs/` at 720, 800, 960 and 1280. A scratch page with a 17 px classic bar and 10 px of sideways overflow reads `scrollWidth 793`, `innerWidth 800`, `clientWidth 783`: the old comparison says no overflow, the new one says overflow.
+
+**Verification** (main checkout `apps/website`, `astro build` after the last source change): Playwright, all four projects, 808 passed, 10 skipped, 0 failed (including the WR-01, WR-02, WR-06, WR-07 and IN-09 specs). Website vitest 346 passed in 20 files. `check-website-claims.mjs` and `check-website-links.mjs` exit 0 (51 pages, 4046 internal links). `astro check` 0 errors, 0 warnings, 0 hints.
+
+_Iteration: 4_
