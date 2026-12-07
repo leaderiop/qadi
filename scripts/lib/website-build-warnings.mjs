@@ -7,7 +7,8 @@
  * too, so the list cannot keep an exemption nobody needs. A warning is read wherever it sits in a line, because
  * Astro prints the route table and the next warning without a newline between them
  * (`├─ /404.html12:39:24 [WARN] [content] …`), which is how the 404's own warning slipped past a line-start match.
- * Colour codes and timestamps are removed first, so a coloured run and a plain one read alike.
+ * Colour codes are removed first, so a coloured run and a plain one read alike. A timestamp is not removed: it is the
+ * delimiter that ends one warning where the next begins.
  *
  * Pure: the text comes in as a string, so the self-check plants its own text and needs no build.
  */
@@ -21,7 +22,7 @@ const stripAnsi = (text) => text.replace(ANSI, "");
 // a route-cache overwrite and every integration's runtime logger does.
 const WARNING = /\[WARN\]\s+(?:(\[[^\]\n]+\])\s+)?(.*?)(?=\d{2}:\d{2}:\d{2}\s+\[WARN\]|$)/gm;
 
-/** Every `[WARN] [tag] message` (the tag when there is one) in `text`, colour codes and timestamps removed, trimmed, in order of appearance. */
+/** Every `[WARN] [tag] message` (the tag when there is one) in `text`, colour codes removed, trimmed, in order of appearance. */
 export const warningsOf = (text) =>
   [...stripAnsi(text).matchAll(WARNING)].map(([, tag, message]) => `[WARN] ${tag === undefined ? "" : `${tag} `}${message.trim()}`);
 

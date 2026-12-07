@@ -23,6 +23,7 @@
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { StringDecoder } from "node:string_decoder";
 import { BUILD_WARNING_SELF_CHECK, checkBuildWarnings, runBuildWarningSelfCheck } from "./lib/website-build-warnings.mjs";
 import { astroFloor, runtimeVersion, satisfiesFloor } from "./lib/website-runtime.mjs";
 
@@ -154,15 +155,18 @@ say(`Node ${process.versions.node} satisfies astro's floor — building apps/web
 
 // `spawn`, not `execFileSync`: the output is teed to this process's own streams as it arrives, and kept.
 const child = spawn("pnpm", ["--filter", "@qadi/website", "check"], { cwd: ROOT, stdio: ["inherit", "pipe", "pipe"] });
-let captured = "";
-for (const [stream, sink] of [
-  [child.stdout, process.stdout],
-  [child.stderr, process.stderr],
-]) {
+// Each stream has its own decoder and its own text: a multi-byte character split across two chunks stays whole, and the
+// two streams never interleave inside a warning's line.
+const streams = [
+  [child.stdout, process.stdout, new StringDecoder("utf8"), []],
+  [child.stderr, process.stderr, new StringDecoder("utf8"), []],
+];
+for (const [stream, sink, decoder, text] of streams) {
   stream.on("data", (chunk) => {
     sink.write(chunk);
-    captured += chunk.toString("utf8");
+    text.push(decoder.write(chunk));
   });
+  stream.on("end", () => text.push(decoder.end()));
 }
 const status = await new Promise((resolve) => {
   child.on("error", () => resolve(1));
@@ -171,6 +175,7 @@ const status = await new Promise((resolve) => {
 // The check's own failure is this gate's exit status, before any warning is read.
 if (status !== 0) process.exit(status);
 
+const captured = streams.map(([, , , text]) => text.join("")).join("\n");
 const { problems, count } = checkBuildWarnings(captured);
 if (problems.length > 0) {
   for (const problem of problems) console.error(`${PREFIX}${problem}`);
