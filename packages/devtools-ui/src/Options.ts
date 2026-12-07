@@ -37,7 +37,7 @@ export interface ShellOptions {
 }
 
 /**
- * What a host hands the island: exactly these fourteen options, each typed from its source (ADR-QD-245, DVPRE-02).
+ * What a host hands the island: exactly these fifteen options, each typed from its source (ADR-QD-245, DVPRE-02).
  *
  * The role graph's dropped parents and a reading taken elsewhere are not options: the mount resolves the
  * catalogue's roles itself and the preset's `url` is where its reading comes from, so neither is a host's to hand.
@@ -57,8 +57,20 @@ export interface MountDevtoolsOptions {
   /**
    * Request headers for both routes, such as an `authorization` token, run once per request so a
    * refreshed token is the next request's. Sent only to `url`'s two routes and never placed in a URL.
+   *
+   * Hold it stable (module scope or `useMemo`): a new effect is a new identity, which reopens the stream and
+   * restarts the poll (and an on-demand probe in flight) on each `configure`, so an inline `Effect.succeed({...})`
+   * in a render reopens them every render.
    */
   readonly headers?: Effect.Effect<Headers.Input> | undefined;
+  /**
+   * Whether the requests carry cookies, for the stream, the poll and the on-demand probe alike: `"include"` for a
+   * `url` on another origin that authenticates by session cookie, which also needs the server's `cors` option to
+   * name this page's origin with `credentials: true`. Absent, a host's `FetchHttpClient.RequestInit` in scope is
+   * left as it is and the fetch default sends cookies to the same origin only. Only a token in `headers` needs
+   * neither.
+   */
+  readonly credentials?: RequestCredentials | undefined;
   /** An in-process decision source, such as the feed's; merged with `url`'s stream when both are given. */
   readonly source?: DockModelInputs["source"];
   /** Policies and roles the application names; the mount resolves the roles and says which parents it dropped. */
@@ -153,6 +165,7 @@ export const DEFAULT_SHELL: Readonly<{
 // One closed row per member, so a member added to a union is a compile error here.
 const PLACEMENTS: Readonly<Record<DockPlacement, true>> = { bottom: true, right: true };
 const THEMES: Readonly<Record<ThemeChoice, true>> = { system: true, light: true, dark: true };
+const CREDENTIALS: Readonly<Record<RequestCredentials, true>> = { omit: true, "same-origin": true, include: true };
 
 /** What `KeyboardEvent.code` looks like: `KeyQ`, `Digit1`, `ArrowLeft`, `F12`. */
 const KEY_CODE = /^[A-Z][A-Za-z0-9]*$/;
@@ -191,6 +204,10 @@ export const validateMountOptions = (options: MountDevtoolsOptions): void => {
   if (url !== undefined && !(Predicate.isString(url) && url !== "")) refuse("url", "a non-empty string", url);
   const headers: unknown = options.headers;
   if (headers !== undefined && !Effect.isEffect(headers)) refuse("headers", "an Effect of request headers", headers);
+  const credentials: unknown = options.credentials;
+  if (credentials !== undefined && !member(CREDENTIALS, credentials)) {
+    refuse("credentials", '"omit", "same-origin" or "include"', credentials);
+  }
   const onLoad: unknown = options.onLoad;
   if (onLoad !== undefined && !Predicate.isFunction(onLoad)) refuse("onLoad", "a function", onLoad);
   const shell: unknown = options.shell;

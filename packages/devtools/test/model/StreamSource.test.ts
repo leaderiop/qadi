@@ -16,11 +16,13 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Random from "effect/Random";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -1352,4 +1354,38 @@ describe("ported from the EventSource source", () => {
         assert.strictEqual(delivered, "after");
       }));
   });
+});
+
+describe("sourceFromStream credentials (ADR-QD-245, DVPRE-02)", () => {
+  /** What each request's `FetchHttpClient.RequestInit` held when the client was asked, from a client that serves an empty prelude. */
+  const initsOf = (options: Partial<StreamSourceOptions>, host?: globalThis.RequestInit) => {
+    const inits: Array<globalThis.RequestInit | undefined> = [];
+    const client = HttpClient.make((request) =>
+      Effect.gen(function* () {
+        inits.push(Option.getOrUndefined(yield* Effect.serviceOption(FetchHttpClient.RequestInit)));
+        return HttpClientResponse.fromWeb(
+          request,
+          new Response(sseBody([{ event: "synced", data: '{"backlog":0}' }]), { status: 200, headers: EVENT_STREAM_HEADERS }),
+        );
+      }),
+    );
+    return Effect.scoped(
+      Effect.gen(function* () {
+        yield* sourceFromStream({ url: URL_, httpClient: Layer.succeed(HttpClient.HttpClient, client), ...options }).read;
+        return inits;
+      }),
+    ).pipe(host === undefined ? (self) => self : Effect.provideService(FetchHttpClient.RequestInit, host));
+  };
+
+  it.effect("credentials: include is the request's, over a host RequestInit that is kept", () =>
+    Effect.gen(function* () {
+      const inits = yield* initsOf({ credentials: "include" }, { credentials: "omit", mode: "cors" });
+      assert.deepStrictEqual(inits[0], { credentials: "include", mode: "cors" });
+    }));
+
+  it.effect("without the option the host's RequestInit is untouched, and with none there is none", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual((yield* initsOf({}, { credentials: "include" }))[0], { credentials: "include" });
+      assert.strictEqual((yield* initsOf({}))[0], undefined);
+    }));
 });

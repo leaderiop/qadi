@@ -9,8 +9,8 @@
  * Package-private, and it decides nothing: no record is folded or ordered here (the
  * timeline folds duplicates and orders by `storedRecordOrder`), and an answer is a reading or
  * nothing, with `fetchDiagnostics` owning every reading of a status. The requests go through
- * `FetchHttpClient`, so a same-origin cookie authenticates and `headers` carries a token; neither
- * is ever placed in a URL.
+ * `FetchHttpClient`, so a same-origin cookie authenticates, `credentials: "include"` sends it across
+ * origins and `headers` carries a token; none is ever placed in a URL.
  */
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -28,14 +28,16 @@ import { devtoolsPath } from "@qadi/http";
 export interface PresetOptions {
   readonly url?: string | undefined;
   readonly headers?: Effect.Effect<Headers.Input> | undefined;
+  readonly credentials?: RequestCredentials | undefined;
   readonly source?: Source | undefined;
   readonly diagnostics?: { readonly intervalMillis?: number | undefined } | undefined;
 }
 
-/** What one poll asks: the routes' base, the host's headers and how often. */
+/** What one poll asks: the routes' base, the host's headers and credentials, and how often. */
 export interface PollTarget {
   readonly url: string;
   readonly headers: Effect.Effect<Headers.Input> | undefined;
+  readonly credentials: RequestCredentials | undefined;
   readonly intervalMillis: number;
 }
 
@@ -56,6 +58,7 @@ export const makePresetSource = (): ((options: PresetOptions) => Source | undefi
       last !== undefined &&
       Object.is(last.options.url, options.url) &&
       Object.is(last.options.headers, options.headers) &&
+      Object.is(last.options.credentials, options.credentials) &&
       Object.is(last.options.source, options.source)
     ) {
       return last.source;
@@ -67,6 +70,7 @@ export const makePresetSource = (): ((options: PresetOptions) => Source | undefi
             url: baseOf(options.url) + devtoolsPath("decisions"),
             httpClient: FetchHttpClient.layer,
             headers: options.headers,
+            credentials: options.credentials,
           });
     const source =
       stream === undefined ? options.source : options.source === undefined ? stream : mergeSources([options.source, stream]);
@@ -82,6 +86,7 @@ export const pollTargetOf = (options: PresetOptions): PollTarget | undefined =>
     : {
         url: baseOf(options.url),
         headers: options.headers,
+        credentials: options.credentials,
         intervalMillis: options.diagnostics?.intervalMillis ?? DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
       };
 
@@ -92,6 +97,7 @@ export const samePollTarget = (a: PollTarget | undefined, b: PollTarget | undefi
     b !== undefined &&
     a.url === b.url &&
     Object.is(a.headers, b.headers) &&
+    a.credentials === b.credentials &&
     a.intervalMillis === b.intervalMillis);
 
 /**
@@ -110,6 +116,7 @@ export const pollReading = (
       url: target.url + devtoolsPath("diagnostics"),
       httpClient: FetchHttpClient.layer,
       headers: target.headers,
+      credentials: target.credentials,
     });
     onReading(answer._tag === "Read" ? answer.reading : undefined);
     yield* Effect.sleep(target.intervalMillis);

@@ -51,10 +51,11 @@ test("MountDevtoolsOptions takes the shell, and a handle reconfigures with it", 
   expect<DevtoolsHandle["unmount"]>().type.toBe<() => void>();
 });
 
-test("MountDevtoolsOptions is exactly the fourteen options of the preset, each typed from its source (ADR-QD-245)", () => {
+test("MountDevtoolsOptions is exactly the fifteen options of the preset, each typed from its source (ADR-QD-245)", () => {
   expect<keyof MountDevtoolsOptions>().type.toBe<
     | "url"
     | "headers"
+    | "credentials"
     | "source"
     | "catalogue"
     | "gates"
@@ -70,6 +71,7 @@ test("MountDevtoolsOptions is exactly the fourteen options of the preset, each t
   >();
   expect<MountDevtoolsOptions["url"]>().type.toBe<string | undefined>();
   expect<MountDevtoolsOptions["headers"]>().type.toBe<Effect.Effect<Headers.Input> | undefined>();
+  expect<MountDevtoolsOptions["credentials"]>().type.toBe<RequestCredentials | undefined>();
   expect<MountDevtoolsOptions["source"]>().type.toBe<DockModelInputs["source"]>();
   expect<MountDevtoolsOptions["catalogue"]>().type.toBe<DockModelInputs["catalogue"]>();
   expect<MountDevtoolsOptions["gates"]>().type.toBe<DockModelInputs["gates"]>();
@@ -118,11 +120,12 @@ test("QadiDevtoolsProps are the island's own options, and the component takes th
 /** The one struct `devtoolsMount` is called with, whatever it is named by the framework's factory type. */
 type MountArgs = NonNullable<Parameters<typeof devtoolsMount>[0]>;
 
-test("devtoolsMount's args are exactly the fourteen options flat plus catalog, each optional (ADR-QD-245, DVPRE-02)", () => {
+test("devtoolsMount's args are exactly the fifteen options flat plus catalog, each optional (ADR-QD-245, DVPRE-02)", () => {
   expect<keyof MountArgs>().type.toBe<keyof MountDevtoolsOptions | "catalog">();
   expect<keyof MountArgs>().type.toBe<
     | "url"
     | "headers"
+    | "credentials"
     | "source"
     | "catalogue"
     | "gates"
@@ -138,6 +141,7 @@ test("devtoolsMount's args are exactly the fourteen options flat plus catalog, e
     | "catalog"
   >();
   expect<MountArgs["url"]>().type.toBe<string | undefined>();
+  expect<MountArgs["credentials"]>().type.toBe<RequestCredentials | undefined>();
   expect<MountArgs["subjectKey"]>().type.toBe<string | undefined>();
   expect<MountArgs["gates"]>().type.toBe<NonNullable<MountDevtoolsOptions["gates"]> | undefined>();
   expect<MountArgs["questions"]>().type.toBe<NonNullable<MountDevtoolsOptions["questions"]> | undefined>();

@@ -32,6 +32,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import type { DecodeRefusal, ReceivedFrame } from "@qadi/core";
 import { decodeDecisionStream, DecisionStreamEvent } from "@qadi/core";
+import { withRequestInit } from "./RequestInitOverlay.ts";
 import { checkedReadBounds, DisconnectCause, recordDecoder, SourceState } from "./Source.ts";
 import type { Source } from "./Source.ts";
 
@@ -41,10 +42,15 @@ export interface StreamSourceOptions {
   readonly url: string;
   /**
    * The host's `HttpClient` (`FetchHttpClient.layer` in a browser), provided inside each read so
-   * `Source.read` keeps its `Scope`-only requirement. Cookie credentials are the host's
-   * `FetchHttpClient.RequestInit`, not an option here.
+   * `Source.read` keeps its `Scope`-only requirement.
    */
   readonly httpClient: Layer.Layer<HttpClient.HttpClient>;
+  /**
+   * Whether the request carries cookies: `"include"` for a stream on another origin that authenticates by
+   * session cookie (the server's `cors` then needs `credentials: true`). Absent leaves the reader's
+   * `FetchHttpClient.RequestInit`, and with none the fetch default, which sends cookies to the same origin only.
+   */
+  readonly credentials?: RequestCredentials | undefined;
   /**
    * Request headers, run once per connection attempt so a refreshed token is used on the next
    * attempt. Absent sends none beyond `accept`.
@@ -150,7 +156,9 @@ const connect = Effect.fn("qadi.devtools.sourceFromStream.connect")(
     // Each attempt owns its own scope, so ending it aborts the request and releases the body.
     const client = HttpClient.withScope(yield* HttpClient.HttpClient);
     const answered = yield* Effect.result(
-      Effect.provideService(client.execute(request), HttpClient.TracerPropagationEnabled, false),
+      Effect.provideService(client.execute(request), HttpClient.TracerPropagationEnabled, false).pipe(
+        options.credentials === undefined ? (self) => self : withRequestInit({ credentials: options.credentials }),
+      ),
     );
     if (answered._tag === "Failure") return SourceState.Disconnected({ cause: DisconnectCause.Transport() });
     const response = answered.success;

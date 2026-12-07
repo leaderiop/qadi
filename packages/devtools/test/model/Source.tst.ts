@@ -34,6 +34,7 @@ test("sourceFromStream's options and result: onMalformed receives core's DecodeR
       readonly url: string;
       readonly httpClient: Layer.Layer<HttpClient.HttpClient>;
       readonly headers?: Effect.Effect<Headers.Input> | undefined;
+      readonly credentials?: RequestCredentials | undefined;
       readonly syncTimeout?: Duration.Input | undefined;
       readonly capacity?: number | undefined;
       readonly onMalformed?: ((frame: string, refusal: DecodeRefusal) => void) | undefined;

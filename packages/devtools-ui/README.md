@@ -71,7 +71,9 @@ constant**: write it as a literal, and never read it from the page, a query stri
 visitor can influence. The mount sends the host's `headers` (and, same origin, the session cookie)
 to that URL's routes, so a `url` a visitor chose is a place the visitor can send them. A token goes
 in `headers`, never in the URL. A dock on another origin needs the server's `cors` option with that
-origin spelled out exactly.
+origin spelled out exactly, and authenticates by a token in `headers` or, for a session cookie, by
+`credentials: "include"` together with `cors: { origins, credentials: true }`; without either, every
+request to the server is answered 403 and nothing loads.
 
 ## One mount, three host kinds
 
@@ -123,12 +125,13 @@ loads the other.
 
 ## Options
 
-`MountDevtoolsOptions` is fourteen options, all optional:
+`MountDevtoolsOptions` is fifteen options, all optional:
 
 | Option | What it sets |
 | ------ | ------------ |
 | `url` | The base of the host's devtools routes. The mount streams decisions from it, polls its diagnostics route and, in production, probes it before it loads the dock. Without it the dock reads only the options below |
-| `headers` | An `Effect` of the request headers, run for every request to `url`: a refreshed token is the next request's |
+| `headers` | An `Effect` of the request headers, run for every request to `url`: a refreshed token is the next request's. Hold it stable (module scope or `useMemo`): a new effect reopens the stream and restarts the poll |
+| `credentials` | `"omit"`, `"same-origin"` or `"include"` for every request to `url`, the probe included. `"include"` sends the session cookie to a `url` on another origin, which also needs the server's `cors` option with `credentials: true`. Absent, the fetch default sends cookies to the same origin only |
 | `source` | An in-process decision source, merged with `url`'s stream when both are given |
 | `catalogue` | The policy catalogue; the mount builds the role graph from its `roles` itself |
 | `gates`, `questions`, `questionsIntervalMillis` | The gate registry and the questions the Guards screen lists, and how often they are read |

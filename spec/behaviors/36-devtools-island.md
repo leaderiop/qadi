@@ -52,6 +52,7 @@ server's answer and still decides nothing itself.
 export interface MountDevtoolsOptions {
   readonly url?: string | undefined;
   readonly headers?: Effect.Effect<Headers.Input> | undefined;
+  readonly credentials?: RequestCredentials | undefined;
   readonly source?: DockModelInputs["source"];
   readonly catalogue?: DockModelInputs["catalogue"];
   readonly gates?: DockModelInputs["gates"];
@@ -100,8 +101,8 @@ The record of mounts is a module-scope `const` `WeakMap` keyed by the element, w
 `IslandRenderer`); the eager `mountDevtools` is `mountIsland` bound to the React renderer and has no branch of its own, and
 `MountDevtools.ts` re-exports whichever mount the `#mount` condition resolves, the eager one under `development` and the on-demand
 one under every other ([BEH-QD-968](./37-devtools-presets.md#beh-qd-968-the-mount-import-condition-resolves-the-eager-mount-under-development-and-the-on-demand-mount-under-every-other)).
-The options are the fourteen of the client preset, which owns the stream, the diagnostics reading and the role graph from one
-`url` ([BEH-QD-963](./37-devtools-presets.md#beh-qd-963-the-client-preset-gives-one-url-the-stream-the-merge-the-diagnostics-reading-and-the-role-graph-and-the-options-are-fourteen)),
+The options are the fifteen of the client preset, which owns the stream, the diagnostics reading and the role graph from one
+`url` ([BEH-QD-963](./37-devtools-presets.md#beh-qd-963-the-client-preset-gives-one-url-the-stream-the-merge-the-diagnostics-reading-and-the-role-graph-and-the-options-are-fifteen)),
 and a changed `subjectKey` rebuilds the dock ([BEH-QD-964](./37-devtools-presets.md#beh-qd-964-a-new-subjectkey-closes-the-docks-run-and-draws-the-next-subjects-and-no-record-of-one-subject-shows-under-the-next));
 the two inputs the island fills itself, the role graph's dropped parents and the remote diagnostics reading, are no longer options of the public type. A host
 that renders React or Effect UI reaches it through the two wrappers

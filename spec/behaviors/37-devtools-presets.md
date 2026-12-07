@@ -233,6 +233,7 @@ export interface FetchDiagnosticsOptions {
   readonly url: string;
   readonly httpClient: Layer.Layer<HttpClient.HttpClient>;
   readonly headers?: Effect.Effect<Headers.Input> | undefined;
+  readonly credentials?: RequestCredentials | undefined;
 }
 export type RemoteDiagnostics = Data.TaggedEnum<{
   Read: { readonly reading: DiagnosticsReading };
@@ -244,8 +245,9 @@ export const fetchDiagnostics: (options: FetchDiagnosticsOptions) => Effect.Effe
 
 ```
 REQUIREMENT: `fetchDiagnostics` MUST send one `GET` of exactly `url`, with `cache: "no-store"` and
-             `redirect: "manual"`, with the host's `headers` run for that call and never placed in the URL, and
-             no trace context. The answer MUST be `Read` only for an exact 200 whose body decodes through
+             `redirect: "manual"` and, when given, `credentials`, laid over the `FetchHttpClient.RequestInit` in
+             the caller's context rather than in its place (a host's other fields are kept), with the host's
+             `headers` run for that call and never placed in the URL, and no trace context. The answer MUST be `Read` only for an exact 200 whose body decodes through
              `decodeDiagnostics` (a reading, its port calls rebuilt through each port description's own
              question and answer structs); `Refused { status }` for any other status, an opaque redirect (status
              0) and a body that does not decode; and `Unreachable` for a transport error and for a host `headers`
@@ -261,7 +263,7 @@ key, a too-deep body and a transport error; a dying `headers` effect; per-call h
 and activity rows rebuilt), `packages/devtools/test/surface.test.ts` and `packages/devtools/test/surface.tst.ts` (the value and the
 two types) and gate 14 (`scripts/check-package-install.mjs`, the packed value called once for a decodable 200 and once for a 403). Specified in ADR-QD-245.
 
-## BEH-QD-963: The client preset gives one `url` the stream, the merge, the diagnostics reading and the role graph, and the options are fourteen
+## BEH-QD-963: The client preset gives one `url` the stream, the merge, the diagnostics reading and the role graph, and the options are fifteen
 
 > **Decision:** [ADR-QD-245](../decisions/245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md) ·
 > **Requirement:** DVPRE-02, DVPRE-05 ·
@@ -272,6 +274,7 @@ two types) and gate 14 (`scripts/check-package-install.mjs`, the packed value ca
 export interface MountDevtoolsOptions {
   readonly url?: string | undefined;
   readonly headers?: Effect.Effect<Headers.Input> | undefined;
+  readonly credentials?: RequestCredentials | undefined;
   readonly source?: DockModelInputs["source"];
   readonly catalogue?: DockModelInputs["catalogue"];
   readonly gates?: DockModelInputs["gates"];
@@ -293,9 +296,10 @@ export interface DevtoolsHandle {
 ```
 
 ```
-REQUIREMENT: `MountDevtoolsOptions` MUST be exactly the fourteen options above, each typed from its source;
+REQUIREMENT: `MountDevtoolsOptions` MUST be exactly the fifteen options above, each typed from its source;
              `unknownParents` and `reading` MUST NOT be options (the mount derives both). A `url` that is not a
-             non-empty string, `headers` that are not an `Effect`, and an `onLoad` that is not a function MUST be
+             non-empty string, `headers` that are not an `Effect`, `credentials` that is not `"omit"`,
+             `"same-origin"` or `"include"`, and an `onLoad` that is not a function MUST be
              refused with an `Error` naming the field, at mount before any host is created and at `configure`
              before anything moves.
 
@@ -307,8 +311,9 @@ REQUIREMENT: Given `url`, the mount MUST read the decision stream at `url` plus 
              answer's reading to the model in the place of the host's own, and clear it on any other answer, so
              no card is made from a failed read. Both paths MUST come from `@qadi/http`'s `devtoolsPath`, so a
              client and a route cannot drift, and a trailing slash on `url` MUST NOT make a `//`. The source MUST
-             be built again only when `url`, `headers` or `source` changes identity, and the poll restarted by
-             `configure` only when its target changes, so a poll answer never restarts the stream.
+             be built again only when `url`, `headers`, `credentials` or `source` changes identity, and the poll
+             restarted by `configure` only when its target changes, so a poll answer never restarts the stream.
+             `credentials`, when given, MUST be the stream's, the poll's and the on-demand probe's alike.
 
 REQUIREMENT: The mount MUST resolve `catalogue.roles` with `resolveRoleGraph` and hand the Roles tab the dropped
              parents, with no host code; a duplicate definition is caught like a cycle. `DevtoolsHandle.open()`
@@ -318,12 +323,13 @@ REQUIREMENT: The mount MUST resolve `catalogue.roles` with `resolveRoleGraph` an
 
 The preset decides nothing: it folds no record, orders none and wraps no verdict; the timeline folds duplicates and orders by
 `storedRecordOrder`, and `fetchDiagnostics` owns every reading of a status. `url` is a host constant and is never read from the
-page, and the same-origin cookie authenticates through `FetchHttpClient` while a token travels in `headers`. `DockModelInputs`
+page, and the same-origin cookie authenticates through `FetchHttpClient`, a cookie across origins through `credentials: "include"`
+(which also needs the server's `cors` option with `credentials: true`), while a token travels in `headers`. `DockModelInputs`
 stays public for a host that builds the model itself and is no longer spread into the mount's options. The mount's own options
 (`IslandOptions`, with the internal `reading` and `unknownParents`) are package-private, so tests that hand a reading run unchanged.
 
 Pinned by `packages/devtools-ui/test/Preset.test.ts` (a stubbed stream frame is a Log row and a stubbed 200 reads `sink present`
-with exactly the two URLs requested; the merge with an in-process source; an empty dock; a failed poll clearing the reading; a long
+with exactly the two URLs requested; `credentials` reaching the stream and the poll; the merge with an in-process source; an empty dock; a failed poll clearing the reading; a long
 label), `packages/devtools-ui/test/Options.test.ts` (each refusal and its message), `packages/devtools-ui/test/RoleGraph.test.ts`
 (the dropped-parents line from a catalogue with no host code), `packages/devtools-ui/test/Mount.test.ts` (`open()`),
 `packages/devtools-ui/test/surface.tst.ts` (the exact keys of `MountDevtoolsOptions` and the `DevtoolsHandle` shape) and gate 14 (`scripts/check-package-install.mjs`).
@@ -432,7 +438,7 @@ export const devtoolsMount: Mount.Factory<
 ```
 
 ```
-REQUIREMENT: `devtoolsMount` MUST take the fourteen options as flat optional args plus `catalog`, each arg declared with
+REQUIREMENT: `devtoolsMount` MUST take the fifteen options as flat optional args plus `catalog`, each arg declared with
              the narrowest runtime guard for its type and compared by identity; the body MUST be `mountDevtools`
              acquired in a scope with `unmount` as the release, on the client only. A changed arg, `subjectKey`
              included, MUST reach the island's `configure` through `changes`, which compares the args by identity
@@ -483,7 +489,7 @@ REQUIREMENT: Only a `Read` answer (an exact 200 whose body decodes) MAY load the
 
 REQUIREMENT: Every outcome MUST be told to `onLoad` as a `DevtoolsLoad`: `Loaded`; `Refused { status }` for a status
              other than 200, a body that does not decode, and an opaque redirect (status 0); `Failed { stage:
-             "probe" }` for a network failure; `Failed { stage: "chunk" }` for a failed import or a model that
+             "probe" }` for a network failure or a `headers` effect that dies; `Failed { stage: "chunk" }` for a failed import or a model that
              refuses the options at load. The library MUST print nothing. The state MUST be written before the
              callback runs, so a host's `onLoad` that throws cannot strand the mount in Probing; its error MUST be
              reported to the page's error handler (rethrown on a fresh microtask) and never thrown into the mount.

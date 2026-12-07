@@ -9,8 +9,10 @@ import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -88,6 +90,44 @@ describe("fetchDiagnostics reads a served 200 (ADR-QD-245, DVPRE-02)", () => {
         model.explanation.getSnapshot(),
         DockExplanation.SinkAbsent({ environment: "Server", guards: 0 }),
       );
+    }));
+});
+
+describe("fetchDiagnostics keeps the host's RequestInit and states the credentials (ADR-QD-245, DVPRE-02)", () => {
+  /** The `RequestInit` the client was asked under, from a client that answers a decodable 200. */
+  const initOf = (options: { readonly credentials?: RequestCredentials }, host?: globalThis.RequestInit) =>
+    Effect.gen(function* () {
+      const seen: Array<globalThis.RequestInit | undefined> = [];
+      const client = HttpClient.make((request) =>
+        Effect.gen(function* () {
+          seen.push(Option.getOrUndefined(yield* Effect.serviceOption(FetchHttpClient.RequestInit)));
+          return HttpClientResponse.fromWeb(request, new Response(bodyOf(true, ""), { status: 200 }));
+        }),
+      );
+      const call = fetchDiagnostics({ url: URL_, httpClient: Layer.succeed(HttpClient.HttpClient, client), ...options });
+      yield* host === undefined ? call : Effect.provideService(call, FetchHttpClient.RequestInit, host);
+      return seen[0];
+    });
+
+  it.effect("a host RequestInit is kept under cache and redirect, which are the call's", () =>
+    Effect.gen(function* () {
+      const init = yield* initOf({}, { credentials: "include", mode: "cors", cache: "default", redirect: "follow" });
+      assert.deepStrictEqual(init, { credentials: "include", mode: "cors", cache: "no-store", redirect: "manual" });
+    }));
+
+  it.effect("the credentials option is the request's, over the host's", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* initOf({ credentials: "include" }), {
+        credentials: "include",
+        cache: "no-store",
+        redirect: "manual",
+      });
+      assert.strictEqual((yield* initOf({ credentials: "omit" }, { credentials: "include" }))?.credentials, "omit");
+    }));
+
+  it.effect("with no option and no host RequestInit the request states no credentials", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* initOf({}), { cache: "no-store", redirect: "manual" });
     }));
 });
 

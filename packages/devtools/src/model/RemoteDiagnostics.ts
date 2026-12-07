@@ -11,7 +11,9 @@
  * **A token never goes in the URL.** `headers` is an effect run once per call and the request URL is
  * exactly `options.url`. The request is `cache: "no-store"` and `redirect: "manual"`, so a stored
  * answer or a login page a redirect led to is not read as the server's reading: a browser reports the
- * opaque redirect as status 0 and Node's `fetch` the 3xx itself, and both are `Refused`.
+ * opaque redirect as status 0 and Node's `fetch` the 3xx itself, and both are `Refused`. The host's own
+ * `FetchHttpClient.RequestInit` is kept under those two fields, and `credentials` is the option that states
+ * whether cookies travel (ADR-QD-245).
  *
  * **The wire's `Failed` wiring carries no text**, so a reading's `WiringRead.Failed` says only that
  * the server's wiring read failed; nothing from the body reaches a reason.
@@ -22,7 +24,6 @@ import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -33,6 +34,7 @@ import type { DiagnosticsReading } from "./Diagnostics.ts";
 import { decodeDiagnostics } from "./DiagnosticsWire.ts";
 import type { DiagnosticsWire } from "./DiagnosticsWire.ts";
 import type { PortCallLog, PortCallOf } from "./PortCalls.ts";
+import { withRequestInit } from "./RequestInitOverlay.ts";
 
 /** What {@link fetchDiagnostics} is told. */
 export interface FetchDiagnosticsOptions {
@@ -40,12 +42,18 @@ export interface FetchDiagnosticsOptions {
   readonly url: string;
   /**
    * The host's `HttpClient` (`FetchHttpClient.layer` in a browser), provided around the one request.
-   * Cookie credentials are the host's `FetchHttpClient.RequestInit`, which this call overrides only
-   * for `cache` and `redirect`.
+   * A `FetchHttpClient.RequestInit` in the caller's context is kept and this call sets only `cache`,
+   * `redirect` and, when given, `credentials` over it.
    */
   readonly httpClient: Layer.Layer<HttpClient.HttpClient>;
   /** Request headers, run once per call so a refreshed token is the next call's. Absent sends none. */
   readonly headers?: Effect.Effect<Headers.Input> | undefined;
+  /**
+   * Whether the request carries cookies: `"include"` for a route on another origin that authenticates by
+   * session cookie (the server's `cors` then needs `credentials: true`). Absent leaves the caller's
+   * `FetchHttpClient.RequestInit`, and with none the fetch default, which sends cookies to the same origin only.
+   */
+  readonly credentials?: RequestCredentials | undefined;
 }
 
 /**
@@ -178,8 +186,12 @@ const readDiagnostics = Effect.fn("qadi.devtools.fetchDiagnostics")(function* (
   }).pipe(
     Effect.scoped,
     Effect.provide(options.httpClient),
-    // Read per request by the fetch client, from the fiber's context.
-    Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store", redirect: "manual" }),
+    // Read per request by the fetch client, from the fiber's context; the host's own stays under these.
+    withRequestInit({
+      ...(options.credentials === undefined ? {} : { credentials: options.credentials }),
+      cache: "no-store",
+      redirect: "manual",
+    }),
     // A devtools request is not a decision to trace, and a `traceparent` is one more header to be refused for.
     Effect.provideService(HttpClient.TracerPropagationEnabled, false),
   );

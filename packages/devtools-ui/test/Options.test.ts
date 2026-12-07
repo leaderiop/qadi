@@ -63,6 +63,15 @@ describe("validateMountOptions (DVISL-02, ADR-QD-242)", () => {
     }
   });
 
+  it("refuses credentials that are not one of the three fetch modes, an inherited name included, and accepts each mode (ADR-QD-245, DVPRE-02)", () => {
+    for (const credentials of ["x", "toString", 3, true, null, {}]) {
+      expect(() => validateUntyped({ credentials })).toThrow(/mountDevtools: credentials must be "omit", "same-origin" or "include"/);
+    }
+    for (const credentials of ["omit", "same-origin", "include"] as const) {
+      expect(() => validateMountOptions({ url: "/api", credentials })).not.toThrow();
+    }
+  });
+
   it("accepts a url, headers that are an Effect, and neither", () => {
     const headers = Effect.succeed({ authorization: "Bearer t" });
     for (const options of [{}, { url: "/api" }, { url: "https://x.test/api/", headers }, { headers }]) {

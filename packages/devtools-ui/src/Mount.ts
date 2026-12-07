@@ -137,13 +137,14 @@ export const nextFrame: Effect.Effect<void> = Effect.callback<void>((resume, _si
 const describeElement = (element: Element): string =>
   element.id === "" ? element.tagName : `${element.tagName}#${element.id}`;
 
-/** The model's own inputs: the host props, the shell, the preset's address, the subject's key and the load callback are not the model's. */
+/** The model's own inputs: the host props, the shell, the preset's address, headers and credentials, the subject's key and the load callback are not the model's. */
 const modelInputsOf = ({
   unknownParents: _p,
   onInvalidate: _i,
   shell: _s,
   url: _u,
   headers: _h,
+  credentials: _c,
   subjectKey: _k,
   onLoad: _l,
   ...inputs

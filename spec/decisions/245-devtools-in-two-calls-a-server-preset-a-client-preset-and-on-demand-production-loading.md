@@ -128,6 +128,7 @@ leaving the heuristic Phase 122 deferred here.
 | ----- | ---- |
 | `url?` | `string`, the devtools prefix's base (for example `"/api"`); the preset appends `devtoolsPath(route)` itself, so a client and a route cannot drift (ARCH-66) |
 | `headers?` | `Effect<Headers.Input>`, as `StreamSourceOptions` takes it, sent per attempt, never in the URL |
+| `credentials?` | `RequestCredentials`, for the stream, the poll and the probe alike; `"include"` is how a session cookie crosses origins (the server's `cors` then needs `credentials: true`) |
 | `source?` | `DockModelInputs["source"]`, an in-process source merged with the stream (`mergeSources`) |
 | `subjectKey?` | `string`, an opaque key; a change tears the dock down (point e) |
 | `catalogue?` | `Catalogue`, as `DockModelInputs`; its `roles` give the role graph |
@@ -149,7 +150,11 @@ Given `url`, the mount builds `sourceFromStream({ url: url + devtoolsPath("decis
 reads `url + devtoolsPath("diagnostics")` for the remote reading through `fetchDiagnostics` (a new `@qadi/devtools` value over the
 same `HttpClient` shape as `sourceFromStream`, taking `FetchDiagnosticsOptions` and answering `RemoteDiagnostics`, a closed union
 of a decoded reading, a refusal with its status and a failure), and merges the stream with the optional in-process `source`.
-`FetchHttpClient` and `HttpClient` are the Effect-native modules used; credentials stay the host's `FetchHttpClient.RequestInit`.
+`FetchHttpClient` and `HttpClient` are the Effect-native modules used. Credentials are the `credentials` option, passed to `sourceFromStream`
+and `fetchDiagnostics` alike, which lay it over any `FetchHttpClient.RequestInit` in scope instead of replacing that service (the mount runs
+its effects with no host context, so a host's own `RequestInit` could not have reached them, and replacing it would have dropped one that
+could); a token in `headers` needs no option. Review fix WR-04 (CCR-QD-555): this paragraph first said credentials stayed the host's
+`RequestInit`, which no preset user could provide and which the diagnostics read overwrote.
 
 `DevtoolsHandle` is `configure`, `open` and `unmount`. `QadiDevtoolsProps` is `MountDevtoolsOptions`; inside a `QadiProvider`
 `QadiDevtools` reads `useProvidedDevtoolsFeed()`, a new non-throwing read of `@qadi/react`'s feed that answers `undefined` outside a

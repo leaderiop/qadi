@@ -2372,4 +2372,6 @@ export const start = (host: Element) =>
 
 Two things are the host's. A toolchain that sets `development` in a production build gets the eager mount, and the dock's code in the initial bundle; the guarded routes still refuse a viewer who may not read them, but the code ships to everyone. The renderer carries one sentinel string, `qadi-dock-renderer`, which no initial chunk should hold; the example builds check it. And under a strict `style-src`, a root without constructed stylesheets needs `shell.styleNonce` for the dock's `<style>` fallback; with constructed stylesheets (every current engine) `style-src 'self'` needs nothing.
 
+A dock on another origin that authenticates by session cookie passes `credentials: "include"` (`"omit"` and `"same-origin"` are the other two fetch modes), which the stream, the poll and the probe all send, and the server's `cors` option needs `credentials: true` beside the exact origin. A token in `headers` needs neither.
+
 `@qadi/http` is now a dependency of `@qadi/devtools-ui` and an optional peer of `@qadi/devtools`, and `@qadi/react` an optional peer of `@qadi/devtools-ui`. A hand-written `DecisionLog` (a test double) gains `readonly epoch: number`, which `makeDecisionLog`'s logs already carry.

@@ -168,15 +168,15 @@ names no transport global, so it runs wherever a client does, a CLI included.
 | `url` | The stream's URL, requested exactly as given. Build it with `@qadi/http`'s `devtoolsPath`. |
 | `httpClient` | The host's `HttpClient` layer. |
 | `headers` | An effect run once per connection attempt, so a refreshed token is the next attempt's. Absent sends only `accept`. |
+| `credentials` | `"include"` sends the session cookie to a stream on another origin (the server then needs `devtoolsCors` with `credentials: true` and an exact origin). Absent leaves the fetch default, same origin only, and any `FetchHttpClient.RequestInit` in the reader's context. |
 | `syncTimeout` | How long to wait for the prelude. Defaults to two seconds. |
 | `capacity` | Live frames a reader may fall behind by. Defaults to `DEFAULT_LOG_CAPACITY`. |
 | `onMalformed` | A frame that does not decode, with core's `DecodeRefusal`. Replaces the default log. |
 
 **A token never goes in the URL.** Send it in `headers`; a URL ends up in logs,
-history and referrers. Cookies need no option: a same-origin dock's session cookie
-rides fetch's default credentials, and a dock on another origin provides
-`FetchHttpClient.RequestInit` with `credentials: "include"` beside the client layer
-(the server then needs `devtoolsCors` and an exact origin).
+history and referrers. A same-origin dock's session cookie rides fetch's default credentials, and a dock on
+another origin passes `credentials: "include"` (the server then needs `devtoolsCors` with
+`credentials: true` and an exact origin).
 
 The read's `connections` carry one `SourceState` per HTTP connection: `Connecting`,
 `Connected`, `Disconnected` with its cause (a `Status`, a `Transport` failure or an

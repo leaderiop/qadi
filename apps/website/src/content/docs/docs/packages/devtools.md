@@ -173,12 +173,12 @@ export const source = sourceFromStream({
 });
 ```
 
-Its options are `url`, `httpClient` (the host's `HttpClient` layer), `headers`, `syncTimeout`,
+Its options are `url`, `httpClient` (the host's `HttpClient` layer), `headers`, `credentials`, `syncTimeout`,
 `capacity` and `onMalformed`. `headers` is an effect run once per connection attempt, so a
 refreshed token is the next attempt's; a token never goes in the URL, which ends up in logs and
 history. A same-origin page's session cookie rides fetch's default credentials. A page on another
-origin provides `FetchHttpClient.RequestInit` with `credentials: "include"` beside the client
-layer, and the server needs `devtoolsCors` with an exact origin.
+origin passes `credentials: "include"`, and the server needs `devtoolsCors` with an exact origin and
+`credentials: true`.
 
 The read's `connections` carry a `SourceState` per HTTP connection: `Connecting`, `Connected`,
 `Disconnected` (a `Status`, a `Transport` failure or an `Ended` body) and `Refused` with its status.

@@ -197,6 +197,7 @@ describe("the on-demand mount ignores an answer that is not for the current subj
 interface HeldAt extends Held {
   readonly path: string;
   readonly authorization: string | null;
+  readonly credentials: RequestCredentials | undefined;
 }
 
 /** Stubs `fetch`: a probe of any base's diagnostics route is held, and every request's path is kept. */
@@ -208,7 +209,7 @@ const stubHeldAt = () => {
     paths.push(url.pathname);
     if (!url.pathname.endsWith("/__diagnostics")) return Promise.resolve(new Response("", { status: 200 }));
     const authorization = new Headers(init?.headers).get("authorization");
-    return new Promise((resolve) => probes.push({ answer: resolve, path: url.pathname, authorization }));
+    return new Promise((resolve) => probes.push({ answer: resolve, path: url.pathname, authorization, credentials: init?.credentials }));
   });
   return { probes, paths };
 };
@@ -276,6 +277,25 @@ describe("the on-demand mount asks again when the probe's target changes during 
     await press();
     handle.configure({ url: "/api", headers: Effect.succeed({ authorization: "new" }), onLoad });
     expect(probes.map((probe) => probe.authorization)).toEqual(["old", "new"]);
+
+    probes[0]?.answer(ok());
+    await inAct(async () => {});
+    expect(loads()).toBe(0);
+    probes[1]?.answer(ok());
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+    expect(loads()).toBe(1);
+  });
+
+  it("DVPRE-03: credentials are the probe's, and credentials changed during a probe probe again with the new ones", async () => {
+    const { probes } = stubHeldAt();
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount, loads } = makeMount();
+    const onLoad = (outcome: DevtoolsLoad) => outcomes.push(outcome);
+    const handle = mountInto(mount, host(), { url: "/api", onLoad });
+
+    await press();
+    handle.configure({ url: "/api", credentials: "include", onLoad });
+    expect(probes.map((probe) => probe.credentials)).toEqual([undefined, "include"]);
 
     probes[0]?.answer(ok());
     await inAct(async () => {});

@@ -46,6 +46,7 @@ const optionArgs: {
 } = {
   url: arg<"url">(Predicate.isString),
   headers: arg<"headers">(Effect.isEffect),
+  credentials: arg<"credentials">(Predicate.isString),
   source: arg<"source">(Predicate.isObject),
   catalogue: arg<"catalogue">(Predicate.isObject),
   gates: arg<"gates">(Predicate.isObject),

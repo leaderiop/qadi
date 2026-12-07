@@ -34,6 +34,7 @@ interface Seen {
   readonly path: string;
   readonly search: string;
   readonly headers: Headers;
+  readonly credentials: RequestCredentials | undefined;
 }
 
 /** A diagnostics answer: a status and a body, or a transport failure. */
@@ -87,7 +88,7 @@ const stubFetch = (decisions: () => Response | Promise<Response>, diagnostics: R
   let polls = 0;
   vi.stubGlobal("fetch", (input: URL | string, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input));
-    seen.push({ path: url.pathname, search: url.search, headers: new Headers(init?.headers) });
+    seen.push({ path: url.pathname, search: url.search, headers: new Headers(init?.headers), credentials: init?.credentials });
     if (url.pathname === API) return Promise.resolve(decisions());
     if (url.pathname === DIAGNOSTICS) {
       const answer = diagnostics[Math.min(polls, diagnostics.length - 1)];
@@ -131,6 +132,22 @@ describe("one url gives the dock its stream and the server's reading (ADR-QD-245
       expect(request.search).toBe("");
       expect(request.headers.get("x-test-token")).toBe("t0ken");
     }
+  });
+});
+
+describe("credentials reach every request of the preset (ADR-QD-245, DVPRE-02)", () => {
+  it("credentials: include is the stream's and the poll's, and without it neither states any", async () => {
+    const stream = () => eventStream([SYNCED]);
+    const withCredentials = stubFetch(stream, [OK(true)]);
+    const first = await mounted({ url: "/api", credentials: "include", diagnostics: FAST });
+    await until(() => expect(new Set(withCredentials.seen.map((request) => request.path))).toEqual(new Set([API, DIAGNOSTICS])));
+    expect(withCredentials.seen.map((request) => request.credentials)).toEqual(withCredentials.seen.map(() => "include"));
+    first.handle.unmount();
+
+    const without = stubFetch(stream, [OK(true)]);
+    await mounted({ url: "/api", diagnostics: FAST });
+    await until(() => expect(new Set(without.seen.map((request) => request.path))).toEqual(new Set([API, DIAGNOSTICS])));
+    expect(without.seen.every((request) => request.credentials === undefined)).toBe(true);
   });
 });
 
@@ -214,7 +231,7 @@ describe("the poll survives a host headers effect that dies (ADR-QD-245, DVPRE-0
     let dying = true;
     const readings: Array<DiagnosticsReading | undefined> = [];
     const headers = Effect.suspend(() => (dying ? Effect.die("token store gone") : TOKEN));
-    const fiber = Effect.runFork(pollReading({ url: "/api", headers, intervalMillis: 20 }, (reading) => readings.push(reading)));
+    const fiber = Effect.runFork(pollReading({ url: "/api", headers, credentials: undefined, intervalMillis: 20 }, (reading) => readings.push(reading)));
     try {
       await vi.waitFor(() => expect(readings).toEqual([undefined]));
       expect(script.polls()).toBe(0);

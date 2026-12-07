@@ -80,6 +80,7 @@ import {
   type StopLedger,
   type StoppedFeed,
   type StoreBound,
+  type StreamSourceOptions,
   type Timeline,
   type TimelineFeed,
   type TimelineFeedInputs,
@@ -466,7 +467,13 @@ test("FetchDiagnosticsOptions is a url, the host's client and an optional header
   expect<FetchDiagnosticsOptions["url"]>().type.toBe<string>();
   expect<FetchDiagnosticsOptions["httpClient"]>().type.toBe<Layer.Layer<HttpClient.HttpClient>>();
   expect<FetchDiagnosticsOptions["headers"]>().type.toBe<Effect.Effect<Headers.Input> | undefined>();
+  expect<FetchDiagnosticsOptions["credentials"]>().type.toBe<RequestCredentials | undefined>();
   expect<Parameters<typeof fetchDiagnostics>[0]>().type.toBe<FetchDiagnosticsOptions>();
+});
+
+test("StreamSourceOptions takes the same optional credentials as the diagnostics read", () => {
+  expect<StreamSourceOptions["credentials"]>().type.toBe<RequestCredentials | undefined>();
+  expect<StreamSourceOptions["credentials"]>().type.toBe<FetchDiagnosticsOptions["credentials"]>();
 });
 
 test("RemoteDiagnostics is exactly a reading, a refusal with its status, or unreachable", () => {
