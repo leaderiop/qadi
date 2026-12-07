@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-19-PLAN.md
-last_updated: "2026-12-07T23:37:10.267Z"
+stopped_at: Completed 124-20-PLAN.md
+last_updated: "2026-12-07T23:59:39.213Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 3c1f023c067ae4c1b193ee488cadc706d65bec75
+state_head: 8bb91141583dbce2554e626799203608ffc673c4
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 113
+  completed_plans: 114
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 20 of 28
+Plan: 21 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 112/122 planned plans executed (phase 124: 18/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 113/122 planned plans executed (phase 124: 19/28)
 
 
 ## Performance Metrics
@@ -1169,6 +1169,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 124 P17 | 20 min | 3 tasks | 9 files |
 | Phase 124 P18 | 8 min | 2 tasks | 4 files |
 | Phase 124 P19 | 25min | 3 tasks | 18 files |
+| Phase 124 P20 | 40 min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -2215,6 +2216,8 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: Trace mode is held per DockModel in a WeakMap-keyed ExternalStore so it lasts the mount and survives the Inspector tab unmounting; the waterfall and sequence are compared as sets of numbers (a return adds its end time)
 - [Phase 124]: 124-18: the popover's closest line spells the count as the UI-SPEC row does (1 requirements away) and is set only for a Denied gate whose decision the log holds
 - [Phase 124]: 124-19: the id column class is qd-col-id; a row that is both points reads A; Compare's reason order is no selection, no point A, selected is A
+- [Phase 124]: Plan 20: the c key and the Compare button share one rule in PointsSession.compare; Compare goes through ChangesSession, which switches to Changes and answers the announcement
+- [Phase 124]: Plan 20: a drop stamp is the ledger total read when the dock first holds an entry; entries held at session start are stamped AtLeast
 
 ### Pending Todos
 
@@ -2344,8 +2347,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T23:37:09.381Z
-Stopped at: Completed 124-19-PLAN.md
+Last session: 2026-12-07T23:59:38.737Z
+Stopped at: Completed 124-20-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
