@@ -1,8 +1,8 @@
 ---
 phase: QD-135-site-ux
-reviewed: 2026-12-07T18:00:00Z
+reviewed: 2026-12-07T16:48:28Z
 depth: standard
-iteration: 2
+iteration: 3
 files_reviewed: 68
 files_reviewed_list:
   - apps/website/DESIGN.md
@@ -83,79 +83,121 @@ status: issues_found
 
 # Phase QD-135: Code Review Report
 
-**Reviewed:** 2026-12-07 (iteration 2, after fix iteration 1)
+**Reviewed:** 2026-12-07 (iteration 3, after fix iteration 2)
 **Depth:** standard
 **Files Reviewed:** 68 in scope (diff `ca174c22c..HEAD`, `.planning/` and the lockfile excluded). This iteration re-read the
-seven files the fixes touched: `SiteNav.astro`, `HeaderSearch.astro`, `HeadMeta.astro`, `SitePage.astro`,
-`e2e/header.spec.ts`, `scripts/lib/website-build-warnings.mjs` and `scripts/lib/website-head.mjs`. The Info findings on
-the other files are carried forward unchanged.
+two files fix commit efe23ebcf touched: `apps/website/src/components/HeaderSearch.astro` and
+`apps/website/e2e/header.spec.ts`. The Info findings on the other files are carried forward unchanged.
 **Status:** issues_found
 
 ## Summary
 
-I read each fix commit (fe06054d0, b83611b60, c0db54100, 1123f932a, 4d38ccd26, 6e4d37c37) and its specs. Then I
-measured the behaviour on the current `apps/website/dist`, which was built at 17:22 after the last source fix. It was
-served by a throwaway static server on port 4417 and driven by Playwright in Chromium, Firefox and WebKit. The script is
-`/private/tmp/claude-502/s/093317744701/scratchpad/rev/iter2.mjs`. The server was stopped afterwards, nothing in the
-repository was changed, and ports 4321 and 4329 were not touched.
+I read fix commit efe23ebcf and its spec, "#search with a late menu script at 390px". Then I measured it in Chromium,
+Firefox and WebKit.
 
-All six iteration-1 findings hold in all three engines. The `#search` fix (WR-02) holds only while `SiteNav`'s module
-has already arrived when `HeaderSearch`'s `setTimeout(0)` fires. If the network delivers `SiteNav`'s chunk later, the
-fragment is dropped and nothing opens (WR-06). The forced close from WR-01 also leaves focus on `body` (IN-09).
+**Build used.** `apps/website/dist` is timestamped 17:38, five minutes before the fix commit at 17:43. It was not
+rebuilt, because it already contains the committed code. The built `HeaderSearch` chunk
+(`_astro/HeaderSearch.astro_astro_type_script_index_0_lang.DYQoEPfO.js`) carries the new
+`document.readyState===complete ? t() : addEventListener("load", t, {once})` step, which matches the source line for
+line. The only later commit, b6b0fe088, touches `.planning/` only.
 
-### Iteration-1 findings and their resolution
+**How it was measured.** The dist was served by a throwaway static server on port 4417 (`python3 -m http.server`), which
+was stopped afterwards. Ports 4321 and 4329 were not touched, and nothing in the repository was changed. The scripts are:
 
-| Id | Title | Resolution | Evidence (this iteration) |
-| -- | ----- | ---------- | ------------------------- |
-| CR-01 | The 404's mobile menu panel is clipped to a 40 px strip inside the docs header, and the page behind it is not inert | **Resolved** (fe06054d0) | At 390x844 the panel's box runs from 68 to 844 in all three engines. The inert set is exactly `a.sl-skip-link` and `div.main-frame`. After Esc, and after widening to 1000 px with the menu open, 0 elements are inert and `html` has lost `nav-menu-open`, so the inert set is restored on both close paths. The standalone shell's ancestor walk still inerts `body`'s other children, as before. |
-| WR-01 | Narrowing the window with the search dialog open leaves an inert page with no visible dialog | **Resolved** (b83611b60) | Opened at 844x390 and resized to 390x844: on `/features/` (covered by the spec) and on `/404.html` (not in the spec), `dialog.open` is false and `body[data-search-modal-open]` is cleared, in all three engines. Widening with the menu and the dialog both open closes the menu, keeps the dialog drawn in the bar and restores inert. Focus after the forced close: see IN-09. |
-| WR-02 | The search retry reloads a phone-width page into a closed menu with no dialog | **Resolved, with a timing dependency** (c0db54100) | At 390x844, `/features/#search` and `/404.html#search` open the menu and a drawn dialog (frame 842 px) and drop the fragment. `/docs/#search` opens the dialog without a toggle. The probe reloads only while the dialog is open. The `setTimeout(0)` ordering is not guaranteed: WR-06. |
-| WR-03 | `[build-warning]` cannot see a tagless Astro warning | **Resolved** (1123f932a) | `runBuildWarningSelfCheck()` returns `[]` with the two new tagless cases. `warningsOf("… [WARN] [vite] x")` still reads the tag. A bare `[WARN]` with no message swallows the next line, but it is still reported as not allowed, so it fails closed. |
-| WR-04 | The DoD says `[arabic-wordmark]` holds weight 500; the gate does not check a weight | **Resolved** (4d38ccd26) | `runArabicWordmarkSelfCheck()` returns `[]`. `ArabicWordmark.astro`'s `.wordmark-ar` rule carries `font-weight: 500`. A later overriding rule would still pass, the same limit the family and spacing checks always had. |
-| WR-05 | Without script, the 404 under 45rem shows a dead hamburger and no header links | **Resolved** (6e4d37c37) | With JavaScript off at 390x844: on `/404.html` the toggle is hidden, the links span 80 to 176 and the header ends at 189, above the `h1` at 213. `/features/` and `/playground/` keep the wrapped row (header to 180, `h1` at 246). `/docs/` has no toggle and is unaffected. The playground's CSP is `style-src 'self' 'unsafe-inline'`, so the moved `<style>` still applies there. |
+- `/private/tmp/claude-502/s/093317744701/scratchpad/rev/iter3.mjs`: iteration 2's late-chunk case, plus the new cases
+  below.
+- `/private/tmp/claude-502/s/093317744701/scratchpad/rev/iter3-dcl.mjs`: tries the fix proposed for WR-07 by swapping
+  the chunk inside the browser only.
+
+**Result.** WR-06 holds in all three engines, in every ordering I tried. The fix opens the dialog only when `load` fires,
+which brings a new problem: `load` waits for every font and image. On a slow link the dialog therefore opens seconds
+late, over whatever the reader is doing by then. It reopens even after the reader has opened and dismissed it themselves
+(WR-07). The Info findings are unchanged. IN-09 still holds: the fix did not touch the narrowing handler.
+
+**Not a finding.** Setting `location.hash = "#search"` on a page that has already loaded opens nothing, and the fragment
+stays in the URL (all three engines). That was true before the fix too. The site has two `#search` links, on `/404.html`
+and `/playground/`, and both point to `/docs/#search`, a different document. So no link in the site leads to this case.
 
 Necessity was not assessed: the necessity reference lives under the other checkout, which this review may not read.
 So `necessity:` is omitted.
 
+### Prior findings and their resolution
+
+| Id | Title | Resolution | Evidence |
+| -- | ----- | ---------- | -------- |
+| CR-01 | The 404's mobile menu panel is clipped to a 40 px strip inside the docs header, and the page behind it is not inert | **Resolved** (fe06054d0) | Verified in iteration 2, in all three engines. Not touched by efe23ebcf. |
+| WR-01 | Narrowing the window with the search dialog open leaves an inert page with no visible dialog | **Resolved** (b83611b60) | Verified in iteration 2. The `matchMedia` handler is unchanged. Focus after the forced close: IN-09. |
+| WR-02 | The search retry reloads a phone-width page into a closed menu with no dialog | **Resolved** (c0db54100, ordering made robust by efe23ebcf) | At 390x844, with the index failing and `SiteNav`'s chunk delayed by 800 ms on the reload, the retry reloads into `{"open":true,"frameH":842,"hash":"","menu":"true"}` in all three engines. |
+| WR-03 | `[build-warning]` cannot see a tagless Astro warning | **Resolved** (1123f932a) | Verified in iteration 2. Not touched. |
+| WR-04 | The DoD says `[arabic-wordmark]` holds weight 500; the gate does not check a weight | **Resolved** (4d38ccd26) | Verified in iteration 2. Not touched. |
+| WR-05 | Without script, the 404 under 45rem shows a dead hamburger and no header links | **Resolved** (6e4d37c37) | Verified in iteration 2. Not touched. |
+| WR-06 | `#search` on a phone-width page relies on `setTimeout(0)` running after `SiteNav`'s module, which a late chunk breaks | **Resolved** (efe23ebcf), but the fix brings WR-07 | At 390x844, all three engines ended with the dialog open, a frame of 842 px (844 on `/`), no fragment and the menu expanded, in five orderings: `SiteNav` delayed 800 ms on `/features/#search`, `/404.html#search` and `/#search`; `Search`'s chunk delayed 800 ms; and both delayed (`SiteNav` 800 ms, `Search` 1200 ms). Without a delay, `/features/#search`, `/404.html#search` and `/docs/#search` open at 390 px and at 1280 px (frame 238 px, menu left closed). The new spec waits on `load`, and `toHaveJSProperty` retries, so it is not timing-sensitive. iteration 2 showed the old code fails under the same delay. |
+
 ## Warnings
 
-### WR-06: `#search` on a phone-width page relies on `setTimeout(0)` running after `SiteNav`'s module, which a late chunk breaks
+### WR-07: `#search` now waits for every font and image, then opens over whatever the reader has done meanwhile
 
-**File:** `apps/website/src/components/HeaderSearch.astro:118-125`
+**File:** `apps/website/src/components/HeaderSearch.astro:118-128`
 
-**Issue:** The WR-02 fix clicks `.nav-toggle` from a `setTimeout(0)` queued inside `customElements.whenDefined(...).then`.
-The comment says it "waits until every module has run". It does not:
+**Issue:** The step needs only one thing to have happened: `SiteNav`'s module has run and wired the toggle. `load` fires
+much later than that, after every subresource has loaded, fonts and images included. Measured with each `.woff2`
+response delayed by 2.5 s:
 
-- The build emits `HeaderSearch` and `SiteNav` as separate external module scripts, in that order (`dist/404.html`,
-  `dist/features/index.html`).
-- Deferred module scripts run in order. Between two of them the browser spins the event loop until the next one is
-  fetched, so a queued timer can fire first.
-- When it does, the toggle has no listener yet. The click opens nothing, `drawn()` stays false, the dialog does not
-  open, and `history.replaceState` still drops the fragment.
+| Page | DOMContentLoaded | Dialog opens |
+| ---- | ---------------- | ------------ |
+| `/features/#search` | 10–28 ms | 2532–2546 ms |
+| `/docs/#search` | 14–45 ms | 2538–2547 ms |
 
-**Measured:** in all three engines, with `SiteNav`'s chunk delayed by 800 ms through `page.route`, `/features/#search`
-at 390x844 ended with `{"open":false,"hash":"","menu":"false"}`. Without the delay, the same load opens the menu and
-the dialog.
+Ranges are across Chromium, Firefox and WebKit. The open is tied to the slowest font or image. If one of them never
+finishes, the dialog never opens.
 
-The retry reload usually hits a warm cache, which is why the specs pass. A cold `#search` link on a slow mobile
-connection, or a cache eviction, falls back to the pre-fix behaviour without any sign of it. No spec delays the chunk,
-so nothing would notice.
+The window between DOMContentLoaded and `load` is also when a reader acts, and the step ignores what they did. In all
+three engines, under the same 2.5 s font delay:
 
-**Fix:** Run the step once every deferred module has run. `DOMContentLoaded` and `load` both fire after that, so wait
-for `load`:
+- **Dismissed dialog.** A reader at 1280 px who opened Search, then dismissed it with Esc before `load`, ends with the
+  dialog open again.
+- **Closed menu.** A reader at 390 px who opened and closed the menu before `load` ends with the menu expanded and the
+  dialog open.
+
+Before efe23ebcf this window was a single task long. Now it is as long as the page's slowest subresource.
+
+The comment says "waiting for `load` is what makes the toggle's click open the menu". That is not true:
+DOMContentLoaded is enough, because every deferred module script runs before it fires. The catch is the existing
+`readyState` fallback: it cannot simply become `readyState !== "loading"`, because `readyState` is already
+`"interactive"` while deferred modules are still running. That version would reintroduce WR-06.
+
+**Fix:** Wait for DOMContentLoaded, and run the step at once only when the navigation timing says it has already fired:
 ```ts
 if (location.hash === "#search") {
+  // Every deferred module, `SiteNav`'s included, runs before DOMContentLoaded; `load` would also wait for fonts and
+  // images. `readyState` is already "interactive" while deferred modules run, so it cannot say DCL has passed.
   const openFromFragment = () => {
     if (!drawn()) document.querySelector<HTMLButtonElement>(".nav-toggle")?.click();
     if (drawn()) button.click();
     history.replaceState(null, "", location.pathname + location.search);
   };
-  if (document.readyState === "complete") openFromFragment();
-  else window.addEventListener("load", openFromFragment, { once: true });
+  const navigation = performance.getEntriesByType("navigation")[0];
+  if (navigation instanceof PerformanceNavigationTiming && navigation.domContentLoadedEventEnd > 0) openFromFragment();
+  else document.addEventListener("DOMContentLoaded", openFromFragment, { once: true });
 }
 ```
-Correct the comment to match. Add a spec that delays `**/_astro/SiteNav.astro_astro_type_script*` by about 800 ms on
-`/features/#search` at 390 px and expects the dialog open and the menu expanded.
+I tried this variant by swapping the built chunk in the browser (`iter3-dcl.mjs`). In all three engines it passes the
+same cases as the current fix:
+
+- `SiteNav` delayed 800 ms, on `/features/#search` and `/404.html#search`;
+- `Search` delayed 1200 ms and `SiteNav` 800 ms;
+- `/docs/#search` at 390 px;
+- `/features/#search` at 1280 px.
+
+Under the 2.5 s font delay, the open moves from about 2530 ms to 28–45 ms, as stamped in Firefox and WebKit. Chromium's
+stamp was not recorded, but its dialog was open with `load` at 2551 ms.
+
+If you would rather keep `load`, the second-best fix is to drop the step once the reader has touched the dialog or the
+menu. That keeps the delay.
+
+Add a spec beside "#search with a late menu script at 390px". It should delay `**/*.woff2` by about 2.5 s, go to
+`/features/#search` with `waitUntil: "domcontentloaded"`, and expect the dialog open within 1 s, so before the fonts
+arrive.
 
 ## Info
 
@@ -200,8 +242,8 @@ Both comments still say timestamps are removed. They are only used as a lookahea
 
 **File:** `apps/website/src/components/HeaderSearch.astro:73-87`
 
-**Issue:** Unchanged by the fix, which only added the `dialog.open` condition. Only `pagefind-entry.json` is probed. If
-`pagefind.js`, the WASM or a fragment fails, no error line or retry is offered.
+**Issue:** Unchanged. Only `pagefind-entry.json` is probed. If `pagefind.js`, the WASM or a fragment fails, no error
+line or retry is offered.
 
 **Fix:** Acceptable as a recorded limit. Optionally probe `pagefind.js` as well.
 
@@ -210,7 +252,7 @@ Both comments still say timestamps are removed. They are only used as a lookahea
 **File:** `apps/website/src/data/og-card.js:15`; `scripts/lib/website-head.mjs:364`; `scripts/lib/website-links.mjs:199`;
 `apps/website/astro.config.mjs:18`
 
-**Issue:** Unchanged. Only the line numbers moved. Four files each spell `https://qadi.dev`.
+**Issue:** Unchanged. Four files each spell `https://qadi.dev`.
 
 **Fix:** Export `ORIGIN` from `og-card.js`, import it in both gates, and pin `ORIGIN === config.site` in
 `og-card.test.ts`.
@@ -244,17 +286,18 @@ Both comments still say timestamps are removed. They are only used as a lookahea
 
 **File:** `apps/website/src/components/HeaderSearch.astro:112, 115-117`
 
-**Issue:** New. WR-01's `matchMedia` listener calls `dialog.close()`. The existing `close` handler then calls
-`button.focus()`, but the trigger now sits in the closed menu panel and has no box, so the call does nothing. Measured
-after a 844x390 → 390x844 resize on `/404.html`: `document.activeElement` is `BODY` in Chromium, Firefox and WebKit.
-A keyboard or switch user loses their place. Their next Tab starts from the top of the document, not from the header.
+**Issue:** Unchanged; efe23ebcf did not touch these lines. WR-01's `matchMedia` listener calls `dialog.close()`. The
+`close` handler then calls `button.focus()`, but the trigger now sits in the closed menu panel and has no box, so the
+call does nothing. In iteration 2, after a 844x390 → 390x844 resize on `/404.html`, `document.activeElement` was `BODY`
+in Chromium, Firefox and WebKit. A keyboard or switch user loses their place: their next Tab starts from the top of the
+document, not from the header.
 
 **Fix:** In the narrowing handler, after `dialog.close()`, move focus to the menu's toggle:
 `document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus()`.
 
 ---
 
-_Reviewed: 2026-12-07T18:00:00Z_
+_Reviewed: 2026-12-07T16:48:28Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
 
