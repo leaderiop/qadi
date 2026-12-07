@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-11-PLAN.md
-last_updated: "2026-12-07T10:13:52.424Z"
+stopped_at: Completed 123-12-PLAN.md
+last_updated: "2026-12-07T10:26:09.567Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: e7288c8fbbea5feb9bcb2200a4f41881f15cb141
+state_head: d645bba4c80d52cccbacc8c9f216a591441cb0d9
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 84
+  completed_plans: 85
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: QD-123 (Presets and production) — EXECUTING
-Plan: 12 of 21
+Plan: 13 of 21
 Status: Executing Phase QD-123
 Last activity: 2026-12-07 — Phase QD-123 execution started
 
@@ -1139,6 +1139,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase 123 P09 | 12 min | 2 tasks | 6 files |
 | Phase 123 P10 | 8 min | 3 tasks | 16 files |
 | Phase QD-123 P11 | 5 min | 2 tasks | 5 files |
+| Phase 123 P12 | 10 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2139,6 +2140,8 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase 123]: QadiDevtools reads the enclosing QadiProvider through @qadi/react's non-throwing useProvidedDevtoolsFeed; every prop that is not undefined wins, merged shallowly field by field
 - [Phase 123]: devtools-ui-imports counts @qadi/react as React: admitted only in src/react, test/react and test/host-kinds
 - [Phase QD-123]: Plan 11: devtoolsMount's catalog arg is typed by PolicyCatalog's resolve member only, because a catalog typed by its own names does not assign to the wide PolicyCatalog; the questions derivation stays inline in DevtoolsMount.ts
+- [Phase 123]: Plan 12: the on-demand mount's record gives way to the loaded island's own handle (listener and record released before mountOpened, re-armed if it throws), and mountOpened opens the shell before the first render so no pill draws
+- [Phase 123]: Plan 12: onLoad is the fourteenth MountDevtoolsOptions key; the Effect UI wrapper's mapped-type arg check required it and the two exact-keys pins gained it
 
 ### Pending Todos
 
@@ -2266,8 +2269,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T10:13:52.090Z
-Stopped at: Completed 123-11-PLAN.md
+Last session: 2026-12-07T10:26:08.656Z
+Stopped at: Completed 123-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
