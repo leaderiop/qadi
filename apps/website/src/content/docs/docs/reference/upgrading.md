@@ -2268,3 +2268,108 @@ export const mountDock = (element: Element) =>
 ```
 
 The decision is [ADR-QD-242](https://github.com/leaderiop/qadi/blob/main/spec/decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md).
+
+## 0.13: devtools in two calls, and the dock loads on demand in production
+
+Devtools is now two calls. On the server, `devtoolsServer` (new, from `@qadi/devtools/server`) owns the decision log, the port-call collector and the guarded routes. In the browser, the island's options are the explicit list `MountDevtoolsOptions`, and `url` gives the mount the stream, the diagnostics reading, the merge with an in-process source and the role graph. In a production build the dock is no longer in the initial bundle: it loads only after the server's diagnostics route answers 200. The decision is [ADR-QD-245](https://github.com/leaderiop/qadi/blob/main/spec/decisions/245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md).
+
+Nothing in `@qadi/devtools`, `@qadi/http`, `@qadi/react` or `@qadi/core` breaks. What breaks is `@qadi/devtools-ui`'s options, `devtoolsMount`'s argument and what a production build does at load.
+
+### The server
+
+Before, a server made the log, built the routes with one guard and wired the collector by hand:
+
+```ts
+const log = yield* makeDecisionLog({ environment: "App", capacity: 512 });
+const routes = devtoolsRoutes(viewer, canView, log, { prefix: "/api" });
+// ...and the diagnostics route, the collector's tracer, and one layer for each
+```
+
+After, one call. `redact`, `permission` and `deployment` are required, and `"production"` does not compile without the routes it exposes:
+
+```typescript
+import { NO_REDACTION, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+
+const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "diagnostics"],
+  prefix: "/api",
+});
+
+/** Provided to whatever evaluates, so the log sees every decision. */
+export const sink = server.layer;
+
+/** Served through the host's router, behind its `SubjectExtractor`. */
+export const routes = server.routes;
+```
+
+A route a production server does not name answers 404, and a named one still answers 403 to a reader without the permission. A host that guards its routes differently keeps the per-route constructors; they are public and unchanged.
+
+### The React host
+
+Before, a React host spread the feed into the element and handed it the role graph's dropped parents:
+
+```ts
+const feed = useDevtoolsFeed(extras);
+<QadiDevtools {...feed} source={source} unknownParents={dropped} />;
+```
+
+After, inside a `QadiProvider` the element reads the provider itself. `unknownParents` and `reading` are gone: the mount builds the role graph from `catalogue.roles`, and reads the diagnostics from `url`.
+
+```tsx
+import { QadiDevtools } from "@qadi/devtools-ui/react";
+
+export const Dock = () => <QadiDevtools url="/api" />;
+```
+
+`url` is a host constant. Write it as a literal and never read it from the page: the mount sends the host's `headers` to it. A prop you pass wins over the provider's value, and a prop left `undefined` keeps it. Pass `subjectKey` (the subject's id, never the subject object) to rebuild the dock when the viewer changes.
+
+### Effect UI
+
+`devtoolsMount` takes the mount's options as flat arguments, and derives the asked questions from the gate registry when it is given `gates` and a `catalog`:
+
+```ts
+// Before
+h.div.onMount(devtoolsMount({ options }));
+```
+
+```typescript
+import * as Schema from "effect/Schema";
+import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
+import { Html } from "effect/ui/html";
+
+export const Page = Html.component({
+  name: "Page",
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => h.div.onMount(devtoolsMount({ url: "/api", shell: { placement: "bottom" } })),
+});
+```
+
+### What a production build does now
+
+The package's `#mount` import condition resolves the eager mount under `development` and the on-demand mount under every other condition. In a production build the page used to draw the dock's pill at load; now it draws nothing and holds only the toggle-chord listener (Alt+Shift+Q, or `handle.open()`). The chord probes the diagnostics route under `url` with the host's `headers`, and only an exact 200 whose body decodes loads the dock, by one dynamic import. A 403, a redirect, a network failure or a body that is not a diagnostics reading loads nothing, and the next activation probes again.
+
+A host that wants to know how an attempt came out passes `onLoad`, which is told a closed `DevtoolsLoad` (`Loaded`, `Refused { status }` or `Failed { stage }`). The library prints nothing.
+
+```typescript
+import { mountDevtools } from "@qadi/devtools-ui";
+
+declare const report: (line: string) => void;
+
+export const start = (host: Element) =>
+  mountDevtools(host, { url: "/api", onLoad: (outcome) => report(outcome._tag) });
+```
+
+Two things are the host's. A toolchain that sets `development` in a production build gets the eager mount, and the dock's code in the initial bundle; the guarded routes still refuse a viewer who may not read them, but the code ships to everyone. The renderer carries one sentinel string, `qadi-dock-renderer`, which no initial chunk should hold; the example builds check it. And under a strict `style-src`, a root without constructed stylesheets needs `shell.styleNonce` for the dock's `<style>` fallback; with constructed stylesheets (every current engine) `style-src 'self'` needs nothing.
+
+`@qadi/http` is now a dependency of `@qadi/devtools-ui` and an optional peer of `@qadi/devtools`, and `@qadi/react` an optional peer of `@qadi/devtools-ui`. A hand-written `DecisionLog` (a test double) gains `readonly epoch: number`, which `makeDecisionLog`'s logs already carry.

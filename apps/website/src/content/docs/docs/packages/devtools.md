@@ -15,11 +15,80 @@ It is observability tooling. Nothing in it is wired into production
 enforcement — a policy's outcome does not depend on whether this package is
 installed, imported, or mounted.
 
-## Two entry points, and the split is the point
+Devtools is two calls. On the server, `devtoolsServer` owns the process's decision log, its
+port-call collector and the guarded routes that serve them. In the browser, one element or one
+function owns the rest: `<QadiDevtools url="/api" />` from
+[`@qadi/devtools-ui`](/docs/packages/devtools-ui/), `mountDevtools(element, { url })` on any host, or `devtoolsMount`
+from `@qadi/devtools-ui/effect-ui`. This package holds the server call and the headless model the
+island reads.
+
+```tsx
+import { QadiDevtools } from "@qadi/devtools-ui/react";
+
+export const Dock = () => <QadiDevtools url="/api" />;
+```
+
+## The server call: `devtoolsServer`
+
+`devtoolsServer(options)` from `@qadi/devtools/server` returns `{ layer, routes, ingest }`
+synchronously. `layer` is the log's `DecisionSink` and the collector's tracer, provided to whatever
+evaluates; `routes` are the guarded stream, backlog, permission-registry and diagnostics routes, served
+through the host's router; `ingest(record, environment?)` feeds the served log a record another runtime
+made. The log and the collector are made once per call and live in the returned value, never in a global.
+
+```typescript
+import { NO_REDACTION, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+
+// Development: all four routes, each guarded by `viewer`.
+export const development = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "development",
+  prefix: "/api",
+});
+
+// Production: exactly the routes named, in the same guard. The rest answer 404.
+export const production = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "diagnostics"],
+  prefix: "/api",
+});
+```
+
+`redact`, `permission` and `deployment` are required, with no default, and `"production"` does not
+compile without a non-empty `allowInProduction`: a host writes `NO_REDACTION` to say it redacts nothing,
+and names each route it exposes. The list names exposure and never relaxes the guard: a named route still
+answers 403 to a reader without the permission. For a caller the types do not bind, the call throws an
+`Error` at once, naming the field and never echoing a value. `prefix` is where the routes mount, and the
+client's `url`. The router that serves `routes`, and the pairing with `<QadiDevtools url="/api" />`, are
+in [`@qadi/devtools-ui`](/docs/packages/devtools-ui/). `@qadi/http` is an optional peer of this package, used only by
+`./server`, so a headless consumer never loads it.
+
+## Stability
+
+The presets are the stable surface: `devtoolsServer` and its option and result types
+(`DevtoolsServerOptions`, `DevtoolsDeployment`, `DevtoolsServer`) here, and `mountDevtools`,
+`QadiDevtools`, `devtoolsMount`, `MountDevtoolsOptions`, `DevtoolsHandle` and `DevtoolsLoad` in
+`@qadi/devtools-ui`. Each has an exact-shape type test, so a change to one is a reviewed edit.
+
+Everything else here (the feeds, the dock model, the readings and the per-route constructors in
+`@qadi/http`) is public but advanced. Use it to build a shell of your own or to mount one route behind
+its own guard; do not reach for it to do what the presets do.
+
+
+## Three entry points, and the split is the point
 
 ```ts
 import { emptyTimeline, ingest, sourceFromStream } from "@qadi/devtools";
 import { useTimeline } from "@qadi/devtools/react";
+import { devtoolsServer } from "@qadi/devtools/server";
 ```
 
 `@qadi/devtools` is **headless**: decoding, merging, ordering, pairing, and
@@ -143,8 +212,10 @@ refusal's tag.
 The wiring report, port activity, hydration counts and port calls are pulled,
 not pushed, so something has to read them again. That is the dock's job when
 handed `diagnostics`; a host hands over what it already owns and runs no Effect
-and no timer. Under a `QadiProvider`, `@qadi/react` hands over all of the atom
-set's half in one call:
+and no timer. Under a `QadiProvider`, `<QadiDevtools url="/api" />` already reads the
+provider's gates, questions, invalidate function and diagnostics layer itself
+(`useProvidedDevtoolsFeed` in `@qadi/react`), and an explicit prop wins. To add a
+collector, `@qadi/react` hands over all of the atom set's half in one call:
 
 ```tsx
 import { collectPortCalls } from "@qadi/devtools";
