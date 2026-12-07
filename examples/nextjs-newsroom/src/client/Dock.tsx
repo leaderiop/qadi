@@ -7,7 +7,7 @@
  * tab — each empty screen saying why it is empty
  * ([BEH-QD-218](../../../../spec/behaviors/28-devtools-screens.md)). That is the
  * right default and it is not what this example is for: the point here is to
- * wire the ones a host supplies — `source`, `catalogue`, `unknownParents` and
+ * wire the ones a host supplies — `source`, `catalogue` and
  * `ports`, and, from one call to `useDevtoolsFeed`, the atom set's `gates`,
  * `onInvalidate`, `questions` and `diagnostics` — because the wiring is the part no unit test
  * can prove and the part a reader actually has to copy. `capacity` has a
@@ -33,9 +33,8 @@
  * in two panels. No environment is named here: each producer names its own.
  */
 import { useMemo } from "react";
-import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { describeDecodeRefusal, permissionKey, resolveRoleGraph } from "@qadi/core";
+import { describeDecodeRefusal, permissionKey } from "@qadi/core";
 import type { Role } from "@qadi/core";
 import { mergeSources, sourceFromStream } from "@qadi/devtools";
 import { QadiDevtools } from "@qadi/devtools-ui/react";
@@ -81,19 +80,7 @@ const makeSource = () =>
     clientLog,
   ]);
 
-/** Parent names `resolveRoleGraph` could not resolve. Collected once. */
-const unknownParents: Array<string> = [];
 const roles: ReadonlyArray<Role> = allRoles;
-void Effect.runSync(
-  resolveRoleGraph(
-    allRoles.map((role) => ({
-      name: role.name,
-      permissions: [...role.permissions],
-      inherits: role.inherits.map((parent) => parent.name),
-    })),
-    { onUnknownParent: (names) => unknownParents.push(...names) },
-  ).pipe(Effect.catchTag("CircularRoleInheritance", () => Effect.succeed([]))),
-);
 
 /**
  * What the dock samples for the Services and React panels.
@@ -164,7 +151,6 @@ export const Dock = () => {
         {...feed}
         source={source}
         catalogue={dockCatalogue}
-        unknownParents={unknownParents}
         ports={browserPorts}
       />
     </>

@@ -6,6 +6,9 @@
  * pinned by `surface.test.ts`.
  */
 import { expect, test } from "tstyche";
+import type * as Effect from "effect/Effect";
+import type * as Headers from "effect/http/Headers";
+import type { DockModelInputs } from "@qadi/devtools";
 import { devtoolsMount } from "../src/effect-ui/index.ts";
 import { mountDevtools } from "../src/index.ts";
 import { QadiDevtools } from "../src/react/index.ts";
@@ -43,6 +46,45 @@ test("MountDevtoolsOptions takes the shell, and a handle reconfigures with it", 
   expect<MountDevtoolsOptions>().type.toBeAssignableFrom<{ shell: ShellOptions }>();
   expect<DevtoolsHandle["configure"]>().type.toBe<(options: MountDevtoolsOptions) => void>();
   expect<DevtoolsHandle["unmount"]>().type.toBe<() => void>();
+});
+
+test("MountDevtoolsOptions is exactly the twelve options of the preset, each typed from its source (ADR-QD-245)", () => {
+  expect<keyof MountDevtoolsOptions>().type.toBe<
+    | "url"
+    | "headers"
+    | "source"
+    | "catalogue"
+    | "gates"
+    | "questions"
+    | "questionsIntervalMillis"
+    | "diagnostics"
+    | "ports"
+    | "onInvalidate"
+    | "capacity"
+    | "shell"
+  >();
+  expect<MountDevtoolsOptions["url"]>().type.toBe<string | undefined>();
+  expect<MountDevtoolsOptions["headers"]>().type.toBe<Effect.Effect<Headers.Input> | undefined>();
+  expect<MountDevtoolsOptions["source"]>().type.toBe<DockModelInputs["source"]>();
+  expect<MountDevtoolsOptions["catalogue"]>().type.toBe<DockModelInputs["catalogue"]>();
+  expect<MountDevtoolsOptions["gates"]>().type.toBe<DockModelInputs["gates"]>();
+  expect<MountDevtoolsOptions["questions"]>().type.toBe<DockModelInputs["questions"]>();
+  expect<MountDevtoolsOptions["questionsIntervalMillis"]>().type.toBe<DockModelInputs["questionsIntervalMillis"]>();
+  expect<MountDevtoolsOptions["diagnostics"]>().type.toBe<DockModelInputs["diagnostics"]>();
+  expect<MountDevtoolsOptions["ports"]>().type.toBe<DockModelInputs["ports"]>();
+  expect<MountDevtoolsOptions["onInvalidate"]>().type.toBe<(() => void) | undefined>();
+  expect<MountDevtoolsOptions["capacity"]>().type.toBe<DockModelInputs["capacity"]>();
+  expect<MountDevtoolsOptions["shell"]>().type.toBe<ShellOptions | undefined>();
+});
+
+test("a role graph's dropped parents and a reading are not options of the mount", () => {
+  expect<MountDevtoolsOptions>().type.toBeAssignableFrom<{ url: string }>();
+  expect<MountDevtoolsOptions>().type.not.toBeAssignableFrom<{ unknownParents: ReadonlyArray<string> }>();
+  expect<MountDevtoolsOptions>().type.not.toBeAssignableFrom<{ reading: {} }>();
+});
+
+test("DevtoolsHandle is exactly configure and unmount", () => {
+  expect<keyof DevtoolsHandle>().type.toBe<"configure" | "unmount">();
 });
 
 test("mountDevtools takes the element and the options and hands back the handle", () => {

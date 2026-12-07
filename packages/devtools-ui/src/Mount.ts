@@ -72,6 +72,25 @@ export interface IslandSessions {
   readonly panelFocus: { readonly requests: ReadableStore<number>; readonly request: () => void };
 }
 
+/**
+ * What `mountIsland` takes: the public options plus the two inputs only the preset and the tests fill.
+ *
+ * Package-private (ADR-QD-245): `reading` is what the preset's poll hands the model, and `unknownParents` is
+ * what the mount resolves from the catalogue, so neither is a host's option. A `MountDevtoolsOptions` is an
+ * `IslandOptions`, so `mountDevtools` narrows nothing.
+ */
+export interface IslandOptions extends MountDevtoolsOptions {
+  /** A reading taken elsewhere; takes the place of what `diagnostics` samples, field by field. */
+  readonly reading?: DockModelInputs["reading"];
+  /** Parent names the Roles tab says were dropped; when given, the mount does not resolve the catalogue's roles. */
+  readonly unknownParents?: ReadonlyArray<string> | undefined;
+}
+
+/** `DevtoolsHandle` with a `configure` that takes the island's own inputs; a `DevtoolsHandle` is what a host sees. */
+export interface IslandHandle extends Pick<DevtoolsHandle, "unmount"> {
+  readonly configure: (options: IslandOptions) => void;
+}
+
 /** What a renderer is handed: the open root, the model, and the mount's sessions. */
 export interface IslandInput {
   readonly root: ShadowRoot;
@@ -92,7 +111,7 @@ export interface IslandRenderer {
 class ModelRefusedInputs extends Data.TaggedError("ModelRefusedInputs")<{ readonly error: unknown }> {}
 
 /** The handle of every element that is mounted now, so a second mount can be refused. */
-const MOUNTED = new WeakMap<Element, DevtoolsHandle>();
+const MOUNTED = new WeakMap<Element, IslandHandle>();
 
 // Case-insensitive: `navigator.platform` says `MacIntel` but `userAgentData.platform` says `macOS`.
 const APPLE_PLATFORM = /Mac|iPhone|iPad/i;
@@ -124,7 +143,7 @@ const modelInputsOf = ({
   url: _u,
   headers: _h,
   ...inputs
-}: MountDevtoolsOptions) => inputs;
+}: IslandOptions) => inputs;
 
 /**
  * The parent names the catalogue's roles name and its roles do not define, in `resolveRoleGraph`'s order.
@@ -148,7 +167,7 @@ const unknownParentsOf = (roles: ReadonlyArray<Role> | undefined): ReadonlyArray
 };
 
 /** What the Roles tab is told: the list the host gave, else the one the catalogue's roles resolve to. */
-const droppedParentsFor = (options: MountDevtoolsOptions): ReadonlyArray<string> =>
+const droppedParentsFor = (options: IslandOptions): ReadonlyArray<string> =>
   options.unknownParents ?? unknownParentsOf(options.catalogue?.roles);
 
 /**
@@ -160,9 +179,9 @@ const droppedParentsFor = (options: MountDevtoolsOptions): ReadonlyArray<string>
  */
 export const mountIsland = (
   element: Element,
-  options: MountDevtoolsOptions,
+  options: IslandOptions,
   renderer: IslandRenderer,
-): DevtoolsHandle => {
+): IslandHandle => {
   if (MOUNTED.has(element)) {
     throw new Error(`mountIsland: ${describeElement(element)} already holds a mounted dock; unmount it first`);
   }
@@ -185,7 +204,7 @@ export const mountIsland = (
   let polled: DiagnosticsReading | undefined;
   let poll: { readonly target: PollTarget; readonly fiber: Fiber.Fiber<never> } | undefined;
   // What the model is told for `next`: the preset's source in place of the host's, and the polled reading while served.
-  const inputsFor = (next: MountDevtoolsOptions, reading: DiagnosticsReading | undefined): DockModelInputs => ({
+  const inputsFor = (next: IslandOptions, reading: DiagnosticsReading | undefined): DockModelInputs => ({
     ...modelInputsOf(next),
     source: presetSource(next),
     reading: reading ?? next.reading,
@@ -267,7 +286,7 @@ export const mountIsland = (
   const exit = fiber.pollUnsafe();
   if (exit !== undefined && Exit.isFailure(exit)) throw Cause.squash(exit.cause);
 
-  const handle: DevtoolsHandle = {
+  const handle: IslandHandle = {
     configure: (next) => {
       if (MOUNTED.get(element) !== handle) return;
       validateMountOptions(next);

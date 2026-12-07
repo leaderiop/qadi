@@ -15,8 +15,7 @@ import { afterEach } from "vitest";
 import type { DockModel } from "@qadi/devtools";
 import { dockRenderer } from "../../src/dock/Renderer.tsx";
 import { mountIsland } from "../../src/Mount.ts";
-import type { IslandInput, IslandSessions } from "../../src/Mount.ts";
-import type { DevtoolsHandle, MountDevtoolsOptions } from "../../src/Options.ts";
+import type { IslandHandle, IslandInput, IslandOptions, IslandSessions } from "../../src/Mount.ts";
 import { inAct } from "../dock/act.ts";
 
 export { nameOf, within } from "./within.ts";
@@ -28,13 +27,13 @@ import { within } from "./within.ts";
 export interface MountedDock {
   readonly container: HTMLElement;
   readonly root: ShadowRoot;
-  readonly handle: DevtoolsHandle;
+  readonly handle: IslandHandle;
   readonly model: DockModel;
   readonly sessions: IslandSessions;
   readonly within: Within;
 }
 
-const mounted: Array<{ readonly container: HTMLElement; readonly handle: DevtoolsHandle }> = [];
+const mounted: Array<{ readonly container: HTMLElement; readonly handle: IslandHandle }> = [];
 
 // Unmounted inside `act`, as React's testing guide has it: an unmount outside it is an update the guard reports.
 afterEach(async () => {
@@ -44,7 +43,7 @@ afterEach(async () => {
   }
 });
 
-const mountInto = (container: HTMLElement, options: MountDevtoolsOptions, adapt: ModelAdapter) => {
+const mountInto = (container: HTMLElement, options: IslandOptions, adapt: ModelAdapter) => {
   const seen: Array<IslandInput> = [];
   const handle = mountIsland(container, options, {
     render: (input) => {
@@ -70,7 +69,7 @@ export type ModelAdapter = (model: DockModel) => DockModel;
  * (the dock's own `model` stays the real one).
  */
 export const mountDock = (
-  options: MountDevtoolsOptions = {},
+  options: IslandOptions = {},
   remount = false,
   adapt: ModelAdapter = (model) => model,
 ): MountedDock => {

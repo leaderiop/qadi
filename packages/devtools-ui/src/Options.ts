@@ -1,6 +1,6 @@
 /**
- * What a host hands the island: the dock model's inputs, the two props the dock's screens
- * take untouched, and the shell's own options (ADR-QD-242, BEH-QD-933).
+ * What a host hands the island: the preset's address, the dock model's inputs, the host's invalidate
+ * function and the shell's own options (ADR-QD-242, BEH-QD-933).
  *
  * Every option is a closed literal union or a value of a stated shape, so a typed caller
  * cannot name an option that can never be right; `validateMountOptions` refuses the same
@@ -35,20 +35,22 @@ export interface ShellOptions {
   readonly styleNonce?: string;
 }
 
-/** The model's inputs, the two host props the dock's screens read, and the shell. */
-export interface MountDevtoolsOptions extends DockModelInputs {
-  /** Parent names `resolveRoleGraph` dropped. */
-  readonly unknownParents?: ReadonlyArray<string> | undefined;
-  /** Usually the host's invalidate function. */
-  readonly onInvalidate?: (() => void) | undefined;
+/**
+ * What a host hands the island: exactly these twelve options, each typed from its source (ADR-QD-245, DVPRE-02).
+ *
+ * The role graph's dropped parents and a reading taken elsewhere are not options: the mount resolves the
+ * catalogue's roles itself and the preset's `url` is where its reading comes from, so neither is a host's to hand.
+ * The list is frozen by a type pin (`surface.tst.ts`).
+ */
+export interface MountDevtoolsOptions {
   /**
    * The base of the host's devtools routes, such as `"/api"`: the mount streams `<url>/__decisions`,
    * merges it with `source` when one is given, and polls `<url>/__diagnostics` for the server's reading.
    *
    * A host constant, never read from the page's URL or a query string: the page's session (a
    * same-origin cookie, and `headers`) is sent to this address, so an address an attacker chose would
-   * receive it (T-123-09). A trailing `/` is trimmed. A reading the poll gets takes the place of `reading`
-   * while it is served.
+   * receive it (T-123-09). A trailing `/` is trimmed. A reading the poll gets takes the place of the
+   * host's own reading while it is served.
    */
   readonly url?: string | undefined;
   /**
@@ -56,10 +58,34 @@ export interface MountDevtoolsOptions extends DockModelInputs {
    * refreshed token is the next request's. Sent only to `url`'s two routes and never placed in a URL.
    */
   readonly headers?: Effect.Effect<Headers.Input> | undefined;
-  readonly shell?: ShellOptions;
+  /** An in-process decision source, such as the feed's; merged with `url`'s stream when both are given. */
+  readonly source?: DockModelInputs["source"];
+  /** Policies and roles the application names; the mount resolves the roles and says which parents it dropped. */
+  readonly catalogue?: DockModelInputs["catalogue"];
+  /** The registry of live guards, usually the feed's `gates`; needs `instrument` on the provider to list anyone. */
+  readonly gates?: DockModelInputs["gates"];
+  /** The questions asked so far, usually the feed's `questions`; read on `questionsIntervalMillis`, never by the poll. */
+  readonly questions?: DockModelInputs["questions"];
+  /** How often `questions` is read, in milliseconds; an integer the model's `configure` bounds. */
+  readonly questionsIntervalMillis?: DockModelInputs["questionsIntervalMillis"];
+  /** What to sample while the dock is mounted: the application's layer and the port-call collector, each optional. */
+  readonly diagnostics?: DockModelInputs["diagnostics"];
+  /** The application's own resolvers, for the simulator's `Live` source; opt-in, since it is the one way the dock performs I/O. */
+  readonly ports?: DockModelInputs["ports"];
+  /** Usually the host's invalidate function; the Guards tab offers `invalidate all` while one is held. */
+  readonly onInvalidate?: (() => void) | undefined;
+  /** How many log rows to keep; defaults to the timeline's own bound. */
+  readonly capacity?: DockModelInputs["capacity"];
+  /** The shell's own options. */
+  readonly shell?: ShellOptions | undefined;
 }
 
-/** What a mount hands back. */
+/**
+ * What a mount hands back.
+ *
+ * Package-private `IslandHandle` (`Mount.ts`) is this with a `configure` that also takes the island's
+ * internal inputs; a host sees only this.
+ */
 export interface DevtoolsHandle {
   readonly configure: (options: MountDevtoolsOptions) => void;
   readonly unmount: () => void;
