@@ -15,8 +15,10 @@ import * as Option from "effect/Option";
 import { isAllowed } from "@qadi/core";
 import { inspect, inspectEntry } from "./Inspect.ts";
 import type { InspectNode } from "./Inspect.ts";
+import type { SkippedRemedy } from "./Remedies.ts";
 import { baselineDiff, matchesBaseline, unseededByReplay } from "./Replay.ts";
 import { simulate } from "./Simulation.ts";
+import type { SimulationEdit } from "./SimulationEdit.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import { causesIO, fixtures } from "./SimulationSource.ts";
 import type { PreparedSource, SimulationSource } from "./SimulationSource.ts";
@@ -141,4 +143,55 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
         EvaluateAllOutcome.Evaluated({ whyNot: remeasure(denied, new Map(answers)) }),
     }),
   );
+});
+
+/**
+ * What one remedy's own re-evaluation said.
+ *
+ * `CouldNotVerify` is a run that failed, not a run that denied: a failed lookup is not a denial
+ * (INV-QD-006), so it is never `DoesNotSuffice`.
+ */
+export type RemedyResult = Data.TaggedEnum<{
+  VerifiedAllow: {};
+  DoesNotSuffice: { readonly verdict: Verdict };
+  CouldNotVerify: { readonly error: string };
+}>;
+
+export const RemedyResult = Data.taggedEnum<RemedyResult>();
+
+/** One remedy and the result of running it on the whole policy. */
+export interface VerifiedRemedy {
+  readonly kind: "combined" | "single";
+  /** The rank of the branch a combined fix is for; `undefined` for a single remedy. */
+  readonly branchRank: number | undefined;
+  readonly label: string;
+  readonly edits: ReadonlyArray<SimulationEdit>;
+  readonly result: RemedyResult;
+}
+
+export type RemedyReport = Data.TaggedEnum<{
+  Verified: {
+    readonly remedies: ReadonlyArray<VerifiedRemedy>;
+    readonly skipped: ReadonlyArray<SkippedRemedy>;
+  };
+  NotCalibrated: { readonly refusal: CalibrationRefusal };
+  Refused: { readonly reason: string };
+}>;
+
+export const RemedyReport = Data.taggedEnum<RemedyReport>();
+
+export const planRemedies = (
+  _entry: TimelineEntry,
+  _denied: Denied,
+  _input: SimulationInput,
+  _source: SimulationSource | undefined,
+): { readonly runs: number; readonly causesIO: boolean } => ({ runs: 0, causesIO: false });
+
+export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(function* (
+  _entry: TimelineEntry,
+  _denied: Denied,
+  _input: SimulationInput,
+  _source: PreparedSource,
+) {
+  return yield* Effect.succeed(RemedyReport.Refused({ reason: "not written yet" }));
 });
