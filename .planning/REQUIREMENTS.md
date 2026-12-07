@@ -57,13 +57,13 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Explaining (DVEXP)
 
-- [x] **DVEXP-01**: For a Deny, the inspector opens on why-not: every branch that could have allowed, closest first; a short-circuited branch says so and offers to evaluate all branches, through `evaluate`.
+- [ ] **DVEXP-01**: For a Deny, the inspector opens on why-not: every branch that could have allowed, closest first; a short-circuited branch says so and offers to evaluate all branches, through `evaluate`.
 - [ ] **DVEXP-02**: Why-not shows remedies, each verified by re-evaluation, behind their own permission.
-- [x] **DVEXP-03**: A decision's trace shows the evaluate span then its port calls with duration, cache hit or miss, and failure; the numbers are exact under `TestClock`.
-- [x] **DVEXP-04**: The trace toggles to a sequence view drawn from the same data.
-- [x] **DVEXP-05**: Selecting two log points lists every question whose decision changed, with both explanations.
+- [ ] **DVEXP-03**: A decision's trace shows the evaluate span then its port calls with duration, cache hit or miss, and failure; the numbers are exact under `TestClock`.
+- [ ] **DVEXP-04**: The trace toggles to a sequence view drawn from the same data.
+- [ ] **DVEXP-05**: Selecting two log points lists every question whose decision changed, with both explanations.
 - [ ] **DVEXP-06**: In an Effect UI host, the timeline can pause the page at a past log point.
-- [x] **DVEXP-07**: Log rows show the ids, the policy ref and what was erased; "Copy raw JSON" equals the record the sink received.
+- [ ] **DVEXP-07**: Log rows show the ids, the policy ref and what was erased; "Copy raw JSON" equals the record the sink received.
 
 ### Policy work (DVPOL)
 
@@ -164,13 +164,13 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVPRE-03 | Phase 123 | Complete |
 | DVPRE-04 | Phase 123 | Complete |
 | DVPRE-05 | Phase 123 | Complete |
-| DVEXP-01 | Phase 124 | Complete |
+| DVEXP-01 | Phase 124 | Pending |
 | DVEXP-02 | Phase 124 | Pending |
-| DVEXP-03 | Phase 124 | Complete |
-| DVEXP-04 | Phase 124 | Complete |
-| DVEXP-05 | Phase 124 | Complete |
+| DVEXP-03 | Phase 124 | Pending |
+| DVEXP-04 | Phase 124 | Pending |
+| DVEXP-05 | Phase 124 | Pending |
 | DVEXP-06 | Phase 124 | Pending |
-| DVEXP-07 | Phase 124 | Complete |
+| DVEXP-07 | Phase 124 | Pending |
 | DVPOL-01 | Phase 125 | Pending |
 | DVPOL-02 | Phase 125 | Pending |
 | DVPOL-03 | Phase 125 | Pending |
