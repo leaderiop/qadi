@@ -17,6 +17,8 @@
  * is `noteNumbers(rows, tools)` and `checkedOn` is `checkedOn(rows)`, so a page is held to the data's own numbering.
  */
 
+import { findCssCheckMark } from "./website-claims.mjs";
+
 const FAMILY = "[compare-table]";
 
 /** The architecture groups in the order the page renders them. */
@@ -321,8 +323,6 @@ const FORBIDDEN = PART11_FORBIDDEN_VERBS.map((word) => ({ word, re: phrase(word)
 const BARE_PROVIDES = new RegExp(`${WORD_EDGE}provides${WORD_END}(?!\\s+no${WORD_END})`, "iu");
 const SPEC_ID = /^(?:INV|BEH|ADR)-QD-\d+$/;
 const SPEC_ID_IN_TEXT = /(?<![\p{L}\p{N}_-])(?:INV|BEH|ADR)-QD-\d+(?![\p{L}\p{N}_-])/gu;
-const GLYPH =
-  /[✓✔☑✅]|&#(?:10003|10004|9745|9989);|&#x(?:2713|2714|2611|2705);|&(?:check|checkmark);/i;
 
 /**
  * Whether `text` writes the Allow Green token (oklch 0.75 0.14 150) in any spelling: judged as a colour, not as text. The
@@ -496,8 +496,8 @@ export const checkPart11Page = ({ html, styles, data }) => {
   const text = textOf(page);
 
   // No check mark of any form, and no verdict green in the markup or the styles: neither can read as a pass.
-  const glyph = GLYPH.exec(html);
-  if (glyph !== null) fail("glyph", `the page holds the check mark "${glyph[0]}"`);
+  const glyph = [html, ...styles].map(findCssCheckMark).find((found) => found !== undefined);
+  if (glyph !== undefined) fail("glyph", `the page or its styles hold the check mark "${glyph}"`);
   if (holdsAllowGreen(html) || styles.some(holdsAllowGreen)) fail("green", "the page's markup or styles use the Allow Green token");
 
   // The existing sentence stays and agrees with the table.
@@ -689,6 +689,14 @@ export const PART11_SELF_CHECK = Object.freeze([
   p11Page("a ballot-box glyph on the page", `${P11_PAGE} glyph:`, { extra: "<p>☑</p>" }),
   p11Page("a white-heavy-check glyph on the page", `${P11_PAGE} glyph:`, { extra: "<p>✅</p>" }),
   p11Page("a check glyph written as an entity", `${P11_PAGE} glyph:`, { extra: "<p>&#10003;</p>" }),
+  p11Page("a check glyph as a hex entity with a leading zero", `${P11_PAGE} glyph:`, { extra: "<p>&#x02713;</p>" }),
+  p11Page("a check glyph as a decimal entity with leading zeros", `${P11_PAGE} glyph:`, { extra: "<p>&#010003;</p>" }),
+  p11Page("a check glyph as an entity with no semicolon", `${P11_PAGE} glyph:`, { extra: "<p>&#10003</p>" }),
+  p11Page("a light check mark glyph", `${P11_PAGE} glyph:`, { extra: "<p>&#x1F5F8;</p>" }),
+  p11Page("a ballot box with a bold check mark glyph", `${P11_PAGE} glyph:`, { extra: "<p>🗹</p>" }),
+  p11Page("a check mark painted by a linked stylesheet's generated content", `${P11_PAGE} glyph:`, {}, ['.ok::before{content:"\\2713"}']),
+  p11Page("a check mark painted with a zero-padded escape in a style", `${P11_PAGE} glyph:`, { styles: '.ok::after{content:"\\002714 "}' }),
+  p11Page("a numeric entity that is no check mark passes", [], { extra: "<p>&#10002; &#x2610;</p>" }),
   p11Page("the Allow Green token in a style", `${P11_PAGE} green:`, { styles: ".x{color:oklch(0.75 0.14 150)}" }),
   p11Page("the Allow Green token in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:oklch(0.75 0.14 150)}"]),
   p11Page("the minified Allow Green in a linked stylesheet, as the build writes it", `${P11_PAGE} green:`, {}, [".x{color:oklch(75% .14 150)}"]),

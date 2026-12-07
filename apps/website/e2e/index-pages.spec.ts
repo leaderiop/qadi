@@ -70,7 +70,7 @@ test("LAND-03: an install line appears exactly on released packages, a peer line
   }
 });
 
-const CHECK_GLYPHS = /[✓✔☑✅]/u;
+const CHECK_GLYPHS = /[✅☑✓✔\u{1F5F8}\u{1F5F9}]/u;
 
 test("LAND-03: /features/ lists every feature in data order, each card anchored by the slug of its title", async ({ page }) => {
   await page.goto("/features/", { waitUntil: "load" });

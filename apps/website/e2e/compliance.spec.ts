@@ -152,7 +152,16 @@ test.describe("the page's own words and tokens", () => {
     const hrefs = await page.evaluate(() => [...document.querySelectorAll("link[rel=stylesheet]")].map((l) => (l as HTMLLinkElement).href));
     const sheets = await Promise.all(hrefs.map(async (href) => (await page.request.get(href)).text()));
     const everything = [html, ...sheets].join("\n");
-    expect(everything.match(/[✓✔☑✅]/g) ?? []).toEqual([]);
+    // The check marks as code points (a numeric reference or a CSS escape paints the same mark), and as generated content.
+    expect(everything.match(/[✅☑✓✔\u{1F5F8}\u{1F5F9}]/gu) ?? []).toEqual([]);
+    expect(everything.match(/&#(?:x0*(?:2705|2611|2713|2714|1f5f8|1f5f9)|0*(?:9989|9745|10003|10004|128504|128505))\b/gi) ?? []).toEqual([]);
+    expect(everything.match(/\\0*(?:2705|2611|2713|2714|1f5f8|1f5f9)(?![0-9a-f])/gi) ?? []).toEqual([]);
+    const generated = await page.evaluate(() =>
+      [...document.querySelectorAll("body, body *")].flatMap((el) =>
+        ["::before", "::after"].map((pseudo) => getComputedStyle(el, pseudo).content).filter((content) => /[✅☑✓✔\u{1F5F8}\u{1F5F9}]/u.test(content)),
+      ),
+    );
+    expect(generated).toEqual([]);
     expect(everything.includes("var(--danger)")).toBe(false);
     expect(everything.includes("--danger")).toBe(false);
     // The built CSS spells colours as `oklch(75% .14 150)`, so the tokens are judged as painted colours, not as text: every

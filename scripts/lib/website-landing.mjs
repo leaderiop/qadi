@@ -15,7 +15,7 @@
  * self-check on every run and turns the real check on with the landing restructure.
  */
 
-import { NUMBER, valueOf, visibleBlocks } from "./website-claims.mjs";
+import { NUMBER, findCssCheckMark, valueOf, visibleBlocks } from "./website-claims.mjs";
 
 const PAGE = "/index.html";
 
@@ -51,7 +51,6 @@ const MARKERS = Object.freeze([
   "<canvas",
   "marquee",
 ]);
-const CHECK_GLYPHS = /[✓✔☑✅]/u;
 
 /**
  * The problems a built landing page has against the budget, each `[landing-budget] /index.html: <family>: <detail>`.
@@ -118,7 +117,8 @@ export const checkLandingBudget = ({ html, styles, scripts, sections, budget }) 
     for (const marker of MARKERS) if (text.includes(marker)) fail("markers", `${where} holds "${marker}"`);
   }
   if (/\+\d+ more/.test(page)) fail("markers", 'the HTML holds a "+N more" count');
-  if (CHECK_GLYPHS.test(page)) fail("markers", "the HTML holds a check glyph");
+  if (findCssCheckMark(page) !== undefined) fail("markers", "the HTML holds a check glyph");
+  for (const [i, css] of styles.entries()) if (findCssCheckMark(css) !== undefined) fail("markers", `stylesheet ${i + 1} holds a check glyph`);
   return { problems };
 };
 
@@ -231,6 +231,9 @@ export const LANDING_BUDGET_SELF_CHECK = Object.freeze([
   planted("a marquee in a stylesheet", "[landing-budget] /index.html: markers: stylesheet 1", { styles: [".marquee { x: 1 }"] }),
   planted("a +3 more count", "[landing-budget] /index.html: markers", bodyOf("<p>+3 more</p>")),
   planted("a check glyph", "[landing-budget] /index.html: markers", bodyOf("<p>✓ done</p>")),
+  planted("a check glyph as a numeric entity with a leading zero", "[landing-budget] /index.html: markers", bodyOf("<p>&#x02713; done</p>")),
+  planted("a check glyph as an entity with no semicolon", "[landing-budget] /index.html: markers", bodyOf("<p>&#10003 done</p>")),
+  planted("a check mark painted by a stylesheet escape", "[landing-budget] /index.html: markers: stylesheet 1", { styles: ['.ok::before{content:"\\2713"}'] }),
   planted("marquee and infinite inside an HTML comment", [], bodyOf("<!-- marquee infinite card-toggle ✓ -->")),
   planted("no landing page at all", "[empty-input]", null),
 ]);

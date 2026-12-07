@@ -94,6 +94,24 @@ for (const [tens, base] of Object.entries(TENS)) {
 export const NUMBER = `\\d+|${[...WORDS.keys()].sort((a, b) => b.length - a.length || compareCodeUnits(a, b)).join("|")}`;
 export const valueOf = (raw) => (/^\d+$/.test(raw) ? Number(raw) : WORDS.get(raw.toLowerCase()));
 
+// The check marks a page may not carry: the code points, not one spelling of them. A browser decodes `&#x02713;`,
+// `&#010003;` and `&#10003` (no semicolon) to the same mark as `✓`, and a stylesheet can paint one with `content: "\2713"`.
+const CHECK_POINTS = new Set([0x2705, 0x2611, 0x2713, 0x2714, 0x1f5f8, 0x1f5f9]);
+const NUMERIC_REFERENCE = /&#(?:[xX]([0-9a-fA-F]+)|(\d+));?/g;
+const CSS_ESCAPE = /\\0*(?:2705|2611|2713|2714|1f5f8|1f5f9)(?![0-9a-f])/i;
+
+/** The first check mark `text` (HTML or text) writes as a character, a numeric reference or `&check;`, or `undefined`. */
+export const findCheckMark = (text) => {
+  for (const [whole, hex, decimal] of text.matchAll(NUMERIC_REFERENCE)) {
+    if (CHECK_POINTS.has(hex === undefined ? Number.parseInt(decimal, 10) : Number.parseInt(hex, 16))) return whole;
+  }
+  for (const character of text) if (CHECK_POINTS.has(character.codePointAt(0) ?? 0)) return character;
+  return /&(?:check|checkmark);/i.exec(text)?.[0];
+};
+
+/** The first check mark a stylesheet paints as a CSS escape (`content: "\2713"`), a literal one included, or `undefined`. */
+export const findCssCheckMark = (css) => CSS_ESCAPE.exec(css)?.[0] ?? findCheckMark(css);
+
 /**
  * The words the brand does not use outside the docs: each says a property the library cannot
  * prove by being wired and tested. Inflections are listed, not stemmed, so `compliance` alone
