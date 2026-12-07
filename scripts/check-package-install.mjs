@@ -133,7 +133,11 @@ const TYPE_ONLY_PROBES = [
   "DecisionRecordOutcome",
   "DeclaredPoliciesShape",
   "DevtoolsCorsOptions",
+  "DevtoolsDeployment",
   "DevtoolsHandle",
+  "DevtoolsLoad",
+  "DevtoolsServer",
+  "DevtoolsServerOptions",
   "DiagnosticsReadOptions",
   "DiagnosticsRouteOptions",
   "DisplayState",
@@ -142,6 +146,7 @@ const TYPE_ONLY_PROBES = [
   "DroppedRecords",
   "ExplanationText",
   "ExternalStore",
+  "FetchDiagnosticsOptions",
   "GateBinding",
   "GateDecisionLink",
   "GateHandle",
@@ -157,7 +162,9 @@ const TYPE_ONLY_PROBES = [
   "PortDescription",
   "PortFixtureData",
   "PortSpanName",
+  "ProvidedDevtoolsFeed",
   "Redaction",
+  "RemoteDiagnostics",
   "ShellOptions",
   "SourceConnection",
   "StopLedger",
@@ -246,6 +253,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "explanationFix",
   "explanationText",
   "explanationTopOf",
+  "fetchDiagnostics",
   "gateDecisionLink",
   "gateLinkReason",
   "grantPath",
@@ -278,6 +286,20 @@ const DEVTOOLS_RUNTIME_PROBES = [
  * default or a header a build drops fails there as well as here.
  */
 const HTTP_RUNTIME_PROBES = ["DEFAULT_REAUTH_INTERVAL", "devtoolsCors", "diagnosticsRoute"];
+
+/**
+ * The `@qadi/devtools/server` values check 4's consumer must call when it runs, wrapped by the module hook like
+ * `HTTP_RUNTIME_PROBES`: the preset is served over a real round trip, so a route it drops or a guard it loosens fails
+ * there as well as here. The entry point is read from the packed manifest's `exports`, not from the root.
+ */
+const SERVER_RUNTIME_PROBES = ["devtoolsServer"];
+
+/**
+ * The `@qadi/react` values check 4's consumer must use that no run can call: a hook has no render to run in. The
+ * packed root must export each, and the compiled consumer must use it beyond its import (`mentionedBeyondImport`),
+ * the way a string probe is held; the consumer reads each as the function it is.
+ */
+const REACT_VALUE_PROBES = ["useProvidedDevtoolsFeed"];
 
 /**
  * The probes whose value is a string, which no hook can wrap: a primitive has no property to read and
@@ -1208,7 +1230,9 @@ import {
   type DehydratedDecisions,
   hydrateDecisions,
   makeQadiAtoms,
+  type ProvidedDevtoolsFeed,
   QadiProvider,
+  useProvidedDevtoolsFeed,
 } from "@qadi/react";
 import {
   announcesStop,
@@ -1246,6 +1270,8 @@ import {
   type ExplorerSession,
   type ExternalStore,
   FAILURE_IS_NOT_A_DENIAL,
+  fetchDiagnostics,
+  type FetchDiagnosticsOptions,
   GateDecisionLink,
   gateDecisionLink,
   type GateGroup,
@@ -1289,6 +1315,7 @@ import {
   RecordCalls,
   recordStop,
   redecidedGates,
+  type RemoteDiagnostics,
   roleSummary,
   type ServicesView,
   type SourceConnection,
@@ -1306,8 +1333,11 @@ import {
   WiringRead,
   withheldSentence,
 } from "@qadi/devtools";
+import { devtoolsServer } from "@qadi/devtools/server";
+import type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "@qadi/devtools/server";
 import type {
   DevtoolsHandle,
+  DevtoolsLoad,
   DockPlacement,
   mountDevtools,
   MountDevtoolsOptions,
@@ -1815,6 +1845,7 @@ const islandHandle: DevtoolsHandle = {
   configure: (options) => {
     expect("an island handle is configured with the shell it was given", options.shell, islandShell);
   },
+  open: () => {},
   unmount: () => {},
 };
 islandHandle.configure(islandOptions);
@@ -2369,6 +2400,21 @@ expect("a diagnostics body reads back", Result.isSuccess(readBack) && Schema.is(
 expect("a diagnostics body with a key it does not name is refused", Result.isFailure(decodeDiagnostics('{"wiring":{"_tag":"NotHanded"},"activity":[],"extra":1}')), true);
 expect("a diagnostics body that is not JSON is refused", Result.isFailure(decodeDiagnostics("not json")), true);
 
+// \`fetchDiagnostics\` is the one reading of the route a client makes: an exact decodable 200 is \`Read\`, any other status is
+// \`Refused\` with it, and a transport failure is \`Unreachable\`, never a rejection.
+const answering = (status: number, body: string) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request) => Effect.sync(() => HttpClientResponse.fromWeb(request, new Response(body, { status })))),
+  );
+const remoteOptions: FetchDiagnosticsOptions = { url: "http://localhost/__diagnostics", httpClient: answering(200, diagnosticsBody) };
+const remoteRead: RemoteDiagnostics = await Effect.runPromise(fetchDiagnostics(remoteOptions));
+expect("a decodable 200 from the diagnostics route is a reading", remoteRead._tag, "Read");
+const remoteRefused: RemoteDiagnostics = await Effect.runPromise(fetchDiagnostics({ ...remoteOptions, httpClient: answering(403, "") }));
+expect("a 403 from the diagnostics route is a refusal that names the status", remoteRefused._tag === "Refused" ? remoteRefused.status : -1, 403);
+const loaded: DevtoolsLoad = { _tag: "Refused", status: 403 };
+expect("a load outcome names the status a refusal was answered", loaded._tag === "Refused" ? loaded.status : -1, 403);
+
 // The diagnostics route and the CORS allowlist answer over a real round trip: the route is guarded like every
 // devtools route, the allowlisted origin is echoed and no other origin gets an access-control header.
 const dock = "https://dock.example.test";
@@ -2397,33 +2443,55 @@ expect("another origin gets no access-control header", diagnosticsStranger.heade
 expect("the diagnostics route refuses an anonymous request", (await diagnosticsHandler(new Request("http://localhost/__diagnostics"))).status, 403);
 expect("a decision stream re-checks its reader every minute", DEFAULT_REAUTH_INTERVAL, "1 minute");
 
+// The server preset (\`@qadi/devtools/server\`): one call, and its routes are guarded by the permission it was given.
+const presetDeployment: DevtoolsDeployment = { deployment: "development" };
+const presetOptions: DevtoolsServerOptions = { environment: "Consumer", redact: NO_REDACTION, permission: read, ...presetDeployment };
+const preset: DevtoolsServer = devtoolsServer(presetOptions);
+const { handler: presetHandler } = HttpRouter.toWebHandler(
+  preset.routes.pipe(
+    Layer.provideMerge(PermissionRegistryLive),
+    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+    Layer.provideMerge(services),
+    Layer.provideMerge(HttpServer.layerServices),
+  ),
+);
+expect(
+  "the preset serves the diagnostics route to a permitted reader",
+  (await presetHandler(new Request("http://localhost/__diagnostics", { headers: { authorization: "Bearer any" } }))).status,
+  200,
+);
+expect("the preset refuses an anonymous reader", (await presetHandler(new Request("http://localhost/__diagnostics"))).status, 403);
+// The hook that reads the provider's feed has no render to run in here; the gate holds that the run uses it as the function it is.
+const providedFeed: ProvidedDevtoolsFeed = {
+  gates: coreGates,
+  onInvalidate: () => {},
+  questions: () => [],
+  diagnostics: { layer: EvaluationServicesNone },
+  subjectKey: "alice",
+};
+expect("a devtools wrapper reads the provider's feed through a hook", typeof useProvidedDevtoolsFeed, "function");
+expect("a provided feed carries the key of the provider's subject", providedFeed.subjectKey, "alice");
+
 console.log("consumer: the published artifact authorizes correctly");
 `;
 
 writeFileSync(join(SANDBOX, "consumer.ts"), FIXTURE);
 
-// The island's two wrapper subpaths (ADR-QD-242, BEH-QD-955, BEH-QD-956): a consumer of each is type-checked
-// against the shipped declarations, one `.tsx` that renders `<QadiDevtools>` with the island's own options and one
-// `.ts` that issues `devtoolsMount` and hands it to an element. Neither runs: a wrapper's run needs a React or an
-// Effect UI host, and the island's own mount is what check 3d runs; the wrappers only forward to it.
-const REACT_WRAPPER_CONSUMER = `import type { QadiDevtoolsProps } from "@qadi/devtools-ui/react";
-import { QadiDevtools } from "@qadi/devtools-ui/react";
-import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
+// The two-call setup (ADR-QD-245, DVPRE-05): a server file that uses `devtoolsServer` alone, and one client file per
+// host kind (`<QadiDevtools url="/api" />`, `mountDevtools(element, { url: "/api" })`, `devtoolsMount({ url: "/api" })`),
+// each using no other devtools name, type-checked against the shipped declarations. None runs: a wrapper's run needs a
+// React or an Effect UI host, the island's own mount is what checks 3d and 3f run, and the preset's round trip is
+// check 4's own consumer; the three server refusals are held by the compile, where an unused directive is an error.
+const REACT_WRAPPER_CONSUMER = `import { QadiDevtools } from "@qadi/devtools-ui/react";
 
-// The props are the island's options, so an options value is assignable to them and back.
-const options: MountDevtoolsOptions = { shell: { placement: "right", theme: "dark" } };
-const props: QadiDevtoolsProps = options;
-const back: MountDevtoolsOptions = props;
-export const element = <QadiDevtools {...back} />;
-export const bare = <QadiDevtools />;
+// The whole client setup of a React host: one element, which reads a QadiProvider's feed when it sits inside one.
+export const element = <QadiDevtools url="/api" />;
 `;
 const EFFECT_UI_WRAPPER_CONSUMER = `import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
-import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
 import { Html } from "effect/ui/html";
 import { Schema } from "effect";
 
-// The mount is issued with the island's options and given to an element's \`onMount\`, which types its node.
-const options: MountDevtoolsOptions = { shell: { placement: "bottom" } };
+// The mount is issued with the one option a host writes and given to an element's \`onMount\`, which types its node.
 export const Page = Html.component({
   name: "Page",
   model: Schema.Struct({}),
@@ -2431,11 +2499,50 @@ export const Page = Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  view: (h) => h.div.onMount(devtoolsMount({ options })),
+  view: (h) => h.div.onMount(devtoolsMount({ url: "/api" })),
 });
+`;
+// A page with neither framework mounts into an element itself (ADR-QD-245).
+const PLAIN_WRAPPER_CONSUMER = `import { mountDevtools } from "@qadi/devtools-ui";
+
+export const mount = (element: Element) => mountDevtools(element, { url: "/api" });
+`;
+// The whole server setup (ADR-QD-245): one call, whose \`layer\` the host provides to its evaluator and whose \`routes\` its
+// router serves. Each of the three refusals is a call the preset's types refuse, held by the compile: an unused directive is an error.
+const SERVER_CONSUMER = `import { NO_REDACTION, permission } from "@qadi/core";
+import { PermissionRegistryLive, subjectExtractorBearer } from "@qadi/http";
+import { devtoolsServer } from "@qadi/devtools/server";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+
+const viewer = permission("devtools", "read");
+const server = devtoolsServer({ environment: "App", redact: NO_REDACTION, permission: viewer, deployment: "development" });
+
+/** Provided to whatever evaluates, so the log sees every decision. */
+export const sink = server.layer;
+
+/** The guarded routes, served through the host's router. */
+export const { handler } = HttpRouter.toWebHandler(
+  server.routes.pipe(
+    Layer.provideMerge(PermissionRegistryLive),
+    Layer.provideMerge(subjectExtractorBearer(() => Effect.die("no subject extractor in this consumer"))),
+    Layer.provideMerge(HttpServer.layerServices),
+  ),
+);
+
+// @ts-expect-error \`redact\` is required: no default decides what the log's readers may see
+devtoolsServer({ environment: "App", permission: viewer, deployment: "development" });
+// @ts-expect-error \`permission\` is required: no default decides who may read
+devtoolsServer({ environment: "App", redact: NO_REDACTION, deployment: "development" });
+// @ts-expect-error production names the routes it exposes: \`allowInProduction\` is required
+devtoolsServer({ environment: "App", redact: NO_REDACTION, permission: viewer, deployment: "production" });
 `;
 writeFileSync(join(SANDBOX, "consumer-react.tsx"), REACT_WRAPPER_CONSUMER);
 writeFileSync(join(SANDBOX, "consumer-effect-ui.ts"), EFFECT_UI_WRAPPER_CONSUMER);
+writeFileSync(join(SANDBOX, "consumer-plain.ts"), PLAIN_WRAPPER_CONSUMER);
+writeFileSync(join(SANDBOX, "consumer-server.ts"), SERVER_CONSUMER);
 writeFileSync(
   join(SANDBOX, "tsconfig.json"),
   `${JSON.stringify(
@@ -2457,7 +2564,7 @@ writeFileSync(
         removeComments: true,
         outDir: "out",
       },
-      files: ["consumer.ts", "consumer-react.tsx", "consumer-effect-ui.ts"],
+      files: ["consumer.ts", "consumer-react.tsx", "consumer-effect-ui.ts", "consumer-plain.ts", "consumer-server.ts"],
     },
     null,
     2,
@@ -2490,10 +2597,11 @@ if (failures.length === 0) {
 const PROBE_CALLS = join(SANDBOX, "probe-calls.txt");
 writeFileSync(
   join(SANDBOX, "probe-hooks.mjs"),
-  `const SCHEMES = { "@qadi/devtools": "qadi-feed-calls:", "@qadi/core": "qadi-core-reads:", "@qadi/http": "qadi-http-reads:", "@qadi/react": "qadi-react-calls:" };
+  `const SCHEMES = { "@qadi/devtools": "qadi-feed-calls:", "@qadi/core": "qadi-core-reads:", "@qadi/http": "qadi-http-reads:", "@qadi/react": "qadi-react-calls:", "@qadi/devtools/server": "qadi-server-calls:" };
 const RUNTIME_PROBES = ${JSON.stringify(RUNTIME_PROBES)};
 const DEVTOOLS_RUNTIME_PROBES = ${JSON.stringify(DEVTOOLS_RUNTIME_PROBES)};
 const HTTP_RUNTIME_PROBES = ${JSON.stringify(HTTP_RUNTIME_PROBES)};
+const SERVER_RUNTIME_PROBES = ${JSON.stringify(SERVER_RUNTIME_PROBES)};
 const REACT_FUNCTIONS = ${JSON.stringify([...new Set(REACT_RUNTIME_PROBES.map((probe) => probe.split(":")[0]))])};
 const OUT = ${JSON.stringify(new URL(`file://${join(SANDBOX, "out")}/`).href)};
 export const resolve = async (specifier, context, next) => {
@@ -2513,7 +2621,9 @@ export const load = async (url, context, next) => {
         ? REACT_FUNCTIONS.filter((name) => keys.includes(name))
         : scheme === SCHEMES["@qadi/http"]
           ? HTTP_RUNTIME_PROBES.filter((name) => keys.includes(name))
-          : RUNTIME_PROBES.filter((name) => keys.includes(name));
+          : scheme === SCHEMES["@qadi/devtools/server"]
+            ? SERVER_RUNTIME_PROBES.filter((name) => keys.includes(name))
+            : RUNTIME_PROBES.filter((name) => keys.includes(name));
   // A first argument holding hydrate alone is the capability; one holding hydrate and more is the atom set.
   const shape = \`(first) => first !== null && typeof first === "object" && "hydrate" in first ? (Object.keys(first).length === 1 ? "capability" : "atoms") : "other"\`;
   const source = [
@@ -2569,7 +2679,7 @@ if (consumerReady) {
       [
         "--input-type=module",
         "-e",
-        'console.log(JSON.stringify({ devtools: Object.keys(await import("@qadi/devtools")), core: Object.keys(await import("@qadi/core")), http: Object.keys(await import("@qadi/http")), react: Object.keys(await import("@qadi/react")) }))',
+        'console.log(JSON.stringify({ devtools: Object.keys(await import("@qadi/devtools")), core: Object.keys(await import("@qadi/core")), http: Object.keys(await import("@qadi/http")), react: Object.keys(await import("@qadi/react")), server: Object.keys(await import("@qadi/devtools/server")) }))',
       ],
       { cwd: SANDBOX, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS },
     );
@@ -2590,7 +2700,11 @@ if (consumerReady) {
     if (httpAbsent.length > 0) {
       fail(`the packed @qadi/http root does not export ${httpAbsent.join(", ")}; its runtime probe would be vacuous`);
     }
-    const reactFunctions = [...new Set([...REACT_RUNTIME_PROBES.map((probe) => probe.split(":")[0]), ...REFUSED_CALL_PROBES.keys()])];
+    const serverAbsent = SERVER_RUNTIME_PROBES.filter((name) => !(packed.server ?? []).includes(name));
+    if (serverAbsent.length > 0) {
+      fail(`the packed @qadi/devtools/server entry does not export ${serverAbsent.join(", ")}; its runtime probe would be vacuous`);
+    }
+    const reactFunctions = [...new Set([...REACT_RUNTIME_PROBES.map((probe) => probe.split(":")[0]), ...REFUSED_CALL_PROBES.keys(), ...REACT_VALUE_PROBES])];
     const reactAbsent = reactFunctions.filter((name) => !(packed.react ?? []).includes(name));
     if (reactAbsent.length > 0) {
       fail(`the packed @qadi/react root does not export ${reactAbsent.join(", ")}; its probe would be vacuous`);
@@ -2650,6 +2764,18 @@ if (consumerReady) {
     if (httpUnused.length > 0) {
       fail(
         `the consumer fixture never uses ${httpUnused.join(", ")} when it runs: every runtime probe of the packed @qadi/http root must be called, or read, by the run`,
+      );
+    }
+    const serverUnused = SERVER_RUNTIME_PROBES.filter((name) => !used(name));
+    if (serverUnused.length > 0) {
+      fail(
+        `the consumer fixture never calls ${serverUnused.join(", ")} when it runs: every runtime probe of the packed @qadi/devtools/server entry must be called by the run`,
+      );
+    }
+    const reactValuesUnused = REACT_VALUE_PROBES.filter((name) => !mentionedBeyondImport(name));
+    if (reactValuesUnused.length > 0) {
+      fail(
+        `the consumer fixture never uses ${reactValuesUnused.join(", ")} beyond its import: every hook probe of the packed @qadi/react root must be named where the consumer reads it`,
       );
     }
     const unused = RUNTIME_PROBES.filter((name) => !used(name));
