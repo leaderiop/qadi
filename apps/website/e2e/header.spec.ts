@@ -229,7 +229,8 @@ const headerFault = (page: Page): Promise<string | undefined> =>
     }
     const bar = document.querySelector("header");
     if (bar !== null && bar.scrollWidth > bar.clientWidth) return `the bar scrolls sideways (${bar.scrollWidth} over ${bar.clientWidth})`;
-    if (document.documentElement.scrollWidth > window.innerWidth) return "the page scrolls sideways";
+    // `clientWidth` is the layout width: `innerWidth` includes a classic scrollbar, which hides an overflow up to its width.
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth) return "the page scrolls sideways";
     return undefined;
   });
 
