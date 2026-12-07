@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-01-PLAN.md
-last_updated: "2026-12-07T03:11:07.177Z"
+stopped_at: Completed 123-02-PLAN.md
+last_updated: "2026-12-07T03:13:38.434Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: 7de35a72d624b4424ba0393475839ade4971fdb4
+state_head: f8c6b5711992dd46021c63d6ea9cfa950ad6bdb4
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 74
+  completed_plans: 75
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: QD-123 (Presets and production) — EXECUTING
-Plan: 2 of 21
+Plan: 3 of 21
 Status: Executing Phase QD-123
 Last activity: 2026-12-07 — Phase QD-123 execution started
 
@@ -1129,6 +1129,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase 122 P35 | 5h | 2 tasks | 3 files |
 | Phase QD-122 P31 | 25 min | 3 tasks | 18 files |
 | Phase 123 P01 | 1h | 3 tasks | 13 files |
+| Phase QD-123 P02 | 15 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -2118,6 +2119,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase 123]: ADR-QD-245 states the presets: capacity bound is an integer 1 to 10,000, twice Phase 128's 5,000-record backlog (decided autonomously)
 - [Phase 123]: ForeignLog compares the reading's epoch with the baseline's, not the stream's, which names its epoch only on record frames (decided autonomously)
 - [Phase 123]: Expected surface diff is written in the form compare prints: six ADDED lines plus one ENTRY line for @qadi/devtools/server; its four names are # lines (plan 21 expects six ADDED lines)
+- [Phase QD-123]: Plan 02: the diagnostics identity keys are written by one spread of { environment, epoch } so both-or-neither holds in the writer; the schema keeps each optional and plan 04's reader treats an identity as present only when both are
 
 ### Pending Todos
 
@@ -2245,8 +2247,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T03:11:06.871Z
-Stopped at: Completed 123-01-PLAN.md
+Last session: 2026-12-07T03:13:38.113Z
+Stopped at: Completed 123-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
