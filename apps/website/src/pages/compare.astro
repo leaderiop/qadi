@@ -115,12 +115,13 @@ const description = `Qadi next to ${columns
                 <th scope="row" class="row-label">{row.label}</th>
                 {columns.map((t) => {
                   const cell = row.cells[t.id];
+                  if (cell === undefined) throw new Error(`[compare] row "${row.id}" has no cell for "${t.id}"`);
                   const n = numbers.get(`${row.id}:${t.id}`);
                   return (
                     <td class={t.id === "qadi" ? "qadi" : undefined}>
                       <span class="val">
-                        <Mark shape={shape[cell?.value ?? "no"]} color="var(--text)" size={12} />
-                        <span class="word">{cell?.value}</span>
+                        <Mark shape={shape[cell.value]} color="var(--text)" size={12} />
+                        <span class="word">{cell.value}</span>
                         {n !== undefined && <a class="fnref" id={`fnref-${n}`} href={`#fn-${n}`} aria-label={`Note ${n}`}>[{n}]</a>}
                       </span>
                     </td>

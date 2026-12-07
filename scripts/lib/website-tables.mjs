@@ -34,7 +34,8 @@ const isDay = (text) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
 };
 
-const isSource = (text) => typeof text === "string" && /^(https:\/\/[^\s]+|\/[^\s]*)$/.test(text);
+// An https URL or a site path: one leading slash, never `//`, which a browser reads as another host.
+const isSource = (text) => typeof text === "string" && /^(https:\/\/[^\s]+|\/(?!\/)[^\s]*)$/.test(text);
 const blank = (text) => typeof text !== "string" || text.trim() === "";
 
 /** The rows where Qadi is `partial` or `no` while at least one competitor is `yes`: the losses the page keeps in. */
@@ -75,6 +76,9 @@ export const checkCompareData = (data) => {
     fail("groups", `the tools in group order are [${grouped.join(", ")}], not the declared [${toolIds.join(", ")}]`);
   }
 
+  // Every link the page renders as an `href` is an https URL or a site path, a tool's docs and a better fit's alike.
+  for (const tool of tools) if (!isSource(tool.docs)) fail("docs", `tool "${tool.id}" has a docs link that is neither an https URL nor a site path: "${String(tool.docs)}"`);
+
   // Cells: every tool in every row, a closed value, a source, a date, its evidence, and a note unless it is a yes.
   for (const row of rows) {
     for (const id of toolIds) {
@@ -102,6 +106,9 @@ export const checkCompareData = (data) => {
     if (blank(item.situation)) fail("when-not-to-use", `item ${i + 1} has no situation`);
     const fit = item.betterFit;
     if (Array.isArray(fit) ? fit.length === 0 : blank(fit)) fail("when-not-to-use", `item ${i + 1} names nothing that fits better`);
+    for (const link of Array.isArray(fit) ? fit : []) {
+      if (blank(link?.name) || !isSource(link?.href)) fail("when-not-to-use", `item ${i + 1} has a better-fit link with no name or a bad href: "${String(link?.href)}"`);
+    }
   }
   if (!Array.isArray(whenNotToUse) || whenNotToUse.length === 0) fail("when-not-to-use", "no item to list");
   return { problems };
@@ -231,6 +238,16 @@ export const COMPARE_SELF_CHECK = Object.freeze([
   dataCase("a value outside the closed set", "[compare-table] value", withRows(cellOf(0, "casl", { value: "maybe" }))),
   dataCase("a missing source", "[compare-table] source", withRows(cellOf(0, "casl", { source: "" }))),
   dataCase("a source that is not https or a site path", "[compare-table] source", withRows(cellOf(0, "casl", { source: "http://example.com" }))),
+  dataCase("a protocol-relative source", "[compare-table] source", withRows(cellOf(0, "casl", { source: "//evil.example/docs" }))),
+  dataCase("a tool whose docs link is protocol-relative", "[compare-table] docs", {
+    data: plantedData({ tools: PLANTED_TOOLS.map((t) => (t.id === "opa" ? { ...t, docs: "//evil.example" } : t)) }),
+  }),
+  dataCase("a tool whose docs link is not https", "[compare-table] docs", {
+    data: plantedData({ tools: PLANTED_TOOLS.map((t) => (t.id === "opa" ? { ...t, docs: "javascript:alert(1)" } : t)) }),
+  }),
+  dataCase("a better-fit link with a bad href", "[compare-table] when-not-to-use", {
+    data: plantedData({ whenNotToUse: [{ situation: "You need X.", betterFit: [{ name: "OPA", href: "//evil.example" }] }] }),
+  }),
   dataCase("a malformed checked date", "[compare-table] checked", withRows(cellOf(0, "casl", { checked: "6 December 2026" }))),
   dataCase("a checked date that is no calendar day", "[compare-table] checked", withRows(cellOf(0, "casl", { checked: "2026-13-40" }))),
   dataCase("a cell without evidence", "[compare-table] evidence", withRows(cellOf(0, "casl", { evidence: "  " }))),
