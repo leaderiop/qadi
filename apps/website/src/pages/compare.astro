@@ -1,5 +1,5 @@
 ---
-// `/compare/`: Qadi next to seven other tools, by architecture, every cell read from that tool's own documentation (LAND-05).
+// `/compare/`: Qadi next to the other tools, by architecture, every cell read from that tool's own documentation (LAND-05).
 //
 // Standalone, in the Compliance shell: no UI framework, no script and no animation. Everything on the page comes from
 // `compare.js`, which `[compare-table]` holds to its sources, dates and notes, so a cell cannot lose its source unseen.
@@ -97,7 +97,7 @@ const description = `Qadi next to ${columns
         <p class="mono scroll-hint">Scroll sideways to see all {countWord(columns.length)} columns.</p>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table, scrolls sideways">
         <table class="compare">
-          <caption class="sr-only">Qadi and seven other tools, compared row by row, grouped by architecture</caption>
+          <caption class="sr-only">Qadi and {countWord(competitors)} other tools, compared row by row, grouped by architecture</caption>
           <thead>
             <tr>
               <th scope="col" rowspan="2" class="row-label">Question</th>

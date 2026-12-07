@@ -16,6 +16,27 @@ import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.
 const facts = readFacts(workspaceRoot(process.cwd()));
 const preOne = facts.version.startsWith("0.");
 
+const WORDS = [
+  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+  "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
+];
+
+/**
+ * A count from zero to twenty as a word, so a sentence's number comes from the data's length.
+ * @param {number} n
+ * @returns {string}
+ */
+export const countWord = (n) => {
+  const word = WORDS[n];
+  if (word === undefined) {
+    throw new Error(`[compare] no word for ${n}`);
+  }
+  return word;
+};
+
+/** The public packages' short names, as the Qadi evidence strings list them, read from the repository. */
+const PACKAGE_LIST = facts.packages.map((pkg) => pkg.name.replace(/^@qadi\//, "")).join(", ");
+
 /** @typedef {"yes" | "partial" | "no"} CellValue */
 
 /**
@@ -210,7 +231,7 @@ export const rows = [
         note: "Qadi's packages are for TypeScript and JavaScript.",
         source: "/packages/",
         checked: DAY,
-        evidence: "The ten packages are npm packages for TypeScript and JavaScript (core, http, promise, react, effect-ui, devtools, audit, testing, predicate-sql, predicate-prisma); none is a service or an SDK in another language.",
+        evidence: `The ${countWord(facts.packages.length)} packages are npm packages for TypeScript and JavaScript (${PACKAGE_LIST}); none is a service or an SDK in another language.`,
       },
       casl: {
         value: "no",
@@ -266,7 +287,7 @@ export const rows = [
         note: "Qadi runs inside your application. It publishes no policy server and no admin UI.",
         source: "/packages/",
         checked: DAY,
-        evidence: "The ten packages are libraries (core, http bindings, promise facade, react, effect-ui, devtools, audit, testing, predicate-sql, predicate-prisma); none is a decision server or an admin UI.",
+        evidence: `The ${countWord(facts.packages.length)} packages are libraries (${PACKAGE_LIST}); none is a decision server or an admin UI.`,
       },
       casl: {
         value: "no",
@@ -566,20 +587,3 @@ export const checkedOn = (rowList) => {
   return first;
 };
 
-const WORDS = [
-  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-  "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
-];
-
-/**
- * A count from zero to twenty as a word, so a sentence's number comes from the data's length.
- * @param {number} n
- * @returns {string}
- */
-export const countWord = (n) => {
-  const word = WORDS[n];
-  if (word === undefined) {
-    throw new Error(`[compare] no word for ${n}`);
-  }
-  return word;
-};
