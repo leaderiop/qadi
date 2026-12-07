@@ -375,39 +375,81 @@ const SPEC_ID = /^(?:INV|BEH|ADR)-QD-\d+$/;
 const SPEC_ID_IN_TEXT = /(?<![\p{L}\p{N}_-])(?:INV|BEH|ADR)-QD-\d+(?![\p{L}\p{N}_-])/gu;
 
 /**
- * Whether `text` writes the Allow Green token (oklch 0.75 0.14 150) in any spelling: judged as a colour, not as text. The
- * build minifies `oklch(0.75 0.14 150)` to `oklch(75% .14 150)`, and a hex or `rgb()` of the same colour reads the same
- * to a visitor, so each colour is parsed to lightness, chroma and hue and compared within a small tolerance.
+ * Whether `text` writes the Allow Green token (oklch 0.75 0.14 150) as a colour: judged as a colour, not as text. The
+ * build minifies `oklch(0.75 0.14 150)` to `oklch(75% .14 150)`, and the same colour in another notation reads the same to
+ * a visitor, so each colour is parsed to lightness, chroma and hue and compared within a small tolerance. The notations
+ * read are `oklch()`, `oklab()`, `lch()`, `lab()`, `hsl()`/`hsla()`, `rgb()`/`rgba()`, `color(srgb ...)` and a hex; a
+ * negative or wrapped hue is normalised, and a `none` channel reads as no colour (it zeroes lightness, chroma or hue, so it
+ * is never this green). Not read: a named colour (none of the green family lies within the tolerance; the nearest,
+ * `mediumseagreen`, is 0.07 darker in OKLab lightness), `color()` in a space other than `srgb` (`display-p3`, `rec2020`)
+ * and a `color-mix()` or relative colour, which only the e2e's computed-colour probe sees.
  */
 const ALLOW_GREEN_LCH = Object.freeze([0.75, 0.14, 150]);
 const ANGLE_UNITS = Object.freeze({ "": 1, deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 });
-const lchOfSrgb = (channels) => {
-  const [r, g, b] = channels.map((value) => {
-    const c = value / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
+const NUMBER = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)`;
+/** A number, or a percentage read as that share of `percentOf`; `NaN` for anything else, `none` included. */
+const channelOf = (token, percentOf) => {
+  const m = new RegExp(`^(${NUMBER})(%)?$`).exec(token ?? "");
+  return m === null ? Number.NaN : m[2] === undefined ? Number(m[1]) : (Number(m[1]) / 100) * percentOf;
+};
+/** An angle in degrees in [0, 360), or `NaN`. */
+const hueOf = (token) => {
+  const m = new RegExp(`^(${NUMBER})(deg|grad|rad|turn)?$`, "i").exec(token ?? "");
+  return m === null ? Number.NaN : (((Number(m[1]) * ANGLE_UNITS[(m[2] ?? "").toLowerCase()]) % 360) + 360) % 360;
+};
+const lchOfLab = (l, a, b) => [l, Math.hypot(a, b), ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360];
+/** The OKLCH of a colour given as linear sRGB. */
+const lchOfLinear = ([r, g, b]) => {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
-  const k = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(a, k), ((Math.atan2(k, a) * 180) / Math.PI + 360) % 360];
+  return lchOfLab(0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s);
 };
-/** The lightness, chroma and hue of every colour `text` writes as `oklch()`, a hex or `rgb()`/`rgba()`. */
+const linearOf = (value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+const lchOfSrgb = (channels) => lchOfLinear(channels.map((value) => linearOf(value / 255)));
+/** CIE Lab (D50, as CSS `lab()` and `lch()` state it) to the linear sRGB the OKLab conversion starts from. */
+const linearOfCieLab = (L, a, b) => {
+  const fy = (L + 16) / 116;
+  const inverse = (f) => (f ** 3 > 216 / 24389 ? f ** 3 : (116 * f - 16) / (24389 / 27));
+  const [x, y, z] = [0.96422 * inverse(fy + a / 500), L > 8 ? fy ** 3 : L / (24389 / 27), 0.82521 * inverse(fy - b / 200)];
+  const [x65, y65, z65] = [
+    0.9554734527042182 * x - 0.023098536874261423 * y + 0.0632593086610217 * z,
+    -0.028369706963208136 * x + 1.0099954580058226 * y + 0.021041398966943008 * z,
+    0.012314001688319899 * x - 0.020507696433477912 * y + 1.3303659366080753 * z,
+  ];
+  return [
+    3.2409699419045226 * x65 - 1.537383177570094 * y65 - 0.4986107602930034 * z65,
+    -0.9692436362808796 * x65 + 1.8759675015077202 * y65 + 0.04155505740717559 * z65,
+    0.05563007969699366 * x65 - 0.20397695888897652 * y65 + 1.0569715142428786 * z65,
+  ];
+};
+/** sRGB channels in 0..255 of a colour given as hue in degrees and saturation and lightness in percent. */
+const rgbOfHsl = (h, s, l) => {
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  return [0, 8, 4].map((n) => 255 * (l / 100 - a * Math.max(-1, Math.min(((n + h / 30) % 12) - 3, 9 - ((n + h / 30) % 12), 1))));
+};
+/** The arguments of every `name(...)` call in `text`, alpha (after a `/`) dropped, split on spaces and commas. */
+const callsOf = (text, name) =>
+  [...text.matchAll(new RegExp(`(?<![\\w-])${name}\\(\\s*([^)]*)\\)`, "gi"))].map((m) => m[1].split("/")[0].trim().split(/[\s,]+/));
+/** The lightness, chroma and hue of every colour `text` writes in a notation the comment above lists. */
 const colorsIn = (text) => {
   const found = [];
-  for (const [, args] of text.matchAll(/oklch\(\s*([^)]*)\)/gi)) {
-    const [l, c, h] = args.split("/")[0].trim().split(/[\s,]+/);
-    const lightness = /^[\d.]+%$/.test(l ?? "") ? Number.parseFloat(l) / 100 : Number(l);
-    const chroma = /^[\d.]+%$/.test(c ?? "") ? (Number.parseFloat(c) / 100) * 0.4 : Number(c);
-    const hue = /^([\d.]+)(deg|grad|rad|turn)?$/.exec(h ?? "");
-    if (hue !== null) found.push([lightness, chroma, Number(hue[1]) * ANGLE_UNITS[hue[2] ?? ""]]);
+  for (const [l, c, h] of callsOf(text, "oklch")) found.push([channelOf(l, 1), channelOf(c, 0.4), hueOf(h)]);
+  for (const [l, a, b] of callsOf(text, "oklab")) found.push(lchOfLab(channelOf(l, 1), channelOf(a, 0.4), channelOf(b, 0.4)));
+  for (const [L, C, h] of callsOf(text, "lch")) {
+    const [chroma, hue] = [channelOf(C, 150), (hueOf(h) * Math.PI) / 180];
+    found.push(lchOfLinear(linearOfCieLab(channelOf(L, 100), chroma * Math.cos(hue), chroma * Math.sin(hue))));
+  }
+  for (const [L, a, b] of callsOf(text, "lab")) found.push(lchOfLinear(linearOfCieLab(channelOf(L, 100), channelOf(a, 125), channelOf(b, 125))));
+  for (const [h, s, l] of callsOf(text, "hsla?")) found.push(lchOfSrgb(rgbOfHsl(hueOf(h), channelOf(s, 100), channelOf(l, 100))));
+  for (const [r, g, b] of callsOf(text, "rgba?")) found.push(lchOfSrgb([r, g, b].map((token) => channelOf(token, 255))));
+  for (const [space, r, g, b] of callsOf(text, "color")) {
+    if (space?.toLowerCase() === "srgb") found.push(lchOfSrgb([r, g, b].map((token) => channelOf(token, 1) * 255)));
   }
   for (const [, hex] of text.matchAll(/(?<![&\w])#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi)) {
     const full = hex.length <= 4 ? [...hex].map((d) => d + d).join("") : hex;
     found.push(lchOfSrgb([0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16))));
   }
-  for (const [, r, g, b] of text.matchAll(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/gi)) found.push(lchOfSrgb([r, g, b].map(Number)));
   return found;
 };
 const holdsAllowGreen = (text) =>
@@ -808,7 +850,21 @@ export const PART11_SELF_CHECK = Object.freeze([
   p11Page("the Allow Green with trailing zeros in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:oklch(0.750 0.140 150.0)}"]),
   p11Page("the Allow Green written as a hex colour in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{border-color:#5fc47c}"]),
   p11Page("the Allow Green written as rgb() in the markup", `${P11_PAGE} green:`, { extra: '<p style="color:rgb(95 196 124)">ok</p>' }),
+  p11Page("the Allow Green written as hsl() in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:hsl(135 46% 59%)}"]),
+  p11Page("the Allow Green written as legacy comma hsla() in the markup", `${P11_PAGE} green:`, { extra: '<p style="color:hsla(135, 46%, 59%, .5)">ok</p>' }),
+  p11Page("the Allow Green written as rgb() percentages in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:rgb(40% 78% 49%)}"]),
+  p11Page("the Allow Green written as oklab() in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:oklab(0.75 -0.121 0.07)}"]),
+  p11Page("the Allow Green written as lch() in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:lch(72.78 50.25 146.8)}"]),
+  p11Page("the Allow Green written as lab() in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:lab(72.78 -42.05 27.5)}"]),
+  p11Page("the Allow Green written as color(srgb) in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:color(srgb 0.396 0.778 0.492)}"]),
+  p11Page("the Allow Green with a negative hue in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:oklch(0.75 0.14 -210)}"]),
   p11Page("a gold, a red and a body colour in a linked stylesheet pass", [], {}, [".x{color:oklch(75% .13 80)}.y{color:oklch(65% .16 25)}.z{color:oklch(93% .006 260)}.w{color:#e5e7eb}"]),
+  p11Page(
+    "a gold in hsl, lab, lch and oklab, and a none hue, pass",
+    [],
+    {},
+    [".a{color:hsl(40 90% 60%)}.b{color:lab(60 20 60)}.c{color:lch(60 60 70)}.d{color:oklab(0.75 0.03 0.13)}.e{color:oklch(0.75 0.14 none)}"],
+  ),
   p11Page("the Allow Green token in the markup",`${P11_PAGE} green:`, { extra: '<p style="color: oklch(0.75 0.14 150 / 0.5)">ok</p>' }),
   p11Page("a caption without the eCFR URL", `${P11_PAGE} caption:`, { caption: "Controls of 21 CFR Part 11, up to date as of 2026-12-03." }),
   p11Page("a caption without the date", `${P11_PAGE} caption:`, { caption: `Controls of 21 CFR Part 11. Source: <a href="${P11_SOURCE.url}">eCFR</a>` }),
