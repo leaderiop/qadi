@@ -477,7 +477,13 @@ test.describe("reduced motion", () => {
     await page.goto("/playground/", { waitUntil: "load" });
     for (const field of ["policy", "subject", "resource"] as const) {
       await focusField(page, field);
-      await expect(page.locator(".cm-editor.cm-focused")).toHaveCount(1);
+      // The field's own editor wears the focused state, so "no cursor" is read on an editor that would draw one. Not
+      // "exactly one `.cm-focused` on the page": CodeMirror drops that class ten milliseconds after a blur, and a hop
+      // faster than that, as this loop makes, can leave it on the editor it left for good. No visitor hops that fast,
+      // and the platform already guarantees a single focused element.
+      const content = page.locator(`.cm-content[aria-labelledby="${field}-label"]`);
+      await expect(content).toBeFocused();
+      await expect(page.locator(".cm-editor", { has: content })).toHaveClass(/\bcm-focused\b/);
       await expect(page.locator(".cm-cursor")).toHaveCount(0);
     }
     const colours = await page.evaluate(() => {
