@@ -8,6 +8,7 @@
  */
 import * as Effect from "effect/Effect";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DockModel } from "@qadi/devtools";
 import { inAct } from "./dock/act.ts";
 import { mountDock } from "./support/mountDock.ts";
 import type { MountedDock } from "./support/mountDock.ts";
@@ -46,6 +47,30 @@ const until = (check: () => void): Promise<void> => inAct(() => vi.waitFor(check
 
 const mounted = (options: Parameters<typeof mountDock>[0]): Promise<MountedDock> => inAct(() => mountDock(options));
 
+/** A mounted dock and the model the renderer was handed last, which a subject rebuild replaces. */
+interface Rebuilt extends MountedDock {
+  readonly latest: () => DockModel;
+}
+
+const mountedRebuildable = async (options: Parameters<typeof mountDock>[0]): Promise<Rebuilt> => {
+  let latest: DockModel | undefined;
+  const dock = await inAct(() =>
+    mountDock(options, false, (model) => {
+      latest = model;
+      return model;
+    }),
+  );
+  return {
+    ...dock,
+    latest: () => {
+      if (latest === undefined) throw new Error("the renderer was not handed a model");
+      return latest;
+    },
+  };
+};
+
+const settle = (): Promise<void> => inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
+
 describe("the island probes the remedies route once per run (ADR-QD-246, DVEXP-02)", () => {
   it("a 204 after the first reading makes the model's grant Granted, from one request carrying the host's header", async () => {
     const script = stubFetch(() => Promise.resolve(new Response(null, { status: 204 })));
@@ -62,5 +87,62 @@ describe("the island probes the remedies route once per run (ADR-QD-246, DVEXP-0
 
     expect(script.remediesRequests().length).toBe(1);
     expect(script.remediesRequests()[0]?.headers.get("x-test-token")).toBe("t0ken");
+  });
+});
+
+describe("every answer but an exact 204 leaves the grant NotGranted (ADR-QD-246, DVEXP-02)", () => {
+  const refusals: ReadonlyArray<readonly [string, () => Promise<Response>]> = [
+    ["a 200", () => Promise.resolve(new Response("<html>login</html>", { status: 200 }))],
+    ["a 403", () => Promise.resolve(new Response(null, { status: 403 }))],
+    ["a 404", () => Promise.resolve(new Response(null, { status: 404 }))],
+    ["a redirect", () => Promise.resolve(new Response(null, { status: 302, headers: { location: "/login" } }))],
+    ["a network failure", () => Promise.reject(new TypeError("network down"))],
+  ];
+
+  for (const [name, answer] of refusals) {
+    it(`${name} is probed once and the store stays NotGranted`, async () => {
+      const script = stubFetch(answer);
+
+      const dock = await mounted({ url: "/api", diagnostics: { intervalMillis: 20 } });
+      await until(() => expect(script.remediesRequests().length).toBe(1));
+      await settle();
+
+      expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+      expect(script.remediesRequests().length).toBe(1);
+    });
+  }
+});
+
+describe("a grant belongs to its run (ADR-QD-246, DVEXP-02)", () => {
+  it("a new subjectKey starts NotGranted and probes again before it is granted", async () => {
+    let answered = 0;
+    const script = stubFetch(() => {
+      answered += 1;
+      // The second run's probe is held, so its store is read before its own answer lands.
+      return answered === 1 ? Promise.resolve(new Response(null, { status: 204 })) : new Promise<Response>(() => {});
+    });
+    const options = { url: "/api", subjectKey: "alice", diagnostics: { intervalMillis: 20 } };
+    const dock = await mountedRebuildable(options);
+    await until(() => expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted"));
+    const alice = dock.latest();
+
+    await inAct(() => dock.handle.configure({ ...options, subjectKey: "bob" }));
+
+    await until(() => expect(script.remediesRequests().length).toBe(2));
+    expect(dock.latest()).not.toBe(alice);
+    expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+  });
+});
+
+describe("an in-process mount is granted as its read side is (ADR-QD-246, DVEXP-02)", () => {
+  it("with no url the model reads Granted and no request is made", async () => {
+    const fetched = vi.fn(() => Promise.reject(new TypeError("no request expected")));
+    vi.stubGlobal("fetch", fetched);
+
+    const dock = await mounted({});
+    await settle();
+
+    expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("Granted");
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

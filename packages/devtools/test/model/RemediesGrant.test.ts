@@ -5,18 +5,24 @@
  * deployment runs, and each test reads back the request the client was given.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { fetchRemediesGrant, RemediesGrant } from "../../src/model/RemediesGrant.ts";
 
 const URL_ = "http://devtools.test/__remedies";
 
-/** A client that answers every request with `status`, recording the request and the `RequestInit` it ran under. */
-const scriptedClient = (status: number) => {
+/** What a scripted client answers: a status, the opaque redirect a browser reports as status 0, or a transport failure. */
+type Reply = number | "opaque" | "transport";
+
+/** A client that answers every request with `reply`, recording the request and the `RequestInit` it ran under. */
+const scriptedClient = (reply: Reply) => {
   const seen: Array<{ readonly method: string; readonly url: string; readonly headers: Readonly<Record<string, string>>; readonly init: globalThis.RequestInit | undefined }> = [];
   const client = HttpClient.make((request) =>
     Effect.gen(function* () {
@@ -26,7 +32,10 @@ const scriptedClient = (status: number) => {
         headers: request.headers,
         init: Option.getOrUndefined(yield* Effect.serviceOption(FetchHttpClient.RequestInit)),
       });
-      return HttpClientResponse.fromWeb(request, new Response(null, { status }));
+      if (reply === "transport") {
+        return yield* Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) }));
+      }
+      return HttpClientResponse.fromWeb(request, reply === "opaque" ? Response.error() : new Response(null, { status: reply }));
     }),
   );
   return { layer: Layer.succeed(HttpClient.HttpClient, client), seen };
@@ -49,5 +58,53 @@ describe("fetchRemediesGrant grants an exact 204 (ADR-QD-246, DVEXP-02)", () => 
       assert.strictEqual(script.seen[0]?.headers["x-test-token"], "t0ken");
       assert.strictEqual(script.seen[0]?.init?.cache, "no-store");
       assert.strictEqual(script.seen[0]?.init?.redirect, "manual");
+    }));
+});
+
+describe("fetchRemediesGrant grants nothing but an exact 204 (ADR-QD-246, DVEXP-02)", () => {
+  const answerFor = (reply: Reply) =>
+    Effect.gen(function* () {
+      const script = scriptedClient(reply);
+      const grant = yield* fetchRemediesGrant({ url: URL_, httpClient: script.layer });
+      return { grant, requests: script.seen.length };
+    });
+
+  const refusals: ReadonlyArray<readonly [string, Reply]> = [
+    ["a 200, which is some other page", 200],
+    ["a 203", 203],
+    ["a 205", 205],
+    ["a 302, a redirect that is not followed", 302],
+    ["a 401", 401],
+    ["a 403, the route's refusal", 403],
+    ["a 404, a server without the route", 404],
+    ["a 500", 500],
+    ["the opaque redirect a browser reports as status 0", "opaque"],
+    ["a request that could not be made", "transport"],
+  ];
+
+  for (const [name, reply] of refusals) {
+    it.effect(`${name} is NotGranted`, () =>
+      Effect.gen(function* () {
+        const { grant } = yield* answerFor(reply);
+        assert.deepStrictEqual(grant, RemediesGrant.NotGranted());
+      }));
+  }
+
+  it.effect("a headers effect that dies is NotGranted and makes no request, and the next call runs it again", () =>
+    Effect.gen(function* () {
+      const script = scriptedClient(204);
+      const dying = yield* fetchRemediesGrant({ url: URL_, httpClient: script.layer, headers: Effect.die("token store gone") });
+      const fixed = yield* fetchRemediesGrant({ url: URL_, httpClient: script.layer, headers: Effect.succeed({}) });
+
+      assert.deepStrictEqual(dying, RemediesGrant.NotGranted());
+      assert.deepStrictEqual(fixed, RemediesGrant.Granted());
+      assert.strictEqual(script.seen.length, 1);
+    }));
+
+  it.effect("an interruption is not an answer: a headers effect that is interrupted ends the call interrupted", () =>
+    Effect.gen(function* () {
+      const script = scriptedClient(204);
+      const exit = yield* Effect.exit(fetchRemediesGrant({ url: URL_, httpClient: script.layer, headers: Effect.interrupt }));
+      assert.isTrue(Exit.isFailure(exit) && Cause.hasInterrupts(exit.cause));
     }));
 });
