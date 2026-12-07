@@ -5,6 +5,7 @@
  * `fetch` is stubbed, and each request waits for the test to release it, so a test decides what has settled
  * when the subject changes.
  */
+import * as Effect from "effect/Effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Loads the dock's modules while this file is imported, before any test runs. A load made inside a test is
 // credited to that test by the mutation run, which then counts every constant in the dock's modules as covered
@@ -189,6 +190,114 @@ describe("the on-demand mount ignores an answer that is not for the current subj
     await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
 
     expect(element.children.length).toBe(1);
+  });
+});
+
+/** A probe held by the stub, with the address and headers it was made with. */
+interface HeldAt extends Held {
+  readonly path: string;
+  readonly authorization: string | null;
+}
+
+/** Stubs `fetch`: a probe of any base's diagnostics route is held, and every request's path is kept. */
+const stubHeldAt = () => {
+  const probes: Array<HeldAt> = [];
+  const paths: Array<string> = [];
+  vi.stubGlobal("fetch", (input: URL | string, init?: RequestInit): Promise<Response> => {
+    const url = new URL(String(input));
+    paths.push(url.pathname);
+    if (!url.pathname.endsWith("/__diagnostics")) return Promise.resolve(new Response("", { status: 200 }));
+    const authorization = new Headers(init?.headers).get("authorization");
+    return new Promise((resolve) => probes.push({ answer: resolve, path: url.pathname, authorization }));
+  });
+  return { probes, paths };
+};
+
+describe("the on-demand mount asks again when the probe's target changes during a probe (ADR-QD-245, DVPRE-03)", () => {
+  it("DVPRE-03: a url changed during a probe probes the new url, ignores the old answer, and loads the dock over the new url only", async () => {
+    const { probes, paths } = stubHeldAt();
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount, loads } = makeMount();
+    const element = host();
+    const onLoad = (outcome: DevtoolsLoad) => outcomes.push(outcome);
+    const handle = mountInto(mount, element, { url: "/a", onLoad });
+
+    await press();
+    handle.configure({ url: "/b", onLoad });
+    expect(probes.map((probe) => probe.path)).toEqual(["/a/__diagnostics", "/b/__diagnostics"]);
+
+    probes[0]?.answer(ok());
+    await inAct(async () => {});
+    expect(loads()).toBe(0);
+    probes[1]?.answer(ok());
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+
+    expect(outcomes.map((outcome) => outcome._tag)).toEqual(["Loaded"]);
+    expect(loads()).toBe(1);
+    expect(element.children.length).toBe(1);
+    expect(paths.filter((path) => path.startsWith("/a/")).length).toBe(1);
+    expect(paths.some((path) => path === "/b/__decisions")).toBe(true);
+  });
+
+  it("DVPRE-03: a url removed during a probe cancels it, loads nothing, and a url given again probes on the next chord", async () => {
+    const { probes } = stubHeldAt();
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount, loads } = makeMount();
+    const element = host();
+    const onLoad = (outcome: DevtoolsLoad) => outcomes.push(outcome);
+    const handle = mountInto(mount, element, { url: "/a", onLoad });
+
+    await press();
+    handle.configure({ onLoad });
+    probes[0]?.answer(ok());
+    await inAct(async () => {});
+    await press();
+    expect(probes.length).toBe(1);
+    expect(loads()).toBe(0);
+    expect(element.children.length).toBe(0);
+    expect(outcomes).toEqual([]);
+
+    handle.configure({ url: "/b", onLoad });
+    await press();
+    expect(probes.map((probe) => probe.path)).toEqual(["/a/__diagnostics", "/b/__diagnostics"]);
+    probes[1]?.answer(ok());
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+    expect(outcomes.map((outcome) => outcome._tag)).toEqual(["Loaded"]);
+    expect(loads()).toBe(1);
+  });
+
+  it("DVPRE-03: headers changed during a probe probe again with the new headers, and only that answer loads the dock", async () => {
+    const { probes } = stubHeldAt();
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount, loads } = makeMount();
+    const onLoad = (outcome: DevtoolsLoad) => outcomes.push(outcome);
+    const handle = mountInto(mount, host(), { url: "/api", headers: Effect.succeed({ authorization: "old" }), onLoad });
+
+    await press();
+    handle.configure({ url: "/api", headers: Effect.succeed({ authorization: "new" }), onLoad });
+    expect(probes.map((probe) => probe.authorization)).toEqual(["old", "new"]);
+
+    probes[0]?.answer(ok());
+    await inAct(async () => {});
+    expect(loads()).toBe(0);
+    probes[1]?.answer(ok());
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+    expect(loads()).toBe(1);
+  });
+
+  it("DVPRE-03: a configure that changes neither the url nor the headers keeps the probe in flight", async () => {
+    const { probes } = stubHeldAt();
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount } = makeMount();
+    const onLoad = (outcome: DevtoolsLoad) => outcomes.push(outcome);
+    const headers = Effect.succeed({ authorization: "same" });
+    const handle = mountInto(mount, host(), { url: "/api", headers, onLoad });
+
+    await press();
+    handle.configure({ url: "/api/", headers, onLoad, shell: { theme: "dark" } });
+    expect(probes.length).toBe(1);
+    probes[0]?.answer(ok());
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
   });
 });
 

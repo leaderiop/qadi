@@ -501,8 +501,10 @@ probe or a load that settles after its number is no longer current reports nothi
 activation and probes again under the new key; one while the dock is open or collapsed (Loaded) tears the dock down, re-records
 the on-demand handle, re-arms the one chord listener and probes at once, staying Dormant when the dock was collapsed; one while
 Dormant changes nothing; and a `configure` with no change of key is forwarded to the
-loaded dock. An open dock torn down by a subject change returns focus to its tab only if the dock held it. A superseded
-activation reports nothing to `onLoad`: a stale outcome belongs to no subject.
+loaded dock. A `configure` that changes `url` or `headers` while Probing or Loading supersedes the activation the same way and
+probes again with the new ones, so the dock only ever loads over options its own probe checked; a `url` removed meanwhile
+returns the mount to Dormant. An open dock torn down by a subject change returns focus to its tab only if the dock held it. A
+superseded activation reports nothing to `onLoad`: a stale outcome belongs to no subject.
 
 A probe is not an authorization decision of the mount's: the route re-authorizes the viewer, the mount reads the answer
 (INV-QD-479). The on-demand mount holds the host's `options` object while Dormant, needed to hand them to the dock at the 200,
@@ -511,8 +513,8 @@ open), as was a visible launcher before the probe (dock code before authorizatio
 
 Pinned by `packages/devtools-ui/test/OnDemand.test.ts` (a 200 loads the chunk once and opens the dock; a 403 loads nothing; each
 outcome reaches `onLoad`; a throwing `onLoad`; a second chord during a probe; the focus rule), `packages/devtools-ui/test/OnDemand.subject.test.ts`
-(a late probe answer mounts nothing, each subject-change row, the deep active element through open shadow roots, an unmount
-mid-probe), `packages/devtools-ui/test/Options.test.ts` (`onLoad` refused when not a function), `packages/devtools-ui/test/surface.tst.ts`
+(a late probe answer mounts nothing, each subject-change row, a `url` or `headers` changed or a `url` removed mid-probe, the deep active
+element through open shadow roots, an unmount mid-probe), `packages/devtools-ui/test/Options.test.ts` (`onLoad` refused when not a function), `packages/devtools-ui/test/surface.tst.ts`
 (`DevtoolsLoad`, `onLoad`), `examples/plain-page/e2e/production.spec.ts`, `examples/nextjs-newsroom/e2e/production.spec.ts` and
 `examples/effect-ui-newsroom/e2e/devtools.spec.ts` (Dormant at load, loaded by permission, a 403 and no dock). Specified in
 ADR-QD-245.

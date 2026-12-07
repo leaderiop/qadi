@@ -41,6 +41,10 @@ const deepActiveOf = (doc: Document): Element | null => {
   return active;
 };
 
+/** Whether two targets make the same probe: the address and the headers are what it asks with. */
+const sameProbe = (a: PollTarget | undefined, b: PollTarget | undefined): boolean =>
+  a?.url === b?.url && Object.is(a?.headers, b?.headers);
+
 /** The probe's answer as an outcome, or `undefined` for the one answer that goes on to load the chunk. */
 const refusalOf: (answer: RemoteDiagnostics) => DevtoolsLoad | undefined = Match.type<RemoteDiagnostics>().pipe(
   Match.tagsExhaustive({
@@ -184,8 +188,11 @@ export const makeOnDemandMount =
         if (dead) return;
         validateMountOptions(next);
         const changed = next.subjectKey !== options.subjectKey;
+        const reprobed = !sameProbe(pollTargetOf(options), pollTargetOf(next));
         options = next;
         if (changed) resubject();
+        // The probe in flight asked the old address with the old headers, so its 200 says nothing of the new ones: ask again.
+        else if (reprobed && (state === "Probing" || state === "Loading")) probe(focusRule);
         else inner?.configure(next);
       },
       open: () => (inner === undefined ? activate() : inner.open()),
