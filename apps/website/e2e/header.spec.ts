@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { NAV_LINKS, activeHref } from "../src/data/site-nav.js";
+import { GITHUB_URL, NAV_LINKS, activeHref } from "../src/data/site-nav.js";
 import { pageTitle } from "../src/data/site-pages.js";
 import { expectClears, measure } from "./contrast.ts";
 import { HEIGHT, WIDTHS, expect, test, withoutHitArea44 } from "./fixtures.ts";
@@ -234,9 +234,9 @@ const headerFault = (page: Page): Promise<string | undefined> =>
   });
 
 /** The pages whose controls are measured for a whole 44px hit area. */
-const HIT_AREA_PATHS = ["/features/"];
+const HIT_AREA_PATHS = ["/features/", "/docs/"];
 
-for (const path of ["/features/"]) {
+for (const path of ["/features/", "/docs/"]) {
   test(`SUX-05: the header on ${path} holds one row with no overlap at every matrix width`, async ({ page }) => {
     await page.goto(path, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
@@ -284,4 +284,46 @@ test("SUX-05: GitHub is an outline button that reads GitHub, and does not lift o
   await page.setViewportSize({ width: 1000, height: HEIGHT });
   await expect(page.locator(".nav-github-word")).toBeHidden();
   await expect(page.getByRole("link", { name: "GitHub", exact: true })).toBeVisible();
+});
+
+test.describe("the docs menu at 390px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const path of ["/docs/", "/docs/concepts/roles/"]) {
+    test(`SUX-05: ${path}'s menu ends with the one link list and GitHub, in rows of at least 48px`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "load" });
+      const button = page.locator(".sl-menu-button");
+      const size = await button.boundingBox();
+      expect(size?.width ?? 0, "the menu button is at least 44px wide").toBeGreaterThanOrEqual(44);
+      expect(size?.height ?? 0, "the menu button is at least 44px high").toBeGreaterThanOrEqual(44);
+      await expect(button).toHaveCSS("border-top-width", "1px");
+      await button.click();
+
+      const rows = page.locator("[data-menu-link]");
+      expect(
+        await rows.evaluateAll((anchors) => anchors.map((a) => ({ label: a.textContent?.trim() ?? "", href: a.getAttribute("href") ?? "" }))),
+      ).toEqual(NAV_LINKS.map(({ href, label }) => ({ label, href })));
+      const github = page.locator("[data-menu-github]");
+      await expect(github).toHaveText("GitHub");
+      await expect(github).toHaveAttribute("href", GITHUB_URL);
+      const heights = await page.locator("[data-menu-link], [data-menu-github]").evaluateAll((a) => a.map((el) => el.getBoundingClientRect().height));
+      expect(heights).toHaveLength(NAV_LINKS.length + 1);
+      for (const height of heights) expect(height).toBeGreaterThanOrEqual(48);
+      const [first, last] = [await rows.last().boundingBox(), await github.boundingBox()];
+      expect(last?.y ?? 0, "GitHub follows the six rows").toBeGreaterThan(first?.y ?? Infinity);
+      await expect(page.locator('[data-menu-link][aria-current="page"]')).toHaveText("Docs");
+      await expect(page.locator('[data-menu-link][aria-current="page"]')).toHaveCount(1);
+      await expect(page.locator(".qadi-sidebar-site-nav")).toHaveCount(0);
+    });
+  }
+
+  test("SUX-05: an unknown path's 404 has a hamburger that opens the list", async ({ page }) => {
+    await page.goto("/no-such-page/", { waitUntil: "load" });
+    const toggle = page.locator(".nav-toggle");
+    await expect(toggle).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#nav-links [data-nav-link]")).toHaveCount(NAV_LINKS.length);
+    await expect(page.getByRole("link", { name: "Playground", exact: true })).toBeVisible();
+  });
 });

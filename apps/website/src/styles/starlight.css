@@ -201,26 +201,72 @@ header.header button:focus-visible {
 }
 
 /*
+ * The docs bar is 68px at every width (12px padding, a 44px row), the same
+ * as the standalone bar, and Starlight's menu button is 44px (SUX-05, D-16).
+ * These unlayered values beat Starlight's layered 3.5rem / 4rem and 2rem.
+ */
+:root {
+  --sl-nav-height: 4.25rem;
+  --sl-menu-button-size: 2.75rem;
+}
+
+/*
  * Starlight's stock mobile menu toggle ships as a filled circle
  * (`border-radius: 50%`) — a direct violation of the Angles-Not-Circles
  * hard invariant, and the single busiest interactive element on every
- * mobile page load. Restyled flat and transparent to match the
- * neighboring Search button's own minimal treatment; the open (X) state
- * gets a flat Ink-Raised fill to mark it as active, per Flat-Until-Marked.
+ * mobile page load. Restyled flat and transparent with a 1px Footnote border
+ * so it matches the standalone hamburger; the open (X) state gets a flat
+ * Ink-Raised fill to mark it as active, per Flat-Until-Marked. The rules
+ * once targeted a `starlight-menu-button` element Starlight no longer renders,
+ * so none of them applied; the button is `.sl-menu-button` now, and it sits
+ * outside `header.header`, so it carries its own focus ring.
  */
-starlight-menu-button button {
+.sl-menu-button {
+  border: 1px solid oklch(0.65 0.03 80);
   border-radius: 6px;
   background-color: transparent;
   color: var(--sl-color-gray-2);
   box-shadow: none;
 }
-starlight-menu-button button:hover {
+.sl-menu-button:hover {
   color: var(--sl-color-white);
 }
-starlight-menu-button[aria-expanded="true"] button {
+.sl-menu-button:has(~ :popover-open) {
   background-color: var(--sl-color-gray-6);
   color: var(--sl-color-text-accent);
   box-shadow: none;
+}
+.sl-menu-button:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
+
+/*
+ * The skip link follows the standalone shell's recipe (SitePage.astro): hidden
+ * until focused, then a 44px Verdict Teal button at the top left. Starlight's
+ * own rules hide it with `clip` and show it on focus; the unlayered values
+ * here replace its look and keep its mechanism.
+ */
+.sl-skip-link {
+  top: -64px;
+  inset-inline-start: 8px;
+}
+.sl-skip-link:focus {
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  background-color: var(--sl-color-accent);
+  color: var(--sl-color-black);
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  box-shadow: none;
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+  transition: none;
 }
 
 /*
