@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-10-PLAN.md
-last_updated: "2026-12-07T10:06:42.912Z"
+stopped_at: Completed 123-11-PLAN.md
+last_updated: "2026-12-07T10:13:52.424Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: 12a547cad1286c906f47c40a9172d65b8545e1a8
+state_head: e7288c8fbbea5feb9bcb2200a4f41881f15cb141
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 83
+  completed_plans: 84
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: QD-123 (Presets and production) — EXECUTING
-Plan: 11 of 21
+Plan: 12 of 21
 Status: Executing Phase QD-123
 Last activity: 2026-12-07 — Phase QD-123 execution started
 
@@ -1138,6 +1138,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase 123 P08 | 22 min | 3 tasks | 8 files |
 | Phase 123 P09 | 12 min | 2 tasks | 6 files |
 | Phase 123 P10 | 8 min | 3 tasks | 16 files |
+| Phase QD-123 P11 | 5 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -2137,6 +2138,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase 123]: 123-09: a subjectKey rebuild opens the next run's model first (a refusal still throws from configure) and draws it only after the previous run's scope has closed; each run owns its source, options and poll
 - [Phase 123]: QadiDevtools reads the enclosing QadiProvider through @qadi/react's non-throwing useProvidedDevtoolsFeed; every prop that is not undefined wins, merged shallowly field by field
 - [Phase 123]: devtools-ui-imports counts @qadi/react as React: admitted only in src/react, test/react and test/host-kinds
+- [Phase QD-123]: Plan 11: devtoolsMount's catalog arg is typed by PolicyCatalog's resolve member only, because a catalog typed by its own names does not assign to the wide PolicyCatalog; the questions derivation stays inline in DevtoolsMount.ts
 
 ### Pending Todos
 
@@ -2264,8 +2266,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T10:06:42.569Z
-Stopped at: Completed 123-10-PLAN.md
+Last session: 2026-12-07T10:13:52.090Z
+Stopped at: Completed 123-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
