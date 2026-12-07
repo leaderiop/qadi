@@ -9,7 +9,8 @@
 import type { InspectNode } from "./Inspect.ts";
 import { WhyNotBlocker } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
-import type { CalibrationRefusal, RemedyReport, RemedyResult } from "./WhyNotRun.ts";
+import { RemedyReport, RemedyResult } from "./WhyNotRun.ts";
+import type { CalibrationRefusal } from "./WhyNotRun.ts";
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
@@ -63,6 +64,35 @@ export interface WhyNotText {
 /** `1 branch`, `2 branches`: the noun follows the count, and the plural is spelled out. */
 const counted = (count: number, one: string, many: string): string =>
   `${count} ${count === 1 ? one : many}`;
+
+const CALIBRATION_TITLE = "The simulation does not reproduce this decision.";
+
+const runRefused = (reason: string): string => `A run would be refused: ${reason}`;
+
+/** What one remedy's run said, in the words of its class: the glyph and ink are the view's. */
+const remedyResult: (result: RemedyResult) => string = RemedyResult.$match({
+  VerifiedAllow: () => "✓ verified: this would allow",
+  DoesNotSuffice: ({ verdict }) => `does not suffice: still ${verdict}`,
+  CouldNotVerify: ({ error }) => `! could not verify: ${error}. A failure is not a denial.`,
+});
+
+/**
+ * What a verification finished with, for the polite region: each class that has a remedy is counted
+ * and one with none is left out, and a refusal is announced by its title.
+ */
+const remediesAnnouncement: (report: RemedyReport) => string = RemedyReport.$match({
+  Verified: ({ remedies }) => {
+    const among = (tag: RemedyResult["_tag"]) => remedies.filter((r) => r.result._tag === tag).length;
+    const parts = [
+      [among("VerifiedAllow"), "verified"],
+      [among("DoesNotSuffice"), "do not suffice"],
+      [among("CouldNotVerify"), "could not be verified"],
+    ].flatMap(([count, words]) => (count === 0 ? [] : [`${count} ${words}`]));
+    return parts.length === 0 ? "No remedy was found." : `${parts.join(", ")}.`;
+  },
+  NotCalibrated: () => CALIBRATION_TITLE,
+  Refused: ({ reason }) => runRefused(reason),
+});
 
 /** A blocker as a sentence: the blocker line without its glyph, which the summary reuses. */
 const blockerSentence: (blocker: WhyNotBlocker) => string = WhyNotBlocker.$match({
@@ -125,7 +155,7 @@ export const whyNotText: WhyNotText = {
       causesIO ? " against your live resolvers" : ", all in this process"
     }.`,
   calibrationRefusal: ({ simulated, recorded, unseeded }) => ({
-    title: "The simulation does not reproduce this decision.",
+    title: CALIBRATION_TITLE,
     body: `Replaying it with the same input gave ${simulated} where the record says ${recorded}, so a branch result or remedy measured against it could be wrong. These fields were not seeded from the record: ${unseeded.join(", ")}.`,
     fix: "Fix: open it in the Simulator, supply those fields, then evaluate again.",
   }),
@@ -133,14 +163,17 @@ export const whyNotText: WhyNotText = {
   stopped: () => "Stopped. No branch was changed.",
   evaluateAllFailed: (error) =>
     `Evaluate all branches could not finish: ${error}. Nothing above was changed.`,
-  runRefused: (reason) => `A run would be refused: ${reason}`,
+  runRefused,
   evaluatedOnRequest: () => "evaluated on request",
   notPartOfDecision: () => "Not part of this decision: evaluated afterwards, against the same input.",
   evaluatedAnnouncement: (branches) => `Evaluated ${counted(branches, "branch", "branches")}.`,
-  remediesPlan: () => "",
-  verifying: () => "",
-  remedyResult: () => "",
-  combinedLead: () => "",
-  noRemedy: () => "",
-  remediesAnnouncement: () => "",
+  remediesPlan: ({ runs, causesIO }) =>
+    `Verifying remedies runs ${counted(runs, "evaluation", "evaluations")}${
+      causesIO ? " against your live resolvers" : ", all in this process"
+    }.`,
+  verifying: (done, of) => `Verifying ${done} of ${of}.`,
+  remedyResult,
+  combinedLead: (rank) => `fix for branch ${rank}:`,
+  noRemedy: () => "No remedy was found: no edit built from this policy makes it allow.",
+  remediesAnnouncement,
 };
