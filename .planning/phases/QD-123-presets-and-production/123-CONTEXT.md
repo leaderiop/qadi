@@ -379,6 +379,13 @@ All decisions below were made autonomously on 2026-12-06 under the owner's stand
    `@qadi/react` exports a non-throwing feed read. Recommended: approve; the alternative is a second call in every React
    host.
 
+**Resolution (2026-12-07, by the orchestrator, recorded before planning):**
+- Item 2 (D-11) is **owner-approved** (AskUserQuestion, "Approve the change"): the plain page's production specs open the
+  dock through the probe, and gate 14 keeps its eager probe under `--conditions=development` beside new 200/403
+  on-demand checks. Only expectations this change makes false may change; each is recorded as owner-approved.
+- Items 1 (D-02) and 3 (D-10) are **decided autonomously** as recommended: they are API design choices, not changes to an
+  existing test expectation, and the owner's standing rule (prefer complete; breaking changes OK) covers them.
+
 </specifics>
 
 <deferred>
