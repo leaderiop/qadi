@@ -723,7 +723,7 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans:** 17/21 plans executed
+**Plans:** 18/21 plans executed
 
 Plans:
 **Wave 1**
@@ -774,7 +774,7 @@ Plans:
 - [x] 123-17-PLAN.md (W15): The Next newsroom's production e2e on a 3299 copy: on demand by permission, the network sentinel and the global diff.
 
 **Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 123-18-PLAN.md (W16): The Effect UI newsroom in two calls, its sentinel, production e2e and global diff.
+- [x] 123-18-PLAN.md (W16): The Effect UI newsroom in two calls, its sentinel, production e2e and global diff.
 
 **Wave 17** *(blocked on Wave 16 completion)*
 - [ ] 123-19-PLAN.md (W17): Behaviours, invariants, traceability, devtools-spec claims and AGENTS.md.
@@ -877,7 +877,7 @@ Plans:
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
-| 123. Presets and production | 17/21 | In Progress | - |
+| 123. Presets and production | 18/21 | In Progress | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
