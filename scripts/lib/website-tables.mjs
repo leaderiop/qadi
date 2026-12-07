@@ -283,8 +283,29 @@ const P11_PAGE = `${P11} /compliance/index.html:`;
  */
 export const PART11_ALLOWED_VERBS = Object.freeze(["supports", "records", "defines a port for", "detects", "provides no"]);
 
-/** The verbs no cell may use: a claim that a control is met. Certification words stay with `[banned-phrase]`. */
-export const PART11_FORBIDDEN_VERBS = Object.freeze(["satisfy", "satisfies", "meet", "meets", "ensure", "ensures", "comply", "complies"]);
+/**
+ * The verbs no cell may use: a claim that a control is met, in every inflection, and the verbs that claim a guarantee.
+ * Certification words stay with `[banned-phrase]`. This list backs the closed set above in the cells the closed rule does
+ * not read (a "You provide" cell, a control title, the page); a "Qadi supports" cell is held to the closed set itself.
+ */
+export const PART11_FORBIDDEN_VERBS = Object.freeze([
+  ...["satisfy", "satisfies", "satisfied", "satisfying", "meet", "meets", "met"],
+  ...["ensure", "ensures", "ensured", "ensuring", "comply", "complies", "complied", "complying"],
+  ...["fulfil", "fulfils", "fulfilled", "fulfilling", "fulfill", "fulfills"],
+  ...["validates", "verifies", "secures", "prevents", "guarantees", "guaranteed"],
+]);
+
+/**
+ * The sentences of a "Qadi supports" cell the owner approved on 2026-12-07 although they hold none of the allowed verbs:
+ * each describes a mechanism or a limit and claims nothing. A supports cell is closed: every sentence holds an allowed
+ * verb or is exactly one of these, so a new sentence, or a reworded one, fails until the owner approves it here.
+ */
+export const PART11_DESCRIPTIVE_SENTENCES = Object.freeze([
+  "A decision's trace can be printed as text a person can read with renderTrace.",
+  "An allow can carry a duty through obliged.",
+  "The record holds no printed name.",
+  "It models no signature components, no session rules and no reauthentication.",
+]);
 
 /**
  * The controls of Subparts B and C of 21 CFR Part 11 in the regulation's order, as the eCFR text states them. This is the
@@ -451,6 +472,11 @@ export const checkPart11Data = (data) => {
       if (evidence.length > 0) fail("evidence", `${where} does not address the control but cites ${evidence.join(", ")}`);
     } else if (typeof row.supports === "string" && !blank(row.supports)) {
       if (!ALLOWED.some((re) => re.test(row.supports))) fail("verb-none", `${where} supports cell uses none of ${PART11_ALLOWED_VERBS.join(", ")}`);
+      for (const sentence of row.supports.split(/(?<=[.!?])\s+/)) {
+        if (!ALLOWED.some((re) => re.test(sentence)) && !PART11_DESCRIPTIVE_SENTENCES.includes(sentence)) {
+          fail("verb-closed", `${where} supports cell has a sentence with none of ${PART11_ALLOWED_VERBS.join(", ")}: "${sentence}"`);
+        }
+      }
       if (evidence.length === 0) fail("evidence", `${where} supports cell names no export or invariant that backs it`);
       for (const name of evidence) {
         if (blank(name) || !hasToken(row.supports, name)) {
@@ -627,7 +653,16 @@ const FORBIDDEN_CASES = PART11_FORBIDDEN_VERBS.map((word, i) =>
 export const PART11_SELF_CHECK = Object.freeze([
   p11Data("clean data", [], {}),
   p11Page("a clean page", [], {}),
-  p11Data("a word that only contains a forbidden verb passes", [], { rows: patched("11.10(a)", { provide: "Your meeting notes and an ensured record." }) }),
+  p11Data("a word that only contains a forbidden verb passes", [], { rows: patched("11.10(a)", { provide: "Your meeting notes and a measured, secured record." }) }),
+  p11Data("an approved descriptive sentence in a supports cell passes", [], {
+    rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). An allow can carry a duty through obliged." }),
+  }),
+  p11Data("a supports sentence with a verb outside the allowed set", `${P11} verb-closed:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). Qadi protects the trail." }),
+  }),
+  p11Data("an approved descriptive sentence reworded", `${P11} verb-closed:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). An allow can carry a duty and a deadline through obliged." }),
+  }),
   p11Data('"provides no" passes', [], { rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). Qadi provides no storage." }) }),
   p11Data("a row with an empty control title", `${P11} cell:`, { rows: patched("11.30", { title: "" }) }),
   p11Data('an empty "You provide" cell', `${P11} cell:`, { rows: patched("11.10(h)", { provide: "  " }) }),
