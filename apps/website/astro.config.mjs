@@ -64,6 +64,8 @@ export default defineConfig({
       title: "Qadi",
       description: "Effect-native authorization for TypeScript.",
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/leaderiop/qadi" }],
+      // The header mark, the same file the standalone pages link (D-17).
+      favicon: "/favicon.svg",
       customCss: ["./src/styles/starlight.css"],
       routeMiddleware: "./src/route-middleware.ts",
       // One face for every code block, docs and blog: the variable the `<Font>` line in `HeadMeta.astro` defines.

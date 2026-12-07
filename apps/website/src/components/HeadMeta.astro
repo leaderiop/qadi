@@ -4,7 +4,7 @@
  * the social tags and the icon, and for every page the self-hosted brand faces.
  *
  * `part="page"` (the default) renders everything. `part="docs"` renders only what Starlight's own head does not emit,
- * which is the faces today, so the docs read the same lines as the standalone pages from one place. It renders no
+ * which is the faces and the apple-touch icon (Starlight emits the SVG icon from its `favicon` option), so the docs read the same lines as the standalone pages from one place. It renders no
  * charset, because the shell writes that first so a `<meta http-equiv>` placed in the `head` slot follows it and still
  * precedes every resource. URLs are built from `Astro.site`, so the host is written once, in `astro.config.mjs`.
  *
@@ -60,6 +60,7 @@ const page =
     </>
   )
 }
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <Font cssVariable="--font-marcellus" preload />
 <Font cssVariable="--font-plex-sans" preload={[{ weight: 400 }]} />
 <Font cssVariable="--font-plex-mono" preload={[{ weight: 400 }]} />
