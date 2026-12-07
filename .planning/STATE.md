@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-07-PLAN.md
-last_updated: "2026-12-07T21:12:34.659Z"
+stopped_at: Completed 124-08-PLAN.md
+last_updated: "2026-12-07T21:28:53.973Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: c4ae3d7e33687f47d302da365030bad2dd19e3f3
+state_head: 63085d8b8a89d3b0235d53bd31b5897de0cc8959
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 101
+  completed_plans: 102
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 8 of 28
+Plan: 9 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
@@ -1157,6 +1157,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase QD-124 P05 | 9 min | 3 tasks | 4 files |
 | Phase QD-124 P06 | 10 min | 3 tasks | 4 files |
 | Phase QD-124 P07 | 12 min | 2 tasks | 3 files |
+| Phase 124 P08 | 14 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2185,6 +2186,8 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase QD-124]: 124-06: a record whose resource lost fields or text and has no id is unkeyable, counted and never matched (T-124-15)
 - [Phase QD-124]: 124-06: unkeyable records are counted from the earlier point to the later point inclusive; a zero lower bound of drops reads as unknown
 - [Phase QD-124]: 124-07: an orphan entry holds one obligation record, so rawRecordJson encodes it alone with no newline join; NotEncodable carries the refusal's tag only
+- [Phase 124]: 124-08: a trace names ports as the model does (AttributeResolver); sequence ties order by time, then call start order, then a call before its own return — The plan's literal call-before-return tie rule contradicts its own expected sequence (Call 0, Return 20, Call 20, Return 25); the stated order satisfies both the sequence and the instant-return case
+- [Phase 124]: 124-08: a withheld record's trace is Decided when it kept Allow or Deny and Failed when it kept an error tag, timed by the collector's evaluation row — DecisionRecord.outcome has a third member the plan did not name; drawing its trace beats refusing it
 
 ### Pending Todos
 
@@ -2314,8 +2317,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T21:12:34.042Z
-Stopped at: Completed 124-07-PLAN.md
+Last session: 2026-12-07T21:28:53.193Z
+Stopped at: Completed 124-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
