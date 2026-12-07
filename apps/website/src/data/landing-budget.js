@@ -14,6 +14,11 @@
  * 8,146 / 14,139 px but over the 80 % ceilings (6,500 / 11,000) the first rule gave. Safe tightening brought it to
  * 7,420 / 12,791 px and the ceilings were rebased once, to the trimmed figure plus about 3 %. The 80 % target was not
  * met. The rebased ceilings are never raised.
+ *
+ * A second dated record, `selfHosted` (2026-12-07, SUX-03), holds the landing measured with the self-hosted brand faces in
+ * Chromium, Firefox and WebKit. The first record was taken with fonts stubbed; the gate now measures the page a reader
+ * gets, so its figures are kept beside the first. The ceilings still derive from the first record alone, and every
+ * self-hosted figure sits at least 100 px under them (pinned in `landing-budget.test.ts`).
  */
 import { pageSections } from "./landing-content.js";
 
@@ -31,7 +36,16 @@ import { pageSections } from "./landing-content.js";
  * @property {number} maxRegions the most animated regions the landing may carry
  * @property {ReadonlyArray<string>} regions the names an animated region may take
  * @property {{ readonly date: string, readonly condition: string, readonly desktop: Readonly<Measured>, readonly mobile: Readonly<Measured> }} measured
+ * @property {{ readonly date: string, readonly condition: string, readonly engines: { readonly chromium: EngineFigures, readonly firefox: EngineFigures, readonly webkit: EngineFigures } }} selfHosted
+ *   the second dated record (SUX-03): the landing measured with the self-hosted brand faces, per engine; the ceilings
+ *   are still derived from `measured`
  * @property {{ readonly desktop: number, readonly mobile: number }} ceilings the most `scrollHeight` the landing may reach
+ */
+
+/**
+ * @typedef {object} EngineFigures
+ * @property {Readonly<Measured>} desktop
+ * @property {Readonly<Measured>} mobile
  */
 
 /**
@@ -48,6 +62,11 @@ export const ceilingOf = (height) => Math.ceil((height * 103) / 5000) * 50;
 const desktop = Object.freeze({ width: 1440, height: 900, scrollHeight: 7420 });
 const mobile = Object.freeze({ width: 390, height: 844, scrollHeight: 12791 });
 
+/** @param {number} scrollHeight @returns {Readonly<Measured>} */
+const selfHostedDesktop = (scrollHeight) => Object.freeze({ width: 1440, height: 900, scrollHeight });
+/** @param {number} scrollHeight @returns {Readonly<Measured>} */
+const selfHostedMobile = (scrollHeight) => Object.freeze({ width: 390, height: 844, scrollHeight });
+
 /** @type {Readonly<LandingBudget>} */
 export const LANDING_BUDGET = Object.freeze({
   sectionIds: Object.freeze(pageSections.map(({ id }) => id)),
@@ -57,9 +76,19 @@ export const LANDING_BUDGET = Object.freeze({
   measured: Object.freeze({
     date: "2026-12-06",
     condition:
-      "fonts stubbed (e2e/fixtures.ts), macOS 26.6.2 arm64, Chromium 158.0.8127.18 (Playwright), astro preview of the production build, three runs per viewport",
+      "fonts stubbed (e2e/fixtures.ts), macOS 26.6.2 arm64, Chromium 158.0.8127.18 (Playwright), astro preview of the production build, three runs per viewport; the ceilings derive from this record, and the height spec measures under the self-hosted record's condition",
     desktop,
     mobile,
+  }),
+  selfHosted: Object.freeze({
+    date: "2026-12-07",
+    condition:
+      "self-hosted brand faces through the Fonts API, macOS 26.6.2 arm64, Chromium 158.0.8127.18, Firefox 159.0, WebKit 27.2 (Playwright 1.65.0), astro preview of the production build, three runs per viewport, the largest kept; the ceilings are the stubbed record's",
+    engines: Object.freeze({
+      chromium: Object.freeze({ desktop: selfHostedDesktop(7370), mobile: selfHostedMobile(12944) }),
+      firefox: Object.freeze({ desktop: selfHostedDesktop(7432), mobile: selfHostedMobile(13022) }),
+      webkit: Object.freeze({ desktop: selfHostedDesktop(7370), mobile: selfHostedMobile(13012) }),
+    }),
   }),
   ceilings: Object.freeze({ desktop: ceilingOf(desktop.scrollHeight), mobile: ceilingOf(mobile.scrollHeight) }),
 });
