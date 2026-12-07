@@ -15,7 +15,8 @@ const namesIn = (ids: ReadonlyArray<string>) =>
   [...ids].sort((a, b) => Number(a === "qadi") - Number(b === "qadi")).map((id) => {
     const tool = byId.get(id);
     if (tool === undefined) throw new Error(`[compare] group names unknown tool "${id}"`);
-    return tool.name;
+    // The column name, not the short name: it carries "(archived)", so the disclosure travels with Oso.
+    return tool.column;
   });
 const competitors = groups.flatMap((group) => group.tools).length - 1;
 const shown = whenNotToUse.slice(0, 3);

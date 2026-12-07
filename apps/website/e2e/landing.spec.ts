@@ -233,6 +233,8 @@ test("LAND-05: section 05 shows three categories, the first three situations and
   await page.goto("/", { waitUntil: "load" });
   const sits = page.locator("#sits");
   await expect(sits.locator(".sits-group")).toHaveText(groups.map((group) => group.name));
+  // Oso is named with the archived qualifier here as on /compare/, where its column says it.
+  await expect(sits.locator(".sits-card p")).toContainText([/Oso library \(archived\)/]);
   await expect(sits.locator(".not-fit > li > p:first-child")).toHaveText(whenNotToUse.slice(0, 3).map((item) => item.situation));
   const compare = sits.getByRole("link", { name: `Compare all ${countWord(groups.flatMap((group) => group.tools).length - 1)} tools` });
   await expect(compare).toHaveAttribute("href", "/compare/");
