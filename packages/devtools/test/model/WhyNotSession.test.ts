@@ -26,9 +26,10 @@ import {
 import type { AuthSubject, Policy, StoredRecord } from "@qadi/core";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
+import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import { entryKey } from "../../src/model/Timeline.ts";
 import { WhyNotState } from "../../src/model/WhyNotSession.ts";
-import { allow, decisionRecord, failedRecord, obligationRecord, settleTurns } from "../helpers.ts";
+import { allow, decisionRecord, deny, failedRecord, obligationRecord, settleTurns } from "../helpers.ts";
 import { slow } from "../simulationFixtures.ts";
 
 // The remedy runner, counted: `verifyRemedies` is the one function that runs a remedy.
@@ -178,5 +179,226 @@ describe("the why-not session is inert off a denial, and a second command cannot
 
       assert.strictEqual(seen.filter((state) => state === "Running evaluateAll 0/2").length, 1);
       assert.strictEqual(seen.filter((state) => state === "Ready").length, 1);
+    }));
+});
+
+describe("a stop, a selection change and a failed run leave no partial answer and no superseded write", () => {
+  it.effect("S1 stop during evaluate-all returns to Ready with the run named and the results as they were before it", () =>
+    Effect.gen(function* () {
+      const { ports, tally } = slow();
+      const model = yield* makeDockModel();
+      model.configure({ ports });
+      selecting(model, yield* deniedRecord("ev-denied"));
+      model.whyNot.evaluateAll();
+      yield* settledWhyNot(model);
+      const before = readyOf(model).evaluated;
+      assert.strictEqual(before?._tag, "Evaluated");
+
+      model.simulation.chooseSource("Live");
+      model.whyNot.evaluateAll();
+      yield* settleTurns;
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
+      model.whyNot.stop();
+
+      const ready = readyOf(model);
+      assert.strictEqual(ready.stopped, "evaluateAll");
+      assert.strictEqual(ready.evaluated, before);
+      yield* TestClock.adjust("2 seconds");
+      assert.deepStrictEqual({ finished: tally.finished, interrupted: tally.interrupted }, { finished: 0, interrupted: 1 });
+      assert.strictEqual(readyOf(model).evaluated, before);
+    }));
+
+  it.effect("S2 a stop with no run in flight changes nothing", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      selecting(model, yield* deniedRecord("ev-denied"));
+      const before = model.whyNot.getSnapshot();
+      let heard = 0;
+      model.whyNot.subscribe(() => {
+        heard += 1;
+      });
+
+      model.whyNot.stop();
+
+      assert.strictEqual(model.whyNot.getSnapshot(), before);
+      assert.strictEqual(heard, 0);
+    }));
+
+  it.effect("S3 a selection change during a run interrupts it, and the new entry starts with no result", () =>
+    Effect.gen(function* () {
+      const { ports, tally } = slow();
+      const model = yield* makeDockModel();
+      model.configure({ ports });
+      const first = selecting(model, yield* deniedRecord("ev-first"));
+      model.whyNot.evaluateAll();
+      yield* settledWhyNot(model);
+      assert.strictEqual(readyOf(model).evaluated?._tag, "Evaluated");
+
+      model.simulation.chooseSource("Live");
+      model.whyNot.evaluateAll();
+      yield* settleTurns;
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
+      const second = selecting(model, yield* deniedRecord("ev-second"));
+
+      const ready = readyOf(model);
+      assert.strictEqual(ready.entryKey, second);
+      assert.deepStrictEqual([ready.evaluated, ready.report, ready.stopped], [undefined, undefined, undefined]);
+      yield* TestClock.adjust("2 seconds");
+      assert.deepStrictEqual({ finished: tally.finished, interrupted: tally.interrupted }, { finished: 0, interrupted: 1 });
+      assert.strictEqual(readyOf(model).evaluated, undefined);
+
+      model.dock.select(first);
+      assert.isUndefined(readyOf(model).evaluated);
+    }));
+});
+
+describe("the run's input is the form's for the row it was replayed from, and a replay's for any other", () => {
+  /** A subject who holds the admin role: the form says so, and the record's replay does not. */
+  const admin = { subject: { id: "alice", roles: ["admin"] } };
+
+  it.effect("I1 replayed from this entry with its form edited, the run reads the form: the calibration differs from the record", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const record = yield* deniedRecord("ev-denied");
+      selecting(model, record);
+      const entry = model.timeline.getSnapshot().entries[0];
+      if (entry === undefined) throw new Error("expected the row");
+      model.simulation.replay(entry);
+      model.simulation.edit(admin);
+
+      model.whyNot.evaluateAll();
+      yield* settledWhyNot(model);
+
+      assert.strictEqual(readyOf(model).evaluated?._tag, "NotCalibrated");
+    }));
+
+  it.effect("I2 replayed from another entry, the run reads a replay of this one and calibrates", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      model.timeline.accept(decisionRecord({ evaluationId: "ev-other", outcome: new Decided({ decision: allow({ evaluationId: "ev-other" }) }) }));
+      const other = model.timeline.getSnapshot().entries.find((candidate) => candidate.evaluationId === "ev-other");
+      if (other === undefined) throw new Error("expected the other row");
+      selecting(model, yield* deniedRecord("ev-denied"));
+      model.simulation.replay(other);
+      model.simulation.edit(admin);
+
+      model.whyNot.evaluateAll();
+      yield* settledWhyNot(model);
+
+      assert.strictEqual(readyOf(model).evaluated?._tag, "Evaluated");
+    }));
+});
+
+describe("a source that cannot be had is a refusal in the state, and no run starts", () => {
+  it.effect("R1 a Live source without ports gives evaluateAll the simulator's reason, and the command starts nothing", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      selecting(model, yield* deniedRecord("ev-denied"));
+      model.simulation.chooseSource("Live");
+      const refusal = model.simulation.getSnapshot().refusal;
+      if (refusal === undefined) throw new Error("expected the simulator to refuse Live");
+      const seen = watched(model);
+
+      assert.deepStrictEqual(readyOf(model).evaluateAll, { refused: refusal.reason });
+      model.whyNot.evaluateAll();
+
+      assert.deepStrictEqual(seen, []);
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Ready");
+    }));
+
+  it.effect("R2 a trace not disclosed below its root is Ready with a refusal for both plans, and no command starts a run", () =>
+    Effect.gen(function* () {
+      remedyRuns.calls = 0;
+      const model = yield* makeDockModel();
+      model.configure({ remediesGrant: RemediesGrant.Granted() });
+      selecting(
+        model,
+        decisionRecord({
+          evaluationId: "ev-hydrated",
+          policy: anyOf([hasRole("a"), hasRole("b")]),
+          outcome: new Decided({
+            decision: deny({
+              trace: { policyTag: "AnyOf", allowed: false, reason: "no part allowed", children: [], obligations: [] },
+            }),
+          }),
+        }),
+      );
+      const seen = watched(model);
+
+      const ready = readyOf(model);
+      assert.deepStrictEqual(ready.whyNot, { _tag: "Undisclosed" });
+      assert.isTrue("refused" in ready.evaluateAll);
+      assert.isTrue(ready.remedies !== undefined && "refused" in ready.remedies);
+      model.whyNot.evaluateAll();
+      model.whyNot.verifyRemedies();
+
+      assert.deepStrictEqual(seen, []);
+      assert.strictEqual(remedyRuns.calls, 0);
+    }));
+});
+
+describe("the remedy runner is reached only while the grant reads Granted", () => {
+  it.effect("G1 not granted, remedies are absent, verifyRemedies changes nothing and the runner is never called", () =>
+    Effect.gen(function* () {
+      remedyRuns.calls = 0;
+      const model = yield* makeDockModel();
+      selecting(model, yield* deniedRecord("ev-denied"));
+      const before = model.whyNot.getSnapshot();
+      const seen = watched(model);
+
+      model.whyNot.verifyRemedies();
+
+      assert.isUndefined(readyOf(model).remedies);
+      assert.strictEqual(model.whyNot.getSnapshot(), before);
+      assert.deepStrictEqual(seen, []);
+      assert.strictEqual(remedyRuns.calls, 0);
+    }));
+
+  it.effect("G2 granted, the remedies are planned and verifyRemedies ends with a Verified report", () =>
+    Effect.gen(function* () {
+      remedyRuns.calls = 0;
+      const model = yield* makeDockModel();
+      model.configure({ remediesGrant: RemediesGrant.Granted() });
+      selecting(model, yield* deniedRecord("ev-denied"));
+      const planned = readyOf(model).remedies;
+      if (planned === undefined || "refused" in planned) return assert.fail("expected a remedy plan");
+      const seen = watched(model);
+
+      model.whyNot.verifyRemedies();
+      yield* settledWhyNot(model);
+
+      assert.strictEqual(remedyRuns.calls, 1);
+      assert.strictEqual(seen[0], `Running remedies 0/${planned.runs}`);
+      assert.strictEqual(seen[seen.length - 2], `Running remedies ${planned.runs}/${planned.runs}`);
+      assert.strictEqual(seen[seen.length - 1], "Ready");
+      assert.strictEqual(readyOf(model).report?._tag, "Verified");
+    }));
+
+  it.effect("G3 a grant withdrawn drops the plan and the report, and a verification in flight is interrupted", () =>
+    Effect.gen(function* () {
+      const { ports, tally } = slow();
+      const model = yield* makeDockModel();
+      model.configure({ ports, remediesGrant: RemediesGrant.Granted() });
+      selecting(model, yield* deniedRecord("ev-denied"));
+      model.whyNot.verifyRemedies();
+      yield* settledWhyNot(model);
+      assert.strictEqual(readyOf(model).report?._tag, "Verified");
+
+      model.configure({ ports });
+      const ready = readyOf(model);
+      assert.deepStrictEqual([ready.remedies, ready.report, ready.stopped], [undefined, undefined, undefined]);
+
+      model.configure({ ports, remediesGrant: RemediesGrant.Granted() });
+      model.simulation.chooseSource("Live");
+      model.whyNot.verifyRemedies();
+      yield* settleTurns;
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
+      model.configure({ ports });
+
+      const after = readyOf(model);
+      assert.deepStrictEqual([after.remedies, after.report, after.stopped], [undefined, undefined, undefined]);
+      yield* TestClock.adjust("2 seconds");
+      assert.strictEqual(tally.finished, 0);
+      assert.strictEqual(readyOf(model).report, undefined);
     }));
 });
