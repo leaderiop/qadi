@@ -117,7 +117,7 @@ Exceptions, each with its reason:
 4. **Mark and icon sizes**: the header star 28px, the footer star 24px (both shipped), the search and GitHub icons 16px, the hamburger 16px; glyph sizes, not spacing.
 5. **The hero code region's padding** is 24px inline and top, 16px bottom (was 22px all round, off the scale; the 2px it adds at the top is inside the height budget).
 6. **The rail label's show breakpoint, `118rem`**, is a measure computed below, not a spacing step.
-7. **The og card** is a 1200×630 image: 80px padding, a 96px logo, 80px between the logo and the title (the renderer's fixed gap under the logo; amended in plan 11: not expressible in astro-og-canvas 0.13.3), an 8px bottom line. Image pixels, stated so the executor does not guess.
+7. **The og card** is a 1200×630 image: 80px padding, a 96px logo, 80px between the logo and the title (the renderer's fixed gap under the logo; amended in plan 11: not expressible in astro-og-canvas 0.13.3; amended again after the UI review: the renderer bottom-anchors the title-and-wordmark block and clamps its top between 80 and 160px under the logo, so the gap is 160px for a one-line title and about 129px for the site card's two lines, measured on `dist/og/*.png`; 80px would need a block 294px tall), an 8px bottom line. Image pixels, stated so the executor does not guess.
 8. **The apple-touch icon**: 180×180, the mark 120px centred (30px each side).
 
 ---
@@ -251,7 +251,7 @@ Rules these figures settle. (a) Every new text pair clears 4.5 by at least 0.24 
 | 60rem to 80rem | star, "qadi", divider, قاضي | six, 8px apart | icon only, 44×44, name "Search" | icon only, 44×44, name "GitHub" | 48px |
 | 45rem to 60rem (standalone) / 50rem to 60rem (docs) | star, "qadi" | six, 0px apart (the 8px padding of each link spaces them) | icon only | icon only | 24px (docs: Starlight's 1.5rem) |
 | < 45rem (standalone) | star, "qadi", divider, قاضي | in the menu | in the menu (D-16) | in the menu | 20px |
-| < 50rem (docs) | star, "qadi", divider, قاضي | in the menu's footer (D-16) | icon only in the bar (Starlight's) | in the menu's footer | Starlight's 1rem |
+| < 50rem (docs) | star, "qadi", divider, قاضي | in the menu's footer (D-16) | icon only in the bar (Starlight's) | in the menu's footer | 20px at the start, as the standalone bar's (amended after the UI review so the brand does not move between shells; the end keeps Starlight's, which leaves room for its menu button) |
 
 Why the lockup shrinks (decided autonomously): the bar must hold the brand, six links, Search and GitHub with no wrap and no overlap from 45rem up. With 13px Plex Mono (7.8px a character, exact for a monospace face) the six links take 400px; the narrowest bar, 720px with 24px padding, leaves 672px; star + "qadi" + links + two 44px icons + gaps is about 607px, which leaves about 65px of slack. Adding قاضي there would leave under 10px. From 60rem the bar has room for قاضي (about 711px of 864 at 960px), and from 80rem for the gloss and the two labels (about 971px of 1184 at 1280px). The planner's spec asserts the outcome, not these estimates: at every matrix width the header's items sit on one row, none overlaps another, and the header does not scroll sideways.
 
@@ -338,7 +338,7 @@ If plan 1's spike shows Starlight's `Search` renders outside a Starlight route, 
 
 ## Share previews, icons and the 404 (SUX-06, D-17 to D-20)
 
-**The og card** (1200×630 PNG per page, `astro-og-canvas`): Ink ground (`[12, 16, 22]`), padding 80px, a Seal Gold 8px line along the bottom edge (one straight line, no curves). Top to bottom, as the renderer stacks them: the star mark at 96px (a PNG rendered at build from the same star SVG as the favicon, through the declared `sharp`; the renderer does not read SVG); 80px (the renderer's fixed gap under the logo; amended in plan 11: not expressible in astro-og-canvas 0.13.3); **the card title**, Marcellus 64px / 1.2, Parchment, at most two lines in a 960px measure (padding 80); the renderer's own empty line (one third of the padding in size, twice); **the wordmark line "qadi قاضي"**, 40px, Seal Gold, families `["Marcellus", "IBM Plex Sans Arabic Medium"]` (Latin first). Nothing else: no description, no version, no count, no date, no URL.
+**The og card** (1200×630 PNG per page, `astro-og-canvas`): Ink ground (`[12, 16, 22]`), padding 80px, a Seal Gold 8px line along the bottom edge (one straight line, no curves). Top to bottom, as the renderer stacks them: the star mark at 96px (a PNG rendered at build from the same star SVG as the favicon, through the declared `sharp`; the renderer does not read SVG); 80 to 160px (the renderer's gap under the logo; amended in plan 11: not expressible in astro-og-canvas 0.13.3, and again after the UI review: the renderer anchors the title block to the bottom and clamps its top to the logo's bottom plus 80 to 160px, 160px for a one-line title); **the card title**, Marcellus 64px / 1.2, Parchment, at most two lines in a 960px measure (padding 80); the renderer's own empty line (one third of the padding in size, twice); **the wordmark line "qadi قاضي"**, 40px, Seal Gold, families `["Marcellus", "IBM Plex Sans Arabic Medium"]` (Latin first). Nothing else: no description, no version, no count, no date, no URL.
 
 | Rule | Contract |
 |------|----------|
