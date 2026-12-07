@@ -133,6 +133,8 @@ a:not(.sl-badge) {
  */
 header.header {
   height: auto;
+  /* Starlight's 1px bottom border (void on void, never seen) made an auto-height bar 69px; the gold hairline below is the edge. */
+  border-bottom: 0;
 }
 header.header::after {
   content: "";

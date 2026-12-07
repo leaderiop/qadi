@@ -335,6 +335,27 @@ test("SUX-05: the six links and the GitHub button measure the same on the landin
   }
 });
 
+// The contract is a 68px bar on every page: the landing's was 70 (content-box controls), the docs' 69 (Starlight's border).
+for (const width of [390, 1440]) {
+  test(`SUX-05: the bar is 68px high on the landing, a standalone page, the docs and the 404 at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: HEIGHT });
+    const heights: Record<string, number> = {};
+    for (const path of ["/", "/compare/", "/blog/introducing-qadi/", "/docs/", "/docs/concepts/roles/", "/no-such-page/"]) {
+      await page.goto(path, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      heights[path] = await page.evaluate(() => document.querySelector("header")?.getBoundingClientRect().height ?? 0);
+    }
+    expect(heights).toEqual({
+      "/": 68,
+      "/compare/": 68,
+      "/blog/introducing-qadi/": 68,
+      "/docs/": 68,
+      "/docs/concepts/roles/": 68,
+      "/no-such-page/": 68,
+    });
+  });
+}
+
 test.describe("the docs menu at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
