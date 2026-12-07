@@ -12,9 +12,9 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import { MessageLog } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
-import { holdDevtoolsOptions } from "../ui/Devtools.ts";
+import { holdDevtoolsArgs } from "../ui/Devtools.ts";
 import { routes } from "../ui/routes.ts";
-import { devtoolsOptionsOf } from "./devtools.ts";
+import { devtoolsArgsOf } from "./devtools.ts";
 import { SubjectCookie, SubjectCookieBrowser } from "./SubjectCookie.ts";
 import { clientLayer, start, stateTextOf } from "./start.ts";
 
@@ -70,11 +70,12 @@ if (import.meta.env.MODE === "e2e") {
 }
 
 /**
- * The registry every mounted gate registers in, and the dock that lists it: one of each per page load, made
+ * The registry every mounted gate registers in, and the dock's args that name it: one of each per page load, made
  * before the app starts so the first gate to mount registers and the first render carries the dock's element.
+ * Only a development build makes a registry: a production page registers no gate and its dock reads none.
  */
-const gates = makeGateRegistry();
-holdDevtoolsOptions(devtoolsOptionsOf(gates));
+const gates = import.meta.env.DEV ? makeGateRegistry() : undefined;
+holdDevtoolsArgs(devtoolsArgsOf(gates));
 
 const program = Effect.gen(function* () {
   const container = document.getElementById("app");
