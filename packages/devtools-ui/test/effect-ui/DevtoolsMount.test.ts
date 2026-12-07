@@ -7,8 +7,11 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { GatePolicy, definePolicies, hasPermission, permission } from "@qadi/core";
+import type { GateInstance } from "@qadi/core";
 import { devtoolsMount } from "../../src/effect-ui/DevtoolsMount.ts";
 import { mountDevtools } from "../../src/MountDevtools.ts";
+import { gate, gatesProp } from "../support/gatesInput.ts";
 import { decisionRecord, sourceOf } from "../support/records.ts";
 import { within } from "../support/within.ts";
 import { mountPage, settle } from "./support.ts";
@@ -31,7 +34,7 @@ const rowsOf = (container: HTMLElement) =>
 describe("devtoolsMount (DVISL-08)", () => {
   it.effect("mounts one island host with an open root on its element after commit", () =>
     Effect.gen(function* () {
-      const page = yield* mountPage(devtoolsMount({ options: {} }));
+      const page = yield* mountPage(devtoolsMount({}));
 
       assert.strictEqual(hostsOf(page.container).length, 1);
       assert.strictEqual(hostsOf(page.container)[0]?.shadowRoot?.mode, "open");
@@ -42,10 +45,10 @@ describe("devtoolsMount (DVISL-08)", () => {
     Effect.gen(function* () {
       const first = [decisionRecord({ evaluationId: "a", at: 100 })];
       const second = [...first, decisionRecord({ evaluationId: "b", at: 200 })];
-      const page = yield* mountPage(devtoolsMount({ options: { source: sourceOf(first) } }));
+      const page = yield* mountPage(devtoolsMount({ source: sourceOf(first) }));
       assert.strictEqual(yield* rowsOf(page.container), 1);
 
-      yield* page.setMount(devtoolsMount({ options: { source: sourceOf(second) } }));
+      yield* page.setMount(devtoolsMount({ source: sourceOf(second) }));
 
       assert.strictEqual(yield* rowsOf(page.container), 2);
       assert.strictEqual(hostsOf(page.container).length, 1);
@@ -54,7 +57,7 @@ describe("devtoolsMount (DVISL-08)", () => {
 
   it.effect("removes the host when the element's scope closes, and the element can be mounted again", () =>
     Effect.gen(function* () {
-      const page = yield* mountPage(devtoolsMount({ options: {} }));
+      const page = yield* mountPage(devtoolsMount({}));
       const point = hostsOf(page.container)[0]?.parentElement;
       if (point === null || point === undefined) return yield* Effect.die(new Error("no mount point"));
 
@@ -69,11 +72,64 @@ describe("devtoolsMount (DVISL-08)", () => {
 
   it.effect("refuses a second mount on its element, because the wrapper went through the island's mount record", () =>
     Effect.gen(function* () {
-      const page = yield* mountPage(devtoolsMount({ options: {} }));
+      const page = yield* mountPage(devtoolsMount({}));
       const point = hostsOf(page.container)[0]?.parentElement;
       if (point === null || point === undefined) return yield* Effect.die(new Error("no mount point"));
 
       assert.throws(() => mountDevtools(point, {}), /already holds a mounted dock/);
+    }),
+  );
+});
+
+const readPolicy = hasPermission(permission("doc", "read"));
+const writePolicy = hasPermission(permission("doc", "write"));
+const deletePolicy = hasPermission(permission("doc", "delete"));
+const catalog = definePolicies({ canRead: readPolicy });
+
+/** A guard that asks for `ref` by reference, as an Effect UI gate registers its policy. */
+const refGuard = (id: string, ref: string): GateInstance => ({
+  ...gate(readPolicy, { id, binding: "effect-ui" }),
+  policy: GatePolicy.Ref({ ref }),
+});
+
+/** The questions the one host's open dock lists in its Guards tab. */
+const questionsIn = (container: HTMLElement) =>
+  Effect.gen(function* () {
+    const root = hostsOf(container)[0]?.shadowRoot;
+    if (root === null || root === undefined) return yield* Effect.die(new Error("no island host with an open root"));
+    const queries = within(root);
+    const pill = queries.queryByRole("button", /^Qadi devtools/);
+    if (pill !== null) yield* Effect.sync(() => pill.click());
+    yield* settle;
+    yield* Effect.sync(() => queries.getByRole("tab", "Guards").click());
+    yield* settle;
+    return root.querySelectorAll("[data-testid=qadi-question]").length;
+  });
+
+describe("devtoolsMount derives the questions from the registry and a catalog (ADR-QD-245, DVPRE-02)", () => {
+  const gates = gatesProp([
+    refGuard("a", catalog.ref("canRead")),
+    refGuard("b", catalog.ref("canRead")),
+    refGuard("c", "unknown#00000000"),
+  ]);
+
+  it.effect("lists one question for two gates that ask the same reference of the same resource, and none for an unresolvable reference", () =>
+    Effect.gen(function* () {
+      const page = yield* mountPage(devtoolsMount({ gates, catalog }));
+
+      assert.strictEqual(yield* questionsIn(page.container), 1);
+    }),
+  );
+
+  it.effect("lists the explicit questions instead of the derived ones when `questions` is given", () =>
+    Effect.gen(function* () {
+      const questions = () => [
+        { policy: writePolicy, resource: undefined },
+        { policy: deletePolicy, resource: undefined },
+      ];
+      const page = yield* mountPage(devtoolsMount({ gates, catalog, questions }));
+
+      assert.strictEqual(yield* questionsIn(page.container), 2);
     }),
   );
 });
