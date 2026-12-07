@@ -390,4 +390,74 @@ describe("useProvidedDevtoolsFeed reads the enclosing provider (ADR-QD-245, DVPR
     expect(feed.questions).toBe(atoms.asked);
     expect(required(registry, "the registry").getNodes().has(atoms.invalidate)).toBe(true);
   });
+
+  it("outside a provider returns undefined and logs nothing; the same component inside one returns the feed", () => {
+    const seen: Provided = { feeds: [] };
+    const Probe = providedProbe(seen);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const outside = render(<Probe />);
+      outside.rerender(<Probe tick={1} />);
+      expect(seen.feeds).toEqual([undefined, undefined]);
+      outside.unmount();
+
+      render(
+        <QadiProvider atoms={unhoisted()} subject={editor}>
+          <Probe />
+        </QadiProvider>,
+      );
+      expect(required(seen.feeds.at(-1), "the provided feed").subjectKey).toBe("u1");
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("returns the same object across a re-render of the same provider, and a new key for a new subject", () => {
+    const seen: Provided = { feeds: [] };
+    const Probe = providedProbe(seen);
+    const atoms = unhoisted();
+    const tree = (subject: typeof editor, tick: number) => (
+      <QadiProvider atoms={atoms} subject={subject}>
+        <Probe tick={tick} />
+      </QadiProvider>
+    );
+    const view = render(tree(editor, 0));
+    view.rerender(tree(editor, 1));
+    const [first, second] = seen.feeds;
+    expect(second).toBe(first);
+
+    view.rerender(tree(makeSubject({ id: "u2", roles: ["Editor"] }), 2));
+    const last = required(seen.feeds.at(-1), "the provided feed");
+    expect(last.subjectKey).toBe("u2");
+    expect(last.gates).toBe(required(first, "the first feed").gates);
+    expect(last.diagnostics).toBe(required(first, "the first feed").diagnostics);
+  });
+
+  it("onInvalidate writes the provider's own invalidate atom", () => {
+    const atoms = unhoisted();
+    const seen: Provided = { feeds: [] };
+    const Probe = providedProbe(seen);
+    let registry: AtomRegistry.AtomRegistry | undefined;
+    const Registry = () => {
+      registry = useQadiContext("test").registry;
+      return null;
+    };
+    render(
+      <QadiProvider atoms={atoms} subject={editor}>
+        <Probe />
+        <Registry />
+      </QadiProvider>,
+    );
+    let writes = 0;
+    const stop = required(registry, "the registry").subscribe(atoms.invalidate, () => {
+      writes += 1;
+    });
+    try {
+      act(() => required(seen.feeds.at(-1), "the provided feed").onInvalidate());
+      expect(writes).toBe(1);
+    } finally {
+      stop();
+    }
+  });
 });

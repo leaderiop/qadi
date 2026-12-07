@@ -4,17 +4,42 @@
  * The component holds no state and draws nothing: each case reads the one island host the mount
  * point holds, the model's rows through the host's open root, or the mount record the island keeps.
  */
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { EvaluationServicesNone, hasRole, makeSubject } from "@qadi/core";
 import { Can, QadiProvider, makeQadiAtoms } from "@qadi/react";
 import { StrictMode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { QadiDevtools } from "../../src/react/QadiDevtools.tsx";
+import { guard, makeGateRegistryDouble } from "../support/fixtures.ts";
 import { decisionRecord, sourceOf } from "../support/records.ts";
 import { mountDevtools } from "../../src/MountDevtools.ts";
+import { eventStream, held, stubFetch } from "../support/streams.ts";
 import { within } from "../support/within.ts";
 
-afterEach(cleanup);
+// Every `configure` the wrapper makes, counted on the way through to the real mount.
+const configured = vi.hoisted(() => ({ calls: 0 }));
+vi.mock("../../src/MountDevtools.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/MountDevtools.ts")>();
+  return {
+    ...actual,
+    mountDevtools: (...args: Parameters<typeof actual.mountDevtools>) => {
+      const handle = actual.mountDevtools(...args);
+      return {
+        ...handle,
+        configure: (options: Parameters<typeof handle.configure>[0]) => {
+          configured.calls += 1;
+          handle.configure(options);
+        },
+      };
+    },
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  configured.calls = 0;
+});
 
 const hostsOf = (container: HTMLElement): ReadonlyArray<Element> =>
   Array.from(container.querySelectorAll("div")).filter((element) => element.shadowRoot !== null);
@@ -120,5 +145,88 @@ describe("<QadiDevtools> inside a QadiProvider (ADR-QD-245, DVPRE-02)", () => {
     await act(async () => {});
 
     expect(guardsIn(await openedAt(container, "Guards"))).toBe(1);
+  });
+});
+
+describe("explicit props over the provider (ADR-QD-245, DVPRE-02)", () => {
+  it("an explicit gates prop wins over the provider's registry", async () => {
+    const other = makeGateRegistryDouble([guard("a"), guard("b")]);
+    const { container } = render(
+      <QadiProvider atoms={makeQadiAtoms(EvaluationServicesNone)} subject={editor} instrument>
+        <Can policy={isEditor}>yes</Can>
+        <QadiDevtools gates={other.registry} />
+      </QadiProvider>,
+    );
+    await act(async () => {});
+
+    // The dock subscribes to the registry it was handed, and the provider's one guard is not listed.
+    expect(other.listeners()).toBe(1);
+    expect(guardsIn(await openedAt(container, "Guards"))).toBe(0);
+  });
+
+  it("a prop given as undefined does not hide the provider's value", async () => {
+    const { container } = render(
+      <QadiProvider atoms={makeQadiAtoms(EvaluationServicesNone)} subject={editor} instrument>
+        <Can policy={isEditor}>yes</Can>
+        <QadiDevtools gates={undefined} />
+      </QadiProvider>,
+    );
+    await act(async () => {});
+
+    expect(guardsIn(await openedAt(container, "Guards"))).toBe(1);
+  });
+
+  it("outside a provider it works on its props alone, and shows the records of its source", async () => {
+    const { container } = render(<QadiDevtools source={sourceOf([decisionRecord({ evaluationId: "a", at: 100 })])} />);
+    await act(async () => {});
+
+    expect(await rowsOf(container)).toBe(1);
+  });
+
+  it("switching the provider's subject empties the open dock's log before the next subject's first record", async () => {
+    const bob = held();
+    stubFetch([() => Promise.resolve(eventStream([decisionRecord({ evaluationId: "alice-row" })])), bob.answer]);
+    const atoms = makeQadiAtoms(EvaluationServicesNone);
+    const dock = <QadiDevtools url="/api" />;
+    const tree = (id: string) => (
+      <QadiProvider atoms={atoms} subject={makeSubject({ id, roles: ["Editor"] })}>
+        {dock}
+      </QadiProvider>
+    );
+    const { container, rerender } = render(tree("alice"));
+    await waitFor(async () => expect(await rowsOf(container)).toBe(1));
+
+    rerender(tree("bob"));
+    await waitFor(async () => expect(await rowsOf(container)).toBe(0));
+
+    await act(async () => bob.send([decisionRecord({ evaluationId: "bob-row" })]));
+    await waitFor(async () => expect(await rowsOf(container)).toBe(1));
+  });
+
+  it("a re-render with the same props and the same provider configures nothing", async () => {
+    const atoms = makeQadiAtoms(EvaluationServicesNone);
+    const dock = <QadiDevtools />;
+    const tree = (roles: ReadonlyArray<string>) => (
+      <QadiProvider atoms={atoms} subject={makeSubject({ id: "u1", roles })}>
+        {dock}
+      </QadiProvider>
+    );
+    const { rerender } = render(tree(["Editor"]));
+    await act(async () => {});
+    rerender(tree(["Editor"]));
+    // The same id with other attributes re-renders the wrapper through the subject atom and keeps the key.
+    rerender(tree(["Editor", "Admin"]));
+    await act(async () => {});
+
+    expect(configured.calls).toBe(0);
+
+    // A new id is a new key: the wrapper hands it on, once.
+    rerender(
+      <QadiProvider atoms={atoms} subject={makeSubject({ id: "u2", roles: ["Editor"] })}>
+        {dock}
+      </QadiProvider>,
+    );
+    await act(async () => {});
+    expect(configured.calls).toBe(1);
   });
 });
