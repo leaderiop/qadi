@@ -721,6 +721,7 @@ test("DevtoolsServerOptions holds exactly these fields, each of this type (ADR-Q
     | "cors"
     | "reauth"
     | "services"
+    | "remedies"
     | "deployment"
     | "allowInProduction"
   >();
@@ -733,6 +734,9 @@ test("DevtoolsServerOptions holds exactly these fields, each of this type (ADR-Q
   expect<DevtoolsServerOptions["cors"]>().type.toBe<Pick<DevtoolsCorsOptions, "origins" | "credentials"> | undefined>();
   expect<DevtoolsServerOptions["reauth"]>().type.toBe<DecisionStreamOptions["reauth"] | undefined>();
   expect<DevtoolsServerOptions["services"]>().type.toBe<DiagnosticsOptions["layer"]>();
+  expect<DevtoolsServerOptions["remedies"]>().type.toBe<
+    { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined
+  >();
   expect<DevtoolsServerOptions>().type.toBeAssignableTo<DevtoolsDeployment>();
 });
 
