@@ -6,6 +6,10 @@
  * when the subject changes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// Loads the dock's modules while this file is imported, before any test runs. A load made inside a test is
+// credited to that test by the mutation run, which then counts every constant in the dock's modules as covered
+// by it alone instead of as module-scope code the whole suite pins (stryker.devtools-ui.mjs, `ignoreStatic`).
+import "../src/mount/Eager.ts";
 import type { DevtoolsHandle, DevtoolsLoad, MountDevtoolsOptions } from "../src/Options.ts";
 import { makeOnDemandMount } from "../src/mount/OnDemand.ts";
 import type { EagerModule } from "../src/mount/OnDemand.ts";
