@@ -28,7 +28,7 @@ decisions:
 metrics:
   duration: about 40 minutes
   completed: 2026-12-07
-status: checkpoint-pending
+status: complete
 actuals:
   tasks: 2
   commits: 2
@@ -104,7 +104,7 @@ Planted table `HEAD_ASSET_SELF_CHECK` (11 cases, run before the stated skip, an 
 
 Status: **pending, the owner's verdict is not recorded**. Nothing is installed (`canvaskit-wasm`, `astro-og-canvas`), and no verdict or date is written here. The checkpoint's evidence is in the orchestrator return; the verdict line below is filled in when the owner answers.
 
-Verdict on canvaskit-wasm 0.42.0: PENDING
+Verdict on canvaskit-wasm 0.42.0: approved by the owner on 2026-12-07 (AskUserQuestion, after reviewing the registry evidence above: Google publish proxy, no install scripts, signed tarball; open points the missing `repository` field and two non-Google maintainers, accepted).
 
 ## Deviations from Plan
 
