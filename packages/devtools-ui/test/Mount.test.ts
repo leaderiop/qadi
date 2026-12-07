@@ -6,6 +6,8 @@ import { mountIsland as mountOnce, nextFrame } from "../src/Mount.ts";
 import type { DevtoolsHandle } from "../src/Options.ts";
 import { PREFERENCES_KEY } from "../src/Preferences.ts";
 import { ResizeOutcome, ShellState, sizeBounds } from "../src/state/Shell.ts";
+import { inAct } from "./dock/act.ts";
+import { mountDock } from "./support/mountDock.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
 
 // Every mount a test makes is released after it, with its mocks and its elements, so one failing case leaves no
@@ -499,5 +501,43 @@ describe("the mount's shell cell (DVISL-02, ADR-QD-242)", () => {
 
     expect(sessions.isMac).toBe(expected);
     handle.unmount();
+  });
+});
+
+describe("the handle's open (ADR-QD-245, DVPRE-02)", () => {
+  const selectedTab = (root: ShadowRoot) => root.querySelector("[role=tab][aria-selected=true]");
+
+  it("opens a collapsed dock Expanded and focuses the selected tab", async () => {
+    const dock = await inAct(() => mountDock());
+    expect(ShellState.$is("Collapsed")(dock.sessions.shell.state.getSnapshot())).toBe(true);
+
+    await inAct(() => dock.handle.open());
+
+    expect(ShellState.$is("Open")(dock.sessions.shell.state.getSnapshot())).toBe(true);
+    expect(dock.root.activeElement).toBe(selectedTab(dock.root));
+    expect(dock.root.activeElement?.getAttribute("role")).toBe("tab");
+  });
+
+  it("changes nothing on an open dock: the same tab stays selected and focus does not move", async () => {
+    const dock = await inAct(() => mountDock());
+    await inAct(() => dock.handle.open());
+    await inAct(() => dock.within.getByRole("tab", "Services").click());
+    const before = dock.sessions.shell.state.getSnapshot();
+    const focused = dock.root.activeElement;
+
+    await inAct(() => dock.handle.open());
+
+    expect(dock.sessions.shell.state.getSnapshot()).toBe(before);
+    expect(dock.root.activeElement).toBe(focused);
+    expect(selectedTab(dock.root)?.textContent).toBe("Services");
+  });
+
+  it("does nothing, and throws nothing, after unmount", async () => {
+    const dock = await inAct(() => mountDock());
+    const { handle, sessions } = dock;
+    await inAct(() => handle.unmount());
+
+    expect(() => handle.open()).not.toThrow();
+    expect(ShellState.$is("Collapsed")(sessions.shell.state.getSnapshot())).toBe(true);
   });
 });
