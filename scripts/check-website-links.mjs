@@ -8,10 +8,20 @@
  * that is what a reader follows, and nothing here makes a network request: an external link
  * is out of scope, so the merge gate takes no live input. Below astro's Node floor the site
  * build skips and leaves no `dist/`, so this gate states the same skip and exits 0.
+ *
+ * The `[head-asset]` family (D-19, D-22) reads the same pages: every page links an SVG icon and an apple-touch icon,
+ * and each icon, `og:image` and `twitter:image` it names is a built file of the right type and size.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LINKS_SELF_CHECK, checkLinks, runLinksSelfCheck } from "./lib/website-links.mjs";
+import {
+  HEAD_ASSET_SELF_CHECK,
+  LINKS_SELF_CHECK,
+  checkHeadAssets,
+  checkLinks,
+  runHeadAssetSelfCheck,
+  runLinksSelfCheck,
+} from "./lib/website-links.mjs";
 import {
   astroFloor,
   belowFloorNotice,
@@ -37,6 +47,15 @@ for (const label of misbehaving) {
 }
 if (misbehaving.length > 0) process.exit(1);
 console.log(`website-links: self-check passed (${LINKS_SELF_CHECK.length} cases)`);
+
+const headMisjudged = runHeadAssetSelfCheck();
+for (const label of headMisjudged) {
+  console.error(
+    `website-links  [head-asset-self-check] planted case "${label}" was not judged as planted (${HEAD_ASSET_SELF_CHECK.length} cases)`,
+  );
+}
+if (headMisjudged.length > 0) process.exit(1);
+console.log(`website-links: [head-asset] self-check passed (${HEAD_ASSET_SELF_CHECK.length} cases)`);
 
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
@@ -71,9 +90,11 @@ const presetIds = new Set(
   JSON.parse(readFileSync(join(ROOT, "apps/website/src/data/playground-presets.json"), "utf8")).map((preset) => preset.id),
 );
 const { problems, links, fragments, reached } = checkLinks({ ...built, floor: LINK_FLOOR, presetIds });
-for (const problem of problems) console.error(`website-links  ${problem}`);
-if (problems.length > 0) process.exit(1);
+const head = checkHeadAssets({ ...built, readAsset: (path) => readFileSync(join(DIST, path)) });
+for (const problem of [...problems, ...head.problems]) console.error(`website-links  ${problem}`);
+if (problems.length + head.problems.length > 0) process.exit(1);
 console.log(
   `website-links: ${built.pages.size} page(s), ${links} internal link(s) resolve, ${fragments} fragment(s) found, ` +
     `${reached} docs page(s) reached from the sidebar (floor ${LINK_FLOOR})`,
 );
+console.log(`website-links: [head-asset] ${head.checked} icon and preview reference(s) are real files of the right type and size`);

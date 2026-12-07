@@ -5,6 +5,10 @@
  * dependency, and its self-check proves the scanner on planted pages instead of trusting it.
  * The functions are pure over an in-memory page set (`Map<site path, html>`) and the set of
  * every built file, so a planted page needs no disk.
+ *
+ * `checkHeadAssets` is the `[head-asset]` family (D-19, D-22) over the same page set: every page links an SVG icon
+ * and an apple-touch icon, and each icon, `og:image` and `twitter:image` it names is a built file of the right kind
+ * and size. The bytes come through a `readAsset(path)` reader, so planted cases supply crafted PNG headers and no disk.
  */
 import { posix } from "node:path";
 
@@ -191,6 +195,101 @@ export const checkLinks = ({ pages, files, floor, presetIds = new Set() }) => {
   return { problems, links, fragments, reached };
 };
 
+const SITE_ORIGIN = "https://qadi.dev";
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+// The sizes each role's PNG must have: the share-preview card, and the iOS home-screen icon.
+const PREVIEW_SIZE = Object.freeze({ width: 1200, height: 630 });
+const TOUCH_SIZE = Object.freeze({ width: 180, height: 180 });
+
+/**
+ * The pixel size a PNG's `IHDR` chunk states, or undefined when the bytes are not a PNG: the 8-byte signature, then
+ * a chunk whose type, at bytes 12 to 15, is `IHDR`, then the width and the height as big-endian 32-bit integers.
+ */
+export const pngSize = (bytes) => {
+  if (bytes.length < 24 || !PNG_SIGNATURE.every((byte, i) => bytes[i] === byte)) return undefined;
+  if (String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15]) !== "IHDR") return undefined;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { width: view.getUint32(16), height: view.getUint32(20) };
+};
+
+/**
+ * The site path a head asset's value names: a relative value resolved against its page, an absolute URL accepted
+ * only on this site's origin. `{ error }` is a value that names no path of this site.
+ */
+const assetPath = (page, value) => {
+  let path = value;
+  if (SCHEME.test(value)) {
+    let url;
+    try {
+      url = new URL(value);
+    } catch {
+      return { error: "not a URL" };
+    }
+    if (url.origin !== SITE_ORIGIN) return { error: `not on ${SITE_ORIGIN}` };
+    path = url.pathname;
+  } else if (value.startsWith("//")) return { error: `not on ${SITE_ORIGIN}` };
+  path = path.replace(/[?#].*$/s, "");
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    return { error: "malformed percent escape" };
+  }
+  return { path: posix.normalize(path.startsWith("/") ? path : posix.join(posix.dirname(page), path)) };
+};
+
+const looksLikeSvg = (bytes) => /^\s*<(?:svg|\?xml)/.test(new TextDecoder().decode(bytes.subarray(0, 64)));
+
+/**
+ * Every problem with the head assets of a built site: each page links an SVG `rel=icon` and a `rel=apple-touch-icon`,
+ * and every icon, apple-touch icon, `og:image` and `twitter:image` it names is a built file, an SVG for the icon and a
+ * PNG of the role's size otherwise (1200x630 for a preview, 180x180 for the apple-touch icon). A problem is
+ * `[head-asset] <page>: <detail>`.
+ *
+ * `pages` is `Map<site path, html>`, `files` the set of every built file, and `readAsset(path)` the bytes of one.
+ */
+export const checkHeadAssets = ({ pages, files, readAsset }) => {
+  if (pages.size === 0) return { problems: ["[empty-input] no built page"], checked: 0 };
+  const problems = [];
+  const bytesOf = new Map();
+  const read = (path) => (bytesOf.has(path) ? bytesOf.get(path) : bytesOf.set(path, readAsset(path)).get(path));
+  let checked = 0;
+  for (const page of [...pages.keys()].sort(compareCodeUnits)) {
+    const fail = (detail) => problems.push(`[head-asset] ${page}: ${detail}`);
+    const heads = tagsOf(pages.get(page)).filter(({ close }) => !close);
+    const rels = heads
+      .filter(({ name }) => name === "link")
+      .map(({ attrs }) => ({ rel: (attrs.get("rel") ?? "").toLowerCase().split(/\s+/), href: attrs.get("href") }));
+    const icons = rels.filter(({ rel, href }) => rel.includes("icon") && href !== undefined);
+    const touch = rels.filter(({ rel, href }) => rel.includes("apple-touch-icon") && href !== undefined);
+    if (!icons.some(({ href }) => /\.svg(?:[?#].*)?$/i.test(href))) fail("no SVG icon link (rel=icon, an .svg href)");
+    if (touch.length === 0) fail("no apple-touch-icon link");
+    const previews = heads
+      .filter(({ name, attrs }) => name === "meta" && ["og:image", "twitter:image"].includes(attrs.get("property") ?? attrs.get("name")))
+      .map(({ attrs }) => ({ label: attrs.get("property") ?? attrs.get("name"), value: attrs.get("content") }));
+    const named = [
+      ...icons.map(({ href }) => ({ label: "icon", value: href, kind: "svg" })),
+      ...touch.map(({ href }) => ({ label: "apple-touch-icon", value: href, size: TOUCH_SIZE })),
+      ...previews.map(({ label, value }) => ({ label, value, size: PREVIEW_SIZE })),
+    ];
+    for (const { label, value, kind, size } of named) {
+      checked += 1;
+      const { path, error } = assetPath(page, value ?? "");
+      if (error !== undefined) fail(`${label} "${value}" (${error})`);
+      else if (!files.has(path)) fail(`${label} "${value}" (no file at ${path})`);
+      else if (kind === "svg") {
+        if (/\.svg$/i.test(path) && !looksLikeSvg(read(path))) fail(`${label} ${path} is not an SVG`);
+      } else {
+        const found = pngSize(read(path));
+        if (found === undefined) fail(`${label} ${path} is not a PNG`);
+        else if (found.width !== size.width || found.height !== size.height) {
+          fail(`${label} ${path} is ${found.width}x${found.height}, wanted ${size.width}x${size.height}`);
+        }
+      }
+    }
+  }
+  return { problems, checked };
+};
+
 const SIDEBAR =
   '<ul class="top-level x"><li><a href="/docs/">Docs</a></li>' +
   '<li><details><summary>Group</summary><ul><li><a href="/docs/a/">A</a></li></ul></details></li></ul>';
@@ -257,4 +356,62 @@ export const runLinksSelfCheck = () =>
     : LINKS_SELF_CHECK.filter(({ input, expect }) => {
         const { problems } = checkLinks(input);
         return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);
+
+// A PNG header as `pngSize` reads it: the signature, a 13-byte chunk length, `IHDR`, then width and height.
+const png = (width, height) => {
+  const bytes = Buffer.alloc(24);
+  bytes.set(PNG_SIGNATURE, 0);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write("IHDR", 12, "latin1");
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+};
+const HEAD_ASSETS = {
+  "/favicon.svg": Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+  "/apple-touch-icon.png": png(180, 180),
+  "/og/home.png": png(1200, 630),
+};
+const ICONS = '<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">';
+const PREVIEWS =
+  '<meta property="og:image" content="https://qadi.dev/og/home.png"><meta name="twitter:image" content="/og/home.png">';
+const headSite = (head = ICONS + PREVIEWS, assets = {}) => {
+  const bytes = { ...HEAD_ASSETS, ...assets };
+  return {
+    pages: new Map([["/index.html", page(head, "")]]),
+    files: new Set(["/index.html", ...Object.keys(bytes)]),
+    readAsset: (path) => bytes[path],
+  };
+};
+const plantedHead = (label, expect, input) => ({ label, input, expect });
+
+/**
+ * Planted sites for `checkHeadAssets`, each with the text a problem must carry (`[]` for the control that must
+ * pass); the link gate runs them every time, so a check that stops refusing a bad head fails there.
+ */
+export const HEAD_ASSET_SELF_CHECK = Object.freeze([
+  plantedHead("icons and previews that are real files of the right size", [], headSite()),
+  plantedHead("a docs-style `shortcut icon` link", [], headSite(ICONS.replace('rel="icon"', 'rel="shortcut icon"') + PREVIEWS)),
+  plantedHead("an icon file that is not built", "no file at /favicon.svg", {
+    ...headSite(),
+    files: new Set(["/index.html", "/apple-touch-icon.png", "/og/home.png"]),
+  }),
+  plantedHead("an apple-touch icon of 192x192", "is 192x192, wanted 180x180", headSite(ICONS + PREVIEWS, { "/apple-touch-icon.png": png(192, 192) })),
+  plantedHead("an og:image of 1200x600", "is 1200x600, wanted 1200x630", headSite(ICONS + PREVIEWS, { "/og/home.png": png(1200, 600) })),
+  plantedHead("an icon that is a PNG", "is not an SVG", headSite(ICONS + PREVIEWS, { "/favicon.svg": png(180, 180) })),
+  plantedHead("a preview that is not a PNG", "is not a PNG", headSite(ICONS + PREVIEWS, { "/og/home.png": Buffer.from("<svg/>") })),
+  plantedHead("a page with no apple-touch link", "no apple-touch-icon link", headSite(ICONS.replace(/<link rel="apple-touch-icon"[^>]*>/, "") + PREVIEWS)),
+  plantedHead("a page with no SVG icon link", "no SVG icon link", headSite(ICONS.replace(/<link rel="icon"[^>]*>/, "") + PREVIEWS)),
+  plantedHead("a preview on another host", "not on https://qadi.dev", headSite(ICONS + '<meta property="og:image" content="https://example.com/og/home.png">')),
+  plantedHead("no page at all", "[empty-input]", { ...headSite(), pages: new Map() }),
+]);
+
+/** The labels of the planted head cases that were not judged as expected; an emptied table is itself one. */
+export const runHeadAssetSelfCheck = () =>
+  HEAD_ASSET_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : HEAD_ASSET_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkHeadAssets(input);
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.includes(expect));
       }).map(({ label }) => label);

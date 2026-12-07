@@ -654,3 +654,28 @@ test.describe("without script", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
   });
 });
+
+test.describe("icons", () => {
+  // The assets are static, so one engine proves them; the others would repeat it.
+  test.skip(({ browserName }) => browserName !== "chromium", "static assets are engine-independent");
+
+  test("SUX-06: /favicon.svg and /apple-touch-icon.png answer 200 as an SVG and a PNG", async ({ request }) => {
+    const svg = await request.get("/favicon.svg");
+    expect(svg.status()).toBe(200);
+    expect(svg.headers()["content-type"]).toContain("image/svg+xml");
+    const touch = await request.get("/apple-touch-icon.png");
+    expect(touch.status()).toBe(200);
+    expect(touch.headers()["content-type"]).toContain("image/png");
+  });
+
+  for (const path of ["/", "/docs/"]) {
+    test(`SUX-06: loading ${path} links the SVG icon and the apple-touch icon and never asks for /favicon.ico`, async ({ page }) => {
+      const requested: string[] = [];
+      page.on("request", (req) => requested.push(new URL(req.url()).pathname));
+      await page.goto(path, { waitUntil: "load" });
+      expect(requested, "no favicon.ico request").not.toContain("/favicon.ico");
+      expect(await page.locator('link[rel~="icon"]').first().getAttribute("href"), "the icon link").toBe("/favicon.svg");
+      expect(await page.locator('link[rel="apple-touch-icon"]').getAttribute("href"), "the apple-touch link").toBe("/apple-touch-icon.png");
+    });
+  }
+});
