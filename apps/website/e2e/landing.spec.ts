@@ -410,6 +410,17 @@ test("UI 134: the proof section's bars are percentages of 100 and the step count
   expect(Number.isInteger(Number(rows[2]?.value))).toBe(true);
 });
 
+for (const width of [1440, 390]) {
+  test(`UI 134: at ${width}px no package card description is cut off`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/", { waitUntil: "load" });
+    const cut = await page.locator("#packages .pkgcard p").evaluateAll((paragraphs) =>
+      paragraphs.filter((p) => p.scrollHeight > p.clientHeight).map((p) => p.textContent),
+    );
+    expect(cut).toStrictEqual([]);
+  });
+}
+
 /** The tooltip a rail dot would show: `visibility` of its `::after`, which is `hidden` until hover or keyboard focus. */
 const railTips = (page: Page) =>
   page.locator(".section-rail-dot").evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot, "::after").visibility));

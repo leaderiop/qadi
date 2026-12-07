@@ -893,13 +893,14 @@ body.reveal-armed .reveal.in-view {
   font-size: 13px;
   line-height: 1.6;
   color: var(--comparison-body);
+}
+/* Only the ship cards clamp. A package card shows its whole description: a clamp cut `@qadi/effect-ui`'s
+   mid-sentence (UI review 134). */
+.ship-desc {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
-}
-.pkgcard p {
-  -webkit-line-clamp: 2;
 }
 .ship-demo {
   margin-top: auto;
