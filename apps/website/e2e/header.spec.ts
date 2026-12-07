@@ -562,3 +562,95 @@ test.describe("the standalone menu at 390px", () => {
     await expect(page).toHaveURL(/\/compare\/$/);
   });
 });
+
+/**
+ * D-16's check at 360px: on each page the open menu is the one list, the brand goes to `/`, every target is a whole
+ * 44px one and Search works. The docs open Starlight's menu (its rows are `[data-menu-link]`) and keep Search in the bar.
+ */
+test.describe("the menu at 360px", () => {
+  test.use({ viewport: { width: 360, height: 900 } });
+
+  for (const { path } of PAGES) {
+    test(`SUX-05: at 360 px ${path} reaches the one list, the brand to /, and Search`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "load" });
+      await expect(page.locator(".brand-link").first()).toHaveAttribute("href", "/");
+
+      const docs = path === "/docs/";
+      const toggle = page.locator(docs ? ".sl-menu-button" : ".nav-toggle");
+      await toggle.click();
+      const rows = page.locator(docs ? "[data-menu-link]" : "#nav-links [data-nav-link]");
+      expect(
+        await rows.evaluateAll((anchors) => anchors.map((a) => ({ label: a.textContent?.trim() ?? "", href: a.getAttribute("href") ?? "" }))),
+      ).toEqual(NAV_LINKS.map(({ href, label }) => ({ label, href })));
+
+      const targets = page.locator(
+        docs
+          ? "[data-menu-link]:visible, [data-menu-github]:visible, .sl-menu-button:visible"
+          : "#nav-links [data-nav-link]:visible, #nav-links .nav-github:visible, #nav-links .qadi-search :is(button, a):visible, .nav-toggle:visible",
+      );
+      expect(await withoutHitArea44(targets), "targets without a whole 44px hit area").toStrictEqual([]);
+
+      if (path === "/playground/") {
+        await expect(page.locator("a[data-search-link]")).toHaveAttribute("href", "/docs/#search");
+      } else if (docs) {
+        // Starlight's menu sits over the bar's search icon only when closed; close it to reach the trigger.
+        await toggle.click();
+        await expect(trigger(page)).toBeEnabled();
+        await trigger(page).click();
+        await expect(dialogOf(page)).toHaveJSProperty("open", true);
+      } else {
+        await expect(trigger(page)).toBeEnabled();
+        await trigger(page).click();
+        await expect(dialogOf(page)).toHaveJSProperty("open", true);
+      }
+    });
+  }
+
+  /** The panel at 360x640 and at a height too short to hold it: it scrolls inside itself and the page behind does not. */
+  for (const height of [640, 320]) {
+    test(`SUX-05: at 360x${height} the open menu scrolls inside itself, the page behind does not, and every row is reachable`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height });
+      await page.goto("/features/", { waitUntil: "load" });
+      await page.evaluate(() => window.scrollTo(0, 120));
+      const before = await page.evaluate(() => window.scrollY);
+      expect(before, "the page has scrolled, so a later change would show").toBeGreaterThan(0);
+      await page.locator(".nav-toggle").click();
+
+      const panel = page.locator("#nav-links");
+      const { scrolls, bottom } = await panel.evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, bottom: el.getBoundingClientRect().bottom }));
+      expect(bottom, "the panel reaches the bottom of the viewport").toBe(height);
+      const github = page.locator("#nav-links .nav-github");
+      const inside = async () => {
+        const box = await github.boundingBox();
+        return box !== null && box.y >= 0 && box.y + box.height <= height;
+      };
+      expect(scrolls || (await inside()), "the panel scrolls, or every row fits").toBe(true);
+
+      await page.mouse.move(180, Math.min(height - 20, 200));
+      await page.mouse.wheel(0, 600);
+      await panel.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      expect(await inside(), "scrolled to its end, GitHub is in view").toBe(true);
+      expect(await page.evaluate(() => window.scrollY), "the page behind did not scroll").toBe(before);
+    });
+  }
+});
+
+test.describe("without script", () => {
+  test.use({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+
+  test("SUX-05: a standalone page under 45rem shows the six links as a row and no hamburger", async ({ page }) => {
+    await page.goto("/features/", { waitUntil: "load" });
+    await expect(page.locator(".nav-toggle")).toBeHidden();
+    const links = page.locator("#nav-links [data-nav-link]");
+    await expect(links).toHaveCount(NAV_LINKS.length);
+    for (const link of await links.all()) await expect(link).toBeVisible();
+    const boxes = await links.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map(({ top, right, bottom, left }) => ({ top, right, bottom, left })));
+    for (const [index, a] of boxes.entries()) {
+      for (const b of boxes.slice(index + 1)) {
+        const overlaps = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+        expect(overlaps, "no link overlaps another").toBe(false);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+  });
+});
