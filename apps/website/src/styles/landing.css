@@ -272,8 +272,32 @@ button:focus-visible,
   display: inline;
 }
 
-/* The hero walkthrough (`Hero.astro`): every line is in the HTML and the lit step's lines carry `data-lit`: a 2px
-   Verdict Teal rule on the left and a 0.07 teal tint. No other line is dimmed. */
+/* The hero walkthrough (`Hero.astro`): the listing never wraps, so a long line scrolls inside its own labelled,
+   focusable region and the page never scrolls sideways (SUX-02, SUX-03). The panel clips its children, so the focus
+   ring sits inside the region's edge. */
+.hero-code-region {
+  padding: 24px 24px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.hero-code-region:focus-visible {
+  outline: 2px solid var(--seal-gold);
+  outline-offset: -2px;
+}
+.hero-code {
+  margin: 0;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre;
+  /* The longest line sets the width, so a lit line's tint and rule run under all of it when scrolled. */
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Every line is in the HTML and the lit step's lines carry `data-lit`: a 2px Verdict Teal rule on the left and a 0.07
+   teal tint. No other line is dimmed. */
 .hero-code .line {
   display: block;
   padding: 1px 0 1px 10px;

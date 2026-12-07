@@ -2,9 +2,9 @@ import { LANDING_BUDGET } from "../src/data/landing-budget.js";
 import { expect, test } from "./fixtures.ts";
 
 /**
- * LAND-03: the landing's page length stays inside the ceilings `landing-budget.js` records. The fixture stubs the
- * font hosts, so the figure is the page's own layout in the fallback fonts and not the runner's network, the
- * condition the ceilings were measured in. A ceiling is never raised to make this pass: copy moves to an index page.
+ * LAND-03: the landing's page length stays inside the ceilings `landing-budget.js` records. The page is measured with
+ * the self-hosted brand faces, the page a reader gets (SUX-03); the ceilings stay those derived from the 2026-12-06
+ * stubbed record. A ceiling is never raised to make this pass: the hero code, then spacing, then copy gives way.
  */
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -19,6 +19,7 @@ for (const { name, width, height } of VIEWPORTS) {
     await page.waitForTimeout(1500);
     const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
     testInfo.annotations.push({ type: `scrollHeight ${name}`, description: String(scrollHeight) });
+    console.log(`landing-budget ${testInfo.project.name} ${name} ${scrollHeight}`);
     expect(scrollHeight).toBeLessThanOrEqual(LANDING_BUDGET.ceilings[name]);
   });
 }
