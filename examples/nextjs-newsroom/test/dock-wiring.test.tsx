@@ -119,12 +119,12 @@ describe("the dock's props", () => {
     // A source assertion is the honest test: the observable symptom is "nothing".
     // `diagnostics` samples `hydration`, which supersedes the legacy count, and
     // `QuestionsPanel.test.tsx` already pins that `hydration` hides it.
-    const source = readFileSync(join(import.meta.dirname, "../src/client/Dock.tsx"), "utf8");
+    const source = readFileSync(join(import.meta.dirname, "../src/ui/Shell.tsx"), "utf8");
     expect(source).not.toContain("hydrationMismatches=");
   });
 
   it("is mounted through the island, with no spacer holding room for the old fixed dock", () => {
-    const source = readFileSync(join(import.meta.dirname, "../src/client/Dock.tsx"), "utf8");
+    const source = readFileSync(join(import.meta.dirname, "../src/ui/Shell.tsx"), "utf8");
     expect(source).toContain("@qadi/devtools-ui/react");
     expect(source).not.toContain("45vh");
   });

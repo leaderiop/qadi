@@ -9,10 +9,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { AuthSubject } from "@qadi/core";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
 import type { DehydratedDecisions } from "@qadi/react";
 import { switchUser } from "../server/actions.ts";
 import { users } from "../domain/subjects.ts";
-import { DockMount } from "../client/DockMount.tsx";
+import { HydrationDrops } from "../client/HydrationDrops.tsx";
 import { Providers } from "../client/Providers.tsx";
 import { button, colors, h1, mono, muted, navLink, note, page } from "./theme.ts";
 
@@ -39,7 +40,10 @@ export interface ShellProps {
   readonly subject: AuthSubject;
   readonly currentUserId: string;
   readonly payload: DehydratedDecisions;
-  /** Off means absent: no gate registers and no marker element is rendered. */
+  /**
+   * Off means absent: no gate registers and no marker element is rendered. On in development and off in
+   * a production build, where the lens has nothing to measure and no guard should pay for registering.
+   */
   readonly instrument?: boolean;
   /** Mount the dock. Off on the routes whose point is what happens without it. */
   readonly dock?: boolean;
@@ -52,7 +56,7 @@ export const Shell = ({
   subject,
   currentUserId,
   payload,
-  instrument = true,
+  instrument = process.env.NODE_ENV !== "production",
   dock = true,
   children,
 }: ShellProps) => (
@@ -108,7 +112,14 @@ export const Shell = ({
 
     <Providers subject={subject} payload={payload} instrument={instrument}>
       {children}
-      <DockMount enabled={dock} />
+      {dock
+        ? (
+          <>
+            <HydrationDrops />
+            <QadiDevtools url="/api" />
+          </>
+        )
+        : null}
     </Providers>
   </main>
 );
