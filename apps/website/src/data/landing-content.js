@@ -44,7 +44,22 @@ const featureBase = [
   { api: "@qadi/promise", title: "No Effect knowledge needed", desc: "A Promise-returning facade over the same evaluator, for callers who do not write Effect code. effect stays a peer dependency they install. Same decisions, same traces." },
 ];
 
-export const features = featureBase.map((f, i) => ({ ...f, demo: featDemos[i] }));
+/**
+ * Each card of `base` with the demo line at its own position in `demos`. The join is positional, so a length
+ * mismatch throws: a card added without a demo would otherwise render `undefined`, and one inserted in the middle
+ * would shift every later demo onto the wrong card.
+ * @template {object} T
+ * @param {ReadonlyArray<T>} base
+ * @param {ReadonlyArray<string>} demos
+ */
+export const withDemos = (base, demos) => {
+  if (base.length !== demos.length) {
+    throw new Error(`${base.length} feature cards but ${demos.length} demo lines: each card needs exactly one demo`);
+  }
+  return base.map((f, i) => ({ ...f, demo: demos[i] }));
+};
+
+export const features = withDemos(featureBase, featDemos);
 
 /**
  * The anchor id of a feature or a model: lower-case, each run of non-alphanumerics one `-`, trimmed. The index pages

@@ -12,6 +12,7 @@ import {
   pageSections,
   pickNamed,
   slugOf,
+  withDemos,
 } from "../src/data/landing-content.js";
 
 const items = [{ name: "a" }, { name: "b" }, { name: "c" }];
@@ -36,6 +37,21 @@ describe("pickNamed (LAND-03)", () => {
 
   it("throws on an empty list, since every name is then missing", () => {
     expect(() => pickNamed([], ["a"], byName, "items")).toThrow('[curated] "a" is not in items');
+  });
+});
+
+describe("withDemos (IN-02)", () => {
+  it("pairs each card with the demo at its position", () => {
+    expect(withDemos([{ a: 1 }, { a: 2 }], ["x", "y"])).toStrictEqual([{ a: 1, demo: "x" }, { a: 2, demo: "y" }]);
+  });
+
+  it("throws on a card without a demo and on a demo without a card", () => {
+    expect(() => withDemos([{ a: 1 }, { a: 2 }], ["x"])).toThrow("2 feature cards but 1 demo lines");
+    expect(() => withDemos([{ a: 1 }], ["x", "y"])).toThrow("1 feature cards but 2 demo lines");
+  });
+
+  it("gives every shipped feature a demo", () => {
+    for (const feature of features) expect(feature.demo).toBeTypeOf("string");
   });
 });
 
