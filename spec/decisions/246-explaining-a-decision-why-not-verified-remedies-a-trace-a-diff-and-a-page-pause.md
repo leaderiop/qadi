@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -59,8 +59,10 @@ recorded trace. The pure part runs nothing.
 **What a branch is.** A branch is an alternative that could have allowed, found by reading explanation kinds and never by computing
 a verdict. From the root down through denied nodes, every part of an `Any` is a branch, every `Permit` row of a `Table` is a branch,
 and `All`, `Named` and `Owing` are descended into (an `All` that denied lists its denied and never-resolved parts as the branch's
-leaves). Two things are **blockers** and not branches, as `remedyEdits` already treats them: a `Negated` whose inner part allowed
-and a `Table` row with effect `Deny` that matched. A branch carries its path (`tracePathKey`), its label, its denied leaves, its
+leaves). Three things are **blockers** and not branches, as `remedyEdits` already treats them: a `Negated` whose inner part allowed
+a `Table` row with effect `Deny` that matched, and a `Table` row with effect `Deny` that could not be established (its denial carries
+the `Trace.undetermined` mark and the table refused rather than guess), so the closed blocker union is `NegatedHeld`, `DenyRowMatched`
+and `DenyRowUndetermined`; the permit rows the refusal never reached stay never-asked branches. A branch carries its path (`tracePathKey`), its label, its denied leaves, its
 never-resolved leaves and its undetermined leaves (the `Trace.undetermined` mark, ADR-QD-214).
 
 **Closest first never ranks a guess as close.** Branches split into two groups, built with `effect/Order` (`Order.combine` of

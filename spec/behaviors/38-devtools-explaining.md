@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-38                                    |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
+> | Change History | 1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
 
 _Previous: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -60,9 +60,11 @@ REQUIREMENT: `whyNot(entry)` MUST be built from `inspect(policy, trace)`, so eve
              truncated, and `Denied` otherwise.
 
 REQUIREMENT: A branch MUST be an alternative that could have allowed: every part of an `Any` and every `Permit` row of a
-             `Table`, with `All`, `Named` and `Owing` descended into. A `Negated` whose inner part allowed and a
-             `Table` row with effect `Deny` that matched MUST be blockers and MUST NOT be branches. A branch MUST
-             carry its path, its label and its denied, never-resolved and undetermined leaves.
+             `Table`, with `All`, `Named` and `Owing` descended into. A `Negated` whose inner part allowed, a
+             `Table` row with effect `Deny` that matched and a `Table` row with effect `Deny` that could not be
+             established (denied, with the `Trace.undetermined` mark) MUST be blockers (`NegatedHeld`,
+             `DenyRowMatched`, `DenyRowUndetermined`) and MUST NOT be branches. A branch MUST carry its path, its
+             label and its denied, never-resolved and undetermined leaves.
 
 REQUIREMENT: The measured group (no never-resolved and no undetermined leaf) MUST come first, ordered by denied-leaf
              count then path; the not fully measured group MUST follow, ordered by denied-leaf count, unknown-leaf
