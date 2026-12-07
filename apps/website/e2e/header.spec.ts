@@ -1,8 +1,9 @@
+import { readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { NAV_LINKS, activeHref } from "../src/data/site-nav.js";
 import { pageTitle } from "../src/data/site-pages.js";
 import { expectClears, measure } from "./contrast.ts";
-import { expect, test } from "./fixtures.ts";
+import { expect, test, withoutHitArea44 } from "./fixtures.ts";
 
 /**
  * One header on every page (SUX-05): the same six links in the same order, the brand to `/`, the page's own link marked
@@ -129,6 +130,7 @@ test("SUX-05: a blog post's body, h1, h2 and code are set in loaded brand faces"
   await expectBrandFace(page, "h1", "Marcellus");
   await expectBrandFace(page, ".qadi-post-body h2", "Marcellus");
   await expectBrandFace(page, ".qadi-post-body :not(pre) > code", "IBM Plex Mono");
+  await expectBrandFace(page, ".qadi-post-body pre code", "IBM Plex Mono");
 });
 
 test.describe("a blog post at 360px", () => {
@@ -151,9 +153,38 @@ test.describe("a blog post at 360px", () => {
   });
 });
 
+test("SUX-05: /blog/ lists one whole-row link per post, with tag pills, 44px targets and 4.5:1 text", async ({ page }) => {
+  await page.goto("/blog/", { waitUntil: "load" });
+  const posts = readdirSync(new URL("../src/content/blog/", import.meta.url)).filter((name) => name.endsWith(".md"));
+  const rows = page.locator(".qadi-post-row");
+  await expect(rows).toHaveCount(posts.length);
+  expect(await withoutHitArea44(rows), "every row is a 44px-tall link").toStrictEqual([]);
+  expect(await withoutHitArea44(page.locator(".blog-footer a")), "RSS is 44px tall").toStrictEqual([]);
+  await expect(page.locator(".qadi-post-tags .pill").first()).toBeVisible();
+  await expectBrandFace(page, ".qadi-post-row-title", "Marcellus");
+  expectClears(
+    "blog index",
+    await measure(page, [
+      { name: "date", fg: [".qadi-post-date", "color"], min: 4.5 },
+      { name: "title", fg: [".qadi-post-row-title", "color"], min: 4.5 },
+      { name: "description", fg: [".qadi-post-row-desc", "color"], min: 4.5 },
+      { name: "tag", fg: [".qadi-post-tags .pill", "color"], min: 4.5 },
+      { name: "eyebrow", fg: [".eyebrow", "color"], min: 4.5 },
+      { name: "footer", fg: [".blog-footer span", "color"], min: 4.5 },
+    ]),
+  );
+});
+
+test("SUX-05: a docs code block is set in a loaded IBM Plex Mono face", async ({ page }) => {
+  await page.goto("/docs/", { waitUntil: "load" });
+  // The text is in the `code` element; the `pre` around it keeps the user agent's own `monospace`.
+  await expectBrandFace(page, ".expressive-code pre code", "IBM Plex Mono");
+});
+
 test("SUX-05: a post's meta, back link, prose, h1 and footer clear 4.5:1", async ({ page }) => {
   await page.goto("/blog/introducing-qadi/", { waitUntil: "load" });
   const code = ".qadi-post-body :not(pre) > code";
+  expect(await withoutHitArea44(page.locator(".qadi-back-link, .blog-footer a")), "back and RSS links are 44px").toStrictEqual([]);
   expectClears(
     "blog post",
     await measure(page, [

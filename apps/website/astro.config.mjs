@@ -66,6 +66,8 @@ export default defineConfig({
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/leaderiop/qadi" }],
       customCss: ["./src/styles/starlight.css"],
       routeMiddleware: "./src/route-middleware.ts",
+      // One face for every code block, docs and blog: the variable the `<Font>` line in `HeadMeta.astro` defines.
+      expressiveCode: { styleOverrides: { codeFontFamily: "var(--font-plex-mono)" } },
       components: {
         Head: "./src/components/Head.astro",
         Header: "./src/components/Header.astro",
