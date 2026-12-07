@@ -28,6 +28,7 @@
  *   3d. island  — the packed island mounts and unmounts under the `development` condition
  *   3e. sentinel — no static closure of the island holds the renderer's sentinel, the one
  *                 dynamic import holds it once, and each condition resolves its own mount
+ *   3f. on demand — the default-condition mount loads the dock after a 200 and after nothing else
  *   4. consumer — a TypeScript consumer type-checks against the shipped
  *                 `.d.ts` and then authorizes correctly when run
  *
@@ -761,10 +762,9 @@ else if (escapes === 0) {
 // nothing is installed from a registry; where it is absent the probe cannot run and the gate fails rather than skip.
 // ---------------------------------------------------------------------------
 
-link("happy-dom", publicPackages.find((candidate) => candidate.manifest.name === "@qadi/devtools-ui")?.dir);
-writeFileSync(
-  join(SANDBOX, "probe-island.mjs"),
-  `import { Window } from "happy-dom";
+// The pieces both island probes share: a happy-dom window registered as the globals of the probe's own process, and a
+// poll that waits for a claim to hold. Each probe runs in a child process of its own, so neither reaches another check.
+const HAPPY_DOM_WINDOW = `import { Window } from "happy-dom";
 
 // What a window gives a page as globals, copied the way a global registrator does: every own property of the
 // window and of its prototypes, bound to it, leaving what Node already has.
@@ -783,13 +783,8 @@ for (const name of names) {
 }
 Object.defineProperty(globalThis, "window", { value: win, configurable: true });
 Object.defineProperty(globalThis, "document", { value: win.document, configurable: true });
-
-const { mountDevtools } = await import("@qadi/devtools-ui");
-const problems = [];
-const element = win.document.createElement("div");
-win.document.body.appendChild(element);
-const handle = mountDevtools(element, {});
-// The mount and the open render are asynchronous (the dock model batches through a frame, then React
+`;
+const UNTIL = `// The mount and the open render are asynchronous (the dock model batches through a frame, then React
 // renders), so each claim polls until it holds or a deadline passes and reports what it last saw. A
 // fixed sleep is red on a loaded runner with the package fine.
 const until = async (probe, ms = 5000) => {
@@ -800,7 +795,18 @@ const until = async (probe, ms = 5000) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 };
-const root = element.children[0]?.shadowRoot;
+`;
+
+link("happy-dom", publicPackages.find((candidate) => candidate.manifest.name === "@qadi/devtools-ui")?.dir);
+writeFileSync(
+  join(SANDBOX, "probe-island.mjs"),
+  `${HAPPY_DOM_WINDOW}
+const { mountDevtools } = await import("@qadi/devtools-ui");
+const problems = [];
+const element = win.document.createElement("div");
+win.document.body.appendChild(element);
+const handle = mountDevtools(element, {});
+${UNTIL}const root = element.children[0]?.shadowRoot;
 const pill = await until(() => root?.querySelector("button[aria-expanded='false']"));
 if (root === null || root === undefined) problems.push("the mount left no open root");
 else if (pill === null) problems.push("the mount rendered no collapsed pill");
@@ -978,6 +984,86 @@ console.log(JSON.stringify(seen));
         fail(`resolving the packed @qadi/devtools-ui under each condition failed:\n${why(error)}`);
       }
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Check 3f — the packed on-demand mount fetches the dock only after a 200 (ADR-QD-245, DVPRE-03, D-18).
+//
+// The default conditions give the on-demand mount, so this runs the island as a consumer's bundler would leave
+// it: `fetch` is stubbed in the probe's own process to answer the diagnostics route, a resolve hook counts the
+// resolutions of `lib/mount/Eager.js`, and the chord is pressed. A 403 must leave the host empty, tell `onLoad`
+// `Refused` with 403 and resolve the eager mount no time; a 200 with a decodable body must tell `Loaded`, resolve it
+// exactly once and leave the region and its seven tabs. Each answer runs in a child process of its own.
+// ---------------------------------------------------------------------------
+
+writeFileSync(
+  join(SANDBOX, "probe-on-demand.mjs"),
+  `import { registerHooks } from "node:module";
+${HAPPY_DOM_WINDOW}
+const status = Number(process.argv[2]);
+const BODY = JSON.stringify({ wiring: { _tag: "NotHanded" }, activity: [] });
+globalThis.fetch = (input) => {
+  const url = new URL(input instanceof Request ? input.url : String(input));
+  if (url.pathname !== "/api/__diagnostics") return Promise.resolve(new Response("", { status: 200 }));
+  return Promise.resolve(status === 200 ? new Response(BODY, { status }) : new Response("", { status }));
+};
+let eager = 0;
+registerHooks({
+  resolve(specifier, context, next) {
+    const resolved = next(specifier, context);
+    if (resolved.url.endsWith("/@qadi/devtools-ui/lib/mount/Eager.js")) eager += 1;
+    return resolved;
+  },
+});
+const { mountDevtools } = await import("@qadi/devtools-ui");
+${UNTIL}const problems = [];
+const outcomes = [];
+const element = win.document.createElement("div");
+win.document.body.appendChild(element);
+const handle = mountDevtools(element, { url: "/api", onLoad: (outcome) => outcomes.push(outcome) });
+if (element.children.length !== 0) problems.push("the mount drew " + element.children.length + " child(ren) before the chord");
+window.dispatchEvent(new win.KeyboardEvent("keydown", { code: "KeyQ", altKey: true, shiftKey: true, bubbles: true }));
+await until(() => outcomes.length > 0);
+if (outcomes.length !== 1) problems.push("onLoad was told " + outcomes.length + " time(s), wanted 1");
+const outcome = outcomes[0];
+if (status === 200) {
+  if (outcome?._tag !== "Loaded") problems.push("a 200 told onLoad " + JSON.stringify(outcome) + ", wanted Loaded");
+  if (eager !== 1) problems.push("a 200 resolved the eager mount " + eager + " time(s), wanted 1");
+  const root = element.children[0]?.shadowRoot;
+  await until(() => root?.querySelectorAll("[role=tab]").length === 7);
+  if (!root?.querySelector("[role=region][aria-label='Qadi devtools']")) problems.push("a 200 left no region");
+  else if (root.querySelectorAll("[role=tab]").length !== 7) problems.push("a 200 left " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 7");
+} else {
+  if (outcome?._tag !== "Refused" || outcome.status !== status) problems.push("a " + status + " told onLoad " + JSON.stringify(outcome) + ", wanted Refused with " + status);
+  if (eager !== 0) problems.push("a " + status + " resolved the eager mount " + eager + " time(s), wanted 0");
+  if (element.children.length !== 0) problems.push("a " + status + " left " + element.children.length + " child(ren) in the host");
+}
+handle.unmount();
+console.log(JSON.stringify(problems));
+process.exit(0);
+`,
+);
+
+for (const status of [403, 200]) {
+  try {
+    const output = execFileSync("node", ["probe-on-demand.mjs", String(status)], {
+      cwd: SANDBOX,
+      encoding: "utf8",
+      stdio: "pipe",
+      timeout: CHILD_TIMEOUT_MS,
+    });
+    const problems = JSON.parse(output.trim().split("\n").at(-1) ?? "[]");
+    for (const problem of problems) fail(`@qadi/devtools-ui on-demand mount: ${problem}`);
+    if (problems.length === 0) {
+      console.log(
+        status === 200
+          ? "on-demand run: a 200 loads lib/mount/Eager.js exactly once and opens the region with seven tabs"
+          : "on-demand run: a 403 loads no lib/mount/Eager.js, leaves the host empty and tells onLoad Refused with 403",
+      );
+    }
+  } catch (error) {
+    fail(`running the packed on-demand mount against a ${status} failed:\n${why(error)}`);
   }
 }
 
