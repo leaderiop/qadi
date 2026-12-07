@@ -70,6 +70,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "explanationFix",
   "explanationText",
   "explanationTopOf",
+  "fetchDiagnostics",
   "flattenTree",
   "gateDecisionLink",
   "gateLinkReason",

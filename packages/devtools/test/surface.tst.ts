@@ -7,6 +7,8 @@
  * importable (ADR-QD-099). The values are pinned by `surface.test.ts`.
  */
 import type * as Effect from "effect/Effect";
+import type * as Headers from "effect/http/Headers";
+import type * as HttpClient from "effect/http/HttpClient";
 import type * as Layer from "effect/Layer";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
@@ -16,6 +18,7 @@ import {
   describeDrops,
   dropTotal,
   explanationTopOf,
+  fetchDiagnostics,
   gateDecisionLink,
   gateLinkReason,
   isPicking,
@@ -47,6 +50,7 @@ import {
   type ExplanationText,
   type ExplorerSession,
   type ExternalStore,
+  type FetchDiagnosticsOptions,
   type GateDecisionLink,
   type GatesFeed,
   type GatesSnapshot,
@@ -58,6 +62,7 @@ import {
   type PortCallCollector,
   type QuestionsSnapshot,
   type ReadableStore,
+  type RemoteDiagnostics,
   type ServicesView,
   type SourceState,
   type StopLedger,
@@ -128,6 +133,7 @@ export type {
   ExplorerSnapshot,
   ExplorerView,
   ExternalStore,
+  FetchDiagnosticsOptions,
   FieldView,
   Filters,
   GateDecisionLink,
@@ -179,6 +185,7 @@ export type {
   Recovered,
   RegistryRead,
   RelationshipCall,
+  RemoteDiagnostics,
   ResourceText,
   RunKind,
   RunState,
@@ -440,6 +447,24 @@ test("DiagnosticsReadOptions is the poll's layer and collector and a redaction",
   expect<DiagnosticsReadOptions["redaction"]>().type.toBe<Redaction | undefined>();
   expect<DiagnosticsReadOptions["layer"]>().type.toBe<DiagnosticsOptions["layer"]>();
   expect<DiagnosticsReadOptions["collector"]>().type.toBe<DiagnosticsOptions["collector"]>();
+});
+
+test("FetchDiagnosticsOptions is a url, the host's client and an optional headers effect", () => {
+  expect<FetchDiagnosticsOptions["url"]>().type.toBe<string>();
+  expect<FetchDiagnosticsOptions["httpClient"]>().type.toBe<Layer.Layer<HttpClient.HttpClient>>();
+  expect<FetchDiagnosticsOptions["headers"]>().type.toBe<Effect.Effect<Headers.Input> | undefined>();
+  expect<Parameters<typeof fetchDiagnostics>[0]>().type.toBe<FetchDiagnosticsOptions>();
+});
+
+test("RemoteDiagnostics is exactly a reading, a refusal with its status, or unreachable", () => {
+  expect<Extract<RemoteDiagnostics, { readonly _tag: "Read" }>["reading"]>().type.toBe<DiagnosticsReading>();
+  expect<Extract<RemoteDiagnostics, { readonly _tag: "Refused" }>["status"]>().type.toBe<number>();
+  expect<RemoteDiagnostics["_tag"]>().type.toBe<"Read" | "Refused" | "Unreachable">();
+  expect<ReturnType<typeof fetchDiagnostics>>().type.toBe<Effect.Effect<RemoteDiagnostics>>();
+});
+
+test("DiagnosticsReading names the log its server serves, or none", () => {
+  expect<DiagnosticsReading["log"]>().type.toBe<{ readonly environment: string; readonly epoch: number } | undefined>();
 });
 
 test("the diagnostics read is built in a scope and yields one JSON value per run", () => {

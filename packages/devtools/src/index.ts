@@ -156,6 +156,8 @@ export type {
 export { CallsView } from "./model/PortCards.ts";
 export type { CallRow, CardTone, PortCardRow, ServicesView } from "./model/PortCards.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
+export { fetchDiagnostics } from "./model/RemoteDiagnostics.ts";
+export type { FetchDiagnosticsOptions, RemoteDiagnostics } from "./model/RemoteDiagnostics.ts";
 export { erasedInputOf } from "./model/Replay.ts";
 export type {
   Baseline,
