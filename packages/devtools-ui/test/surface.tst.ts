@@ -90,7 +90,7 @@ test("DevtoolsLoad is exactly Loaded, Refused with a status and Failed with a st
   expect<DevtoolsLoad>().type.toBe<
     | { readonly _tag: "Loaded" }
     | { readonly _tag: "Refused"; readonly status: number }
-    | { readonly _tag: "Failed"; readonly stage: "probe" | "chunk" }
+    | { readonly _tag: "Failed"; readonly stage: "probe" | "chunk" | "options" }
   >();
   expect<DevtoolsLoad["_tag"]>().type.toBe<"Loaded" | "Refused" | "Failed">();
 });

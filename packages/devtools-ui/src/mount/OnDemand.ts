@@ -139,8 +139,8 @@ export const makeOnDemandMount =
                 : openWith(eager, focusIf).pipe(
                     Effect.as(DevtoolsLoad.Loaded()),
                     // The chunk loaded and the model refused the options it was handed, which is the host's: the error
-                    // names the field, so it goes to the page's handler, and the outcome stays the closed `chunk` one.
-                    Effect.catch((error) => rethrown(error.cause).pipe(Effect.as(DevtoolsLoad.Failed({ stage: "chunk" })))),
+                    // names the field, so it goes to the page's handler and the outcome is the `options` stage, not a failed chunk.
+                    Effect.catch((error) => rethrown(error.cause).pipe(Effect.as(DevtoolsLoad.Failed({ stage: "options" })))),
                   ),
           }),
         );

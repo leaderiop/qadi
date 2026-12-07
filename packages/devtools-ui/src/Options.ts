@@ -107,8 +107,8 @@ export interface MountDevtoolsOptions {
    * The page shows nothing for a refusal or a failure, so this is where a host learns of one: `Loaded` once the dock is
    * mounted, `Refused` with the status the diagnostics route answered (0 for a redirect, 200 for a body that is no
    * diagnostics), and `Failed` for a probe that could not be made (no `url`, or a `headers` effect that died) or could not
-   * reach the route, or a chunk that did not load or a model that refuses the options it is handed (that error, which
-   * names the field, is also rethrown on a fresh microtask for the page's own handler). The eager mount
+   * reach the route, or a chunk that did not load (`"chunk"`), or a model that refuses the options it is handed
+   * (`"options"`; that error, which names the field, is also rethrown on a fresh microtask for the page's own handler). The eager mount
    * never calls it. A callback that throws cannot strand the mount: its error is rethrown on a fresh microtask, where the
    * page's own error handling sees it.
    */
@@ -124,7 +124,7 @@ export interface MountDevtoolsOptions {
 export type DevtoolsLoad = Data.TaggedEnum<{
   Loaded: {};
   Refused: { readonly status: number };
-  Failed: { readonly stage: "probe" | "chunk" };
+  Failed: { readonly stage: "probe" | "chunk" | "options" };
 }>;
 
 /** Constructors and guards for {@link DevtoolsLoad}; package-private. */

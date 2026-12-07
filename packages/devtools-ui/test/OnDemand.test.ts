@@ -346,7 +346,7 @@ describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
     await vi.waitFor(() => expect(reported).toEqual([hostError, hostError]));
   });
 
-  it("DVPRE-03: a model that refuses the options at load is Failed at the chunk, leaves the host empty, and its error reaches the page's handler", async () => {
+  it("DVPRE-03: a model that refuses the options at load is Failed at the options stage, leaves the host empty, and its error reaches the page's handler", async () => {
     stubDiagnostics(() => new Response(BODY, { status: 200 }));
     const reported = takeReported((error) => error instanceof Error && /capacity/.test(error.message));
     const outcomes: Array<DevtoolsLoad> = [];
@@ -357,7 +357,7 @@ describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
     await press();
     await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
 
-    expect(outcomes).toEqual([{ _tag: "Failed", stage: "chunk" }]);
+    expect(outcomes).toEqual([{ _tag: "Failed", stage: "options" }]);
     expect(loads()).toBe(1);
     expect(element.children.length).toBe(0);
     await vi.waitFor(() => expect(reported.length).toBe(1));
