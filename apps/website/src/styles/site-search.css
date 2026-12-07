@@ -194,15 +194,22 @@
 }
 
 /*
- * The page-level rules a standalone page sets and the docs do not: its body's line height (the docs read 1.75, which
- * is what spaces the result rows) and its gold `:focus-visible` ring, where the docs' dialog keeps the browser's own.
+ * The page-level rule a standalone page sets and the docs do not: its body's line height (the docs read 1.75, which is
+ * what spaces the result rows).
  */
 .site-nav .qadi-search dialog {
   line-height: 1.75;
 }
-.site-nav .qadi-search dialog :focus-visible {
-  outline: revert;
-  outline-offset: revert;
+
+/*
+ * Every control in the dialog takes the 2px Seal Gold ring at 2px offset, on both shells. Pagefind's input has no focus
+ * style, so it fell back to the browser's own blue box, and its clear button's `:focus` rule is a 1px teal outline under
+ * an id selector, which the second selector outranks.
+ */
+.qadi-search dialog :focus-visible,
+.qadi-search dialog #starlight__search :focus-visible {
+  outline: 2px solid oklch(0.75 0.13 80);
+  outline-offset: 2px;
 }
 
 /* The utilities the dialog's markup carries, at the lowest specificity so the trigger rules above still decide. */

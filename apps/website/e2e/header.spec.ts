@@ -488,6 +488,32 @@ for (const path of ["/features/", "/docs/"]) {
   });
 }
 
+// Pagefind's input has no focus style, so it showed the browser's blue box, and its clear button a 1px teal outline.
+test("SUX-05: the focused input and clear button in the search dialog wear the 2px Seal Gold ring at 2px offset on every shell", async ({ page, browserName }) => {
+  for (const path of ["/", "/features/", "/docs/"]) {
+    await page.goto(path, { waitUntil: "load" });
+    await openWithShortcut(page);
+    await searchInput(page).fill("roles");
+    const ring = () =>
+      page.evaluate(() => {
+        const gold = document.createElement("i");
+        gold.style.color = "oklch(0.75 0.13 80)";
+        document.body.append(gold);
+        const expected = getComputedStyle(gold).color;
+        gold.remove();
+        const active = document.activeElement;
+        if (active === null) throw new Error("nothing has focus");
+        const style = getComputedStyle(active);
+        return { control: active.className, style: style.outlineStyle, width: style.outlineWidth, offset: style.outlineOffset, matchesGold: style.outlineColor === expected };
+      });
+    expect(await ring(), `${path}: the input`).toMatchObject({ style: "solid", width: "2px", offset: "2px", matchesGold: true });
+    await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
+    const clear = await ring();
+    expect(clear.control, `${path}: Tab from the input reaches the clear button`).toContain("search-clear");
+    expect(clear, `${path}: the clear button`).toMatchObject({ style: "solid", width: "2px", offset: "2px", matchesGold: true });
+  }
+});
+
 test("SUX-05: the search dialog computes the same frame, border, input family and result colour on the landing, a standalone page and the docs", async ({
   page,
 }) => {
