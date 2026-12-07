@@ -64,7 +64,7 @@ describe("every host kind mounts through mountDevtools (DVISL-08)", () => {
 
   it.effect("an element carrying devtoolsMount leaves one host with an open root, and refuses a second mount", () =>
     Effect.gen(function* () {
-      const page = yield* mountPage(devtoolsMount({ options: {} }));
+      const page = yield* mountPage(devtoolsMount({}));
       const point = hostsOf(page.container)[0]?.parentElement;
       if (point === null || point === undefined) return yield* Effect.die(new Error("no mount point"));
 
@@ -143,9 +143,17 @@ describe("each wrapper imports only its framework, the one mount and the option 
     assert.isTrue(own.some(({ specifier }) => specifier === "../MountDevtools.ts"));
   });
 
-  it("src/effect-ui/DevtoolsMount.ts reaches `effect/ui`, the effect modules its body is written in, ../MountDevtools.ts and types of ../Options.ts", () => {
+  it("src/effect-ui/DevtoolsMount.ts reaches `effect/ui`, the effect modules its body is written in, `@qadi/core`, ../MountDevtools.ts and types of ../Options.ts", () => {
     const own = reaches[1] ?? [];
-    const framework = new Set(["effect/ui", "effect/Effect", "effect/Predicate", "effect/Schema", "effect/Stream"]);
+    const framework = new Set([
+      "effect/ui",
+      "effect/Effect",
+      "effect/Option",
+      "effect/Predicate",
+      "effect/Schema",
+      "effect/Stream",
+      "@qadi/core",
+    ]);
 
     assert.deepStrictEqual(strays(own, framework), []);
     assert.isTrue(own.some(({ specifier }) => specifier === "../MountDevtools.ts"));

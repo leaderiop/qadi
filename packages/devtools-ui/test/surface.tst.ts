@@ -8,6 +8,8 @@
 import { expect, test } from "tstyche";
 import type * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
+import { definePolicies, hasRole, makeGateRegistry } from "@qadi/core";
+import type { Policy, PolicyCatalog } from "@qadi/core";
 import type { DockModelInputs } from "@qadi/devtools";
 import { devtoolsMount } from "../src/effect-ui/index.ts";
 import { mountDevtools } from "../src/index.ts";
@@ -101,7 +103,37 @@ test("QadiDevtoolsProps are the island's own options, and the component takes th
   expect(QadiDevtools).type.toBeCallableWith({ shell: { theme: "dark" } });
 });
 
-test("devtoolsMount is issued with the island's options as its one arg", () => {
-  expect(devtoolsMount).type.toBeCallableWith({ options: {} });
-  expect(devtoolsMount).type.toBeCallableWith({ options: { shell: { placement: "right" } } });
+/** The one struct `devtoolsMount` is called with, whatever it is named by the framework's factory type. */
+type MountArgs = NonNullable<Parameters<typeof devtoolsMount>[0]>;
+
+test("devtoolsMount's args are exactly the thirteen options flat plus catalog, each optional (ADR-QD-245, DVPRE-02)", () => {
+  expect<keyof MountArgs>().type.toBe<keyof MountDevtoolsOptions | "catalog">();
+  expect<keyof MountArgs>().type.toBe<
+    | "url"
+    | "headers"
+    | "source"
+    | "catalogue"
+    | "gates"
+    | "questions"
+    | "questionsIntervalMillis"
+    | "diagnostics"
+    | "ports"
+    | "onInvalidate"
+    | "capacity"
+    | "shell"
+    | "subjectKey"
+    | "catalog"
+  >();
+  expect<MountArgs["url"]>().type.toBe<string | undefined>();
+  expect<MountArgs["subjectKey"]>().type.toBe<string | undefined>();
+  expect<MountArgs["gates"]>().type.toBe<NonNullable<MountDevtoolsOptions["gates"]> | undefined>();
+  expect<MountArgs["questions"]>().type.toBe<NonNullable<MountDevtoolsOptions["questions"]> | undefined>();
+  expect<MountArgs["catalog"]>().type.toBe<Pick<PolicyCatalog<Readonly<Record<string, Policy>>>, "resolve"> | undefined>();
+});
+
+test("devtoolsMount is issued with no arg, with a few, and with any PolicyCatalog", () => {
+  expect(devtoolsMount).type.toBeCallableWith({});
+  expect(devtoolsMount).type.toBeCallableWith({ url: "/api", subjectKey: "alice" });
+  expect(devtoolsMount).type.toBeCallableWith({ shell: { placement: "right" } });
+  expect(devtoolsMount).type.toBeCallableWith({ gates: makeGateRegistry(), catalog: definePolicies({ canRead: hasRole("Editor") }) });
 });

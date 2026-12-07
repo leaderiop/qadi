@@ -7,12 +7,14 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { afterEach, vi } from "vitest";
 import { GatePolicy, definePolicies, hasPermission, permission } from "@qadi/core";
-import type { GateInstance } from "@qadi/core";
+import type { GateInstance, PolicyRefWire } from "@qadi/core";
 import { devtoolsMount } from "../../src/effect-ui/DevtoolsMount.ts";
 import { mountDevtools } from "../../src/MountDevtools.ts";
 import { gate, gatesProp } from "../support/gatesInput.ts";
 import { decisionRecord, sourceOf } from "../support/records.ts";
+import { eventStream, held, stubFetch } from "../support/streams.ts";
 import { within } from "../support/within.ts";
 import { mountPage, settle } from "./support.ts";
 
@@ -29,6 +31,15 @@ const rowsOf = (container: HTMLElement) =>
     if (pill !== null) yield* Effect.sync(() => pill.click());
     yield* settle;
     return queries.queryAllByRole("row").filter((row) => row.getAttribute("aria-rowindex") !== "1").length;
+  });
+
+/** Waits on the real clock until `read` answers `wanted`, then asserts it, so a failure names what was read. */
+const until = (read: () => Effect.Effect<number>, wanted: number) =>
+  Effect.gen(function* () {
+    for (let i = 0; i < 100 && (yield* read()) !== wanted; i++) {
+      yield* Effect.promise(() => new Promise<void>((resolve) => setTimeout(resolve, 10)));
+    }
+    assert.strictEqual(yield* read(), wanted);
   });
 
 describe("devtoolsMount (DVISL-08)", () => {
@@ -85,9 +96,11 @@ const readPolicy = hasPermission(permission("doc", "read"));
 const writePolicy = hasPermission(permission("doc", "write"));
 const deletePolicy = hasPermission(permission("doc", "delete"));
 const catalog = definePolicies({ canRead: readPolicy });
+/** A reference some other catalog issued, which `catalog` does not name. */
+const strangerRef = definePolicies({ canWrite: writePolicy }).ref("canWrite");
 
 /** A guard that asks for `ref` by reference, as an Effect UI gate registers its policy. */
-const refGuard = (id: string, ref: string): GateInstance => ({
+const refGuard = (id: string, ref: PolicyRefWire): GateInstance => ({
   ...gate(readPolicy, { id, binding: "effect-ui" }),
   policy: GatePolicy.Ref({ ref }),
 });
@@ -110,7 +123,7 @@ describe("devtoolsMount derives the questions from the registry and a catalog (A
   const gates = gatesProp([
     refGuard("a", catalog.ref("canRead")),
     refGuard("b", catalog.ref("canRead")),
-    refGuard("c", "unknown#00000000"),
+    refGuard("c", strangerRef),
   ]);
 
   it.effect("lists one question for two gates that ask the same reference of the same resource, and none for an unresolvable reference", () =>
@@ -130,6 +143,25 @@ describe("devtoolsMount derives the questions from the registry and a catalog (A
       const page = yield* mountPage(devtoolsMount({ gates, catalog, questions }));
 
       assert.strictEqual(yield* questionsIn(page.container), 2);
+    }),
+  );
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("devtoolsMount forwards a changed subjectKey, so the dock rebuilds (ADR-QD-245, DVPRE-02)", () => {
+  it.effect("empties the open dock's log before the next subject's first record shows", () =>
+    Effect.gen(function* () {
+      const bob = held();
+      stubFetch([() => Promise.resolve(eventStream([decisionRecord({ evaluationId: "alice-row" })])), bob.answer]);
+      const page = yield* mountPage(devtoolsMount({ url: "/api", subjectKey: "alice" }));
+      yield* until(() => rowsOf(page.container), 1);
+
+      yield* page.setMount(devtoolsMount({ url: "/api", subjectKey: "bob" }));
+      yield* until(() => rowsOf(page.container), 0);
+
+      yield* Effect.sync(() => bob.send([decisionRecord({ evaluationId: "bob-row" })]));
+      yield* until(() => rowsOf(page.container), 1);
     }),
   );
 });
