@@ -12,6 +12,7 @@
  * a load is ignored, so one request is in flight at a time. After the load the island holds the one chord
  * listener: this mount releases its own first.
  */
+import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -89,8 +90,18 @@ export const makeOnDemandMount =
       if (chord !== undefined) Effect.runSync(Scope.close(chord, Exit.void));
       chord = undefined;
     };
+    // A callback that throws is the host's defect: it is rethrown on a fresh task, where the page's own error handling sees it
+    // (`window.onerror`, a reporter), and never into the mount, which has already written its state.
     const report = (outcome: DevtoolsLoad) =>
-      Effect.sync(() => options.onLoad?.(outcome)).pipe(Effect.catchCause(() => Effect.void));
+      Effect.sync(() => options.onLoad?.(outcome)).pipe(
+        Effect.catchCause((cause) =>
+          Effect.sync(() =>
+            queueMicrotask(() => {
+              throw Cause.squash(cause);
+            }),
+          ),
+        ),
+      );
 
     // The dock mounts in place of this one: its record replaces ours and its listener the one released here.
     const openWith = (eager: EagerModule, focusIf: () => boolean) =>

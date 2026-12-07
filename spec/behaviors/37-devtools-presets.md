@@ -484,9 +484,9 @@ REQUIREMENT: Only a `Read` answer (an exact 200 whose body decodes) MAY load the
 REQUIREMENT: Every outcome MUST be told to `onLoad` as a `DevtoolsLoad`: `Loaded`; `Refused { status }` for a status
              other than 200, a body that does not decode, and an opaque redirect (status 0); `Failed { stage:
              "probe" }` for a network failure; `Failed { stage: "chunk" }` for a failed import or a model that
-             refuses the options at load. The library MUST print nothing. A host's `onLoad` that throws MUST be
-             ignored, and the state MUST be written before the callback runs, so a callback cannot strand the mount
-             in Probing.
+             refuses the options at load. The library MUST print nothing. The state MUST be written before the
+             callback runs, so a host's `onLoad` that throws cannot strand the mount in Probing; its error MUST be
+             reported to the page's error handler (rethrown on a fresh microtask) and never thrown into the mount.
 
 REQUIREMENT: The loaded dock MUST be opened Expanded before its first render (no pill is drawn), MUST replace the
              on-demand handle in the element's record, and MUST leave exactly one `keydown` listener. Focus MUST

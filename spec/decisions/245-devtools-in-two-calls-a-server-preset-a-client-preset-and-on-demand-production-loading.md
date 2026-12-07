@@ -204,7 +204,8 @@ The probe is one `GET url + devtoolsPath("diagnostics")` through `HttpClient` wi
 
 The outcome is a closed union, `DevtoolsLoad`, given to `onLoad`: `Loaded`, `Refused { status }` and `Failed { stage: "probe" |
 "chunk" }`. A network failure is `Failed` at `probe`, a failed chunk import is `Failed` at `chunk`, and an opaque redirect is
-`Refused` with status 0. A refusal is invisible to the viewer and never silent to the host. The library prints nothing.
+`Refused` with status 0. A refusal is invisible to the viewer and never silent to the host. The library prints nothing. A callback that throws cannot strand the mount: the state is written first and the error is rethrown on a fresh
+microtask, so the page's own error handling sees the host's defect.
 
 `open()` only opens and is idempotent: it neither toggles nor closes, so a host button labelled "Open devtools" can never close the
 dock. After a load there is one `keydown` listener, never two. Focus lands on the selected tab only if focus is still on the element

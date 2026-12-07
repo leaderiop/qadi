@@ -285,11 +285,26 @@ describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
     let heard = 0;
     const { mount, loads } = makeMount();
     const element = host();
+    const hostError = new Error("host callback");
+    // The mount reports the host's error on a fresh microtask, where the page's own handler would see it; the test takes
+    // those errors instead of letting the runner count them as its own.
+    const reported: Array<unknown> = [];
+    const queue = globalThis.queueMicrotask;
+    vi.stubGlobal("queueMicrotask", (task: () => void) =>
+      queue(() => {
+        try {
+          task();
+        } catch (error) {
+          if (error !== hostError) throw error;
+          reported.push(error);
+        }
+      }),
+    );
     mountInto(mount, element, {
       url: "/api",
       onLoad: () => {
         heard += 1;
-        throw new Error("host callback");
+        throw hostError;
       },
     });
 
@@ -302,6 +317,7 @@ describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
     expect(route.requests()).toBeGreaterThanOrEqual(2);
     expect(loads()).toBe(1);
     expect(element.children[0]?.shadowRoot?.querySelector('[role="tab"][aria-selected="true"]')).not.toBeNull();
+    await vi.waitFor(() => expect(reported).toEqual([hostError, hostError]));
   });
 
   it("DVPRE-03: configure before the load is kept and the loaded dock shows that source's records", async () => {

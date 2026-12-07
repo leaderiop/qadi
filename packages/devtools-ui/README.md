@@ -177,7 +177,8 @@ never loads the dock. The loaded dock opens expanded, with no pill first.
 A host that wants to know how an attempt came out passes `onLoad`, which is told a closed
 `DevtoolsLoad`: `Loaded`, `Refused { status }` (the status the route answered, 0 for a redirect) or
 `Failed { stage }` (`"probe"` for a route that could not be reached, `"chunk"` for a dock that did not
-load). The library prints nothing, and a callback that throws is ignored.
+load). The library prints nothing. A callback that throws cannot strand the mount: its error is rethrown on a fresh
+microtask, where the page's own error handling sees it.
 
 ```typescript
 import { mountDevtools } from "@qadi/devtools-ui";
