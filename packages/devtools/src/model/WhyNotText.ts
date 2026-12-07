@@ -1,29 +1,89 @@
 /**
  * The sentences of a why-not reading, beside the model that holds their values.
+ *
+ * Words are UI-SPEC's Why not table, verbatim, so the island, the CLI and the MCP server read one
+ * set (ADR-QD-246). Headings and button labels are the island's, not here. A sentence is built from the
+ * value it is given and nothing else, and none is decided here: whether a line shows is the view's
+ * question, answered by the value (`omitted` is `undefined` when nothing was left out).
  */
 import type { InspectNode } from "./Inspect.ts";
-import type { WhyNot, WhyNotBlocker, WhyNotBranch } from "./WhyNot.ts";
+import { WhyNotBlocker } from "./WhyNot.ts";
+import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
+
+type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
 export interface WhyNotText {
-  readonly summary: (denied: Extract<WhyNot, { readonly _tag: "Denied" }>) => string;
+  /** The heading: how many branches could have allowed and how close the closest is. */
+  readonly summary: (denied: Denied) => string;
+  /** `{rank}. {k} requirements away: {label}`, or what an unmeasured branch did not measure. */
   readonly branchLine: (branch: WhyNotBranch) => string;
+  /** The muted `at {path}` after a branch line. */
   readonly branchPath: (branch: WhyNotBranch) => string;
   readonly denied: (leaf: InspectNode) => string;
   readonly neverAsked: (leaf: InspectNode) => string;
   readonly undetermined: (leaf: InspectNode) => string;
   readonly blocker: (blocker: WhyNotBlocker) => string;
-  readonly omitted: (denied: Extract<WhyNot, { readonly _tag: "Denied" }>) => string | undefined;
+  /** The line saying how many branches the list left out, `undefined` when it left none out. */
+  readonly omitted: (denied: Denied) => string | undefined;
+  /** The truncated-trace sentence, shown where no branch can be listed. */
   readonly undisclosed: () => string;
 }
 
+/** `1 branch`, `2 branches`: the noun follows the count, and the plural is spelled out. */
+const counted = (count: number, one: string, many: string): string =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** A blocker as a sentence: the blocker line without its glyph, which the summary reuses. */
+const blockerSentence: (blocker: WhyNotBlocker) => string = WhyNotBlocker.$match({
+  DenyRowMatched: ({ label }) => `A deny row matched: ${label}`,
+  NegatedHeld: ({ label }) => `A negated requirement held: not ${label}`,
+});
+
+const summary = ({ branches, blockers, omitted }: Denied): string => {
+  const total = branches.length + omitted;
+  const closest = branches[0];
+  if (closest === undefined) {
+    const first = blockers[0];
+    return first === undefined
+      ? "Denied. No branch could have allowed."
+      : `Denied. No branch could have allowed: ${blockerSentence(first)}`;
+  }
+  const away = counted(closest.denied.length, "requirement", "requirements");
+  if (!closest.measured) {
+    return `Denied. ${counted(total, "branch", "branches")} could have allowed; none was fully measured by this decision.`;
+  }
+  return total === 1
+    ? `Denied. 1 branch could have allowed; it is ${away} away.`
+    : `Denied. ${total} branches could have allowed; the closest is ${away} away.`;
+};
+
+/** What an unmeasured branch did not measure: only the kinds it has are said. */
+const unmeasuredLine = (branch: WhyNotBranch): string =>
+  [
+    `${branch.denied.length} denied`,
+    ...(branch.neverAsked.length === 0 ? [] : [`${branch.neverAsked.length} never asked`]),
+    ...(branch.undetermined.length === 0
+      ? []
+      : [`${branch.undetermined.length} could not be established`]),
+  ].join(", ");
+
 export const whyNotText: WhyNotText = {
-  summary: () => "",
-  branchLine: () => "",
-  branchPath: () => "",
-  denied: () => "",
-  neverAsked: () => "",
-  undetermined: () => "",
-  blocker: () => "",
-  omitted: () => "",
-  undisclosed: () => "",
+  summary,
+  branchLine: (branch) =>
+    `${branch.rank}. ${
+      branch.measured
+        ? `${counted(branch.denied.length, "requirement", "requirements")} away`
+        : unmeasuredLine(branch)
+    }: ${branch.label}`,
+  branchPath: (branch) => `at ${branch.path}`,
+  denied: (leaf) => `✕ denied: ${leaf.label}`,
+  neverAsked: (leaf) => `○ never asked: ${leaf.label}`,
+  undetermined: (leaf) => `! could not be established: ${leaf.label}`,
+  blocker: (blocker) => `✕ ${blockerSentence(blocker)}`,
+  omitted: ({ omitted, bound }) =>
+    omitted === 0
+      ? undefined
+      : `${counted(omitted, "more branch", "more branches")} not listed. The list shows the closest ${bound}.`,
+  undisclosed: () =>
+    "Trace not disclosed below the root, so no branch can be listed. This decision was hydrated from a payload that did not carry one.",
 };

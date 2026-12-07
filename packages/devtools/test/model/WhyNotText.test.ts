@@ -1,5 +1,5 @@
 /**
- * The why-not sentences, each against the exact string UI-SPEC's Why not table gives (D-25).
+ * The why-not sentences, each against the exact string UI-SPEC's Why not table gives (ADR-QD-246).
  */
 import { assert, describe, it } from "@effect/vitest";
 import { hasRole } from "@qadi/core";
