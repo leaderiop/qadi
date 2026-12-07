@@ -75,7 +75,7 @@ describe("a row whose resource was reduced", () => {
     assert.include(first?.textContent ?? "", "(erased)");
     assert.strictEqual(
       first?.querySelector("[data-testid='qadi-erased-mark']")?.getAttribute("title"),
-      "2 resource fields erased by this record's redaction",
+      "erased by this record's redaction: 2 resource fields",
     );
     assert.notInclude(second?.textContent ?? "", "(erased)");
   });

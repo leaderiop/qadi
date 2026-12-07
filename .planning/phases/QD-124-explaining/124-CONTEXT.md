@@ -474,6 +474,8 @@ All decisions below were made autonomously on 2026-12-07 under the owner's stand
 
 **Owner approval, fourth round (2026-12-07):** the owner answered "Keep it" to F: the two whole-snapshot pins in `packages/devtools/test/model/ModelBounds.test.ts` ("every row has the kind…" and "empty") gaining the row `whyNot: Ring{50, 0}` (plan 14, commit 25cc83c22) are part of A. No existing row changed.
 
+**Owner approval, fifth round (2026-12-08):** the owner answered "Follow the spec" to G: the Log erased mark's `title` mirrors `erasedText` (UI-SPEC), so `packages/devtools-ui/test/ported/DecisionLog.test.ts`'s title expectation changes from "2 resource fields erased by this record's redaction" to "erased by this record's redaction: 2 resource fields" (plan 19).
+
 **Flagged for the owner (approved, see above):**
 1. **D-24, a denied row opens on Why not.** Existing island tests that select a denied row and read the explanation tree
    as the first visible panel would change. Recommended: approve; those tests select the Explanation sub-view first.

@@ -228,7 +228,7 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
             className="qd-muted"
             data-testid="qadi-erased-mark"
             aria-describedby={erasedDescribed}
-            title={`${view.erased} erased by this record's redaction`}
+            title={view.erasedDetail}
           >
             {" (erased)"}
             {view.erasedDetail !== undefined && (
