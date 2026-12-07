@@ -74,6 +74,12 @@ export const gridWindow = (input: GridWindowInput): GridWindow => {
  */
 export const PARTNER_KEY = "p";
 
+/** The key that marks the focused row as point A, or clears A when the row already is it (BEH-QD-988). Plain `m`, on the same terms as {@link PARTNER_KEY}. */
+export const MARK_KEY = "m";
+
+/** The key that compares the focused row with point A: it sets point B to the row. Plain `c`, on the same terms as {@link PARTNER_KEY}. */
+export const COMPARE_KEY = "c";
+
 /** One filtered row as the pair rule reads it: its entry key and the evaluation it belongs to. */
 export interface PairMember {
   readonly key: string;
@@ -95,11 +101,13 @@ export const pairPartner = (focus: string, rows: ReadonlyArray<PairMember>): str
   return next === undefined || next.key === focus ? undefined : next.key;
 };
 
-/** What a grid key asks for: move focus to a row, open a row, or return to the newest row. */
+/** What a grid key asks for: move focus to a row, open a row, return to the newest row, or mark or compare the focused row. */
 export type GridCommand = Data.TaggedEnum<{
   Move: { readonly key: string };
   Inspect: { readonly key: string };
   Follow: {};
+  Mark: { readonly key: string };
+  Compare: { readonly key: string };
 }>;
 
 /** Constructors and guards for {@link GridCommand}. */
@@ -159,6 +167,14 @@ export const gridKey = (
       const focused = keys[at];
       const partner = focused === undefined ? undefined : partnerOf(focused);
       return partner === undefined || !keys.includes(partner) ? undefined : GridCommand.Inspect({ key: partner });
+    }),
+    Match.when(MARK_KEY, () => {
+      const focused = keys[at];
+      return focused === undefined ? undefined : GridCommand.Mark({ key: focused });
+    }),
+    Match.when(COMPARE_KEY, () => {
+      const focused = keys[at];
+      return focused === undefined ? undefined : GridCommand.Compare({ key: focused });
     }),
     Match.orElse(() => undefined),
   );

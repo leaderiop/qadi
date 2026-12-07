@@ -16,6 +16,7 @@ import type { Filters } from "@qadi/devtools";
 import type { IslandInput, IslandRenderer } from "../Mount.ts";
 import { makeAnnouncer } from "../state/Announcer.ts";
 import { makeGridSession } from "../state/GridSession.ts";
+import { makePointsSession } from "../state/PointsSession.ts";
 import { TAB_ORDER } from "../state/Tabs.ts";
 import { mountPopover } from "./Popover.tsx";
 import { Dock } from "./Shell.tsx";
@@ -51,6 +52,7 @@ export const dockRenderer: IslandRenderer = {
       (release) => Effect.sync(release),
     );
     const grid = yield* makeGridSession(model.timeline, filters);
+    const points = yield* makePointsSession();
     const viewport = viewportOf(root);
     const container = yield* Effect.acquireRelease(
       Effect.sync(() => {
@@ -65,7 +67,7 @@ export const dockRenderer: IslandRenderer = {
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);
-        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} />);
+        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} points={points} />);
         return react;
       }),
       (react) => Effect.sync(() => react.unmount()),

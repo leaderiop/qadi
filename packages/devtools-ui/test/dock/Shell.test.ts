@@ -13,6 +13,7 @@ import { Dock } from "../../src/dock/Shell.tsx";
 import { mountDevtools } from "../../src/MountDevtools.ts";
 import { PREFERENCES_KEY } from "../../src/Preferences.ts";
 import { makeGridSession } from "../../src/state/GridSession.ts";
+import { makePointsSession } from "../../src/state/PointsSession.ts";
 import { sizeBounds } from "../../src/state/Shell.ts";
 import { TAB_ORDER } from "../../src/state/Tabs.ts";
 import { mountDock, nameOf, within } from "../support/mountDock.ts";
@@ -538,10 +539,12 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
       host.remove();
     });
     const grid = Effect.runSync(makeGridSession(dock.model.timeline, makeExternalStore<Filters>(noFilters)).pipe(Scope.provide(scope)));
+    const points = Effect.runSync(makePointsSession().pipe(Scope.provide(scope)));
     await inAct(() =>
       react.render(
         createElement(Dock, {
           grid,
+          points,
           root: dock.root,
           model: dock.model,
           sessions: dock.sessions,

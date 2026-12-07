@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { erasedText } from "@qadi/devtools";
+import { bodyRows, decisionRecord, mountOpen } from "../support/fixtures.ts";
+import { inAct } from "./act.ts";
+
+beforeEach(() => localStorage.clear());
+
+const key = (name: string, init: KeyboardEventInit = {}): KeyboardEvent =>
+  new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init });
+
+const press = (target: Element, name: string, init: KeyboardEventInit = {}): Promise<boolean> =>
+  inAct(() => target.dispatchEvent(key(name, init)));
+
+/** A record that carries every id, a policy ref and an erased resource id, and one that carries none. */
+const rich = () =>
+  decisionRecord({
+    evaluationId: "ev-rich",
+    at: 1,
+    traceId: "t-1",
+    spanId: "s-1",
+    policyRef: "docs#abc",
+    resource: { id: "doc-1" },
+    erased: { resourceId: 1 },
+  });
+const bare = () => decisionRecord({ evaluationId: "ev-bare", at: 2 });
+
+const rowOf = (rows: ReadonlyArray<HTMLElement>, id: string): HTMLElement => {
+  const row = rows.find((candidate) => candidate.querySelector(".qd-col-id")?.textContent?.includes(id) === true);
+  if (row === undefined) throw new Error(`no row ${id}`);
+  return row;
+};
+
+describe("the log row's id, policy and erased columns (BEH-QD-986)", () => {
+  it("reads the ids, the policy ref and the erased description in the row, each described by a hidden span", async () => {
+    const dock = await mountOpen([rich(), bare()]);
+    const row = rowOf(bodyRows(dock), "ev-rich");
+
+    const idCell = row.querySelector<HTMLElement>(".qd-col-id");
+    const described = idCell?.getAttribute("aria-describedby");
+    expect(described).not.toBeNull();
+    expect(idCell?.querySelector(`#${described ?? ""}`)?.textContent).toBe("trace t-1 · span s-1");
+    expect(idCell?.querySelector(".qd-visually-hidden")).not.toBeNull();
+    expect(idCell?.getAttribute("title")).toBe("trace t-1 · span s-1");
+    expect(row.querySelector(".qd-col-policy")?.textContent).toBe("docs#abc");
+
+    const mark = row.querySelector<HTMLElement>("[data-testid=qadi-erased-mark]");
+    const markDescription = mark?.getAttribute("aria-describedby");
+    expect(markDescription).not.toBeNull();
+    expect(mark?.querySelector(`#${markDescription ?? ""}`)?.textContent).toBe(erasedText({ resourceId: 1 }));
+
+    const plain = rowOf(bodyRows(dock), "ev-bare");
+    expect(plain.querySelector(".qd-col-policy")?.textContent).toBe("inline");
+    expect(plain.querySelector(".qd-col-id")?.hasAttribute("aria-describedby")).toBe(false);
+    expect(plain.querySelector("[data-testid=qadi-erased-mark]")).toBeNull();
+  });
+
+  it("tags a row `A` in the id cell on `m` and announces it, and `m` again clears it", async () => {
+    const dock = await mountOpen([rich(), bare()]);
+    const grid = dock.within.getByRole("grid", "Decisions");
+    const row = rowOf(bodyRows(dock), "ev-rich");
+    await inAct(() => row.focus());
+
+    await press(grid, "m");
+
+    expect(rowOf(bodyRows(dock), "ev-rich").querySelector(".qd-col-id .qd-point")?.textContent).toBe("A");
+    expect(rowOf(bodyRows(dock), "ev-rich").querySelector(".qd-col-env .qd-visually-hidden")?.textContent).toBe("point A, ");
+    expect(dock.root.querySelector("[role=status]")?.textContent).toBe("Point A marked.");
+
+    await press(grid, "m");
+    expect(dock.root.querySelector(".qd-point")).toBeNull();
+    expect(dock.root.querySelector("[role=status]")?.textContent).toBe("Point A cleared.");
+  });
+});

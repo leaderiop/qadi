@@ -2,14 +2,15 @@
  * What one log row says, as plain text and closed values (ADR-QD-242, DVISL-04).
  *
  * The cells are the subject, action and resource of the decision, the resource's id (or its
- * keys when it has none), the duration only a decided record has, the pair cue and the erased mark.
+ * keys when it has none), the duration only a decided record has, the pair cue, the erased mark, the
+ * evaluation id with the trace and span ids it is described by, and the policy (BEH-QD-986).
  * Nothing here imports React or Effect UI, so a renderer projects a row and writes no word of its own
  * (INV-QD-478). A column a record has no value for renders blank, because writing `undefined` into a
  * cell is how a reader comes to believe a field held that string.
  */
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
-import { displayOfVerdict, entryKey, erasedInputOf, explanationFix, explanationText, verdictOf } from "@qadi/devtools";
+import { displayOfVerdict, entryKey, erasedInputOf, erasedText, explanationFix, explanationText, verdictOf } from "@qadi/devtools";
 import type { Counts, DockExplanation, PairedEntry, TimelineEntry, Verdict } from "@qadi/devtools";
 import { PARTNER_KEY } from "./Grid.ts";
 import { treatmentOf } from "./VerdictTreatment.ts";
@@ -61,6 +62,14 @@ export interface LogRowView {
   /** The pair cell's description: the key that moves to the partner; `undefined` with no pair. */
   readonly pairHint: string | undefined;
   readonly evaluationId: string;
+  /** The record's trace id, or blank when it carries none. */
+  readonly traceId: string;
+  /** The record's span id, or blank when it carries none. */
+  readonly spanId: string;
+  /** The policy cell: the record's `policyRef`, `inline` for a decision with none, blank for an unattached outcome. */
+  readonly policy: string;
+  /** What the record's redaction erased, as `erasedText` says it; `undefined` when nothing was erased (or the row is an unattached outcome). */
+  readonly erasedDetail: string | undefined;
   readonly differs: boolean;
   readonly continues: boolean;
 }
@@ -84,11 +93,21 @@ const durationOf = (entry: TimelineEntry): string => {
   return outcome._tag === "Decided" ? String(outcome.decision.durationMillis) : "";
 };
 
+/** The `id` cell's description: `trace {traceId} · span {spanId}`, a part left out when the record has none, `undefined` with neither. */
+export const idDescription = (view: Pick<LogRowView, "traceId" | "spanId">): string | undefined => {
+  const parts = [
+    ...(view.traceId === "" ? [] : [`trace ${view.traceId}`]),
+    ...(view.spanId === "" ? [] : [`span ${view.spanId}`]),
+  ];
+  return parts.length === 0 ? undefined : parts.join(" · ");
+};
+
 /** The cells of `row`. */
 export const logRowView = (row: PairedEntry): LogRowView => {
   const { entry } = row;
   const decision = entry._tag === "TimelineDecision" ? entry.decision : undefined;
   const pair = pairCue(row);
+  const record = entry._tag === "TimelineDecision" ? entry.decision : entry.obligations;
   return {
     key: entryKey(entry),
     environment: entry.environment,
@@ -101,6 +120,10 @@ export const logRowView = (row: PairedEntry): LogRowView => {
     pair,
     pairHint: pairHint(pair),
     evaluationId: entry.evaluationId,
+    traceId: record.traceId ?? "",
+    spanId: record.spanId ?? "",
+    policy: decision === undefined ? "" : (decision.policyRef ?? "inline"),
+    erasedDetail: decision === undefined ? undefined : erasedText(decision.erased),
     differs: row.disagrees,
     continues: row.role === "Continuation",
   };

@@ -24,6 +24,7 @@ import type { IslandSessions } from "../Mount.ts";
 import type { DockPlacement } from "../Options.ts";
 import type { Announcer } from "../state/Announcer.ts";
 import type { GridSession } from "../state/GridSession.ts";
+import type { PointsSession } from "../state/PointsSession.ts";
 import { pillView } from "../state/Pill.ts";
 import { ShellState, dragSize, lensControl, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
 import type { LensAction } from "../state/Shell.ts";
@@ -77,6 +78,8 @@ export interface DockProps {
   readonly viewport: ViewportStores;
   /** The log grid's session, built by the renderer so its focus and anchor outlive a visit to another tab. */
   readonly grid: GridSession;
+  /** The two marked log points, built by the renderer beside the grid session for the same reason. */
+  readonly points: PointsSession;
 }
 
 // What the shell's two states focus when they arrive; a closed row per state.
@@ -304,9 +307,10 @@ function OpenDock(props: {
   readonly ids: ShellIds;
   readonly viewport: ViewportStores;
   readonly grid: GridSession;
+  readonly points: PointsSession;
   readonly announce: Announcer["announce"];
 }): ReactElement {
-  const { placement, size, root, model, sessions, ids, viewport, grid, announce } = props;
+  const { placement, size, root, model, sessions, ids, viewport, grid, points, announce } = props;
   const tab = useStore(model.dock).tab;
   // The timeline's stop is drawn above every timeline screen but the Log; the Log draws its own, and the card is silent.
   const stop = timelineStopCardAbove(tab, useStore(model.explanation));
@@ -325,7 +329,7 @@ function OpenDock(props: {
           data-focus="panel"
         >
           {stop !== undefined && <StoppedBox view={stop} onRestart={() => model.timelineStatus.restart()} />}
-          {tab === "log" && <Log root={root} model={model} grid={grid} titleId={ids.logTitle} />}
+          {tab === "log" && <Log root={root} model={model} grid={grid} points={points} announce={announce} titleId={ids.logTitle} />}
           {tab === "inspector" && <Inspector model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />}
           {tab === "policies" && <PolicyExplorer session={model.explorer} />}
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} />}
@@ -356,7 +360,7 @@ function LiveRegions({ announcer }: Pick<DockProps, "announcer">): ReactElement 
 
 /** The island's root component: the pill or the open dock, and both live regions, present from mount. */
 export function Dock(props: DockProps): ReactElement {
-  const { root, model, sessions, announcer, ids, viewport, grid } = props;
+  const { root, model, sessions, announcer, ids, viewport, grid, points } = props;
   const shell = useStore(sessions.shell.state);
   const arrivedFrom = useRef<ShellState["_tag"] | undefined>(undefined);
 
@@ -393,6 +397,7 @@ export function Dock(props: DockProps): ReactElement {
             ids={ids}
             viewport={viewport}
             grid={grid}
+            points={points}
             announce={announcer.announce}
           />
         ),

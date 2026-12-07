@@ -139,14 +139,14 @@ const SHELL_RULES: ReadonlyArray<string> = [
  *
  * The grid is a CSS grid whose template is the custom property `--qd-cols`, shared by the header and every
  * row, so a narrow dock changes one property and hides the cells, never renders a second time. The dock's
- * body is the size container (`.qd-dock-body`): below 560 px the `ms` and `evaluation` columns go, below
- * 400 px the `pair` column too, and a hidden cue is still said by a visually hidden span in the row's first
- * cell. Rows are 28 px and absolutely positioned at `--qd-row`, inside a rowgroup whose height is `--qd-rows`
+ * body is the size container (`.qd-dock-body`): below 720 px the `policy` column goes, below 560 px `ms` and `id`
+ * too, below 400 px the `pair` column, and a hidden cue or point tag is still said by a visually hidden span in the
+ * row's first cell. Rows are 28 px and absolutely positioned at `--qd-row`, inside a rowgroup whose height is `--qd-rows`
  * rows, both written through the CSSOM. The states follow the UI contract's precedence by source order: the
  * later rule wins on background, and the cue stays as text.
  */
 const ROW_PX = "28px";
-const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px";
+const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px minmax(0, 1fr)";
 const LOG_RULES: ReadonlyArray<string> = [
   `.qd-log { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); }`,
   `.qd-log-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); }`,
@@ -167,7 +167,8 @@ const LOG_RULES: ReadonlyArray<string> = [
   `.qd-row--selected { background: var(--qd-select); box-shadow: inset 3px 0 0 var(--qd-accent); }`,
   `.qd-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
   `.qd-col-ms { text-align: right; font-variant-numeric: tabular-nums; color: var(--qd-muted); }`,
-  `.qd-col-evaluation { color: var(--qd-muted); }`,
+  `.qd-col-id, .qd-col-policy { color: var(--qd-muted); }`,
+  `.qd-point { margin-right: var(--qd-space-xs); color: var(--qd-text); background: var(--qd-select); }`,
   `.qd-pair { color: var(--qd-muted); }`,
   `.qd-pair--differs { color: var(--qd-warn); font-weight: 600; }`,
   `.qd-tag { display: inline-block; max-width: 100%; padding: 0 var(--qd-space-xs); overflow: hidden; text-overflow: ellipsis; vertical-align: middle; border: 1px solid var(--qd-border); font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; }`,
@@ -182,7 +183,8 @@ const LOG_RULES: ReadonlyArray<string> = [
   `.qd-card-body { margin: var(--qd-space-sm) 0 0; }`,
   `.qd-card-fix { margin: var(--qd-space-sm) 0 0; color: var(--qd-muted); }`,
   `.qd-notice { padding: var(--qd-space-xs) var(--qd-space-sm); background: var(--qd-warn-tint); border: 1px solid var(--qd-warn); font-weight: 600; }`,
-  `@container (width < 560px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 88px; } .qd-col-ms, .qd-col-evaluation { display: none; } }`,
+  `@container (width < 720px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px; } .qd-col-policy { display: none; } }`,
+  `@container (width < 560px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 88px; } .qd-col-ms, .qd-col-id { display: none; } }`,
   `@container (width < 400px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px; } .qd-col-pair { display: none; } }`,
 ];
 

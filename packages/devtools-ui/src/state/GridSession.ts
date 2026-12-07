@@ -140,6 +140,9 @@ export const makeGridSession = Effect.fn("qadi.devtoolsUi.makeGridSession")(func
       // Opening a row leaves focus on it: the focused row for Enter and Space, the partner for the partner key.
       Inspect: ({ key: target }) => focusRow(target),
       Follow: () => focusRow(keys[keys.length - 1] ?? ""),
+      // Marking and comparing leave focus where it is: the renderer hands the key to the points session.
+      Mark: () => undefined,
+      Compare: () => undefined,
     });
     // End and Ctrl+End return to Following whatever they moved focus to.
     if (event.key === "End") jumpToLatest();

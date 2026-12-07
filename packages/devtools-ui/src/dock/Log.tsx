@@ -19,7 +19,9 @@ import { StoppedFeed, noFilters } from "@qadi/devtools";
 import type { DockModel, Verdict } from "@qadi/devtools";
 import {
   GridCommand,
+  COMPARE_KEY,
   GridFollow,
+  MARK_KEY,
   ROW_HEIGHT,
   ariaRowCount,
   ariaRowIndex,
@@ -30,7 +32,9 @@ import {
   tabStopKey,
 } from "../state/Grid.ts";
 import type { GridSession } from "../state/GridSession.ts";
-import { LogBody, VERDICT_OPTIONS, countsLine, isStripedRow, logBody, logRowView } from "../state/LogRow.ts";
+import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView } from "../state/LogRow.ts";
+import { compareButton, markButton, pointTag } from "../state/PointsSession.ts";
+import type { PointButton, Points, PointsSession } from "../state/PointsSession.ts";
 import { stopCardOf } from "../state/StopCard.ts";
 import type { LogRowView } from "../state/LogRow.ts";
 import { StoppedBox } from "./panels/StoppedBox.tsx";
@@ -42,11 +46,15 @@ export interface LogProps {
   readonly root: ShadowRoot;
   readonly model: DockModel;
   readonly grid: GridSession;
+  /** The two marked points, built by the renderer so they outlive a visit to another tab. */
+  readonly points: PointsSession;
+  /** Says what a mark or a refused compare did, in the polite region. */
+  readonly announce: (text: string) => void;
   /** The id of the explanation's title, which labels its region; minted by the mount. */
   readonly titleId: string;
 }
 
-const COLUMNS = ["env", "subject", "action", "resource", "verdict", "ms", "pair", "evaluation"] as const;
+const COLUMNS = ["env", "subject", "action", "resource", "verdict", "ms", "pair", "id", "policy"] as const;
 
 const classes = (...parts: ReadonlyArray<string | false>): string => parts.filter((part) => part !== false).join(" ");
 
@@ -78,8 +86,41 @@ function Segment<A extends string>(props: {
   );
 }
 
-function LogToolbar({ model }: Pick<LogProps, "model">): ReactElement {
+/** A toolbar button that acts on the selected row; when it cannot, it says why beside itself and as its description. */
+function PointControl(props: {
+  readonly button: PointButton;
+  readonly shortcut: string;
+  readonly reasonId: string;
+  readonly onAct: () => void;
+}): ReactElement {
+  const { button, shortcut, reasonId, onAct } = props;
+  return (
+    <>
+      <button
+        className="qd-button"
+        type="button"
+        aria-keyshortcuts={shortcut}
+        aria-disabled={button.reason !== undefined}
+        aria-describedby={button.reason === undefined ? undefined : reasonId}
+        onClick={() => {
+          if (button.reason === undefined) onAct();
+        }}
+      >
+        {button.label}
+      </button>
+      {button.reason !== undefined && (
+        <span className="qd-muted" id={reasonId}>
+          {button.reason}
+        </span>
+      )}
+    </>
+  );
+}
+
+function LogToolbar({ model, points, announce, titleId }: Pick<LogProps, "model" | "points" | "announce" | "titleId">): ReactElement {
   const dock = useStore(model.dock);
+  const marked = useStore(points.points);
+  const selected = dock.selectedKey;
   const paused = useSyncExternalStore(model.timeline.subscribe, model.timeline.isPaused);
   const { filters, environments } = dock;
   const current = (): typeof filters => model.dock.getSnapshot().filters;
@@ -121,6 +162,22 @@ function LogToolbar({ model }: Pick<LogProps, "model">): ReactElement {
       <span className="qd-muted" data-testid="qadi-counts">
         {countsLine(dock.counts)}
       </span>
+      {/* Each acts on the selected row; the keys act on the focused one. */}
+      <PointControl
+        button={markButton(marked, selected)}
+        shortcut={MARK_KEY}
+        reasonId={`${titleId}-mark`}
+        onAct={() => selected !== undefined && announce(points.mark(selected))}
+      />
+      <PointControl
+        button={compareButton(marked, selected)}
+        shortcut={COMPARE_KEY}
+        reasonId={`${titleId}-compare`}
+        onAct={() => {
+          const refusal = selected === undefined ? undefined : points.compare(selected);
+          if (refusal !== undefined) announce(refusal);
+        }}
+      />
     </div>
   );
 }
@@ -131,18 +188,32 @@ function Cell(props: {
   readonly hidden?: true;
   /** The cell's description: its hover text and, to a reader that reaches the cell, what it adds to its name. */
   readonly title?: string | undefined;
+  /** The id of a visually hidden description span inside the cell, which names the cell's description. */
+  readonly describedBy?: string | undefined;
 }): ReactElement {
   return (
-    <div role="gridcell" className={`qd-cell qd-col-${props.column}`} aria-hidden={props.hidden} title={props.title}>
+    <div
+      role="gridcell"
+      className={`qd-cell qd-col-${props.column}`}
+      aria-hidden={props.hidden}
+      aria-describedby={props.describedBy}
+      title={props.title}
+    >
       {props.children}
     </div>
   );
 }
 
-function RowCells({ view }: { readonly view: LogRowView }): ReactElement {
+function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" | undefined; readonly idBase: string }): ReactElement {
+  const { view, point, idBase } = props;
+  const idText = idDescription(view);
+  const idDescribed = idText === undefined ? undefined : `${idBase}-id`;
+  const erasedDescribed = view.erasedDetail === undefined ? undefined : `${idBase}-erased`;
   return (
     <>
       <Cell column="env">
+        {/* Said here as the id cell is, because a narrow dock hides it. */}
+        {point !== undefined && <span className="qd-visually-hidden">{`point ${point}, `}</span>}
         {/* A narrow dock hides the pair column, so the cue is also said here, where it is never hidden. */}
         {view.pair !== undefined && <span className="qd-visually-hidden">{`${view.pair} `}</span>}
         {view.pairHint !== undefined && <span className="qd-visually-hidden">{`${view.pairHint} `}</span>}
@@ -153,8 +224,18 @@ function RowCells({ view }: { readonly view: LogRowView }): ReactElement {
       <Cell column="resource">
         {view.resource}
         {view.erased !== undefined && (
-          <span className="qd-muted" data-testid="qadi-erased-mark" title={`${view.erased} erased by this record's redaction`}>
+          <span
+            className="qd-muted"
+            data-testid="qadi-erased-mark"
+            aria-describedby={erasedDescribed}
+            title={`${view.erased} erased by this record's redaction`}
+          >
             {" (erased)"}
+            {view.erasedDetail !== undefined && (
+              <span className="qd-visually-hidden" id={erasedDescribed}>
+                {view.erasedDetail}
+              </span>
+            )}
           </span>
         )}
       </Cell>
@@ -166,13 +247,23 @@ function RowCells({ view }: { readonly view: LogRowView }): ReactElement {
       <Cell column="pair" hidden title={view.pairHint}>
         <span className={classes("qd-pair", view.differs && "qd-pair--differs")}>{view.pair}</span>
       </Cell>
-      <Cell column="evaluation">{view.evaluationId}</Cell>
+      <Cell column="id" describedBy={idDescribed} title={idText}>
+        {point !== undefined && <span className="qd-tag qd-point">{point}</span>}
+        {view.evaluationId}
+        {idText !== undefined && (
+          <span className="qd-visually-hidden" id={idDescribed}>
+            {idText}
+          </span>
+        )}
+      </Cell>
+      <Cell column="policy">{view.policy}</Cell>
     </>
   );
 }
 
-function DecisionGrid({ root, model, grid }: Pick<LogProps, "root" | "model" | "grid">): ReactElement {
+function DecisionGrid({ root, model, grid, points, announce, titleId }: Pick<LogProps, "root" | "model" | "grid" | "points" | "announce" | "titleId">): ReactElement {
   const dock = useStore(model.dock);
+  const marked: Points = useStore(points.points);
   const keys = useStore(grid.keys);
   const window = useStore(grid.window);
   const focusKey = useStore(grid.focusKey);
@@ -261,6 +352,11 @@ function DecisionGrid({ root, model, grid }: Pick<LogProps, "root" | "model" | "
           event.preventDefault();
           if (grid.focusKey.getSnapshot() !== before) moved.current = true;
           if (GridCommand.$is("Inspect")(command)) inspect(command.key);
+          if (GridCommand.$is("Mark")(command)) announce(points.mark(command.key));
+          if (GridCommand.$is("Compare")(command)) {
+            const refusal = points.compare(command.key);
+            if (refusal !== undefined) announce(refusal);
+          }
         }}
       >
         <div className="qd-row qd-row--header" role="row" aria-rowindex={1}>
@@ -300,7 +396,7 @@ function DecisionGrid({ root, model, grid }: Pick<LogProps, "root" | "model" | "
                 onFocus={() => grid.focusRow(view.key)}
                 onClick={() => inspect(view.key)}
               >
-                <RowCells view={view} />
+                <RowCells view={view} point={pointTag(marked, view.key)} idBase={`${titleId}-r${String(index)}`} />
               </div>,
             ];
           })}
@@ -322,14 +418,14 @@ function DecisionGrid({ root, model, grid }: Pick<LogProps, "root" | "model" | "
  * A stop's card (`StoppedBox`) carries the stop's whole text and its way out, so the explanation's own card and
  * one-line notice give way to it rather than say the same words twice; the rows, if there are any, stay.
  */
-export function Log({ root, model, grid, titleId }: LogProps): ReactElement {
+export function Log({ root, model, grid, points, announce, titleId }: LogProps): ReactElement {
   const dock = useStore(model.dock);
   const explanation = useStore(model.explanation);
   const body = logBody({ records: dock.counts.decisions + dock.counts.orphans, rows: dock.rows.length, explanation });
   const stop = stopCardOf(explanation);
   return (
     <div className="qd-log">
-      <LogToolbar model={model} />
+      <LogToolbar model={model} points={points} announce={announce} titleId={titleId} />
       {stop !== undefined && (
         <StoppedBox
           view={stop}
@@ -367,7 +463,7 @@ export function Log({ root, model, grid, titleId }: LogProps): ReactElement {
                 <span id={titleId}>{notice}</span>
               </div>
             )}
-            <DecisionGrid root={root} model={model} grid={grid} />
+            <DecisionGrid root={root} model={model} grid={grid} points={points} announce={announce} titleId={titleId} />
           </>
         ),
       })}
