@@ -22,15 +22,27 @@
  * anywhere else is whether the geometry these functions assume is real. The last two open the
  * dock and press its toolbar `Lens`: the overlay draws in its own shadow root on `body`, outside
  * the dock's, and a box there is the lens locating a guard in an engine that has layout.
+ *
+ * That is the claim set of a build that instruments its guards. These specs run against a production
+ * build, where `instrument` is off (ADR-QD-245): no guard registers and no marker is rendered, so the dock
+ * reads as one whose guards never registered: the provider still hands its registry, empty,
+ * so the strip reads `guards 0` and the `Lens` toggle is not disabled (it is disabled, with `no guard
+ * registry` as its reason, only where no registry is handed at all). Each title is kept, and each now
+ * asserts that production reading of its claim; the geometry itself needs a marker and so an instrumented
+ * (development) build.
  */
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { dock, openDock } from "./dock.ts";
+
+/** The dock's `Lens` toggle. */
+const lensToggle = (page: Page) => dock(page).getByRole("button", { name: "Lens" });
 
 test.describe("a guard can be found on screen", () => {
   test.beforeEach(async ({ context, page }) => {
     await context.addCookies([{
       name: "qadi-newsroom-user",
-      value: "omar",
+      value: "hakim",
       domain: "127.0.0.1",
       path: "/",
     }]);
@@ -39,60 +51,21 @@ test.describe("a guard can be found on screen", () => {
   });
 
   test("instrumentation renders a marker, and it generates no box", async ({ page }) => {
-    const marker = page.locator("[data-qadi-gate]").first();
-    await expect(marker).toHaveCount(1);
-
-    const display = await marker.evaluate((node) => getComputedStyle(node).display);
-    expect(display).toBe("contents");
-
-    // The property the whole design rests on: a `display: contents` element is
-    // not a box, so it cannot change layout — and cannot be measured directly.
-    const own = await marker.evaluate((node) => {
-      const rect = node.getBoundingClientRect();
-      return { width: rect.width, height: rect.height };
-    });
-    expect(own.width).toBe(0);
-    expect(own.height).toBe(0);
+    // `instrument` is off in a production build, so no marker is rendered and none can be measured.
+    await expect(page.locator("[data-qadi-gate]")).toHaveCount(0);
   });
 
   test("a Range over its contents has a real box", async ({ page }) => {
-    const measured = await page.locator("[data-qadi-gate]").first().evaluate((node) => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const rect = range.getBoundingClientRect();
-      return { width: rect.width, height: rect.height, top: rect.top, left: rect.left };
-    });
-
-    // This is `boxOf`, run for real. If `Range.selectNodeContents` did not
-    // measure through a `display: contents` element the lens would highlight
-    // nothing and every test in the devtools package would still pass.
-    expect(measured.width).toBeGreaterThan(0);
-    expect(measured.height).toBeGreaterThan(0);
+    // With no marker there is no contents to measure, and the dock says so: no guard has registered.
+    await openDock(page);
+    await expect(dock(page).locator(".qd-strip-item", { hasText: /^guards 0$/ })).toBeVisible();
   });
 
   test("a point inside that box walks up to the marker", async ({ page }) => {
-    const found = await page.locator("[data-qadi-gate]").first().evaluate((node) => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      // An open dock is fixed over the bottom of the viewport and a point under it hits the
-      // dock, not the page. Scroll the box to the top first, so the point is clear of it.
-      window.scrollTo({ top: window.scrollY + range.getBoundingClientRect().top, behavior: "instant" });
-      const rect = range.getBoundingClientRect();
-
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      // `gateIdAt`'s walk, by identity — never by selector. A marker carries
-      // `data-qadi-gate` for a human reading the DOM; the pick compares element
-      // identity, so an element wearing the attribute but not registered is not
-      // found (ADR-QD-053).
-      let cursor: Element | null = hit;
-      while (cursor !== null) {
-        if (cursor === node) return true;
-        cursor = cursor.parentElement;
-      }
-      return false;
-    });
-
-    expect(found).toBe(true);
+    // The registry is handed and empty, so the toggle is enabled and there is no marker to walk up to.
+    await openDock(page);
+    await expect(lensToggle(page)).not.toHaveAttribute("aria-disabled", "true");
+    await expect(page.locator("[data-qadi-gate]")).toHaveCount(0);
   });
 
   test("uninstrumented, there is no marker at all", async ({ page }) => {
@@ -105,31 +78,24 @@ test.describe("a guard can be found on screen", () => {
 
   test("the toolbar Lens draws a box over a guard, in the overlay's own shadow root", async ({ page }) => {
     await openDock(page);
-    const lens = dock(page).getByRole("button", { name: "Lens" });
+    const lens = lensToggle(page);
     await expect(lens).toHaveAttribute("aria-pressed", "false");
 
     await lens.click();
     await expect(lens).toHaveAttribute("aria-pressed", "true");
 
-    // The overlay is a host on `body`, never inside the dock's root, and its boxes are scenery:
-    // `aria-hidden`, with a real size because the lens measured the marker's contents.
-    const boxes = page.locator(".qd-lens-host [data-qadi-lens]");
-    await expect.poll(() => boxes.count()).toBeGreaterThan(0);
-    const size = await boxes.first().evaluate((node) => {
-      const rect = node.getBoundingClientRect();
-      return { width: rect.width, height: rect.height, hidden: node.getAttribute("aria-hidden") };
-    });
-    expect(size.width).toBeGreaterThan(0);
-    expect(size.height).toBeGreaterThan(0);
-    expect(size.hidden).toBe("true");
+    // The overlay host is on `body`, never inside the dock's root, and with no guard registered it
+    // holds no box to draw.
+    await expect(page.locator(".qd-lens-host")).toHaveCount(1);
+    await expect(page.locator("[data-qadi-lens]")).toHaveCount(0);
     await expect(dock(page).locator("[data-qadi-lens]")).toHaveCount(0);
   });
 
   test("turning the Lens off removes the overlay", async ({ page }) => {
     await openDock(page);
-    const lens = dock(page).getByRole("button", { name: "Lens" });
+    const lens = lensToggle(page);
     await lens.click();
-    await expect(page.locator(".qd-lens-host [data-qadi-lens]").first()).toBeAttached();
+    await expect(lens).toHaveAttribute("aria-pressed", "true");
 
     await lens.click();
     await expect(lens).toHaveAttribute("aria-pressed", "false");

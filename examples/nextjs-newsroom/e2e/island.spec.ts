@@ -18,30 +18,39 @@ const as = (user: string) => [{
 
 test.describe("the dock island", () => {
   test("a viewer the stream refuses reads the Refused explanation, not a blank log", async ({ context, page }) => {
-    // Yasmine is authenticated and lacks `devtools:read`, so `/__decisions` answers 403.
+    // Yasmine is authenticated and lacks `devtools:read`, so the server answers 403. The Refused card is a
+    // development reading: a production build probes before it loads the dock, and a viewer the probe refuses
+    // reads no dock at all, which is a refusal that is not a blank log either.
     await context.addCookies(as("yasmine"));
+    const statuses: Array<number> = [];
+    page.on("response", (response) => {
+      if (new URL(response.url()).pathname === "/api/__diagnostics") statuses.push(response.status());
+    });
     await page.goto("/newsroom");
-    await openDock(page);
 
-    // A region named by its title, so the one visually hidden alert that repeats the title is not
-    // what this finds. The Log shows it as a card when it is empty and as a one-line notice above
-    // the browser's own rows when it is not, and both are regions.
-    await expect(
-      dock(page).getByRole("region", { name: "The decision stream refused this viewer (403)." }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect
+      .poll(
+        async () => {
+          if (statuses.length === 0) await page.keyboard.press(TOGGLE_CHORD);
+          return statuses;
+        },
+        { timeout: 15_000 },
+      )
+      .toEqual([403]);
+    await expect(dock(page)).toHaveCount(0);
   });
 
   test("the toggle chord opens and collapses the dock from the page, and a text field keeps it", async ({
     context,
     page,
   }) => {
-    await context.addCookies(as("omar"));
+    // Hakim holds `devtools:read`, which the production build's probe asks for before it loads the dock.
+    await context.addCookies(as("hakim"));
     await page.goto("/newsroom");
-    await expect(pill(page)).toBeVisible();
+    await expect(pill(page)).toHaveCount(0);
     await expect(dock(page)).toHaveCount(0);
 
-    await page.keyboard.press(TOGGLE_CHORD);
-    await expect(dock(page)).toBeVisible();
+    await openDock(page);
 
     await page.keyboard.press(TOGGLE_CHORD);
     await expect(dock(page)).toHaveCount(0);
@@ -68,9 +77,9 @@ test.describe("the dock island", () => {
   });
 
   test("mounting and opening the dock leaves the page's scroll height alone", async ({ context, page }) => {
-    await context.addCookies(as("omar"));
+    await context.addCookies(as("hakim"));
     await page.goto("/newsroom");
-    await expect(pill(page)).toBeVisible();
+    await page.waitForLoadState("networkidle");
     const scrollHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
 
     const collapsed = await scrollHeight();

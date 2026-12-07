@@ -7,7 +7,7 @@
  * after hydration would pass on a page with a flash and prove nothing.
  */
 import { expect, test } from "@playwright/test";
-import { dock, filteredRowCount, openDock } from "./dock.ts";
+import { TOGGLE_CHORD, dock, filteredRowCount, openDock } from "./dock.ts";
 
 const as = (user: string) => [{
   name: "qadi-newsroom-user",
@@ -288,13 +288,29 @@ test.describe("regressions found by driving the app", () => {
     // held the session when it opened. Built once at module scope, a refusal was
     // never retried and switching to a permitted subject left the panel with the
     // browser's own decisions and none of the server's.
+    //
+    // A production build probes before it loads the dock, so a subject without `devtools:read` reads no dock
+    // and no refused note: the chord is answered 403 and nothing loads.
     await context.addCookies(as("yasmine"));
+    const statuses: Array<number> = [];
+    page.on("response", (response) => {
+      if (new URL(response.url()).pathname === "/api/__diagnostics") statuses.push(response.status());
+    });
     await page.goto("/newsroom");
-    await expect(page.getByTestId("server-feed-refused")).toBeVisible();
+    await expect
+      .poll(
+        async () => {
+          if (statuses.length === 0) await page.keyboard.press(TOGGLE_CHORD);
+          return statuses;
+        },
+        { timeout: 15_000 },
+      )
+      .toEqual([403]);
+    await expect(dock(page)).toHaveCount(0);
 
     await switchTo(page, "hakim");
 
-    await expect(page.getByTestId("server-feed-refused")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator("select[name=user]")).toHaveValue("hakim", { timeout: 15_000 });
     // The grid renders a window of rows, so the Server half is counted the way the grid declares it:
     // filtered to Server, `aria-rowcount` is the header row and every Server decision.
     await openDock(page);

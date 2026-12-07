@@ -20,17 +20,54 @@ consumer gets. `pnpm build` first, therefore.
 
 ---
 
+## The two calls
+
+The whole devtools setup is two calls:
+
+```ts
+// src/server/layer.ts, once per process
+const devtools = devtoolsServer({
+  environment: "Server",
+  capacity: 500,
+  redact: NO_REDACTION,
+  permission: readDevtools,
+  policy: canReadDevtools,
+  // from NODE_ENV: development, or production naming the routes it may serve
+  ...(process.env.NODE_ENV === "production"
+    ? { deployment: "production", allowInProduction: ["decisions", "diagnostics"] }
+    : { deployment: "development" }),
+});
+```
+
+```tsx
+// src/ui/Shell.tsx, inside the provider
+<QadiDevtools url="/api" />
+```
+
+- **`deployment` comes from `NODE_ENV`**, chosen here in the host and never by the library. In development the
+  preset serves all four routes; in production it serves only the ones `allowInProduction` names, each still
+  guarded by `devtools:read`, and it refuses to be built in production with none named.
+- **`allowInProduction`** is that statement: the routes a production build may expose. The newsroom names
+  `decisions` and `diagnostics`; `backlog` and `permissions` answer 404 there.
+- **`instrument` is on in development only**: `Shell` defaults it to `NODE_ENV !== "production"`. Off means
+  absent: no guard registers and no marker element is rendered, so a production dock reads `guards 0`.
+- **Production loads the dock on demand.** The page is Dormant at load: no shadow root, no pill, and no dock code
+  in any script the page fetched. The toggle chord (Alt+Shift+Q) probes `/api/__diagnostics`; only a 200 loads the
+  dock, so a subject without `devtools:read` is answered 403 and receives none of it.
+
+---
+
 ## What is where
 
 | Path | What it is |
 | ---- | ---------- |
 | `app/api/[[...route]]/route.ts` | The whole Effect HTTP surface, in a dozen lines. `HttpRouter.toWebHandler` returns `(Request) => Promise<Response>`; a Route Handler *is* that. |
-| `src/server/api.ts` | Guarded routes, the devtools surface mounted by one `devtoolsRoutes` call under one guard (`/__permissions`, `/__decisions` (SSE: the log's backlog, `synced`, then live) and `/__decisions/backlog` (the same backlog as JSON), each path from `devtoolsPath`, which the Dock's URL uses too), the edge aggregator's ingest, and the three port endpoints. Ordinary Effect that would run unchanged behind `HttpServer.serve`. |
-| `src/server/layer.ts` | **One decision log per process** — the sink, the backlog and the live stream in one value, labelled `Server` there and nowhere else. The browser has its own, labelled `Client` in `src/client/atoms.ts`. |
+| `src/server/api.ts` | Guarded routes, the devtools surface mounted by one `devtools.routes` (the preset's guarded routes under `/api`: `/__diagnostics`, `/__decisions` (SSE: the log's backlog, `synced`, then live), and in development `/__decisions/backlog` and `/__permissions`), the edge aggregator's ingest through `devtools.ingest(record, "Edge")`, and the three port endpoints. Ordinary Effect that would run unchanged behind `HttpServer.serve`. |
+| `src/server/layer.ts` | **One devtools preset per process**: `devtoolsServer({ ... })` is the one call that makes the decision log (sink, backlog and live stream in one value, labelled `Server` there and nowhere else), the port-call collector and the guarded routes, with `deployment` chosen from `process.env.NODE_ENV` and `permission: readDevtools`. `processGlobal.ts` pins it to `globalThis`. The browser has its own log, labelled `Client` in `src/client/atoms.ts`. |
 | `src/server/runtime.ts` | One `ManagedRuntime` per process, pinned to `globalThis`. |
 | `src/server/decide.ts` | Name the questions, decide them in one pass, project the answers. |
 | `src/client/Providers.tsx` | `hydrateDecisions` → `initialValues` → `QadiProvider`. |
-| `src/client/Dock.tsx` | The dock, wired the way a host would copy it: `<QadiDevtools>` from `@qadi/devtools-ui/react` is the whole mount, and it only forwards its props to the island, which draws inside its own open shadow root, collapsed to a pill until the page presses the toggle chord (Alt+Shift+Q, matched by code). `useDevtoolsFeed` supplies the atom-set half (`questions` beside `gates` and `onInvalidate`, and `diagnostics` over the provider's own built services), `diagnostics` samples the Services and Guards tabs, and no host-side timer or hoisted layer remains. The dock is a fixed overlay, so the page holds no spacer for it and its scroll height does not change when it opens. |
+| `src/ui/Shell.tsx` | The page frame, and the second of the two calls: `<QadiDevtools url="/api" />` inside the provider is the whole dock. It reads the provider's feed (`gates`, `questions`, `onInvalidate`, `diagnostics`, the subject key), so there is nothing to wire. The dock draws inside its own open shadow root and is a fixed overlay, so the page holds no spacer for it. |
 | `src/domain/` | Six policies chosen for coverage: every port, a rule table, a negation, an obligation, field restriction, and the label lattice. |
 
 Four topologies are hosted: client-only (`/spa`), SSR/hydration (`/newsroom`),
@@ -262,7 +299,17 @@ measurement. The one claim that needed an engine was the one nothing had ever ru
 in one.
 
 The dock draws inside an open shadow root, which Playwright's CSS and role
-locators pierce (`e2e/dock.ts` holds the few the specs share). `e2e/island.spec.ts`
-checks what only an engine can: a viewer the stream refuses reads the `Refused`
-explanation, the toggle chord opens and collapses the dock from the page and does
-nothing in a text field, and opening the dock leaves the page's scroll height alone.
+locators pierce (`e2e/dock.ts` holds the few the specs share). The suite runs against a
+production build, where the dock is Dormant until the chord: `openDock` presses the chord
+until the dock shows. `e2e/production.spec.ts` checks the on-demand claims: Dormant at load,
+the chord loading the dock for hakim and getting a 403 for yasmine, no script response
+holding the dock's renderer before the probe's 200 or ever for yasmine, and the page's global
+names and symbols unchanged by the probe and the load. `e2e/island.spec.ts` checks what only
+an engine can: a refused viewer reads no dock, the toggle chord opens and collapses it from
+the page and does nothing in a text field, and opening the dock leaves the page's scroll
+height alone.
+
+`playwright.config.ts` serves the build on port 3211. On a host where 3211 is held (an ssh
+tunnel, say), run the same specs from an untracked copy of the config and of `e2e/` with `3211`
+replaced by `3299` (the specs name the port in a few direct `fetch` calls); never edit the
+committed config for it.

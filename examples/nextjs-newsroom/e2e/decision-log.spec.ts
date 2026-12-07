@@ -11,7 +11,7 @@
 import { expect, test } from "@playwright/test";
 import * as Result from "effect/Result";
 import { decodeStoredRecord } from "@qadi/core";
-import { dock, filteredRowCount, openDock, pill, renderedRowsFrom } from "./dock.ts";
+import { TOGGLE_CHORD, dock, filteredRowCount, openDock, pill, renderedRowsFrom } from "./dock.ts";
 
 const as = (user: string) => [{
   name: "qadi-newsroom-user",
@@ -25,9 +25,11 @@ test.describe("the server's decision log in the dock", () => {
     // The chief editor holds `devtools:read`, so `/__decisions` is not refused.
     await context.addCookies(as("hakim"));
     await page.goto("/edge/double-count");
-    // The dock mounts client-side after hydration, collapsed to its pill. Clicking
-    // before it does only passes by winning that race; this test is about what the
-    // dock shows, so it waits for the island, as a reader would see the page.
+    // A production page draws no pill. Clicking before React hydrates only passes by winning
+    // that race, and this test is about what the dock shows, so the chord opens the dock (which
+    // takes the page hydrated) and collapses it again, as a reader would.
+    await openDock(page);
+    await page.keyboard.press(TOGGLE_CHORD);
     await expect(pill(page)).toBeVisible();
 
     await page.click('[data-testid="edge-call"]');
