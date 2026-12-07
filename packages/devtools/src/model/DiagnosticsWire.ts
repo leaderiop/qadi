@@ -12,7 +12,7 @@
  * - {@link decodeDiagnostics} reads a body back through core's `untrustedDecoder`, refusing an
  *   undeclared key and a body nested past the decode bound.
  *
- * **The wire has the failure and not its words.** `WiringRead.Failed.reason` is a `Cause.pretty`
+ * **The wire has the failure and not its words.** `WiringRead.Failed.reason` is the pretty-printed
  * trace of the layer's build failure, which can quote anything the layer touched, so the wire's
  * `Failed` carries no text and a viewer is told only that the wiring failed.
  *
@@ -33,7 +33,7 @@ import { NO_REDACTION, PORT_NAMES, redactPortRow, untrustedDecoder } from "@qadi
 import type { Redaction } from "@qadi/core";
 import { wiringReader } from "./Diagnostics.ts";
 import type { DiagnosticsOptions, WiringRead } from "./Diagnostics.ts";
-import type { PortCall, PortCallLog } from "./PortCalls.ts";
+import type { EvaluationRow, PortCall, PortCallLog, PortCallOutcome } from "./PortCalls.ts";
 import { portActivity } from "./Wiring.ts";
 import type { CacheReport, PortActivity, PortReport, WiringReport } from "./Wiring.ts";
 
@@ -85,19 +85,35 @@ const PortActivityWire = Schema.Struct({
 /** A span value, the only kind of value a port-call row carries (INV-QD-044). */
 const SpanValueWire = Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]);
 
+/** How a call or an evaluation ended: a tag and, for a failure, one of three kinds, never text (INV-QD-044). */
+const PortCallOutcomeWire = Schema.Union([
+  Schema.TaggedStruct("Answered", {}),
+  Schema.TaggedStruct("Failed", { kind: Schema.Literals(["Error", "Defect", "Interrupted"]) }),
+]);
+
 const PortCallWire = Schema.Struct({
   _tag: Schema.Literals(PORT_NAMES),
   span: Schema.String,
   at: Schema.Finite,
   durationMillis: Schema.optionalKey(Schema.Finite),
+  outcome: Schema.optionalKey(PortCallOutcomeWire),
   traceId: Schema.String,
   spanId: Schema.String,
   parentSpanId: Schema.optionalKey(Schema.String),
   fields: Schema.Record(Schema.String, SpanValueWire),
 });
 
+/** One `qadi.evaluate` span the server's collector saw, so a remote record's calls are joinable (ADR-QD-246). */
+const EvaluationRowWire = Schema.Struct({
+  spanId: Schema.String,
+  at: Schema.Finite,
+  durationMillis: Schema.optionalKey(Schema.Finite),
+  outcome: Schema.optionalKey(PortCallOutcomeWire),
+});
+
 const PortCallsWire = Schema.Struct({
   calls: Schema.Array(PortCallWire),
+  evaluations: Schema.optionalKey(Schema.Array(EvaluationRowWire)),
   dropped: Schema.Finite,
   capacity: Schema.Finite,
   evictedThrough: Schema.optionalKey(Schema.Finite),
@@ -124,6 +140,8 @@ type WireCacheReport = (typeof CacheReportWire)["Type"];
 type WirePortActivity = (typeof PortActivityWire)["Type"];
 type WirePortCall = (typeof PortCallWire)["Type"];
 type WirePortCalls = (typeof PortCallsWire)["Type"];
+type WireOutcome = (typeof PortCallOutcomeWire)["Type"];
+type WireEvaluationRow = (typeof EvaluationRowWire)["Type"];
 type WireWiring = (typeof WiringReadWire)["Type"];
 
 /** What {@link makeDiagnosticsRead} is handed: the poll's layer and collector, and who is reading. */
@@ -188,6 +206,7 @@ const BASE_KEYS: ReadonlySet<string> = new Set([
   "parentSpanId",
   "at",
   "durationMillis",
+  "outcome",
 ]);
 
 /** A row's port-specific values: the ones that are span values. */
@@ -204,11 +223,26 @@ const fieldsOf = (row: PortCall): WirePortCall["fields"] =>
     ),
   );
 
+const outcomeOf: (outcome: PortCallOutcome) => WireOutcome = Match.type<PortCallOutcome>().pipe(
+  Match.tagsExhaustive({
+    Answered: (): WireOutcome => ({ _tag: "Answered" }),
+    Failed: ({ kind }): WireOutcome => ({ _tag: "Failed", kind }),
+  }),
+);
+
+const evaluationOf = (row: EvaluationRow): WireEvaluationRow => ({
+  spanId: row.spanId,
+  at: row.at,
+  ...(row.durationMillis === undefined ? {} : { durationMillis: row.durationMillis }),
+  ...(row.outcome === undefined ? {} : { outcome: outcomeOf(row.outcome) }),
+});
+
 const callOf = (row: PortCall): WirePortCall => ({
   _tag: row._tag,
   span: row.span,
   at: row.at,
   ...(row.durationMillis === undefined ? {} : { durationMillis: row.durationMillis }),
+  ...(row.outcome === undefined ? {} : { outcome: outcomeOf(row.outcome) }),
   traceId: row.traceId,
   spanId: row.spanId,
   ...(row.parentSpanId === undefined ? {} : { parentSpanId: row.parentSpanId }),
@@ -220,6 +254,7 @@ const portCallsOf = (log: PortCallLog, redaction: Redaction): WirePortCalls => (
   dropped: log.dropped,
   capacity: log.capacity,
   ...(log.evictedThrough === undefined ? {} : { evictedThrough: log.evictedThrough }),
+  ...(log.evaluations === undefined ? {} : { evaluations: log.evaluations.map(evaluationOf) }),
 });
 
 const encodeWire = Schema.encodeResult(DiagnosticsWire);

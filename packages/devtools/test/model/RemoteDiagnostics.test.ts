@@ -22,7 +22,6 @@ import { makeDockModel } from "../../src/model/DockModel.ts";
 import { DockExplanation } from "../../src/model/Explanation.ts";
 import {
   attributeResolverPort,
-  AttributeResolverNone,
   currentSubjectLayer,
   CustomPredicateNone,
   DecisionHistoryUnknown,

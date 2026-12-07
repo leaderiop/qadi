@@ -2354,7 +2354,7 @@ expect(
   true,
 );
 
-const noCalls: PortCallLog = { calls: [], dropped: 0, capacity: 200, evaluationSpans: ["span-1"] };
+const noCalls: PortCallLog = { calls: [], dropped: 0, capacity: 200, evaluations: [{ spanId: "span-1", at: 1 }] };
 const unseen = callsOf(sensitive, noCalls);
 expect("a record with no span id has no calls collected", RecordCalls.$is("NotRetained")(unseen) && unseen.reason === "NotCollected", true);
 const seenRecord = new DecisionRecord({

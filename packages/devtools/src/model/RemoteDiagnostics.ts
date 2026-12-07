@@ -33,6 +33,7 @@ import { WiringRead } from "./Diagnostics.ts";
 import type { DiagnosticsReading } from "./Diagnostics.ts";
 import { decodeDiagnostics } from "./DiagnosticsWire.ts";
 import type { DiagnosticsWire } from "./DiagnosticsWire.ts";
+import { PortCallOutcome } from "./PortCalls.ts";
 import type { PortCallLog, PortCallOf } from "./PortCalls.ts";
 import { withRequestInit } from "./RequestInitOverlay.ts";
 
@@ -76,6 +77,16 @@ const SERVER_WIRING_FAILED = "the server's wiring read failed";
 
 type WireCall = NonNullable<DiagnosticsWire["portCalls"]>["calls"][number];
 
+/** An outcome the wire carries (a call's or an evaluation's), as the model's closed value. */
+const outcomeOfWire: (wire: NonNullable<WireCall["outcome"]>) => PortCallOutcome = Match.type<
+  NonNullable<WireCall["outcome"]>
+>().pipe(
+  Match.tagsExhaustive({
+    Answered: () => PortCallOutcome.Answered(),
+    Failed: ({ kind }) => PortCallOutcome.Failed({ kind }),
+  }),
+);
+
 /**
  * One port's row from the wire's row: every declared field is read back through its own description,
  * so a value of the wrong type reads as absent and the rest are kept, as a collected row does.
@@ -104,6 +115,7 @@ const wireRowOf =
       ...(call.parentSpanId === undefined ? {} : { parentSpanId: call.parentSpanId }),
       at: call.at,
       durationMillis: call.durationMillis,
+      ...(call.outcome === undefined ? {} : { outcome: outcomeOfWire(call.outcome) }),
       _tag: d.port,
       ...(typeof attempts === "number" ? { attempts } : {}),
       ...d.attributes.question.decode(attributesOf(d.attributes.question.keys)),
@@ -126,6 +138,16 @@ const callsOf = (calls: NonNullable<DiagnosticsWire["portCalls"]>): PortCallLog 
   dropped: calls.dropped,
   capacity: calls.capacity,
   ...(calls.evictedThrough === undefined ? {} : { evictedThrough: calls.evictedThrough }),
+  ...(calls.evaluations === undefined
+    ? {}
+    : {
+        evaluations: calls.evaluations.map((row) => ({
+          spanId: row.spanId,
+          at: row.at,
+          ...(row.durationMillis === undefined ? {} : { durationMillis: row.durationMillis }),
+          ...(row.outcome === undefined ? {} : { outcome: outcomeOfWire(row.outcome) }),
+        })),
+      }),
 });
 
 const wiringOf: (wire: DiagnosticsWire["wiring"]) => WiringRead = Match.type<DiagnosticsWire["wiring"]>().pipe(

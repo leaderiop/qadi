@@ -33,8 +33,10 @@
  * calls before it outruns the records. A record the calls no longer cover reads
  * `NotRetained{ Evicted }`, never `Calls([])`.
  */
+import * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Tracer from "effect/Tracer";
@@ -82,6 +84,28 @@ const PORT_BY_SPAN: ReadonlyMap<string, PortName> = new Map(
  */
 export type PortCallInterpreter = PortInterpreter;
 
+/**
+ * How a failed call or evaluation ended, as a closed tag: `Defect` when the cause holds a defect,
+ * else `Error` when it holds a failure, else `Interrupted`.
+ *
+ * `Defect` wins over `Error` when a cause holds both, as the more severe of the two. Never a message
+ * (INV-QD-044): an error's text can carry the data a span is forbidden to.
+ */
+export type FailureKind = "Error" | "Defect" | "Interrupted";
+
+/**
+ * What a span's `Exit` came to: `Answered`, or `Failed` with its {@link FailureKind}.
+ *
+ * Absent on a row whose span is still open: a call in flight has neither a duration nor an outcome
+ * (ADR-QD-246, DVEXP-03).
+ */
+export type PortCallOutcome = Data.TaggedEnum<{
+  Answered: {};
+  Failed: { readonly kind: FailureKind };
+}>;
+
+export const PortCallOutcome = Data.taggedEnum<PortCallOutcome>();
+
 /** What every row carries, whatever the port asked. */
 export interface PortCallBase {
   /** The span this row was read from. */
@@ -107,6 +131,8 @@ export interface PortCallBase {
    * would invent the one number a reader is looking at this table for.
    */
   readonly durationMillis: number | undefined;
+  /** How the call ended. Absent while it is in flight, with {@link PortCallBase.durationMillis}. */
+  readonly outcome?: PortCallOutcome | undefined;
 }
 
 /**
@@ -169,6 +195,22 @@ export type SignatureHistoryCall = PortCallOf<"SignatureHistory">;
  */
 export type PortCall = { readonly [K in PortName]: PortCallOf<K> }[PortName];
 
+/**
+ * One `qadi.evaluate` span the collector saw: when it started, how long it took and how it ended.
+ *
+ * `durationMillis` and `outcome` are absent while the evaluation is in flight, as a call's are. The
+ * numbers are on the clock of the process that collected them (a remote record's are on the
+ * server's), so a reader never subtracts them from the page's.
+ */
+export interface EvaluationRow {
+  /** The span's id: the `spanId` the record of this evaluation carries (ADR-QD-234). */
+  readonly spanId: string;
+  /** When the evaluation started, in epoch millis. */
+  readonly at: number;
+  readonly durationMillis?: number | undefined;
+  readonly outcome?: PortCallOutcome | undefined;
+}
+
 export interface PortCallLog {
   /**
    * The calls, oldest first, in the order they **started**.
@@ -193,14 +235,14 @@ export interface PortCallLog {
    */
   readonly evictedThrough?: number | undefined;
   /**
-   * The ids of the `qadi.evaluate` spans this collector created, oldest first, bounded at
+   * The `qadi.evaluate` spans this collector created, oldest first, bounded at
    * `DEFAULT_LOG_CAPACITY`.
    *
    * What lets {@link callsOf} tell "the evaluation made no calls" from "this collector never
    * saw the evaluation". Absent on a log a collector did not make (a fixture or a double): such
    * a log vouches for no evaluation.
    */
-  readonly evaluationSpans?: ReadonlyArray<string> | undefined;
+  readonly evaluations?: ReadonlyArray<EvaluationRow> | undefined;
 }
 
 /**
@@ -254,7 +296,7 @@ export const collectPortCalls = (options?: {
     readonly port: PortName;
     readonly parentSpanId: string | undefined;
   }> = [];
-  const evaluations: Array<string> = [];
+  const evaluations: Array<Tracer.Span> = [];
   let dropped = 0;
   let evictedThrough: number | undefined;
 
@@ -285,7 +327,7 @@ export const collectPortCalls = (options?: {
               }
             }
           } else if (spanOptions.name === EVALUATE_SPAN_NAME) {
-            evaluations.push(span.spanId);
+            evaluations.push(span);
             if (evaluations.length > DEFAULT_LOG_CAPACITY) evaluations.shift();
           }
           return span;
@@ -301,7 +343,7 @@ export const collectPortCalls = (options?: {
       dropped,
       capacity,
       ...(evictedThrough === undefined ? {} : { evictedThrough }),
-      evaluationSpans: [...evaluations],
+      evaluations: evaluations.map(evaluationRowOf),
     })),
   };
 };
@@ -314,7 +356,38 @@ const baseOf = (span: Tracer.Span, parentSpanId: string | undefined): PortCallBa
   ...(parentSpanId === undefined ? {} : { parentSpanId }),
   at: startedAt(span),
   durationMillis: durationOf(span),
+  ...outcomeField(span),
 });
+
+/** A span's outcome as an optional key, so an open span's row has none rather than an `undefined` one. */
+const outcomeField = (span: Tracer.Span): { readonly outcome?: PortCallOutcome } => {
+  const outcome = outcomeOf(span);
+  return outcome === undefined ? {} : { outcome };
+};
+
+/**
+ * How a span ended, or `undefined` while it is open. Reads the cause's shape and never its text.
+ */
+const outcomeOf = (span: Tracer.Span): PortCallOutcome | undefined => {
+  if (span.status._tag === "Started") return undefined;
+  const exit = span.status.exit;
+  if (Exit.isSuccess(exit)) return PortCallOutcome.Answered();
+  const { cause } = exit;
+  return PortCallOutcome.Failed({
+    kind: Cause.hasDies(cause) ? "Defect" : Cause.hasFails(cause) ? "Error" : "Interrupted",
+  });
+};
+
+/** One `qadi.evaluate` span as its row: the same three reads a call row makes, from the same span. */
+const evaluationRowOf = (span: Tracer.Span): EvaluationRow => {
+  const durationMillis = durationOf(span);
+  return {
+    spanId: span.spanId,
+    at: startedAt(span),
+    ...(durationMillis === undefined ? {} : { durationMillis }),
+    ...outcomeField(span),
+  };
+};
 
 /** When a span started, in epoch millis: its status carries nanoseconds as a `bigint`. */
 const startedAt = (span: Tracer.Span): number => Number(span.status.startTime / 1_000_000n);
@@ -408,7 +481,7 @@ export const callsOf = (record: DecisionRecord, log: PortCallLog): RecordCalls =
   if (log.evictedThrough !== undefined && record.at <= log.evictedThrough) {
     return RecordCalls.NotRetained({ reason: "Evicted" });
   }
-  if (!(log.evaluationSpans ?? []).includes(spanId)) {
+  if (!(log.evaluations ?? []).some((row) => row.spanId === spanId)) {
     return RecordCalls.NotRetained({ reason: "NotCollected" });
   }
   const calls = log.calls.filter((call) => call.parentSpanId === spanId);
