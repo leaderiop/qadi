@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-14-PLAN.md
-last_updated: "2026-12-07T10:48:39.294Z"
+stopped_at: Completed 123-15-PLAN.md
+last_updated: "2026-12-07T11:01:51.564Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: 5f27a7f423272b6fd55943fc7f99870584aea040
+state_head: 9f964d4365535c9b4a4a7da6d7cd86824532bb90
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 87
+  completed_plans: 88
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: QD-123 (Presets and production) — EXECUTING
-Plan: 15 of 21
+Plan: 16 of 21
 Status: Executing Phase QD-123
 Last activity: 2026-12-07 — Phase QD-123 execution started
 
@@ -1142,6 +1142,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase 123 P12 | 10 min | 3 tasks | 14 files |
 | Phase QD-123 P13 | 30 min | 2 tasks | 4 files |
 | Phase QD-123 P14 | 40 min | 3 tasks | 3 files |
+| Phase 123 P15 | 35 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2146,6 +2147,8 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase 123]: Plan 12: onLoad is the fourteenth MountDevtoolsOptions key; the Effect UI wrapper's mapped-type arg check required it and the two exact-keys pins gained it
 - [Phase QD-123]: 123-13: a superseded activation reports nothing to onLoad; a subject change tears the dock down and re-probes by the UI-SPEC rows; lazy-open focus reads shadow roots and waits up to ten frames for the tab
 - [Phase QD-123]: Plan 14: gate 14's sentinel check passes only when exactly one file of the dynamic closure holds qadi-dock-renderer, so it cannot pass vacuously; devtoolsServer is probed by a real round trip through a fourth module-hook scheme, and useProvidedDevtoolsFeed by the packed root exporting it and the consumer using it beyond its import
+- [Phase 123]: 123-15: the preview's empty decision stream sends the synced frame a real empty log sends, so the dock shows its own records at once instead of after the sync timeout
+- [Phase 123]: 123-15: the nonce policy is a preview middleware serving dist/index.html with a fresh nonce on the entry script and the stylesheet links (decided autonomously)
 
 ### Pending Todos
 
@@ -2273,8 +2276,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T10:48:38.736Z
-Stopped at: Completed 123-14-PLAN.md
+Last session: 2026-12-07T11:01:51.094Z
+Stopped at: Completed 123-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
