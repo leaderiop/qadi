@@ -303,6 +303,7 @@ export const mountIsland = (
   const rebuild = (parent: Outer, previous: Run, next: IslandOptions): void => {
     const before = rebuilding;
     const refused: Array<unknown> = [];
+    let opened = false;
     const carry: Carry = carrying ?? {
       tab: (drawn ?? previous).model.dock.getSnapshot().tab,
       focused: root.activeElement !== null,
@@ -310,6 +311,7 @@ export const mountIsland = (
     rebuilding = Effect.runFork(
       Effect.gen(function* () {
         const self = yield* openRun(yield* Scope.fork(parent.scope), next);
+        opened = true;
         run = self;
         carrying = carry;
         // The replaced run's poll stops now, so no answer of the previous subject's server lands again.
@@ -323,6 +325,9 @@ export const mountIsland = (
       }).pipe(Effect.catchTag("ModelRefusedInputs", (refusal) => Effect.sync(() => void refused.push(refusal.error)))),
     );
     if (refused.length > 0) throw refused[0];
+    // The refusal above is read straight after `runFork`, so it is only seen if the run opens in the synchronous prefix: a
+    // step that suspended would push its refusal after this read and leave the previous run's poll stopped late.
+    if (!opened) throw new Error("mountDevtools: the next subject's run did not open synchronously");
   };
 
   const program = Effect.gen(function* () {

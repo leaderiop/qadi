@@ -360,7 +360,8 @@ REQUIREMENT: A rebuild MUST keep the host element, the shadow root, the shell, t
              MUST leave no host.
 
 REQUIREMENT: The next run's model MUST take its inputs synchronously, so a refused input throws from `configure` with
-             the drawn dock untouched; the replaced run's poll stops at once; and the previous scope closes before
+             the drawn dock untouched (a run that did not open in that synchronous step MUST throw a defect instead, so a
+             refusal is never lost to a later turn); the replaced run's poll stops at once; and the previous scope closes before
              the next run is drawn.
 ```
 
