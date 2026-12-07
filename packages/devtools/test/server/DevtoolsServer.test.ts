@@ -221,6 +221,42 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
     }),
   );
 
+  it.effect("production naming remedies mounts it with the option: 204 to the holder, 403 to a reader", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...production(["diagnostics", "remedies"]), remedies: { permission: remediesPermission } }),
+      );
+      assert.strictEqual((yield* get(handler, "/__remedies", "carol-token")).status, 204);
+      assert.strictEqual((yield* get(handler, "/__remedies", "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__diagnostics", "alice-token")).status, 200);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("production with the option but not naming remedies: the route is not mounted", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...production(["diagnostics"]), remedies: { permission: remediesPermission } }),
+      );
+      assert.strictEqual((yield* get(handler, "/__remedies", "carol-token")).status, 404);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("remedies' own policy replaces the permission's default", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({
+          ...development(),
+          remedies: { permission: remediesPermission, policy: hasPermission(readPermission) },
+        }),
+      );
+      assert.strictEqual((yield* get(handler, "/__remedies", "alice-token")).status, 204);
+      assert.strictEqual((yield* get(handler, "/__remedies", "carol-token")).status, 403);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
   it.effect("capacity reaches the log: a log of two keeps the last two records", () =>
     Effect.gen(function* () {
       const server = devtoolsServer({ ...development(), capacity: 2 });
@@ -262,6 +298,16 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
       );
       expect(() => untyped({ ...BASE, deployment: "production", allowInProduction: ["diagnostics", "everything"] })).toThrow(
         /allowInProduction/,
+      );
+    });
+
+    it("remedies: naming it in production without the option, or an option with no permission", () => {
+      expect(() =>
+        untyped({ ...BASE, deployment: "production", allowInProduction: ["diagnostics", "remedies"] }),
+      ).toThrow(/allowInProduction.*remedies/);
+      expect(() => untyped({ ...development(), remedies: {} })).toThrow(/remedies\.permission/);
+      expect(() => untyped({ ...development(), remedies: { permission: "devtools:remedies" } })).toThrow(
+        /remedies\.permission/,
       );
     });
 

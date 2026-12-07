@@ -120,6 +120,42 @@ describe("devtoolsCors", () => {
       assert.strictEqual(response.headers.get("access-control-allow-origin"), DOCK);
     }));
 
+  it.effect("ADR-QD-246: an allowlisted origin preflights the remedies path, and an origin off the list does not", () =>
+    Effect.gen(function* () {
+      const { handler, extractions } = yield* surface({
+        cors: CORS,
+        remedies: { permission: permission("devtools", "remedies") },
+      });
+      const allowed = yield* send(
+        handler,
+        devtoolsPath("remedies"),
+        { origin: DOCK, "access-control-request-method": "GET" },
+        "OPTIONS",
+      );
+      assert.strictEqual(allowed.status, 204);
+      assert.strictEqual(allowed.headers.get("access-control-allow-origin"), DOCK);
+      const refused = yield* send(
+        handler,
+        devtoolsPath("remedies"),
+        { origin: "https://evil.example", "access-control-request-method": "GET" },
+        "OPTIONS",
+      );
+      assert.deepStrictEqual(corsHeaders(refused), []);
+      assert.strictEqual(extractions.count, 0);
+    }));
+
+  it.effect("ADR-QD-246: a remedies route given to devtoolsRoutes with cors is read with its origin answered", () =>
+    Effect.gen(function* () {
+      const remedies = permission("devtools", "remedies");
+      const { handler } = yield* surface({ cors: CORS, remedies: { permission: remedies, policy: readPolicy } });
+      const response = yield* send(handler, devtoolsPath("remedies"), {
+        origin: DOCK,
+        authorization: "Bearer alice-token",
+      });
+      assert.strictEqual(response.status, 204);
+      assert.strictEqual(response.headers.get("access-control-allow-origin"), DOCK);
+    }));
+
   const REFUSED: ReadonlyArray<ReadonlyArray<string>> = [
     ["*"],
     ["null"],

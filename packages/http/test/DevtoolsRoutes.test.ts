@@ -32,8 +32,10 @@ const readPermission = permission("devtools", "read");
 const readPolicy = hasPermission(readPermission);
 const alice = makeSubject({ id: "alice", permissions: [permissionKey(readPermission)] });
 const bob = makeSubject({ id: "bob" });
+const remediesPermission = permission("devtools", "remedies");
+const carol = makeSubject({ id: "carol", permissions: [permissionKey(remediesPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
-  Effect.succeed(token === "alice-token" ? alice : bob);
+  Effect.succeed(token === "alice-token" ? alice : token === "carol-token" ? carol : bob);
 
 const PREFIX = "/x/devtools";
 const ROUTES: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions"];
@@ -204,5 +206,29 @@ describe("devtoolsRoutes", () => {
         () => devtoolsRoutes(readPermission, readPolicy, log, { reauth: { interval: 0 } }),
         "decisionStreamRoute: reauth.interval must be a positive duration, got 0ms.",
       );
+    }));
+
+  it.effect("remedies given: /__remedies is served behind its own permission, 204 to its holder only", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX, remedies: { permission: remediesPermission } });
+      const path = devtoolsPath("remedies", PREFIX);
+      assert.strictEqual((yield* get(handler, path, "carol-token")).status, 204);
+      assert.strictEqual((yield* get(handler, path, "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path)).status, 403);
+    }));
+
+  it.effect("remedies given with its own policy: the policy decides, not the permission's default", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({
+        remedies: { permission: remediesPermission, policy: readPolicy },
+      });
+      assert.strictEqual((yield* get(handler, "/__remedies", "alice-token")).status, 204);
+      assert.strictEqual((yield* get(handler, "/__remedies", "carol-token")).status, 403);
+    }));
+
+  it.effect("remedies absent: /__remedies is 404", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX });
+      assert.strictEqual((yield* get(handler, devtoolsPath("remedies", PREFIX), "carol-token")).status, 404);
     }));
 });
