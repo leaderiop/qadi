@@ -1,16 +1,11 @@
 ---
 // Qadi marketing landing page.
 //
-// This page is intentionally outside Starlight's docs layout — it is a
-// full standalone HTML document (its own <html>/<head>/<body>), the way a
-// marketing landing page normally lives in an Astro site that also ships a
-// docs section under Starlight. It is a shell: the hero and one component
-// per `pageSections` entry live under `src/components/landing/`, and the nav
-// bar points at the real site's top-level sections (Docs / Playground / Blog /
-// Compliance) — see the NAV block below.
+// It is a shell: the hero and one component per `pageSections` entry live under `src/components/landing/`, and the
+// header, the skip link and `main` come from `SitePage`. The header points at the real site's top-level sections (see
+// `NAV_LINKS`), not at same-page anchors; the section rail below does that job.
 import "../styles/landing.css";
-import HeadFonts from "../components/HeadFonts.astro";
-import SiteNav from "../components/SiteNav.astro";
+import SitePage from "../layouts/SitePage.astro";
 import Hero from "../components/landing/Hero.astro";
 import Problem from "../components/landing/Problem.astro";
 import Surfaces from "../components/landing/Surfaces.astro";
@@ -25,6 +20,7 @@ import Footer from "../components/landing/Footer.astro";
 import { formatNodeFloor, readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
 import { joinPackages } from "../data/site-packages.js";
 import { packages, pageSections } from "../data/landing-content.js";
+import { pageTitle } from "../data/site-pages.js";
 
 // `process.cwd()`, not `import.meta.url`: a bundled page's URL no longer points
 // at the source tree. No try/catch, so a missing source fails the build rather
@@ -34,104 +30,52 @@ const nodeFloor = formatNodeFloor(facts.nodeFloor);
 
 // The join of the cards to the facts is shared with `/packages/`: one server-only helper (LAND-03).
 const { rows: packageRows, peerExceptions, releasedCount, releasedNames, unreleasedNames } = joinPackages(facts, packages);
+
+const description =
+  "Permission tokens, a role DAG, a schema-derived policy ADT, and a single Effect-returning evaluator. One definition per concept.";
 ---
 
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Qadi — Effect-native authorization for TypeScript</title>
-  <meta name="description" content="Permission tokens, a role DAG, a schema-derived policy ADT, and a single Effect-returning evaluator. One definition per concept." />
-  <link rel="canonical" href="https://qadi.dev/" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4' fill='%234fb6c4' stroke='%234fb6c4' stroke-width='4'/%3E%3C/svg%3E" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://qadi.dev/" />
-  <meta property="og:title" content="Qadi — Effect-native authorization for TypeScript" />
-  <meta property="og:description" content="Permission tokens, a role DAG, a schema-derived policy ADT, and a single Effect-returning evaluator. One definition per concept." />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Qadi — Effect-native authorization for TypeScript" />
-  <meta name="twitter:description" content="Permission tokens, a role DAG, a schema-derived policy ADT, and a single Effect-returning evaluator. One definition per concept." />
-  <script type="application/ld+json" is:inline set:html={JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Qadi",
-    description: "Effect-native authorization for TypeScript.",
-    url: "https://qadi.dev/",
-    applicationCategory: "DeveloperApplication",
-    operatingSystem: "Any",
-    license: "https://opensource.org/licenses/MIT",
-  })} />
-  <HeadFonts />
-</head>
-<body>
-<a href="#main-content" class="mono skip-link" style="position:absolute;top:-40px;left:8px;z-index:50;padding:10px 16px;background:var(--verdict-teal);color:var(--ink-void);font-weight:600;font-size:13px;border-radius:6px;">Skip to content</a>
+<SitePage title={pageTitle("/")} description={description} path="/" frameClass="landing-frame" scrollProgress>
+  <script
+    slot="head"
+    type="application/ld+json"
+    is:inline
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "Qadi",
+      description: "Effect-native authorization for TypeScript.",
+      url: "https://qadi.dev/",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Any",
+      license: "https://opensource.org/licenses/MIT",
+    })}
+  />
 
-<!-- NAV
-     Deliberately a sibling of the wrapper below, not nested inside it. The
-     wrapper's `overflow-x: hidden` (there to contain the decorative layers
-     that reach past the viewport edge: the hero's star pattern, the status
-     star and the section watermarks) auto-promotes its own `overflow-y` to
-     `auto` per the CSS spec's "one axis visible, one not" rule — which
-     silently turns it into `position: sticky`'s containing block. A critique
-     reproduced this live: the nav scrolled away 1:1 with the page at every
-     scroll position instead of sticking, since a `sticky` element's
-     containing block never actually scrolls itself. Sitting outside the
-     wrapper avoids the trap entirely rather than trying to out-`!important`
-     it.
+  <!-- SECTION INDEX
+       A critique found that a skimming evaluator had no way to preview how
+       much of this nine-section scroll remained, or jump to the one section
+       they actually wanted — the header points at real pages, not same-page
+       anchors, so it can't answer that. This rail is additive: visible from
+       page load (the point is gauging scope *before* committing to read),
+       one dot per section with a hover/focus-revealed label, and a live
+       scroll-spy so the current section is always legible without depending
+       on visual scroll position alone. It sits in the shell's `before-main`
+       slot, outside the overflow frame, like the header. -->
+  <nav slot="before-main" class="section-rail" aria-label="Page sections">
+    {pageSections.map((sec) => (
+      <button
+        type="button"
+        class="section-rail-dot"
+        data-section={sec.id}
+        data-tip={`${sec.n} · ${sec.title}`}
+        aria-label={`Jump to section ${sec.n}: ${sec.title}`}
+        aria-current="false"
+      ></button>
+    ))}
+  </nav>
 
-     Also deliberate change from the prototype: same-page anchor links
-     are replaced with the site's real top-level navigation
-     (Docs / Playground / Blog / Compliance). The scroll-progress bar stays;
-     it doesn't depend on what the nav links to.
-
-     A section-specific scroll-spy is back, just not here: see SECTION
-     INDEX below. That is a deliberately separate element from NAV, not a
-     revival of the anchors this comment describes dropping. -->
-<SiteNav
-  links={[
-    { href: "/docs/", label: "Docs" },
-    { href: "/playground/", label: "Playground" },
-    { href: "/blog/", label: "Blog" },
-    { href: "/compliance/", label: "Compliance" },
-  ]}
-  showScrollProgress
-/>
-
-<!-- SECTION INDEX
-     A critique found that a skimming evaluator had no way to preview how
-     much of this nine-section scroll remained, or jump to the one section
-     they actually wanted — the top nav (above) points at real pages, not
-     same-page anchors, so it can't answer that. This rail is additive:
-     visible from page load (the point is gauging scope *before* committing
-     to read, not after), one dot per section with a hover/focus-revealed
-     label, and a live scroll-spy so the current section is always legible
-     without depending on visual scroll position alone. Sits outside the
-     wrapper below for the same reason NAV does — see NAV's own comment;
-     `position: fixed` isn't actually caught by that trap, but staying
-     consistent with NAV costs nothing. -->
-<nav class="section-rail" aria-label="Page sections">
-  {pageSections.map((sec) => (
-    <button
-      type="button"
-      class="section-rail-dot"
-      data-section={sec.id}
-      data-tip={`${sec.n} · ${sec.title}`}
-      aria-label={`Jump to section ${sec.n}: ${sec.title}`}
-      aria-current="false"
-    ></button>
-  ))}
-</nav>
-
-<div style="font-family:var(--font-plex-sans);background:var(--ink);color:var(--parchment);min-height:100vh;overflow-x:hidden;">
-
-  <!-- HERO -->
-  <main id="main-content" tabindex="-1" style="position:relative;outline:none;">
   <Hero facts={facts} nodeFloor={nodeFloor} peerExceptions={peerExceptions} releasedCount={releasedCount} />
-  {/* The hero's own position:relative wrapper and inner grid both close
-      just above; <main> itself stays open through every numbered section
-      below and closes right before the footer, so screen-reader region
-      navigation covers the whole page
-      body, not only the hero. */}
 
   <Problem />
 
@@ -150,14 +94,10 @@ const { rows: packageRows, peerExceptions, releasedCount, releasedNames, unrelea
   <Proof facts={facts} />
 
   <Status facts={facts} nodeFloor={nodeFloor} peerExceptions={peerExceptions} releasedNames={releasedNames} unreleasedNames={unreleasedNames} />
-  </main>
 
-  <Footer />
-
-</div>
+  <Footer slot="footer" />
+</SitePage>
 
 <script>
   import "../scripts/landing.js";
 </script>
-</body>
-</html>

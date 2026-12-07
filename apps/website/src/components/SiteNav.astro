@@ -2,26 +2,22 @@
 /**
  * The one canonical site nav — brand mark, page links, GitHub button.
  *
- * Four pages (homepage, Compliance, the blog, and this component's own
- * caller Header.astro for docs) used to hand-copy this markup
- * independently. They had already drifted: the Compliance page's logo was a
- * plain gradient square instead of the star mark, and the blog's nav
- * referenced classes (`.qadi-nav`, `.qadi-nav-brand`, ...) that were never
- * defined anywhere, rendering as unstyled stacked links. This component is
- * self-contained (base look, hover states, and the mobile breakpoint all
- * live in its own scoped `<style>`) so every consumer gets the same nav
- * without also having to import `landing.css`.
+ * Pages used to hand-copy this markup independently, and the copies had
+ * already drifted: a plain gradient square for the logo, classes
+ * (`.qadi-nav`, `.qadi-nav-brand`, ...) that were never defined, four link
+ * lists that differed in order and length, and a brand that went to `/docs/`
+ * on one page and `/` on the rest. Now the links are `NAV_LINKS` (SUX-05), the
+ * brand always goes to `/`, and a caller passes only the page's path. This
+ * component is self-contained (base look, hover states, and the mobile
+ * breakpoint all live in its own scoped `<style>`) so every consumer gets the
+ * same nav without also having to import `landing.css`.
  */
 import { GITHUB_URL, NAV_LINKS, activeHref } from "../data/site-nav.js";
 import ArabicWordmark from "./ArabicWordmark.astro";
 
 export interface Props {
-  /** Where the brand mark links. */
-  homeHref?: string;
   /** The page's pathname: the links are `NAV_LINKS` and the one the path is under is marked current. */
-  path?: string;
-  /** Page links rendered after the brand mark, in order. Used only when `path` is not given. */
-  links?: { href: string; label: string; active?: boolean }[];
+  path: string;
   /** The homepage's scroll-position indicator line along the nav's top edge. */
   showScrollProgress?: boolean;
   /** The mobile hamburger menu. Off for the docs header, which Starlight already gives responsive chrome of its own. */
@@ -30,16 +26,16 @@ export interface Props {
   chrome?: boolean;
 }
 
-const { homeHref = "/", path, links: given = [], showScrollProgress = false, mobileToggle = true, chrome = true } = Astro.props;
-const current = path === undefined ? undefined : activeHref(path);
-const links = path === undefined ? given : NAV_LINKS.map((link) => ({ ...link, active: link.href === current }));
+const { path, showScrollProgress = false, mobileToggle = true, chrome = true } = Astro.props;
+const current = activeHref(path);
+const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current }));
 ---
 
 {
   chrome ? (
     <header class="site-nav">
       {showScrollProgress && <div id="scroll-progress" />}
-      <a href={homeHref} class="brand-link">
+      <a href="/" class="brand-link">
         <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
           <polygon
             points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"
@@ -80,7 +76,7 @@ const links = path === undefined ? given : NAV_LINKS.map((link) => ({ ...link, a
     </header>
   ) : (
     <>
-      <a href={homeHref} class="brand-link">
+      <a href="/" class="brand-link">
         <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
           <polygon
             points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"

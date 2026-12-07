@@ -4,10 +4,10 @@
 // Standalone, in the Compliance shell: no UI framework and nothing that runs in the browser. Every count and release state
 // comes through the one server-only join the landing also uses, so a package added or removed fails the build.
 import "../styles/pages.css";
-import HeadFonts from "../components/HeadFonts.astro";
-import SiteNav from "../components/SiteNav.astro";
+import SitePage from "../layouts/SitePage.astro";
 import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
 import { packages } from "../data/landing-content.js";
+import { pageTitle } from "../data/site-pages.js";
 import { joinPackages, notYetVerb } from "../data/site-packages.js";
 
 // `process.cwd()`, not `import.meta.url`: a bundled page's URL no longer points at the source tree.
@@ -16,54 +16,32 @@ const { rows, peerExceptions, releasedCount, unreleasedNames } = joinPackages(fa
 // A package whose own peer range differs from the shared one states it on its card.
 const peerOf = new Map(peerExceptions.map((p) => [p.name, p.effectPeer]));
 
-const title = "Packages — Qadi";
 const description = `Every public Qadi package, with its release state at ${facts.version}.`;
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <HeadFonts />
-  </head>
-  <body>
-    <SiteNav
-      links={[
-        { href: "/docs/", label: "Docs" },
-        { href: "/playground/", label: "Playground" },
-        { href: "/blog/", label: "Blog" },
-        { href: "/compliance/", label: "Compliance" },
-      ]}
-    />
-
-    <main>
-      <p class="eyebrow">Packages</p>
-      <h1>Packages</h1>
-      <p class="lede">
-        {rows.length} packages at {facts.version}. {releasedCount} are on npm{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono gold">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.
-      </p>
-      <ul class="grid" role="list">
-        {rows.map((pkg) => (
-          <li>
-            <div class="card">
-              <h2><a href={pkg.href}>{pkg.name}</a></h2>
-              <div class="pills">
-                {!pkg.released && <span class="pill gold">not yet on npm</span>}
-                <span class="pill">{pkg.tag}</span>
-              </div>
-              <p>{pkg.desc}</p>
-              {peerOf.has(pkg.name) && <p class="mono peer">peers on <code>effect@{peerOf.get(pkg.name)}</code></p>}
-              {pkg.released && <code class="install">pnpm add {pkg.name}</code>}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </main>
-
-    <footer class="site-footer">
-      <p>Qadi is an Effect-native authorization library for TypeScript.</p>
-    </footer>
-  </body>
-</html>
+<SitePage title={pageTitle("/packages/")} description={description} path="/packages/">
+  <p class="eyebrow">Packages</p>
+  <h1>Packages</h1>
+  <p class="lede">
+    {rows.length} packages at {facts.version}. {releasedCount} are on npm{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono gold">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.
+  </p>
+  <ul class="grid" role="list">
+    {rows.map((pkg) => (
+      <li>
+        <div class="card">
+          <h2><a href={pkg.href}>{pkg.name}</a></h2>
+          <div class="pills">
+            {!pkg.released && <span class="pill gold">not yet on npm</span>}
+            <span class="pill">{pkg.tag}</span>
+          </div>
+          <p>{pkg.desc}</p>
+          {peerOf.has(pkg.name) && <p class="mono peer">peers on <code>effect@{peerOf.get(pkg.name)}</code></p>}
+          {pkg.released && <code class="install">pnpm add {pkg.name}</code>}
+        </div>
+      </li>
+    ))}
+  </ul>
+  <footer slot="footer" class="site-footer">
+    <p>Qadi is an Effect-native authorization library for TypeScript.</p>
+  </footer>
+</SitePage>

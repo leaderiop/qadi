@@ -28,14 +28,7 @@ const formatDate = (d: Date) =>
     <HeadFonts />
   </head>
   <body class="qadi-body">
-    <SiteNav
-      links={[
-        { href: "/docs/", label: "Docs" },
-        { href: "/playground/", label: "Playground" },
-        { href: "/blog/", label: "Blog", active: true },
-        { href: "/compliance/", label: "Compliance" },
-      ]}
-    />
+    <SiteNav path={`/blog/${post.id}/`} />
 
     <article class="qadi-post">
       <a href="/blog/" class="mono qadi-back-link">&larr; All posts</a>

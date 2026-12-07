@@ -3,10 +3,9 @@
 // Arabic subtitle, nav links, GitHub pill — the same markup the marketing
 // pages use) inside Starlight's own header chrome, with `chrome={false}`
 // since Starlight's header wrapper already supplies the sticky bar,
-// background and padding. `Home`/`Blog`/`Compliance` are the marketing
-// nav's own `Docs`/`Blog`/`Compliance` with `Docs` swapped for `Home` (this
-// page IS the docs), which is also why the logo links to `/docs/` rather
-// than `/` — there's already a distinct link back to the marketing site.
+// background and padding. The links are `NAV_LINKS`, the one list every page
+// reads, with the current path marking Docs; the brand links to `/` here as
+// everywhere (SUX-05).
 // No mobile toggle here: Starlight already gives docs pages their own
 // responsive nav (the sidebar toggle), so the nav links simply hide under
 // the same breakpoint they always have, unreplaced.
@@ -27,17 +26,7 @@ import SiteNav from "./SiteNav.astro";
 ---
 
 <div class="qadi-header">
-  <SiteNav
-    homeHref="/docs/"
-    links={[
-      { href: "/", label: "Home" },
-      { href: "/playground/", label: "Playground" },
-      { href: "/blog/", label: "Blog" },
-      { href: "/compliance/", label: "Compliance" },
-    ]}
-    mobileToggle={false}
-    chrome={false}
-  >
+  <SiteNav path={Astro.url.pathname} mobileToggle={false} chrome={false}>
     <div slot="extra" class="qadi-search sl-flex print:hidden">
       <Search />
     </div>

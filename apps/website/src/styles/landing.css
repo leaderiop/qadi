@@ -205,11 +205,19 @@ button:focus-visible,
   background: var(--footnote-gold);
 }
 
-.skip-link {
-  transition: top 0.2s;
+/* The shell's frame around `main` and the footer. The header stays outside it: `overflow-x: hidden` makes the frame
+   `position: sticky`'s containing block, and the header would scroll away with the page. The frame contains the
+   decorative layers that reach past the viewport edge (the hero's star pattern, the status star, the section
+   watermarks). */
+.landing-frame {
+  font-family: var(--font-plex-sans);
+  background: var(--ink);
+  color: var(--parchment);
+  min-height: 100vh;
+  overflow-x: hidden;
 }
-.skip-link:focus {
-  top: 8px !important;
+.landing-frame > main {
+  position: relative;
 }
 
 .btn-primary {

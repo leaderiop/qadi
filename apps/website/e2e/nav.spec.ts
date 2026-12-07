@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures.ts";
 
 /** PLAY-01: the playground is reachable from the site navigation, which every page shares. */
 
-const LABELS = ["Docs", "Playground", "Blog", "Compliance"] as const;
+const LABELS = ["Home", "Docs", "Playground", "Compare", "Blog", "Compliance"] as const;
 
 const navLink = (page: Page, name: string) =>
   page.locator("#nav-links").getByRole("link", { name, exact: true });
@@ -28,7 +28,7 @@ test("the Playground nav link reaches the playground from the mobile menu and th
   await expect(page.locator("h1")).toHaveText("Evaluate a policy");
 });
 
-test("four nav links fit inside the 320 px mobile menu without clipping", async ({ page }) => {
+test("six nav links fit inside the 320 px mobile menu without clipping", async ({ page }) => {
   await openMenu(page);
   for (const label of LABELS) {
     const link = navLink(page, label);
@@ -51,6 +51,7 @@ test("four nav links fit inside the 320 px mobile menu without clipping", async 
 
 for (const [path, own] of [
   ["/playground/", "Playground"],
+  ["/compare/", "Compare"],
   ["/blog/", "Blog"],
   ["/compliance/", "Compliance"],
 ] as const) {
