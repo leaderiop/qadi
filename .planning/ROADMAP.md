@@ -723,11 +723,11 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans:** 21 plans
+**Plans:** 1/21 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 123-01-PLAN.md (W1): Reserve the ids, write the presets ADR and its five amendments, and snapshot the surface with the expected diff.
+- [x] 123-01-PLAN.md (W1): Reserve the ids, write the presets ADR and its five amendments, and snapshot the surface with the expected diff.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 123-02-PLAN.md (W2): The decision log's epoch and the diagnostics wire's two identity keys.
@@ -877,7 +877,7 @@ Plans:
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
-| 123. Presets and production | 0/TBD | Not started | - |
+| 123. Presets and production | 1/21 | In Progress | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |

@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Phase 123 planned, ready to execute
-last_updated: "2026-12-07T02:55:44.717Z"
+stopped_at: Completed 123-01-PLAN.md
+last_updated: "2026-12-07T03:11:07.177Z"
 last_activity: 2026-12-07
-last_activity_desc: Phase 123 planned (21 plans)
-state_head: b46f5d920c76bad9f346236516e1f695cca2b056
+last_activity_desc: Phase QD-123 execution started
+state_head: 7de35a72d624b4424ba0393475839ade4971fdb4
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 73
+  completed_plans: 74
   percent: 33
 ---
 
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 123 — Presets and production
+**Current focus:** Phase QD-123 — Presets and production
 
 ## Current Position
 
-Phase: 123 (Presets and production) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-07 — Phase 123 planned (21 plans, checker passed on iteration 2)
+Phase: QD-123 (Presets and production) — EXECUTING
+Plan: 2 of 21
+Status: Executing Phase QD-123
+Last activity: 2026-12-07 — Phase QD-123 execution started
 
-Progress: [███░░░░░░░] 3/9 phases (33%), 73/94 planned plans executed (phase 123: 0/21)
+Progress: [███░░░░░░░] 3/9 phases ([███░░░░░░░] 33%), 73/94 planned plans executed (phase 123: 0/21)
 
 
 ## Performance Metrics
@@ -1128,6 +1128,7 @@ Progress: [███░░░░░░░] 3/9 phases (33%), 73/94 planned plans
 | Phase QD-122 P30 | 2h | 2 tasks | 21 files |
 | Phase 122 P35 | 5h | 2 tasks | 3 files |
 | Phase QD-122 P31 | 25 min | 3 tasks | 18 files |
+| Phase 123 P01 | 1h | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -2114,6 +2115,9 @@ Progress: [███░░░░░░░] 3/9 phases (33%), 73/94 planned plans
 - [Phase 122 transition]: `@qadi/devtools-ui` is the dock's package and `DevtoolsDock` is removed with no alias; `@qadi/devtools/react` is hooks only; `@qadi/devtools-ui` joined the changesets fixed group at 0.12.0
 - [Phase 122 transition]: Effect UI gates are listed, linked and flashed but never outlined (owner, unlocatable-effect-ui, ADR-QD-243); re-decided gates are remembered by gate key plus decision id (WR-60)
 - [Phase 122 transition]: The shell host stays `position: fixed` (only the lens overlay is a popover); the pill's text is `qadi`; `ForeignLog` uses a server-time baseline (WR-65, BEH-QD-947)
+- [Phase 123]: ADR-QD-245 states the presets: capacity bound is an integer 1 to 10,000, twice Phase 128's 5,000-record backlog (decided autonomously)
+- [Phase 123]: ForeignLog compares the reading's epoch with the baseline's, not the stream's, which names its epoch only on record frames (decided autonomously)
+- [Phase 123]: Expected surface diff is written in the form compare prints: six ADDED lines plus one ENTRY line for @qadi/devtools/server; its four names are # lines (plan 21 expects six ADDED lines)
 
 ### Pending Todos
 
@@ -2241,9 +2245,9 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T01:15:31.581Z
-Stopped at: Phase 123 UI-SPEC approved
-Resume file: .planning/phases/QD-123-presets-and-production/123-UI-SPEC.md
+Last session: 2026-12-07T03:11:06.871Z
+Stopped at: Completed 123-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
