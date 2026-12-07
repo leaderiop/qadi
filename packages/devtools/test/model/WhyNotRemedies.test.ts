@@ -62,7 +62,7 @@ describe("verifyRemedies runs a branch's combined fix on the whole policy", () =
       const [first] = report.remedies;
       assert.strictEqual(first?.kind, "combined");
       assert.strictEqual(first?.branchRank, 1);
-      assert.strictEqual(first?.label, "grant role admin");
+      assert.strictEqual(first?.label, "with role admin");
       assert.strictEqual(first?.result._tag, "VerifiedAllow");
     }));
 });

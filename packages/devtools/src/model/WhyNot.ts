@@ -277,7 +277,7 @@ export const neverAskedLeaves = (denied: Denied): ReadonlyArray<InspectNode> =>
   );
 
 /**
- * The sub-policy of `target`, found by walking the explanation tree and the policy together.
+ * The sub-policy at the path of `target` (a node or a branch), found by walking the explanation tree and the policy together.
  *
  * Trace child `i` is policy child `i` (INV-QD-103), so core's `childrenOf` is the one way down the
  * policy and no policy tag is named here. Only a child whose path leads to `target` is entered, and
@@ -287,7 +287,7 @@ export const neverAskedLeaves = (denied: Denied): ReadonlyArray<InspectNode> =>
 export const subPolicyAt = (
   policy: Policy,
   root: InspectNode,
-  target: InspectNode,
+  target: { readonly path: string },
 ): Policy | undefined => {
   const leadsToTarget = (node: InspectNode): boolean =>
     node.path === target.path || target.path.startsWith(`${node.path}.`);
