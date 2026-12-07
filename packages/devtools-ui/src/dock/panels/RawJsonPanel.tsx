@@ -23,17 +23,19 @@ import { focusWithRing } from "../Focus.ts";
 /** What the Raw JSON view is drawn from. */
 export interface RawJsonPanelProps {
   readonly entry: TimelineEntry;
+  /** Says a copy's result in the dock's polite region. */
+  readonly announce: (text: string) => void;
 }
 
 const TONE_CLASS: Readonly<Record<CopyView["tone"], string>> = { muted: "qd-muted", warn: "qd-ink--error" };
 
 /** The raw record of `entry`, or the sentence that says it has none. */
-export function RawJsonPanel({ entry }: RawJsonPanelProps): ReactElement {
+export function RawJsonPanel({ entry, announce }: RawJsonPanelProps): ReactElement {
   const raw = useMemo(() => rawRecordJson(entry), [entry]);
   return (
     <div className="qd-raw-json-view" data-testid="qadi-raw-json">
       {RawRecordJson.$match(raw, {
-        Encoded: ({ text }) => <Encoded text={text} />,
+        Encoded: ({ text }) => <Encoded text={text} announce={announce} />,
         NotEncodable: ({ reason }) => (
           <p className="qd-muted qd-insp-lead" data-testid="qadi-raw-json-refused">
             {notEncodableText(reason)}
@@ -44,13 +46,18 @@ export function RawJsonPanel({ entry }: RawJsonPanelProps): ReactElement {
   );
 }
 
-function Encoded({ text }: { readonly text: string }): ReactElement {
+function Encoded({ text, announce }: { readonly text: string; readonly announce: (text: string) => void }): ReactElement {
   const [result, setResult] = useState<CopyResult | undefined>(undefined);
   const block = useRef<HTMLPreElement>(null);
   const view = result === undefined ? undefined : COPY_VIEWS[result];
   const copy = (): void => {
     Effect.runFork(
-      Effect.tap(copyText(text), (outcome) => Effect.sync(() => setResult(outcome))),
+      Effect.tap(copyText(text), (outcome) =>
+        Effect.sync(() => {
+          setResult(outcome);
+          announce(COPY_VIEWS[outcome].sentence);
+        }),
+      ),
     );
   };
   const select = (): void => {

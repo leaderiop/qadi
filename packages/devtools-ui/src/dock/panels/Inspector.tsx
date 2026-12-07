@@ -55,6 +55,8 @@ export interface InspectorProps {
   readonly model: DockModel;
   /** The dock's minted panel id, which the sub-view tabs and their panel derive their ids from. */
   readonly idBase: string;
+  /** Says an action's result in the dock's polite region. */
+  readonly announce: (text: string) => void;
 }
 
 /**
@@ -63,17 +65,18 @@ export interface InspectorProps {
  * `replay in simulator` is absent rather than inert on a row that cannot be replayed: a disabled button on
  * an orphan invites a click that explains nothing, where no button at all is answered by the panel beside it.
  */
-export function Inspector({ model, idBase }: InspectorProps): ReactElement {
+export function Inspector({ model, idBase, announce }: InspectorProps): ReactElement {
   const { selection } = useStore(model.dock);
-  return <Selected selection={selection} idBase={idBase} onReplay={(entry) => model.dock.replay(entry)} />;
+  return <Selected selection={selection} idBase={idBase} announce={announce} onReplay={(entry) => model.dock.replay(entry)} />;
 }
 
 function Selected(props: {
   readonly selection: Selection;
   readonly idBase: string;
+  readonly announce: (text: string) => void;
   readonly onReplay: (entry: TimelineEntry) => void;
 }): ReactElement {
-  const { selection, idBase, onReplay } = props;
+  const { selection, idBase, announce, onReplay } = props;
   if (selection._tag === "NoSelection") {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-empty">
@@ -90,15 +93,16 @@ function Selected(props: {
     );
   }
   // Keyed by the entry, so a new selection opens on its default sub-view and clears the last one's copy result.
-  return <Detail key={entryKey(selection.entry)} entry={selection.entry} idBase={idBase} onReplay={onReplay} />;
+  return <Detail key={entryKey(selection.entry)} entry={selection.entry} idBase={idBase} announce={announce} onReplay={onReplay} />;
 }
 
 function Detail(props: {
   readonly entry: TimelineEntry;
   readonly idBase: string;
+  readonly announce: (text: string) => void;
   readonly onReplay: (entry: TimelineEntry) => void;
 }): ReactElement {
-  const { entry, idBase, onReplay } = props;
+  const { entry, idBase, announce, onReplay } = props;
   const lines = headerLines(entry);
   const [chosen, setChosen] = useState<SubView>(() => defaultSubView(entry));
   const available = subViewsOf(entry);
@@ -164,7 +168,7 @@ function Detail(props: {
       </div>
       <div className="qd-subpanel" role="tabpanel" id={subViewPanelId(idBase)} aria-labelledby={subViewIds(idBase, current)} tabIndex={0}>
         {current === "rawJson" ? (
-          <RawJsonPanel entry={entry} />
+          <RawJsonPanel entry={entry} announce={announce} />
         ) : entry._tag === "TimelineDecision" ? (
           <DecisionPanels entry={entry} />
         ) : (

@@ -304,8 +304,9 @@ function OpenDock(props: {
   readonly ids: ShellIds;
   readonly viewport: ViewportStores;
   readonly grid: GridSession;
+  readonly announce: Announcer["announce"];
 }): ReactElement {
-  const { placement, size, root, model, sessions, ids, viewport, grid } = props;
+  const { placement, size, root, model, sessions, ids, viewport, grid, announce } = props;
   const tab = useStore(model.dock).tab;
   // The timeline's stop is drawn above every timeline screen but the Log; the Log draws its own, and the card is silent.
   const stop = timelineStopCardAbove(tab, useStore(model.explanation));
@@ -325,7 +326,7 @@ function OpenDock(props: {
         >
           {stop !== undefined && <StoppedBox view={stop} onRestart={() => model.timelineStatus.restart()} />}
           {tab === "log" && <Log root={root} model={model} grid={grid} titleId={ids.logTitle} />}
-          {tab === "inspector" && <Inspector model={model} idBase={ids.panel} />}
+          {tab === "inspector" && <Inspector model={model} idBase={ids.panel} announce={announce} />}
           {tab === "policies" && <PolicyExplorer session={model.explorer} />}
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} />}
           {tab === "services" && <ServicesPanel model={model} />}
@@ -392,6 +393,7 @@ export function Dock(props: DockProps): ReactElement {
             ids={ids}
             viewport={viewport}
             grid={grid}
+            announce={announcer.announce}
           />
         ),
       })}

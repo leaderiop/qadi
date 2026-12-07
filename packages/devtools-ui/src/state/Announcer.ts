@@ -5,7 +5,8 @@
  * The polite text changes at most once per 3 s, however fast records arrive, and says nothing
  * while none did: a record never produces an announcement of its own. The alert is the model's
  * own sentence for a terminal event (`explanationAlert`), set once per stop by the model's stop
- * ledger rule. Both texts are counts or the model's fixed sentences: no subject id, resource,
+ * ledger rule. A user's action result (a copy) replaces the polite text at once, outside the throttle,
+ * and the next record summary replaces it in turn. Both texts are counts or the model's fixed sentences: no subject id, resource,
  * path or cause text from a record or a stop reason ever reaches either store. Time is `Clock`
  * and `Schedule`, so the throttle is exact under `TestClock`.
  */
@@ -92,6 +93,12 @@ export interface Announcer {
   readonly polite: ReadableStore<string>;
   /** `role="alert"`: one sentence per terminal event, once per stop; empty while nothing has stopped. */
   readonly alert: ReadableStore<string>;
+  /**
+   * Says what a user's action did, in the polite region, at once and unthrottled; the next record summary replaces it.
+   *
+   * Never the alert, and never a second region: a result the user asked for must not wait for the 3 s tick.
+   */
+  readonly announce: (text: string) => void;
 }
 
 /** What the announcer reads of the model: three read halves, so a `DockModel` fits and a test moves each store itself. */
@@ -156,20 +163,26 @@ export const makeAnnouncer = Effect.fn("qadi.devtoolsUi.makeAnnouncer")(function
     }
   };
 
-  const tick = Effect.gen(function* () {
-    const now = dropTotal(model.drops.getSnapshot());
-    const text = summarise(counts, dropsSince(baseline, now));
-    if (text === undefined) return;
-    counts = NO_COUNTS;
-    baseline = now;
-    // A region whose text is unchanged is not announced again, so a sentence equal to the last one is
-    // set after the region was emptied, a beat apart.
+  // A region whose text is unchanged is not announced again, so a sentence equal to the last one is
+  // set after the region was emptied, a beat apart.
+  const say = Effect.fn("qadi.devtoolsUi.say")(function* (text: string) {
     if (polite.getSnapshot() === text) {
       polite.set("");
       yield* Effect.sleep(REANNOUNCE_GAP);
     }
     polite.set(text);
   });
+
+  const tick = Effect.gen(function* () {
+    const now = dropTotal(model.drops.getSnapshot());
+    const text = summarise(counts, dropsSince(baseline, now));
+    if (text === undefined) return;
+    counts = NO_COUNTS;
+    baseline = now;
+    yield* say(text);
+  });
+  // The services the announcer runs under, so an action's beat apart follows the same clock as the tick.
+  const run = Effect.runForkWith(yield* Effect.context());
 
   const releases = [model.timeline.subscribe(onTimeline), model.explanation.subscribe(onExplanation)];
   yield* Effect.addFinalizer(() => Effect.sync(() => releases.forEach((release) => release())));
@@ -179,6 +192,10 @@ export const makeAnnouncer = Effect.fn("qadi.devtoolsUi.makeAnnouncer")(function
   const announcer: Announcer = {
     polite: { subscribe: polite.subscribe, getSnapshot: polite.getSnapshot },
     alert: { subscribe: alert.subscribe, getSnapshot: alert.getSnapshot },
+    announce: (text) => {
+      if (polite.getSnapshot() === text) run(say(text));
+      else polite.set(text);
+    },
   };
   return announcer;
 });
