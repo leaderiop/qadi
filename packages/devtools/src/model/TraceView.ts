@@ -195,9 +195,73 @@ export type SequenceMessage = Data.TaggedEnum<{
 
 export const SequenceMessage = Data.taggedEnum<SequenceMessage>();
 
+/** A message and where it sorts: its time, the call it belongs to, and whether it is the call or the return. */
+interface Placed {
+  readonly atMillis: number;
+  readonly call: number;
+  readonly leg: 0 | 1;
+  readonly message: SequenceMessage;
+}
+
+/**
+ * Time order, then the order the calls started in, then a call before its own return.
+ *
+ * The call index breaks a tie between two calls, so a return that lands at the instant the next
+ * call starts is drawn first; the leg breaks one inside a single call, so a call that answered
+ * instantly still goes out before it comes back.
+ */
+const placedOrder: Order.Order<Placed> = Order.combine(
+  Order.mapInput(Order.Number, (placed: Placed) => placed.atMillis),
+  Order.combine(
+    Order.mapInput(Order.Number, (placed: Placed) => placed.call),
+    Order.mapInput(Order.Number, (placed: Placed) => placed.leg),
+  ),
+);
+
+/**
+ * The sequence projection of a timed trace: a lane for the evaluation, then one per port in the order
+ * the calls first touched it, and the messages between them in time order.
+ *
+ * Reads only the value it is given, so its numbers are the waterfall's: each call's offset is a
+ * `Call`, each finished call's offset plus duration and its duration are a `Return`. A call that has
+ * not finished (it lacks a duration or an outcome) is a `Call` and then an `InFlight`, which sorts after
+ * every message that has a time.
+ */
 export const sequenceOf = (
-  _timed: TimedTrace,
-): { readonly lanes: ReadonlyArray<string>; readonly messages: ReadonlyArray<SequenceMessage> } => ({
-  lanes: [],
-  messages: [],
-});
+  timed: TimedTrace,
+): { readonly lanes: ReadonlyArray<string>; readonly messages: ReadonlyArray<SequenceMessage> } => {
+  const placed = timed.calls.flatMap((call, index): ReadonlyArray<Placed> => {
+    const out: Placed = {
+      atMillis: call.offsetMillis,
+      call: index,
+      leg: 0,
+      message: SequenceMessage.Call({ port: call.port, atMillis: call.offsetMillis }),
+    };
+    const { durationMillis, outcome } = call;
+    return durationMillis === undefined || outcome === undefined
+      ? [out]
+      : [
+          out,
+          {
+            atMillis: call.offsetMillis + durationMillis,
+            call: index,
+            leg: 1,
+            message: SequenceMessage.Return({
+              port: call.port,
+              atMillis: call.offsetMillis + durationMillis,
+              durationMillis,
+              outcome,
+            }),
+          },
+        ];
+  });
+  const inFlight = timed.calls.flatMap((call) =>
+    call.durationMillis === undefined || call.outcome === undefined
+      ? [SequenceMessage.InFlight({ port: call.port })]
+      : [],
+  );
+  return {
+    lanes: ["evaluate", ...Arr.dedupe(timed.calls.map((call) => call.port))],
+    messages: [...Arr.sort(placed, placedOrder).map(({ message }) => message), ...inFlight],
+  };
+};
