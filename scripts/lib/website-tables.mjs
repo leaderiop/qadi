@@ -323,7 +323,47 @@ const SPEC_ID = /^(?:INV|BEH|ADR)-QD-\d+$/;
 const SPEC_ID_IN_TEXT = /(?<![\p{L}\p{N}_-])(?:INV|BEH|ADR)-QD-\d+(?![\p{L}\p{N}_-])/gu;
 const GLYPH =
   /[✓✔☑✅]|&#(?:10003|10004|9745|9989);|&#x(?:2713|2714|2611|2705);|&(?:check|checkmark);/i;
-const ALLOW_GREEN = /oklch\(\s*0?\.75\s+0?\.14\s+150\b/i;
+
+/**
+ * Whether `text` writes the Allow Green token (oklch 0.75 0.14 150) in any spelling: judged as a colour, not as text. The
+ * build minifies `oklch(0.75 0.14 150)` to `oklch(75% .14 150)`, and a hex or `rgb()` of the same colour reads the same
+ * to a visitor, so each colour is parsed to lightness, chroma and hue and compared within a small tolerance.
+ */
+const ALLOW_GREEN_LCH = Object.freeze([0.75, 0.14, 150]);
+const ANGLE_UNITS = Object.freeze({ "": 1, deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 });
+const lchOfSrgb = (channels) => {
+  const [r, g, b] = channels.map((value) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const k = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(a, k), ((Math.atan2(k, a) * 180) / Math.PI + 360) % 360];
+};
+/** The lightness, chroma and hue of every colour `text` writes as `oklch()`, a hex or `rgb()`/`rgba()`. */
+const colorsIn = (text) => {
+  const found = [];
+  for (const [, args] of text.matchAll(/oklch\(\s*([^)]*)\)/gi)) {
+    const [l, c, h] = args.split("/")[0].trim().split(/[\s,]+/);
+    const lightness = /^[\d.]+%$/.test(l ?? "") ? Number.parseFloat(l) / 100 : Number(l);
+    const chroma = /^[\d.]+%$/.test(c ?? "") ? (Number.parseFloat(c) / 100) * 0.4 : Number(c);
+    const hue = /^([\d.]+)(deg|grad|rad|turn)?$/.exec(h ?? "");
+    if (hue !== null) found.push([lightness, chroma, Number(hue[1]) * ANGLE_UNITS[hue[2] ?? ""]]);
+  }
+  for (const [, hex] of text.matchAll(/(?<![&\w])#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi)) {
+    const full = hex.length <= 4 ? [...hex].map((d) => d + d).join("") : hex;
+    found.push(lchOfSrgb([0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16))));
+  }
+  for (const [, r, g, b] of text.matchAll(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/gi)) found.push(lchOfSrgb([r, g, b].map(Number)));
+  return found;
+};
+const holdsAllowGreen = (text) =>
+  colorsIn(text).some(
+    ([l, c, h]) => Math.abs(l - ALLOW_GREEN_LCH[0]) <= 0.02 && Math.abs(c - ALLOW_GREEN_LCH[1]) <= 0.02 && Math.abs(((h - ALLOW_GREEN_LCH[2] + 540) % 360) - 180) <= 5,
+  );
 const squash = (text) => text.replace(/\s+/g, "");
 const slugOf = (ref) => `part11-${ref.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 const controlOfRow = (row) => (row.section === "11.10" ? row.ref : row.section);
@@ -458,7 +498,7 @@ export const checkPart11Page = ({ html, styles, data }) => {
   // No check mark of any form, and no verdict green in the markup or the styles: neither can read as a pass.
   const glyph = GLYPH.exec(html);
   if (glyph !== null) fail("glyph", `the page holds the check mark "${glyph[0]}"`);
-  if (ALLOW_GREEN.test(html) || styles.some((css) => ALLOW_GREEN.test(css))) fail("green", "the page's markup or styles use the Allow Green token");
+  if (holdsAllowGreen(html) || styles.some(holdsAllowGreen)) fail("green", "the page's markup or styles use the Allow Green token");
 
   // The existing sentence stays and agrees with the table.
   if (!text.includes("Not 21 CFR Part 11 support out of the box.")) fail("sentence", 'the page no longer says "Not 21 CFR Part 11 support out of the box."');
@@ -651,6 +691,12 @@ export const PART11_SELF_CHECK = Object.freeze([
   p11Page("a check glyph written as an entity", `${P11_PAGE} glyph:`, { extra: "<p>&#10003;</p>" }),
   p11Page("the Allow Green token in a style", `${P11_PAGE} green:`, { styles: ".x{color:oklch(0.75 0.14 150)}" }),
   p11Page("the Allow Green token in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:oklch(0.75 0.14 150)}"]),
+  p11Page("the minified Allow Green in a linked stylesheet, as the build writes it", `${P11_PAGE} green:`, {}, [".x{color:oklch(75% .14 150)}"]),
+  p11Page("the Allow Green with a hue unit in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:oklch(0.75 0.14 150deg / .5)}"]),
+  p11Page("the Allow Green with trailing zeros in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{color:oklch(0.750 0.140 150.0)}"]),
+  p11Page("the Allow Green written as a hex colour in a linked stylesheet", `${P11_PAGE} green:`, {}, [".x{border-color:#5fc47c}"]),
+  p11Page("the Allow Green written as rgb() in the markup", `${P11_PAGE} green:`, { extra: '<p style="color:rgb(95 196 124)">ok</p>' }),
+  p11Page("a gold, a red and a body colour in a linked stylesheet pass", [], {}, [".x{color:oklch(75% .13 80)}.y{color:oklch(65% .16 25)}.z{color:oklch(93% .006 260)}.w{color:#e5e7eb}"]),
   p11Page("the Allow Green token in the markup",`${P11_PAGE} green:`, { extra: '<p style="color: oklch(0.75 0.14 150 / 0.5)">ok</p>' }),
   p11Page("a caption without the eCFR URL", `${P11_PAGE} caption:`, { caption: "Controls of 21 CFR Part 11, up to date as of 2026-12-03." }),
   p11Page("a caption without the date", `${P11_PAGE} caption:`, { caption: `Controls of 21 CFR Part 11. Source: <a href="${P11_SOURCE.url}">eCFR</a>` }),

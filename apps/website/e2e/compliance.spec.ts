@@ -153,10 +153,43 @@ test.describe("the page's own words and tokens", () => {
     const sheets = await Promise.all(hrefs.map(async (href) => (await page.request.get(href)).text()));
     const everything = [html, ...sheets].join("\n");
     expect(everything.match(/[✓✔☑✅]/g) ?? []).toEqual([]);
-    expect(everything.includes("oklch(0.75 0.14 150")).toBe(false);
     expect(everything.includes("var(--danger)")).toBe(false);
     expect(everything.includes("--danger")).toBe(false);
-    expect(everything.includes("oklch(0.65 0.16 25")).toBe(false);
+    // The built CSS spells colours as `oklch(75% .14 150)`, so the tokens are judged as painted colours, not as text: every
+    // element's computed colours, and its pseudo-elements', are resolved to sRGB and compared with the two tokens.
+    const painted = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (context === null) throw new Error("no 2d context");
+      const rgba = (css: string) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = css;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data];
+      };
+      const near = (a: number[], b: number[]) => [0, 1, 2].every((i) => Math.abs((a[i] ?? 0) - (b[i] ?? 0)) <= 8);
+      const tokens = { allow: rgba("oklch(0.75 0.14 150)"), deny: rgba("oklch(0.65 0.16 25)") };
+      const props = ["color", "backgroundColor", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor", "outlineColor", "textDecorationColor", "fill", "stroke"] as const;
+      const hits: string[] = [];
+      for (const el of document.querySelectorAll("body, body *")) {
+        for (const pseudo of [null, "::before", "::after"]) {
+          const style = getComputedStyle(el, pseudo);
+          for (const prop of props) {
+            const css = style[prop];
+            if (css === "" || css === "none") continue;
+            const value = rgba(css);
+            if (value[3] === 0) continue;
+            for (const [name, token] of Object.entries(tokens)) {
+              if (near(value, token)) hits.push(`${name}: <${el.tagName.toLowerCase()}${el.id === "" ? "" : `#${el.id}`}>${pseudo ?? ""} ${prop} ${css}`);
+            }
+          }
+        }
+      }
+      return hits;
+    });
+    expect(painted).toEqual([]);
   });
 });
 
