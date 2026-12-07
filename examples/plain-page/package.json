@@ -10,7 +10,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "check": "pnpm typecheck && pnpm build && playwright install --with-deps chromium && playwright test"
+    "check": "pnpm typecheck && pnpm build && node ../../scripts/check-bundle-sentinel.mjs dist && playwright install --with-deps chromium && playwright test"
   },
   "dependencies": {
     "@qadi/core": "workspace:*",

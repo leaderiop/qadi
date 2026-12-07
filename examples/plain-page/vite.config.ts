@@ -1,4 +1,10 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { resolve } from "node:path";
 import { defineConfig } from "vite";
+import type { Connect, PreviewServer, Plugin } from "vite";
+import type { DiagnosticsWire } from "@qadi/devtools";
 
 /**
  * The page is built by Vite and served by `vite preview` under a strict style policy.
@@ -7,15 +13,71 @@ import { defineConfig } from "vite";
  * styles itself by either would render bare here. The island adopts one constructed stylesheet, and its
  * dynamic geometry goes through the CSSOM, which this policy does not govern; the e2e shows both. The
  * header is never relaxed to make the page render: a page that needs it relaxed is the finding.
+ *
+ * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__decisions`), so the
+ * production build can load the dock on demand. This is example server code under Node, not library source.
  */
 const PORT = 3231;
 
-export default defineConfig({
-  build: { outDir: "dist" },
-  preview: {
-    host: "127.0.0.1",
-    port: PORT,
-    strictPort: true,
-    headers: { "Content-Security-Policy": "style-src 'self'; script-src 'self'" },
+/** The policy of every response, and the one `?csp=nonce` swaps for a per-response nonce. */
+const STRICT = "style-src 'self'; script-src 'self'";
+const nonced = (nonce: string): string => `style-src 'nonce-${nonce}'; script-src 'self'`;
+
+/** What a 200 on the diagnostics route carries: the smallest reading `decodeDiagnostics` accepts. */
+const READING: DiagnosticsWire = { wiring: { _tag: "NotHanded" }, activity: [] };
+
+/** The spec's switch: this cookie is the permission. */
+const ALLOWED = /(?:^|;\s*)qadi-probe=allow(?:;|$)/;
+
+const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFunction): void => {
+  const path = new URL(req.url ?? "/", "http://host").pathname;
+  if (path === "/api/__diagnostics") {
+    res.setHeader("Cache-Control", "no-store");
+    if (ALLOWED.test(req.headers.cookie ?? "")) {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify(READING));
+    } else {
+      res.statusCode = 403;
+      res.end();
+    }
+  } else if (path === "/api/__decisions") {
+    // An open event stream that never sends an event, closed when the page goes.
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+    res.flushHeaders();
+  } else next();
+};
+
+/** `dist/index.html` with a nonce on its entry script and its stylesheet links: `style-src 'nonce-…'` governs both. */
+const nonceDocument = (server: PreviewServer, nonce: string): string => {
+  const { root, build } = server.config;
+  return readFileSync(resolve(root, build.outDir, "index.html"), "utf8").replace(
+    /<(script|link rel="stylesheet")\b/g,
+    `<$1 nonce="${nonce}"`,
+  );
+};
+
+const devtoolsRoutes: Plugin = {
+  name: "qadi-devtools-routes",
+  configureServer: (server) => void server.middlewares.use(routes),
+  configurePreviewServer: (server) => {
+    server.middlewares.use((req, res, next) => {
+      const url = new URL(req.url ?? "/", "http://host");
+      if (url.pathname === "/" && url.searchParams.get("csp") === "nonce") {
+        const nonce = randomUUID();
+        res.setHeader("Content-Security-Policy", nonced(nonce));
+        res.setHeader("Content-Type", "text/html");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(nonceDocument(server, nonce));
+        return;
+      }
+      res.setHeader("Content-Security-Policy", STRICT);
+      routes(req, res, next);
+    });
   },
+};
+
+export default defineConfig({
+  build: { outDir: "dist", manifest: true },
+  plugins: [devtoolsRoutes],
+  preview: { host: "127.0.0.1", port: PORT, strictPort: true },
 });

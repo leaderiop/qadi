@@ -111,7 +111,7 @@ const records = [...Array.from({ length: 40 }, (_, index) => record(index)), ...
 const host = document.querySelector("#dock-mount");
 const mount = (): void => {
   if (host === null) return;
-  mountDevtools(host, { source: sourceFromRecords(records), gates });
+  mountDevtools(host, { url: "/api", source: sourceFromRecords(records), gates });
 };
 
 if (params.get("mount") === "button") {

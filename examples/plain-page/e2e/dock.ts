@@ -14,10 +14,10 @@ import type { Locator, Page } from "@playwright/test";
 /** The default toggle chord, pressed by code, which Alt+Shift+Q on macOS does not change. */
 export const TOGGLE_CHORD = "Alt+Shift+KeyQ";
 
-/** The island's host element: the one child the mount added to the page's mount point. */
+/** The island's host element: the one child the mount added to the page's mount point (none while Dormant). */
 export const dockHost = (page: Page): Locator => page.locator("#dock-mount > div");
 
-/** The collapsed dock's pill: present once the island has mounted, whether or not the dock is open. */
+/** The collapsed dock's pill: present once the dock has loaded and collapsed (a production page draws nothing before). */
 export const pill = (page: Page): Locator => page.locator('button[data-focus="pill"]');
 
 /** The open dock. */
@@ -26,11 +26,27 @@ export const dock = (page: Page): Locator => page.getByRole("region", { name: "Q
 /** The log's decisions grid, inside the open dock. */
 export const grid = (page: Page): Locator => dock(page).getByRole("grid", { name: "Decisions" });
 
-/** Waits for the island to mount, then opens the dock with the toggle chord. */
+/** The cookie the preview's diagnostics route reads as the permission to see the dock. */
+export const allowProbe = (page: Page): Promise<void> =>
+  page.context().addCookies([{ name: "qadi-probe", value: "allow", domain: "127.0.0.1", path: "/" }]);
+
+/**
+ * Opens the dock through the probe: allows it, presses the toggle chord and waits for the dock.
+ *
+ * On a Dormant production page the chord probes, loads the chunk and opens the dock; on a loaded page it
+ * toggles a collapsed dock open, so the same call serves both.
+ */
 export const openDock = async (page: Page): Promise<void> => {
-  await expect(pill(page)).toBeVisible();
+  await allowProbe(page);
   await page.keyboard.press(TOGGLE_CHORD);
   await expect(dock(page)).toBeVisible();
+};
+
+/** Loads the dock through the probe, then collapses it, so the pill is there as 122's specs found it at load. */
+export const showPill = async (page: Page): Promise<void> => {
+  await openDock(page);
+  await page.keyboard.press(TOGGLE_CHORD);
+  await expect(pill(page)).toBeVisible();
 };
 
 /** What a spec needs to know about an element: enough to say which one it is. */
