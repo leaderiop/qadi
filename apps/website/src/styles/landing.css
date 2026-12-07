@@ -534,7 +534,7 @@ button:focus-visible,
   position: relative;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 32px 48px 48px;
+  padding: 32px 48px 32px;
 }
 .landing-section .sec-num {
   position: absolute;
@@ -646,6 +646,11 @@ body.reveal-armed .reveal.in-view {
   .hero-grid {
     padding: 48px 20px 32px !important;
     gap: 32px !important;
+  }
+  /* Page length (SUX-03): the section's own top and bottom shrink one step on a phone, where the page is longest. */
+  .landing-section {
+    padding-top: 24px;
+    padding-bottom: 32px;
   }
   #problem,
   #surfaces,
