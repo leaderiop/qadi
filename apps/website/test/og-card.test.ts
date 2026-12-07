@@ -1,5 +1,13 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SITE_CARD_TITLE, cardFor, cardTitle, ogImageAlt, ogImageUrl, ogKey } from "../src/data/og-card.js";
+import { ORIGIN, SITE_CARD_TITLE, cardFor, cardTitle, ogImageAlt, ogImageUrl, ogKey } from "../src/data/og-card.js";
+
+describe("the site origin is written once", () => {
+  it("is the origin Astro builds the sitemap and canonical URLs on", () => {
+    const config = readFileSync(new URL("../astro.config.mjs", import.meta.url), "utf8");
+    expect(config.match(/^\s*site:\s*"([^"]+)"/m)?.[1]).toBe(ORIGIN);
+  });
+});
 
 describe("share card text (SUX-06)", () => {
   it("strips a trailing em-dash suffix", () => {

@@ -11,6 +11,7 @@
  * and size. The bytes come through a `readAsset(path)` reader, so planted cases supply crafted PNG headers and no disk.
  */
 import { posix } from "node:path";
+import { ORIGIN } from "../../apps/website/src/data/og-card.js";
 
 // A comment, a script body or a style body, in document order, so a link-looking string
 // inside any of them is never read as a link.
@@ -196,7 +197,7 @@ export const checkLinks = ({ pages, files, floor, presetIds = new Set() }) => {
   return { problems, links, fragments, reached };
 };
 
-const SITE_ORIGIN = "https://qadi.dev";
+const SITE_ORIGIN = ORIGIN;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 // The sizes each role's PNG must have: the share-preview card, and the iOS home-screen icon.
 const PREVIEW_SIZE = Object.freeze({ width: 1200, height: 630 });

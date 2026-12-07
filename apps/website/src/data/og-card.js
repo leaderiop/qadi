@@ -11,8 +11,8 @@
 /** The site card's title: the landing's own, and the card every page whose title carries a digit shares. */
 export const SITE_CARD_TITLE = "Effect-native authorization for TypeScript";
 
-/** The origin the card URLs are absolute on. */
-const ORIGIN = "https://qadi.dev";
+/** The site's origin: the card URLs are absolute on it, the two gates read it from here, and `astro.config.mjs`'s `site` is pinned to it. */
+export const ORIGIN = "https://qadi.dev";
 
 /**
  * A page title as it reads on a card: without the site suffix (" — Qadi" or " | Qadi") and without a leading "Qadi — ".

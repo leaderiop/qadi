@@ -25,7 +25,7 @@
  * pages on every run, before the stated skip.
  */
 
-import { cardFor, ogImageAlt, ogImageUrl } from "../../apps/website/src/data/og-card.js";
+import { ORIGIN, cardFor, ogImageAlt, ogImageUrl } from "../../apps/website/src/data/og-card.js";
 import { NAV_LINKS, activeHref } from "../../apps/website/src/data/site-nav.js";
 import { linkedStyleHrefs, stripComments, tagsOf } from "./website-landing.mjs";
 
@@ -361,7 +361,7 @@ const OG_TAGS = [
 ];
 
 /** The origin every preview URL is absolute on. */
-const SITE_ORIGIN = "https://qadi.dev/";
+const SITE_ORIGIN = `${ORIGIN}/`;
 
 const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
@@ -428,7 +428,7 @@ const ogTagsOf = (key, title) => {
     "og:type": "website",
     "og:site_name": "Qadi",
     "og:title": title,
-    "og:url": `https://qadi.dev${path}`,
+    "og:url": `${ORIGIN}${path}`,
     "og:image": image,
     "og:image:width": "1200",
     "og:image:height": "630",
