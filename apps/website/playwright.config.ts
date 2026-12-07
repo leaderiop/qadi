@@ -29,7 +29,7 @@ export default defineConfig<{ editorMode: EditorMode }>({
     {
       name: "chromium-editor",
       use: { ...devices["Desktop Chrome"], editorMode: "editor" },
-      testIgnore: /(cold-start|nav|editor|landing|landing-motion|landing-budget|index-pages|compare|compliance|site)\.spec\.ts$/,
+      testIgnore: /(^|\/)(cold-start|nav|editor|landing|landing-motion|landing-budget|index-pages|compare|compliance|site)\.spec\.ts$/,
     },
   ],
   webServer: {
