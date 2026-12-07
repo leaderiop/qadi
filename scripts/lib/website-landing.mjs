@@ -363,12 +363,14 @@ export const INDEX_COUNT_SELF_CHECK = Object.freeze([
 
 /** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
 export const runIndexCountSelfCheck = () =>
-  INDEX_COUNT_SELF_CHECK.every(({ expect }) => !Array.isArray(expect))
+  !INDEX_COUNT_SELF_CHECK.some(({ expect }) => Array.isArray(expect))
     ? ["no planted control"]
-    : INDEX_COUNT_SELF_CHECK.filter(({ input, expect }) => {
-        const { problems } = checkIndexCounts(input);
-        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
-      }).map(({ label }) => label);
+    : INDEX_COUNT_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+      ? ["no planted case"]
+      : INDEX_COUNT_SELF_CHECK.filter(({ input, expect }) => {
+          const { problems } = checkIndexCounts(input);
+          return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+        }).map(({ label }) => label);
 
 /** The labels of the planted cases that were not judged as expected; an emptied table is itself one. */
 export const runLandingBudgetSelfCheck = () =>

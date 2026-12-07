@@ -140,15 +140,19 @@ export const LANDING_NAMES_SELF_CHECK = Object.freeze([
   planted("an empty part between two separators", "[empty-input]", { features: [{ api: "guard ·  · Authorized<P>" }] }),
 ]);
 
-/** The labels of the planted cases that were not judged as expected. */
+/** The labels of the planted cases that were not judged as expected; a table with no control or no failing case is itself one. */
 export const runLandingNamesSelfCheck = () =>
-  LANDING_NAMES_SELF_CHECK.filter(({ input, expect }) => {
-    const problems = checkLandingNames({
-      items: landingNames(input),
-      exports: EXPORTS,
-      packageNames: PACKAGES,
-      arch: input.arch,
-      heroText: input.heroText,
-    });
-    return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
-  }).map(({ label }) => label);
+  !LANDING_NAMES_SELF_CHECK.some(({ expect }) => Array.isArray(expect))
+    ? ["no planted control"]
+    : LANDING_NAMES_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+      ? ["no planted case"]
+      : LANDING_NAMES_SELF_CHECK.filter(({ input, expect }) => {
+          const problems = checkLandingNames({
+            items: landingNames(input),
+            exports: EXPORTS,
+            packageNames: PACKAGES,
+            arch: input.arch,
+            heroText: input.heroText,
+          });
+          return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+        }).map(({ label }) => label);
