@@ -802,3 +802,7 @@ entries:
     file: "243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md"
     title: "A gate instance carries the id of the decision it renders"
     status: "Accepted — amends ADR-QD-239, ADR-QD-240"
+  - id: "ADR-QD-245"
+    file: "245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md"
+    title: "Devtools in two calls: a server preset, a client preset and on-demand production loading"
+    status: "Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053"
