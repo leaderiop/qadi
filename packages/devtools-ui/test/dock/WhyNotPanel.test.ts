@@ -44,7 +44,7 @@ const branchLines = (dock: MountedDock, list: string): ReadonlyArray<string> =>
 
 describe("a selected denial opens on Why not (ADR-QD-246, DVEXP-01)", () => {
   it("selects the Why not tab, paints the summary and two ranked branches, and Evaluate all branches re-ranks them", async () => {
-    const dock = await selectedDock([await deniedRecord("ev-denied")]);
+    const dock = await selectedDock([await deniedRecord()]);
     const tabs = dock.within.getByRole("tablist", "Decision views");
     const [first] = Array.from(tabs.querySelectorAll<HTMLElement>("[role=tab]"));
     expect(first?.textContent).toBe("Why not");

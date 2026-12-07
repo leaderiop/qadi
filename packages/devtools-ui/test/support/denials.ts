@@ -2,6 +2,7 @@
  * Recorded denials from a real `evaluate`, so a why-not test reads the same trace the evaluator wrote and the
  * session's calibration compares the simulator with the evaluator (ADR-QD-246).
  *
+ * The record's evaluation id is the decision's own, as a real sink writes it (a wire decode refuses a record whose two differ).
  * `deniedRecord` denies a subject who holds no role on a policy with two alternatives: the first is measured
  * (one requirement away) and the second short-circuited, so its department check was never asked.
  */
@@ -32,7 +33,6 @@ const subjectIn = (dept: string): AuthSubject => makeSubject({ id: "alice", role
 
 /** The record of one real evaluation of `policy` for alice, who holds no role and works in `dept`. */
 export const deniedRecord = (
-  evaluationId: string,
   options: { readonly policy?: Policy; readonly dept?: string; readonly at?: number } = {},
 ): Promise<StoredRecord> => {
   const policy = options.policy ?? twoBranchPolicy;
@@ -40,7 +40,7 @@ export const deniedRecord = (
     evaluate(policy, {}).pipe(
       Effect.provide(Layer.mergeAll(currentSubjectLayer(subjectIn(options.dept ?? "sports")), EvaluationServicesNone)),
       Effect.map((decision) =>
-        decisionRecord({ evaluationId, policy, outcome: new Decided({ decision }), ...(options.at === undefined ? {} : { at: options.at }) }),
+        decisionRecord({ evaluationId: decision.evaluationId, policy, outcome: new Decided({ decision }), ...(options.at === undefined ? {} : { at: options.at }) }),
       ),
     ),
   );

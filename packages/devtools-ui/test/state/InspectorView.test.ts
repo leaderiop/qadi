@@ -23,7 +23,7 @@ describe("the sub-views an entry has (DVEXP-07)", () => {
   });
 
   it("are Why not, Explanation, Raw JSON for a recorded denial, and Why not is the default", async () => {
-    const entry = entryOf(await deniedRecord("ev-denied"));
+    const entry = entryOf(await deniedRecord());
     expect(subViewsOf(entry)).toEqual(["whyNot", "explanation", "rawJson"]);
     expect(defaultSubView(entry)).toBe("whyNot");
   });
