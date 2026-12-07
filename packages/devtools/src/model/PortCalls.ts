@@ -378,7 +378,7 @@ const outcomeOf = (span: Tracer.Span): PortCallOutcome | undefined => {
   });
 };
 
-/** One `qadi.evaluate` span as its row: the same three reads a call row makes, from the same span. */
+/** One evaluate span as its row: the same three reads a call row makes, from the same span. */
 const evaluationRowOf = (span: Tracer.Span): EvaluationRow => {
   const durationMillis = durationOf(span);
   return {
