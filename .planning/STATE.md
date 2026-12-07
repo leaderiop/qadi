@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-14-PLAN.md
-last_updated: "2026-12-07T22:56:32.847Z"
+stopped_at: Completed 124-16-PLAN.md
+last_updated: "2026-12-07T23:10:05.603Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: c95712b4acfa3b35ac77a4731ed7f071efe2d0f7
+state_head: 80cf160f2b352f4f49399bcd7bdff99247da44bb
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 109
+  completed_plans: 110
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 16 of 28
+Plan: 17 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 108/122 planned plans executed (phase 124: 14/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 109/122 planned plans executed (phase 124: 15/28)
 
 
 ## Performance Metrics
@@ -1165,6 +1165,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase QD-124 P15 | 7 min | 3 tasks | 17 files |
 | Phase 124 P13 | 35min | 3 tasks | 20 files |
 | Phase 124 P14 | 30min | 3 tasks | 14 files |
+| Phase 124 P16 | 35min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2207,6 +2208,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: The Simulator follows the remedies grant through a session command (setRemedies), not a run-time reader, so the stated plan and cost republish when a grant arrives (124-13, decided autonomously)
 - [Phase 124]: A poll restart for another url or headers drops the remedies grant and probes again after its first reading: another server is another grant (124-13, decided autonomously)
 - [Phase 124]: 124-14: Ready.whyNot holds Denied or Undisclosed; a defect ends a run as a stop with no cause text; a command during a run starts nothing; a withdrawn grant drops remedies with no stopped mark (decided autonomously)
+- [Phase 124]: 124-16: Why not shows for every recorded denial (Undisclosed included) and is its default; only the running kind's block draws while a run is in flight; a refused viewer's remedies section is an undefined layout value, not a hidden element
 
 ### Pending Todos
 
@@ -2336,8 +2338,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T22:56:32.406Z
-Stopped at: Completed 124-14-PLAN.md
+Last session: 2026-12-07T23:10:05.030Z
+Stopped at: Completed 124-16-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

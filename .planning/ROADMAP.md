@@ -799,7 +799,7 @@ Plans:
 **Notes**:
   - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
   - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
-**Plans**: 15/28 plans executed
+**Plans**: 16/28 plans executed
 **UI hint**: yes
 
 Plans:
@@ -836,7 +836,7 @@ Plans:
 - [x] 124-14-PLAN.md (W8): The why-not session in the dock model.
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 124-16-PLAN.md (W9): The Why not view, remedies for a granted viewer and absent for a refused one.
+- [x] 124-16-PLAN.md (W9): The Why not view, remedies for a granted viewer and absent for a refused one.
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 124-17-PLAN.md (W10): The Trace view: the waterfall and the sequence from one value.
@@ -944,7 +944,7 @@ Plans:
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
-| 124. Explaining | 15/28 | In Progress | - |
+| 124. Explaining | 16/28 | In Progress | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
