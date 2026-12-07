@@ -279,7 +279,8 @@ export const checkHeadAssets = ({ pages, files, readAsset }) => {
       if (error !== undefined) fail(`${label} "${value}" (${error})`);
       else if (!files.has(path)) fail(`${label} "${value}" (no file at ${path})`);
       else if (kind === "svg") {
-        if (/\.svg$/i.test(path) && !looksLikeSvg(read(path))) fail(`${label} ${path} is not an SVG`);
+        // Every `rel=icon` link is held to the SVG the site ships, so a second icon with another extension cannot ride on the first.
+        if (!/\.svg$/i.test(path) || !looksLikeSvg(read(path))) fail(`${label} ${path} is not an SVG`);
       } else {
         const found = pngSize(read(path));
         if (found === undefined) fail(`${label} ${path} is not a PNG`);
@@ -403,6 +404,11 @@ export const HEAD_ASSET_SELF_CHECK = Object.freeze([
   plantedHead("an apple-touch icon of 192x192", "is 192x192, wanted 180x180", headSite(ICONS + PREVIEWS, { "/apple-touch-icon.png": png(192, 192) })),
   plantedHead("an og:image of 1200x600", "is 1200x600, wanted 1200x630", headSite(ICONS + PREVIEWS, { "/og/home.png": png(1200, 600) })),
   plantedHead("an icon that is a PNG", "is not an SVG", headSite(ICONS + PREVIEWS, { "/favicon.svg": png(180, 180) })),
+  plantedHead(
+    "a second icon link to a file that is not an SVG",
+    "is not an SVG",
+    headSite(ICONS + '<link rel="icon" href="/favicon.png">' + PREVIEWS, { "/favicon.png": png(32, 32) }),
+  ),
   plantedHead("a preview that is not a PNG", "is not a PNG", headSite(ICONS + PREVIEWS, { "/og/home.png": Buffer.from("<svg/>") })),
   plantedHead("a page with no apple-touch link", "no apple-touch-icon link", headSite(ICONS.replace(/<link rel="apple-touch-icon"[^>]*>/, "") + PREVIEWS)),
   plantedHead("a page with no SVG icon link", "no SVG icon link", headSite(ICONS.replace(/<link rel="icon"[^>]*>/, "") + PREVIEWS)),
