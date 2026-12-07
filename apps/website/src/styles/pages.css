@@ -149,6 +149,22 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+/* A package name links its docs page: a 44px hit area from a pseudo-element centred on the link, so the card keeps its
+   height (UI-SPEC Spacing). */
+.card h2 a {
+  position: relative;
+}
+
+.card h2 a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;

@@ -350,26 +350,36 @@ button:focus-visible,
    a slim vertical pill — the hero's own step buttons (`.step-dot`) rotated
    into this rail's vertical orientation, not a new shape vocabulary. The
    tooltip is a `content: attr(data-tip)` pseudo-element shown on hover and
-   focus. */
+   keyboard focus only (UI review 134: an always-on label for the current
+   section covered body text at rest; the teal pill and `aria-current` still
+   mark the current section). Below 60rem the rail is hidden, because it
+   overlapped the hero and the figures there and the nine section headings
+   already orient the reader.
+
+   Each dot is a 44px hit area (UI-SPEC Spacing). The rail is `position:
+   fixed`, so the taller dot adds no page height, and sitting 4px from the
+   window edge keeps the 44px box inside the section's 48px side gutter
+   instead of over a card. */
 .section-rail {
   position: fixed;
-  right: 28px;
+  right: 4px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 15;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+}
+@media (width < 60rem) {
+  .section-rail {
+    display: none;
+  }
 }
 .section-rail-dot {
   appearance: none;
   position: relative;
-  width: 16px;
-  /* Sized to the pill's active-state (unscaled) height so the `scaleY`
-     shrink below never overflows this box's own bounds into the next
-     dot's 10px gap. */
-  height: 22px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   margin: 0;
   border: none;
@@ -411,7 +421,7 @@ button:focus-visible,
 .section-rail-dot[data-tip]::after {
   content: attr(data-tip);
   position: absolute;
-  right: calc(100% + 12px);
+  right: calc(100% - 4px);
   top: 50%;
   transform: translateY(-50%) translateX(4px);
   white-space: nowrap;
@@ -440,39 +450,12 @@ button:focus-visible,
 .section-rail-dot[aria-current="true"][data-tip]::after {
   color: var(--verdict-teal-bright);
 }
-/* The rail's whole reason for existing is letting a reader gauge remaining
-   scope before committing to read — that only works if the current
-   section's own name is legible without hovering. Scoped to `pointer: fine`
-   only: a coarse pointer already gets this same label on tap (its one
-   necessary interaction), so keeping it hover-gated there avoids a label
-   floating, unrequested, over the mobile content gutter next to it. */
-@media (pointer: fine) {
-  .section-rail-dot[aria-current="true"][data-tip]::after {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(-50%) translateX(0);
-  }
-}
-
-/* Touch gets a bigger, still-honest hit area — `pointer: coarse` (adapt.md)
-   rather than a width breakpoint, since input method and screen size
-   aren't the same axis. This stops short of the usual 44px floor on
-   purpose: the rail is edge-docked inside a 20px mobile content gutter
-   (see the `max-width: 640px` section padding below), and centering a
-   full 44px *invisible* hit-box there would bleed well past the gutter and
-   sit on top of real cards/links, turning taps meant for them into
-   accidental section jumps instead. 28px, mostly filled by a visibly
-   bigger pill rather than padding around a small one, trades the ideal
-   target size for not laying an invisible trap over the content next to
-   it — the `max-height` rule below is the fallback for whichever screens
-   still find 28px too cramped to use at all. The tooltip gets no separate
+/* Touch keeps the same 44px box and a visibly bigger pill, chosen by
+   `pointer: coarse` (adapt.md) rather than a width breakpoint, since input
+   method and screen size aren't the same axis. The tooltip gets no separate
    touch path: the tap itself already does the rail's one job — jump to the
    section — so there's no second tap to unblock. */
 @media (pointer: coarse) {
-  .section-rail-dot {
-    width: 28px;
-    height: 28px;
-  }
   .section-rail-dot::before {
     width: 8px;
     height: 28px;
@@ -483,7 +466,7 @@ button:focus-visible,
   }
 }
 
-/* 10 dots at a 44px touch-friendly pitch need ~450px of vertical room; a
+/* Nine dots at a 44px pitch need ~400px of vertical room; a
    short landscape phone doesn't have it to spare against real content, so
    the rail steps out rather than compress into unreadable, unreachable
    micro-targets. */
@@ -885,6 +868,25 @@ body.reveal-armed .reveal.in-view {
   font-size: 15px;
   font-weight: 600;
 }
+/* A card's title link and a model pill each get a 44px hit area (UI-SPEC Spacing) from a pseudo-element centred on
+   the link, so the target grows with no extra page height. The pills' row gap is 10px, so two rows' areas meet and
+   never overlap. */
+.ship-card h3 a,
+.pkgcard h3 a,
+.pill {
+  position: relative;
+}
+.ship-card h3 a::after,
+.pkgcard h3 a::after,
+.pill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
 .ship-desc,
 .pkgcard p {
   margin: 0;
@@ -961,7 +963,7 @@ body.reveal-armed .reveal.in-view {
 .model-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px 6px;
   list-style: none;
   margin: 0;
   padding: 0;

@@ -1,6 +1,27 @@
-import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test as base, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 export { expect };
+
+/**
+ * The text of every element `locator` matches whose 44px hit area is not whole: a point 21px above or below its
+ * centre must still land on it (or something inside it). A pseudo-element hit area counts, a bounding box would not,
+ * so this reads what a finger or a pointer would really reach, whatever grew the area. Hit testing snaps a point to a
+ * whole pixel, so 21 is the offset that cannot round into a neighbour's half of a 44px pitch; a 34px pill fails it.
+ */
+export const withoutHitArea44 = (locator: Locator): Promise<Array<string>> =>
+  locator.evaluateAll((elements) =>
+    elements.flatMap((element) => {
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+      const box = element.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const whole = [-21, 21].every((offset) => {
+        const hit = document.elementFromPoint(x, y + offset);
+        return hit !== null && element.contains(hit);
+      });
+      return whole ? [] : [(element.textContent || element.getAttribute("aria-label") || "").trim()];
+    }),
+  );
 
 /**
  * Answers the Google Fonts hosts locally. They are the pages' only external requests, and an unanswered

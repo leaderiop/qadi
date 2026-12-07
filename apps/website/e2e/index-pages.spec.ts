@@ -9,7 +9,7 @@ import {
   slugOf,
 } from "../src/data/landing-content.js";
 import { readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
-import { expect, test } from "./fixtures.ts";
+import { expect, test, withoutHitArea44 } from "./fixtures.ts";
 
 const facts = readFacts(workspaceRoot(process.cwd()));
 const released = new Map(facts.packages.map((p) => [p.name, p.released]));
@@ -22,6 +22,11 @@ test("LAND-03: /packages/ lists every package in declared order, each linking it
   for (const [i, pkg] of packages.entries()) {
     await expect(names.nth(i).getByRole("link")).toHaveAttribute("href", pkg.href);
   }
+});
+
+test("UI 134: each package name on /packages/ has a 44px hit area", async ({ page }) => {
+  await page.goto("/packages/", { waitUntil: "load" });
+  expect(await withoutHitArea44(page.locator("main h2 a"))).toStrictEqual([]);
 });
 
 test("LAND-03: /packages/ marks 'not yet on npm' exactly on the packages the facts report unreleased", async ({ page }) => {

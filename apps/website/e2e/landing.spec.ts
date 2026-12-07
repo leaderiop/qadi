@@ -15,7 +15,7 @@ import {
   surfacePresetId,
 } from "../src/data/landing-content.js";
 import { readFacts, workspaceRoot } from "../../../scripts/lib/website-facts.mjs";
-import { expect, test } from "./fixtures.ts";
+import { expect, test, withoutHitArea44 } from "./fixtures.ts";
 
 interface Preset {
   readonly id: string;
@@ -387,4 +387,55 @@ test("LAND-03: the landing logs no console error and raises no page error on loa
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(500);
   expect(problems).toStrictEqual([]);
+});
+
+/** The tooltip a rail dot would show: `visibility` of its `::after`, which is `hidden` until hover or keyboard focus. */
+const railTips = (page: Page) =>
+  page.locator(".section-rail-dot").evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot, "::after").visibility));
+
+test("UI 134: the rail's label shows only on keyboard focus or hover, never at rest on the current section", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  await page.locator("#api").scrollIntoViewIfNeeded();
+  const current = page.locator('.section-rail-dot[data-section="api"]');
+  await expect(current).toHaveAttribute("aria-current", "true");
+  expect(new Set(await railTips(page))).toStrictEqual(new Set(["hidden"]));
+
+  await current.focus();
+  await expect(current).toBeFocused();
+  expect(await current.evaluate((dot) => getComputedStyle(dot, "::after").visibility)).toBe("visible");
+  await current.blur();
+  expect(new Set(await railTips(page))).toStrictEqual(new Set(["hidden"]));
+
+  const other = page.locator(".section-rail-dot").first();
+  await other.hover();
+  expect(await other.evaluate((dot) => getComputedStyle(dot, "::after").visibility)).toBe("visible");
+});
+
+test("UI 134: the rail is hidden below 60rem, where it overlapped the hero, and shown from 60rem", async ({ page }) => {
+  await page.setViewportSize({ width: 959, height: 800 });
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".section-rail")).toBeHidden();
+  await page.setViewportSize({ width: 960, height: 800 });
+  await expect(page.locator(".section-rail")).toBeVisible();
+});
+
+test("UI 134: the rail's dots, the card title links and the model pills each have a 44px hit area", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+  expect(await withoutHitArea44(page.locator(".section-rail-dot"))).toStrictEqual([]);
+  expect(await withoutHitArea44(page.locator("#ships .ship-card h3 a"))).toStrictEqual([]);
+  expect(await withoutHitArea44(page.locator("#packages .pkgcard h3 a"))).toStrictEqual([]);
+  expect(await withoutHitArea44(page.locator("#ships .model-pills a"))).toStrictEqual([]);
+});
+
+test.describe("UI 134 at 390px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the card title links and the model pills have a 44px hit area, and the rail is gone", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator(".section-rail")).toBeHidden();
+    expect(await withoutHitArea44(page.locator("#ships .ship-card h3 a"))).toStrictEqual([]);
+    expect(await withoutHitArea44(page.locator("#packages .pkgcard h3 a"))).toStrictEqual([]);
+    expect(await withoutHitArea44(page.locator("#ships .model-pills a"))).toStrictEqual([]);
+  });
 });
