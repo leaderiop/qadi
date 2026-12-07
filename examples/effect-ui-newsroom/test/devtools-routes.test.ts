@@ -7,6 +7,7 @@
  * session. A refusal is 403 and carries no record. Every request goes through the app's own web handler.
  */
 import { decodeStoredRecord } from "@qadi/core";
+import { decodeDiagnostics } from "@qadi/devtools";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
@@ -17,6 +18,7 @@ import { makeHarness } from "./support/Harness.ts";
 const BACKLOG = devtoolsPath("backlog");
 const STREAM = devtoolsPath("decisions");
 const PERMISSIONS = devtoolsPath("permissions");
+const DIAGNOSTICS = devtoolsPath("diagnostics");
 const ARTICLE = "/api/articles/a-017";
 
 /** A harness whose browser is signed in as `persona`, or as nobody. */
@@ -61,6 +63,19 @@ describe("the devtools routes are guarded by devtools:read", () => {
       // The backlog read is itself guarded, so it records its own check too: more than the one article decision.
       assert.isAbove(recordsOf(after.body).length, recordsOf(before.body).length);
       for (const element of recordsOf(after.body)) assert.isTrue(Result.isSuccess(decodeStoredRecord(element)));
+    }),
+  );
+
+  it.effect("DVPRE-04: the editor reads diagnostics that decode, and a reader without the permission is refused 403", () =>
+    Effect.gen(function* () {
+      const editor = yield* signedIn("editor");
+      const answer = yield* editor.request(DIAGNOSTICS, { method: "GET" });
+      assert.strictEqual(answer.status, 200);
+      assert.isTrue(Result.isSuccess(decodeDiagnostics(answer.body)), "the body decodes through decodeDiagnostics");
+
+      const reader = yield* signedIn("reader");
+      const refused = yield* reader.request(DIAGNOSTICS, { method: "GET" });
+      assert.strictEqual(refused.status, 403);
     }),
   );
 });

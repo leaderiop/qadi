@@ -9,8 +9,9 @@
  * key per process. The page handler and `decisionsRoute` take the same key object, which is what
  * makes the key a page's cookie carries the key the route compares with the session's own.
  */
-import { EvaluationServicesNone, makeDecisionLog } from "@qadi/core";
-import { PermissionRegistryLive, decisionsRoute, devtoolsRoutes } from "@qadi/http";
+import { EvaluationServicesNone, NO_REDACTION } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+import { PermissionRegistryLive, decisionsRoute } from "@qadi/http";
 import * as Config from "effect/Config";
 import type * as Duration from "effect/Duration";
 import * as Mac from "effect/crypto/Mac";
@@ -71,6 +72,19 @@ const makeKey = Effect.gen(function* () {
 });
 
 /**
+ * What `NODE_ENV` makes of the devtools server's deployment: production mounts only the decision stream and the
+ * diagnostics route, each still guarded by `devtools:read`; anything else, including no value, mounts all four.
+ * Read through `Config`, so a test's provider answers it and `process.env` is named nowhere.
+ */
+const deploymentOf = Config.map(
+  Config.withDefault(Config.String("NODE_ENV"), "development"),
+  (mode) =>
+    mode === "production"
+      ? ({ deployment: "production", allowInProduction: ["decisions", "diagnostics"] } as const)
+      : ({ deployment: "development" } as const),
+);
+
+/**
  * The app: `GET *` renders a page, `POST /__decide` answers decisions, each for the session's own
  * subject, `GET /api/articles/:id` and `POST /api/articles/:id/publish` are the guarded routes over the
  * server-held articles, and `GET /session`, `POST /session` and `POST /session/sign-out` read, make and
@@ -83,9 +97,16 @@ export const appLayer = (options: AppOptions = {}) =>
   Layer.unwrap(
     Effect.gen(function* () {
       const key = yield* makeKey;
-      // One log per app build: its sink is what the evaluations below record into, and its backlog and live
-      // stream are what the devtools routes serve. Fixed capacity, so a long-lived server cannot grow it.
-      const log = yield* makeDecisionLog({ environment: "Server", capacity: 500 });
+      // One devtools server per app build: its log is what the evaluations below record into, and its routes
+      // serve that log's backlog and live stream. Fixed capacity, so a long-lived server cannot grow it.
+      const devtools = devtoolsServer({
+        environment: "Server",
+        capacity: 500,
+        redact: NO_REDACTION,
+        permission: readDevtools,
+        policy: canReadDevtools,
+        ...(yield* deploymentOf),
+      });
       const sessions = sessionHandlers(key);
       return Layer.mergeAll(
         HttpRouter.add("GET", "*", pageRoute({
@@ -101,12 +122,12 @@ export const appLayer = (options: AppOptions = {}) =>
         decisionsRoute(catalog, { key }),
         readArticleRoute,
         publishArticleRoute,
-        devtoolsRoutes(readDevtools, canReadDevtools, log),
+        devtools.routes,
       ).pipe(
         Layer.provideMerge(PermissionRegistryLive),
         Layer.provideMerge(ArticleStoreLive),
         Layer.provideMerge(SubjectExtractorCookie),
-        Layer.provideMerge(Layer.mergeAll(EvaluationServicesNone, Mac.layerWebCrypto, log.layer)),
+        Layer.provideMerge(Layer.mergeAll(EvaluationServicesNone, Mac.layerWebCrypto, devtools.layer)),
         Layer.provideMerge(HttpServer.layerServices),
       );
     }),
