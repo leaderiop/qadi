@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-18-PLAN.md
-last_updated: "2026-12-07T11:25:10.825Z"
+stopped_at: Completed QD-123-19-PLAN.md
+last_updated: "2026-12-07T11:46:15.837Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: 8e54208510cfcc407c8fce3c12ad9755ca2f88f6
+state_head: 93ab12e4bd4fd2d7b6a150aff2fda22f7286e324
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 91
+  completed_plans: 92
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: QD-123 (Presets and production) — EXECUTING
-Plan: 19 of 21
+Plan: 20 of 21
 Status: Executing Phase QD-123
 Last activity: 2026-12-07 — Phase QD-123 execution started
 
@@ -1146,6 +1146,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase 123 P16 | 12 min | 2 tasks | 10 files |
 | Phase 123 P17 | 40 min | 3 tasks | 7 files |
 | Phase 123 P18 | 25 min | 3 tasks | 9 files |
+| Phase QD-123 P19 | not measured | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -2157,6 +2158,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase 123]: Plan 17: the Next lens specs assert the production state (guards 0, an enabled Lens toggle drawing no box), because the provider hands an empty registry with instrument off; decided autonomously
 - [Phase 123]: Plan 17: specs that open the dock as omar open it as hakim (the production probe refuses omar); the two /__decisions/backlog specs stay red pending the owner (production names only decisions and diagnostics)
 - [Phase 123]: Effect UI example: deployment read from NODE_ENV through Config.String; gate registry only when import.meta.env.DEV; Guards case asserts the no-registry state
+- [Phase QD-123]: Plan 19: AGENTS.md section 16 documents @qadi/http as a regular dependency of @qadi/devtools-ui (as its manifest has it), not an optional peer; decided autonomously
 
 ### Pending Todos
 
@@ -2284,8 +2286,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T11:25:10.502Z
-Stopped at: Completed 123-18-PLAN.md
+Last session: 2026-12-07T11:46:15.163Z
+Stopped at: Completed QD-123-19-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
