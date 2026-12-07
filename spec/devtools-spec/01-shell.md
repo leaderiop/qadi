@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-DVT-01                                    |
-> | Revision       | 0.8 (draft)                                    |
+> | Revision       | 0.9 (draft)                                    |
 > | Effective Date | 2026-08-24                                     |
 > | Status         | Draft — pending CCR                            |
 > | Author         | Qadi Engineering                               |
 > | Classification | Design Specification (draft)                    |
-> | Change History | 0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
+> | Change History | 0.9 (2026-12-07): the host's mount is on demand in every build but development (CCR-QD-553)<br>0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
 
 ---
 
@@ -29,6 +29,13 @@ it, since a module whose only job is a side effect may be dropped by a bundler u
 root**, with no style attribute string, so a strict `style-src` renders it
 ([BEH-QD-934](../behaviors/36-devtools-island.md#beh-qd-934-the-islands-one-stylesheet-is-adopted-falls-back-to-one-style-and-a-style-attribute-string-is-never-written)).
 The dock starts as a collapsed pill and opens at the bottom by default, or at the right.
+
+**In every build but `development` the host's mount draws nothing until the server has said yes** (CCR-QD-553,
+[BEH-QD-967](../behaviors/37-devtools-presets.md#beh-qd-967-the-on-demand-mount-draws-nothing-until-the-diagnostics-route-answers-200-then-loads-the-dock-once)):
+the mount the package resolves is the on-demand one, which holds only the toggle chord until a viewer presses it, asks the guarded
+diagnostics route, and loads the dock's code only on an exact 200, so a viewer the server refuses never receives it. The eager mount,
+with its pill at once, is the `development` condition's. The host hands the mount one `url` and the preset reads the stream and the
+diagnostics from it ([BEH-QD-963](../behaviors/37-devtools-presets.md#beh-qd-963-the-client-preset-gives-one-url-the-stream-the-merge-the-diagnostics-reading-and-the-role-graph-and-the-options-are-fourteen)).
 
 > Superseded 2026-12-06 (CCR-QD-546): "**Built**, the lens included (CCR-QD-073): `DevtoolsDock` in
 > `@qadi/devtools/react` is the dock … its styling is **inline objects**, because this repository has no CSS pipeline

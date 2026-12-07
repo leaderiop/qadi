@@ -180,7 +180,7 @@ Pinned by `packages/devtools/test/server/DevtoolsServer.test.ts` (a `toThrow` fo
 `toBeCallableWith` pins, each with a positive twin: the omitted `redact`, `permission` and `deployment`, production without
 `allowInProduction`, `allowInProduction: []`, and a union-typed `deployment` with and without the list; counted by
 `NOT_CALLABLE_PIN_BUDGET`), `packages/devtools/test/surface.tst.ts` (exact shapes of `DevtoolsServerOptions`, `DevtoolsDeployment`
-and `DevtoolsServer`) and gate 14, whose consumer holds three `@ts-expect-error` lines. Specified in ADR-QD-245.
+and `DevtoolsServer`) and gate 14 (`scripts/check-package-install.mjs`), whose consumer holds three `@ts-expect-error` lines. Specified in ADR-QD-245.
 
 ## BEH-QD-961: A log states its epoch, and the diagnostics wire carries the log's identity so the dock's foreign-log case is exact
 
@@ -258,7 +258,7 @@ REQUIREMENT: `fetchDiagnostics` MUST send one `GET` of exactly `url`, with `cach
 Pinned by `packages/devtools/test/model/RemoteDiagnostics.test.ts` (each of 200, 403, 500, 302, 0, 201, 204, non-JSON, an unknown
 key, a too-deep body and a transport error; per-call headers; no header in the URL; the one-key identities; the wire's port-call
 and activity rows rebuilt), `packages/devtools/test/surface.test.ts` and `packages/devtools/test/surface.tst.ts` (the value and the
-two types) and gate 14 (the packed value called once for a decodable 200 and once for a 403). Specified in ADR-QD-245.
+two types) and gate 14 (`scripts/check-package-install.mjs`, the packed value called once for a decodable 200 and once for a 403). Specified in ADR-QD-245.
 
 ## BEH-QD-963: The client preset gives one `url` the stream, the merge, the diagnostics reading and the role graph, and the options are fourteen
 
@@ -325,7 +325,7 @@ Pinned by `packages/devtools-ui/test/Preset.test.ts` (a stubbed stream frame is 
 with exactly the two URLs requested; the merge with an in-process source; an empty dock; a failed poll clearing the reading; a long
 label), `packages/devtools-ui/test/Options.test.ts` (each refusal and its message), `packages/devtools-ui/test/RoleGraph.test.ts`
 (the dropped-parents line from a catalogue with no host code), `packages/devtools-ui/test/Mount.test.ts` (`open()`),
-`packages/devtools-ui/test/surface.tst.ts` (the exact keys of `MountDevtoolsOptions` and the `DevtoolsHandle` shape) and gate 14.
+`packages/devtools-ui/test/surface.tst.ts` (the exact keys of `MountDevtoolsOptions` and the `DevtoolsHandle` shape) and gate 14 (`scripts/check-package-install.mjs`).
 Specified in ADR-QD-245.
 
 ## BEH-QD-964: A new `subjectKey` closes the dock's run and draws the next subject's, and no record of one subject shows under the next
@@ -592,7 +592,7 @@ REQUIREMENT: The dock renderer (`src/dock/Renderer.tsx`) MUST write the string `
              the `data-qadi-renderer` attribute on the container it appends to the dock's root, so a minifier cannot
              drop it as dead code, and the string MUST appear once in `packages/devtools-ui/src`.
 
-REQUIREMENT: In the packed artifact (gate 14, check 3e), the static import closure of each entry point's file and of
+REQUIREMENT: In the packed artifact (gate 14, `scripts/check-package-install.mjs`, check 3e), the static import closure of each entry point's file and of
              `#mount`'s `default` MUST hold no sentinel, and the closure of the on-demand mount's one `import()`
              MUST hold it in exactly one file; zero holders fails, so a renamed sentinel cannot pass empty.
 
@@ -603,7 +603,7 @@ REQUIREMENT: In each Vite example's build output, `scripts/check-bundle-sentinel
              after a 403 none ever MAY, and at least one script after a 200 MUST.
 ```
 
-A grep of the whole `dist` directory was rejected: the lazily loaded chunk is in it on purpose. Gate 14's scan is a regex
+A grep of the whole `dist` directory was rejected: the lazily loaded chunk is in it on purpose. Gate 14 (`scripts/check-package-install.mjs`)'s scan is a regex
 tokenizer over the packed `lib`, with its planted cases (a commented `import()`, a multi-line named import, a bare side-effect
 import, a string holding `http://`) run first; its limit is a regex literal holding a quote, which compiled output has none of today.
 

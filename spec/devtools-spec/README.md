@@ -90,8 +90,18 @@ documents and those disagree, those win.
 **Built.** The data plane (ADR-QD-044), the transport (ADR-QD-045, ADR-QD-046),
 and the surface: `@qadi/devtools` ships a headless model — sources, timeline,
 verdicts, pairing, the policy/trace zip, filters, selection, simulation, port
-calls, gate instances and diagnostics sampling — and `@qadi/devtools/react` renders **all seven
-screens** in a dock the host mounts.
+calls, gate instances and diagnostics sampling — and `@qadi/devtools-ui` draws **all seven
+screens** in a dock island the host mounts (ADR-QD-242). Since phase 123 a team adopts it in
+**two calls** (ADR-QD-245, [behaviour 37](../behaviors/37-devtools-presets.md)):
+`devtoolsServer` (`@qadi/devtools/server`) on the server owns the log, the port-call collector and
+the guarded routes, and `<QadiDevtools url="/api" />`, `mountDevtools(element, { url })` or
+`devtoolsMount({ url })` in the browser owns the stream, the diagnostics reading and the subject-keyed
+rebuild. A production server mounts only the routes it names, and every build but `development`
+loads the dock only after the server's diagnostics route answers 200.
+
+> Superseded 2026-12-07 (CCR-QD-553): "…and `@qadi/devtools/react` renders **all seven
+> screens** in a dock the host mounts." The React panel was replaced by the island in CCR-QD-546, and
+> `@qadi/devtools/react` now holds only the hooks over the feeds.
 
 Screens 3 to 6 landed in CCR-QD-068, the subject simulator in CCR-QD-070, port
 calls in CCR-QD-071, hydration counts in CCR-QD-072, and the React panel's

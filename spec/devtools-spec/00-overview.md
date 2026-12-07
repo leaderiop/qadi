@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-DVT-00                                    |
-> | Revision       | 0.10 (draft)                                    |
+> | Revision       | 0.11 (draft)                                    |
 > | Effective Date | 2026-08-24                                     |
 > | Status         | Draft — pending CCR                            |
 > | Author         | Qadi Engineering                               |
 > | Classification | Design Specification (draft)                   |
-> | Change History | 0.10 (2026-12-06): the React panel row names the Guards tab of the island (CCR-QD-546)<br>0.9 (2026-11-12): the clock choice is @qadi/core's EvaluationClock in both packages (ARCH-81, CCR-QD-424)<br>0.8 (2026-10-07): the gap table's screen 2 row says `collectPortCalls` keeps five port spans, not three (ARCH-21, CCR-QD-198)<br>0.7 (2026-10-05): the data plane is one decision log per process — the ring and the feed are gone, `ingest` reaches live readers, and `/__decisions` sends the backlog as a prelude (ADR-QD-097, CCR-QD-181)<br>0.6 (2026-08-24): Screens 3, 6 and 7 re-marked **Built** and four stale data claims corrected — resolver calls, port counts, wired implementations and hydration counts are all obtainable now (CCR-QD-074)<br>0.5 (2026-08-24): The surface exists for three of the six topologies; screens 1 and 2 built (CCR-QD-067)<br>0.4 (2026-08-24): The transport now exists; the topology table and the transport prose corrected against it (CCR-QD-066)<br>0.3 (2026-08-24): Six gaps closed in code; the feature table re-marked against what now exists (CCR-QD-061)<br>0.2 (2026-08-24): Audited against the code; the transport claim withdrawn, the topology table added, the feature set marked by what its data plane can actually supply (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
+> | Change History | 0.11 (2026-12-07): an author's wiring is one call: devtoolsServer (CCR-QD-553)<br>0.10 (2026-12-06): the React panel row names the Guards tab of the island (CCR-QD-546)<br>0.9 (2026-11-12): the clock choice is @qadi/core's EvaluationClock in both packages (ARCH-81, CCR-QD-424)<br>0.8 (2026-10-07): the gap table's screen 2 row says `collectPortCalls` keeps five port spans, not three (ARCH-21, CCR-QD-198)<br>0.7 (2026-10-05): the data plane is one decision log per process — the ring and the feed are gone, `ingest` reaches live readers, and `/__decisions` sends the backlog as a prelude (ADR-QD-097, CCR-QD-181)<br>0.6 (2026-08-24): Screens 3, 6 and 7 re-marked **Built** and four stale data claims corrected — resolver calls, port counts, wired implementations and hydration counts are all obtainable now (CCR-QD-074)<br>0.5 (2026-08-24): The surface exists for three of the six topologies; screens 1 and 2 built (CCR-QD-067)<br>0.4 (2026-08-24): The transport now exists; the topology table and the transport prose corrected against it (CCR-QD-066)<br>0.3 (2026-08-24): Six gaps closed in code; the feature table re-marked against what now exists (CCR-QD-061)<br>0.2 (2026-08-24): Audited against the code; the transport claim withdrawn, the topology table added, the feature set marked by what its data plane can actually supply (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
 
 ---
 
@@ -50,6 +50,12 @@ The consequence is a requirement on this document rather than a footnote:
 **wiring is mandatory and must be documented as such.** The app author provides
 a sink layer at runtime construction. There is no way to make a devtools appear
 in an application that has not asked for one, and there should not be.
+
+> **One call does that wiring now** (CCR-QD-553). `devtoolsServer` (`@qadi/devtools/server`, ADR-QD-245) builds the sink
+> layer, the log and the port-call collector the paragraph above says an author must provide, and mounts the guarded routes,
+> from one options record that will not compile without a declared redaction, permission and deployment. The author still has
+> to ask: nothing appears in an application that did not call it, and a production deployment must name the routes it
+> exposes ([behaviour 37](../behaviors/37-devtools-presets.md)).
 
 > **A span channel exists after all, for the one thing spans are good at**
 > (CCR-QD-071, recorded here in CCR-QD-074). Both sentences above stay true —

@@ -407,6 +407,7 @@ justification someone had written down; nothing checked the count (CCR-QD-039).
 | `performance.now()` | `Effect.timed` |
 | `crypto.randomUUID()` | the `EvaluationId` service |
 | `console.*`, `process.env` | a signal in `@qadi/react`'s `DeveloperSignals.ts` — the one exempt file, enforced by `no-ambient-console` (ADR-QD-041) |
+| a write to a property of `globalThis`, `window`, `self`, `global` or `document.defaultView`, or a `Symbol.for` key, in `packages/*/src` | closure state, or a module-scope `const` `WeakMap`; the rule `no-global-write` reads each file's syntax tree, has no budget and plants its own violations on every run (ADR-QD-245) |
 | `Effect.either` / `effect/Either` | `Effect.result` + `Result.isSuccess/isFailure` |
 | `switch (x._tag)` | `Match.tagsExhaustive` — see §5a |
 | `as`, `as any`, `!`, `any` | fix the type |
@@ -830,7 +831,7 @@ type { … } from`): at most one value group and then at most one type group per
 module, no inline `type` inside a value group, the groups in module-path order and
 the names inside each group in name order, both case-sensitive ASCII, and nothing
 else in the file. `@qadi/core`, `@qadi/react`, `@qadi/audit`, `@qadi/effect-ui` and
-`@qadi/devtools` (its two barrels) and `@qadi/devtools-ui` (its root and its two subpath barrels) are those
+`@qadi/devtools` (its three barrels: the root, `./react` and `./server`) and `@qadi/devtools-ui` (its root and its two subpath barrels) are those
 (ARCH-40, ADR-QD-047, ADR-QD-204, ADR-QD-230, ADR-QD-242). The `named-barrel`
 house-style rule reads each through TypeScript's parse and refuses there an `export
 *`, any statement that is not such a group (a declaration, an import, an `export { …
@@ -861,7 +862,7 @@ kept out of the barrel is package-private and free to change, and so is a
 part-public module's every other name, by the same rule. Gate 13
 (`check-api-surface.mjs`, `ENTRY`) checks the manifest and gate 14
 (`check-package-install.mjs`, check 3b) checks the packed artifact. The non-root entry
-points are `@qadi/devtools/react` and the island's two wrapper subpaths, `@qadi/devtools-ui/react` and
+points are `@qadi/devtools/react`, the server preset's `@qadi/devtools/server` (ADR-QD-245) and the island's two wrapper subpaths, `@qadi/devtools-ui/react` and
 `@qadi/devtools-ui/effect-ui`, each separate so a host that renders with the other framework, or with neither, never
 loads the one it does not use (ADR-QD-242); adding one is an edit to that table. A module another package needs is exported from the barrel instead.
 `packages/core/src/SignatureMatch.ts` is a leaf that imports only types from `Policy.ts` and `Signature.ts`, because the verdict row it holds is read by the signature span and by `LEAF_VERDICTS` and a port module may not be a dependency of it; the `signature-row-leaf` rule in `scripts/check-house-style.mjs` holds the import list, which `pnpm circular` alone does not (ADR-QD-210).
@@ -975,6 +976,9 @@ state-management layer of its own. The rules that keep it that way:
 | `packages/react/src/HydrationEvent.ts` | 3 | The three emitters' declarations, one per side. |
 | `packages/react/src/SeededQuestion.ts` | 2 | The re-check's import of its emitter and its one call. |
 
+- **The provider's feed has a non-throwing read.** `useProvidedDevtoolsFeed` answers the enclosing provider's feed (with its subject key) or
+  `undefined` outside one, so a component that may render with or without a provider (`QadiDevtools`) reads it without a try block, and
+  `useDevtoolsFeed` stays the one that requires the provider (ADR-QD-245).
 - **Atoms are keyed structurally.** The atom set's question book
   (`QuestionBook.ts`, a `MutableHashMap`, which compares with `Equal.equals` as
   `Atom.family` does) holds each question's handle strongly while it is tracked,
@@ -1082,11 +1086,11 @@ stream it reads is guarded where it is served (ADR-QD-242, BEH-QD-933 to BEH-QD-
 like §13a, so no later section renumbers.
 
 - **Imports are a closed set, enforced, one row per directory.** In `packages/devtools-ui/src`: `state/` and `lens/` reach neither
-  `react*` nor `effect/ui*`; `react/` reaches `react` only; `effect-ui/` reaches `effect/ui` only, imported by name (§1), and no React; and
+  `react*` nor `effect/ui*`; `react/` reaches `react` and `@qadi/react` only; `effect-ui/` reaches `effect/ui` only, imported by name (§1), and no React; and
   every other file reaches neither. `dock/`, the renderer, is the one other row: `react` and `react-dom/client` and nothing else of
   either package (no `react-dom/server`, no `react-dom` itself, no `react/jsx-runtime` written by hand), and no `effect/ui*`. Three test
   directories have a row of their own, because a test of a wrapper drives its framework: `test/react/` reaches `react`,
-  `react-dom/client` and `@testing-library/react` and nothing else of either package, `test/effect-ui/` the four `effect/ui` modules a test may name (`effect/ui`, `effect/ui/testing`,
+  `react-dom/client`, `@testing-library/react` and `@qadi/react` and nothing else of either package, `test/effect-ui/` the four `effect/ui` modules a test may name (`effect/ui`, `effect/ui/testing`,
   `effect/ui/html`, `effect/ui/html/testing`) and no React, and `test/host-kinds/`, the one test that renders every host kind, the union
   of both. Every other test directory is held to the row of its source directory and gains nothing: a test of `state/` or `lens/` reaches
   neither React, `effect/ui*` nor `@testing-library/*`, and no test outside `test/effect-ui/` and `test/host-kinds/` reaches `effect/ui/testing`
@@ -1108,10 +1112,15 @@ like §13a, so no later section renumbers.
 - **The renderer decides nothing, and so does the mount.** A component in `src/dock/` paints what a function of `src/state/` or a public
   name of `@qadi/devtools` answered and forwards commands: no counting, ranking, wording, key mapping or bound of its own (INV-QD-478).
   `mountDevtools` is `mountIsland` bound to the renderer with no branch, and decides no authorization question (INV-QD-479); the host
-  decides whether to mount the dock at all. No scan reads a component for a branch: that half is held by the mutation run over
+  decides whether to mount the dock at all. Which mount a host gets is the package's `#mount` import condition: the eager mount under
+  `development`, the on-demand mount under every other condition, which draws nothing until the diagnostics route answers an exact
+  200 and then loads the renderer by one string-literal `import()` (INV-QD-482). It reads the server's answer and decides nothing of
+  its own. No scan reads a component for a branch: that half is held by the mutation run over
   `state/` and `lens/` (`stryker.devtools-ui.mjs`) and by review.
-- **The wrappers only forward.** `QadiDevtools` (`@qadi/devtools-ui/react`) and `devtoolsMount` (`@qadi/devtools-ui/effect-ui`) each
-  hand the host's options to the one mount and release it, and add no behaviour. `test/host-kinds/HostKinds.test.tsx` shows a plain page, a
+- **The wrappers read their framework's own values and decide nothing.** `QadiDevtools` (`@qadi/devtools-ui/react`) and `devtoolsMount`
+  (`@qadi/devtools-ui/effect-ui`) each hand the host's options to the one mount and release it. `QadiDevtools` reads the enclosing
+  provider's feed, and `devtoolsMount` the questions from the gate registry and a catalog, under the host's explicit options (an
+  explicit option wins), and neither adds a branch that decides what the dock shows or whether it mounts. `test/host-kinds/HostKinds.test.tsx` shows a plain page, a
   React render and an Effect UI element each leave one host through the same mount record, and reads each wrapper's imports so a stray
   reach fails there first (BEH-QD-955, BEH-QD-956).
 - **Roots are open, and an ARIA reference stays inside one.** The dock's and the lens overlay's shadow roots are created
@@ -1216,7 +1225,8 @@ which a consumer cannot reach.
 **`pnpm publish`, never `npm publish`.** Dependencies use pnpm's workspace-time
 protocols — `"effect": "catalog:"` in `devDependencies` and `"effect": "catalog:peer"` in
 `peerDependencies` (a range, never a pin: it expands verbatim at pack time), and `"@qadi/core": "workspace:^"`
-in every public package that depends on it (currently ten: `@qadi/http`,
+in every public package that depends on it, and the optional host peers as `workspace:^` too: `@qadi/http` is an optional peer
+of `@qadi/devtools` (a regular dependency of `@qadi/devtools-ui`) and `@qadi/react` an optional peer of `@qadi/devtools-ui` (currently ten: `@qadi/http`,
 `promise`, `react`, `effect-ui`, `devtools`, `devtools-ui`, `audit`, `testing`, `predicate-sql` and
 `predicate-prisma` — check each package's `package.json` for the current set
 rather than trusting this count to stay in sync). `workspace:^` publishes a
