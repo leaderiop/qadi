@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-10-PLAN.md
-last_updated: "2026-12-07T21:55:57.975Z"
+stopped_at: Completed 124-11-PLAN.md
+last_updated: "2026-12-07T22:04:57.154Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 88bd3115ea3aeeba09039891b19272f66b1889d8
+state_head: e928fdd65ff57fd71210f871cbe73fe33a6ea7f5
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 104
+  completed_plans: 105
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 11 of 28
+Plan: 12 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 103/122 planned plans executed (phase 124: 9/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 104/122 planned plans executed (phase 124: 10/28)
 
 
 ## Performance Metrics
@@ -1160,6 +1160,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 124 P08 | 14 min | 3 tasks | 4 files |
 | Phase 124 P09 | 8 min | 3 tasks | 8 files |
 | Phase QD-124 P10 | 12 min | 3 tasks | 10 files |
+| Phase 124 P11 | 30min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2196,6 +2197,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase QD-124]: 124-10: planRemedies takes the TimelineEntry (not the policy) because branch sub-policies need the entry's tree; subPolicyAt's target is { path } — An exact run count needs each branch's sub-policy; mirrors verifyRemedies.
 - [Phase QD-124]: 124-10: no remedy satisfies a DenyRowUndetermined, DenyRowMatched or NegatedHeld blocker: each remedy is a whole-policy run, so it reads DoesNotSuffice Deny, never VerifiedAllow; no special case in code — remedyEdits builds no edit under a deny row or negation; pinned by tests for all three blockers.
 - [Phase QD-124]: 124-10: whyNot agreement member pinned at 15 comparisons; BLOCKER_QUESTIONS kept outside CORPUS so the other four counts (20, 59, 19, 7) hold — Corpus additions would move other features' pinned counts.
+- [Phase 124]: 124-11: DiffVerdict, TimedTrace and dropsBetween added to ADR-QD-246's Surface (42 lines, 39 on deferral); dropsBetween exported rather than folded into timelineDiff
 
 ### Pending Todos
 
@@ -2325,8 +2327,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T21:55:57.295Z
-Stopped at: Completed 124-10-PLAN.md
+Last session: 2026-12-07T22:04:56.455Z
+Stopped at: Completed 124-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
