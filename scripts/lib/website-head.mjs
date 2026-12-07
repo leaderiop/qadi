@@ -91,12 +91,16 @@ const markupProblems = (path, html) => {
   return problems;
 };
 
-/** Whether `css` has one rule naming `.wordmark-ar` that sets the Plex Sans Arabic variable and zero letter-spacing. */
+/** Whether `css` has one rule naming `.wordmark-ar` that sets the Plex Sans Arabic variable, weight 500 and zero letter-spacing. */
 const hasWordmarkRule = (css) =>
   [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(([, selector, body]) => {
     if (!/\.wordmark-ar(?![\w-])/.test(selector)) return false;
     const declarations = body.replace(/\s+/g, "");
-    return /(^|;)font-family:var\(--font-plex-arabic\)/.test(declarations) && /(^|;)letter-spacing:0(px)?(;|$)/.test(declarations);
+    return (
+      /(^|;)font-family:var\(--font-plex-arabic\)/.test(declarations) &&
+      /(^|;)font-weight:500(;|$)/.test(declarations) &&
+      /(^|;)letter-spacing:0(px)?(;|$)/.test(declarations)
+    );
   });
 
 /**
@@ -119,14 +123,14 @@ export const checkArabicWordmark = ({ pages, sheets }) => {
       else css.push(sheet);
     }
     if (!css.some(hasWordmarkRule)) {
-      problems.push(`[arabic-wordmark] ${path}: no .wordmark-ar rule sets font-family:var(--font-plex-arabic) and letter-spacing:0`);
+      problems.push(`[arabic-wordmark] ${path}: no .wordmark-ar rule sets font-family:var(--font-plex-arabic), font-weight:500 and letter-spacing:0`);
     }
   }
   return { problems };
 };
 
 // Planted pages. Each is one page of a one-page site, so a case changes only the part it plants.
-const RULE = ".wordmark-ar{font-family:var(--font-plex-arabic);letter-spacing:0}";
+const RULE = ".wordmark-ar{font-family:var(--font-plex-arabic);font-weight:500;letter-spacing:0}";
 const RUN = `<span class="wordmark-ar" lang="ar" dir="rtl">${WORD}</span>`;
 const pageOf = (body, css = RULE) => `<html><head><style>${css}</style></head><body>${body}</body></html>`;
 const planted = (label, expect, html, sheets = new Map()) => ({ label, input: { pages: new Map([["/index.html", html]]), sheets }, expect });
@@ -141,15 +145,17 @@ export const ARABIC_WORDMARK_SELF_CHECK = Object.freeze([
     "a clean wordmark, its rule in a linked sheet and a scope class",
     [],
     `<html><head><link rel="stylesheet" href="/_astro/a.css"></head><body><span class="wordmark-ar astro-x" lang="ar" dir="rtl">${WORD}</span></body></html>`,
-    new Map([["/_astro/a.css", `.wordmark-ar[data-astro-cid-x]{font-family: var(--font-plex-arabic); letter-spacing: 0px; color: red}`]]),
+    new Map([["/_astro/a.css", `.wordmark-ar[data-astro-cid-x]{font-family: var(--font-plex-arabic); font-weight: 500; letter-spacing: 0px; color: red}`]]),
   ),
   planted("a page without the word", [], pageOf("<p>no arabic here</p>")),
   planted("a bare string", "[arabic-wordmark] /index.html: " + WORD, pageOf(`<div>${WORD}</div>`)),
   planted("a mono-tagged string", "[arabic-wordmark] /index.html: " + WORD, pageOf(`<span class="mono">${WORD}</span>`)),
   planted("the word with its gloss in one element", "[arabic-wordmark] /index.html: " + WORD, pageOf(`<span class="wordmark-ar" lang="ar">${WORD} · the judge</span>`)),
   planted("a spaced ancestor", "[arabic-wordmark] /index.html: an inline letter-spacing", pageOf(`<div style="letter-spacing:0.06em">${RUN}</div>`)),
-  planted("a rule without the family", "[arabic-wordmark] /index.html: no .wordmark-ar rule", pageOf(RUN, ".wordmark-ar{letter-spacing:0}")),
-  planted("a rule without zero spacing", "[arabic-wordmark] /index.html: no .wordmark-ar rule", pageOf(RUN, ".wordmark-ar{font-family:var(--font-plex-arabic);letter-spacing:0.06em}")),
+  planted("a rule without the family", "[arabic-wordmark] /index.html: no .wordmark-ar rule", pageOf(RUN, ".wordmark-ar{font-weight:500;letter-spacing:0}")),
+  planted("a rule without weight 500", "[arabic-wordmark] /index.html: no .wordmark-ar rule", pageOf(RUN, ".wordmark-ar{font-family:var(--font-plex-arabic);letter-spacing:0}")),
+  planted("a rule with weight 600", "[arabic-wordmark] /index.html: no .wordmark-ar rule", pageOf(RUN, ".wordmark-ar{font-family:var(--font-plex-arabic);font-weight:600;letter-spacing:0}")),
+  planted("a rule without zero spacing", "[arabic-wordmark] /index.html: no .wordmark-ar rule", pageOf(RUN, ".wordmark-ar{font-family:var(--font-plex-arabic);font-weight:500;letter-spacing:0.06em}")),
   planted("a linked sheet that was not read", "[arabic-wordmark] /index.html: the stylesheet", `<html><head><link rel="stylesheet" href="/x.css"></head><body>${RUN}</body></html>`),
   { label: "empty input", input: { pages: new Map(), sheets: new Map() }, expect: "[empty-input]" },
 ]);
