@@ -14,7 +14,8 @@
  * `[site-header]` holds every built page to the one header: exactly one list (`data-site-nav`) whose links are `NAV_LINKS`
  * in labels, hrefs and order, one brand link to `/`, `aria-current` on exactly the link `activeHref` names (the docs menu's
  * rows included), and no element with `id="search"` (the fragment `/docs/#search` opens the dialog, so an element of that
- * id would take its place). The gate imports the list and the rule from the module the pages do, so it cannot drift.
+ * id would take its place). Every list also holds one search control: a `site-search` with one `button[data-open-modal]`, or on
+ * `/playground/` exactly one `a[data-search-link]` to `/docs/#search` and no `site-search` (D-15, D-15a). The gate imports the list and the rule from the module the pages do, so it cannot drift.
  */
 
 import { NAV_LINKS, activeHref } from "../../apps/website/src/data/site-nav.js";
@@ -154,6 +155,10 @@ export const runArabicWordmarkSelfCheck = () =>
         return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
       }).map(({ label }) => label);
 
+/** The page whose header holds a link to Search where every other holds the dialog, and the link's target (D-15a). */
+const SEARCH_LINK_PAGE = "/playground/";
+const SEARCH_LINK_HREF = "/docs/#search";
+
 /** The URL path a built page is served at: `/docs/index.html` is `/docs/`, and `/404.html` is `/404`. */
 const urlPathOf = (key) => (key.endsWith("/index.html") ? key.slice(0, -"index.html".length) : key.replace(/\.html$/, ""));
 
@@ -178,6 +183,9 @@ const headerProblems = (key, html) => {
   const found = [];
   const brands = [];
   const marked = [];
+  const dialogs = [];
+  const openers = [];
+  const searchLinks = [];
   tokens.forEach((token, at) => {
     if (token.tag === undefined) return;
     if (token.closing) {
@@ -188,6 +196,10 @@ const headerProblems = (key, html) => {
     const { attributes } = token;
     if (attributes.get("id") === "search") problems.push(fail('an element has id="search"'));
     if (attributes.has("data-site-nav")) lists.push(token);
+    const inList = stack.some((entry) => entry.attributes.has("data-site-nav"));
+    if (inList && token.tag === "site-search") dialogs.push(token);
+    if (inList && token.tag === "button" && attributes.has("data-open-modal") && stack.some((entry) => entry.tag === "site-search")) openers.push(token);
+    if (inList && token.tag === "a" && attributes.has("data-search-link")) searchLinks.push(attributes.get("href") ?? "");
     const href = attributes.get("href") ?? "";
     const isLink = token.tag === "a" && attributes.has("data-nav-link");
     if (isLink && !stack.some((entry) => entry.attributes.has("data-site-nav"))) problems.push(fail(`the link ${href} is outside the header list`));
@@ -212,6 +224,16 @@ const headerProblems = (key, html) => {
       ),
     );
   }
+  // Search is Starlight's dialog on every page but the playground, whose CSP cannot hold its script: there it is the one
+  // link to the docs' dialog, and no dialog (D-15, D-15a).
+  if (urlPathOf(key) === SEARCH_LINK_PAGE) {
+    if (dialogs.length > 0) problems.push(fail("the playground's header holds Starlight's dialog, expected the link to /docs/#search"));
+    else if (searchLinks.length !== 1 || searchLinks[0] !== SEARCH_LINK_HREF) {
+      problems.push(fail(`${searchLinks.length} search links [${searchLinks.join(", ")}], expected exactly one to ${SEARCH_LINK_HREF}`));
+    }
+  } else if (dialogs.length !== 1 || openers.length !== 1 || searchLinks.length > 0) {
+    problems.push(fail(`${dialogs.length} search dialogs with ${openers.length} open buttons and ${searchLinks.length} search links, expected one dialog with one open button`));
+  }
   if (brands.length !== 1) problems.push(fail(`${brands.length} brand links, expected exactly one`));
   else if (brands[0] !== "/") problems.push(fail(`the brand href is ${brands[0]}, expected /`));
   const current = activeHref(urlPathOf(key));
@@ -232,11 +254,20 @@ export const checkSiteHeader = ({ pages }) => {
   return { problems: [...pages].flatMap(([key, html]) => headerProblems(key, html)) };
 };
 
-/** One planted page: a header of `links` with `brand` as the brand's target and `current` marked, then `extra` markup. */
-const headerPage = (key, { links = NAV_LINKS, brand = "/", current = activeHref(urlPathOf(key)), extra = "" } = {}) =>
+const DIALOG = '<site-search><button data-open-modal><svg><path d="M0 0"/></svg></button><dialog></dialog></site-search>';
+const LINK = `<a href="${SEARCH_LINK_HREF}" data-search-link>Search</a>`;
+
+/**
+ * One planted page: a header of `links` with `brand` as the brand's target and `current` marked, then `search` (the
+ * page's own control unless given) before the closing of the list, then `extra` markup.
+ */
+const headerPage = (
+  key,
+  { links = NAV_LINKS, brand = "/", current = activeHref(urlPathOf(key)), search = urlPathOf(key) === SEARCH_LINK_PAGE ? LINK : DIALOG, extra = "" } = {},
+) =>
   `<html><body><header><a href="${brand}" data-site-brand>qadi</a><nav data-site-nav>` +
   links.map(({ href, label }) => `<a href="${href}" data-nav-link${href === current ? ' aria-current="page"' : ""}><span>${label}</span></a>`).join("\n") +
-  `</nav></header>${extra}</body></html>`;
+  `${search}</nav></header>${extra}</body></html>`;
 const plantedHeader = (label, expect, key, html = headerPage(key)) => ({ label, input: { pages: new Map([[key, html]]) }, expect });
 
 /** Controls that must pass and the planted pages that must each fail with the prefix given. */
@@ -256,6 +287,38 @@ export const SITE_HEADER_SELF_CHECK = Object.freeze([
   plantedHeader("an element with id search", '[site-header] /index.html: an element has id="search"', "/index.html", headerPage("/index.html", { extra: '<div id="search"></div>' })),
   plantedHeader("the wrong link marked current", "[site-header] /features/index.html: aria-current", "/features/index.html", headerPage("/features/index.html", { current: "/" })),
   plantedHeader("a page with no header list", "[site-header] /index.html: 0 header lists", "/index.html", '<html><body><a href="/" data-site-brand>qadi</a></body></html>'),
+  plantedHeader("a clean playground, the link and no dialog", [], "/playground/index.html"),
+  plantedHeader("a header with no search control", "[site-header] /features/index.html: 0 search dialogs", "/features/index.html", headerPage("/features/index.html", { search: "" })),
+  plantedHeader(
+    "a dialog with no open button",
+    "[site-header] /features/index.html: 1 search dialogs with 0 open buttons",
+    "/features/index.html",
+    headerPage("/features/index.html", { search: "<site-search><dialog></dialog></site-search>" }),
+  ),
+  plantedHeader(
+    "a playground header with Starlight's dialog instead of the link",
+    "[site-header] /playground/index.html: the playground's header holds Starlight's dialog",
+    "/playground/index.html",
+    headerPage("/playground/index.html", { search: DIALOG }),
+  ),
+  plantedHeader(
+    "a playground header with no search link",
+    "[site-header] /playground/index.html: 0 search links",
+    "/playground/index.html",
+    headerPage("/playground/index.html", { search: "" }),
+  ),
+  plantedHeader(
+    "a playground search link to the wrong target",
+    "[site-header] /playground/index.html: 1 search links [/docs/]",
+    "/playground/index.html",
+    headerPage("/playground/index.html", { search: '<a href="/docs/" data-search-link>Search</a>' }),
+  ),
+  plantedHeader(
+    "a search link on a page that holds the dialog",
+    "[site-header] /features/index.html: 1 search dialogs with 1 open buttons and 1 search links",
+    "/features/index.html",
+    headerPage("/features/index.html", { search: DIALOG + LINK }),
+  ),
   { label: "empty input", input: { pages: new Map() }, expect: "[empty-input]" },
 ]);
 

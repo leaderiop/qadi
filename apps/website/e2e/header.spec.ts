@@ -420,6 +420,56 @@ test("SUX-05: Search is an outline button 44px high, icon-only below 80rem and w
   }
 });
 
+test("SUX-05: an unreachable index shows the stated error with a way to the docs, and opening again retries and clears it", async ({
+  page,
+}) => {
+  await page.route("**/pagefind/**", (route) => route.abort());
+  await page.goto("/features/", { waitUntil: "load" });
+  await expect(trigger(page)).toBeEnabled();
+  await trigger(page).click();
+  const error = page.locator("[data-search-error]");
+  await expect(error).toHaveText("Search could not load. Check your connection and try again, or browse the docs.");
+  await expect(error).toHaveAttribute("role", "alert");
+  await expect(error.getByRole("link", { name: "browse the docs" })).toHaveAttribute("href", "/docs/");
+  await expect(trigger(page)).toBeEnabled();
+
+  await page.keyboard.press("Escape");
+  await expect(dialogOf(page)).toHaveJSProperty("open", false);
+  await page.unroute("**/pagefind/**");
+  await trigger(page).click();
+  await expect(dialogOf(page)).toHaveJSProperty("open", true);
+  await expect(error).toHaveCount(0);
+  await searchInput(page).fill("roles");
+  await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
+});
+
+for (const width of [360, 1440]) {
+  test(`SUX-05: a long page title in a result wraps inside the dialog at ${width}px, with no sideways scroll`, async ({ page }) => {
+    await page.setViewportSize({ width, height: HEIGHT });
+    await page.goto("/docs/", { waitUntil: "load" });
+    await openWithShortcut(page);
+    await searchInput(page).fill("authorization");
+    await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
+    const overflow = await page.evaluate(() => {
+      const frame = document.querySelector("site-search .dialog-frame");
+      const dialog = document.querySelector("site-search dialog");
+      // A title is an inline link in some engines, whose `clientWidth` is 0, so its box is read against the frame's.
+      const bounds = frame?.getBoundingClientRect();
+      const titles = [...document.querySelectorAll(".pagefind-ui__result-link")].filter((el) => {
+        const box = el.getBoundingClientRect();
+        return bounds === undefined || box.right > bounds.right + 0.5 || box.left < bounds.left - 0.5;
+      });
+      return {
+        titles: titles.map((el) => el.textContent?.trim() ?? ""),
+        frame: (frame?.scrollWidth ?? 0) - (frame?.clientWidth ?? 0),
+        dialog: (dialog?.scrollWidth ?? 0) - (dialog?.clientWidth ?? 0),
+        page: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(overflow).toEqual({ titles: [], frame: 0, dialog: 0, page: 0 });
+  });
+}
+
 test("SUX-05: the playground's Search is a link to /docs/#search with no dialog, no hint and no shortcut", async ({ page }) => {
   await page.goto("/playground/", { waitUntil: "load" });
   const link = page.locator("a[data-search-link]");

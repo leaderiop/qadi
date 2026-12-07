@@ -160,32 +160,9 @@ header.header {
 }
 
 /*
- * Starlight's own search trigger ships as a bordered, input-shaped button
- * (`border, background-color, width:100%, max-width:22rem` at ≥50rem) —
- * Header.astro now composes it inline among plain nav links and a single
- * bordered GitHub pill, so the search trigger is restyled down to the same
- * quiet, unbordered register as those nav links rather than reading as a
- * second, competing input box.
+ * Starlight's own search trigger is restyled in site-search.css, with the one
+ * Search every header carries (SUX-05).
  */
-button[data-open-modal] {
-  border: 0;
-  background-color: transparent;
-  padding: 0;
-  width: auto;
-  max-width: none;
-  height: auto;
-  gap: 0.5rem;
-  font-family: var(--font-plex-mono);
-  font-size: 0.8125rem;
-  color: oklch(0.75 0.01 260);
-}
-button[data-open-modal]:hover {
-  border-color: transparent;
-  color: oklch(0.92 0.006 260);
-}
-button[data-open-modal] kbd {
-  background-color: var(--sl-color-gray-6);
-}
 
 /*
  * Every focus ring in this header fell back to the browser's UA-default

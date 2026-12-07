@@ -13,6 +13,9 @@
  * The playground is the one page that gets a link instead (D-15a): Starlight's `<Search />` carries an inline script
  * and the dialog loads Pagefind's WebAssembly, and the playground's CSP allows neither. The link goes to `/docs/#search`,
  * which opens the dialog there, so the playground's policy gains nothing.
+ *
+ * When the dialog opens, the script asks for the one file Pagefind needs first. An unreachable index shows a line with a
+ * way to the docs, the trigger stays enabled, and the next open asks again.
  */
 import Search from "@astrojs/starlight/components/Search.astro";
 import { pageFacts } from "../data/site-pages.js";
@@ -49,7 +52,49 @@ const asLink = standalone && pageFacts(path).search === "link";
 <script>
   for (const control of document.querySelectorAll<HTMLElement>("[data-search-control][hidden]")) control.hidden = false;
 
+  /** The line the dialog shows when the index cannot be reached: a way to the docs, which hold the same pages. */
+  const errorLine = (): HTMLParagraphElement => {
+    const line = document.createElement("p");
+    line.dataset.searchError = "";
+    line.setAttribute("role", "alert");
+    const docs = document.createElement("a");
+    docs.href = "/docs/";
+    docs.textContent = "browse the docs";
+    line.append("Search could not load. Check your connection and try again, or ", docs, ".");
+    return line;
+  };
+
+  /**
+   * Probes the index and shows the error line in `frame` when it cannot be reached. Pagefind's UI exposes no load-error
+   * hook, so a request for the file it needs first is the check. The UI does not retry a load that failed, so when the
+   * next open finds the index answering, the page reloads on `#search`, which clears the line and opens the dialog on a
+   * UI that loads.
+   */
+  const probe = (frame: Element): void => {
+    fetch("/pagefind/pagefind-entry.json", { cache: "no-store" })
+      .then(
+        (answer) => answer.ok,
+        () => false,
+      )
+      .then((reachable) => {
+        const shown = frame.querySelector("[data-search-error]");
+        if (!reachable && shown === null) frame.prepend(errorLine());
+        else if (reachable && shown !== null) {
+          history.replaceState(null, "", `${location.pathname}${location.search}#search`);
+          location.reload();
+        }
+      });
+  };
+
   const button = document.querySelector<HTMLButtonElement>("site-search button[data-open-modal]");
+  const dialog = document.querySelector<HTMLDialogElement>("site-search dialog");
+  const frame = document.querySelector("site-search .dialog-frame");
+  // The dev server has no index: Starlight's dialog says so itself, so the probe runs on a build only.
+  if (dialog && frame && !import.meta.env.DEV) {
+    new MutationObserver(() => {
+      if (dialog.open) probe(frame);
+    }).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  }
   if (button) {
     // Below 45rem a standalone page's trigger sits in the closed menu panel: a dialog opened there would be modal
     // and not drawn, so the shortcut and `#search` do nothing until the trigger has a box.
