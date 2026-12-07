@@ -56,7 +56,7 @@ const inspect = async (dock: MountedDock, id: string): Promise<HTMLElement> => {
   const row = dock.model.dock.getSnapshot().rows.find((candidate) => candidate.entry.evaluationId === id);
   if (row === undefined) throw new Error(`no row ${id}`);
   await inAct(() => dock.model.dock.select(entryKey(row.entry)));
-  return dock.within.getByRole("tabpanel");
+  return dock.within.getByRole("tabpanel", "Inspector");
 };
 
 const text = (element: Element | null): string | undefined => element?.textContent ?? undefined;
@@ -105,7 +105,7 @@ describe("the Inspector renders a selected decision inside the island (DVISL-05,
     await inAct(() => row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
 
     expect(dock.model.dock.getSnapshot().tab).toBe("inspector");
-    const panel = dock.within.getByRole("tabpanel");
+    const panel = dock.within.getByRole("tabpanel", "Inspector");
     expect(text(panel.querySelector("[data-testid=qadi-inspector-id]"))).toBe("e1");
     const tag = panel.querySelector("[data-verdict]");
     expect(tag?.textContent).toBe("DENY");

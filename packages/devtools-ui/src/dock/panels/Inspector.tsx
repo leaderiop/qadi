@@ -11,10 +11,12 @@
  * verdict a row has is `verdictOf`. Every string reaches the DOM as a text node.
  */
 import * as Match from "effect/Match";
+import { useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { EvaluationError, Obligation } from "@qadi/core";
 import {
   FAILURE_IS_NOT_A_DENIAL,
+  entryKey,
   isTruncated,
   readOutcome,
   verdictOf,
@@ -30,14 +32,29 @@ import type {
   TimelineEntry,
   TimelineOrphan,
 } from "@qadi/devtools";
+import {
+  IDS_SEPARATOR,
+  SUB_VIEW_LABELS,
+  SUB_VIEW_TABLIST_LABEL,
+  defaultSubView,
+  headerLines,
+  subViewIds,
+  subViewKey,
+  subViewPanelId,
+  subViewsOf,
+} from "../../state/InspectorView.ts";
+import type { SubView } from "../../state/InspectorView.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
+import { RawJsonPanel } from "./RawJsonPanel.tsx";
 import { EnvironmentTag, VerdictTag } from "./VerdictTag.tsx";
 
 /** What the Inspector is drawn from. */
 export interface InspectorProps {
   readonly model: DockModel;
+  /** The dock's minted panel id, which the sub-view tabs and their panel derive their ids from. */
+  readonly idBase: string;
 }
 
 /**
@@ -46,13 +63,17 @@ export interface InspectorProps {
  * `replay in simulator` is absent rather than inert on a row that cannot be replayed: a disabled button on
  * an orphan invites a click that explains nothing, where no button at all is answered by the panel beside it.
  */
-export function Inspector({ model }: InspectorProps): ReactElement {
+export function Inspector({ model, idBase }: InspectorProps): ReactElement {
   const { selection } = useStore(model.dock);
-  return <Selected selection={selection} onReplay={(entry) => model.dock.replay(entry)} />;
+  return <Selected selection={selection} idBase={idBase} onReplay={(entry) => model.dock.replay(entry)} />;
 }
 
-function Selected(props: { readonly selection: Selection; readonly onReplay: (entry: TimelineEntry) => void }): ReactElement {
-  const { selection, onReplay } = props;
+function Selected(props: {
+  readonly selection: Selection;
+  readonly idBase: string;
+  readonly onReplay: (entry: TimelineEntry) => void;
+}): ReactElement {
+  const { selection, idBase, onReplay } = props;
   if (selection._tag === "NoSelection") {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-empty">
@@ -68,27 +89,88 @@ function Selected(props: { readonly selection: Selection; readonly onReplay: (en
       </p>
     );
   }
-  return <Detail entry={selection.entry} onReplay={onReplay} />;
+  // Keyed by the entry, so a new selection opens on its default sub-view and clears the last one's copy result.
+  return <Detail key={entryKey(selection.entry)} entry={selection.entry} idBase={idBase} onReplay={onReplay} />;
 }
 
-function Detail({ entry, onReplay }: { readonly entry: TimelineEntry; readonly onReplay: (entry: TimelineEntry) => void }): ReactElement {
+function Detail(props: {
+  readonly entry: TimelineEntry;
+  readonly idBase: string;
+  readonly onReplay: (entry: TimelineEntry) => void;
+}): ReactElement {
+  const { entry, idBase, onReplay } = props;
+  const lines = headerLines(entry);
+  const [chosen, setChosen] = useState<SubView>(() => defaultSubView(entry));
+  const available = subViewsOf(entry);
+  const current = available.includes(chosen) ? chosen : defaultSubView(entry);
+  const tabRefs = useRef(new Map<SubView, HTMLButtonElement>());
   return (
     <div className="qd-inspector" data-testid="qadi-inspector">
       <div className="qd-insp-header">
         <EnvironmentTag environment={entry.environment} />
         <VerdictTag verdict={verdictOf(entry)} />
-        <span className="qd-muted" data-testid="qadi-inspector-id">
-          {entry.evaluationId}
-        </span>
-        <span className="qd-muted">qadi.evaluate</span>
+        {lines.policy !== undefined && (
+          <span className="qd-muted" data-testid="qadi-inspector-policy">
+            {lines.policy}
+          </span>
+        )}
       </div>
+      <p className="qd-muted qd-insp-ids" data-testid="qadi-inspector-ids">
+        {lines.ids.map((part, at) => (
+          <span key={part.label}>
+            {at === 0 ? "" : IDS_SEPARATOR}
+            {part.label} <span data-testid={part.testId}>{part.value}</span>
+          </span>
+        ))}
+      </p>
+      {lines.erased !== undefined && (
+        <p className="qd-muted qd-insp-erased" data-testid="qadi-inspector-erased">
+          {lines.erased}
+        </p>
+      )}
       {/* A decision row only: an orphan carries no policy, so there is nothing to replay and the action is absent rather than dead. */}
       {entry._tag === "TimelineDecision" && (
         <button className="qd-button qd-insp-replay" type="button" data-testid="qadi-replay" onClick={() => onReplay(entry)}>
           replay in simulator
         </button>
       )}
-      {entry._tag === "TimelineDecision" ? <DecisionPanels entry={entry} /> : <OrphanPanel entry={entry} />}
+      <div className="qd-subtabs" role="tablist" aria-label={SUB_VIEW_TABLIST_LABEL}>
+        {available.map((view) => (
+          <button
+            key={view}
+            ref={(node) => {
+              if (node === null) tabRefs.current.delete(view);
+              else tabRefs.current.set(view, node);
+            }}
+            className="qd-tab"
+            type="button"
+            role="tab"
+            id={subViewIds(idBase, view)}
+            aria-selected={current === view}
+            aria-controls={subViewPanelId(idBase)}
+            tabIndex={current === view ? 0 : -1}
+            onClick={() => setChosen(view)}
+            onKeyDown={(event) => {
+              const next = subViewKey(event.key, view, available);
+              if (next === undefined) return;
+              event.preventDefault();
+              setChosen(next);
+              tabRefs.current.get(next)?.focus();
+            }}
+          >
+            {SUB_VIEW_LABELS[view]}
+          </button>
+        ))}
+      </div>
+      <div className="qd-subpanel" role="tabpanel" id={subViewPanelId(idBase)} aria-labelledby={subViewIds(idBase, current)} tabIndex={0}>
+        {current === "rawJson" ? (
+          <RawJsonPanel entry={entry} />
+        ) : entry._tag === "TimelineDecision" ? (
+          <DecisionPanels entry={entry} />
+        ) : (
+          <OrphanPanel entry={entry} />
+        )}
+      </div>
     </div>
   );
 }

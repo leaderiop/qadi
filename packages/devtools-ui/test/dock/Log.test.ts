@@ -118,7 +118,7 @@ describe("the log grid renders a bounded window (DVISL-04, ADR-QD-242)", () => {
     await press(second, "Enter");
     expect(dock.model.dock.getSnapshot().tab).toBe("inspector");
     expect(dock.within.getByRole("tab", "Inspector").getAttribute("aria-selected")).toBe("true");
-    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel", "Inspector"));
   });
 });
 

@@ -77,7 +77,7 @@ describe("one pick end to end: the toggle, the popover, Open in inspector (DVISL
 
     expect(document.body.querySelectorAll(".qd-lens-host").length).toBe(0);
     expect(dock.model.dock.getSnapshot().tab).toBe("inspector");
-    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel", "Inspector"));
   });
 });
 

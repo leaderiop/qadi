@@ -20,7 +20,7 @@ const inspectFirst = async (records: ReadonlyArray<StoredRecord>): Promise<HTMLE
   const [row] = dock.model.dock.getSnapshot().rows;
   if (row === undefined) throw new Error("expected a timeline entry");
   await inAct(() => dock.model.dock.select(entryKey(row.entry)));
-  return dock.within.getByRole("tabpanel");
+  return dock.within.getByRole("tabpanel", "Inspector");
 };
 
 const byId = (panel: HTMLElement, id: string): HTMLElement | null => panel.querySelector(`[data-testid=${id}]`);
