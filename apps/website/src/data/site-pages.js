@@ -32,8 +32,8 @@ const PAGES = [
 /** @type {ReadonlyArray<Readonly<SitePage>>} */
 export const SITE_PAGES = Object.freeze(PAGES.map((page) => Object.freeze(page)));
 
-/** A blog post's path: `/blog/<slug>/`, one level under the index. */
-const BLOG_POST = /^\/blog\/[^/]+\/$/;
+/** A blog post's path: `/blog/<id>/` under the index, where a post id with a slash (`2026/launch`) nests. */
+const BLOG_POST = /^\/blog\/.+\/$/;
 
 /**
  * Whether a page is indexed and how its header reaches Search.

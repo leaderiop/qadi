@@ -70,6 +70,7 @@ describe("the page facts registry (SUX-05, D-15)", () => {
     const indexed = SITE_PAGES.filter(({ path }) => pageFacts(path).indexed).map(({ path }) => path);
     expect(indexed).toEqual(["/features/", "/models/", "/packages/", "/compare/", "/compliance/"]);
     expect(pageFacts("/blog/introducing-qadi/")).toEqual({ indexed: true, search: "dialog" });
+    expect(pageFacts("/blog/2026/launch/")).toEqual({ indexed: true, search: "dialog" });
     expect(pageFacts("/blog/").indexed).toBe(false);
   });
 
