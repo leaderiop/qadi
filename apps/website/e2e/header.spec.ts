@@ -420,6 +420,22 @@ test("SUX-05: Search is an outline button 44px high, icon-only below 80rem and w
   }
 });
 
+test("SUX-05: the playground's Search is a link to /docs/#search with no dialog, no hint and no shortcut", async ({ page }) => {
+  await page.goto("/playground/", { waitUntil: "load" });
+  const link = page.locator("a[data-search-link]");
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute("href", "/docs/#search");
+  await expect(link).not.toHaveAttribute("aria-keyshortcuts");
+  await expect(page.locator("site-search")).toHaveCount(0);
+  await expect(link.locator("kbd")).toHaveCount(0);
+  await expect(link).toHaveCSS("min-height", "44px");
+  expect(await withoutHitArea44(link), "a whole 44px target").toStrictEqual([]);
+
+  await link.click();
+  await expect(page).toHaveURL(/\/docs\/$/);
+  await expect(dialogOf(page)).toHaveJSProperty("open", true);
+});
+
 test.describe("Search on the docs at 360px", () => {
   test.use({ viewport: { width: 360, height: 900 } });
 

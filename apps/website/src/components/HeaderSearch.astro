@@ -9,23 +9,42 @@
  *
  * `#search` is the entry point other pages link to: a page loaded with that fragment opens the dialog and drops the
  * fragment. No element carries `id="search"`, so the fragment never scrolls anywhere.
+ *
+ * The playground is the one page that gets a link instead (D-15a): Starlight's `<Search />` carries an inline script
+ * and the dialog loads Pagefind's WebAssembly, and the playground's CSP allows neither. The link goes to `/docs/#search`,
+ * which opens the dialog there, so the playground's policy gains nothing.
  */
 import Search from "@astrojs/starlight/components/Search.astro";
+import { pageFacts } from "../data/site-pages.js";
 import "../styles/site-search.css";
 
 export interface Props {
   /** True on the standalone shell, whose wrapper starts hidden. */
   standalone?: boolean;
-  /** The page's pathname. */
+  /** The page's pathname: a standalone page's registry entry says whether it gets the dialog or the link. */
   path: string;
 }
 
-const { standalone = false } = Astro.props;
+const { standalone = false, path } = Astro.props;
+const asLink = standalone && pageFacts(path).search === "link";
 ---
 
-<div class="qadi-search" data-search-control hidden={standalone}>
-  <Search />
-</div>
+{
+  asLink ? (
+    <div class="qadi-search" data-search-control>
+      <a href="/docs/#search" data-search-link aria-label="Search">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" />
+        </svg>
+        <span aria-hidden="true">Search</span>
+      </a>
+    </div>
+  ) : (
+    <div class="qadi-search" data-search-control hidden={standalone}>
+      <Search />
+    </div>
+  )
+}
 
 <script>
   for (const control of document.querySelectorAll<HTMLElement>("[data-search-control][hidden]")) control.hidden = false;

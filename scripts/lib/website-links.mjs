@@ -106,6 +106,8 @@ const resolveLink = (page, value, files) => {
 
 const PLAYGROUND = "/playground/index.html";
 const PRESET_FRAGMENT = "preset=";
+const SEARCH_FRAGMENT = "search";
+const SEARCH_ELEMENT = "site-search";
 
 const decodeFragment = (fragment) => {
   try {
@@ -124,6 +126,10 @@ const decodeFragment = (fragment) => {
  * `presetIds` is the playground's preset ids. The playground reads its state from the fragment, so
  * `/playground/#preset=<id>` names no element id and is accepted exactly when `<id>` is a preset
  * (LAND-06); on any other page, or for any other value, a fragment still has to name an id.
+ *
+ * `#search` names no element either: Starlight's dialog opens on it. It is accepted exactly when the target page
+ * holds a `<site-search>` element, so a link to `/docs/#search` passes and one to a page with no dialog is a
+ * `[missing-fragment]` (D-15).
  */
 export const checkLinks = ({ pages, files, floor, presetIds = new Set() }) => {
   if (pages.size === 0) return { problems: ["[empty-input] no built page"], links: 0, fragments: 0, reached: 0 };
@@ -132,7 +138,7 @@ export const checkLinks = ({ pages, files, floor, presetIds = new Set() }) => {
   const scanned = new Map(
     keys.map((key) => {
       const tags = tagsOf(pages.get(key));
-      return [key, { tags, ids: idsOf(tags) }];
+      return [key, { tags, ids: idsOf(tags), search: tags.some(({ close, name }) => !close && name === SEARCH_ELEMENT) }];
     }),
   );
   let links = 0;
@@ -148,7 +154,9 @@ export const checkLinks = ({ pages, files, floor, presetIds = new Set() }) => {
         const wanted = decodeFragment(fragment);
         // The HTML spec scrolls to the top for `#top` whatever the ids are, in any case.
         const preset = target === PLAYGROUND && wanted.startsWith(PRESET_FRAGMENT) && presetIds.has(wanted.slice(PRESET_FRAGMENT.length));
-        if (wanted.toLowerCase() !== "top" && !preset && !scanned.get(target).ids.has(wanted)) {
+        // `#search` names no element: a page that holds Starlight's `<site-search>` opens its dialog on that fragment (D-15).
+        const search = wanted === SEARCH_FRAGMENT && scanned.get(target).search;
+        if (wanted.toLowerCase() !== "top" && !preset && !search && !scanned.get(target).ids.has(wanted)) {
           problems.push(`[missing-fragment] ${page}: ${value} (no id "${wanted}" on ${target})`);
         }
       }
@@ -231,6 +239,11 @@ export const LINKS_SELF_CHECK = Object.freeze([
   planted("a link to a known preset", [], withBody("/index.html", '<a href="/playground/#preset=known">x</a>')),
   planted("a link to a preset no one defines", "[missing-fragment]", withBody("/index.html", '<a href="/playground/#preset=unknown">x</a>')),
   planted("a preset fragment on a page that is not the playground", "[missing-fragment]", withBody("/index.html", '<a href="/docs/a/#preset=known">x</a>')),
+  planted("a #search link to a page that holds site-search", [], {
+    ...withBody("/index.html", '<a href="/docs/a/#search">x</a>'),
+    ...withBody("/docs/a/index.html", "<site-search></site-search>"),
+  }),
+  planted("a #search link to a page without site-search", "[missing-fragment]", withBody("/index.html", '<a href="/docs/a/#search">x</a>')),
   planted("a docs page no sidebar link reaches", "[orphan-page]", { "/docs/z/index.html": page("", SIDEBAR) }),
   planted("a scan below the floor", "[link-floor]", {}, 1000),
   planted("no page at all", "[empty-input]", { "/index.html": null, "/docs/index.html": null, "/docs/a/index.html": null }),

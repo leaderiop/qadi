@@ -16,6 +16,7 @@
  */
 import HeadMeta from "../components/HeadMeta.astro";
 import SiteNav from "../components/SiteNav.astro";
+import { pageFacts } from "../data/site-pages.js";
 
 export interface Props {
   /** The page's `<title>`, from `SITE_PAGES`. */
@@ -35,6 +36,9 @@ export interface Props {
 }
 
 const { title, description, path, mainClass, frameClass, scrollProgress = false, ogType } = Astro.props;
+// `data-pagefind-body` on `main` puts the page in Search's index and, once any page carries it, leaves out every
+// page that does not (D-15). The registry says which pages do.
+const pagefindBody = pageFacts(path).indexed ? "" : undefined;
 ---
 
 <html lang="en">
@@ -50,14 +54,14 @@ const { title, description, path, mainClass, frameClass, scrollProgress = false,
     {
       frameClass ? (
         <div class={frameClass}>
-          <main id="main-content" tabindex="-1" class={mainClass}>
+          <main id="main-content" tabindex="-1" class={mainClass} data-pagefind-body={pagefindBody}>
             <slot />
           </main>
           <slot name="footer" />
         </div>
       ) : (
         <>
-          <main id="main-content" tabindex="-1" class={mainClass}>
+          <main id="main-content" tabindex="-1" class={mainClass} data-pagefind-body={pagefindBody}>
             <slot />
           </main>
           <slot name="footer" />

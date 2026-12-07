@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GITHUB_URL, NAV_LINKS, activeHref } from "../src/data/site-nav.js";
-import { SITE_PAGES, pageTitle } from "../src/data/site-pages.js";
+import { SITE_PAGES, pageFacts, pageTitle } from "../src/data/site-pages.js";
 
 describe("one link list (SUX-05)", () => {
   it("holds the six links in the one order", () => {
@@ -62,5 +62,22 @@ describe("the page title registry (SUX-05)", () => {
 
   it("throws on a path it does not know", () => {
     expect(() => pageTitle("/nowhere/")).toThrow(/no title is registered/);
+  });
+});
+
+describe("the page facts registry (SUX-05, D-15)", () => {
+  it("indexes the five content pages and every blog post, and no other", () => {
+    const indexed = SITE_PAGES.filter(({ path }) => pageFacts(path).indexed).map(({ path }) => path);
+    expect(indexed).toEqual(["/features/", "/models/", "/packages/", "/compare/", "/compliance/"]);
+    expect(pageFacts("/blog/introducing-qadi/")).toEqual({ indexed: true, search: "dialog" });
+    expect(pageFacts("/blog/").indexed).toBe(false);
+  });
+
+  it("gives the playground a link to Search and every other page the dialog", () => {
+    for (const { path } of SITE_PAGES) expect(pageFacts(path).search, path).toBe(path === "/playground/" ? "link" : "dialog");
+  });
+
+  it("throws on a path it does not know", () => {
+    expect(() => pageFacts("/nowhere/")).toThrow(/no facts are registered/);
   });
 });
