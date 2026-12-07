@@ -799,7 +799,7 @@ Plans:
 **Notes**:
   - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
   - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
-**Plans**: 9/28 plans executed
+**Plans**: 10/28 plans executed
 **UI hint**: yes
 
 Plans:
@@ -820,7 +820,7 @@ Plans:
 - [x] 124-09-PLAN.md (W3): Evaluate all branches through `simulate`, calibrated first, sealed.
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 124-10-PLAN.md (W4): Verified remedies and the why-not agreement member.
+- [x] 124-10-PLAN.md (W4): Verified remedies and the why-not agreement member.
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 124-11-PLAN.md (W5): The `@qadi/devtools` barrel, overview rows and surface pins for the explaining models.
@@ -944,7 +944,7 @@ Plans:
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
-| 124. Explaining | 9/28 | In Progress | - |
+| 124. Explaining | 10/28 | In Progress | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
