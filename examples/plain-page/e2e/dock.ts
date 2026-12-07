@@ -122,3 +122,35 @@ export const expectRing = async (page: Page, where: string): Promise<void> => {
 /** One computed property of an element, wherever its root is. */
 export const computed = (locator: Locator, property: string): Promise<string> =>
   locator.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
+
+/** What {@link watchPolicy} reports: the policy violations the page raised, and the console errors it logged. */
+export interface PolicyWatch {
+  readonly violations: () => Promise<ReadonlyArray<string>>;
+  readonly errors: ReadonlyArray<string>;
+}
+
+/**
+ * Records every policy violation the page reports (`<directive> <blocked uri> <source file>`) and every console
+ * error, from before the page's scripts run, so a clean read is a read of a page that was watched.
+ */
+export const watchPolicy = async (page: Page): Promise<PolicyWatch> => {
+  const errors: Array<string> = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.addInitScript(() => {
+    const seen: Array<string> = [];
+    Reflect.set(window, "__violations", seen);
+    document.addEventListener("securitypolicyviolation", (event) => {
+      seen.push(`${event.violatedDirective} ${event.blockedURI} ${event.sourceFile}`);
+    });
+  });
+  return {
+    violations: () =>
+      page.evaluate(() => {
+        const seen: unknown = Reflect.get(window, "__violations");
+        return Array.isArray(seen) ? seen.map(String) : [];
+      }),
+    errors,
+  };
+};

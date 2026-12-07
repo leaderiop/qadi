@@ -51,7 +51,7 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
 const nonceDocument = (server: PreviewServer, nonce: string): string => {
   const { root, build } = server.config;
   return readFileSync(resolve(root, build.outDir, "index.html"), "utf8").replace(
-    /<(script|link rel="stylesheet")\b/g,
+    /<(script|link rel="stylesheet")(?=\s)/g,
     `<$1 nonce="${nonce}"`,
   );
 };

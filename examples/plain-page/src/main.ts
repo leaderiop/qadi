@@ -109,9 +109,16 @@ if (writer !== undefined && marker !== undefined) {
 
 const records = [...Array.from({ length: 40 }, (_, index) => record(index)), ...pair];
 const host = document.querySelector("#dock-mount");
+// A page served under `style-src 'nonce-…'` stamps the nonce on its entry script; the dock's `<style>` fallback carries it.
+const nonce = document.querySelector<HTMLScriptElement>('script[type="module"]')?.nonce;
 const mount = (): void => {
   if (host === null) return;
-  mountDevtools(host, { url: "/api", source: sourceFromRecords(records), gates });
+  mountDevtools(host, {
+    url: "/api",
+    source: sourceFromRecords(records),
+    gates,
+    ...(nonce === undefined || nonce === "" ? {} : { shell: { styleNonce: nonce } }),
+  });
 };
 
 if (params.get("mount") === "button") {
