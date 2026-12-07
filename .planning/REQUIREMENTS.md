@@ -49,7 +49,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Presets and production (DVPRE)
 
-- [x] **DVPRE-01**: `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes }`, owns the per-process log, does not compile without `redact` and `permission`, and requires an explicit `allowInProduction` when the host declares production.
+- [x] **DVPRE-01**: `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes, ingest }`, owns the per-process log, does not compile without `redact` and `permission`, and requires an explicit `allowInProduction` when the host declares production.
 - [x] **DVPRE-02**: The client preset (`<QadiDevtools url=… />` and `mountDevtools`) owns the feed, source, merge, subject-keyed rebuild, role graph and layout, so an example adopts devtools in two calls.
 - [x] **DVPRE-03**: In production the dock loads only after the diagnostics probe answers 200; a 403 never fetches the chunk, no instrument registry appears on `globalThis`, and a sentinel check proves the production bundle holds no dock code before the toggle.
 - [x] **DVPRE-04**: The examples gate the dock and `instrument` by build mode.

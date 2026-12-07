@@ -560,7 +560,7 @@ Shared rules for every phase (project conventions, not extra requirements):
 - [x] **Phase 120: Data plane** - Records carry ids and the policy ref, are redacted once per sink, streams re-authorize, losses at the server are counted, and a browser or CLI subscribes with headers and typed refusals (completed 2026-12-05)
 - [x] **Phase 121: Model** - The dock model is incremental, batched, bounded and public; one gate registry contract in core serves both bindings; every drop is counted by stage (completed 2026-12-05)
 - [x] **Phase 122: Dock island** - `mountDevtools` renders the dock in a shadow root on any host, keyboard and screen-reader usable, with self-explaining states and a finished lens (completed 2026-12-06)
-- [ ] **Phase 123: Presets and production** - Two calls adopt devtools; the server refuses to build without redaction and permission; production loads nothing before the probe answers 200
+- [x] **Phase 123: Presets and production** - Two calls adopt devtools; the server refuses to build without redaction and permission; production loads nothing before the probe answers 200 (completed 2026-12-07)
 - [ ] **Phase 124: Explaining** - Why-not with verified remedies, a per-decision trace with port-call timing, and a timeline diff
 - [ ] **Phase 125: Policy work** - Pinned checks, export as an `@effect/vitest` test, a semantic policy diff that flags new access, impact replay of a draft, and a coverage overlay
 - [ ] **Phase 126: Exploring** - A permissions matrix, who-can, and development-only view-as and fault injection through the sealed environment
@@ -723,7 +723,7 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans:** 21/21 plans executed
+**Plans:** 21/21 plans complete
 
 Plans:
 **Wave 1**
@@ -877,7 +877,7 @@ Plans:
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
-| 123. Presets and production | 21/21 | In Progress | - |
+| 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
