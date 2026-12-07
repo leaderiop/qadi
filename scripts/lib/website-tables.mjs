@@ -19,6 +19,7 @@
 
 import { escapeRegExp } from "./regexp-escape.mjs";
 import { findCssCheckMark } from "./website-claims.mjs";
+import { unreadStyleHrefs } from "./website-landing.mjs";
 
 const FAMILY = "[compare-table]";
 
@@ -35,8 +36,8 @@ const isDay = (text) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
 };
 
-// An https URL or a site path: one leading slash, never `//`, which a browser reads as another host.
-const isSource = (text) => typeof text === "string" && /^(https:\/\/[^\s]+|\/(?!\/)[^\s]*)$/.test(text);
+// An https URL or a site path: one leading slash, never `//` or `/\`, which a browser reads as another host.
+const isSource = (text) => typeof text === "string" && /^(https:\/\/[^\s]+|\/(?![\/\\])[^\s]*)$/.test(text);
 const blank = (text) => typeof text !== "string" || text.trim() === "";
 
 /** The rows where Qadi is `partial` or `no` while at least one competitor is `yes`: the losses the page keeps in. */
@@ -240,6 +241,7 @@ export const COMPARE_SELF_CHECK = Object.freeze([
   dataCase("a missing source", "[compare-table] source", withRows(cellOf(0, "casl", { source: "" }))),
   dataCase("a source that is not https or a site path", "[compare-table] source", withRows(cellOf(0, "casl", { source: "http://example.com" }))),
   dataCase("a protocol-relative source", "[compare-table] source", withRows(cellOf(0, "casl", { source: "//evil.example/docs" }))),
+  dataCase("a backslash protocol-relative source", "[compare-table] source", withRows(cellOf(0, "casl", { source: "/\\evil.example/docs" }))),
   dataCase("a tool whose docs link is protocol-relative", "[compare-table] docs", {
     data: plantedData({ tools: PLANTED_TOOLS.map((t) => (t.id === "opa" ? { ...t, docs: "//evil.example" } : t)) }),
   }),
@@ -594,6 +596,7 @@ export const checkPart11Page = ({ html, styles, data }) => {
   const text = textOf(page);
 
   if (styles.length === 0) fail("styles", "no stylesheet was read, so the verdict-green rule judged none");
+  for (const href of unreadStyleHrefs(html)) fail("styles", `${href} is a stylesheet link the verdict-green rule does not read`);
 
   // No check mark of any form, and no verdict green in the markup or the styles: neither can read as a pass.
   const glyph = [html, ...styles].map(findCssCheckMark).find((found) => found !== undefined);
@@ -883,6 +886,9 @@ export const PART11_SELF_CHECK = Object.freeze([
   p11Page("a page that lost its not-support sentence", `${P11_PAGE} sentence:`, { sentence: "" }),
   p11Page("a page with no Part 11 section", `${P11_PAGE} section:`, { section: false }),
   p11Page("no stylesheet read", `${P11_PAGE} styles:`, {}, []),
+  p11Page("a relative stylesheet link the rule does not read", `${P11_PAGE} styles:`, { extra: '<link rel="stylesheet" href="verdict.css">' }),
+  p11Page("a backslash protocol-relative stylesheet link the rule does not read", `${P11_PAGE} styles:`, { extra: '<link rel="stylesheet" href="/\\cdn.example/a.css">' }),
+  p11Page("a read stylesheet link and the web font pass", [], { extra: '<link rel="stylesheet" href="/_astro/a.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=x">' }),
   { label: "no built page at all", kind: "page", input: { html: undefined, styles: [], data: plantedP11() }, expect: "[empty-input]" },
 ]);
 

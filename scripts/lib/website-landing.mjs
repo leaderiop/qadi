@@ -43,11 +43,25 @@ const tagsOf = (html) =>
  * verdict green) report a missing sheet rather than pass over nothing.
  */
 export const linkedStyleHrefs = (html) =>
+  stylesheetHrefs(html)
+    .filter((href) => READ_HREF.test(href))
+    .map((href) => href.replace(/[?#].*$/, ""));
+
+/** The `href` of every stylesheet `<link>` of `html`, whatever the order of its attributes. */
+const stylesheetHrefs = (html) =>
   tagsOf(stripComments(html))
     .filter(({ name, attributes }) => name === "link" && (attributes.get("rel") ?? "").toLowerCase().split(/\s+/).includes("stylesheet"))
-    .map(({ attributes }) => attributes.get("href") ?? "")
-    .filter((href) => /^\/(?!\/)[^?#]*\.css(?:[?#].*)?$/.test(href))
-    .map((href) => href.replace(/[?#].*$/, ""));
+    .map(({ attributes }) => attributes.get("href") ?? "");
+
+// One leading slash and never a second slash or a backslash, which a browser reads as another host.
+const READ_HREF = /^\/(?![\/\\])[^?#]*\.css(?:[?#].*)?$/;
+
+/**
+ * The stylesheet links of `html` that `linkedStyleHrefs` does not read and that are not an absolute `https://` URL (the
+ * web font): a relative path, a `//host` or `/\host` URL, a non-`.css` path. Each is a sheet the rules that read the
+ * stylesheets never saw, so a page that links one fails instead of being judged on the others alone.
+ */
+export const unreadStyleHrefs = (html) => stylesheetHrefs(html).filter((href) => !READ_HREF.test(href) && !/^https:\/\//i.test(href));
 
 const sameList = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
 
@@ -97,6 +111,7 @@ export const checkLandingBudget = ({ html, styles, scripts, sections, budget }) 
   if (sections.length > budget.maxSections) fail("sections", `${sections.length} sections, at most ${budget.maxSections}`);
 
   if (styles.length === 0) fail("styles", "no stylesheet was read, so the motion and marker rules judged none");
+  for (const href of unreadStyleHrefs(html)) fail("styles", `${href} is a stylesheet link the motion and marker rules do not read`);
 
   // Animated regions: how many, which names, and one hidden pause control each.
   const regions = tags.filter(({ attributes }) => attributes.has("data-animated-region"));
@@ -250,6 +265,10 @@ export const LANDING_BUDGET_SELF_CHECK = Object.freeze([
   planted("a check mark painted by a stylesheet escape", "[landing-budget] /index.html: markers: stylesheet 1", { styles: ['.ok::before{content:"\\2713"}'] }),
   planted("marquee and infinite inside an HTML comment", [], bodyOf("<!-- marquee infinite card-toggle ✓ -->")),
   planted("no stylesheet read", "[landing-budget] /index.html: styles", { styles: [] }),
+  planted("a relative stylesheet link no rule reads", "[landing-budget] /index.html: styles: a.css", bodyOf('<link rel="stylesheet" href="a.css">')),
+  planted("a protocol-relative stylesheet link no rule reads", "[landing-budget] /index.html: styles: //cdn.example/a.css", bodyOf('<link rel="stylesheet" href="//cdn.example/a.css">')),
+  planted("a backslash protocol-relative stylesheet link no rule reads", "[landing-budget] /index.html: styles: /\\cdn.example/a.css", bodyOf('<link rel="stylesheet" href="/\\cdn.example/a.css">')),
+  planted("a read stylesheet link and the web font pass", [], bodyOf('<link rel="stylesheet" href="/_astro/a.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=x">')),
   planted("no landing page at all", "[empty-input]", null),
 ]);
 
@@ -259,6 +278,7 @@ const STYLE_LINKS = Object.freeze([
   ["<link media=all href='/_astro/c.css?v=2' rel='stylesheet'>", ["/_astro/c.css"]],
   ['<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=x">', []],
   ['<link rel="stylesheet" href="//cdn.example/a.css">', []],
+  ['<link rel="stylesheet" href="/\\cdn.example/a.css">', []],
   ['<!-- <link rel="stylesheet" href="/_astro/d.css"> -->', []],
   ['<link rel="preload" href="/_astro/e.css" as="style">', []],
 ]);
