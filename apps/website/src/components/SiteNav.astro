@@ -145,6 +145,7 @@ const Shell = chrome ? "header" : Fragment;
     display: none;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
     width: 44px;
     height: 44px;
     border: 1px solid oklch(0.65 0.03 80);
@@ -182,6 +183,9 @@ const Shell = chrome ? "header" : Fragment;
     position: relative;
     display: inline-flex;
     align-items: center;
+    /* The landing loads no `* { box-sizing }` reset, so the sizes below must not depend on one: content-box made a
+       link 60px wide instead of 47px there, and the GitHub button 46px high. */
+    box-sizing: border-box;
     min-height: 44px;
     min-width: 44px;
     padding: 0 8px;
@@ -224,6 +228,7 @@ const Shell = chrome ? "header" : Fragment;
     align-items: center;
     justify-content: center;
     gap: 8px;
+    box-sizing: border-box;
     min-height: 44px;
     min-width: 44px;
     padding: 0 8px;

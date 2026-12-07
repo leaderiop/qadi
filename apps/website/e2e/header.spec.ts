@@ -314,6 +314,27 @@ test("SUX-05: GitHub is an outline button that reads GitHub, and does not lift o
   await expect(page.getByRole("link", { name: "GitHub", exact: true })).toBeVisible();
 });
 
+// The landing loads no `* { box-sizing: border-box }` reset, so a content-box link was 60px wide there and 47px elsewhere,
+// and the GitHub button 46px high: the row's rhythm differed on `/` alone.
+test("SUX-05: the six links and the GitHub button measure the same on the landing as on every other page", async ({ page }) => {
+  const sizes = async (path: string) => {
+    await page.goto(path, { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    return page.evaluate(() => {
+      const size = (el: Element) => {
+        const { width, height } = el.getBoundingClientRect();
+        return [Math.round(width * 10) / 10, Math.round(height * 10) / 10];
+      };
+      return [...document.querySelectorAll("#nav-links > a.navlink, #nav-links > a.nav-github")].map(size);
+    });
+  };
+  const reference = await sizes("/compare/");
+  expect(reference, "the reference row has the six links and GitHub").toHaveLength(NAV_LINKS.length + 1);
+  for (const path of ["/", "/docs/", "/blog/introducing-qadi/", "/compliance/", "/features/"]) {
+    expect(await sizes(path), `${path} measures like /compare/`).toEqual(reference);
+  }
+});
+
 test.describe("the docs menu at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
