@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -19,9 +20,29 @@ import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import { DockExplanation } from "../../src/model/Explanation.ts";
-import { MAX_DECODE_DEPTH } from "@qadi/core";
+import {
+  attributeResolverPort,
+  AttributeResolverNone,
+  currentSubjectLayer,
+  CustomPredicateNone,
+  DecisionHistoryUnknown,
+  DecisionRecord,
+  DecisionSink,
+  evaluate,
+  evaluationIdSequential,
+  gte,
+  hasAttribute,
+  makeSubject,
+  MAX_DECODE_DEPTH,
+  PortReply,
+  portsLayer,
+  RelationshipResolverNever,
+  scriptedPort,
+} from "@qadi/core";
 import { WiringRead } from "../../src/model/Diagnostics.ts";
-import { RemoteDiagnostics, fetchDiagnostics } from "../../src/model/RemoteDiagnostics.ts";
+import { decodeDiagnostics, makeDiagnosticsRead } from "../../src/model/DiagnosticsWire.ts";
+import { callsOf, collectPortCalls } from "../../src/model/PortCalls.ts";
+import { RemoteDiagnostics, fetchDiagnostics, readingOfWire } from "../../src/model/RemoteDiagnostics.ts";
 import { SourceState, type Source } from "../../src/model/Source.ts";
 import { settleTurns } from "../helpers.ts";
 
@@ -242,5 +263,68 @@ describe("fetchDiagnostics answers every other outcome (ADR-QD-245, DVPRE-02)", 
       assert.strictEqual(row?.attempts, 2);
       assert.strictEqual(row?._tag === "AttributeResolver" ? row.attribute : undefined, "tier");
       assert.strictEqual(row?._tag === "AttributeResolver" ? row.resolved : "unset", undefined);
+    }));
+});
+
+describe("a server's failed port call and its evaluation reach a remote reading (ADR-QD-246, DVEXP-03)", () => {
+  const alice = makeSubject({ id: "alice", roles: [], permissions: [], attributes: {} });
+
+  /** One evaluation whose attribute port fails, collected, with the record the sink received. */
+  const failedEvaluation = Effect.gen(function* () {
+    const records: Array<DecisionRecord> = [];
+    const collector = collectPortCalls();
+    const sink = Layer.succeed(DecisionSink, {
+      record: (record) =>
+        Effect.sync(() => {
+          if (record instanceof DecisionRecord) records.push(record);
+        }),
+    });
+    const ports = portsLayer({
+      AttributeResolver: scriptedPort(attributeResolverPort, () => PortReply.fail("down"), "broken").layer,
+      RelationshipResolver: RelationshipResolverNever,
+      DecisionHistory: DecisionHistoryUnknown,
+      CustomPredicate: CustomPredicateNone,
+    });
+    yield* Effect.result(
+      evaluate(hasAttribute("tier", gte(3))).pipe(
+        Effect.provide(
+          Layer.mergeAll(ports, currentSubjectLayer(alice), evaluationIdSequential("ev"), collector.layer, sink),
+        ),
+      ),
+    );
+    const record = records[0];
+    if (record === undefined) throw new Error("the sink received no record");
+    return { collector, record };
+  });
+
+  it.effect("the collector gives the failed call its outcome and the evaluate span its row", () =>
+    Effect.gen(function* () {
+      const { collector, record } = yield* failedEvaluation;
+      const log = yield* collector.snapshot;
+      const call = log.calls[0];
+      assert.strictEqual(call?.outcome?._tag, "Failed");
+      assert.strictEqual(call?.outcome?._tag === "Failed" ? call.outcome.kind : undefined, "Error");
+      const row = log.evaluations?.find((one) => one.spanId === record.spanId);
+      assert.isDefined(row);
+      assert.isNumber(row?.at);
+      assert.isNumber(row?.durationMillis);
+      assert.strictEqual(row?.outcome?._tag, "Failed");
+    }));
+
+  it.effect("encoded, decoded and read back, callsOf answers Calls with the failed row", () =>
+    Effect.gen(function* () {
+      const { collector, record } = yield* failedEvaluation;
+      const body = JSON.stringify(yield* yield* makeDiagnosticsRead({ collector }));
+      const decoded = decodeDiagnostics(body);
+      if (!Result.isSuccess(decoded)) return assert.fail("the body should decode");
+      const log = readingOfWire(decoded.success).portCalls;
+      if (log === undefined) return assert.fail("the reading should carry the port calls");
+      const answer = callsOf(record, log);
+      assert.strictEqual(answer._tag, "Calls");
+      if (answer._tag !== "Calls") return;
+      assert.strictEqual(answer.calls.length, 1);
+      const outcome = answer.calls[0]?.outcome;
+      assert.strictEqual(outcome?._tag, "Failed");
+      assert.strictEqual(outcome?._tag === "Failed" ? outcome.kind : undefined, "Error");
     }));
 });
