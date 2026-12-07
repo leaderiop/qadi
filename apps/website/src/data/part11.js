@@ -66,14 +66,14 @@ export const rows = [
     title: "Copies of records for inspection",
     editorial: true,
     supports:
-      "Records each decision as a JSON row through AuditDecisionSinkLive, encodeAuditEntry and decodeAuditEntry, and supports a bundle of rows you can read back with archiveAuditTrail and readAuditArchive (BEH-QD-722). A decision's trace can be printed as text a person can read with renderTrace.",
+      "Records each decision as a JSON row through AuditDecisionSinkLive, encodeAuditEntry and decodeAuditEntry, and supports a bundle of rows you can read back with archiveAuditTrail and readAuditArchive (INV-QD-399). A decision's trace can be printed as text a person can read with renderTrace.",
     evidence: [
       "AuditDecisionSinkLive",
       "encodeAuditEntry",
       "decodeAuditEntry",
       "archiveAuditTrail",
       "readAuditArchive",
-      "BEH-QD-722",
+      "INV-QD-399",
       "renderTrace",
     ],
     provide:
@@ -111,11 +111,10 @@ export const rows = [
     title: "Audit trails",
     editorial: true,
     supports:
-      "Records each decision with its subject id, action, evaluation id and start time through AuditDecisionSinkLive (INV-QD-051, INV-QD-052, BEH-QD-249), defines a port for where the trail is written (AuditTrailPort), and detects gaps and duplicate sequence numbers in rows you read back (verifySequenceIntegrity, INV-QD-054). It records decisions, not an operator's changes to your records.",
+      "Records each decision with its subject id, action, evaluation id and start time through AuditDecisionSinkLive (BEH-QD-183, BEH-QD-249), defines a port for where the trail is written (AuditTrailPort), and detects gaps and duplicate sequence numbers in rows you read back (verifySequenceIntegrity, INV-QD-054). It records decisions, not an operator's changes to your records.",
     evidence: [
       "AuditDecisionSinkLive",
-      "INV-QD-051",
-      "INV-QD-052",
+      "BEH-QD-183",
       "BEH-QD-249",
       "AuditTrailPort",
       "verifySequenceIntegrity",

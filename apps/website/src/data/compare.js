@@ -168,9 +168,9 @@ export const rows = [
     cells: {
       qadi: {
         value: "yes",
-        source: "/features/",
+        source: "/",
         checked: DAY,
-        evidence: 'Features page, typed witnesses: "guard hands your handler a proof the check succeeded. Code typed to require Authorized cannot be called without going through it."',
+        evidence: 'Landing page, section 01 sample: a policy is built in TypeScript as allOf([hasRole("editor"), hasPermission(readDoc, { fields: ["id", "title"] })]) and guards an Effect with enforceProjected. The repository compiles that sample against the packed packages on every merge (scripts/check-website-doc-examples.mjs), so it is type-checked.',
       },
       casl: {
         value: "yes",
