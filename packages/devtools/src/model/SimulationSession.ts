@@ -73,11 +73,13 @@ import type { EvaluationPortsLayer, SimulationInput } from "./SimulationInput.ts
 import {
   describeSource,
   prepareSource,
+  type PreparedSource,
   type ReadySource,
   type SourceChoice,
   type SourceOption,
   type SourceRefusal,
 } from "./SimulationSource.ts";
+import { entryKey } from "./Timeline.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 import { sweepPlan, whatIf, type SweepPlan, type WhatIfReport } from "./WhatIf.ts";
 
@@ -250,6 +252,20 @@ export interface SimulationSession {
    * scope. Read the answer from the snapshot.
    */
   readonly run: (kind: RunKind) => void;
+
+  /**
+   * The `entryKey` of the row the form was last seeded from, or nothing while it was seeded from none.
+   *
+   * A read, not a command: the why-not session takes the form's input only for the row the form was
+   * replayed from (ADR-QD-246). It names the row whether or not its policy is still the running one.
+   */
+  readonly seededFrom: () => string | undefined;
+  /**
+   * The source a run would use now, or the reason it cannot be had: what `run` prepares, read without running.
+   *
+   * Each call prepares afresh, so a `Live` source gets a recorder of its own and a run never reuses one.
+   */
+  readonly prepared: () => PreparedSource;
 }
 
 export interface SimulationSessionInit {
@@ -628,6 +644,13 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     },
 
     run: start,
+
+    seededFrom: () => {
+      const entry = seededFrom(choice);
+      return entry === undefined ? undefined : entryKey(entry);
+    },
+
+    prepared: () => prepareSource(sourceChoice, { ports, capture }),
   };
 
   return session;

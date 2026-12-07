@@ -53,6 +53,13 @@ export interface CalibrationRefusal {
 }
 
 /**
+ * A run's progress: called synchronously after each evaluation, calibration included, with how many
+ * have finished and how many the run makes (`planEvaluateAll`'s and `planRemedies`' `runs`). Nothing
+ * is announced from it; it states a count and decides nothing.
+ */
+export type RunProgress = (done: number, total: number) => void;
+
+/**
  * What an evaluate-all run answered.
  *
  * `Refused` is a run declined before it began (the source cannot be had, or the row carries no
@@ -112,12 +119,14 @@ export const planEvaluateAll = (
  * Order: the source's refusal, then calibration, then the leaves, one at a time (`Effect.forEach`
  * in its sequential default, because under a `Live` source each run is real I/O). The first run that
  * fails stops the rest and answers `Failed`, and an interruption discards every answer so far.
+ * `progress` is told after the calibration replay and after each leaf.
  */
 export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")(function* (
   entry: TimelineEntry,
   denied: Denied,
   input: SimulationInput,
   source: PreparedSource,
+  progress?: RunProgress,
 ) {
   if (source._tag === "Refused") {
     return EvaluateAllOutcome.Refused({ reason: source.refusal.reason });
@@ -126,7 +135,11 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
   if (entry._tag !== "TimelineDecision" || root === undefined) {
     return EvaluateAllOutcome.Refused({ reason: NO_DECISION_TO_READ });
   }
+  const leaves = neverAskedLeaves(denied);
+  const total = leaves.length + 1;
   const refusal = yield* calibrate(entry, input, source.source);
+  let done = 1;
+  progress?.(done, total);
   if (Option.isSome(refusal)) return EvaluateAllOutcome.NotCalibrated({ refusal: refusal.value });
 
   const policy = entry.decision.policy;
@@ -135,6 +148,8 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
       const part = subPolicyAt(policy, root, leaf);
       if (part === undefined) return yield* Effect.fail("SubPolicyNotFound");
       const outcome = yield* simulate(part, input, { source: source.source });
+      done += 1;
+      progress?.(done, total);
       if (outcome._tag === "Failed") return yield* Effect.fail(outcome.error._tag);
       const answer: LeafAnswer = isAllowed(outcome.decision)
         ? "Allowed"
@@ -144,7 +159,7 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
       return [leaf.path, answer] as const;
     });
 
-  return yield* Effect.forEach(neverAskedLeaves(denied), run).pipe(
+  return yield* Effect.forEach(leaves, run).pipe(
     Effect.match({
       onFailure: (error) => EvaluateAllOutcome.Failed({ error }),
       onSuccess: (answers) =>
@@ -303,7 +318,8 @@ export const planRemedies = (
  * reproduce the record could be wrong, INV-QD-486), then one combined fix per listed branch in rank
  * order (that branch's edits composed and applied to the input), then the single remedies of
  * `whatIf` over the whole policy. Every run is `simulate`, sequential and sealed, and the result is
- * the run's own: a remedy is shown as verified only when its run allowed.
+ * the run's own: a remedy is shown as verified only when its run allowed. `progress` is told after the
+ * calibration replay, each combined fix and each evaluation of the sweep.
  *
  * A `Deny` row whose condition could not be established is a blocker, not a branch, and
  * `remedyEdits` builds no edit for its condition; the permit rows' remedies still run, and their
@@ -314,33 +330,43 @@ export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(functio
   denied: Denied,
   input: SimulationInput,
   source: PreparedSource,
+  progress?: RunProgress,
 ) {
   if (source._tag === "Refused") return RemedyReport.Refused({ reason: source.refusal.reason });
   const root = inspectEntry(entry);
   if (entry._tag !== "TimelineDecision" || root === undefined) {
     return RemedyReport.Refused({ reason: NO_DECISION_TO_READ });
   }
-  const refusal = yield* calibrate(entry, input, source.source);
-  if (Option.isSome(refusal)) return RemedyReport.NotCalibrated({ refusal: refusal.value });
-
   const policy = entry.decision.policy;
   const fixes = branchFixes(entry, root, denied, input);
-  const combined = yield* Effect.forEach(
-    fixes.flatMap(({ branch, edits, combined }) => (combined === undefined ? [] : [{ branch, edits, combined }])),
-    ({ branch, edits, combined }) =>
-      simulate(policy, combined.apply(input), { source: source.source }).pipe(
-        Effect.map(
-          (outcome): VerifiedRemedy => ({
-            kind: "combined",
-            branchRank: branch.rank,
-            label: combined.label,
-            edits,
-            result: resultOf(outcome),
-          }),
-        ),
-      ),
+  const runnable = fixes.flatMap(({ branch, edits, combined }) =>
+    combined === undefined ? [] : [{ branch, edits, combined }],
   );
-  const sweep = yield* whatIf(policy, input, singleRemedies(source.source));
+  const total = 1 + runnable.length + sweepPlan(policy, input, singleRemedies(source.source)).evaluations;
+  const refusal = yield* calibrate(entry, input, source.source);
+  let done = 1;
+  progress?.(done, total);
+  if (Option.isSome(refusal)) return RemedyReport.NotCalibrated({ refusal: refusal.value });
+
+  const combined = yield* Effect.forEach(runnable, ({ branch, edits, combined }) =>
+    simulate(policy, combined.apply(input), { source: source.source }).pipe(
+      Effect.map((outcome): VerifiedRemedy => {
+        done += 1;
+        progress?.(done, total);
+        return {
+          kind: "combined",
+          branchRank: branch.rank,
+          label: combined.label,
+          edits,
+          result: resultOf(outcome),
+        };
+      }),
+    ),
+  );
+  const sweep = yield* whatIf(policy, input, singleRemedies(source.source), () => {
+    done += 1;
+    progress?.(done, total);
+  });
   const singles = sweep.rows.map(
     (row): VerifiedRemedy => ({
       kind: "single",

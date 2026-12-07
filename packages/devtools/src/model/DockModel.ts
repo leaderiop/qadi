@@ -111,6 +111,7 @@ import {
   type TimelineStatusReadout,
 } from "./TimelineFeed.ts";
 import type { TimelineStore } from "./TimelineStore.ts";
+import { listedBranches, makeWhyNotSession, type WhyNotSession } from "./WhyNotSession.ts";
 
 /**
  * The dock's inputs, stated once: the options `mountDevtools` takes beside the host's own
@@ -332,6 +333,12 @@ export interface DockModel {
    */
   readonly remediesGrant: ReadableStore<RemediesGrant>;
   /**
+   * The selected denial's why-not session (ADR-QD-246): `NoDenial` while the selection is not a recorded
+   * denial, otherwise what evaluating its branches (and, once `remediesGrant` reads `Granted`, verifying its
+   * remedies) would cost and the last answer for this row. A selection change or `stop` interrupts its run.
+   */
+  readonly whyNot: WhyNotSession;
+  /**
    * The rail's snapshot: `catalogueOf` of the shown timeline and the held catalogue, recomputed
    * when either changes identity, once per change.
    */
@@ -451,6 +458,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     simulation,
   });
   const lens = makeLensSession();
+  const whyNot = yield* makeWhyNotSession({ selection: dock, simulation, grant: remediesGrant });
 
   rail.subscribe(() => explorer.setSightings(rail.getSnapshot()));
   rail.subscribe(() => simulation.setSightings(rail.getSnapshot()));
@@ -568,7 +576,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // Built last, so it follows every store it reports: the rail moves before it on a timeline publish.
   // Each parent publishes once per change, so this is computed once per publish and never per pending record.
   const bounds = yield* makeDerivedStore({
-    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions],
+    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
       const log = shownReading.getSnapshot().reading.portCalls;
@@ -587,6 +595,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
           asked.instances.length +
           (QuestionsView.$is("Rows")(asked.questions) ? asked.questions.rows.length : 0),
         roles: roles.getSnapshot().list.length,
+        whyNotBranches: listedBranches(whyNot.getSnapshot()),
       };
     },
     // The return type is a row for every member of the model that is a store: one added without a row does not compile.
@@ -654,6 +663,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     services: { subscribe: services.subscribe, getSnapshot: services.getSnapshot },
     hydration: { subscribe: hydration.subscribe, getSnapshot: hydration.getSnapshot },
     remediesGrant: { subscribe: remediesGrant.subscribe, getSnapshot: remediesGrant.getSnapshot },
+    whyNot,
     sightings: () => rail.getSnapshot(),
     configure,
   };

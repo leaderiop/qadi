@@ -224,6 +224,9 @@ export interface WhatIfReport extends SweepPlan {
  * `Snapshot` nothing leaves the process, so the only cost of running them in
  * order is that they run in order.
  *
+ * `onRun` is called synchronously after each evaluation (the baseline first), so a caller can state
+ * progress; the sweep itself decides nothing by it.
+ *
  * Row order is the plan's order, which is derived from the input's — so the
  * same input sweeps to the same rows in the same places, and two sweeps can be
  * read side by side.
@@ -232,14 +235,17 @@ export const whatIf = Effect.fn("qadi.devtools.whatIf")(function* (
   policy: Policy,
   input: SimulationInput,
   options?: WhatIfOptions,
+  onRun?: () => void,
 ) {
   const plan = sweepPlan(policy, input, options);
   const baseline = yield* simulate(policy, input, options);
+  onRun?.();
 
   const rows = yield* Effect.forEach(plan.edits, (edit) =>
     Effect.gen(function* () {
       const edited = edit.apply(input);
       const outcome = yield* simulate(policy, edited, options);
+      onRun?.();
       return {
         edit,
         input: edited,

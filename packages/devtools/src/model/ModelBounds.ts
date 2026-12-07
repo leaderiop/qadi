@@ -24,6 +24,7 @@
  */
 import * as Data from "effect/Data";
 import type { ReadableStore } from "./ExternalStore.ts";
+import { WHY_NOT_BRANCH_BOUND } from "./WhyNot.ts";
 
 /**
  * How one store of the model is bounded.
@@ -72,6 +73,7 @@ export type ModelStoreName =
   | "services"
   | "hydration"
   | "remediesGrant"
+  | "whyNot"
   | "bounds"
   | ModelAccumulatorName;
 
@@ -104,6 +106,8 @@ export interface BoundsKey {
   readonly questions: number;
   /** The catalogue's roles. */
   readonly roles: number;
+  /** The branches the why-not session lists for the selected denial. */
+  readonly whyNotBranches: number;
 }
 
 const FIXED = StoreBound.Fixed();
@@ -125,6 +129,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   services: FIXED,
   hydration: FIXED,
   remediesGrant: FIXED,
+  whyNot: StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: key.whyNotBranches }),
   bounds: FIXED,
   pendingBatch:
     key.pending === undefined || key.pendingBound === undefined
