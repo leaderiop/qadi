@@ -715,7 +715,7 @@ Plans:
 **Depends on**: Phase 122 (the island, for the client preset and on-demand loading); the server half (DVPRE-01) needs only Phases 120 and 121
 **Requirements**: DVPRE-01, DVPRE-02, DVPRE-03, DVPRE-04, DVPRE-05
 **Success Criteria** (what must be TRUE):
-  1. `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes }` and owns the per-process log; omitting `redact` or `permission` does not compile, and a host that declares production without `allowInProduction` gets a refusal at build time.
+  1. `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes, ingest }` (ADR-QD-245: `ingest` is the served log's own, for a host that aggregates another runtime's records, as the Next example's Edge route does) and owns the per-process log; omitting `redact` or `permission` does not compile, and a host that declares production without `allowInProduction` gets a refusal at build time.
   2. A host adopts the dock with `<QadiDevtools url=… />` or `mountDevtools` alone: the preset owns the feed, source, merge, subject-keyed rebuild, role graph and layout.
   3. In production the dock chunk is fetched only after the diagnostics probe answers 200; a 403 never fetches it, no instrument registry appears on `globalThis`, and a sentinel check proves the production bundle holds no dock code before the toggle.
   4. Each example gates the dock and `instrument` by build mode and shows devtools in two calls.
