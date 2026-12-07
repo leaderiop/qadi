@@ -38,6 +38,10 @@
  * stylesheet rule sets IBM Plex Sans Arabic and zero spacing (SUX-04). Its rules are self-checked on planted pages on every
  * run, before the stated skip.
  *
+ * `[site-header]` holds every built page to the one header: a single list whose links are `NAV_LINKS` in labels, hrefs and
+ * order, a brand link to `/`, `aria-current` on only the link `activeHref` names, and no element with `id="search"`
+ * (SUX-05). Self-checked on planted pages on every run, before the stated skip.
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
@@ -79,7 +83,14 @@ import {
   runIndexCountSelfCheck,
   runLandingBudgetSelfCheck,
 } from "./lib/website-landing.mjs";
-import { ARABIC_WORDMARK_SELF_CHECK, checkArabicWordmark, runArabicWordmarkSelfCheck } from "./lib/website-head.mjs";
+import {
+  ARABIC_WORDMARK_SELF_CHECK,
+  SITE_HEADER_SELF_CHECK,
+  checkArabicWordmark,
+  checkSiteHeader,
+  runArabicWordmarkSelfCheck,
+  runSiteHeaderSelfCheck,
+} from "./lib/website-head.mjs";
 import {
   LOADER_SELF_CHECK,
   PRESETS_SELF_CHECK,
@@ -248,6 +259,15 @@ for (const label of wordmarkMisjudged) {
 if (wordmarkMisjudged.length > 0) process.exit(1);
 console.log(`website-head: [arabic-wordmark] self-check passed (${ARABIC_WORDMARK_SELF_CHECK.length} cases)`);
 
+const headerMisjudged = runSiteHeaderSelfCheck();
+for (const label of headerMisjudged) {
+  console.error(
+    `website-claims  [site-header] [site-header-self-check] planted case "${label}" was not judged as planted (${SITE_HEADER_SELF_CHECK.length} cases)`,
+  );
+}
+if (headerMisjudged.length > 0) process.exit(1);
+console.log(`website-head: [site-header] self-check passed (${SITE_HEADER_SELF_CHECK.length} cases)`);
+
 // `/compare/`'s data is read from source, so its sources, dates and notes are held on every leg, the skip included.
 const compareMisjudged = runCompareSelfCheck();
 for (const label of compareMisjudged) {
@@ -366,6 +386,12 @@ const wordmarkResult = checkArabicWordmark({ pages: built.pages, sheets: wordmar
 for (const problem of wordmarkResult.problems) console.error(`website-claims  ${problem}`);
 if (wordmarkResult.problems.length > 0) process.exit(1);
 console.log(`website-claims: [arabic-wordmark] ${built.pages.size} page(s) held to the one wordmark, ${wordmarkSheets.size} stylesheet(s) read`);
+
+// The one header (SUX-05): every built page lists `NAV_LINKS` in order, brands to `/` and marks only its own link.
+const headerResult = checkSiteHeader({ pages: built.pages });
+for (const problem of headerResult.problems) console.error(`website-claims  ${problem}`);
+if (headerResult.problems.length > 0) process.exit(1);
+console.log(`website-claims: [site-header] ${built.pages.size} page(s) hold the one header list`);
 
 // Every count of features or models any page states is the length of the array it counts.
 const indexCounts = checkIndexCounts({

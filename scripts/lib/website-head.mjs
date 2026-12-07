@@ -1,7 +1,7 @@
 /**
  * The built-page head and header families of the website claims gate.
  *
- * Today this holds `[arabic-wordmark]` (SUX-04): every built page that shows the Arabic word is held to the one
+ * This holds `[arabic-wordmark]` (SUX-04) and `[site-header]` (SUX-05, below). `[arabic-wordmark]`: every built page that shows the Arabic word is held to the one
  * wordmark component. The word must be the whole text of an element tagged `lang="ar"` with the `wordmark-ar` class,
  * with no inline `letter-spacing` on it or on an ancestor (spacing between Arabic letters breaks their joining), and
  * the page's stylesheets must carry a `.wordmark-ar` rule that sets the IBM Plex Sans Arabic variable and zero spacing.
@@ -10,8 +10,14 @@
  *
  * The rule and its planted self-check live together; the claims gate runs the self-check on every run, before its
  * stated skip, so a rule that stops refusing a bad page fails there instead of quietly passing one.
+ *
+ * `[site-header]` holds every built page to the one header: exactly one list (`data-site-nav`) whose links are `NAV_LINKS`
+ * in labels, hrefs and order, one brand link to `/`, `aria-current` on exactly the link `activeHref` names (the docs menu's
+ * rows included), and no element with `id="search"` (the fragment `/docs/#search` opens the dialog, so an element of that
+ * id would take its place). The gate imports the list and the rule from the module the pages do, so it cannot drift.
  */
 
+import { NAV_LINKS, activeHref } from "../../apps/website/src/data/site-nav.js";
 import { linkedStyleHrefs, stripComments, tagsOf } from "./website-landing.mjs";
 
 const WORD = "قاضي";
@@ -145,5 +151,119 @@ export const runArabicWordmarkSelfCheck = () =>
     ? ["no planted case"]
     : ARABIC_WORDMARK_SELF_CHECK.filter(({ input, expect }) => {
         const { problems } = checkArabicWordmark(input);
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);
+
+/** The URL path a built page is served at: `/docs/index.html` is `/docs/`, and `/404.html` is `/404`. */
+const urlPathOf = (key) => (key.endsWith("/index.html") ? key.slice(0, -"index.html".length) : key.replace(/\.html$/, ""));
+
+/** The collapsed text of the anchor that opens at `tokens[at]`. */
+const anchorText = (tokens, at) => {
+  let text = "";
+  for (const token of tokens.slice(at + 1)) {
+    if (token.tag === "a" && token.closing) break;
+    if (token.text !== undefined) text += token.text;
+  }
+  return text.replace(/\s+/g, " ").trim();
+};
+
+/** The problems of one page's header, judged on its markup with comments, scripts and styles removed. */
+const headerProblems = (key, html) => {
+  const tokens = tokensOf(stripComments(html).replace(BODIES, ""));
+  const fail = (detail) => `[site-header] ${key}: ${detail}`;
+  const problems = [];
+
+  const stack = [];
+  const lists = [];
+  const found = [];
+  const brands = [];
+  const marked = [];
+  tokens.forEach((token, at) => {
+    if (token.tag === undefined) return;
+    if (token.closing) {
+      const open = stack.map((entry) => entry.tag).lastIndexOf(token.tag);
+      if (open >= 0) stack.length = open;
+      return;
+    }
+    const { attributes } = token;
+    if (attributes.get("id") === "search") problems.push(fail('an element has id="search"'));
+    if (attributes.has("data-site-nav")) lists.push(token);
+    const href = attributes.get("href") ?? "";
+    const isLink = token.tag === "a" && attributes.has("data-nav-link");
+    if (isLink && !stack.some((entry) => entry.attributes.has("data-site-nav"))) problems.push(fail(`the link ${href} is outside the header list`));
+    else if (isLink) found.push({ href, label: anchorText(tokens, at) });
+    if (token.tag === "a" && attributes.has("data-site-brand")) brands.push(href);
+    if (token.tag === "a" && (isLink || attributes.has("data-menu-link")) && attributes.get("aria-current") === "page") marked.push(href);
+    if (!token.selfClosing) stack.push(token);
+  });
+
+  if (lists.length !== 1) return [...problems, fail(`${lists.length} header lists, expected exactly one`)];
+  const differs = (i) => found[i]?.label !== NAV_LINKS[i]?.label || found[i]?.href !== NAV_LINKS[i]?.href;
+  const at = Array.from({ length: Math.max(found.length, NAV_LINKS.length) }, (_, i) => i).find(differs);
+  if (at !== undefined) {
+    const [got, want] = [found[at], NAV_LINKS[at]];
+    problems.push(
+      fail(
+        want === undefined
+          ? `extra link ${got.label}`
+          : got === undefined
+            ? `missing link ${want.label}`
+            : `link ${at + 1} is "${got.label}" (${got.href}), expected "${want.label}" (${want.href})`,
+      ),
+    );
+  }
+  if (brands.length !== 1) problems.push(fail(`${brands.length} brand links, expected exactly one`));
+  else if (brands[0] !== "/") problems.push(fail(`the brand href is ${brands[0]}, expected /`));
+  const current = activeHref(urlPathOf(key));
+  const want = current === undefined ? [] : [current];
+  const shown = [...new Set(marked)];
+  if (shown.length !== want.length || shown.some((href, i) => href !== want[i])) {
+    problems.push(fail(`aria-current marks [${shown.join(", ")}], expected [${want.join(", ")}]`));
+  }
+  return problems;
+};
+
+/**
+ * Judges every built page's header against `NAV_LINKS`. `pages` maps a built path to its HTML; an empty `pages` is
+ * `[empty-input]`, never a pass, and a page with no `data-site-nav` fails rather than passes.
+ */
+export const checkSiteHeader = ({ pages }) => {
+  if (pages.size === 0) return { problems: ["[empty-input] no built page"] };
+  return { problems: [...pages].flatMap(([key, html]) => headerProblems(key, html)) };
+};
+
+/** One planted page: a header of `links` with `brand` as the brand's target and `current` marked, then `extra` markup. */
+const headerPage = (key, { links = NAV_LINKS, brand = "/", current = activeHref(urlPathOf(key)), extra = "" } = {}) =>
+  `<html><body><header><a href="${brand}" data-site-brand>qadi</a><nav data-site-nav>` +
+  links.map(({ href, label }) => `<a href="${href}" data-nav-link${href === current ? ' aria-current="page"' : ""}><span>${label}</span></a>`).join("\n") +
+  `</nav></header>${extra}</body></html>`;
+const plantedHeader = (label, expect, key, html = headerPage(key)) => ({ label, input: { pages: new Map([[key, html]]) }, expect });
+
+/** Controls that must pass and the planted pages that must each fail with the prefix given. */
+export const SITE_HEADER_SELF_CHECK = Object.freeze([
+  plantedHeader("a clean standalone header", [], "/features/index.html"),
+  plantedHeader("a clean docs header, Docs current", [], "/docs/concepts/roles/index.html"),
+  plantedHeader("a clean 404, nothing current", [], "/404.html"),
+  plantedHeader("a missing link", "[site-header] /index.html: missing link Compliance", "/index.html", headerPage("/index.html", { links: NAV_LINKS.slice(0, -1) })),
+  plantedHeader("an extra link", "[site-header] /index.html: extra link Extra", "/index.html", headerPage("/index.html", { links: [...NAV_LINKS, { href: "/x/", label: "Extra" }] })),
+  plantedHeader(
+    "two links swapped",
+    "[site-header] /index.html: link 2 is",
+    "/index.html",
+    headerPage("/index.html", { links: [NAV_LINKS[0], NAV_LINKS[2], NAV_LINKS[1], ...NAV_LINKS.slice(3)] }),
+  ),
+  plantedHeader("a docs page whose brand goes to /docs/", "[site-header] /docs/index.html: the brand href is /docs/", "/docs/index.html", headerPage("/docs/index.html", { brand: "/docs/" })),
+  plantedHeader("an element with id search", '[site-header] /index.html: an element has id="search"', "/index.html", headerPage("/index.html", { extra: '<div id="search"></div>' })),
+  plantedHeader("the wrong link marked current", "[site-header] /features/index.html: aria-current", "/features/index.html", headerPage("/features/index.html", { current: "/" })),
+  plantedHeader("a page with no header list", "[site-header] /index.html: 0 header lists", "/index.html", '<html><body><a href="/" data-site-brand>qadi</a></body></html>'),
+  { label: "empty input", input: { pages: new Map() }, expect: "[empty-input]" },
+]);
+
+/** The labels of the planted cases that were not judged as expected; a table holding no planted case is itself one. */
+export const runSiteHeaderSelfCheck = () =>
+  SITE_HEADER_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : SITE_HEADER_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkSiteHeader(input);
         return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
       }).map(({ label }) => label);
