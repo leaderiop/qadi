@@ -465,7 +465,9 @@ All decisions below were made autonomously on 2026-12-07 under the owner's stand
 - Port 3211 belongs to the owner's ssh tunnel; never kill it. Next specs run from throwaway copies on 3299 and are never
   committed; the plain page stays on 3231 and the Effect UI example on 3221.
 
-**Flagged for the owner (decided here as the default, not approved by this file):**
+**Owner approval (2026-12-07):** the owner answered "Approve all" to the seven pin changes below (D-24 inspector default, D-21 grid columns, D-17 Changes tab, D-09 remedy rows behind the grant, D-11 diagnostics wire goldens, D-08/D-14 `DevtoolsRoute`/`PortReply` type pins including 123's frozen presets, D-20 `effect/ui/html` in the `effect-ui/` import row). Each updated expectation is recorded as an owner-approved deviation in its plan's SUMMARY.
+
+**Flagged for the owner (approved, see above):**
 1. **D-24, a denied row opens on Why not.** Existing island tests that select a denied row and read the explanation tree
    as the first visible panel would change. Recommended: approve; those tests select the Explanation sub-view first.
 2. **D-21, two new log columns.** Existing pins of the grid's columns (header cells, column order, row cell counts in
