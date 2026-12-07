@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -361,12 +361,13 @@ default condition for `#timeTravel`; and the surface comparison, which must equa
 
 `node scripts/surface-diff.mjs compare` from the snapshot taken before the phase's first edit (the phase directory's
 `124-surface-base.json`, from a fresh `pnpm build` at the base sha in `124-01-base.sha`) to a snapshot of the final build must print
-exactly these 39 lines, with no removal and no kind change; the same lines are `124-surface-expected.txt`:
+exactly these 42 lines, with no removal and no kind change; the same lines are `124-surface-expected.txt`:
 
 ```
 ADDED @qadi/devtools CalibrationRefusal (type)
 ADDED @qadi/devtools ChangeKind (type)
 ADDED @qadi/devtools ChangedQuestion (type)
+ADDED @qadi/devtools DiffVerdict (type)
 ADDED @qadi/devtools EvaluateAllOutcome (both)
 ADDED @qadi/devtools EvaluationRow (type)
 ADDED @qadi/devtools PolicyComparison (both)
@@ -376,6 +377,7 @@ ADDED @qadi/devtools RemediesGrant (both)
 ADDED @qadi/devtools RemedyReport (both)
 ADDED @qadi/devtools RemedyResult (both)
 ADDED @qadi/devtools SequenceMessage (both)
+ADDED @qadi/devtools TimedTrace (type)
 ADDED @qadi/devtools TimelineDiff (both)
 ADDED @qadi/devtools TimelineDiffText (type)
 ADDED @qadi/devtools TraceCall (type)
@@ -388,6 +390,7 @@ ADDED @qadi/devtools WhyNotBranch (type)
 ADDED @qadi/devtools WhyNotSession (type)
 ADDED @qadi/devtools WhyNotState (both)
 ADDED @qadi/devtools WhyNotText (type)
+ADDED @qadi/devtools dropsBetween (value)
 ADDED @qadi/devtools erasedText (value)
 ADDED @qadi/devtools fetchRemediesGrant (value)
 ADDED @qadi/devtools rawRecordJson (value)
@@ -407,7 +410,7 @@ ADDED @qadi/http remediesRoute (value)
 
 The three `@qadi/devtools-ui/effect-ui` lines (`devtoolsTimeTravel`, `DevtoolsTimeTravel`, `TimeTravelOptions`) belong to the
 deferral unit of point g and do not ship if it is deferred; a dated addendum to this record then records it, and the expected
-compare is the other 36 lines (`124-surface-expected-deferred.txt`). A later plan that must add or rename a name records it in its
+compare is the other 39 lines (`124-surface-expected-deferred.txt`). A later plan that must add or rename a name records it in its
 SUMMARY and edits both files and this section in the same commit.
 
 ## Related

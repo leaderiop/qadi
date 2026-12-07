@@ -137,11 +137,18 @@ export { StoreBound } from "./model/ModelBounds.ts";
 export type { ModelBounds } from "./model/ModelBounds.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";
 export type { PairRole, PairedEntry } from "./model/Pairing.ts";
-export { DEFAULT_PORT_CALL_CAPACITY, RecordCalls, callsOf, collectPortCalls } from "./model/PortCalls.ts";
+export {
+  DEFAULT_PORT_CALL_CAPACITY,
+  PortCallOutcome,
+  RecordCalls,
+  callsOf,
+  collectPortCalls,
+} from "./model/PortCalls.ts";
 export type {
   ActedCall,
   AttributeCall,
   CustomPredicateCall,
+  EvaluationRow,
   NotRetainedReason,
   PortCall,
   PortCallBase,
@@ -155,6 +162,7 @@ export type {
 } from "./model/PortCalls.ts";
 export { CallsView } from "./model/PortCards.ts";
 export type { CallRow, CardTone, PortCardRow, ServicesView } from "./model/PortCards.ts";
+export { RawRecordJson, erasedText, rawRecordJson } from "./model/RawRecord.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
 export { fetchDiagnostics } from "./model/RemoteDiagnostics.ts";
 export type { FetchDiagnosticsOptions, RemoteDiagnostics } from "./model/RemoteDiagnostics.ts";
@@ -211,6 +219,10 @@ export {
   ingestAll,
 } from "./model/Timeline.ts";
 export type { Timeline, TimelineEntry } from "./model/Timeline.ts";
+export { PolicyComparison, TimelineDiff, dropsBetween, timelineDiff } from "./model/TimelineDiff.ts";
+export type { ChangeKind, ChangedQuestion, DiffVerdict } from "./model/TimelineDiff.ts";
+export { timelineDiffText } from "./model/TimelineDiffText.ts";
+export type { TimelineDiffText } from "./model/TimelineDiffText.ts";
 export { TimelineStatus, makeTimelineFeed } from "./model/TimelineFeed.ts";
 export type {
   TimelineFeed,
@@ -219,6 +231,10 @@ export type {
   TimelineStatusReadout,
 } from "./model/TimelineFeed.ts";
 export type { TimelineStore } from "./model/TimelineStore.ts";
+export { traceText } from "./model/TraceText.ts";
+export type { TraceText } from "./model/TraceText.ts";
+export { SequenceMessage, TraceView, sequenceOf, traceView } from "./model/TraceView.ts";
+export type { TimedTrace, TraceCall } from "./model/TraceView.ts";
 export {
   FAILURE_IS_NOT_A_DENIAL,
   countsOf,
@@ -240,6 +256,12 @@ export type {
   WhatIfReport,
   WhatIfRow,
 } from "./model/WhatIf.ts";
+export { WhyNot, WhyNotBlocker, whyNot } from "./model/WhyNot.ts";
+export type { WhyNotBranch } from "./model/WhyNot.ts";
+export { EvaluateAllOutcome, RemedyReport, RemedyResult } from "./model/WhyNotRun.ts";
+export type { CalibrationRefusal, VerifiedRemedy } from "./model/WhyNotRun.ts";
+export { whyNotText } from "./model/WhyNotText.ts";
+export type { WhyNotText } from "./model/WhyNotText.ts";
 export { portActivity, wiringReport } from "./model/Wiring.ts";
 export type {
   CacheReport,
