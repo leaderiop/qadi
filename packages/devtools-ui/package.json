@@ -18,6 +18,17 @@
   },
   "description": "The Qadi devtools dock as an island: one mount into an open shadow root, over the headless dock model",
   "sideEffects": false,
+  "imports": {
+    "#mount": {
+      "types": "./src/mount/OnDemand.ts",
+      "bun": {
+        "development": "./src/mount/Eager.ts",
+        "default": "./src/mount/OnDemand.ts"
+      },
+      "development": "./lib/mount/Eager.js",
+      "default": "./lib/mount/OnDemand.js"
+    }
+  },
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",

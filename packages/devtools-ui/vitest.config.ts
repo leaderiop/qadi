@@ -9,6 +9,8 @@ export default defineConfig({
       "@qadi/devtools": fileURLToPath(new URL("../devtools/src/index.ts", import.meta.url)),
       "@qadi/http": fileURLToPath(new URL("../http/src/index.ts", import.meta.url)),
       "@qadi/react": fileURLToPath(new URL("../react/src/index.ts", import.meta.url)),
+      // The suite exercises the eager mount; the on-demand one is tested directly (`test/OnDemand.test.ts`).
+      "#mount": fileURLToPath(new URL("./src/mount/Eager.ts", import.meta.url)),
     },
   },
   test: {
