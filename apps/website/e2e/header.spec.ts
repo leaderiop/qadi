@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 import { GITHUB_URL, NAV_LINKS, activeHref } from "../src/data/site-nav.js";
 import { pageTitle } from "../src/data/site-pages.js";
 import { expectClears, measure } from "./contrast.ts";
@@ -232,6 +232,33 @@ const headerFault = (page: Page): Promise<string | undefined> =>
     if (document.documentElement.scrollWidth > window.innerWidth) return "the page scrolls sideways";
     return undefined;
   });
+
+test("SUX-05: the header holds one row with a classic scrollbar at the widths it changes layout at", async ({ browserName, baseURL }) => {
+  test.skip(browserName !== "chromium", "only Chromium takes the flag, and the other headless engines draw overlay bars");
+  // Headless Chromium hides its scrollbars with `--hide-scrollbars`; a browser launched without it gives the page a real bar.
+  const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const page = await browser.newPage({ baseURL: baseURL ?? "" });
+    const failing: Array<string> = [];
+    for (const path of ["/features/", "/docs/"]) {
+      await page.goto(path, { waitUntil: "load" });
+      // A styled bar is never an overlay one, whatever the system setting: 17px is a Windows classic bar.
+      await page.addStyleTag({ content: "html::-webkit-scrollbar{width:17px}" });
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [720, 800, 960, 1280]) {
+        await page.setViewportSize({ width, height: HEIGHT });
+        await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+        const bar = await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth);
+        expect(bar, `the page takes 17px for a scrollbar at ${width}px on ${path}`).toBe(17);
+        const fault = await headerFault(page);
+        if (fault !== undefined) failing.push(`${path} ${width} (bar ${bar}px): ${fault}`);
+      }
+    }
+    expect(failing).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
 
 /** The pages whose controls are measured for a whole 44px hit area. */
 const HIT_AREA_PATHS = ["/features/", "/docs/"];
