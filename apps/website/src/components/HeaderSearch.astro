@@ -1,0 +1,55 @@
+---
+/**
+ * The one Search control in every header (SUX-05, D-15), rendered by `SiteNav` on both shells.
+ *
+ * It is Starlight's `<Search />`: the dialog, the Pagefind UI and the ⌘K / Ctrl+K shortcut are the docs' own, so a
+ * standalone page opens the same dialog over the same `/pagefind/` index. Plan 02's trial showed the component renders
+ * on a page with no Starlight route. A standalone page's wrapper is `hidden` in the HTML and shown by the script, so a
+ * reader without JavaScript sees no button that cannot work.
+ *
+ * `#search` is the entry point other pages link to: a page loaded with that fragment opens the dialog and drops the
+ * fragment. No element carries `id="search"`, so the fragment never scrolls anywhere.
+ */
+import Search from "@astrojs/starlight/components/Search.astro";
+import "../styles/site-search.css";
+
+export interface Props {
+  /** True on the standalone shell, whose wrapper starts hidden. */
+  standalone?: boolean;
+  /** The page's pathname. */
+  path: string;
+}
+
+const { standalone = false } = Astro.props;
+---
+
+<div class="qadi-search" data-search-control hidden={standalone}>
+  <Search />
+</div>
+
+<script>
+  for (const control of document.querySelectorAll<HTMLElement>("[data-search-control][hidden]")) control.hidden = false;
+
+  const button = document.querySelector<HTMLButtonElement>("site-search button[data-open-modal]");
+  if (button) {
+    // Below 45rem a standalone page's trigger sits in the closed menu panel: a dialog opened there would be modal
+    // and not drawn, so the shortcut and `#search` do nothing until the trigger has a box.
+    const drawn = () => button.getClientRects().length > 0;
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === "k" && !drawn()) event.stopImmediatePropagation();
+      },
+      { capture: true },
+    );
+    customElements.whenDefined("site-search").then(() => {
+      button.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
+      // A dialog opened by the shortcut or `#search` leaves focus on the page, so closing returns it to the trigger.
+      button.closest("site-search")?.querySelector("dialog")?.addEventListener("close", () => button.focus());
+      if (location.hash === "#search") {
+        if (drawn()) button.click();
+        history.replaceState(null, "", location.pathname + location.search);
+      }
+    });
+  }
+</script>

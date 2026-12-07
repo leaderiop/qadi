@@ -14,29 +14,19 @@
 // no sidebar (the 404 splash) has no Starlight menu at all, so it takes the
 // standalone hamburger and panel and keeps the standalone tiers (D-16).
 //
-// Search stays functional (Pagefind, ⌘K) via Starlight's own `<Search />`,
-// restyled in starlight.css to the same quiet, unbordered register as the
-// nav links — the marketing nav has no search to copy, so this is the one
-// element built to match the surrounding voice rather than shared.
-//
-// It is imported from Starlight's public `components/*` export. Starlight
-// 0.42 ships compiled JavaScript and no longer declares its
-// `virtual:starlight/*` modules for consumers. The default Header's
-// `shouldRenderSearch` check is not repeated here: this site neither
-// overrides `Search` nor disables `pagefind` in `astro.config.mjs`, so it is
-// always true. If either changes, this needs to change with it.
-import Search from "@astrojs/starlight/components/Search.astro";
+// Search is the one `HeaderSearch` that `SiteNav` renders on both shells
+// (D-15), so the docs header holds no search of its own. The default
+// Header's `shouldRenderSearch` check is not repeated there: this site
+// neither overrides `Search` nor disables `pagefind` in `astro.config.mjs`,
+// so it is always true. If either changes, `HeaderSearch` needs to change
+// with it.
 import SiteNav from "./SiteNav.astro";
 
 const { hasSidebar } = Astro.locals.starlightRoute;
 ---
 
 <div class:list={["qadi-header", { "has-sidebar": hasSidebar }]}>
-  <SiteNav path={Astro.url.pathname} mobileToggle={!hasSidebar} chrome={false}>
-    <div slot="extra" class="qadi-search sl-flex print:hidden">
-      <Search />
-    </div>
-  </SiteNav>
+  <SiteNav path={Astro.url.pathname} mobileToggle={!hasSidebar} chrome={false} />
 </div>
 
 <style>

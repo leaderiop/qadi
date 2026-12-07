@@ -327,3 +327,115 @@ test.describe("the docs menu at 390px", () => {
     await expect(page.getByRole("link", { name: "Playground", exact: true })).toBeVisible();
   });
 });
+
+/** Search's trigger and dialog on a page that renders Starlight's `<Search />`. */
+const trigger = (page: Page) => page.locator("site-search button[data-open-modal]");
+const dialogOf = (page: Page) => page.locator("site-search dialog");
+const searchInput = (page: Page) => page.locator("site-search input");
+
+/** Waits for the Pagefind UI to mount, so focus can land in its input, then opens the dialog with the shortcut. */
+const openWithShortcut = async (page: Page) => {
+  await expect(trigger(page)).toBeEnabled();
+  await searchInput(page).waitFor({ state: "attached" });
+  await page.keyboard.press("Control+k");
+  await expect(dialogOf(page)).toHaveJSProperty("open", true);
+};
+
+for (const path of ["/features/", "/docs/"]) {
+  test(`SUX-05: Search on ${path} opens with Control+K into its input, finds a page, and Esc returns focus to the trigger`, async ({
+    page,
+  }) => {
+    await page.goto(path, { waitUntil: "load" });
+    await expect(trigger(page)).toBeVisible();
+    await expect(trigger(page)).toBeEnabled();
+    await expect(trigger(page)).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
+    await openWithShortcut(page);
+    await expect(searchInput(page)).toBeFocused();
+    await searchInput(page).fill("roles");
+    await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+    await expect(trigger(page)).toBeFocused();
+  });
+
+  test(`SUX-05: ${path}#search opens the dialog and leaves no fragment`, async ({ page }) => {
+    await page.goto(`${path}#search`, { waitUntil: "load" });
+    await expect(dialogOf(page)).toHaveJSProperty("open", true);
+    expect(await page.evaluate(() => location.hash)).toBe("");
+    expect(await page.evaluate(() => document.getElementById("search"))).toBeNull();
+  });
+}
+
+test("SUX-05: the search dialog computes the same frame, border, input family and result colour on the landing, a standalone page and the docs", async ({
+  page,
+}) => {
+  const seen: Array<{ path: string; surface: string; border: string; family: string; result: string }> = [];
+  for (const path of ["/", "/features/", "/docs/"]) {
+    await page.goto(path, { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    await openWithShortcut(page);
+    await searchInput(page).fill("roles");
+    const result = page.locator(".pagefind-ui__result-link").first();
+    await expect(result).toBeVisible();
+    seen.push({
+      path,
+      ...(await page.evaluate(() => {
+        const css = (selector: string, property: string) =>
+          getComputedStyle(document.querySelector(selector) as Element).getPropertyValue(property);
+        return {
+          surface: css("site-search dialog", "background-color"),
+          border: css("site-search dialog", "border-top-color"),
+          family: css("site-search input", "font-family").split(",")[0] ?? "",
+          result: css("site-search .pagefind-ui__result-link", "color"),
+        };
+      })),
+    });
+  }
+  const [first, ...rest] = seen;
+  for (const other of rest) {
+    expect({ ...other, path: "" }, `${other.path} against ${first?.path}`).toEqual({ ...first, path: "" });
+  }
+  // The dialog holds the docs' ink-raised, not a transparent default.
+  expect(first?.surface).not.toBe("rgba(0, 0, 0, 0)");
+});
+
+test("SUX-05: Search is an outline button 44px high, icon-only below 80rem and with the word and hint from 80rem", async ({
+  page,
+}) => {
+  await page.goto("/features/", { waitUntil: "load" });
+  await page.setViewportSize({ width: 1000, height: HEIGHT });
+  const box = await trigger(page).boundingBox();
+  expect(box?.width).toBe(44);
+  expect(box?.height).toBe(44);
+  await expect(trigger(page).locator("> span")).toBeHidden();
+  await expect(trigger(page).locator("> kbd")).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: HEIGHT });
+  await expect(trigger(page).locator("> span")).toHaveText("Search");
+  await expect(trigger(page).locator("> kbd")).toBeVisible();
+  await expect(trigger(page)).toHaveCSS("border-top-width", "1px");
+  await expect(trigger(page)).toHaveCSS("min-height", "44px");
+  for (const path of ["/features/", "/docs/"]) {
+    await page.goto(path, { waitUntil: "load" });
+    expect(await withoutHitArea44(trigger(page)), `${path} at 1440`).toStrictEqual([]);
+  }
+});
+
+test.describe("Search on the docs at 360px", () => {
+  test.use({ viewport: { width: 360, height: 900 } });
+
+  test("SUX-05: the trigger is a whole 44px target", async ({ page }) => {
+    await page.goto("/docs/", { waitUntil: "load" });
+    await expect(trigger(page)).toBeVisible();
+    expect(await withoutHitArea44(trigger(page))).toStrictEqual([]);
+  });
+
+  test("SUX-05: a standalone page's closed menu holds the trigger, so the shortcut and #search open no unseen modal", async ({
+    page,
+  }) => {
+    await page.goto("/features/#search", { waitUntil: "load" });
+    await expect(trigger(page)).toBeEnabled();
+    expect(await page.evaluate(() => location.hash)).toBe("");
+    await page.keyboard.press("Control+k");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+  });
+});
