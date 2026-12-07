@@ -36,7 +36,9 @@ import type { AuthSubject, SinkRecord } from "@qadi/core";
 import { PermissionRegistryLive, decisionStreamRoute, subjectExtractorBearer } from "@qadi/http";
 import { rawRecordJson } from "../../src/model/RawRecord.ts";
 import { sourceFromStream } from "../../src/model/StreamSource.ts";
+import type { Source } from "../../src/model/Source.ts";
 import { emptyTimeline, ingestAll } from "../../src/model/Timeline.ts";
+import type { TimelineEntry } from "../../src/model/Timeline.ts";
 
 const readPermission = permission("devtools", "read");
 const readPolicy = hasPermission(readPermission);
@@ -88,15 +90,43 @@ const clientOver = (handler: (request: Request) => Promise<Response>): Layer.Lay
     ),
   );
 
+/** One decision recorded through a log and a capturing sink that declare the same erasing redaction. */
+const recorded = Effect.gen(function* () {
+  const log = yield* makeDecisionLog({ environment: "Server", redaction: erasing });
+  const captured: Array<SinkRecord> = [];
+  yield* DecisionSink.use((sink) => sink.record(decision("d-1"))).pipe(
+    Effect.provide(decisionSinkAll([log.layer, capturingSink(captured)])),
+  );
+  return { log, captured };
+});
+
+/** The copy of the timeline's one entry equals the capture's encoding exactly and holds no erased value. */
+const assertCopyIsCapture = (entries: ReadonlyArray<TimelineEntry>, captured: ReadonlyArray<SinkRecord>) => {
+  assert.strictEqual(entries.length, 1);
+  const entry = entries[0];
+  const received = captured[0];
+  assert.isDefined(entry);
+  assert.isDefined(received);
+  if (entry === undefined || received === undefined) return;
+  const expected = encodeSinkRecordString(received);
+  assert.isTrue(Result.isSuccess(expected));
+  if (Result.isFailure(expected)) return;
+
+  const copied = rawRecordJson(entry);
+  assert.strictEqual(copied._tag, "Encoded");
+  if (copied._tag !== "Encoded") return;
+  assert.strictEqual(copied.text, expected.success);
+  assert.notInclude(copied.text, "doc-1");
+  assert.notInclude(copied.text, "alice");
+  // The control: the record before its projection does carry both, so the two checks above can fail.
+  const unprojected = encodeSinkRecordString(decision("d-1"));
+  assert.isTrue(Result.isSuccess(unprojected) && unprojected.success.includes("doc-1"));
+};
+
 describe("rawRecordJson (BEH-QD-985, INV-QD-487, ADR-QD-246, DVEXP-07)", () => {
   it.effect("the copy equals, byte for byte, the encoding the capturing sink's record gets, through the stream route", () =>
     Effect.gen(function* () {
-      const log = yield* makeDecisionLog({ environment: "Server", redaction: erasing });
-      const captured: Array<SinkRecord> = [];
-      yield* DecisionSink.use((sink) => sink.record(decision("d-1"))).pipe(
-        Effect.provide(decisionSinkAll([log.layer, capturingSink(captured)])),
-      );
-
+      const { log, captured } = yield* recorded;
       const { handler, dispose } = HttpRouter.toWebHandler(
         decisionStreamRoute(readPermission, readPolicy, log).pipe(
           Layer.provideMerge(PermissionRegistryLive),
@@ -112,28 +142,17 @@ describe("rawRecordJson (BEH-QD-985, INV-QD-487, ADR-QD-246, DVEXP-07)", () => {
         httpClient: clientOver(handler),
         headers: Effect.succeed({ authorization: "Bearer reader-token" }),
       }).read;
-      const timeline = ingestAll(emptyTimeline(), read.backlog ?? []);
-      assert.strictEqual(timeline.entries.length, 1);
-      const entry = timeline.entries[0];
-      assert.isDefined(entry);
-      if (entry === undefined) return;
+      assertCopyIsCapture(ingestAll(emptyTimeline(), read.backlog ?? []).entries, captured);
+    }),
+  );
 
-      const received = captured[0];
-      assert.isDefined(received);
-      if (received === undefined) return;
-      const expected = encodeSinkRecordString(received);
-      assert.isTrue(Result.isSuccess(expected));
-      if (Result.isFailure(expected)) return;
-
-      const copied = rawRecordJson(entry);
-      assert.strictEqual(copied._tag, "Encoded");
-      if (copied._tag !== "Encoded") return;
-      assert.strictEqual(copied.text, expected.success);
-      assert.notInclude(copied.text, "doc-1");
-      assert.notInclude(copied.text, "alice");
-      // The control: the record before its projection does carry both, so the two checks above can fail.
-      const unprojected = encodeSinkRecordString(decision("d-1"));
-      assert.isTrue(Result.isSuccess(unprojected) && unprojected.success.includes("doc-1"));
+  it.effect("the copy equals, byte for byte, the encoding the capturing sink's record gets, through an in-process source", () =>
+    Effect.gen(function* () {
+      const { log, captured } = yield* recorded;
+      // The dock with no `url` reads the host's own source, which a log is as it stands.
+      const source: Source = log;
+      const read = yield* source.read;
+      assertCopyIsCapture(ingestAll(emptyTimeline(), read.backlog ?? []).entries, captured);
     }),
   );
 });
