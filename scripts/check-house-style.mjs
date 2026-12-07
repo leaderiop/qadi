@@ -5211,6 +5211,74 @@ const rendererSinkPlants = [
   }
 }
 
+// ---------------------------------------------------------------------------
+// ADR-QD-245 / INV-QD-483 — nothing global. A write to a property of a global object, or a
+// `Symbol.for` key, would let any script on the page enumerate what a package registered, so
+// `packages/*/src` makes neither, read from the syntax tree (`scripts/lib/global-write-scan.mjs`).
+// There is no budget: no write to a global is legitimate, so a finding is a defect to remove.
+// ---------------------------------------------------------------------------
+const GLOBAL_WRITE_SCAN = join(ROOT, "scripts", "lib", "global-write-scan.mjs");
+const GLOBAL_WRITE_PLANT = "packages/core/src/P.ts";
+const globalWritePlants = [
+  { what: "`globalThis` assignment", text: "globalThis.__qadi = 1;\n", form: "=" },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "no-global-write-"));
+  try {
+    const real = readdirSync(packagesDir)
+      .flatMap((pkg) => collect(join(packagesDir, pkg, "src")))
+      .map((file) => relative(ROOT, file));
+    if (real.length === 0) {
+      throw new Error("the walk of packages/*/src found no file, so there is nothing to judge");
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...globalWritePlants.map(({ text }) => ({ rel: GLOBAL_WRITE_PLANT, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(GLOBAL_WRITE_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    real.forEach((rel, i) => {
+      for (const { line, form } of parsed[i]) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [no-global-write] \`${form}\` writes to, or mints a key in, a global that every ` +
+            `script on the page can read (INV-QD-483, ADR-QD-245).`,
+        );
+      }
+    });
+    globalWritePlants.forEach((plant, j) => {
+      const forms = parsed[real.length + j].map(({ form }) => form);
+      const ok = plant.form === null ? forms.length === 0 : forms.length === 1 && forms[0] === plant.form;
+      if (!ok) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [no-global-write-self-test] the syntax-tree reading found ` +
+            `${JSON.stringify(forms)} in a planted ${plant.what}, expected ${plant.form === null ? "nothing" : plant.form}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/global-write-scan.mjs  [no-global-write-scan] could not read the global writes ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 if (failures > 0) {
   console.error(`\n${failures} house-style violation(s). See AGENTS.md.`);
   process.exit(1);
