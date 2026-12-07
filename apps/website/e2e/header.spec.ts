@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
 import { GITHUB_URL, NAV_LINKS, activeHref } from "../src/data/site-nav.js";
-import { pageTitle } from "../src/data/site-pages.js";
+import { pageFacts, pageTitle } from "../src/data/site-pages.js";
 import { expectClears, measure } from "./contrast.ts";
 import { HEIGHT, WIDTHS, expect, test, withoutHitArea44 } from "./fixtures.ts";
 
@@ -934,6 +934,20 @@ test.describe("without script", () => {
     });
     expect(covered, "the heading's middle is covered by the bar").toBe(false);
   });
+});
+
+test.describe("the search index's scope (D-15)", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "the built HTML is engine-independent");
+
+  // `pageFacts` is unit-tested; this pins that the shell renders it: one `data-pagefind-body` on `main` exactly where
+  // the registry says the page is indexed, so the landing, the playground and the 404 stay out of the index.
+  for (const path of ["/features/", "/models/", "/packages/", "/compare/", "/compliance/", "/blog/introducing-qadi/", "/", "/playground/", "/blog/", "/no-such-page/"]) {
+    test(`SUX-05: ${path} carries data-pagefind-body on main only if the registry indexes it`, async ({ request }) => {
+      const body = await (await request.get(path, { failOnStatusCode: false })).text();
+      const indexed = path === "/no-such-page/" ? false : pageFacts(path).indexed;
+      expect(/<main\b[^>]*\bdata-pagefind-body\b/.test(body)).toBe(indexed);
+    });
+  }
 });
 
 test.describe("icons", () => {
