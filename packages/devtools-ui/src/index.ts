@@ -11,6 +11,7 @@
 export { mountDevtools } from "./MountDevtools.ts";
 export type {
   DevtoolsHandle,
+  DevtoolsLoad,
   DockPlacement,
   MountDevtoolsOptions,
   ShellOptions,

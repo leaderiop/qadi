@@ -69,4 +69,11 @@ describe("validateMountOptions (DVISL-02, ADR-QD-242)", () => {
       expect(() => validateMountOptions(options)).not.toThrow();
     }
   });
+
+  it("refuses an onLoad that is not a function and accepts one that is (ADR-QD-245, DVPRE-03)", () => {
+    for (const onLoad of ["x", {}, 3, null]) {
+      expect(() => validateUntyped({ onLoad })).toThrow(/mountDevtools: onLoad must be a function/);
+    }
+    expect(() => validateMountOptions({ onLoad: () => {} })).not.toThrow();
+  });
 });

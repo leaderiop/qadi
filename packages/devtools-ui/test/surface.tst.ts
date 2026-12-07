@@ -17,6 +17,7 @@ import { QadiDevtools } from "../src/react/index.ts";
 import type { QadiDevtoolsProps } from "../src/react/index.ts";
 import type {
   DevtoolsHandle,
+  DevtoolsLoad,
   DockPlacement,
   MountDevtoolsOptions,
   ShellOptions,
@@ -50,7 +51,7 @@ test("MountDevtoolsOptions takes the shell, and a handle reconfigures with it", 
   expect<DevtoolsHandle["unmount"]>().type.toBe<() => void>();
 });
 
-test("MountDevtoolsOptions is exactly the thirteen options of the preset, each typed from its source (ADR-QD-245)", () => {
+test("MountDevtoolsOptions is exactly the fourteen options of the preset, each typed from its source (ADR-QD-245)", () => {
   expect<keyof MountDevtoolsOptions>().type.toBe<
     | "url"
     | "headers"
@@ -65,6 +66,7 @@ test("MountDevtoolsOptions is exactly the thirteen options of the preset, each t
     | "capacity"
     | "shell"
     | "subjectKey"
+    | "onLoad"
   >();
   expect<MountDevtoolsOptions["url"]>().type.toBe<string | undefined>();
   expect<MountDevtoolsOptions["headers"]>().type.toBe<Effect.Effect<Headers.Input> | undefined>();
@@ -79,6 +81,16 @@ test("MountDevtoolsOptions is exactly the thirteen options of the preset, each t
   expect<MountDevtoolsOptions["capacity"]>().type.toBe<DockModelInputs["capacity"]>();
   expect<MountDevtoolsOptions["shell"]>().type.toBe<ShellOptions | undefined>();
   expect<MountDevtoolsOptions["subjectKey"]>().type.toBe<string | undefined>();
+  expect<MountDevtoolsOptions["onLoad"]>().type.toBe<((outcome: DevtoolsLoad) => void) | undefined>();
+});
+
+test("DevtoolsLoad is exactly Loaded, Refused with a status and Failed with a stage (ADR-QD-245, DVPRE-03)", () => {
+  expect<DevtoolsLoad>().type.toBe<
+    | { readonly _tag: "Loaded" }
+    | { readonly _tag: "Refused"; readonly status: number }
+    | { readonly _tag: "Failed"; readonly stage: "probe" | "chunk" }
+  >();
+  expect<DevtoolsLoad["_tag"]>().type.toBe<"Loaded" | "Refused" | "Failed">();
 });
 
 test("a role graph's dropped parents and a reading are not options of the mount", () => {
@@ -106,7 +118,7 @@ test("QadiDevtoolsProps are the island's own options, and the component takes th
 /** The one struct `devtoolsMount` is called with, whatever it is named by the framework's factory type. */
 type MountArgs = NonNullable<Parameters<typeof devtoolsMount>[0]>;
 
-test("devtoolsMount's args are exactly the thirteen options flat plus catalog, each optional (ADR-QD-245, DVPRE-02)", () => {
+test("devtoolsMount's args are exactly the fourteen options flat plus catalog, each optional (ADR-QD-245, DVPRE-02)", () => {
   expect<keyof MountArgs>().type.toBe<keyof MountDevtoolsOptions | "catalog">();
   expect<keyof MountArgs>().type.toBe<
     | "url"
@@ -122,6 +134,7 @@ test("devtoolsMount's args are exactly the thirteen options flat plus catalog, e
     | "capacity"
     | "shell"
     | "subjectKey"
+    | "onLoad"
     | "catalog"
   >();
   expect<MountArgs["url"]>().type.toBe<string | undefined>();
