@@ -45,3 +45,33 @@ export const deniedRecord = (
     ),
   );
 };
+
+/**
+ * The record of one real evaluation of `policy` for alice holding `roles`, so a diff test reads the traces the evaluator
+ * wrote: the same policy with a role then without it flips exactly the nodes the roles decide.
+ */
+export const evaluatedRecord = (
+  policy: Policy,
+  roles: ReadonlyArray<string>,
+  at: number,
+  options: { readonly policyRef?: string } = {},
+): Promise<StoredRecord> =>
+  Effect.runPromise(
+    evaluate(policy, {}).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          currentSubjectLayer(makeSubject({ id: "alice", roles, permissions: [], attributes: {} })),
+          EvaluationServicesNone,
+        ),
+      ),
+      Effect.map((decision) =>
+        decisionRecord({
+          evaluationId: decision.evaluationId,
+          policy,
+          at,
+          outcome: new Decided({ decision }),
+          ...(options.policyRef === undefined ? {} : { policyRef: options.policyRef }),
+        }),
+      ),
+    ),
+  );

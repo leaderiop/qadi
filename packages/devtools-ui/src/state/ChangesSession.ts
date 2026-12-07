@@ -34,10 +34,11 @@ import {
 import type {
   ChangedQuestion,
   DiffVerdict,
-  DockModel,
+  DropLedger,
   InspectNode,
   PolicyComparison,
   ReadableStore,
+  TabId,
   Timeline,
   TimelineDecision,
   TimelineEntry,
@@ -196,6 +197,18 @@ export interface CompareResult {
   readonly opened: boolean;
 }
 
+/**
+ * What the session reads of the dock model: the shown timeline, the drop ledger and the tab it switches.
+ *
+ * The model satisfies it as it is; naming only these three keeps a test from building a whole model to
+ * script a ledger.
+ */
+export interface ChangesModel {
+  readonly timeline: ReadableStore<Timeline>;
+  readonly drops: ReadableStore<DropLedger>;
+  readonly dock: { readonly setTab: (tab: TabId) => void };
+}
+
 /** What a renderer reads and commands. */
 export interface ChangesSession {
   readonly view: ReadableStore<ChangesView>;
@@ -214,7 +227,7 @@ export interface ChangesSession {
  * `model.timeline` is the shown timeline (paused, the frozen view), so a diff is of what the Log shows.
  */
 export const makeChangesSession = Effect.fn("qadi.devtoolsUi.makeChangesSession")(function* (
-  model: DockModel,
+  model: ChangesModel,
   points: PointsSession,
 ) {
   const stamps = new Map<string, DropTotal>();
