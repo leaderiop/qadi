@@ -485,11 +485,11 @@ REQUIREMENT: The on-demand mount (`src/mount/OnDemand.ts`) MUST draw nothing bef
 REQUIREMENT: Only a `Read` answer (an exact 200 whose body decodes) MAY load the dock, by one `import()` with a
              string-literal specifier of the eager module. Any other answer MUST fetch nothing and return the
              mount to Dormant at once, not retried until the next activation. Without `url` the mount MUST never
-             load the dock. No answer is kept: every activation probes again.
+             load the dock, and a chord or `open()` MUST tell `onLoad` `Failed { stage: "probe" }` and make no request. No answer is kept: every activation probes again.
 
 REQUIREMENT: Every outcome MUST be told to `onLoad` as a `DevtoolsLoad`: `Loaded`; `Refused { status }` for a status
              other than 200, a body that does not decode, and an opaque redirect (status 0); `Failed { stage:
-             "probe" }` for a network failure or a `headers` effect that dies; `Failed { stage: "chunk" }` for a failed import or a model that
+             "probe" }` for a network failure, a `headers` effect that dies and a chord or `open()` with no `url`; `Failed { stage: "chunk" }` for a failed import or a model that
              refuses the options at load. The library MUST print nothing. The state MUST be written before the
              callback runs, so a host's `onLoad` that throws cannot strand the mount in Probing; its error MUST be
              reported to the page's error handler (rethrown on a fresh microtask) and never thrown into the mount.

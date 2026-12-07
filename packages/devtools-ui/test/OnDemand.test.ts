@@ -177,6 +177,25 @@ describe("the on-demand mount loads the dock only after a 200 (ADR-QD-245, DVPRE
     expect(loads()).toBe(1);
   });
 
+  it("DVPRE-03: without a url the chord and open() tell onLoad Failed at the probe, and still no request is made and nothing loads", async () => {
+    const route = stubDiagnostics(() => new Response(BODY, { status: 200 }));
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount, loads } = makeMount();
+    const element = host();
+
+    const handle = mountInto(mount, element, { onLoad: (outcome) => outcomes.push(outcome) });
+    await press();
+    handle.open();
+
+    expect(outcomes).toEqual([
+      { _tag: "Failed", stage: "probe" },
+      { _tag: "Failed", stage: "probe" },
+    ]);
+    expect(route.requests()).toBe(0);
+    expect(loads()).toBe(0);
+    expect(element.children.length).toBe(0);
+  });
+
   it("DVPRE-03: without a url the chord and open() do nothing and no request is made", async () => {
     const route = stubDiagnostics(() => new Response(BODY, { status: 200 }));
     const { mount, loads } = makeMount();

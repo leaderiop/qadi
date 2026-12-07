@@ -3,7 +3,8 @@
  * (ADR-QD-245, DVPRE-03, INV `inv-no-code-before-200`).
  *
  * The mount draws nothing and holds only the chord listener and its handle. The chord, or `open()`, makes one
- * `fetchDiagnostics` request of the host's `url`; only an exact decodable 200 starts the `import()` of the eager
+ * `fetchDiagnostics` request of the host's `url` (with no `url` there is nothing to ask, and the host is told
+ * `Failed` at the probe); only an exact decodable 200 starts the `import()` of the eager
  * mount, which mounts the dock Expanded at once. Every other answer leaves the page as it was, and the host
  * learns the outcome through `onLoad` alone: a refusal that showed on the page would be an oracle.
  *
@@ -167,6 +168,12 @@ export const makeOnDemandMount =
 
     function activate(): void {
       if (dead || state !== "Dormant") return;
+      // A chord or `open()` with nothing to ask is a probe that could not be made, which the host is told rather than left
+      // with a button that does nothing.
+      if (pollTargetOf(options) === undefined) {
+        Effect.runSync(report(DevtoolsLoad.Failed({ stage: "probe" })));
+        return;
+      }
       const doc = element.ownerDocument;
       const held = deepActiveOf(doc);
       // The viewer may move on during the probe; the dock takes focus only if they have not.

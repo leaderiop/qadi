@@ -252,18 +252,20 @@ describe("the on-demand mount asks again when the probe's target changes during 
     handle.configure({ onLoad });
     probes[0]?.answer(ok());
     await inAct(async () => {});
+    // The cancelled probe reports nothing; a chord with no url to ask is told as a probe that could not be made.
+    expect(outcomes).toEqual([]);
     await press();
     expect(probes.length).toBe(1);
     expect(loads()).toBe(0);
     expect(element.children.length).toBe(0);
-    expect(outcomes).toEqual([]);
+    expect(outcomes).toEqual([{ _tag: "Failed", stage: "probe" }]);
 
     handle.configure({ url: "/b", onLoad });
     await press();
     expect(probes.map((probe) => probe.path)).toEqual(["/a/__diagnostics", "/b/__diagnostics"]);
     probes[1]?.answer(ok());
-    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
-    expect(outcomes.map((outcome) => outcome._tag)).toEqual(["Loaded"]);
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(2)));
+    expect(outcomes.map((outcome) => outcome._tag)).toEqual(["Failed", "Loaded"]);
     expect(loads()).toBe(1);
   });
 

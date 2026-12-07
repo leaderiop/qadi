@@ -106,7 +106,8 @@ export interface MountDevtoolsOptions {
    *
    * The page shows nothing for a refusal or a failure, so this is where a host learns of one: `Loaded` once the dock is
    * mounted, `Refused` with the status the diagnostics route answered (0 for a redirect, 200 for a body that is no
-   * diagnostics), and `Failed` for a probe that could not reach the route or a chunk that did not load. The eager mount
+   * diagnostics), and `Failed` for a probe that could not be made (no `url`, or a `headers` effect that died) or could not
+   * reach the route, or a chunk that did not load. The eager mount
    * never calls it. A callback that throws cannot strand the mount: its error is rethrown on a fresh microtask, where the
    * page's own error handling sees it.
    */
