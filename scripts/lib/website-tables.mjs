@@ -358,7 +358,15 @@ const SIGNATURE_PHRASES = Object.freeze(["signer authentication", "signature bin
 const WORD_EDGE = String.raw`(?<![\p{L}\p{N}_])`;
 const WORD_END = String.raw`(?![\p{L}\p{N}_])`;
 const phrase = (words) => new RegExp(`${WORD_EDGE}${words.replace(/ /g, String.raw`\s+`)}${WORD_END}`, "iu");
-const ALLOWED = PART11_ALLOWED_VERBS.map(phrase);
+/**
+ * An allowed verb as the sentence's predicate: the sentence's first word, or the first after the subject `Qadi` or `It`. A verb
+ * that only occurs inside the sentence, or a leading `Records are` / `Supports of`, is a noun and does not count.
+ * shortcut: a later clause of a coordinated sentence is held to the forbidden verbs only, upgrade to a clause parse if one slips.
+ */
+const LEADS_WITH_VERB = new RegExp(
+  `^(?:(?:Qadi|It)\\s+)?(?:${PART11_ALLOWED_VERBS.map((verb) => verb.replace(/ /g, String.raw`\s+`)).join("|")})${WORD_END}(?!\\s+(?:are|is|of)${WORD_END})`,
+  "iu",
+);
 const FORBIDDEN = PART11_FORBIDDEN_VERBS.map((word) => ({ word, re: phrase(word) }));
 /** `provides` with no `no` after it: the one form of the word a cell may not use. */
 const BARE_PROVIDES = new RegExp(`${WORD_EDGE}provides${WORD_END}(?!\\s+no${WORD_END})`, "iu");
@@ -491,10 +499,11 @@ export const checkPart11Data = (data) => {
     if (row.supports === null) {
       if (evidence.length > 0) fail("evidence", `${where} does not address the control but cites ${evidence.join(", ")}`);
     } else if (typeof row.supports === "string" && !blank(row.supports)) {
-      if (!ALLOWED.some((re) => re.test(row.supports))) fail("verb-none", `${where} supports cell uses none of ${PART11_ALLOWED_VERBS.join(", ")}`);
-      for (const sentence of row.supports.split(/(?<=[.!?])\s+/)) {
-        if (!ALLOWED.some((re) => re.test(sentence)) && !PART11_DESCRIPTIVE_SENTENCES.includes(sentence)) {
-          fail("verb-closed", `${where} supports cell has a sentence with none of ${PART11_ALLOWED_VERBS.join(", ")}: "${sentence}"`);
+      const sentences = row.supports.split(/(?<=[.!?])\s+/);
+      if (!sentences.some((sentence) => LEADS_WITH_VERB.test(sentence))) fail("verb-none", `${where} supports cell uses none of ${PART11_ALLOWED_VERBS.join(", ")}`);
+      for (const sentence of sentences) {
+        if (!LEADS_WITH_VERB.test(sentence) && !PART11_DESCRIPTIVE_SENTENCES.includes(sentence)) {
+          fail("verb-closed", `${where} supports cell has a sentence that does not lead with one of ${PART11_ALLOWED_VERBS.join(", ")}: "${sentence}"`);
         }
       }
       if (evidence.length === 0) fail("evidence", `${where} supports cell names no export or invariant that backs it`);
@@ -701,6 +710,21 @@ export const PART11_SELF_CHECK = Object.freeze([
   }),
   p11Data("a supports sentence with a verb outside the allowed set", `${P11} verb-closed:`, {
     rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). Qadi protects the trail." }),
+  }),
+  p11Data("an allowed word used as a plural noun in another verb's sentence", `${P11} verb-closed:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). Qadi protects the audit records." }),
+  }),
+  p11Data("a supports cell whose only allowed word is a noun", `${P11} verb-none:`, {
+    rows: patched("11.10(e)", { supports: "Qadi protects the audit records through AuditDecisionSinkLive (BEH-QD-249)." }),
+  }),
+  p11Data("a sentence led by an allowed word used as a noun", `${P11} verb-closed:`, {
+    rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). Supports are kept in sync." }),
+  }),
+  p11Data("coordinated clauses and a subject before the verb pass", [], {
+    rows: patched("11.10(e)", {
+      supports:
+        "Records each decision through AuditDecisionSinkLive (BEH-QD-249), defines a port for the trail, and detects gaps in rows you read back. Qadi supports a keyed read. It records decisions, not changes.",
+    }),
   }),
   p11Data("an approved descriptive sentence reworded", `${P11} verb-closed:`, {
     rows: patched("11.10(e)", { supports: "Records each decision through AuditDecisionSinkLive (BEH-QD-249). An allow can carry a duty and a deadline through obliged." }),
