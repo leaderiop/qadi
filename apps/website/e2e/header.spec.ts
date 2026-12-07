@@ -505,3 +505,60 @@ test.describe("Search on the docs at 360px", () => {
     await expect(dialogOf(page)).toHaveJSProperty("open", false);
   });
 });
+
+test.describe("the standalone menu at 390px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  /** The panel's rows in order: the six links, Search, then GitHub. */
+  const rowsOf = (page: Page) => page.locator("#nav-links [data-nav-link], #nav-links button[data-open-modal], #nav-links .nav-github");
+
+  test("SUX-05: the open menu is the six links, Search and GitHub as rows of at least 48px, with the page behind it inert", async ({
+    page,
+  }) => {
+    await page.goto("/features/", { waitUntil: "load" });
+    const toggle = page.locator(".nav-toggle");
+    await expect(page.locator("#nav-links")).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    const labels = await rowsOf(page).evaluateAll((els) => els.map((el) => (el instanceof HTMLElement ? el.innerText.trim() : "")));
+    expect(labels).toEqual([...NAV_LINKS.map(({ label }) => label), "Search", "GitHub"]);
+    const boxes = await rowsOf(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map(({ top, height, width }) => ({ top, height, width })));
+    for (const box of boxes) expect(box.height).toBeGreaterThanOrEqual(48);
+    expect(boxes.map(({ top }) => top), "the rows run top to bottom").toEqual([...boxes.map(({ top }) => top)].sort((a, b) => a - b));
+    expect(boxes[0]?.top ?? 0, "the panel starts below the 68px bar").toBeGreaterThanOrEqual(68);
+    for (const box of boxes) expect(box.width, "a full-width row").toBeGreaterThanOrEqual(390 - 40 - 1);
+
+    await expect(page.locator("main")).toHaveJSProperty("inert", true);
+    await expect(page.locator("footer").first()).toHaveJSProperty("inert", true);
+    await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
+
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toBeFocused();
+    await expect(page.locator("main")).toHaveJSProperty("inert", false);
+    await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
+  });
+
+  test("SUX-05: widening to 45rem closes the menu and frees the page; Search opens its dialog; a link closes the menu", async ({ page }) => {
+    await page.goto("/features/", { waitUntil: "load" });
+    const toggle = page.locator(".nav-toggle");
+    await toggle.click();
+    await page.setViewportSize({ width: 800, height: 844 });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("main")).toHaveJSProperty("inert", false);
+    await expect(page.locator("#nav-links")).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await toggle.click();
+    await expect(trigger(page)).toBeEnabled();
+    await trigger(page).click();
+    await expect(dialogOf(page)).toHaveJSProperty("open", true);
+    await page.keyboard.press("Escape");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+    await expect(toggle, "Esc in the dialog leaves the menu open").toHaveAttribute("aria-expanded", "true");
+
+    await page.getByRole("link", { name: "Compare", exact: true }).click();
+    await expect(page).toHaveURL(/\/compare\/$/);
+  });
+});

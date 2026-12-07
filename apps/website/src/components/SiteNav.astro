@@ -69,7 +69,7 @@ const Shell = chrome ? "header" : Fragment;
   <nav id="nav-links" class="nav-links" aria-label="Site" data-site-nav>
     {links.map((link) => (
       <a href={link.href} class={link.active ? "navlink nav-active" : "navlink"} aria-current={link.active ? "page" : undefined} data-nav-link>
-        {link.label}
+        <span class="navlink-label">{link.label}</span>
       </a>
     ))}
     <HeaderSearch standalone={chrome} path={path} />
@@ -194,21 +194,25 @@ const Shell = chrome ? "header" : Fragment;
   .navlink:hover {
     color: oklch(0.93 0.006 260);
   }
-  .navlink::after {
+  /* The underline sits under the word, not across the row, so it is the label's. */
+  .navlink-label {
+    position: relative;
+  }
+  .navlink-label::after {
     content: "";
     position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: 10px;
+    left: 0;
+    right: 0;
+    bottom: -4px;
     height: 1px;
     background: linear-gradient(90deg, oklch(0.75 0.13 80), oklch(0.72 0.15 195));
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .navlink:hover::after,
-  .navlink:focus-visible::after,
-  .navlink[aria-current="page"]::after {
+  .navlink:hover .navlink-label::after,
+  .navlink:focus-visible .navlink-label::after,
+  .navlink[aria-current="page"] .navlink-label::after {
     transform: scaleX(1);
   }
   .nav-active {
@@ -248,13 +252,13 @@ const Shell = chrome ? "header" : Fragment;
     background: linear-gradient(90deg, transparent, oklch(0.75 0.13 80 / 0.55) 22%, oklch(0.72 0.15 195 / 0.55) 78%, transparent);
   }
 
-  /* Below 45rem: the links are a menu panel behind the hamburger. The `.nav-toggle ~`
-     prefix keeps this scoped to instances that actually render the toggle button
-     (mobileToggle={true}) — otherwise hiding `.nav-links` here with no button to
-     reveal it again would strand a docs header's nav behind nothing, since a docs
-     page with a sidebar renders this component with mobileToggle={false} and hides
-     the list itself (see Header.astro). `not all and (min-width: 45rem)` is the exact
-     complement of the tier below, with no gap between them. */
+  /* Below 45rem: the links are a menu panel behind the hamburger, fixed below the bar (the bar and its toggle stay
+     visible and are the way out). The `.nav-toggle ~` prefix keeps this scoped to instances that actually render
+     the toggle button (mobileToggle={true}) — otherwise hiding `.nav-links` here with no button to reveal it
+     again would strand a docs header's nav behind nothing, since a docs page with a sidebar renders this
+     component with mobileToggle={false} and hides the list itself (see Header.astro). `not all and (min-width:
+     45rem)` is the exact complement of the tier below, with no gap between them. The panel opens and closes with
+     no slide; only the toggle's X morph animates. */
   @media not all and (min-width: 45rem) {
     .nav-toggle {
       display: flex;
@@ -263,37 +267,43 @@ const Shell = chrome ? "header" : Fragment;
     }
     .nav-toggle ~ .nav-links {
       display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 100vh;
-      z-index: 15;
-      overflow-y: auto;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 4px;
-      padding: 90px 20px 20px;
-      background: oklch(0.15 0.013 260);
-      backdrop-filter: blur(16px) saturate(1.3);
-      border-bottom: 1px solid oklch(1 0 0 / 0.08);
     }
     .nav-toggle ~ .nav-links.nav-open {
       display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      position: fixed;
+      inset: 68px 0 0 0;
+      z-index: 15;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 16px 20px 24px;
+      background: oklch(0.17 0.014 260);
+    }
+    /* A backdrop filter makes the bar the containing block of its fixed descendants, which would put the panel's
+       `inset` inside the 68px bar. The bar is opaque while the panel is open, so it and the panel read as one. */
+    .site-nav:has(.nav-links.nav-open) {
+      backdrop-filter: none;
+      background: oklch(0.17 0.014 260);
+    }
+    /* The page behind an open menu does not scroll. A class, so no style attribute is written from script. */
+    :global(html.nav-menu-open) {
+      overflow: hidden;
+    }
+    /* Rows: full width, at least 48px, label left-aligned. */
+    .nav-toggle ~ .nav-links .navlink {
+      min-height: 48px;
+      padding: 0;
     }
     .nav-toggle ~ .nav-links .nav-github {
-      padding: 0 16px;
+      justify-content: flex-start;
+      min-height: 48px;
+      padding: 0;
+      border: 0;
     }
     .nav-toggle ~ .nav-links .nav-github-word {
       display: inline;
-    }
-    .nav-toggle ~ .nav-links .navlink {
-      padding: 14px 0;
-    }
-    .nav-toggle ~ .nav-links .navlink::after {
-      left: 0;
-      right: 0;
-      bottom: 3px;
     }
   }
 
@@ -334,7 +344,7 @@ const Shell = chrome ? "header" : Fragment;
 
   @media (prefers-reduced-motion: reduce) {
     .navlink,
-    .navlink::after,
+    .navlink-label::after,
     .nav-github,
     .nav-toggle-icon .bar {
       transition: none;
@@ -343,18 +353,42 @@ const Shell = chrome ? "header" : Fragment;
 </style>
 
 <script>
+  // The standalone menu (D-16). A page without the toggle, such as the docs header with a sidebar, does nothing here.
   const toggle = document.querySelector<HTMLButtonElement>(".nav-toggle");
   const links = document.getElementById("nav-links");
   if (toggle && links) {
-    toggle.addEventListener("click", () => {
-      const open = links.classList.toggle("nav-open");
-      toggle.setAttribute("aria-expanded", String(open));
+    const wide = window.matchMedia("(min-width: 45rem)");
+    // Everything in `body` outside the header is `inert` while the menu is open, as Starlight's menu does it.
+    let inerted: Array<HTMLElement> = [];
+    const isOpen = () => links.classList.contains("nav-open");
+
+    const open = () => {
+      links.classList.add("nav-open");
+      toggle.setAttribute("aria-expanded", "true");
+      document.documentElement.classList.add("nav-menu-open");
+      inerted = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !el.contains(toggle) && !el.inert);
+      for (const el of inerted) el.inert = true;
+    };
+    const close = ({ restoreFocus }: { restoreFocus: boolean }) => {
+      links.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+      document.documentElement.classList.remove("nav-menu-open");
+      for (const el of inerted) el.inert = false;
+      inerted = [];
+      if (restoreFocus) toggle.focus();
+    };
+
+    toggle.addEventListener("click", () => (isOpen() ? close({ restoreFocus: false }) : open()));
+    document.addEventListener("keydown", (event) => {
+      // Esc in the search dialog closes the dialog, not the menu beneath it.
+      if (event.key === "Escape" && isOpen() && !document.querySelector("site-search dialog[open]")) close({ restoreFocus: true });
     });
-    links.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        links.classList.remove("nav-open");
-        toggle.setAttribute("aria-expanded", "false");
-      });
+    // A link in the panel leaves the page; the Search row and a result in its dialog do not close the menu.
+    for (const link of links.querySelectorAll<HTMLAnchorElement>("a[data-nav-link], a.nav-github")) {
+      link.addEventListener("click", () => close({ restoreFocus: false }));
+    }
+    wide.addEventListener("change", (event) => {
+      if (event.matches && isOpen()) close({ restoreFocus: false });
     });
   }
 </script>

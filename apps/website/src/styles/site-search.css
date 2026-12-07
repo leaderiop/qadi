@@ -93,6 +93,42 @@
   }
 }
 
+/*
+ * In the standalone mobile menu (below 45rem, open) Search is a row: a hairline above it, then the trigger full width
+ * and at least 48px high, label left-aligned, the icon and the word showing and no border (D-16). `:not([hidden])`
+ * keeps the wrapper hidden until its script shows it; the hint stays out, the row has no room for it.
+ */
+@media not all and (min-width: 45rem) {
+  .site-nav .nav-links.nav-open .qadi-search:not([hidden]) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .site-nav .nav-links.nav-open .qadi-search:not([hidden])::before {
+    content: "";
+    height: 1px;
+    margin: 8px 0;
+    background: oklch(1 0 0 / 0.08);
+  }
+  .site-nav .nav-links.nav-open .qadi-search site-search {
+    display: contents;
+  }
+  .site-nav .nav-links.nav-open .qadi-search button[data-open-modal],
+  .site-nav .nav-links.nav-open .qadi-search a[data-search-link] {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+  }
+  .site-nav .nav-links.nav-open .qadi-search button[data-open-modal] > span,
+  .site-nav .nav-links.nav-open .qadi-search a[data-search-link] > span {
+    display: inline;
+  }
+  .site-nav .nav-links.nav-open .qadi-search button[data-open-modal] > kbd {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .qadi-search button[data-open-modal],
   .qadi-search a[data-search-link] {
