@@ -23,6 +23,8 @@ import type { DockModel, TabId } from "@qadi/devtools";
 import type { IslandSessions } from "../Mount.ts";
 import type { DockPlacement } from "../Options.ts";
 import type { Announcer } from "../state/Announcer.ts";
+import type { ChangesSession } from "../state/ChangesSession.ts";
+import { changedCount } from "../state/ChangesSession.ts";
 import type { GridSession } from "../state/GridSession.ts";
 import type { PointsSession } from "../state/PointsSession.ts";
 import { pillView } from "../state/Pill.ts";
@@ -34,6 +36,7 @@ import { timelineStopCardAbove } from "../state/StopCard.ts";
 import type { StripTone } from "../state/StatusStrip.ts";
 import { TAB_LABELS, tabCount, tabKey } from "../state/Tabs.ts";
 import { Log } from "./Log.tsx";
+import { ChangesPanel } from "./panels/ChangesPanel.tsx";
 import { StoppedBox } from "./panels/StoppedBox.tsx";
 import { Inspector } from "./panels/Inspector.tsx";
 import { PolicyExplorer } from "./panels/PolicyExplorer.tsx";
@@ -80,6 +83,8 @@ export interface DockProps {
   readonly grid: GridSession;
   /** The two marked log points, built by the renderer beside the grid session for the same reason. */
   readonly points: PointsSession;
+  /** The Changes tab's session, built by the renderer after the points session; it reads them and holds the diff. */
+  readonly changes: ChangesSession;
 }
 
 // What the shell's two states focus when they arrive; a closed row per state.
@@ -185,9 +190,11 @@ function Toolbar(props: {
   readonly model: DockModel;
   readonly sessions: IslandSessions;
   readonly ids: ShellIds;
+  readonly changes: ChangesSession;
 }): ReactElement {
-  const { placement, model, sessions, ids } = props;
+  const { placement, model, sessions, ids, changes } = props;
   const dock = useStore(model.dock);
+  const changed = changedCount(useStore(changes.view));
   const theme = useStore(sessions.shell.theme);
   const control = placementControl(placement);
   const questions = useStore(model.questions);
@@ -207,7 +214,7 @@ function Toolbar(props: {
       </span>
       <div className="qd-tablist" role="tablist" aria-label="Qadi devtools sections">
         {ids.tabs.map(({ tab: value, id }) => {
-          const count = tabCount(value, dock.rows.length);
+          const count = tabCount(value, { logRows: dock.rows.length, changed });
           return (
             <button
               key={value}
@@ -308,9 +315,10 @@ function OpenDock(props: {
   readonly viewport: ViewportStores;
   readonly grid: GridSession;
   readonly points: PointsSession;
+  readonly changes: ChangesSession;
   readonly announce: Announcer["announce"];
 }): ReactElement {
-  const { placement, size, root, model, sessions, ids, viewport, grid, points, announce } = props;
+  const { placement, size, root, model, sessions, ids, viewport, grid, points, changes, announce } = props;
   const tab = useStore(model.dock).tab;
   // The timeline's stop is drawn above every timeline screen but the Log; the Log draws its own, and the card is silent.
   const stop = timelineStopCardAbove(tab, useStore(model.explanation));
@@ -318,7 +326,7 @@ function OpenDock(props: {
   return (
     <div className={`qd-dock qd-dock--${placement}`} role="region" aria-label="Qadi devtools" style={geometry}>
       <div className="qd-dock-body">
-        <Toolbar placement={placement} model={model} sessions={sessions} ids={ids} />
+        <Toolbar placement={placement} model={model} sessions={sessions} ids={ids} changes={changes} />
         <Strip model={model} guardsId={ids.guards} />
         <div
           className="qd-panel"
@@ -329,8 +337,22 @@ function OpenDock(props: {
           data-focus="panel"
         >
           {stop !== undefined && <StoppedBox view={stop} onRestart={() => model.timelineStatus.restart()} />}
-          {tab === "log" && <Log root={root} model={model} grid={grid} points={points} announce={announce} titleId={ids.logTitle} />}
+          {tab === "log" && (
+            <Log
+              root={root}
+              model={model}
+              grid={grid}
+              points={points}
+              changes={changes}
+              announce={announce}
+              titleId={ids.logTitle}
+              focusPanel={sessions.panelFocus.request}
+            />
+          )}
           {tab === "inspector" && <Inspector model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />}
+          {tab === "changes" && (
+            <ChangesPanel model={model} changes={changes} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />
+          )}
           {tab === "policies" && <PolicyExplorer session={model.explorer} />}
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} />}
           {tab === "services" && <ServicesPanel model={model} />}
@@ -360,7 +382,7 @@ function LiveRegions({ announcer }: Pick<DockProps, "announcer">): ReactElement 
 
 /** The island's root component: the pill or the open dock, and both live regions, present from mount. */
 export function Dock(props: DockProps): ReactElement {
-  const { root, model, sessions, announcer, ids, viewport, grid, points } = props;
+  const { root, model, sessions, announcer, ids, viewport, grid, points, changes } = props;
   const shell = useStore(sessions.shell.state);
   const arrivedFrom = useRef<ShellState["_tag"] | undefined>(undefined);
 
@@ -398,6 +420,7 @@ export function Dock(props: DockProps): ReactElement {
             viewport={viewport}
             grid={grid}
             points={points}
+            changes={changes}
             announce={announcer.announce}
           />
         ),

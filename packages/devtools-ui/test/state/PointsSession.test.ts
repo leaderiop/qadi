@@ -52,14 +52,23 @@ describe("the two log points (BEH-QD-988)", () => {
     expect(session.points.getSnapshot()).toBe(before);
   });
 
-  it("`c` sets point B to the row, announces nothing of its own, and `c` on A sets B to A", () => {
+  it("`c` sets point B to the row and announces nothing of its own", () => {
     const { session } = open();
     session.mark("k1");
 
     expect(session.compare("k2")).toBeUndefined();
     expect(session.points.getSnapshot()).toEqual({ a: "k1", b: "k2" });
-    expect(session.compare("k1")).toBeUndefined();
-    expect(session.points.getSnapshot()).toEqual({ a: "k1", b: "k1" });
+  });
+
+  it("`c` on point A refuses with the sentence the compare button gives as its reason, and changes nothing", () => {
+    const { session } = open();
+    session.mark("k1");
+    session.compare("k2");
+    const before = session.points.getSnapshot();
+
+    expect(session.compare("k1")).toBe(announcements.otherThanA);
+    expect(session.points.getSnapshot()).toBe(before);
+    expect(compareButton(before, "k1").reason).toBe(announcements.otherThanA);
   });
 
   it("does not notify when `c` names the row that is already point B", () => {

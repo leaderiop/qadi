@@ -31,6 +31,7 @@ import {
   newerThan,
   tabStopKey,
 } from "../state/Grid.ts";
+import type { ChangesSession } from "../state/ChangesSession.ts";
 import type { GridSession } from "../state/GridSession.ts";
 import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView } from "../state/LogRow.ts";
 import { compareButton, markButton, pointTag } from "../state/PointsSession.ts";
@@ -48,11 +49,26 @@ export interface LogProps {
   readonly grid: GridSession;
   /** The two marked points, built by the renderer so they outlive a visit to another tab. */
   readonly points: PointsSession;
-  /** Says what a mark or a refused compare did, in the polite region. */
+  /** The Changes tab's session: a compare goes through it, so the tab switches and the result is said in one place. */
+  readonly changes: ChangesSession;
+  /** Says what a mark or a compare did, in the polite region. */
   readonly announce: (text: string) => void;
+  /** Asks the shell to focus the dock's tabpanel once the Changes tab is drawn. */
+  readonly focusPanel: () => void;
   /** The id of the explanation's title, which labels its region; minted by the mount. */
   readonly titleId: string;
 }
+
+/**
+ * Compares `key` with point A, the one path the `c` key and the Compare button share, so they never disagree.
+ *
+ * The session answers what to say and whether it opened the Changes tab; the panel's focus follows that commit.
+ */
+const compareRow = (props: Pick<LogProps, "changes" | "announce" | "focusPanel">, key: string): void => {
+  const result = props.changes.compare(key);
+  props.announce(result.text);
+  if (result.opened) props.focusPanel();
+};
 
 const COLUMNS = ["env", "subject", "action", "resource", "verdict", "ms", "pair", "id", "policy"] as const;
 
@@ -117,7 +133,8 @@ function PointControl(props: {
   );
 }
 
-function LogToolbar({ model, points, announce, titleId }: Pick<LogProps, "model" | "points" | "announce" | "titleId">): ReactElement {
+function LogToolbar(props: Pick<LogProps, "model" | "points" | "changes" | "announce" | "focusPanel" | "titleId">): ReactElement {
+  const { model, points, announce, titleId } = props;
   const dock = useStore(model.dock);
   const marked = useStore(points.points);
   const selected = dock.selectedKey;
@@ -173,10 +190,7 @@ function LogToolbar({ model, points, announce, titleId }: Pick<LogProps, "model"
         button={compareButton(marked, selected)}
         shortcut={COMPARE_KEY}
         reasonId={`${titleId}-compare`}
-        onAct={() => {
-          const refusal = selected === undefined ? undefined : points.compare(selected);
-          if (refusal !== undefined) announce(refusal);
-        }}
+        onAct={() => selected !== undefined && compareRow(props, selected)}
       />
     </div>
   );
@@ -261,7 +275,8 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
   );
 }
 
-function DecisionGrid({ root, model, grid, points, announce, titleId }: Pick<LogProps, "root" | "model" | "grid" | "points" | "announce" | "titleId">): ReactElement {
+function DecisionGrid(props: Pick<LogProps, "root" | "model" | "grid" | "points" | "changes" | "announce" | "focusPanel" | "titleId">): ReactElement {
+  const { root, model, grid, points, announce, titleId } = props;
   const dock = useStore(model.dock);
   const marked: Points = useStore(points.points);
   const keys = useStore(grid.keys);
@@ -353,10 +368,7 @@ function DecisionGrid({ root, model, grid, points, announce, titleId }: Pick<Log
           if (grid.focusKey.getSnapshot() !== before) moved.current = true;
           if (GridCommand.$is("Inspect")(command)) inspect(command.key);
           if (GridCommand.$is("Mark")(command)) announce(points.mark(command.key));
-          if (GridCommand.$is("Compare")(command)) {
-            const refusal = points.compare(command.key);
-            if (refusal !== undefined) announce(refusal);
-          }
+          if (GridCommand.$is("Compare")(command)) compareRow(props, command.key);
         }}
       >
         <div className="qd-row qd-row--header" role="row" aria-rowindex={1}>
@@ -418,14 +430,15 @@ function DecisionGrid({ root, model, grid, points, announce, titleId }: Pick<Log
  * A stop's card (`StoppedBox`) carries the stop's whole text and its way out, so the explanation's own card and
  * one-line notice give way to it rather than say the same words twice; the rows, if there are any, stay.
  */
-export function Log({ root, model, grid, points, announce, titleId }: LogProps): ReactElement {
+export function Log(props: LogProps): ReactElement {
+  const { root, model, grid, points, changes, announce, titleId, focusPanel } = props;
   const dock = useStore(model.dock);
   const explanation = useStore(model.explanation);
   const body = logBody({ records: dock.counts.decisions + dock.counts.orphans, rows: dock.rows.length, explanation });
   const stop = stopCardOf(explanation);
   return (
     <div className="qd-log">
-      <LogToolbar model={model} points={points} announce={announce} titleId={titleId} />
+      <LogToolbar model={model} points={points} changes={changes} announce={announce} focusPanel={focusPanel} titleId={titleId} />
       {stop !== undefined && (
         <StoppedBox
           view={stop}
@@ -463,7 +476,7 @@ export function Log({ root, model, grid, points, announce, titleId }: LogProps):
                 <span id={titleId}>{notice}</span>
               </div>
             )}
-            <DecisionGrid root={root} model={model} grid={grid} points={points} announce={announce} titleId={titleId} />
+            <DecisionGrid root={root} model={model} grid={grid} points={points} changes={changes} announce={announce} focusPanel={focusPanel} titleId={titleId} />
           </>
         ),
       })}

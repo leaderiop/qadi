@@ -12,6 +12,7 @@ import { formatCount } from "./Words.ts";
 export const TAB_ORDER: ReadonlyArray<TabId> = Object.freeze([
   "log",
   "inspector",
+  "changes",
   "policies",
   "roles",
   "services",
@@ -26,6 +27,7 @@ export const TAB_ORDER: ReadonlyArray<TabId> = Object.freeze([
 export const TAB_LABELS: Readonly<Record<TabId, string>> = Object.freeze({
   log: "Log",
   inspector: "Inspector",
+  changes: "Changes",
   policies: "Policies",
   roles: "Roles",
   services: "Services",
@@ -54,9 +56,16 @@ export const tabKey = (key: string, current: TabId): TabId | undefined => {
 /** The Log tab's count as the tablist shows it: `0`, `1`, `5,000`. Fixed to en-US, so a host's locale never moves it. */
 export const logTabCount = formatCount;
 
-const TAB_COUNTS: Readonly<Record<TabId, ((logRows: number) => string) | undefined>> = Object.freeze({
-  log: logTabCount,
+/** What the tablist's counts are read from: the Log's rows, and the questions a shown diff lists (`undefined` with no diff). */
+export interface TabCounts {
+  readonly logRows: number;
+  readonly changed: number | undefined;
+}
+
+const TAB_COUNTS: Readonly<Record<TabId, ((counts: TabCounts) => string | undefined) | undefined>> = Object.freeze({
+  log: ({ logRows }) => logTabCount(logRows),
   inspector: undefined,
+  changes: ({ changed }) => (changed === undefined ? undefined : formatCount(changed)),
   policies: undefined,
   roles: undefined,
   services: undefined,
@@ -67,7 +76,7 @@ const TAB_COUNTS: Readonly<Record<TabId, ((logRows: number) => string) | undefin
 /**
  * The count a tab shows after its label, or `undefined` for a tab that shows none.
  *
- * Only the Log tab has one, its row count; a closed row per tab, so a tab the model gains is a
- * compile error until it says whether it counts.
+ * The Log tab shows its row count and the Changes tab the changed-question count of a shown diff; a closed
+ * row per tab, so a tab the model gains is a compile error until it says whether it counts.
  */
-export const tabCount = (tab: TabId, logRows: number): string | undefined => TAB_COUNTS[tab]?.(logRows);
+export const tabCount = (tab: TabId, counts: TabCounts): string | undefined => TAB_COUNTS[tab]?.(counts);

@@ -3,14 +3,15 @@ import { describe, expect, it } from "vitest";
 import { TAB_LABELS, TAB_ORDER, logTabCount, tabCount, tabKey } from "../../src/state/Tabs.ts";
 
 describe("TAB_ORDER and TAB_LABELS (DVISL-04, ADR-QD-242)", () => {
-  it("lists the seven tabs in today's order", () => {
-    expect(TAB_ORDER).toEqual(["log", "inspector", "policies", "roles", "services", "simulator", "questions"]);
+  it("lists the eight tabs, Changes third", () => {
+    expect(TAB_ORDER).toEqual(["log", "inspector", "changes", "policies", "roles", "services", "simulator", "questions"]);
   });
 
   it("labels the guards tab Guards and keeps today's other labels", () => {
     expect(TAB_LABELS).toEqual({
       log: "Log",
       inspector: "Inspector",
+      changes: "Changes",
       policies: "Policies",
       roles: "Roles",
       services: "Services",
@@ -23,6 +24,8 @@ describe("TAB_ORDER and TAB_LABELS (DVISL-04, ADR-QD-242)", () => {
 describe("tabKey (DVISL-04)", () => {
   it("moves to the next tab on ArrowRight and the previous on ArrowLeft", () => {
     expect(tabKey("ArrowRight", "log")).toBe("inspector");
+    expect(tabKey("ArrowRight", "inspector")).toBe("changes");
+    expect(tabKey("ArrowRight", "changes")).toBe("policies");
     expect(tabKey("ArrowRight", "simulator")).toBe("questions");
     expect(tabKey("ArrowLeft", "inspector")).toBe("log");
     expect(tabKey("ArrowLeft", "questions")).toBe("simulator");
@@ -68,9 +71,15 @@ describe("logTabCount (DVISL-04)", () => {
 });
 
 describe("tabCount (DVISL-04)", () => {
-  it("is the Log tab's formatted row count and nothing for any other tab", () => {
-    expect(tabCount("log", 5000)).toBe("5,000");
-    expect(tabCount("log", 0)).toBe("0");
-    for (const tab of TAB_ORDER.filter((candidate) => candidate !== "log")) expect(tabCount(tab, 5000)).toBeUndefined();
+  it("is the Log tab's formatted row count, the Changes tab's changed-question count when a diff is shown, and nothing for any other tab", () => {
+    expect(tabCount("log", { logRows: 5000, changed: undefined })).toBe("5,000");
+    expect(tabCount("log", { logRows: 0, changed: 4 })).toBe("0");
+    expect(tabCount("changes", { logRows: 5000, changed: 4 })).toBe("4");
+    expect(tabCount("changes", { logRows: 5000, changed: 0 })).toBe("0");
+    expect(tabCount("changes", { logRows: 5000, changed: 1234 })).toBe("1,234");
+    expect(tabCount("changes", { logRows: 5000, changed: undefined })).toBeUndefined();
+    for (const tab of TAB_ORDER.filter((candidate) => candidate !== "log" && candidate !== "changes")) {
+      expect(tabCount(tab, { logRows: 5000, changed: 4 })).toBeUndefined();
+    }
   });
 });

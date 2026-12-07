@@ -14,6 +14,7 @@
 import type { ReactElement } from "react";
 import { displayOfNodeStatus } from "@qadi/devtools";
 import type { InspectNode } from "@qadi/devtools";
+import { FLIPPED_WORD } from "../../state/ChangesSession.ts";
 import { treatmentOf } from "../../state/VerdictTreatment.ts";
 import type { CustomProperties } from "../Store.ts";
 
@@ -34,17 +35,23 @@ export interface PolicyTreeProps {
    */
   readonly showStatus: boolean;
   readonly depth?: number;
+  /**
+   * The path of the node to mark `flipped`, in the Changes tab's two trees: the node whose verdict turned between
+   * the two points. The mark is the row's tint and its word, so it does not rest on colour.
+   */
+  readonly flippedPath?: string | undefined;
 }
 
 /** One node and, below it, its children. */
-export function PolicyTree({ node, showStatus, depth = 0 }: PolicyTreeProps): ReactElement {
+export function PolicyTree({ node, showStatus, depth = 0, flippedPath }: PolicyTreeProps): ReactElement {
   const display = displayOfNodeStatus(node.status);
   const unreached = showStatus && node.status === "NeverResolved";
+  const flipped = flippedPath !== undefined && node.path === flippedPath;
   const indent: CustomProperties = { "--qd-depth": String(depth) };
   return (
     <div data-testid="qadi-node" data-path={node.path} {...(showStatus ? { "data-status": node.status } : {})}>
       {/* A node nobody evaluated is dimmed and dotted, never struck through or marked with a cross: it was not rejected, it was not reached. */}
-      <div className={unreached ? "qd-node qd-node--unreached" : "qd-node"} style={indent}>
+      <div className={`${unreached ? "qd-node qd-node--unreached" : "qd-node"}${flipped ? " qd-node--flipped" : ""}`} style={indent}>
         {showStatus ? (
           <>
             {/* The glyph is a picture of the status; the words come from the same treatment the verdict tags read. */}
@@ -72,9 +79,10 @@ export function PolicyTree({ node, showStatus, depth = 0 }: PolicyTreeProps): Re
         {node.restrictsFields === undefined ? null : (
           <span className="qd-muted qd-node-after">exposing only {node.restrictsFields.join(", ")}</span>
         )}
+        {flipped ? <span className="qd-node-after qd-strong">{FLIPPED_WORD}</span> : null}
       </div>
       {node.children.map((child) => (
-        <PolicyTree key={child.path} node={child} showStatus={showStatus} depth={depth + 1} />
+        <PolicyTree key={child.path} node={child} showStatus={showStatus} depth={depth + 1} flippedPath={flippedPath} />
       ))}
     </div>
   );

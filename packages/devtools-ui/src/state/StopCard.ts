@@ -63,6 +63,7 @@ export const diagnosticsStopCardOf = (status: DiagnosticsStatus): StopCardView |
 const SHELL_DRAWS_TIMELINE_STOP: Readonly<Record<TabId, boolean>> = Object.freeze({
   log: false,
   inspector: true,
+  changes: true,
   policies: true,
   roles: false,
   services: false,

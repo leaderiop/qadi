@@ -96,11 +96,13 @@ describe("marking points from the Log (BEH-QD-988)", () => {
     await press(grid, "m");
     await inAct(() => rowOf(bodyRows(dock), "ev-bare").focus());
     await press(grid, "c");
+    // A compare opens the Changes tab, so the Log is read again from its own tab.
+    await goTo(dock, /^Log/);
 
     expect(Array.from(dock.root.querySelectorAll(".qd-point")).map((tag) => tag.textContent)).toEqual(["A", "B"]);
     expect(rowOf(bodyRows(dock), "ev-bare").querySelector(".qd-col-env .qd-visually-hidden")?.textContent).toBe("point B, ");
 
-    await press(grid, "m");
+    await press(dock.within.getByRole("grid", "Decisions"), "m");
     expect(Array.from(dock.root.querySelectorAll(".qd-point")).map((tag) => tag.textContent)).toEqual(["A"]);
   });
 

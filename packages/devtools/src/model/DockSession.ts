@@ -26,7 +26,7 @@ import { selectionOf, type Selection } from "./Selection.ts";
 import type { Timeline, TimelineEntry } from "./Timeline.ts";
 import { countsOf, type Counts } from "./Verdict.ts";
 
-export type TabId = "log" | "inspector" | "policies" | "roles" | "services" | "simulator" | "questions";
+export type TabId = "log" | "inspector" | "changes" | "policies" | "roles" | "services" | "simulator" | "questions";
 
 export interface DockSnapshot {
   readonly tab: TabId;

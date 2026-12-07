@@ -104,11 +104,12 @@ describe("construction", () => {
     assert.deepStrictEqual(snapshot.environments, ["Server", "Client"]);
   });
 
-  it("TabId is a closed union of the seven screens", () => {
+  it("TabId is a closed union of the eight screens", () => {
     const { session } = make();
     const screens: ReadonlyArray<TabId> = [
       "log",
       "inspector",
+      "changes",
       "policies",
       "roles",
       "services",

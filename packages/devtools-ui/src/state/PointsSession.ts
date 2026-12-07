@@ -25,6 +25,7 @@ export const announcements = {
   marked: "Point A marked.",
   cleared: "Point A cleared.",
   needsA: "Mark a row as point A first.",
+  otherThanA: "Select a row other than point A.",
 } as const;
 
 /** What a toolbar button says: its label, and the reason it cannot act, or `undefined` when it can. */
@@ -33,7 +34,7 @@ export interface PointButton {
   readonly reason: string | undefined;
 }
 
-/** Which tag a row carries: `A` wins when one row is both points, which the key allows and the Changes tab reports. */
+/** Which tag a row carries: `A` wins when one row is both points, which a `Points` value can hold though the session never makes it. */
 export const pointTag = (points: Points, key: string): "A" | "B" | undefined => {
   if (points.a === key) return "A";
   return points.b === key ? "B" : undefined;
@@ -58,7 +59,7 @@ export const compareButton = (points: Points, selected: string | undefined): Poi
       : points.a === undefined
         ? announcements.needsA
         : selected === points.a
-          ? "Select a row other than point A."
+          ? announcements.otherThanA
           : undefined,
 });
 
@@ -67,7 +68,10 @@ export interface PointsSession {
   readonly points: ReadableStore<Points>;
   /** Marks `key` as point A, or clears both points when it already is A; marking a new A clears B. Answers what to announce. */
   readonly mark: (key: string) => string;
-  /** Sets point B to `key`. With no point A it changes nothing and answers the sentence to announce; otherwise `undefined`. */
+  /**
+   * Sets point B to `key`. With no point A, or with `key` being point A, it changes nothing and answers the sentence
+   * to announce, the one the compare button gives as its reason; otherwise `undefined`.
+   */
   readonly compare: (key: string) => string | undefined;
   /** Clears both points. */
   readonly clear: () => void;
@@ -90,6 +94,7 @@ export const makePointsSession = Effect.fn("qadi.devtoolsUi.makePointsSession")(
     compare: (key) => {
       const current = store.getSnapshot();
       if (current.a === undefined) return announcements.needsA;
+      if (current.a === key) return announcements.otherThanA;
       if (current.b !== key) store.set({ a: current.a, b: key });
       return undefined;
     },

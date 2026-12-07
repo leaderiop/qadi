@@ -12,6 +12,7 @@ import type { Filters, Source } from "@qadi/devtools";
 import { Dock } from "../../src/dock/Shell.tsx";
 import { mountDevtools } from "../../src/MountDevtools.ts";
 import { PREFERENCES_KEY } from "../../src/Preferences.ts";
+import { makeChangesSession } from "../../src/state/ChangesSession.ts";
 import { makeGridSession } from "../../src/state/GridSession.ts";
 import { makePointsSession } from "../../src/state/PointsSession.ts";
 import { sizeBounds } from "../../src/state/Shell.ts";
@@ -90,7 +91,7 @@ describe("mountDevtools renders the verdict's shell into the open root (ADR-QD-2
     expect(pills[0]?.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("opens a region named Qadi devtools with a tablist of seven tabs whose last reads Guards when the pill is clicked", async () => {
+  it("opens a region named Qadi devtools with a tablist of eight tabs whose last reads Guards when the pill is clicked", async () => {
     const { container } = await mountPublic();
     const root = container.children[0]?.shadowRoot;
     if (root === null || root === undefined) throw new Error("no open root");
@@ -101,7 +102,7 @@ describe("mountDevtools renders the verdict's shell into the open root (ADR-QD-2
     expect(queries.getByRole("region", "Qadi devtools")).toBeDefined();
     const tabs = queries.queryAllByRole("tab");
     expect(queries.getByRole("tablist", "Qadi devtools sections")).toBeDefined();
-    expect(tabs.length).toBe(7);
+    expect(tabs.length).toBe(8);
     expect(tabs.at(-1)?.textContent).toBe("Guards");
     expect(queries.queryByRole("button", OPEN_PILL)).toBeNull();
   });
@@ -349,22 +350,24 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
     return tab === undefined ? undefined : nameOf(dock.root, tab);
   };
 
-  it("labels the seven tabs Log, Inspector, Policies, Roles, Services, Simulator and Guards, with roving tabindex", async () => {
+  it("labels the eight tabs Log, Inspector, Changes, Policies, Roles, Services, Simulator and Guards, with roving tabindex", async () => {
     const dock = await inAct(() => mountDock());
     await open(dock);
 
     expect(tabsOf(dock).map((tab) => nameOf(dock.root, tab))).toEqual([
       "Log",
       "Inspector",
+      "Changes",
       "Policies",
       "Roles",
       "Services",
       "Simulator",
       "Guards",
     ]);
-    expect(tabsOf(dock).map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
+    expect(tabsOf(dock).map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1, -1]);
     expect(tabsOf(dock).map((tab) => tab.getAttribute("aria-selected"))).toEqual([
       "true",
+      "false",
       "false",
       "false",
       "false",
@@ -540,11 +543,13 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
     });
     const grid = Effect.runSync(makeGridSession(dock.model.timeline, makeExternalStore<Filters>(noFilters)).pipe(Scope.provide(scope)));
     const points = Effect.runSync(makePointsSession().pipe(Scope.provide(scope)));
+    const changes = Effect.runSync(makeChangesSession(dock.model, points).pipe(Scope.provide(scope)));
     await inAct(() =>
       react.render(
         createElement(Dock, {
           grid,
           points,
+          changes,
           root: dock.root,
           model: dock.model,
           sessions: dock.sessions,
