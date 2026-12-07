@@ -164,6 +164,7 @@ export { CallsView } from "./model/PortCards.ts";
 export type { CallRow, CardTone, PortCardRow, ServicesView } from "./model/PortCards.ts";
 export { RawRecordJson, erasedText, rawRecordJson } from "./model/RawRecord.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
+export { RemediesGrant, fetchRemediesGrant } from "./model/RemediesGrant.ts";
 export { fetchDiagnostics } from "./model/RemoteDiagnostics.ts";
 export type { FetchDiagnosticsOptions, RemoteDiagnostics } from "./model/RemoteDiagnostics.ts";
 export { erasedInputOf } from "./model/Replay.ts";

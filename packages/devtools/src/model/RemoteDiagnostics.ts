@@ -27,6 +27,7 @@ import * as Result from "effect/Result";
 import type * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import type * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { PORTS } from "@qadi/core";
 import type { PortName, PortSpanAttributes, SpanFields } from "@qadi/core";
 import { WiringRead } from "./Diagnostics.ts";
@@ -192,34 +193,64 @@ export const readingOfWire = (wire: DiagnosticsWire): DiagnosticsReading => ({
     : { log: { environment: wire.environment, epoch: wire.epoch } }),
 });
 
+/**
+ * One GET of `options.url` under the rules every devtools probe shares, read by `read`: the headers effect run
+ * once, no `traceparent`, `cache: "no-store"`, `redirect: "manual"` over the host's own `RequestInit`.
+ *
+ * Answers the request's own failure as a `Failure` and reads no status itself, so `fetchDiagnostics` and
+ * `fetchRemediesGrant` each hold one rule for a status and share the one request. A headers effect that dies
+ * or fails is not caught here. Package-private.
+ */
+export const getOnce = <A, E>(
+  options: FetchDiagnosticsOptions,
+  read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<A, E>,
+) =>
+  Effect.gen(function* () {
+    const headers = yield* options.headers ?? Effect.succeed({});
+    const request = HttpClientRequest.get(options.url).pipe(HttpClientRequest.setHeaders(headers));
+    const attempt = Effect.gen(function* () {
+      const client = HttpClient.withScope(yield* HttpClient.HttpClient);
+      return yield* read(yield* client.execute(request));
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(options.httpClient),
+      // Read per request by the fetch client, from the fiber's context; the host's own stays under these.
+      withRequestInit({
+        ...(options.credentials === undefined ? {} : { credentials: options.credentials }),
+        cache: "no-store",
+        redirect: "manual",
+      }),
+      // A devtools request is not a decision to trace, and a `traceparent` is one more header to be refused for.
+      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+    );
+    return yield* Effect.result(attempt);
+  });
+
+/**
+ * `effect` with every failure and defect answered as `fallback`, so a caller is never left waiting on a fiber
+ * that ended; an interruption is not an answer and passes through. Package-private.
+ */
+export const neverFailing = <A>(effect: Effect.Effect<A>, fallback: A): Effect.Effect<A> =>
+  effect.pipe(
+    Effect.catchCause((cause) => (Cause.hasInterrupts(cause) ? Effect.failCause(cause) : Effect.succeed(fallback))),
+  );
+
 const readDiagnostics = Effect.fn("qadi.devtools.fetchDiagnostics")(function* (
   options: FetchDiagnosticsOptions,
 ): Effect.fn.Return<RemoteDiagnostics> {
-  const headers = yield* options.headers ?? Effect.succeed({});
-  const request = HttpClientRequest.get(options.url).pipe(HttpClientRequest.setHeaders(headers));
-  const attempt = Effect.gen(function* () {
-    const client = HttpClient.withScope(yield* HttpClient.HttpClient);
-    const response = yield* client.execute(request);
-    if (response.status !== 200) return RemoteDiagnostics.Refused({ status: response.status });
-    return Result.match(decodeDiagnostics(yield* response.text), {
-      onFailure: () => RemoteDiagnostics.Refused({ status: 200 }),
-      onSuccess: (wire) => RemoteDiagnostics.Read({ reading: readingOfWire(wire) }),
-    });
-  }).pipe(
-    Effect.scoped,
-    Effect.provide(options.httpClient),
-    // Read per request by the fetch client, from the fiber's context; the host's own stays under these.
-    withRequestInit({
-      ...(options.credentials === undefined ? {} : { credentials: options.credentials }),
-      cache: "no-store",
-      redirect: "manual",
-    }),
-    // A devtools request is not a decision to trace, and a `traceparent` is one more header to be refused for.
-    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+  const answer = yield* getOnce(options, (response) =>
+    response.status !== 200
+      ? Effect.succeed(RemoteDiagnostics.Refused({ status: response.status }))
+      : Effect.map(response.text, (text) =>
+          Result.match(decodeDiagnostics(text), {
+            onFailure: () => RemoteDiagnostics.Refused({ status: 200 }),
+            onSuccess: (wire) => RemoteDiagnostics.Read({ reading: readingOfWire(wire) }),
+          }),
+        ),
   );
-  return Result.match(yield* Effect.result(attempt), {
+  return Result.match(answer, {
     onFailure: () => RemoteDiagnostics.Unreachable(),
-    onSuccess: (answer) => answer,
+    onSuccess: (read) => read,
   });
 });
 
@@ -232,9 +263,5 @@ const readDiagnostics = Effect.fn("qadi.devtools.fetchDiagnostics")(function* (
  * each call.
  */
 export const fetchDiagnostics = (options: FetchDiagnosticsOptions): Effect.Effect<RemoteDiagnostics> =>
-  readDiagnostics(options).pipe(
-    Effect.catchCause((cause) =>
-      Cause.hasInterrupts(cause) ? Effect.failCause(cause) : Effect.succeed(RemoteDiagnostics.Unreachable()),
-    ),
-  );
+  neverFailing<RemoteDiagnostics>(readDiagnostics(options), RemoteDiagnostics.Unreachable());
 

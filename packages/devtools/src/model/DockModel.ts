@@ -75,7 +75,7 @@ import {
   type SilenceState,
 } from "./Explanation.ts";
 import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts";
-import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.ts";
+import { callAll, makeDerivedStore, makeExternalStore, type ReadableStore } from "./ExternalStore.ts";
 import {
   joinQuestions,
   QuestionsView,
@@ -97,6 +97,7 @@ import {
   type StoreMembers,
 } from "./ModelBounds.ts";
 import { portCards, type ServicesInput, type ServicesView } from "./PortCards.ts";
+import { RemediesGrant } from "./RemediesGrant.ts";
 import { sameRole } from "./RoleTree.ts";
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
@@ -204,6 +205,12 @@ export interface DockModelInputs {
    * supersedes the previous read. Omitted, the dock renders empty rather than throwing.
    */
   readonly source?: Source | undefined;
+  /**
+   * Whether the server grants this viewer remedies (ADR-QD-246). Absent reads `NotGranted`: remedies are
+   * computed only once an input says the server granted them, so the model fails closed (T-124-01).
+   * The island supplies it from its probe of the remedies route, or `Granted` for an in-process mount.
+   */
+  readonly remediesGrant?: RemediesGrant | undefined;
 }
 
 /**
@@ -238,6 +245,7 @@ export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelI
     reading: inputs.reading,
     ports: inputs.ports,
     source: inputs.source,
+    remediesGrant: inputs.remediesGrant,
   };
 };
 
@@ -318,6 +326,11 @@ export interface DockModel {
    * reading's counts or the unsampled flag change identity.
    */
   readonly hydration: ReadableStore<HydrationView>;
+  /**
+   * Whether the server grants this viewer remedies (ADR-QD-246): `NotGranted` until a configure says
+   * otherwise, and while it is, the Simulator computes no remedy (ADR-QD-246).
+   */
+  readonly remediesGrant: ReadableStore<RemediesGrant>;
   /**
    * The rail's snapshot: `catalogueOf` of the shown timeline and the held catalogue, recomputed
    * when either changes identity, once per change.
@@ -428,6 +441,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     },
   });
 
+  const remediesGrant = makeExternalStore<RemediesGrant>(RemediesGrant.NotGranted());
   const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot() });
   const explorer = makeExplorerSession({ sightings: rail.getSnapshot() });
   const roles = makeHeldChoiceStore(NO_ROLES, sameRole);
@@ -590,6 +604,11 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         () => rail.refresh(),
         () => roles.setList(held.catalogue?.roles ?? NO_ROLES),
         () => simulation.setPorts(held.ports),
+        // `Equal` keeps the stored value when the tag is the same, so an unchanged input notifies nothing.
+        () => {
+          const next = held.remediesGrant ?? RemediesGrant.NotGranted();
+          remediesGrant.set(Equal.equals(next, remediesGrant.getSnapshot()) ? remediesGrant.getSnapshot() : next);
+        },
         // The gates apply their inputs before the diagnostics and the shown reading: one
         // `configure` reads no registry the host has just handed away, and publishes one
         // gates snapshot.
@@ -632,6 +651,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     questions: { subscribe: questions.subscribe, getSnapshot: questions.getSnapshot },
     services: { subscribe: services.subscribe, getSnapshot: services.getSnapshot },
     hydration: { subscribe: hydration.subscribe, getSnapshot: hydration.getSnapshot },
+    remediesGrant: { subscribe: remediesGrant.subscribe, getSnapshot: remediesGrant.getSnapshot },
     sightings: () => rail.getSnapshot(),
     configure,
   };

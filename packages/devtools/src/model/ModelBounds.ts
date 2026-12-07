@@ -71,6 +71,7 @@ export type ModelStoreName =
   | "questions"
   | "services"
   | "hydration"
+  | "remediesGrant"
   | "bounds"
   | ModelAccumulatorName;
 
@@ -123,6 +124,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   questions: StoreBound.Mirror({ occupancy: key.questions }),
   services: FIXED,
   hydration: FIXED,
+  remediesGrant: FIXED,
   bounds: FIXED,
   pendingBatch:
     key.pending === undefined || key.pendingBound === undefined

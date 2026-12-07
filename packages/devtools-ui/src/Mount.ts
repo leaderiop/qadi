@@ -21,13 +21,15 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Predicate from "effect/Predicate";
 import * as PubSub from "effect/PubSub";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { resolveRoleGraph } from "@qadi/core";
 import type { Role } from "@qadi/core";
-import { makeDockModel, makeExternalStore } from "@qadi/devtools";
+import { devtoolsPath } from "@qadi/http";
+import { fetchRemediesGrant, makeDockModel, makeExternalStore, RemediesGrant } from "@qadi/devtools";
 import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore, Source, TabId } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
@@ -194,6 +196,10 @@ interface Run {
   options: IslandOptions;
   poll: Poll | undefined;
   polled: DiagnosticsReading | undefined;
+  /** The server's answer to this run's remedies probe; `undefined` until it lands, and again whenever the poll restarts. */
+  grant: RemediesGrant | undefined;
+  /** The probe in flight or done for this poll: at most one per run and poll target. */
+  grantProbe: Fiber.Fiber<void> | undefined;
 }
 
 /** What a rebuild carries into the next run: the selected tab, and whether focus was inside the dock. */
@@ -257,10 +263,36 @@ export const mountIsland = (
     ...modelInputsOf(next),
     source: self.source(next),
     reading: reading ?? next.reading,
+    // Not a host option (T-124-31): an in-process mount is granted as its read side is, and a mount with a `url` only
+    // by the probe's own answer.
+    remediesGrant:
+      pollTargetOf(next) === undefined ? RemediesGrant.Granted() : (self.grant ?? RemediesGrant.NotGranted()),
   });
+  // The remedies probe (ADR-QD-246): once per poll, after its first reading, and only an exact 204 grants.
+  const probeGrant = (self: Run, target: PollTarget) => {
+    self.grantProbe = Effect.runFork(
+      fetchRemediesGrant({
+        url: target.url + devtoolsPath("remedies"),
+        httpClient: FetchHttpClient.layer,
+        headers: target.headers,
+        credentials: target.credentials,
+      }).pipe(
+        Effect.map((grant) => {
+          // An answer of a poll this run has since replaced is not the current server's.
+          if (self.poll?.target !== target) return;
+          self.grant = grant;
+          self.model.configure(inputsFor(self, self.options, self.polled));
+        }),
+      ),
+    );
+  };
   // The preset's poll of the server's reading (DVPRE-02); `undefined` stops it.
   const startPoll = (self: Run, target: PollTarget | undefined) => {
     if (self.poll !== undefined) Effect.runFork(Fiber.interrupt(self.poll.fiber));
+    // Another server is another grant: the one answered for the replaced poll is not carried over.
+    if (self.grantProbe !== undefined) Effect.runFork(Fiber.interrupt(self.grantProbe));
+    self.grant = undefined;
+    self.grantProbe = undefined;
     self.polled = undefined;
     self.poll =
       target === undefined
@@ -272,6 +304,7 @@ export const mountIsland = (
                 // An answer of a poll this run has since replaced is not the current server's.
                 if (self.poll?.target !== target || (self.polled === undefined && reading === undefined)) return;
                 self.polled = reading;
+                if (reading !== undefined && self.grantProbe === undefined) probeGrant(self, target);
                 self.model.configure(inputsFor(self, self.options, self.polled));
               }),
             ),
@@ -283,7 +316,7 @@ export const mountIsland = (
     Effect.gen(function* () {
       const model = yield* makeDockModel({ nextFrame });
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
-      const self: Run = { scope, model, source: makePresetSource(), options: next, poll: undefined, polled: undefined };
+      const self: Run = { scope, model, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grant: undefined, grantProbe: undefined };
       yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
       yield* Effect.addFinalizer(() => Effect.sync(() => startPoll(self, undefined)));
       startPoll(self, pollTargetOf(next));
