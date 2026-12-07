@@ -2,14 +2,15 @@
  * Why a decision denied: the alternatives that could have allowed, closest first.
  *
  * A reading of `inspect`'s tree and nothing else: every status is the recorded trace's, aligned by
- * core's `foldAligned`, and this module runs no evaluation (INV-QD-486). It names no policy tag and
- * walks no policy, so a second evaluator cannot grow here (ADR-QD-246).
+ * core's `foldAligned`, and this module runs no evaluation (INV-QD-486). It names no policy tag, and
+ * its one walk of a policy is `subPolicyAt`, which only addresses a part for `simulate` to run, so a
+ * second evaluator cannot grow here (ADR-QD-246, `POLICY_WALK_BUDGET`).
  */
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Order from "effect/Order";
-import { isAllowed } from "@qadi/core";
+import { childrenOf, isAllowed } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { inspect, isNeverResolved, isTruncated } from "./Inspect.ts";
 import type { InspectKind, InspectNode } from "./Inspect.ts";
@@ -180,6 +181,12 @@ const blockers: Reading<WhyNotBlocker> = {
 
 type Unranked = Omit<WhyNotBranch, "rank">;
 
+/** A branch is measured when no leaf is unknown: none never asked and none unestablished. */
+const isMeasured = (
+  neverAsked: ReadonlyArray<InspectNode>,
+  undetermined: ReadonlyArray<InspectNode>,
+): boolean => neverAsked.length === 0 && undetermined.length === 0;
+
 /**
  * A leaf is never asked when the trace did not reach it, could not be established when its denial
  * carries the undetermined mark, and denied otherwise: a guess is never counted as a denial.
@@ -192,7 +199,7 @@ const branchOf = (alternative: InspectNode): Unranked => {
   return {
     path: alternative.path,
     label: alternative.label,
-    measured: neverAsked.length === 0 && undetermined.length === 0,
+    measured: isMeasured(neverAsked, undetermined),
     denied,
     neverAsked,
     undetermined,
@@ -214,14 +221,17 @@ const closestFirst: Order.Order<Unranked> = Order.combineAll([
   Order.mapInput(Order.String, (branch: Unranked) => branch.path),
 ]);
 
+const ranked = (branches: ReadonlyArray<Unranked>): ReadonlyArray<WhyNotBranch> =>
+  Arr.sort(branches, closestFirst).map((branch, index) => ({ ...branch, rank: index + 1 }));
+
 const denial = (root: InspectNode): WhyNot => {
   if (isTruncated(root)) return WhyNot.Undisclosed();
-  const ranked = Arr.sort(walkWith(alternatives, root).map(branchOf), closestFirst);
-  const listed = ranked.slice(0, WHY_NOT_BRANCH_BOUND);
+  const ordered = ranked(walkWith(alternatives, root).map(branchOf));
+  const listed = ordered.slice(0, WHY_NOT_BRANCH_BOUND);
   return WhyNot.Denied({
-    branches: listed.map((branch, index) => ({ ...branch, rank: index + 1 })),
+    branches: listed,
     blockers: walkWith(blockers, root),
-    omitted: ranked.length - listed.length,
+    omitted: ordered.length - listed.length,
     bound: WHY_NOT_BRANCH_BOUND,
   });
 };
@@ -251,19 +261,79 @@ export const whyNot: (entry: TimelineEntry) => WhyNot = Match.type<TimelineEntry
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
-/** What a sub-run of one never-asked leaf said. */
+/**
+ * What a sub-run of one never-asked leaf said.
+ *
+ * `Undetermined` is a denial the evaluator could not establish (its `Trace.undetermined` mark,
+ * ADR-QD-214): a guess is no more a denial after a run on request than before it.
+ */
 export type LeafAnswer = "Allowed" | "Denied" | "Undetermined";
 
 /** The distinct never-asked leaves of the listed branches, in list order. */
-export const neverAskedLeaves = (_denied: Denied): ReadonlyArray<InspectNode> => [];
+export const neverAskedLeaves = (denied: Denied): ReadonlyArray<InspectNode> =>
+  Arr.dedupeWith(
+    denied.branches.flatMap((branch) => branch.neverAsked),
+    (a, b) => a.path === b.path,
+  );
 
-/** The sub-policy at `target`, or `undefined` when the tree and the policy do not agree. */
+/**
+ * The sub-policy of `target`, found by walking the explanation tree and the policy together.
+ *
+ * Trace child `i` is policy child `i` (INV-QD-103), so core's `childrenOf` is the one way down the
+ * policy and no policy tag is named here. Only a child whose path leads to `target` is entered, and
+ * the stack is explicit so a policy of any depth cannot overflow it. `undefined` when the tree and the
+ * policy do not agree, which a tree built from this policy never produces.
+ */
 export const subPolicyAt = (
-  _policy: Policy,
-  _root: InspectNode,
-  _target: InspectNode,
-): Policy | undefined => undefined;
+  policy: Policy,
+  root: InspectNode,
+  target: InspectNode,
+): Policy | undefined => {
+  const leadsToTarget = (node: InspectNode): boolean =>
+    node.path === target.path || target.path.startsWith(`${node.path}.`);
+  const stack: Array<readonly [Policy, InspectNode]> = [[policy, root]];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    const [here, node] = next;
+    if (node.path === target.path) return here;
+    const parts = childrenOf(here);
+    node.children.forEach((child, index) => {
+      const part = parts[index];
+      if (part !== undefined && leadsToTarget(child)) stack.push([part, child]);
+    });
+  }
+  return undefined;
+};
 
-/** The reading after the leaves in `answers` were run. */
-export const remeasure = (denied: Denied, _answers: ReadonlyMap<string, LeafAnswer>): Denied =>
-  denied;
+/**
+ * The reading after the leaves in `answers` were run on request.
+ *
+ * A leaf that allowed leaves its branch's lists; one that denied joins `denied`; one that could not be
+ * established joins `undetermined`. Every branch that had a leaf run is tagged `evaluatedOnRequest`,
+ * `measured` is recomputed, and the list is re-ranked by the order `whyNot` uses, so a branch measured
+ * by a run sorts among the measured ones. Blockers, `omitted` and `bound` are the decision's own and
+ * stay as they were. Nothing is run here.
+ */
+export const remeasure = (denied: Denied, answers: ReadonlyMap<string, LeafAnswer>): Denied => {
+  const remeasured = denied.branches.map((branch): Unranked => {
+    const asked = branch.neverAsked.filter((leaf) => answers.has(leaf.path));
+    if (asked.length === 0) return branch;
+    const answeredAs = (answer: LeafAnswer) =>
+      asked.filter((leaf) => answers.get(leaf.path) === answer);
+    const neverAsked = branch.neverAsked.filter((leaf) => !answers.has(leaf.path));
+    const undetermined = [...branch.undetermined, ...answeredAs("Undetermined")];
+    return {
+      ...branch,
+      denied: [...branch.denied, ...answeredAs("Denied")],
+      neverAsked,
+      undetermined,
+      measured: isMeasured(neverAsked, undetermined),
+      evaluatedOnRequest: true,
+    };
+  });
+  return WhyNot.Denied({
+    branches: ranked(remeasured),
+    blockers: denied.blockers,
+    omitted: denied.omitted,
+    bound: denied.bound,
+  });
+};

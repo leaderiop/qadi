@@ -672,6 +672,7 @@ results instead. A new row is a reviewed edit to the budget and this table toget
 | Policy walk | Count | Why |
 | ----------- | ----- | --- |
 | `packages/devtools/src/model/Remedies.ts` | 4 | Enumerating the candidate requirements of a policy: `requirementCases` (the `PolicyCases` annotation) and `requirementsOf` (the `foldPolicyCases` call), each with its import. Every verdict comes from `simulate`. |
+| `packages/devtools/src/model/WhyNot.ts` | 2 | Addressing the sub-policy at a branch's path: `subPolicyAt` (the `childrenOf` call, with its import), so evaluate-all runs exactly that part through `simulate`. Every verdict comes from `simulate`. |
 
 **The audit codec's record of the rows it made has one writer and one reader:
 `AUDIT_ROW_RECORD_BUDGET`** (ADR-QD-207). A row is a value only its codec makes

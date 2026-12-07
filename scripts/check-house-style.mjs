@@ -5245,6 +5245,9 @@ const POLICY_WALK_BUDGET = {
   // Enumerating the candidate requirements of a policy: the `PolicyCases` annotation of
   // `requirementCases`, the `foldPolicyCases` call of `requirementsOf` and the two import bindings.
   "packages/devtools/src/model/Remedies.ts": 4,
+  // Addressing the sub-policy at a branch's path: the `childrenOf` import binding and its one call in
+  // `subPolicyAt`, so evaluate-all runs exactly that part through `simulate`.
+  "packages/devtools/src/model/WhyNot.ts": 2,
 };
 /**
  * The declarations each `POLICY_WALK_BUDGET` file's count belongs to, checked to be top-level
@@ -5254,6 +5257,7 @@ const POLICY_WALK_BUDGET = {
  */
 const POLICY_WALK_BUDGET_NAMES = {
   "packages/devtools/src/model/Remedies.ts": ["requirementCases", "requirementsOf"],
+  "packages/devtools/src/model/WhyNot.ts": ["subPolicyAt"],
 };
 const POLICY_WALK_PLANT = "packages/devtools/src/model/P.ts";
 const POLICY_WALK_PLANT_DOCK = `${DEVTOOLS_UI_SRC}dock/P.tsx`;
