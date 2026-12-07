@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-236                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-04                                                         |
-> | Status         | Accepted — amends ADR-QD-046                                       |
+> | Status         | Accepted — amends ADR-QD-046; amended 2026-12-07 (ADR-QD-245: the probe and the log identity) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-04): accepted (CCR-QD-528)                            |
+> | Change History | 1.1 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.0 (2026-12-04): accepted (CCR-QD-528)                            |
 
 ---
 
@@ -95,3 +95,5 @@ Amends [ADR-QD-046](./046-a-decision-feed-is-sse-and-guarded.md). Reads
 address). The behaviours that state it are BEH-QD-912 (reauth), BEH-QD-913 (CORS), BEH-QD-914 (the
 diagnostics route) and BEH-QD-915 (the diagnostics wire); the invariants are INV-QD-471 (a refusal is
 terminal) and INV-QD-472 (CORS never answers a non-allowlisted origin).
+
+> **Note (2026-12-07, ADR-QD-245, CCR-QD-551).** The diagnostics route is the client preset's capability probe: only an exact 200 whose body decodes counts as the viewer's permission, and its reading carries the served log's `environment` and `epoch`, written both or neither, so the model's `ForeignLog` explanation is exact. The routes a production server mounts are the ones `allowInProduction` names, each still guarded by `permission`. See [ADR-QD-245](./245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md).
