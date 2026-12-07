@@ -5,8 +5,13 @@
  * core's `foldAligned`, and this module runs no evaluation (INV-QD-486). It names no policy tag and
  * walks no policy, so a second evaluator cannot grow here (ADR-QD-246).
  */
+import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
-import type { InspectNode } from "./Inspect.ts";
+import * as Match from "effect/Match";
+import * as Order from "effect/Order";
+import { isAllowed } from "@qadi/core";
+import { inspect, isNeverResolved, isTruncated } from "./Inspect.ts";
+import type { InspectKind, InspectNode } from "./Inspect.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 
 /**
@@ -58,4 +63,177 @@ export const WhyNot = Data.taggedEnum<WhyNot>();
  */
 export const WHY_NOT_BRANCH_BOUND = 50;
 
-export const whyNot = (_entry: TimelineEntry): WhyNot => WhyNot.Undisclosed();
+/**
+ * What reading one node of the tree yields: the values it gives and the nodes to read next.
+ *
+ * Every reading below is a table over `InspectKind`, indexed by a kind `inspect` wrote itself, so a
+ * kind added there is a compile error here and no row can be reached with a value outside the union.
+ */
+interface Step<A> {
+  readonly emit: ReadonlyArray<A>;
+  readonly descend: ReadonlyArray<InspectNode>;
+}
+
+type Reading<A> = { readonly [K in InspectKind]: (node: InspectNode) => Step<A> };
+
+const nothing: Step<never> = { emit: [], descend: [] };
+const here = <A>(value: A): Step<A> => ({ emit: [value], descend: [] });
+const into = (descend: ReadonlyArray<InspectNode>): Step<never> => ({ emit: [], descend });
+
+const notAllowed = (nodes: ReadonlyArray<InspectNode>): ReadonlyArray<InspectNode> =>
+  nodes.filter((node) => node.status !== "Allowed");
+
+/**
+ * Applies a reading from the root down, parents before children, in the order the tree holds them.
+ *
+ * An explicit stack and not recursion, as `flattenTree` does: a tree built from a caller-held policy
+ * of any depth must not overflow here (ARCH-02).
+ */
+const walkWith = <A>(reading: Reading<A>, root: InspectNode): ReadonlyArray<A> => {
+  const found: Array<A> = [];
+  const stack: Array<InspectNode> = [root];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    const step = reading[next.kind](next);
+    for (const value of step.emit) found.push(value);
+    for (const child of step.descend.toReversed()) stack.push(child);
+  }
+  return found;
+};
+
+/**
+ * The alternatives that could have allowed: a requirement or an `All`, reached from the root through
+ * `Named`, `Owing`, the not-allowed parts of an `Any` and the not-allowed `Permit` rows of a `Table`.
+ *
+ * A `Negated` has none: what it holds is a blocker, not something to satisfy.
+ */
+const alternatives: Reading<InspectNode> = {
+  Requirement: here,
+  All: here,
+  Any: (node) => into(notAllowed(node.children)),
+  Named: (node) => into(node.children),
+  Owing: (node) => into(node.children),
+  Table: (node) => into(notAllowed(node.children).filter((row) => row.effect === "Permit")),
+  Negated: () => nothing,
+};
+
+/**
+ * The leaves of one alternative: an `All`'s not-allowed parts through nested `All`, `Named` and
+ * `Owing`, and any other node itself.
+ *
+ * An `All` with no not-allowed part is its own leaf, so a branch is never listed without one.
+ */
+const leaves: Reading<InspectNode> = {
+  Requirement: here,
+  Any: here,
+  Table: here,
+  Negated: here,
+  All: (node) => {
+    const parts = notAllowed(node.children);
+    return parts.length === 0 ? here(node) : into(parts);
+  },
+  Named: (node) => into(node.children),
+  Owing: (node) => into(node.children),
+};
+
+/**
+ * What no alternative removes: a denied `Negated`, and a `Deny` row whose condition held.
+ *
+ * Read only through denied nodes, and never into a blocker or a `Deny` row, whose condition
+ * allowing or denying says nothing about a part that could have allowed.
+ */
+const blockers: Reading<WhyNotBlocker> = {
+  Requirement: () => nothing,
+  Negated: (node) =>
+    node.status === "Denied"
+      ? here(
+          WhyNotBlocker.NegatedHeld({
+            path: node.path,
+            label: node.children[0]?.label ?? node.label,
+          }),
+        )
+      : nothing,
+  All: (node) => (node.status === "Denied" ? into(node.children) : nothing),
+  Any: (node) => (node.status === "Denied" ? into(node.children) : nothing),
+  Named: (node) => (node.status === "Denied" ? into(node.children) : nothing),
+  Owing: (node) => (node.status === "Denied" ? into(node.children) : nothing),
+  Table: (node) =>
+    node.status === "Denied"
+      ? {
+          emit: node.children
+            .filter((row) => row.effect === "Deny" && row.status === "Allowed")
+            .map((row) => WhyNotBlocker.DenyRowMatched({ path: row.path, label: row.label })),
+          descend: node.children.filter((row) => row.effect !== "Deny"),
+        }
+      : nothing,
+};
+
+type Unranked = Omit<WhyNotBranch, "rank">;
+
+/**
+ * A leaf is never asked when the trace did not reach it, could not be established when its denial
+ * carries the undetermined mark, and denied otherwise: a guess is never counted as a denial.
+ */
+const branchOf = (alternative: InspectNode): Unranked => {
+  const parts = walkWith(leaves, alternative);
+  const neverAsked = parts.filter(isNeverResolved);
+  const undetermined = parts.filter((leaf) => !isNeverResolved(leaf) && leaf.undetermined);
+  const denied = parts.filter((leaf) => !isNeverResolved(leaf) && !leaf.undetermined);
+  return {
+    path: alternative.path,
+    label: alternative.label,
+    measured: neverAsked.length === 0 && undetermined.length === 0,
+    denied,
+    neverAsked,
+    undetermined,
+    evaluatedOnRequest: false,
+  };
+};
+
+/**
+ * Measured branches first, by denied count; the rest by denied count, then by how many leaves the
+ * trace left unknown; ties by path. A branch with an unknown leaf is never ranked among the measured.
+ */
+const closestFirst: Order.Order<Unranked> = Order.combineAll([
+  Order.mapInput(Order.Number, (branch: Unranked) => (branch.measured ? 0 : 1)),
+  Order.mapInput(Order.Number, (branch: Unranked) => branch.denied.length),
+  Order.mapInput(
+    Order.Number,
+    (branch: Unranked) => branch.neverAsked.length + branch.undetermined.length,
+  ),
+  Order.mapInput(Order.String, (branch: Unranked) => branch.path),
+]);
+
+const denial = (root: InspectNode): WhyNot => {
+  if (isTruncated(root)) return WhyNot.Undisclosed();
+  const ranked = Arr.sort(walkWith(alternatives, root).map(branchOf), closestFirst);
+  const listed = ranked.slice(0, WHY_NOT_BRANCH_BOUND);
+  return WhyNot.Denied({
+    branches: listed.map((branch, index) => ({ ...branch, rank: index + 1 })),
+    blockers: walkWith(blockers, root),
+    omitted: ranked.length - listed.length,
+    bound: WHY_NOT_BRANCH_BOUND,
+  });
+};
+
+/**
+ * The reading of one timeline entry: what could have allowed, or why there is nothing to read.
+ *
+ * Runs nothing: a denial is read from `inspect`, and every other entry is a `NotADenial` the
+ * inspector has its own panels for (INV-QD-006).
+ */
+export const whyNot: (entry: TimelineEntry) => WhyNot = Match.type<TimelineEntry>().pipe(
+  Match.tagsExhaustive({
+    TimelineOrphan: () => WhyNot.NotADenial({ reason: "Orphan" }),
+    TimelineDecision: ({ decision: record }) =>
+      Match.value(record.outcome).pipe(
+        Match.tagsExhaustive({
+          Failed: () => WhyNot.NotADenial({ reason: "Failed" }),
+          Withheld: () => WhyNot.NotADenial({ reason: "Withheld" }),
+          Decided: ({ decision }) =>
+            isAllowed(decision)
+              ? WhyNot.NotADenial({ reason: "Allowed" })
+              : denial(inspect(record.policy, decision.trace)),
+        }),
+      ),
+  }),
+);
