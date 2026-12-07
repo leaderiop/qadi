@@ -25,7 +25,7 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const DIST = join(ROOT, "apps/website/dist");
 
 // A scan that finds fewer internal links than this has stopped reading the site. Measured on
-// 2026-12-05 at 3369 links over 46 pages; the floor is the largest multiple of 500 not above
+// 2026-12-07 at 3545 links over 51 pages; the floor is the largest multiple of 500 not above
 // 75% of that, and is revisited when pages are added or removed.
 const LINK_FLOOR = 2500;
 

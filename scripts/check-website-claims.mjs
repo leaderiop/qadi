@@ -115,9 +115,11 @@ const NEGATED_SENTENCES = Object.freeze(
   ]),
 );
 
-// The fewest fact literals a real scan reads. The first real run read 12 (2026-12-05); the floor is set well
-// below it and is revisited when the copy changes, so a scan that reads nothing cannot report agreement.
-const CLAIM_FLOOR = 6;
+// The fewest fact literals a real scan reads, so a scan that stopped reading most of the site cannot report agreement.
+// Measured on 2026-12-07 at 104 literals over 51 pages; the floor is the largest multiple of 5 not above 75% of that
+// (78), and is revisited when pages are added or removed. The index-count floor is set the same way from its 8 literals.
+const CLAIM_FLOOR = 75;
+const INDEX_COUNT_FLOOR = 5;
 
 const claimsMisjudged = runClaimsSelfCheck();
 for (const label of claimsMisjudged) {
@@ -342,7 +344,7 @@ console.log(
 const indexCounts = checkIndexCounts({
   pages: built.pages,
   counts: { features: landing.features.length, models: landing.modelCount, shipped: landing.modelsShipped.length },
-  floor: 2,
+  floor: INDEX_COUNT_FLOOR,
 });
 for (const problem of indexCounts.problems) console.error(`website-claims  ${problem}`);
 if (indexCounts.problems.length > 0) process.exit(1);
