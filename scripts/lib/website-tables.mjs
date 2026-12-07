@@ -593,9 +593,11 @@ export const checkPart11Page = ({ html, styles, data }) => {
   }
 
   // A row each, with the anchor a change request names it by.
-  const ids = [...section.matchAll(/\bid="(part11-[^"]*)"/g)].map((m) => m[1]);
-  for (const row of data.rows) if (!ids.includes(slugOf(row.ref))) fail("anchor", `no row has the id ${slugOf(row.ref)}`);
+  const ids = [...section.matchAll(/<tr\b[^>]*\bid="(part11-[^"]*)"/g)].map((m) => m[1]);
+  const wanted = data.rows.map((row) => slugOf(row.ref));
+  for (const id of wanted) if (!ids.includes(id)) fail("anchor", `no row has the id ${id}`);
   if (new Set(ids).size !== ids.length) fail("anchor", "two rows share an id");
+  for (const id of ids) if (!wanted.includes(id)) fail("row-set", `the page renders a row ${id} that the data does not have`);
 
   // Each row renders what the data says: its control, what Qadi supports and what you provide, in the cells of its own row.
   const cellOf = (tr, name) => new RegExp(`<t[dh]\\b[^>]*\\bclass="[^"]*\\b${name}\\b[^"]*"[^>]*>([\\s\\S]*?)</t[dh]>`).exec(tr)?.[1];
@@ -818,6 +820,7 @@ export const PART11_SELF_CHECK = Object.freeze([
   p11Page("a row under another control's title", `${P11_PAGE} row-text:`, { shown: (row) => (row.ref === "11.30" ? { ...row, title: "Open systems" } : row) }),
   p11Page("a row without its anchor", `${P11_PAGE} anchor:`, { anchors: P11_ROWS.slice(1).map((row) => slugOf(row.ref)) }),
   p11Page("two rows sharing an id", `${P11_PAGE} anchor:`, { anchors: [slugOf("11.30"), ...P11_ROWS.map((row) => slugOf(row.ref))] }),
+  p11Page("a rendered row the data does not have", `${P11_PAGE} row-set:`, { anchors: [...P11_ROWS.map((row) => slugOf(row.ref)), "part11-11-99"] }),
   p11Page("a forbidden verb on the page", `${P11_PAGE} verb:`, { extra: "<p>This table ensures nothing.</p>" }),
   p11Page('a "provides" on the page without "no"', `${P11_PAGE} provides:`, { extra: "<p>Qadi provides audit trails.</p>" }),
   p11Page("a page that lost its not-support sentence", `${P11_PAGE} sentence:`, { sentence: "" }),
