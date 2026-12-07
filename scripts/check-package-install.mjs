@@ -25,6 +25,9 @@
  *                 other `lib/` module is refused with ERR_PACKAGE_PATH_NOT_EXPORTED
  *   3c. escape  — no packed .d.ts names a path outside its package, into src/,
  *                 or to a @qadi subpath no packed manifest declares
+ *   3d. island  — the packed island mounts and unmounts under the `development` condition
+ *   3e. sentinel — no static closure of the island holds the renderer's sentinel, the one
+ *                 dynamic import holds it once, and each condition resolves its own mount
  *   4. consumer — a TypeScript consumer type-checks against the shipped
  *                 `.d.ts` and then authorizes correctly when run
  *
@@ -820,7 +823,8 @@ process.exit(0);
 );
 
 try {
-  const output = execFileSync("node", ["probe-island.mjs"], {
+  // `#mount` resolves to the eager mount only under `development`; the default is the on-demand mount, which check 3f runs.
+  const output = execFileSync("node", ["--conditions=development", "probe-island.mjs"], {
     cwd: SANDBOX,
     encoding: "utf8",
     stdio: "pipe",
@@ -829,6 +833,152 @@ try {
   for (const problem of JSON.parse(output.trim().split("\n").at(-1) ?? "[]")) fail(`@qadi/devtools-ui mountDevtools: ${problem}`);
 } catch (error) {
   fail(`mounting the packed @qadi/devtools-ui failed:\n${why(error)}`);
+}
+
+// ---------------------------------------------------------------------------
+// Check 3e — the renderer is reachable only through the on-demand mount's one dynamic import (ADR-QD-245,
+// DVPRE-03).
+//
+// The renderer writes one string, `qadi-dock-renderer`, into the DOM it builds, so a file that holds it holds
+// the dock. Over the packed `lib`, the static closure of every `exports` entry's `import` file and of `#mount`'s
+// `default` file holds no such file, and the closure of the one string-literal `import()` in the on-demand mount
+// holds exactly one, so a sentinel that no file holds cannot pass. Then the island is imported twice behind a resolve
+// hook that records what it resolved: the default conditions load the on-demand mount, `development` the eager one.
+// The scan reads specifiers with comments blanked; its planted cases run first, every time.
+// ---------------------------------------------------------------------------
+
+const SENTINEL = "qadi-dock-renderer";
+
+// shortcut: a regex tokenizer, not a parse; it keeps string and template literals whole and drops comments, which
+// holds for tsc's own output, and a regex literal holding a quote would end it early. Upgrade to a real parse then.
+const withoutComments = (text) =>
+  text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (_, literal) => literal ?? "");
+const staticSpecifiers = (text) =>
+  [...withoutComments(text).matchAll(/(?:^|[;}\n])\s*(?:import|export)\s+(?:[\w$*{},\s]+?\s+from\s+)?["']([^"']+)["']/g)].map((m) => m[1]);
+const dynamicSpecifiers = (text) => [...withoutComments(text).matchAll(/\bimport\(\s*(["'])([^"']+)\1\s*\)/g)].map((m) => m[2]);
+
+const SCAN_SELF_CHECK = `// import("./a.js")
+/* import x from "./b.js" */
+import x from "./c.js";
+import * as y from "./d.js";
+export * from "./e.js";
+import {
+  a,
+  b as c,
+} from "./f.js";
+import "./g.js";
+export const h = "./i.js";
+const url = "http://j.js";
+await import("./k.js");
+`;
+{
+  const wantStatic = ["./c.js", "./d.js", "./e.js", "./f.js", "./g.js"];
+  const wantDynamic = ["./k.js"];
+  if (JSON.stringify(staticSpecifiers(SCAN_SELF_CHECK)) !== JSON.stringify(wantStatic)) {
+    fail(`[sentinel-self-check] the static scan read ${JSON.stringify(staticSpecifiers(SCAN_SELF_CHECK))}, planted ${JSON.stringify(wantStatic)}`);
+  }
+  if (JSON.stringify(dynamicSpecifiers(SCAN_SELF_CHECK)) !== JSON.stringify(wantDynamic)) {
+    fail(`[sentinel-self-check] the dynamic scan read ${JSON.stringify(dynamicSpecifiers(SCAN_SELF_CHECK))}, planted ${JSON.stringify(wantDynamic)}`);
+  }
+}
+
+{
+  const island = installed.find((candidate) => candidate.name === "@qadi/devtools-ui");
+  if (island === undefined) fail("@qadi/devtools-ui is not packed, so the sentinel check has nothing to read");
+  else {
+    const packed = JSON.parse(readFileSync(join(island.target, "package.json"), "utf8"));
+    const mountDefault = packed.imports?.["#mount"]?.default;
+    const entries = Object.values(packed.exports ?? {}).map((entry) => entry.import);
+    if (typeof mountDefault !== "string") fail("@qadi/devtools-ui declares no `#mount` default target");
+    else if (entries.length === 0 || entries.some((entry) => typeof entry !== "string")) {
+      fail("@qadi/devtools-ui declares an exports entry with no `import` file");
+    } else {
+      const rel = (path) => path.replace(/^\.\//, "");
+      // The files a static import chain reaches: relative specifiers and the package's own `#mount`, whose `default`
+      // is the one a consumer's bundler takes. A bare package is outside the island and is not followed.
+      const closureOf = (starts) => {
+        const seen = new Set();
+        const queue = starts.map(rel);
+        while (queue.length > 0) {
+          const file = queue.pop();
+          if (seen.has(file)) continue;
+          seen.add(file);
+          const path = join(island.target, file);
+          if (!existsSync(path)) {
+            fail(`@qadi/devtools-ui: ${file} is reached by a static import and is not in the tarball`);
+            continue;
+          }
+          for (const specifier of staticSpecifiers(readFileSync(path, "utf8"))) {
+            if (specifier === "#mount") queue.push(rel(mountDefault));
+            else if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
+          }
+        }
+        return seen;
+      };
+      const holders = (files) => [...files].filter((file) => withoutComments(readFileSync(join(island.target, file), "utf8")).includes(SENTINEL));
+
+      const staticClosure = closureOf([...entries, mountDefault]);
+      for (const file of holders(staticClosure)) {
+        fail(`@qadi/devtools-ui/${file} holds the sentinel "${SENTINEL}" and is in the static closure of an entry point, so a bundle that never loads the dock still carries it`);
+      }
+      const onDemandFile = rel(mountDefault);
+      const dynamicTargets = dynamicSpecifiers(readFileSync(join(island.target, onDemandFile), "utf8"));
+      if (dynamicTargets.length !== 1) {
+        fail(`@qadi/devtools-ui/${onDemandFile} has ${dynamicTargets.length} string-literal import() call(s), wanted exactly one`);
+      } else {
+        const dynamicClosure = closureOf([join(dirname(onDemandFile), dynamicTargets[0])]);
+        const held = holders(dynamicClosure);
+        if (held.length !== 1) {
+          fail(`the closure of the on-demand mount's one import() holds the sentinel "${SENTINEL}" in ${held.length} file(s), wanted exactly one`);
+        } else {
+          console.log(
+            `sentinel check: ${staticClosure.size} file(s) in the static closure of ${entries.length + 1} entry point(s) hold no "${SENTINEL}"; ` +
+              `the one import() reaches ${dynamicClosure.size} file(s), exactly one of which holds it (${held[0]})`,
+          );
+        }
+      }
+
+      writeFileSync(
+        join(SANDBOX, "probe-conditions.mjs"),
+        `import { registerHooks } from "node:module";
+const seen = [];
+registerHooks({
+  resolve(specifier, context, next) {
+    const resolved = next(specifier, context);
+    seen.push(resolved.url);
+    return resolved;
+  },
+});
+await import("@qadi/devtools-ui");
+console.log(JSON.stringify(seen));
+`,
+      );
+      const mountsOf = (flags) => {
+        const output = execFileSync("node", [...flags, "probe-conditions.mjs"], {
+          cwd: SANDBOX,
+          encoding: "utf8",
+          stdio: "pipe",
+          timeout: CHILD_TIMEOUT_MS,
+        });
+        const urls = JSON.parse(output.trim().split("\n").at(-1) ?? "[]");
+        const loaded = (name) => urls.some((url) => url.endsWith(`/@qadi/devtools-ui/lib/mount/${name}.js`));
+        return { onDemand: loaded("OnDemand"), eager: loaded("Eager") };
+      };
+      try {
+        const plain = mountsOf([]);
+        const development = mountsOf(["--conditions=development"]);
+        if (!plain.onDemand || plain.eager) {
+          fail(`importing @qadi/devtools-ui under the default conditions loaded ${plain.onDemand ? "OnDemand.js" : "no on-demand mount"}${plain.eager ? " and Eager.js" : ""}, wanted OnDemand.js alone`);
+        }
+        if (!development.eager) fail("importing @qadi/devtools-ui under --conditions=development did not load lib/mount/Eager.js");
+        if (plain.onDemand && !plain.eager && development.eager) {
+          console.log("condition resolution: the default conditions load lib/mount/OnDemand.js and not Eager.js, --conditions=development loads lib/mount/Eager.js");
+        }
+      } catch (error) {
+        fail(`resolving the packed @qadi/devtools-ui under each condition failed:\n${why(error)}`);
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

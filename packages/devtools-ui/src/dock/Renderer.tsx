@@ -53,7 +53,12 @@ export const dockRenderer: IslandRenderer = {
     const grid = yield* makeGridSession(model.timeline, filters);
     const viewport = viewportOf(root);
     const container = yield* Effect.acquireRelease(
-      Effect.sync(() => root.appendChild(root.ownerDocument.createElement("div"))),
+      Effect.sync(() => {
+        const element = root.appendChild(root.ownerDocument.createElement("div"));
+        // The one string production gate 14 looks for: a bundle or packed closure that holds it holds the dock.
+        element.setAttribute("data-qadi-renderer", "qadi-dock-renderer");
+        return element;
+      }),
       (element) => Effect.sync(() => element.remove()),
     );
     yield* mountPopover({ root, model, sessions });
