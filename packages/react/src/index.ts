@@ -15,8 +15,8 @@
  * related exports (the declarative guards; the atom-reading hooks) that share one
  * doc comment and no independent lifecycle worth a file each.
  */
-export { runtimeLayer, useDevtoolsFeed } from "./DevtoolsFeed.ts";
-export type { DevtoolsDiagnosticsFeed, DevtoolsFeed } from "./DevtoolsFeed.ts";
+export { runtimeLayer, useDevtoolsFeed, useProvidedDevtoolsFeed } from "./DevtoolsFeed.ts";
+export type { DevtoolsDiagnosticsFeed, DevtoolsFeed, ProvidedDevtoolsFeed } from "./DevtoolsFeed.ts";
 export { dehydrateDecisions, hydrateDecisions } from "./HydrationEngine.ts";
 export type {
   DehydrateOptions,

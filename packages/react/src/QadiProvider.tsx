@@ -92,6 +92,14 @@ export const useQadiContext = (hookName: string): QadiContextValue => {
 };
 
 /**
+ * Reads the enclosing guard context, or `null` outside a provider.
+ *
+ * Package-private, for the one read that must work with and without a provider
+ * (`useProvidedDevtoolsFeed`); every other hook throws through {@link useQadiContext}.
+ */
+export const useOptionalQadiContext = (): QadiContextValue | null => useContext(QadiContext);
+
+/**
  * Subscribes to an atom in this context's registry and returns its current
  * value.
  *

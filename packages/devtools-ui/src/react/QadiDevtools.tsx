@@ -11,16 +11,38 @@
  * is the handle's `unmount`: StrictMode's mount, unmount, mount ends with one host, because the island
  * clears its record on `unmount`. Hand the dock only to a page that may see it (INV-QD-479): this
  * component decides nothing about who that is.
+ *
+ * Inside a `QadiProvider` it reads the provider's feed (`useProvidedDevtoolsFeed`): `gates`, `questions`,
+ * `onInvalidate`, `diagnostics` and `subjectKey` come from the provider unless a prop that is not `undefined`
+ * gives them, so a React host writes `<QadiDevtools url="/api" />` alone and a subject change rebuilds the dock
+ * (ADR-QD-245). Outside a provider the props are the options, as before.
  */
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useProvidedDevtoolsFeed } from "@qadi/react";
+import type { ProvidedDevtoolsFeed } from "@qadi/react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { mountDevtools } from "../MountDevtools.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "../Options.ts";
 
 /** What `<QadiDevtools>` takes: the island's own options, as props. */
 export type QadiDevtoolsProps = MountDevtoolsOptions;
 
+/** The props over the provider's feed: a prop that is not `undefined` wins, field by field. */
+const overProvided = (props: QadiDevtoolsProps, provided: ProvidedDevtoolsFeed | undefined): QadiDevtoolsProps =>
+  provided === undefined
+    ? props
+    : {
+        ...props,
+        gates: props.gates ?? provided.gates,
+        questions: props.questions ?? provided.questions,
+        onInvalidate: props.onInvalidate ?? provided.onInvalidate,
+        diagnostics: props.diagnostics ?? provided.diagnostics,
+        subjectKey: props.subjectKey ?? provided.subjectKey,
+      };
+
 /** Mounts the Qadi devtools dock inside this component's place in the page. */
-export function QadiDevtools(props: QadiDevtoolsProps) {
+export function QadiDevtools(ownProps: QadiDevtoolsProps) {
+  const provided = useProvidedDevtoolsFeed();
+  const props = useMemo(() => overProvided(ownProps, provided), [ownProps, provided]);
   const point = useRef<HTMLDivElement>(null);
   const handle = useRef<DevtoolsHandle | undefined>(undefined);
   // The props object the island was last handed, compared by identity: a re-render of the same props object configures

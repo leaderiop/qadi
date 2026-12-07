@@ -8,6 +8,7 @@ export default defineConfig({
       "@qadi/core": fileURLToPath(new URL("../core/src/index.ts", import.meta.url)),
       "@qadi/devtools": fileURLToPath(new URL("../devtools/src/index.ts", import.meta.url)),
       "@qadi/http": fileURLToPath(new URL("../http/src/index.ts", import.meta.url)),
+      "@qadi/react": fileURLToPath(new URL("../react/src/index.ts", import.meta.url)),
     },
   },
   test: {

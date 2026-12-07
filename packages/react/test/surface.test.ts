@@ -34,6 +34,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "useInvalidate",
   "usePolicies",
   "useProjected",
+  "useProvidedDevtoolsFeed",
   "useQadiContext",
   "useQuestions",
   "useSubject",
