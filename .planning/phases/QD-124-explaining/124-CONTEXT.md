@@ -470,6 +470,8 @@ All decisions below were made autonomously on 2026-12-07 under the owner's stand
 
 **Owner approval, second round (2026-12-07):** the owner answered "Approve all" to the three expectation changes the planner flagged: A, the store-name pins (`ModelBounds.test.ts` `ROW_NAMES`, devtools `surface.tst.ts` `keyof ModelBounds`, `DockModel.test.ts` store list) gain `remediesGrant` and `whyNot` (plans 13, 14); B, `ConfigureInputs.tst.ts` `DockRecord` gains `remediesGrant` and its "nine inputs" title count goes up by one (plan 13); C, the Effect UI newsroom gains the read-only `hana` auditor persona in `Switch.play.test.ts` and `Session.test.ts` (plan 23, D-28). Each is recorded as an owner-approved deviation in its plan's SUMMARY; the plans' `<precondition>` stops are satisfied by this record.
 
+**Owner approval, third round (2026-12-07):** the owner answered "Approve both" to: D, `packages/devtools-ui/test/Preset.test.ts` expects three routes (the remedies probe `/api/__remedies` joins `__decisions` and `__diagnostics` with the same header and credentials) and its first title says "three routes" (plan 13); E, the list additions plan 13 made beyond A, `DockModel.listeners.test.ts` (`storesOf`, `storeNames`, the listener-count record) and `ConfigureRule.test.ts` (the input-mover table) each gaining a `remediesGrant` entry, are part of A, and so is the same addition for `whyNot` (plan 14).
+
 **Flagged for the owner (approved, see above):**
 1. **D-24, a denied row opens on Why not.** Existing island tests that select a denied row and read the explanation tree
    as the first visible panel would change. Recommended: approve; those tests select the Explanation sub-view first.
