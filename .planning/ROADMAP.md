@@ -723,7 +723,7 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans:** 20 plans
+**Plans:** 21 plans
 
 Plans:
 - [ ] 123-01-PLAN.md (W1): Reserve the ids, write the presets ADR and its five amendments, and snapshot the surface with the expected diff.
@@ -741,11 +741,12 @@ Plans:
 - [ ] 123-13-PLAN.md (W11): The on-demand mount's edges: one probe in flight, races, subject changes, focus.
 - [ ] 123-14-PLAN.md (W12): Gate 14: the sentinel closure, both resolutions, the on-demand run and the two-call consumer.
 - [ ] 123-15-PLAN.md (W13): The plain page: on demand through the preview probe, the three CSP cases, the sentinel and the global diff.
-- [ ] 123-16-PLAN.md (W14): The Next newsroom in two calls, its production e2e on a 3299 copy.
-- [ ] 123-17-PLAN.md (W15): The Effect UI newsroom in two calls, its sentinel and production e2e.
-- [ ] 123-18-PLAN.md (W16): Behaviours, invariants, traceability, devtools-spec claims and AGENTS.md.
-- [ ] 123-19-PLAN.md (W17): READMEs, the stability split, website pages, upgrade guide and changesets.
-- [ ] 123-20-PLAN.md (W18): The surface compare, the re-verify of phases 120 to 122, and the merge gate.
+- [ ] 123-16-PLAN.md (W14): The Next newsroom in two calls: the server preset pinned per process and `<QadiDevtools url="/api" />`.
+- [ ] 123-17-PLAN.md (W15): The Next newsroom's production e2e on a 3299 copy: on demand by permission, the network sentinel and the global diff.
+- [ ] 123-18-PLAN.md (W16): The Effect UI newsroom in two calls, its sentinel, production e2e and global diff.
+- [ ] 123-19-PLAN.md (W17): Behaviours, invariants, traceability, devtools-spec claims and AGENTS.md.
+- [ ] 123-20-PLAN.md (W18): READMEs, the stability split, website pages, upgrade guide and changesets.
+- [ ] 123-21-PLAN.md (W19): The surface compare, the re-verify of phases 120 to 122, the roadmap's `ingest` note, and the merge gate.
 
 ### Phase 124: Explaining
 
