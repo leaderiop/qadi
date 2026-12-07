@@ -1,0 +1,40 @@
+---
+/**
+ * The head lines every standalone page shares (SUX-05): viewport, title, description, canonical, the social tags, the
+ * icon and the self-hosted faces.
+ *
+ * It renders no charset, because the shell writes that first so a `<meta http-equiv>` placed in the `head` slot
+ * follows it and still precedes every resource. URLs are built from `Astro.site`, so the host is written once, in
+ * `astro.config.mjs`.
+ */
+import HeadFonts from "./HeadFonts.astro";
+
+export interface Props {
+  /** The page's `<title>`, also the social title. */
+  title: string;
+  /** The page's description, also the social description. */
+  description: string;
+  /** The page's pathname, with a trailing slash. */
+  path: string;
+  /** The `og:type`. */
+  ogType?: string;
+}
+
+const { title, description, path, ogType = "website" } = Astro.props;
+const url = new URL(path, Astro.site).href;
+---
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={url} />
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content="Qadi" />
+<meta property="og:title" content={title} />
+<meta property="og:url" content={url} />
+<meta property="og:description" content={description} />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<HeadFonts />

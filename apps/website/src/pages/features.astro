@@ -4,9 +4,9 @@
 // Standalone, in the Compliance shell: no UI framework, no script and no animation. Every count comes from the data,
 // and each card's `id` is the slug of its title, the anchor the landing's links target.
 import "../styles/pages.css";
-import HeadFonts from "../components/HeadFonts.astro";
-import SiteNav from "../components/SiteNav.astro";
+import SitePage from "../layouts/SitePage.astro";
 import { features, principles, slugOf } from "../data/landing-content.js";
+import { pageTitle } from "../data/site-pages.js";
 
 if (features.length === 0) throw new Error("[features] no feature to list");
 const seen = new Set();
@@ -16,60 +16,38 @@ for (const { title } of features) {
   seen.add(slug);
 }
 
-const title = "Features — Qadi";
 const description = `All ${features.length} features, each implemented, wired and tested.`;
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <HeadFonts />
-  </head>
-  <body>
-    <SiteNav
-      links={[
-        { href: "/docs/", label: "Docs" },
-        { href: "/playground/", label: "Playground" },
-        { href: "/blog/", label: "Blog" },
-        { href: "/compliance/", label: "Compliance" },
-      ]}
-    />
+<SitePage title={pageTitle("/features/")} description={description} path="/features/">
+  <p class="eyebrow">Features</p>
+  <h1>Features</h1>
+  <p class="lede">{features.length} features, each implemented, wired and tested.</p>
 
-    <main>
-      <p class="eyebrow">Features</p>
-      <h1>Features</h1>
-      <p class="lede">{features.length} features, each implemented, wired and tested.</p>
+  <ul class="grid principles" role="list">
+    {principles.map((principle) => (
+      <li>
+        <div class="card">
+          <p class="principle-title">{principle.title}</p>
+          <p>{principle.text}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
 
-      <ul class="grid principles" role="list">
-        {principles.map((principle) => (
-          <li>
-            <div class="card">
-              <p class="principle-title">{principle.title}</p>
-              <p>{principle.text}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      <ul class="grid" role="list">
-        {features.map((feature) => (
-          <li>
-            <div class="card feature" id={slugOf(feature.title)}>
-              <span class="chip">{feature.api}</span>
-              <h2>{feature.title}</h2>
-              <p>{feature.desc}</p>
-              <code class="demo">{feature.demo}</code>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </main>
-
-    <footer class="site-footer">
-      <p>Qadi is an Effect-native authorization library for TypeScript.</p>
-    </footer>
-  </body>
-</html>
+  <ul class="grid" role="list">
+    {features.map((feature) => (
+      <li>
+        <div class="card feature" id={slugOf(feature.title)}>
+          <span class="chip">{feature.api}</span>
+          <h2>{feature.title}</h2>
+          <p>{feature.desc}</p>
+          <code class="demo">{feature.demo}</code>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <footer slot="footer" class="site-footer">
+    <p>Qadi is an Effect-native authorization library for TypeScript.</p>
+  </footer>
+</SitePage>
