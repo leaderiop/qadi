@@ -14,6 +14,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as ReactEntry from "../src/react/index.ts";
+import * as ServerEntry from "../src/server/index.ts";
 import * as Root from "../src/index.ts";
 
 const ROOT_VALUES: ReadonlyArray<string> = [
@@ -133,6 +134,8 @@ const REACT_VALUES: ReadonlyArray<string> = [
   "useTimelineStore",
 ];
 
+const SERVER_VALUES: ReadonlyArray<string> = ["devtoolsServer"];
+
 describe("@qadi/devtools' interface (ADR-QD-047, ADR-QD-099)", () => {
   it("the root exports exactly the feeds, the session, the host wiring and the timeline readings", () => {
     assert.deepStrictEqual(Object.keys(Root).sort(), [...ROOT_VALUES].sort());
@@ -140,5 +143,9 @@ describe("@qadi/devtools' interface (ADR-QD-047, ADR-QD-099)", () => {
 
   it("the React entry exports exactly the dock and the stores' hooks", () => {
     assert.deepStrictEqual(Object.keys(ReactEntry).sort(), [...REACT_VALUES].sort());
+  });
+
+  it("the server entry exports exactly the server preset (ADR-QD-245)", () => {
+    assert.deepStrictEqual(Object.keys(ServerEntry).sort(), [...SERVER_VALUES].sort());
   });
 });

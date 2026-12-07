@@ -3019,6 +3019,7 @@ const NAMED_BARRELS = [
   "packages/devtools-ui/src/react/index.ts",
   "packages/devtools/src/index.ts",
   "packages/devtools/src/react/index.ts",
+  "packages/devtools/src/server/index.ts",
   "packages/effect-ui/src/index.ts",
   "packages/react/src/index.ts",
 ];
