@@ -520,14 +520,19 @@ test.describe("Search on the docs at 360px", () => {
     expect(await withoutHitArea44(trigger(page))).toStrictEqual([]);
   });
 
-  test("SUX-05: a standalone page's closed menu holds the trigger, so the shortcut and #search open no unseen modal", async ({
-    page,
-  }) => {
-    await page.goto("/features/#search", { waitUntil: "load" });
+  test("SUX-05: a standalone page's closed menu holds the trigger, so the shortcut opens no unseen modal", async ({ page }) => {
+    await page.goto("/features/", { waitUntil: "load" });
     await expect(trigger(page)).toBeEnabled();
-    expect(await page.evaluate(() => location.hash)).toBe("");
     await page.keyboard.press("Control+k");
     await expect(dialogOf(page)).toHaveJSProperty("open", false);
+  });
+
+  test("SUX-05: #search on a standalone page opens the menu first, so the dialog it opens is drawn", async ({ page }) => {
+    await page.goto("/features/#search", { waitUntil: "load" });
+    await expect(dialogOf(page)).toHaveJSProperty("open", true);
+    await expect(page.locator(".nav-toggle")).toHaveAttribute("aria-expanded", "true");
+    expect(await page.evaluate(() => location.hash)).toBe("");
+    expect((await dialogOf(page).boundingBox())?.height ?? 0, "the dialog has a box").toBeGreaterThan(0);
   });
 });
 
@@ -596,6 +601,51 @@ test.describe("the standalone menu at 390px", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(dialogOf(page)).toHaveJSProperty("open", false);
     await expect(page.locator("site-search dialog:modal")).toHaveCount(0);
+  });
+
+  test("SUX-05: a failed index, then a retry from the open menu, reloads into the menu with the dialog open", async ({ page }) => {
+    await page.route("**/pagefind/**", (route) => route.abort());
+    await page.goto("/features/", { waitUntil: "load" });
+    const toggle = page.locator(".nav-toggle");
+    await toggle.click();
+    await expect(trigger(page)).toBeEnabled();
+    await trigger(page).click();
+    await expect(page.locator("[data-search-error]")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+
+    await page.unroute("**/pagefind/**");
+    const reloaded = page.waitForEvent("load");
+    await trigger(page).click();
+    await reloaded;
+    // The page reloaded on `#search`, which closed the menu: the script reopens it so the trigger is drawn, then the dialog.
+    await expect(dialogOf(page)).toHaveJSProperty("open", true);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(await page.evaluate(() => location.hash)).toBe("");
+    await expect(page.locator("[data-search-error]")).toHaveCount(0);
+  });
+
+  test("SUX-05: closing the dialog before the failed probe's retry resolves does not reload the page", async ({ page }) => {
+    await page.route("**/pagefind/**", (route) => route.abort());
+    let loads = 0;
+    page.on("load", () => (loads += 1));
+    await page.goto("/features/", { waitUntil: "load" });
+    await page.locator(".nav-toggle").click();
+    await trigger(page).click();
+    await expect(page.locator("[data-search-error]")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+
+    // The index answers again, slowly: the dialog opens, the probe asks, and the dialog closes before the answer comes.
+    await page.unroute("**/pagefind/**");
+    await page.route("**/pagefind/pagefind-entry.json", async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
+    });
+    await dialogOf(page).evaluate((dialog) => dialog instanceof HTMLDialogElement && dialog.showModal());
+    await page.keyboard.press("Escape");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+    await page.waitForTimeout(900);
+    expect(loads, "the page loaded once and did not reload").toBe(1);
   });
 });
 

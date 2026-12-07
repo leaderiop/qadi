@@ -68,7 +68,7 @@ const asLink = standalone && pageFacts(path).search === "link";
    * Probes the index and shows the error line in `frame` when it cannot be reached. Pagefind's UI exposes no load-error
    * hook, so a request for the file it needs first is the check. The UI does not retry a load that failed, so when the
    * next open finds the index answering, the page reloads on `#search`, which clears the line and opens the dialog on a
-   * UI that loads.
+   * UI that loads. A dialog closed before the answer comes does not reload: the reader has left it.
    */
   const probe = (frame: Element): void => {
     fetch("/pagefind/pagefind-entry.json", { cache: "no-store" })
@@ -79,7 +79,7 @@ const asLink = standalone && pageFacts(path).search === "link";
       .then((reachable) => {
         const shown = frame.querySelector("[data-search-error]");
         if (!reachable && shown === null) frame.prepend(errorLine());
-        else if (reachable && shown !== null) {
+        else if (reachable && shown !== null && frame.closest("dialog")?.open) {
           history.replaceState(null, "", `${location.pathname}${location.search}#search`);
           location.reload();
         }
@@ -97,7 +97,7 @@ const asLink = standalone && pageFacts(path).search === "link";
   }
   if (button) {
     // Below 45rem a standalone page's trigger sits in the closed menu panel: a dialog opened there would be modal
-    // and not drawn, so the shortcut and `#search` do nothing until the trigger has a box.
+    // and not drawn, so the shortcut does nothing until the trigger has a box, and `#search` opens the menu first.
     const drawn = () => button.getClientRects().length > 0;
     window.addEventListener(
       "keydown",
@@ -116,8 +116,12 @@ const asLink = standalone && pageFacts(path).search === "link";
         if (dialog?.open && !drawn()) dialog.close();
       });
       if (location.hash === "#search") {
-        if (drawn()) button.click();
-        history.replaceState(null, "", location.pathname + location.search);
+        // `SiteNav`'s script wires the menu toggle in its own module, so the click waits until every module has run.
+        setTimeout(() => {
+          if (!drawn()) document.querySelector<HTMLButtonElement>(".nav-toggle")?.click();
+          if (drawn()) button.click();
+          history.replaceState(null, "", location.pathname + location.search);
+        }, 0);
       }
     });
   }
