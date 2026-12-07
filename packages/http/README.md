@@ -128,6 +128,10 @@ so in the logs on every request.
 
 ## The devtools routes
 
+**The default is the preset.** `devtoolsServer` from `@qadi/devtools/server` mounts the stream, the
+backlog, the permission registry and the diagnostics route behind one guard, and in production only the
+routes the host names. Use the constructors below when a host guards its routes differently.
+
 The decision stream (`/__decisions`), its backlog and the permission registry take
 `{ prefix }` and answer at `devtoolsPath(route, prefix)`. `devtoolsRoutes(permission,
 policy, log, { prefix })` mounts all three behind one guard; it has no unguarded form.

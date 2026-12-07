@@ -84,21 +84,26 @@ it arrives.
 
 ## Feeding the devtools dock
 
-`useDevtoolsFeed(extra)` returns what `@qadi/devtools`' dock reads from this
-provider: `gates` (the provider's gate registry, which the dock subscribes to),
-`onInvalidate`, `questions` (`atoms.asked`), and a `diagnostics` whose `layer` is
-the provider's own built services.
+Inside a `QadiProvider`, `<QadiDevtools url="/api" />` from `@qadi/devtools-ui/react` needs nothing
+else from this package: it reads the provider through `useProvidedDevtoolsFeed()`, which returns
+`undefined` outside a provider and never throws. Inside one it returns `{ gates, onInvalidate,
+questions, diagnostics, subjectKey }`: the provider's gate registry, its invalidate function, the
+asked questions (`atoms.asked`), a `diagnostics` whose `layer` is the provider's own built services,
+and the subject's key, so a change of subject rebuilds the dock over its own fresh stream. A prop the
+host passes explicitly wins over the provider's value, and an `undefined` prop leaves it.
+
+`useDevtoolsFeed(extra)` is the same feed with your own fields added, for a host that passes
+`diagnostics` itself (a `collector`, say). It requires a provider.
 
 ```ts
 // const feed = useDevtoolsFeed({ collector });   // `collector` at module scope
-// <QadiDevtools {...feed} source={source} />
+// <QadiDevtools {...feed} url="/api" />
 ```
 
-Because that layer is the registry's own build, the dock's wiring read sees the
-decision cache your guards filled, with no layer hoisted out of the atom set.
-`runtimeLayer(atoms, registry)` is the same thing without React. Nothing here
-reads a decision or registers a gate, and `@qadi/devtools` takes the feed
-structurally, with no dependency on this package.
+Because the layer is the registry's own build, the dock's wiring read sees the decision cache your
+guards filled, with no layer hoisted out of the atom set. `runtimeLayer(atoms, registry)` is the same
+thing without React. Nothing here reads a decision or registers a gate, and `@qadi/devtools` takes the
+feed structurally, with no dependency on this package.
 
 ## Developer signals
 
