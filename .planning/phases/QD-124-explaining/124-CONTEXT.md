@@ -472,6 +472,8 @@ All decisions below were made autonomously on 2026-12-07 under the owner's stand
 
 **Owner approval, third round (2026-12-07):** the owner answered "Approve both" to: D, `packages/devtools-ui/test/Preset.test.ts` expects three routes (the remedies probe `/api/__remedies` joins `__decisions` and `__diagnostics` with the same header and credentials) and its first title says "three routes" (plan 13); E, the list additions plan 13 made beyond A, `DockModel.listeners.test.ts` (`storesOf`, `storeNames`, the listener-count record) and `ConfigureRule.test.ts` (the input-mover table) each gaining a `remediesGrant` entry, are part of A, and so is the same addition for `whyNot` (plan 14).
 
+**Owner approval, fourth round (2026-12-07):** the owner answered "Keep it" to F: the two whole-snapshot pins in `packages/devtools/test/model/ModelBounds.test.ts` ("every row has the kind…" and "empty") gaining the row `whyNot: Ring{50, 0}` (plan 14, commit 25cc83c22) are part of A. No existing row changed.
+
 **Flagged for the owner (approved, see above):**
 1. **D-24, a denied row opens on Why not.** Existing island tests that select a denied row and read the explanation tree
    as the first visible panel would change. Recommended: approve; those tests select the Explanation sub-view first.
