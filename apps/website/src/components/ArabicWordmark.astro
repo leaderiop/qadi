@@ -1,0 +1,34 @@
+---
+// The one Arabic wordmark, "قاضي" with its English gloss (SUX-04).
+//
+// The Arabic is its own `lang="ar" dir="rtl"` run, set in IBM Plex Sans Arabic with no letter-spacing: spacing between
+// Arabic letters breaks their joining, which the old mono-tagged, spaced string did. The middle dot belongs to the
+// gloss, so the Arabic run is the whole text of its element and the claims gate's `[arabic-wordmark]` family can anchor
+// on it. Header and footer render this component and nothing else writes the word.
+---
+
+<span class="wordmark-pair"><span class="wordmark-ar" lang="ar" dir="rtl">قاضي</span><span class="wordmark-gloss">· the judge</span></span>
+
+<style>
+  .wordmark-pair {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .wordmark-ar {
+    font-family: var(--font-plex-arabic);
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.4;
+    letter-spacing: 0;
+    text-transform: none;
+    color: oklch(0.65 0.03 80);
+  }
+  .wordmark-gloss {
+    font-family: var(--font-plex-mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: oklch(0.65 0.03 80);
+  }
+</style>

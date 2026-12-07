@@ -58,8 +58,46 @@ const modeOf = (page: Page): EditorMode => {
   return mode;
 };
 
+/**
+ * The viewport widths every width spec iterates, at a height of `HEIGHT`. The list straddles each boundary the site
+ * switches layout at, one pixel either side: 720 (45rem, the nav's menu), 800 (50rem, the nav's divider), 960 (60rem,
+ * the section rail), 1280 (the landing's content width), plus the phone widths 360 and 390 and the wide 1440 and 1920
+ * (SUX-01, D-08a).
+ */
+export const WIDTHS: ReadonlyArray<number> = Object.freeze([
+  360, 390, 719, 720, 768, 799, 800, 959, 960, 961, 1024, 1279, 1280, 1440, 1920,
+]);
+
+/** The height of every `WIDTHS` viewport. */
+export const HEIGHT = 900;
+
+/** A short desktop window, 1280x560, where a fixed rail or header has the least room (D-08a). */
+export const SHORT = Object.freeze({ width: 1280, height: 560 });
+
 /** `test` with every spec failing on a request to a host other than the preview server, and plain text editing by default. */
-export const test = base.extend<{ ownOrigin: void; editorMode: EditorMode; editorSetup: void }>({
+export const test = base.extend<{ ownOrigin: void; editorMode: EditorMode; editorSetup: void; overlayScrollbars: void }>({
+  /**
+   * In the `webkit` project, hides classic scrollbars so a 960px viewport is 960px wide. It emulates the overlay
+   * scrollbars of Safari: Playwright's macOS WebKit replaces them with a 10px classic bar, which makes
+   * `(width < 60rem)` match at 960 and 961 and so tests a layout no Safari reader sees (D-07, D-09).
+   */
+  overlayScrollbars: [
+    async ({ context }, use, testInfo) => {
+      if (testInfo.project.name === "webkit") {
+        await context.addInitScript(() => {
+          const hide = () => {
+            const style = document.createElement("style");
+            style.textContent = "::-webkit-scrollbar{display:none}";
+            document.head.append(style);
+          };
+          if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hide);
+          else hide();
+        });
+      }
+      await use();
+    },
+    { auto: true },
+  ],
   ownOrigin: [
     async ({ context, baseURL }, use) => {
       if (baseURL === undefined) throw new Error("no baseURL is configured: the own-origin fixture needs the preview server's");

@@ -4,6 +4,7 @@
 // The explore anchors are built from `pageSections`, so a section renamed or removed there fails the build here
 // instead of leaving a dead `#anchor` (LAND-03). Markup only, with no style block and no script block.
 import { sectionById } from "../../data/landing-content.js";
+import ArabicWordmark from "../ArabicWordmark.astro";
 
 const anchor = (id: string) => `#${sectionById(id).id}`;
 ---
@@ -17,7 +18,7 @@ const anchor = (id: string) => `#${sectionById(id).id}`;
           <svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4" fill="oklch(0.72 0.15 195 / 0.14)" stroke="var(--verdict-teal)" stroke-width="4"></polygon><rect x="42" y="42" width="16" height="16" transform="rotate(45 50 50)" fill="var(--seal-gold)"></rect></svg>
           <span class="serif" style="font-size:21px;letter-spacing:0.08em;color:oklch(0.94 0.008 260);">qadi</span>
           <span style="width:1px;height:18px;background:oklch(1 0 0 / 0.14);"></span>
-          <span class="mono" style="font-size:13px;letter-spacing:0.06em;color:var(--footnote-gold);">قاضي · the judge</span>
+          <ArabicWordmark />
         </div>
         <p style="font-size:13px;line-height:1.6;color:var(--footnote);margin:0;max-width:380px;">Effect-native authorization for TypeScript: one schema, one evaluator, decisions that explain themselves.</p>
       </div>

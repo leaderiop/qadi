@@ -9,7 +9,7 @@ describe("the editor project's testIgnore (IN-04)", () => {
   });
 
   it("skips each spec that edits no field, by file name, under a relative or an absolute path", () => {
-    for (const name of ["cold-start", "nav", "editor", "landing", "landing-motion", "landing-budget", "index-pages", "compare", "compliance", "site"]) {
+    for (const name of ["cold-start", "nav", "editor", "landing", "landing-motion", "landing-budget", "index-pages", "compare", "compliance", "site", "wordmark"]) {
       expect((ignore as RegExp).test(`${name}.spec.ts`), name).toBe(true);
       expect((ignore as RegExp).test(`/repo/apps/website/e2e/${name}.spec.ts`), name).toBe(true);
     }
@@ -20,4 +20,22 @@ describe("the editor project's testIgnore (IN-04)", () => {
       expect((ignore as RegExp).test(`/repo/apps/website/e2e/${name}.spec.ts`), name).toBe(false);
     }
   });
+});
+
+describe("the cross-engine projects' testMatch (SUX-04)", () => {
+  for (const project of ["firefox", "webkit"]) {
+    const match = config.projects?.find((p) => p.name === project)?.testMatch;
+
+    it(`${project} runs the wordmark spec under a relative or an absolute path`, () => {
+      expect(match).toBeInstanceOf(RegExp);
+      expect((match as RegExp).test("wordmark.spec.ts")).toBe(true);
+      expect((match as RegExp).test("/repo/apps/website/e2e/wordmark.spec.ts")).toBe(true);
+    });
+
+    it(`${project} runs none of the Chromium-only specs`, () => {
+      for (const name of ["site", "playground", "editor", "landing"]) {
+        expect((match as RegExp).test(`/repo/apps/website/e2e/${name}.spec.ts`), name).toBe(false);
+      }
+    });
+  }
 });

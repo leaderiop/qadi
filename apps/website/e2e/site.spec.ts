@@ -175,6 +175,7 @@ test.describe("type ramp", () => {
         watermark: boolean;
         size: number;
         weight: string;
+        ar: boolean;
         in: string;
         text: string;
       }> = [];
@@ -195,6 +196,8 @@ test.describe("type ramp", () => {
             watermark: element.closest(".sec-num") !== null,
             size: Number.parseFloat(style.fontSize),
             weight: style.fontWeight,
+            // The Arabic wordmark run is the one 500 (SUX-04).
+            ar: element.closest('[lang="ar"]') !== null,
             in: element.closest("footer") !== null ? "footer" : "main",
             text: text.slice(0, 30),
           });
@@ -222,10 +225,10 @@ test.describe("type ramp", () => {
       .map((row) => `${row.size}px <${row.tag}> in ${row.in}: "${row.text}"`)
       .filter((line, i, all) => all.indexOf(line) === i);
 
-  /** The weights in use, each with one element that carries it. */
+  /** The weights in use, each with one element that carries it: 400 and 600, and 500 only on the Arabic run (SUX-04). */
   const weightsOf = (rows: Awaited<ReturnType<typeof typeOf>>) =>
     rows
-      .filter((row) => row.weight !== "400" && row.weight !== "600")
+      .filter((row) => (row.ar ? row.weight !== "500" : row.weight !== "400" && row.weight !== "600"))
       .map((row) => `${row.weight} <${row.tag}> in ${row.in}: "${row.text}"`)
       .filter((line, i, all) => all.indexOf(line) === i);
 

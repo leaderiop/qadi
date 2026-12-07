@@ -12,6 +12,8 @@
  * live in its own scoped `<style>`) so every consumer gets the same nav
  * without also having to import `landing.css`.
  */
+import ArabicWordmark from "./ArabicWordmark.astro";
+
 export interface Props {
   /** Where the brand mark links. */
   homeHref?: string;
@@ -44,7 +46,7 @@ const { homeHref = "/", links, showScrollProgress = false, mobileToggle = true, 
         </svg>
         <span class="wordmark">qadi</span>
         <span class="nav-divider" aria-hidden="true" />
-        <span class="nav-tagline">قاضي · the judge</span>
+        <ArabicWordmark />
       </a>
       {mobileToggle && (
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
@@ -85,7 +87,7 @@ const { homeHref = "/", links, showScrollProgress = false, mobileToggle = true, 
         </svg>
         <span class="wordmark">qadi</span>
         <span class="nav-divider" aria-hidden="true" />
-        <span class="nav-tagline">قاضي · the judge</span>
+        <ArabicWordmark />
       </a>
       {mobileToggle && (
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
@@ -144,7 +146,6 @@ const { homeHref = "/", links, showScrollProgress = false, mobileToggle = true, 
     align-items: center;
     gap: 12px;
     min-width: 0;
-    overflow: clip;
     text-decoration: none;
   }
   .brand-link svg {
@@ -165,14 +166,6 @@ const { homeHref = "/", links, showScrollProgress = false, mobileToggle = true, 
     height: 18px;
     background: oklch(1 0 0 / 0.14);
     flex-shrink: 0;
-  }
-
-  .nav-tagline {
-    font-family: var(--font-plex-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: oklch(0.65 0.03 80);
-    white-space: nowrap;
   }
 
   .nav-toggle {
@@ -271,7 +264,7 @@ const { homeHref = "/", links, showScrollProgress = false, mobileToggle = true, 
 
   @media (max-width: 50rem) {
     .nav-divider,
-    .nav-tagline {
+    .brand-link :global(.wordmark-pair) {
       display: none;
     }
   }
