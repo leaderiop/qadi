@@ -37,6 +37,18 @@ const tagsOf = (html) =>
     return { name, attributes, index: match.index };
   });
 
+/**
+ * The root-relative `.css` paths of the stylesheets `html` links, each read from its own `<link>` tag whatever the order of
+ * its attributes. A page that links none is not clean: the rules that read stylesheets (the loop and marker rules, the
+ * verdict green) report a missing sheet rather than pass over nothing.
+ */
+export const linkedStyleHrefs = (html) =>
+  tagsOf(stripComments(html))
+    .filter(({ name, attributes }) => name === "link" && (attributes.get("rel") ?? "").toLowerCase().split(/\s+/).includes("stylesheet"))
+    .map(({ attributes }) => attributes.get("href") ?? "")
+    .filter((href) => /^\/(?!\/)[^?#]*\.css(?:[?#].*)?$/.test(href))
+    .map((href) => href.replace(/[?#].*$/, ""));
+
 const sameList = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
 
 /** Words and attributes a landing may not carry: the toggles, the mounted art, the canvas and the marquee. */
@@ -83,6 +95,8 @@ export const checkLandingBudget = ({ html, styles, scripts, sections, budget }) 
     .map(({ attributes }) => attributes.get("data-section") ?? "");
   if (!sameList(rail, expectedIds)) fail("sections", `the rail is [${rail.join(", ")}], expected [${expectedIds.join(", ")}]`);
   if (sections.length > budget.maxSections) fail("sections", `${sections.length} sections, at most ${budget.maxSections}`);
+
+  if (styles.length === 0) fail("styles", "no stylesheet was read, so the motion and marker rules judged none");
 
   // Animated regions: how many, which names, and one hidden pause control each.
   const regions = tags.filter(({ attributes }) => attributes.has("data-animated-region"));
@@ -235,8 +249,22 @@ export const LANDING_BUDGET_SELF_CHECK = Object.freeze([
   planted("a check glyph as an entity with no semicolon", "[landing-budget] /index.html: markers", bodyOf("<p>&#10003 done</p>")),
   planted("a check mark painted by a stylesheet escape", "[landing-budget] /index.html: markers: stylesheet 1", { styles: ['.ok::before{content:"\\2713"}'] }),
   planted("marquee and infinite inside an HTML comment", [], bodyOf("<!-- marquee infinite card-toggle ✓ -->")),
+  planted("no stylesheet read", "[landing-budget] /index.html: styles", { styles: [] }),
   planted("no landing page at all", "[empty-input]", null),
 ]);
+
+const STYLE_LINKS = Object.freeze([
+  ['<link rel="stylesheet" href="/_astro/a.css">', ["/_astro/a.css"]],
+  ['<link href="/_astro/b.css" rel="stylesheet">', ["/_astro/b.css"]],
+  ["<link media=all href='/_astro/c.css?v=2' rel='stylesheet'>", ["/_astro/c.css"]],
+  ['<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=x">', []],
+  ['<link rel="stylesheet" href="//cdn.example/a.css">', []],
+  ['<!-- <link rel="stylesheet" href="/_astro/d.css"> -->', []],
+  ['<link rel="preload" href="/_astro/e.css" as="style">', []],
+]);
+
+/** The links of `STYLE_LINKS` whose stylesheets `linkedStyleHrefs` did not read as planted. */
+const misreadStyleLinks = () => STYLE_LINKS.filter(([html, expected]) => !sameList(linkedStyleHrefs(html), expected)).map(([html]) => `stylesheet links: ${html}`);
 
 // `N features` and `N models` read as digits on any page, with an optional `+`, a singular noun and one of a closed set of
 // modifiers (`shipped` counts the shipped models, any other the total); a number word is read after "All" or from ten
@@ -346,7 +374,10 @@ export const runIndexCountSelfCheck = () =>
 export const runLandingBudgetSelfCheck = () =>
   LANDING_BUDGET_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
     ? ["no planted case"]
-    : LANDING_BUDGET_SELF_CHECK.filter(({ input, expect }) => {
-        const { problems } = checkLandingBudget(input);
-        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
-      }).map(({ label }) => label);
+    : [
+        ...LANDING_BUDGET_SELF_CHECK.filter(({ input, expect }) => {
+          const { problems } = checkLandingBudget(input);
+          return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+        }).map(({ label }) => label),
+        ...misreadStyleLinks(),
+      ];

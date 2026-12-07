@@ -524,6 +524,8 @@ export const checkPart11Page = ({ html, styles, data }) => {
   const page = stripComments(html);
   const text = textOf(page);
 
+  if (styles.length === 0) fail("styles", "no stylesheet was read, so the verdict-green rule judged none");
+
   // No check mark of any form, and no verdict green in the markup or the styles: neither can read as a pass.
   const glyph = [html, ...styles].map(findCssCheckMark).find((found) => found !== undefined);
   if (glyph !== undefined) fail("glyph", `the page or its styles hold the check mark "${glyph}"`);
@@ -658,7 +660,7 @@ const plantedP11Page = (
           .join("")}</tbody></table><ul>${afterTable.map((d) => `<li><strong>${d.lead}</strong> ${d.text}</li>`).join("")}</ul>${extra}</section>`
       : ""
   }</body></html>`;
-const p11Page = (label, expect, options, sheets = []) => {
+const p11Page = (label, expect, options, sheets = [".ok{color:oklch(75% .13 80)}"]) => {
   const data = plantedP11();
   return { label, kind: "page", input: { html: plantedP11Page(data, options), styles: sheets, data }, expect };
 };
@@ -779,6 +781,7 @@ export const PART11_SELF_CHECK = Object.freeze([
   p11Page('a "provides" on the page without "no"', `${P11_PAGE} provides:`, { extra: "<p>Qadi provides audit trails.</p>" }),
   p11Page("a page that lost its not-support sentence", `${P11_PAGE} sentence:`, { sentence: "" }),
   p11Page("a page with no Part 11 section", `${P11_PAGE} section:`, { section: false }),
+  p11Page("no stylesheet read", `${P11_PAGE} styles:`, {}, []),
   { label: "no built page at all", kind: "page", input: { html: undefined, styles: [], data: plantedP11() }, expect: "[empty-input]" },
 ]);
 

@@ -70,6 +70,7 @@ import {
   LANDING_BUDGET_SELF_CHECK,
   checkIndexCounts,
   checkLandingBudget,
+  linkedStyleHrefs,
   runIndexCountSelfCheck,
   runLandingBudgetSelfCheck,
 } from "./lib/website-landing.mjs";
@@ -320,9 +321,7 @@ const landingHtml = built.pages.get("/index.html");
 const landingRoots = pageRoots(landingHtml ?? "", "/index.html");
 const landingChunks = readChunks(DIST, built.files);
 const landingScripts = closure({ chunks: landingChunks, roots: landingRoots.srcs, follow: "static" });
-const landingStyles = [...(landingHtml ?? "").matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="(\/[^"]+\.css)"/g)].map(([, path]) =>
-  readFileSync(join(DIST, path), "utf8"),
-);
+const landingStyles = linkedStyleHrefs(landingHtml ?? "").map((path) => readFileSync(join(DIST, path), "utf8"));
 const landingResult = checkLandingBudget({
   html: landingHtml,
   styles: landingStyles,
@@ -366,9 +365,7 @@ console.log(
 // `/compliance/` states the Part 11 table's disclosures above it, its source and date in its caption, and carries no check
 // mark and no verdict green in its markup or its stylesheets.
 const complianceHtml = built.pages.get("/compliance/index.html");
-const complianceStyles = [...(complianceHtml ?? "").matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="(\/[^"]+\.css)"/g)].map(([, path]) =>
-  readFileSync(join(DIST, path), "utf8"),
-);
+const complianceStyles = linkedStyleHrefs(complianceHtml ?? "").map((path) => readFileSync(join(DIST, path), "utf8"));
 const part11Page = checkPart11Page({ html: complianceHtml, styles: complianceStyles, data: part11Data });
 for (const problem of part11Page.problems) console.error(`website-claims  ${problem}`);
 if (part11Page.problems.length > 0) process.exit(1);
