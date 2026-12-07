@@ -586,6 +586,17 @@ test.describe("the standalone menu at 390px", () => {
     await page.getByRole("link", { name: "Compare", exact: true }).click();
     await expect(page).toHaveURL(/\/compare\/$/);
   });
+
+  test("SUX-05: turning a phone to portrait with the search dialog open closes the dialog, so no undrawn modal holds the page", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/features/", { waitUntil: "load" });
+    await openWithShortcut(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+    await expect(page.locator("site-search dialog:modal")).toHaveCount(0);
+  });
 });
 
 /**

@@ -110,6 +110,11 @@ const asLink = standalone && pageFacts(path).search === "link";
       button.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
       // A dialog opened by the shortcut or `#search` leaves focus on the page, so closing returns it to the trigger.
       button.closest("site-search")?.querySelector("dialog")?.addEventListener("close", () => button.focus());
+      // A dialog already open when the window narrows past 45rem (a phone turned to portrait) would be modal and not
+      // drawn, with the page inert and nothing on screen: close it.
+      window.matchMedia("not all and (min-width: 45rem)").addEventListener("change", () => {
+        if (dialog?.open && !drawn()) dialog.close();
+      });
       if (location.hash === "#search") {
         if (drawn()) button.click();
         history.replaceState(null, "", location.pathname + location.search);
