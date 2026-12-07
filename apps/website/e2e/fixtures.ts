@@ -23,14 +23,17 @@ export const withoutHitArea44 = (locator: Locator): Promise<Array<string>> =>
     }),
   );
 
-/** The schemes whose requests leave the browser; `data:` and `blob:` never do. */
-const NETWORK_SCHEMES = new Set(["http:", "https:", "ws:", "wss:"]);
+/** The schemes whose requests the `request` event reports; `data:` and `blob:` never leave the browser. */
+const NETWORK_SCHEMES = new Set(["http:", "https:"]);
 
 /**
- * Records, without intercepting, every request `context` makes to a host other than `origin`'s, and returns the live
- * array of their URLs. A listener, not a route: a route pauses every request, and the cold-start gate times a page
+ * Records, without intercepting, every HTTP(S) request `context` makes to a host other than `origin`'s, and returns the
+ * live array of their URLs. A listener, not a route: a route pauses every request, and the cold-start gate times a page
  * against a budget. A spec that opens its own context (the cold-start gate) calls this on that context and expects
  * the array empty at the end (SUX-04, SUX-05).
+ *
+ * A floor, not a guarantee: the `request` event never reports a WebSocket or a preconnect or dns-prefetch hint, and a
+ * request the page issues after a test's last action is asserted past.
  */
 export const recordForeignRequests = (context: BrowserContext, origin: string): Array<string> => {
   const own = new URL(origin).host;
