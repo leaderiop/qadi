@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-12-PLAN.md
-last_updated: "2026-12-07T22:11:36.552Z"
+stopped_at: Completed 124-15-PLAN.md
+last_updated: "2026-12-07T22:21:37.825Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 0c57730cf729e5ff6ba6194b7c95ced18233ed28
+state_head: 2aa0c391369a90338ad7a272d9228c7c4d5a4292
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 106
+  completed_plans: 107
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 13 of 28
+Plan: 14 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 105/122 planned plans executed (phase 124: 11/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 106/122 planned plans executed (phase 124: 12/28)
 
 
 ## Performance Metrics
@@ -1162,6 +1162,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase QD-124 P10 | 12 min | 3 tasks | 10 files |
 | Phase 124 P11 | 30min | 2 tasks | 10 files |
 | Phase QD-124 P12 | 20 min | 3 tasks | 14 files |
+| Phase QD-124 P15 | 7 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2200,6 +2201,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase QD-124]: 124-10: whyNot agreement member pinned at 15 comparisons; BLOCKER_QUESTIONS kept outside CORPUS so the other four counts (20, 59, 19, 7) hold — Corpus additions would move other features' pinned counts.
 - [Phase 124]: 124-11: DiffVerdict, TimedTrace and dropsBetween added to ADR-QD-246's Surface (42 lines, 39 on deferral); dropsBetween exported rather than folded into timelineDiff
 - [Phase QD-124]: 124-12: the remedies grant is exactly 204; a production server given the remedies option but not naming it does not mount the route, naming it without the option throws at the call
+- [Phase QD-124]: 124-15: an orphan has no policy line in the Inspector header; defaultSubView is the first available sub-view so a denial opens on Why not by placing it first (decided autonomously)
 
 ### Pending Todos
 
@@ -2329,8 +2331,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T22:11:36.048Z
-Stopped at: Completed 124-12-PLAN.md
+Last session: 2026-12-07T22:21:37.328Z
+Stopped at: Completed 124-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
