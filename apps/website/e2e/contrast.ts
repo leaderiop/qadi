@@ -32,8 +32,14 @@ export const measure = (page: Page, pairs: ReadonlyArray<Pair>) =>
     if (context === null) throw new Error("no 2d context");
     const rgba = (css: string): [number, number, number, number] => {
       context.clearRect(0, 0, 1, 1);
+      // An assignment the canvas cannot parse is ignored and leaves the previous style, so parse `css` after two different
+      // sentinels: the two reads agree only when `css` took, and a colour that did not parse would otherwise be rated as black.
       context.fillStyle = "#000000";
       context.fillStyle = css;
+      const afterBlack = context.fillStyle;
+      context.fillStyle = "#ffffff";
+      context.fillStyle = css;
+      if (context.fillStyle !== afterBlack) throw new Error(`the canvas cannot parse the colour "${css}"`);
       context.fillRect(0, 0, 1, 1);
       const data = context.getImageData(0, 0, 1, 1).data;
       return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0];
@@ -50,6 +56,8 @@ export const measure = (page: Page, pairs: ReadonlyArray<Pair>) =>
       if ("css" in source) {
         const probe = document.createElement("span");
         probe.style.color = source.css;
+        // A value the style engine rejects leaves the property empty and the span inherits `body`'s colour, which would be rated instead.
+        if (probe.style.color === "") throw new Error(`the page cannot parse the colour "${source.css}"`);
         document.body.append(probe);
         const value = getComputedStyle(probe).color;
         probe.remove();

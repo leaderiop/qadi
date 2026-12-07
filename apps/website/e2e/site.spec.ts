@@ -152,6 +152,15 @@ test.describe("contrast", () => {
       { name: "better fit link", fg: [".fit a", "color"], min: 4.5 },
     ]));
   });
+
+  test("the measurement refuses a colour the canvas cannot parse instead of rating it as black", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const pair = (css: string): Pair => ({ name: "planted", fg: { css }, bg: { css: "#ffffff" }, min: 4.5 });
+    // Controls: a hex and a modern colour space parse, so the guard is seen to pass for the reason it names.
+    expect(await measure(page, [pair("#000000")])).toEqual([{ name: "planted", min: 4.5, ratio: 21 }]);
+    await measure(page, [pair("oklch(0.2 0.02 250)")]);
+    await expect(measure(page, [pair("not-a-colour")])).rejects.toThrow(/cannot parse the colour "not-a-colour"/);
+  });
 });
 
 test.describe("type ramp", () => {
