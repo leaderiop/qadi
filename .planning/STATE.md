@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-06-PLAN.md
-last_updated: "2026-12-07T03:38:22.376Z"
+stopped_at: Completed 123-07-PLAN.md
+last_updated: "2026-12-07T03:45:16.742Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: df12f0c6d7b028a5ad622f765ea9bb592d85ad3d
+state_head: 8cf40badd53ee782a38ccd8d9dc7aa301af35818
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 79
+  completed_plans: 80
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: QD-123 (Presets and production) — EXECUTING
-Plan: 7 of 21
+Plan: 8 of 21
 Status: Executing Phase QD-123
 Last activity: 2026-12-07 — Phase QD-123 execution started
 
@@ -1134,6 +1134,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase 123 P04 | 25 min | 3 tasks | 10 files |
 | Phase QD-123 P05 | 25 min | 3 tasks | 10 files |
 | Phase 123 P06 | 10 min | 2 tasks | 4 files |
+| Phase 123 P07 | 25 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -2128,6 +2129,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase 123]: 123-04: a log identity is present on a reading only when both wire keys are; ForeignBaseline.Taken.epoch and handOver's epoch are optional so every 122 call and expectation holds unchanged
 - [Phase QD-123]: 05: devtoolsServer merges the four per-route constructors by name (closed DevtoolsRoute table) so production can leave routes out, and validates environment, redact, permission, deployment, allowInProduction and capacity (1 to 10,000) at the call (decided autonomously)
 - [Phase 123]: 123-06: DevtoolsServerOptions is pinned field by field (keyof plus one toBe per property) because it is an intersection and toBe reads a written-out shape as a different type; DevtoolsDeployment is pinned whole (decided autonomously)
+- [Phase 123]: 123-07: a polled diagnostics reading takes the place of the host's reading while served and any other answer clears it; the poll is an interruptible loop the mount owns and restarts only when url, headers or interval change
 
 ### Pending Todos
 
@@ -2255,8 +2257,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T03:38:22.090Z
-Stopped at: Completed 123-06-PLAN.md
+Last session: 2026-12-07T03:45:16.448Z
+Stopped at: Completed 123-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

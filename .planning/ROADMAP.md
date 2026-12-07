@@ -723,7 +723,7 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans:** 6/21 plans executed
+**Plans:** 7/21 plans executed
 
 Plans:
 **Wave 1**
@@ -741,7 +741,7 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [x] 123-06-PLAN.md (W5): The server preset's compile-time refusals as budgeted negative pins, and its exact-shape pins.
-- [ ] 123-07-PLAN.md (W5): The `url` preset on the eager mount: the stream, the merge and the diagnostics poll.
+- [x] 123-07-PLAN.md (W5): The `url` preset on the eager mount: the stream, the merge and the diagnostics poll.
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 123-08-PLAN.md (W6): The role graph from the catalogue, the explicit `MountDevtoolsOptions`, and `DevtoolsHandle.open`.
@@ -877,7 +877,7 @@ Plans:
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
-| 123. Presets and production | 6/21 | In Progress | - |
+| 123. Presets and production | 7/21 | In Progress | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
