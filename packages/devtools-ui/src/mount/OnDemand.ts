@@ -62,6 +62,10 @@ export const makeOnDemandMount =
     let inner: OpenedHandle | undefined;
     let attempt: Fiber.Fiber<void> | undefined;
     let chord: Scope.Closeable | undefined;
+    // Each probe-and-load is one activation with its own number: an answer that settles under an older number
+    // (a subject changed, the mount unmounted) does nothing, and no answer is kept for the next activation (T-123-05).
+    let activation = 0;
+    let focusRule: () => boolean = () => false;
 
     const arm = () => {
       const scope = Scope.makeUnsafe();
@@ -92,54 +96,93 @@ export const makeOnDemandMount =
         ),
       );
 
-    const attemptOf = (target: PollTarget, focusIf: () => boolean): Effect.Effect<DevtoolsLoad> =>
+    // `undefined` is an activation that was superseded while it ran: it reports nothing and loads nothing.
+    const attemptOf = (id: number, target: PollTarget, focusIf: () => boolean): Effect.Effect<DevtoolsLoad | undefined> =>
       Effect.gen(function* () {
         const answer = yield* fetchDiagnostics({
           url: target.url + devtoolsPath("diagnostics"),
           httpClient: FetchHttpClient.layer,
           headers: target.headers,
         });
+        if (id !== activation) return undefined;
         const refused = refusalOf(answer);
         if (refused !== undefined) return refused;
         state = "Loading";
         return yield* Effect.tryPromise(load).pipe(
-          Effect.flatMap((eager) => openWith(eager, focusIf)),
-          Effect.as(DevtoolsLoad.Loaded()),
+          Effect.flatMap((eager) =>
+            id === activation ? openWith(eager, focusIf).pipe(Effect.as(DevtoolsLoad.Loaded())) : Effect.succeed(undefined),
+          ),
           Effect.orElseSucceed(() => DevtoolsLoad.Failed({ stage: "chunk" })),
         );
       });
 
-    function activate(): void {
+    // Starts the next activation, which replaces any one in flight; without a `url` there is nothing to ask.
+    const probe = (focusIf: () => boolean): void => {
+      if (attempt !== undefined) Effect.runFork(Fiber.interrupt(attempt));
+      activation += 1;
+      const id = activation;
       const target = pollTargetOf(options);
-      if (dead || state !== "Dormant" || target === undefined) return;
+      if (target === undefined) {
+        state = "Dormant";
+        return;
+      }
       state = "Probing";
+      focusRule = focusIf;
+      attempt = Effect.runFork(
+        attemptOf(id, target, focusIf).pipe(
+          Effect.flatMap((outcome) =>
+            outcome === undefined || id !== activation
+              ? Effect.void
+              : // The state settles before the host hears of it, so a callback that throws cannot leave it wrong.
+                Effect.sync(() => {
+                  state = outcome._tag === "Loaded" ? "Loaded" : "Dormant";
+                }).pipe(Effect.andThen(report(outcome))),
+          ),
+        ),
+      );
+    };
+
+    function activate(): void {
+      if (dead || state !== "Dormant") return;
       const doc = element.ownerDocument;
       const held = doc.activeElement;
       // The viewer may move on during the probe; the dock takes focus only if they have not.
-      const focusIf = () => doc.activeElement === held || doc.activeElement === null || doc.activeElement === doc.body;
-      attempt = Effect.runFork(
-        attemptOf(target, focusIf).pipe(
-          Effect.tap((outcome) =>
-            Effect.sync(() => {
-              state = outcome._tag === "Loaded" ? "Loaded" : "Dormant";
-            }),
-          ),
-          Effect.flatMap(report),
-        ),
-      );
+      probe(() => doc.activeElement === held || doc.activeElement === null || doc.activeElement === doc.body);
     }
+
+    // The subject changed (UI-SPEC, Subject change): the dock's records belonged to the last subject, so nothing
+    // of it stays, and the next dock is asked for again under the new one.
+    const resubject = (): void => {
+      const doc = element.ownerDocument;
+      if (inner !== undefined) {
+        const wasOpen = inner.isOpen();
+        // The torn-down dock's focus lands on `body`; only a dock that held it takes it back.
+        const heldFocus = doc.activeElement !== null && element.contains(doc.activeElement);
+        inner.unmount();
+        inner = undefined;
+        MOUNTED.set(element, handle);
+        arm();
+        state = "Dormant";
+        if (wasOpen) probe(() => heldFocus && (doc.activeElement === null || doc.activeElement === doc.body));
+      } else if (state === "Probing" || state === "Loading") {
+        probe(focusRule);
+      }
+    };
 
     const handle: DevtoolsHandle = {
       configure: (next) => {
         if (dead) return;
         validateMountOptions(next);
+        const changed = next.subjectKey !== options.subjectKey;
         options = next;
-        inner?.configure(next);
+        if (changed) resubject();
+        else inner?.configure(next);
       },
       open: () => (inner === undefined ? activate() : inner.open()),
       unmount: () => {
         if (dead) return;
         dead = true;
+        activation += 1;
         if (inner !== undefined) return inner.unmount();
         if (attempt !== undefined) Effect.runFork(Fiber.interrupt(attempt));
         disarm();
