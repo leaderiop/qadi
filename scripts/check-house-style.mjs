@@ -5228,6 +5228,127 @@ const rendererSinkPlants = [
 }
 
 // ---------------------------------------------------------------------------
+// ADR-QD-246 / ADR-QD-004 — no second evaluator. Devtools explains and simulates, and a verdict
+// comes only from core's `evaluate` through `simulate`, so a module of `@qadi/devtools` or
+// `@qadi/devtools-ui` that walks policy tags or trace tags could become one. The six names that
+// walk (`foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases`,
+// `childrenOf`) are counted per file, read from the syntax tree
+// (`scripts/lib/policy-walk-scan.mjs`) so a comment or a string names nothing, and allowed only
+// where AGENTS.md section 6's table lists the file with a reason. Checked in both directions.
+// ---------------------------------------------------------------------------
+const POLICY_WALK_SCAN = join(ROOT, "scripts", "lib", "policy-walk-scan.mjs");
+const POLICY_WALK_PREFIXES = ["packages/devtools/src/", DEVTOOLS_UI_SRC];
+/** @type {Readonly<Record<string, number>>} */
+const POLICY_WALK_BUDGET = {
+  // Enumerating the candidate requirements of a policy: the `PolicyCases` annotation of
+  // `requirementCases`, the `foldPolicyCases` call of `requirementsOf` and the two import bindings.
+  "packages/devtools/src/model/Remedies.ts": 4,
+};
+/**
+ * The declarations each `POLICY_WALK_BUDGET` file's count belongs to, checked to be top-level
+ * declarations of the file, so a rename cannot leave the reason describing nothing.
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const POLICY_WALK_BUDGET_NAMES = {
+  "packages/devtools/src/model/Remedies.ts": ["requirementCases", "requirementsOf"],
+};
+{
+  const scratch = mkdtempSync(join(tmpdir(), "devtools-policy-walk-"));
+  try {
+    const real = POLICY_WALK_PREFIXES.flatMap((prefix) =>
+      listEffectUiFiles(join(ROOT, prefix)).map((file) => relative(ROOT, file)),
+    );
+    if (real.length === 0) {
+      throw new Error(`the walk of ${POLICY_WALK_PREFIXES.join(" and ")} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(POLICY_WALK_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    real.forEach((rel, i) => {
+      const { count, names: found } = parsed[i];
+      const budget = POLICY_WALK_BUDGET[rel] ?? 0;
+      if (count === budget) return;
+      failures += 1;
+      const where = found.map(({ line, name }) => `${name} (line ${line})`).join(", ");
+      console.error(
+        `${rel}  [policy-walk] names ${count} policy or trace walk identifier(s) where POLICY_WALK_BUDGET allows ${budget}` +
+          `${count > 0 ? `: ${where}` : ""}.\n` +
+          `    A walk over policy or trace tags could become a second evaluator (ADR-QD-246, AGENTS.md section 6). ` +
+          `Update POLICY_WALK_BUDGET in scripts/check-house-style.mjs and section 6's policy-walk table, ` +
+          `with the reason, so they agree.`,
+      );
+    });
+    for (const rel of Object.keys(POLICY_WALK_BUDGET)) {
+      const at = real.indexOf(rel);
+      if (at === -1) {
+        failures += 1;
+        console.error(`${rel}  [policy-walk] is in POLICY_WALK_BUDGET but is no file of @qadi/devtools or @qadi/devtools-ui src.`);
+        continue;
+      }
+      for (const name of POLICY_WALK_BUDGET_NAMES[rel] ?? []) {
+        if (parsed[at].declared.includes(name)) continue;
+        failures += 1;
+        console.error(
+          `${rel}  [policy-walk-names] POLICY_WALK_BUDGET's reason names \`${name}\`, but the file declares no ` +
+            `such top-level binding any more: renamed without updating the budget's names.`,
+        );
+      }
+    }
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/policy-walk-scan.mjs  [policy-walk-scan] could not read the devtools packages' source ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// AGENTS.md section 6's policy-walk table is the budget stated for readers: its file column must be
+// exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Policy walk\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*`?(\d+)`?\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [policy-walk-table] the section 6 `| Policy walk | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in POLICY_WALK_BUDGET && POLICY_WALK_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [policy-walk-table] section 6 lists ${rel} (${count}), which POLICY_WALK_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(POLICY_WALK_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [policy-walk-table] ${rel} is in POLICY_WALK_BUDGET with no row in section 6's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // ADR-QD-245 / INV-QD-483 — nothing global. A write to a property of a global object, or a
 // `Symbol.for` key, would let any script on the page enumerate what a package registered, so
 // `packages/*/src` makes neither, read from the syntax tree (`scripts/lib/global-write-scan.mjs`).

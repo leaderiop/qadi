@@ -652,6 +652,27 @@ reviewed edit to the budget and this table together.
 | ------------------ | ----- | --- |
 | `packages/react/src/DeveloperSignals.ts` | 1 | `warnedInstrumentedInProduction`: the production-instrumentation line is printed once per process however many providers mount, and an atom set or a provider is narrower than a process (ADR-QD-184). |
 
+**A policy or trace walk in the devtools packages is counted: `POLICY_WALK_BUDGET`**
+(ADR-QD-246). Devtools explains and simulates, and a verdict comes only from core's
+`evaluate` through `simulate`, so a module of `@qadi/devtools` or `@qadi/devtools-ui` that
+walks policy tags or trace tags could become a second evaluator (ADR-QD-004). In
+`packages/devtools/src` and `packages/devtools-ui/src`, every identifier `foldPolicyCases`,
+`PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` and `childrenOf` is counted per
+file, read from the syntax tree (`scripts/lib/policy-walk-scan.mjs`, through `typescript`'s
+own parse), so a comment, a doc comment or a string names nothing, and allowed only in the
+files below, checked in both directions (`[policy-walk]`): a name in any other file fails,
+and so does a count silently moving. The declarations each count belongs to are checked to
+exist (`[policy-walk-names]`), this table is checked against the budget
+(`[policy-walk-table]`), and every run plants one violation per name, and one in a `.tsx`
+file under the dock, into a scratch copy and requires the reading to count each
+(`[policy-walk-self-check]`). Not read: a `Match.tags*` over a policy-typed value, which
+needs type information the scan does not have; the `whyNot` agreement member checks those
+results instead. A new row is a reviewed edit to the budget and this table together.
+
+| Policy walk | Count | Why |
+| ----------- | ----- | --- |
+| `packages/devtools/src/model/Remedies.ts` | 4 | Enumerating the candidate requirements of a policy: `requirementCases` (the `PolicyCases` annotation) and `requirementsOf` (the `foldPolicyCases` call), each with its import. Every verdict comes from `simulate`. |
+
 **The audit codec's record of the rows it made has one writer and one reader:
 `AUDIT_ROW_RECORD_BUDGET`** (ADR-QD-207). A row is a value only its codec makes
 (ADR-QD-190), and a store client returns rows as `any`, so the codec records each row it
