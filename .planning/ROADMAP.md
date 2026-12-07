@@ -723,7 +723,7 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans:** 8/21 plans executed
+**Plans:** 9/21 plans executed
 
 Plans:
 **Wave 1**
@@ -747,7 +747,7 @@ Plans:
 - [x] 123-08-PLAN.md (W6): The role graph from the catalogue, the explicit `MountDevtoolsOptions`, and `DevtoolsHandle.open`.
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 123-09-PLAN.md (W7): The subject-keyed rebuild on the eager mount.
+- [x] 123-09-PLAN.md (W7): The subject-keyed rebuild on the eager mount.
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 123-10-PLAN.md (W8): The React preset: `useProvidedDevtoolsFeed` and `QadiDevtools` reading the provider.
@@ -877,7 +877,7 @@ Plans:
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
-| 123. Presets and production | 8/21 | In Progress | - |
+| 123. Presets and production | 9/21 | In Progress | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |

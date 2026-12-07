@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-08-PLAN.md
-last_updated: "2026-12-07T03:50:52.530Z"
+stopped_at: Completed 123-09-PLAN.md
+last_updated: "2026-12-07T09:57:01.722Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: 8b03d5dcff0d6d2e69a1378dd9fcaa44a87d9d45
+state_head: c7e532e40b5d998c5856f2f98347c9bd73e9900d
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 81
+  completed_plans: 82
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: QD-123 (Presets and production) — EXECUTING
-Plan: 9 of 21
+Plan: 10 of 21
 Status: Executing Phase QD-123
 Last activity: 2026-12-07 — Phase QD-123 execution started
 
@@ -1136,6 +1136,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase 123 P06 | 10 min | 2 tasks | 4 files |
 | Phase 123 P07 | 25 min | 2 tasks | 9 files |
 | Phase 123 P08 | 22 min | 3 tasks | 8 files |
+| Phase 123 P09 | 12 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2132,6 +2133,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase 123]: 123-06: DevtoolsServerOptions is pinned field by field (keyof plus one toBe per property) because it is an intersection and toBe reads a written-out shape as a different type; DevtoolsDeployment is pinned whole (decided autonomously)
 - [Phase 123]: 123-07: a polled diagnostics reading takes the place of the host's reading while served and any other answer clears it; the poll is an interruptible loop the mount owns and restarts only when url, headers or interval change
 - [Phase 123]: 123-08: an explicitly given internal unknownParents wins over the catalogue's resolved roles; open() reuses the shell session's toggle guarded on Collapsed; IslandHandle is configure(IslandOptions), open, unmount
+- [Phase 123]: 123-09: a subjectKey rebuild opens the next run's model first (a refusal still throws from configure) and draws it only after the previous run's scope has closed; each run owns its source, options and poll
 
 ### Pending Todos
 
@@ -2259,8 +2261,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T03:50:52.235Z
-Stopped at: Completed 123-08-PLAN.md
+Last session: 2026-12-07T09:57:01.395Z
+Stopped at: Completed 123-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
