@@ -16,12 +16,14 @@
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, "g");
 const stripAnsi = (text) => text.replace(ANSI, "");
 
-// A warning runs to the end of its line, or to where the next timestamp and `[WARN]` begin.
-const WARNING = /\[WARN\]\s+(\[[^\]\n]+\])\s+(.*?)(?=\d{2}:\d{2}:\d{2}\s+\[WARN\]|$)/gm;
+// A warning runs to the end of its line, or to where the next timestamp and `[WARN]` begin. Its `[tag]` is optional:
+// Astro's logger leaves it out when the label is null (`12:39:24 [WARN] Internal Warning: …`), as Astro itself does for
+// a route-cache overwrite and every integration's runtime logger does.
+const WARNING = /\[WARN\]\s+(?:(\[[^\]\n]+\])\s+)?(.*?)(?=\d{2}:\d{2}:\d{2}\s+\[WARN\]|$)/gm;
 
-/** Every `[WARN] [tag] message` in `text`, colour codes and timestamps removed, trimmed, in order of appearance. */
+/** Every `[WARN] [tag] message` (the tag when there is one) in `text`, colour codes and timestamps removed, trimmed, in order of appearance. */
 export const warningsOf = (text) =>
-  [...stripAnsi(text).matchAll(WARNING)].map(([, tag, message]) => `[WARN] ${tag} ${message.trim()}`);
+  [...stripAnsi(text).matchAll(WARNING)].map(([, tag, message]) => `[WARN] ${tag === undefined ? "" : `${tag} `}${message.trim()}`);
 
 /**
  * The warnings the build prints today, each with its reason. Any warning that is not here is a failure, and the
@@ -73,6 +75,8 @@ export const BUILD_WARNING_SELF_CHECK = Object.freeze([
   { label: "the allowed warning among other output", text: `building\n${ALLOWED_TEXT}done\n`, expect: [] },
   { label: "the 404 warning in the middle of a line", text: ALLOWED_TEXT + MID_LINE_404, expect: "[build-warning] not allowed: [WARN] [content] Entry docs → 404 was not found." },
   { label: "a warning that is not listed", text: ALLOWED_TEXT + "12:39:24 [WARN] [build] Something new.\n", expect: "[build-warning] not allowed: [WARN] [build] Something new." },
+  { label: "a tagless warning", text: ALLOWED_TEXT + "12:39:24 [WARN] Internal Warning: x.\n", expect: "[build-warning] not allowed: [WARN] Internal Warning: x." },
+  { label: "a tagless warning in the middle of a line", text: ALLOWED_TEXT + "12:39:24   ├─ /404.html12:39:24 [WARN] Route cache overwritten.\n", expect: "[build-warning] not allowed: [WARN] Route cache overwritten." },
   { label: "two warnings on one line", text: `${ALLOWED_TEXT.trim()}12:39:25 [WARN] [build] Second.\n`, expect: "[build-warning] not allowed: [WARN] [build] Second." },
   { label: "clean output with a warning listed", text: "building\ndone\n", expect: `[build-warning] allowed but not printed: ${PLANTED_LINE}` },
   { label: "empty output", text: "", expect: "[empty-input]" },
