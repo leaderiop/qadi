@@ -3,11 +3,13 @@ phase: QD-134-landing-value
 plan: 11
 subsystem: website
 tags: [part11, compliance, claims-gate, e2e, owner-checkpoint]
-status: checkpoint-open
+status: complete
 requirements: [LAND-07]
 requirements_marked: none
 plan_head_before: d04400cca41c7bd7fb07ce1e0ad889c038f3eee1
-commits: 2
+commits: 3
+plan_head_after: 06284c490f4d3250a8ed3c113a98b0a10a5f5915
+owner_approval: approved 2026-12-07
 key-files:
   created:
     - apps/website/src/data/part11.js
@@ -21,11 +23,11 @@ key-files:
     - spec/README.md
 ---
 
-# Phase 134 Plan 11: the Part 11 responsibility table (CHECKPOINT OPEN)
+# Phase 134 Plan 11: the Part 11 responsibility table
 
 The Compliance page now has section `03 · 21 CFR Part 11 controls`: three disclosures, a derived count line and a 17-row
-table, held by `[part11-table]`. **Task 3 (the owner's review) is open.** LAND-07 stays Pending; this record is not the
-final SUMMARY and is completed by the continuation after the owner's reply.
+table, held by `[part11-table]`. Task 3 (the owner's review) is closed: the owner approved the table as shown on
+2026-12-07. LAND-07 is not marked by this plan; the orchestrator marks it after the phase regression gate (D-06a).
 
 ## Source (D-25)
 
@@ -97,15 +99,34 @@ skipped as before), `node scripts/check-website-claims.mjs`, `node scripts/check
 `compliance.spec.ts`: 11 tests, contrast figures: section pairs 7.12 to 14.88 for text, disclosure border 3.64, callout
 border 3.64, gold dashes 8.48, diamond 8.13 (all over their minimums).
 
-## Commits (so far)
+## Commits
 
 - `40d9d2fd` feat(134-11): the Part 11 responsibility table on Compliance, held by [part11-table]
 - `b92cdd56` feat(134-11): the Part 11 table at every width, the Compliance page without reds, and row 31
+- `06284c49` docs(134-11): Part 11 table built, owner checkpoint open
+- the closing docs commit (this record, STATE.md and ROADMAP.md) follows `06284c49`
 
 ## Task 3: owner checkpoint
 
-**OPEN.** LAND-07 owner approval: not yet recorded. Nothing marks LAND-07 before it is: not this plan, not `phase.complete`,
-not the verifier. The orchestrator marks it after its phase regression gate (`pnpm check:pr` exit 0 and the separate
-mutation run) and only once the approval and its date are written here and in `.planning/STATE.md`.
+**CLOSED.** LAND-07 owner approval: approved by the owner on 2026-12-07, verbatim: "approved". Table as shown at
+checkpoint (17 rows, 9 with support, eCFR 2026-12-03), no changes requested. The owner saw all 17 rows with their section
+numbers and titles, the "Qadi supports" and "You provide" cells, the three disclosures, the count line, the eCFR source,
+the per-cell evidence and the allowed and forbidden verb sets, on the live page at http://localhost:4321/compliance/#part11.
 
-Owner's reply: _pending_
+No source change followed the approval, so the verify commands of Tasks 1 and 2 stand as run before the checkpoint.
+
+LAND-07 stays unmarked here (T-134-30, D-27): the orchestrator marks it after its phase regression gate (`pnpm check:pr`
+exit 0 and the separate mutation run), now that the approval and its date are recorded in this file and in
+`.planning/STATE.md`.
+
+## Known Stubs
+
+None.
+
+## Threat Flags
+
+None: the plan adds a data module, a page section and gate rules; no endpoint, auth path or schema.
+
+## Self-Check: PASSED
+
+Commits `40d9d2fd`, `b92cdd56` and `06284c49` are on `website`; the files named in `key-files` exist.
