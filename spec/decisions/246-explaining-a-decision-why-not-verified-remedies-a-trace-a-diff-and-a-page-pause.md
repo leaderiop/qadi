@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -357,7 +357,56 @@ default condition for `#timeTravel`; and the surface comparison, which must equa
 
 ## The pre-stated surface diff
 
-The surface lines are written by the phase's third task, once the snapshot of the surface before the phase exists.
+`node scripts/surface-diff.mjs compare` from the snapshot taken before the phase's first edit (the phase directory's
+`124-surface-base.json`, from a fresh `pnpm build` at the base sha in `124-01-base.sha`) to a snapshot of the final build must print
+exactly these 39 lines, with no removal and no kind change; the same lines are `124-surface-expected.txt`:
+
+```
+ADDED @qadi/devtools CalibrationRefusal (type)
+ADDED @qadi/devtools ChangeKind (type)
+ADDED @qadi/devtools ChangedQuestion (type)
+ADDED @qadi/devtools EvaluateAllOutcome (both)
+ADDED @qadi/devtools EvaluationRow (type)
+ADDED @qadi/devtools PolicyComparison (both)
+ADDED @qadi/devtools PortCallOutcome (both)
+ADDED @qadi/devtools RawRecordJson (both)
+ADDED @qadi/devtools RemediesGrant (both)
+ADDED @qadi/devtools RemedyReport (both)
+ADDED @qadi/devtools RemedyResult (both)
+ADDED @qadi/devtools SequenceMessage (both)
+ADDED @qadi/devtools TimelineDiff (both)
+ADDED @qadi/devtools TimelineDiffText (type)
+ADDED @qadi/devtools TraceCall (type)
+ADDED @qadi/devtools TraceText (type)
+ADDED @qadi/devtools TraceView (both)
+ADDED @qadi/devtools VerifiedRemedy (type)
+ADDED @qadi/devtools WhyNot (both)
+ADDED @qadi/devtools WhyNotBlocker (both)
+ADDED @qadi/devtools WhyNotBranch (type)
+ADDED @qadi/devtools WhyNotSession (type)
+ADDED @qadi/devtools WhyNotState (both)
+ADDED @qadi/devtools WhyNotText (type)
+ADDED @qadi/devtools erasedText (value)
+ADDED @qadi/devtools fetchRemediesGrant (value)
+ADDED @qadi/devtools rawRecordJson (value)
+ADDED @qadi/devtools sequenceOf (value)
+ADDED @qadi/devtools timelineDiff (value)
+ADDED @qadi/devtools timelineDiffText (value)
+ADDED @qadi/devtools traceText (value)
+ADDED @qadi/devtools traceView (value)
+ADDED @qadi/devtools whyNot (value)
+ADDED @qadi/devtools whyNotText (value)
+ADDED @qadi/devtools-ui/effect-ui DevtoolsTimeTravel (both)
+ADDED @qadi/devtools-ui/effect-ui TimeTravelOptions (type)
+ADDED @qadi/devtools-ui/effect-ui devtoolsTimeTravel (value)
+ADDED @qadi/http RemediesRouteOptions (type)
+ADDED @qadi/http remediesRoute (value)
+```
+
+The three `@qadi/devtools-ui/effect-ui` lines (`devtoolsTimeTravel`, `DevtoolsTimeTravel`, `TimeTravelOptions`) belong to the
+deferral unit of point g and do not ship if it is deferred; a dated addendum to this record then records it, and the expected
+compare is the other 36 lines (`124-surface-expected-deferred.txt`). A later plan that must add or rename a name records it in its
+SUMMARY and edits both files and this section in the same commit.
 
 ## Related
 
