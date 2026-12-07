@@ -317,7 +317,11 @@ test.describe("the docs menu at 390px", () => {
     });
   }
 
-  test("SUX-05: an unknown path's 404 has a hamburger that opens the list", async ({ page }) => {
+  // `toBeVisible()` calls an overflow-clipped element visible, and the docs header's backdrop filter once clipped the 404's
+  // panel to a 40px strip, so this reads the panel's box, what a point on each row hits and what the page behind may do.
+  test("SUX-05: an unknown path's 404 has a hamburger that opens the one list in a panel down to the viewport's bottom, with the page behind it inert", async ({
+    page,
+  }) => {
     await page.goto("/no-such-page/", { waitUntil: "load" });
     const toggle = page.locator(".nav-toggle");
     await expect(toggle).toBeVisible();
@@ -325,6 +329,27 @@ test.describe("the docs menu at 390px", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#nav-links [data-nav-link]")).toHaveCount(NAV_LINKS.length);
     await expect(page.getByRole("link", { name: "Playground", exact: true })).toBeVisible();
+
+    const bottom = await page.locator("#nav-links").evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom, "the panel reaches the bottom of the viewport").toBe(844);
+    const unreached = await page
+      .locator("#nav-links [data-nav-link], #nav-links button[data-open-modal], #nav-links .nav-github")
+      .evaluateAll((rows) =>
+        rows
+          .filter((row) => {
+            const box = row.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return hit === null || !row.contains(hit);
+          })
+          .map((row) => (row.textContent ?? "").trim()),
+      );
+    expect(unreached, "rows a tap at their middle does not reach").toStrictEqual([]);
+
+    await expect(page.locator(".main-frame")).toHaveJSProperty("inert", true);
+    await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".main-frame")).toHaveJSProperty("inert", false);
   });
 });
 

@@ -283,7 +283,8 @@ const Shell = chrome ? "header" : Fragment;
     }
     /* A backdrop filter makes the bar the containing block of its fixed descendants, which would put the panel's
        `inset` inside the 68px bar. The bar is opaque while the panel is open, so it and the panel read as one. */
-    .site-nav:has(.nav-links.nav-open) {
+    .site-nav:has(.nav-links.nav-open),
+    :global(header.header:has(.nav-links.nav-open)) {
       backdrop-filter: none;
       background: oklch(0.17 0.014 260);
     }
@@ -358,7 +359,9 @@ const Shell = chrome ? "header" : Fragment;
   const links = document.getElementById("nav-links");
   if (toggle && links) {
     const wide = window.matchMedia("(min-width: 45rem)");
-    // Everything in `body` outside the header is `inert` while the menu is open, as Starlight's menu does it.
+    // Everything outside the header is `inert` while the menu is open, as Starlight's menu does it. On the docs shell the
+    // header sits inside `div.page` beside the content frame, so the siblings are taken along the header's ancestor chain
+    // up to `body`, not from `body`'s children alone.
     let inerted: Array<HTMLElement> = [];
     const isOpen = () => links.classList.contains("nav-open");
 
@@ -366,7 +369,12 @@ const Shell = chrome ? "header" : Fragment;
       links.classList.add("nav-open");
       toggle.setAttribute("aria-expanded", "true");
       document.documentElement.classList.add("nav-menu-open");
-      inerted = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !el.contains(toggle) && !el.inert);
+      inerted = [];
+      for (let node: Element = toggle.closest("header") ?? toggle; node !== document.body && node.parentElement !== null; node = node.parentElement) {
+        for (const sibling of node.parentElement.children) {
+          if (sibling !== node && sibling instanceof HTMLElement && !sibling.inert) inerted.push(sibling);
+        }
+      }
       for (const el of inerted) el.inert = true;
     };
     const close = ({ restoreFocus }: { restoreFocus: boolean }) => {
