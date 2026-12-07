@@ -43,8 +43,8 @@ describe("@qadi/devtools' package manifest", () => {
   });
 
   // E0.1
-  it("ships both entry points, and includes them in the tarball", () => {
-    assert.deepStrictEqual(Object.keys(manifest.exports ?? {}), [".", "./react"]);
+  it("ships its three entry points, the root, `./react` and `./server` (ADR-QD-245), and includes them in the tarball", () => {
+    assert.deepStrictEqual(Object.keys(manifest.exports ?? {}), [".", "./react", "./server"]);
     assert.deepStrictEqual(manifest.files, ["lib", "src", "README.md"]);
   });
 });
