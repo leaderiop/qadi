@@ -723,7 +723,7 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans:** 12/21 plans executed
+**Plans:** 13/21 plans executed
 
 Plans:
 **Wave 1**
@@ -759,7 +759,7 @@ Plans:
 - [x] 123-12-PLAN.md (W10): The `#mount` condition and the on-demand mount: probe, literal import, `onLoad`.
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 123-13-PLAN.md (W11): The on-demand mount's edges: one probe in flight, races, subject changes, focus.
+- [x] 123-13-PLAN.md (W11): The on-demand mount's edges: one probe in flight, races, subject changes, focus.
 
 **Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 123-14-PLAN.md (W12): Gate 14: the sentinel closure, both resolutions, the on-demand run and the two-call consumer.
@@ -877,7 +877,7 @@ Plans:
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
-| 123. Presets and production | 12/21 | In Progress | - |
+| 123. Presets and production | 13/21 | In Progress | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
