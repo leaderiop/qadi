@@ -12,10 +12,11 @@ import * as Sse from "effect/encoding/Sse";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeStoredRecordString } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
+import { entryKey } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
 import type { IslandOptions } from "../src/Mount.ts";
 import { inAct } from "./dock/act.ts";
-import { bodyRows, decisionRecord, openDock } from "./support/fixtures.ts";
+import { bodyRows, decisionRecord, goTo, openDock } from "./support/fixtures.ts";
 import { mountDock } from "./support/mountDock.ts";
 import type { MountedDock } from "./support/mountDock.ts";
 
@@ -83,7 +84,7 @@ interface Rebuilt extends MountedDock {
   readonly latest: () => DockModel;
 }
 
-const mounted = async (options: IslandOptions): Promise<Rebuilt> => {
+const mounted = async (options: IslandOptions, open = true): Promise<Rebuilt> => {
   let latest: DockModel | undefined;
   const dock = await inAct(() =>
     mountDock(options, false, (model) => {
@@ -91,7 +92,7 @@ const mounted = async (options: IslandOptions): Promise<Rebuilt> => {
       return model;
     }),
   );
-  await openDock(dock);
+  if (open) await openDock(dock);
   return {
     ...dock,
     latest: () => {
@@ -107,6 +108,17 @@ const evaluationIds = (model: DockModel): ReadonlyArray<string> =>
   model.timeline.getSnapshot().entries.flatMap((entry) => (entry._tag === "TimelineDecision" ? [entry.decision.evaluationId] : []));
 
 const CONNECTING = "Connecting to the decision stream.";
+
+const strip = (dock: MountedDock): string => dock.root.querySelector(".qd-strip")?.textContent ?? "";
+
+const selectedTab = (dock: MountedDock): Element | null => dock.root.querySelector('[role="tab"][aria-selected="true"]');
+
+/** The pill's three counts as it draws them. */
+const pillCounts = (dock: MountedDock): ReadonlyArray<string | null | undefined> =>
+  [".qd-pill-allow", ".qd-pill-deny", ".qd-pill-failed"].map((part) => dock.root.querySelector(part)?.getAttribute("data-text"));
+
+/** A stream request that never answers, so a dock waits as a page whose server is slow does. */
+const pending = (): Promise<Response> => new Promise<Response>(() => {});
 
 describe("a new subjectKey rebuilds the dock over a fresh stream (ADR-QD-245, DVPRE-02)", () => {
   it("the previous subject's row is gone and the Connecting card shows before the next subject's first record, which then shows alone", async () => {
@@ -142,5 +154,121 @@ describe("a new subjectKey rebuilds the dock over a fresh stream (ADR-QD-245, DV
 
     await until(() => expect(script.streams().length).toBe(2));
     expect(script.streams().map((request) => request.headers.get("x-subject"))).toEqual(["alice", "bob"]);
+  });
+});
+
+describe("what a rebuild keeps and what it clears (ADR-QD-245, DVPRE-02)", () => {
+  it("an open dock stays open on its tab, its placement, size and theme, with no filter, no selection and an empty log", async () => {
+    stubFetch([() => Promise.resolve(eventStream([decisionRecord({ evaluationId: "alice-row" })])), pending]);
+    const options: IslandOptions = { url: "/api", subjectKey: "alice", shell: { placement: "right", theme: "dark" } };
+    const dock = await mounted(options);
+    await until(() => expect(bodyRows(dock).length).toBe(1));
+    const [row] = dock.latest().dock.getSnapshot().rows;
+    await inAct(() => {
+      dock.latest().dock.setFilters({ ...dock.latest().dock.getSnapshot().filters, text: "alice" });
+      if (row !== undefined) dock.latest().dock.select(entryKey(row.entry));
+    });
+    expect(dock.latest().dock.getSnapshot().selectedKey).toBeDefined();
+    await goTo(dock, /^Roles/);
+    const shell = dock.sessions.shell.state.getSnapshot();
+    const theme = dock.sessions.shell.theme.getSnapshot();
+    const host = dock.container.firstElementChild;
+
+    await inAct(() => dock.handle.configure({ ...options, subjectKey: "bob" }));
+
+    await until(() => expect(strip(dock)).toContain("stream · connecting"));
+    expect(selectedTab(dock)?.textContent).toContain("Roles");
+    expect(dock.latest().dock.getSnapshot().filters.text).toBe("");
+    expect(dock.latest().dock.getSnapshot().selectedKey).toBeUndefined();
+    expect(dock.within.getByRole("tab", /^Log/).querySelector(".qd-tab-count")?.textContent).toBe("0");
+    expect(dock.sessions.shell.state.getSnapshot()).toEqual(shell);
+    expect(dock.sessions.shell.theme.getSnapshot()).toEqual(theme);
+    expect(dock.container.firstElementChild).toBe(host);
+    expect(dock.container.children.length).toBe(1);
+    await goTo(dock, /^Log/);
+    expect(dock.root.querySelector(".qd-card--empty")?.textContent).toContain(CONNECTING);
+  });
+
+  it("a collapsed dock keeps its pill, and the pill's counts start again at zero", async () => {
+    stubFetch([
+      () => Promise.resolve(eventStream([decisionRecord({ evaluationId: "one" }), decisionRecord({ evaluationId: "two" })])),
+      pending,
+    ]);
+    const options: IslandOptions = { url: "/api", subjectKey: "alice" };
+    const dock = await mounted(options, false);
+    await until(() => expect(pillCounts(dock)).toEqual(["✓ 2", "✕ 0", "! 0"]));
+
+    await inAct(() => dock.handle.configure({ ...options, subjectKey: "bob" }));
+
+    await until(() => expect(pillCounts(dock)).toEqual(["✓ 0", "✕ 0", "! 0"]));
+    expect(dock.within.queryAllByRole("button", /^Qadi devtools/).length).toBe(1);
+  });
+});
+
+describe("focus across a rebuild (ADR-QD-245, DVPRE-02)", () => {
+  it("focus inside the dock lands on the rebuilt dock's selected tab", async () => {
+    stubFetch([pending]);
+    const options: IslandOptions = { url: "/api", subjectKey: "alice" };
+    const dock = await mounted(options);
+    await goTo(dock, /^Roles/);
+    const panel = dock.root.querySelector<HTMLElement>('[data-focus="panel"]');
+    panel?.focus();
+    expect(dock.root.activeElement).toBe(panel);
+
+    await inAct(() => dock.handle.configure({ ...options, subjectKey: "bob" }));
+
+    await until(() => expect(dock.root.activeElement).toBe(selectedTab(dock)));
+    expect(dock.root.activeElement?.textContent).toContain("Roles");
+  });
+
+  it("focus on the host page stays where it is", async () => {
+    stubFetch([pending]);
+    const options: IslandOptions = { url: "/api", subjectKey: "alice" };
+    const dock = await mounted(options);
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    input.focus();
+
+    await inAct(() => dock.handle.configure({ ...options, subjectKey: "bob" }));
+    await until(() => expect(strip(dock)).toContain("stream · connecting"));
+    await inAct(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+    expect(document.activeElement).toBe(input);
+    expect(dock.root.activeElement).toBeNull();
+    input.remove();
+  });
+});
+
+describe("what does not rebuild (ADR-QD-245, DVPRE-02)", () => {
+  it("a configure that keeps the subjectKey opens no second stream and keeps the model", async () => {
+    const script = stubFetch([() => Promise.resolve(eventStream([]))]);
+    const options: IslandOptions = { url: "/api", subjectKey: "alice" };
+    const dock = await mounted(options);
+    await until(() => expect(script.streams().length).toBe(1));
+    const model = dock.latest();
+    const invalidate = () => {};
+
+    await inAct(() => dock.handle.configure({ ...options }));
+    await inAct(() => dock.handle.configure({ ...options, onInvalidate: invalidate }));
+    await inAct(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+    expect(dock.sessions.onInvalidate.getSnapshot()).toBe(invalidate);
+    expect(dock.latest()).toBe(model);
+    expect(script.streams().length).toBe(1);
+  });
+
+  it("an unmount while a rebuild is pending leaves no dock behind", async () => {
+    stubFetch([pending]);
+    const options: IslandOptions = { url: "/api", subjectKey: "alice" };
+    const dock = await mounted(options);
+
+    await inAct(() => {
+      dock.handle.configure({ ...options, subjectKey: "bob" });
+      dock.handle.unmount();
+    });
+    await inAct(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+    expect(dock.container.children.length).toBe(0);
+    expect(dock.root.childElementCount).toBe(0);
   });
 });
