@@ -210,3 +210,24 @@ None. `evaluatedOnRequest` is `false` from `whyNot` by design; plan 09's runner 
 ---
 *Phase: QD-124-explaining*
 *Completed: 2026-12-07*
+
+## Follow-up: undetermined deny row
+
+Closes the "undetermined `Deny` row" gap flagged above (decided autonomously: complete over simple, closed union with every member written out).
+
+**Commits:** `7336a21b2` test (RED), `bb5aebbed` feat (GREEN), `25a4db558` spec (BEH-QD-972 rev 1.1, ADR-QD-246 rev 1.2, README rev 1.596, CCR-QD-560 row clause), `435826731` planning records (UI-SPEC row, CONTEXT D-02 amendment).
+
+**What changed**
+- `WhyNotBlocker` is now `DenyRowMatched | NegatedHeld | DenyRowUndetermined`, each `{ path, label }`.
+- **Detection rule** (in the `blockers` reading, `Table` arm, only for a `Denied` table): for each child row with `effect === "Deny"`: `status === "Allowed"` is `DenyRowMatched`; `status === "Denied"` and `undetermined` (the `Trace.undetermined` mark of ADR-QD-214, read through `inspect`) is `DenyRowUndetermined`; any other row (established non-match, never resolved) emits nothing. No verdict is computed and no walk identifier is added, so `POLICY_WALK_BUDGET` is unchanged. Ranking is untouched; the unreached `Permit` rows stay never-asked branches.
+- `whyNotText`: the sentence arm reads `A deny row could not be established: ${label}`. `blocker()` prefixes `!` for this member and `✕` for the other two, as UI-SPEC's row says (warn); this is the one place the brief's "the text carries no glyph" is refined: the arm (`blockerSentence`) has none, the `blocker` line carries the glyph per member, as it already did for `✕`.
+- Tests: `WhyNot.test.ts` +3 (real `evaluate` with no relationship resolver: undetermined deny row plus two never-asked permit branches; an established deny row before an undetermined one yields only the undetermined blocker; a matched deny row followed by an undetermined one yields only `DenyRowMatched`). `WhyNotText.test.ts` +1 assertion in two existing tests (the blocker line and the no-branch summary). Both files: 36 tests (was 33 plus 14 text; RED showed 4 failing). Whole devtools project: 104 files, 2283 tests pass.
+- **Both a matched and an undetermined deny row cannot be produced by `evaluate`**: the first stops the table walk and the second is never asked, so the third test pins that the later row is not a blocker.
+- No existing expectation changed; every edit is new coverage. No exhaustive pin listed blocker tags.
+
+**For later plans**
+- Plan 09 (evaluate-all) and 10 (remedies, `whyNot` agreement member): a `DenyRowUndetermined` row is, like `DenyRowMatched`, not something a remedy satisfies; `remedyEdits` today ignores undetermined deny rows. Any agreement member comparing blockers must expect three tags. Evaluate-all does not apply to the row (it is not a never-resolved subtree).
+- Plan 16 (Why not view) and 18 (popover): draw `whyNotText.blocker(b)` as given; the `!` glyph and warn styling belong to this member only, the other two keep `✕`. The summary line with no branch names the first blocker, possibly this one.
+- Plan 11 (surface): `WhyNotBlocker` was already unexported; the new member needs no extra name.
+- Spec: BEH-QD-972 is still "decided" text; the records plan rewrites it as built and should keep the three blocker names.
+- Deviation: this follow-up is a plan-05 amendment, and each commit above carries the Co-Authored-By trailer (the earlier SUMMARY commit `aa5961b87` still has none; not amended).
