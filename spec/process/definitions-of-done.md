@@ -456,8 +456,9 @@ owner approved word for word, so a plural noun such as "records" inside another 
 sentence does not count; and none of `satisfies`, `meets`, `ensures` or `complies` in
 any cell), to a backing export or spec id for every cell that contributes, and the built
 page to its three disclosures above the table, its eCFR source and date, a row for each
-data row with the three cells' text the data's, and exactly those `part11-` row ids (an
-extra rendered row fails), and no check glyph or Allow Green token; the data is read
+data row with the three cells' text the data's, and exactly those `part11-` row ids and no
+other row (an extra rendered row fails, with an id or without one), and no check glyph or
+Allow Green token; the data is read
 before the runtime skip.
 
 Step 17 is new in CCR-QD-026. It closes the gap the roadmap opened: coverage says

@@ -47,6 +47,8 @@ test.describe("320px", () => {
     await noSidewaysScroll(page, 320);
     const rowEls = page.locator("table.p11 tr[id^='part11-']");
     await expect(rowEls).toHaveCount(rows.length);
+    // Every body row but a subpart header is one of them, so a row with no id is counted too.
+    await expect(page.locator("table.p11 tbody tr:not(.p11-subpart)")).toHaveCount(rows.length);
     for (const row of rows) {
       const el = page.locator(`#${anchorOf(row.ref)}`);
       await expect(el, row.ref).toBeVisible();

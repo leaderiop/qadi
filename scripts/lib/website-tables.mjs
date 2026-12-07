@@ -644,6 +644,12 @@ export const checkPart11Page = ({ html, styles, data }) => {
   for (const id of wanted) if (!ids.includes(id)) fail("anchor", `no row has the id ${id}`);
   if (new Set(ids).size !== ids.length) fail("anchor", "two rows share an id");
   for (const id of ids) if (!wanted.includes(id)) fail("row-set", `the page renders a row ${id} that the data does not have`);
+  // A row with no id is read by no check above, so the rows are counted too: every `<tr>` of the table, the header and the
+  // subpart rows apart, is a row of the data.
+  const tableRows = [...(/<table\b[\s\S]*?<\/table>/i.exec(section)?.[0] ?? "").replace(/<thead\b[\s\S]*?<\/thead>/gi, "").matchAll(/<tr\b[^>]*>/gi)]
+    .map((m) => m[0])
+    .filter((tag) => !/\bclass="[^"]*\bp11-subpart\b/.test(tag));
+  if (tableRows.length !== data.rows.length) fail("row-set", `the table renders ${tableRows.length} rows and the data has ${data.rows.length}`);
 
   // Each row renders what the data says: its control, what Qadi supports and what you provide, in the cells of its own row.
   const cellOf = (tr, name) => new RegExp(`<t[dh]\\b[^>]*\\bclass="[^"]*\\b${name}\\b[^"]*"[^>]*>([\\s\\S]*?)</t[dh]>`).exec(tr)?.[1];
@@ -723,6 +729,7 @@ const plantedP11Page = (
     sentence = "<li>Not 21 CFR Part 11 support out of the box.</li>",
     section = true,
     styles = "",
+    extraRow = "",
   } = {},
 ) =>
   `<html><head><style>body{color:oklch(0.93 0.006 260)}${styles}</style></head><body>${sentence}${
@@ -731,7 +738,7 @@ const plantedP11Page = (
           .map((d) => `<li><strong>${d.lead}</strong> ${d.text}</li>`)
           .join("")}</ul><p>${count}</p><table><caption>${caption}</caption><tbody>${anchors
           .map((id) => plantedRowHtml(id, shown(data.rows.find((row) => slugOf(row.ref) === id) ?? data.rows[0])))
-          .join("")}</tbody></table><ul>${afterTable.map((d) => `<li><strong>${d.lead}</strong> ${d.text}</li>`).join("")}</ul>${extra}</section>`
+          .join("")}${extraRow}</tbody></table><ul>${afterTable.map((d) => `<li><strong>${d.lead}</strong> ${d.text}</li>`).join("")}</ul>${extra}</section>`
       : ""
   }</body></html>`;
 const p11Page = (label, expect, options, sheets = [".ok{color:oklch(75% .13 80)}"]) => {
@@ -880,6 +887,8 @@ export const PART11_SELF_CHECK = Object.freeze([
   p11Page("a row under another control's title", `${P11_PAGE} row-text:`, { shown: (row) => (row.ref === "11.30" ? { ...row, title: "Open systems" } : row) }),
   p11Page("a row without its anchor", `${P11_PAGE} anchor:`, { anchors: P11_ROWS.slice(1).map((row) => slugOf(row.ref)) }),
   p11Page("two rows sharing an id", `${P11_PAGE} anchor:`, { anchors: [slugOf("11.30"), ...P11_ROWS.map((row) => slugOf(row.ref))] }),
+  p11Page("a hand-written row with no id", `${P11_PAGE} row-set: the table renders 18 rows`, { extraRow: "<tr><th>§ 11.99</th><td>Qadi supports everything.</td><td>Nothing.</td></tr>" }),
+  p11Page("a subpart header row and a head row are not rows", [], { extraRow: '<tr class="p11-subpart"><th colspan="3">Subpart Z</th></tr>' }),
   p11Page("a rendered row the data does not have", `${P11_PAGE} row-set:`, { anchors: [...P11_ROWS.map((row) => slugOf(row.ref)), "part11-11-99"] }),
   p11Page("a forbidden verb on the page", `${P11_PAGE} verb:`, { extra: "<p>This table ensures nothing.</p>" }),
   p11Page('a "provides" on the page without "no"', `${P11_PAGE} provides:`, { extra: "<p>Qadi provides audit trails.</p>" }),
