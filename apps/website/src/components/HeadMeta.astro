@@ -69,6 +69,40 @@ const page =
     </>
   )
 }
+{/* Without script the hamburger opens nothing, so under 45rem the six links are a wrapped row under the bar. It is keyed on
+    the toggle and the list, not on a shell, so it serves the standalone bar and the 404's docs header alike. The rules are
+    global and `!important` because they must beat the header's scoped panel rules; Search's wrapper stays `hidden`, since
+    it needs script. A style, so the playground's CSP, which allows inline styles, gains nothing. */}
+<noscript>
+  <style is:inline>
+    @media not all and (min-width: 45rem) {
+      :has(> .nav-toggle) {
+        flex-wrap: wrap !important;
+        height: auto !important;
+      }
+      /* The docs header is fixed at one row's height and its content is padded by it: a wrapped bar takes its place
+         in the flow instead of covering the page's first lines. */
+      header.header:has(.nav-toggle) {
+        position: relative !important;
+      }
+      .page:has(.nav-toggle) > .main-frame {
+        padding-top: 0 !important;
+      }
+      .nav-toggle {
+        display: none !important;
+      }
+      .nav-toggle ~ [data-site-nav] {
+        display: flex !important;
+        position: static !important;
+        flex: 1 1 100% !important;
+        flex-wrap: wrap;
+        gap: 0 !important;
+        padding: 0 !important;
+        background: none !important;
+      }
+    }
+  </style>
+</noscript>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <Font cssVariable="--font-marcellus" preload />
 <Font cssVariable="--font-plex-sans" preload={[{ weight: 400 }]} />

@@ -724,20 +724,44 @@ test.describe("the menu at 360px", () => {
 test.describe("without script", () => {
   test.use({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
 
-  test("SUX-05: a standalone page under 45rem shows the six links as a row and no hamburger", async ({ page }) => {
-    await page.goto("/features/", { waitUntil: "load" });
-    await expect(page.locator(".nav-toggle")).toBeHidden();
-    const links = page.locator("#nav-links [data-nav-link]");
-    await expect(links).toHaveCount(NAV_LINKS.length);
-    for (const link of await links.all()) await expect(link).toBeVisible();
-    const boxes = await links.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map(({ top, right, bottom, left }) => ({ top, right, bottom, left })));
-    for (const [index, a] of boxes.entries()) {
-      for (const b of boxes.slice(index + 1)) {
-        const overlaps = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
-        expect(overlaps, "no link overlaps another").toBe(false);
+  // The 404 renders through Starlight's shell, not `SitePage`, and it takes the standalone hamburger too (D-16).
+  for (const path of ["/features/", "/no-such-page/"]) {
+    test(`SUX-05: ${path} under 45rem shows the six links as a row and no hamburger`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "load" });
+      await expect(page.locator(".nav-toggle")).toBeHidden();
+      const links = page.locator("#nav-links [data-nav-link]");
+      await expect(links).toHaveCount(NAV_LINKS.length);
+      for (const link of await links.all()) await expect(link).toBeVisible();
+      const boxes = await links.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map(({ top, right, bottom, left }) => ({ top, right, bottom, left })));
+      for (const [index, a] of boxes.entries()) {
+        for (const b of boxes.slice(index + 1)) {
+          const overlaps = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+          expect(overlaps, "no link overlaps another").toBe(false);
+        }
       }
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+      const covered = await links.evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return hit === null || !el.contains(hit);
+          })
+          .map((el) => (el.textContent ?? "").trim()),
+      );
+      expect(covered, "links a point at their middle does not reach").toStrictEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+    });
+  }
+
+  test("SUX-05: the 404's wrapped bar does not cover its heading", async ({ page }) => {
+    await page.goto("/no-such-page/", { waitUntil: "load" });
+    const heading = page.getByRole("heading", { level: 1, name: "Page not found" });
+    const covered = await heading.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return hit === null || !el.contains(hit);
+    });
+    expect(covered, "the heading's middle is covered by the bar").toBe(false);
   });
 });
 
