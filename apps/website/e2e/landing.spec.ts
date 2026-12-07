@@ -458,36 +458,6 @@ test("UI 134: at 1440 the status card is only as tall as its text and the action
   expect(cta.x + cta.width).toBeLessThanOrEqual(facts.x);
 });
 
-/** The tooltip a rail dot would show: `visibility` of its `::after`, which is `hidden` until hover or keyboard focus. */
-const railTips = (page: Page) =>
-  page.locator(".section-rail-dot").evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot, "::after").visibility));
-
-test("UI 134: the rail's label shows only on keyboard focus or hover, never at rest on the current section", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
-  await page.locator("#api").scrollIntoViewIfNeeded();
-  const current = page.locator('.section-rail-dot[data-section="api"]');
-  await expect(current).toHaveAttribute("aria-current", "true");
-  expect(new Set(await railTips(page))).toStrictEqual(new Set(["hidden"]));
-
-  await current.focus();
-  await expect(current).toBeFocused();
-  expect(await current.evaluate((dot) => getComputedStyle(dot, "::after").visibility)).toBe("visible");
-  await current.blur();
-  expect(new Set(await railTips(page))).toStrictEqual(new Set(["hidden"]));
-
-  const other = page.locator(".section-rail-dot").first();
-  await other.hover();
-  expect(await other.evaluate((dot) => getComputedStyle(dot, "::after").visibility)).toBe("visible");
-});
-
-test("UI 134: the rail is hidden below 60rem, where it overlapped the hero, and shown from 60rem", async ({ page }) => {
-  await page.setViewportSize({ width: 959, height: 800 });
-  await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator(".section-rail")).toBeHidden();
-  await page.setViewportSize({ width: 960, height: 800 });
-  await expect(page.locator(".section-rail")).toBeVisible();
-});
-
 test("UI 134: the rail's dots, the card title links and the model pills each have a 44px hit area", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "load" });

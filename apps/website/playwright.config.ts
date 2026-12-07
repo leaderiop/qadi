@@ -5,7 +5,7 @@ import type { EditorMode } from "./e2e/fixtures.ts";
  * Three engines. The two Chromium projects run everything: the first drives plain text boxes and the second the code
  * editor a visitor meets, so every spec that edits a field passes with and without it (PLAY-10). The second skips the
  * specs that edit no field text or choose their own mode: `cold-start`, `nav`, `editor`, `landing`, `landing-motion`,
- * `landing-budget`, `index-pages`, `compare`, `compliance`, `site`, `wordmark` and `header`. Firefox and WebKit run only the
+ * `landing-budget`, `index-pages`, `compare`, `compliance`, `site`, `wordmark`, `header` and `rail`. Firefox and WebKit run only the
  * cross-engine set (`CROSS_ENGINE`), the specs whose claim is about what an engine renders (SUX-04). Against `astro
  * preview` of the production build, on `localhost`.
  *
@@ -16,7 +16,7 @@ import type { EditorMode } from "./e2e/fixtures.ts";
  * and a flaky figure is a failing one.
  */
 /** The specs Firefox and WebKit also run: each pins how an engine renders, so one engine proves nothing about another. */
-const CROSS_ENGINE = /(^|\/)(wordmark|header)\.spec\.ts$/;
+const CROSS_ENGINE = /(^|\/)(wordmark|header|rail)\.spec\.ts$/;
 
 export default defineConfig<{ editorMode: EditorMode }>({
   testDir: "./e2e",
@@ -35,7 +35,7 @@ export default defineConfig<{ editorMode: EditorMode }>({
     {
       name: "chromium-editor",
       use: { ...devices["Desktop Chrome"], editorMode: "editor" },
-      testIgnore: /(^|\/)(cold-start|nav|editor|landing|landing-motion|landing-budget|index-pages|compare|compliance|site|wordmark|header)\.spec\.ts$/,
+      testIgnore: /(^|\/)(cold-start|nav|editor|landing|landing-motion|landing-budget|index-pages|compare|compliance|site|wordmark|header|rail)\.spec\.ts$/,
     },
     { name: "firefox", use: { ...devices["Desktop Firefox"], editorMode: "plain" }, testMatch: CROSS_ENGINE },
     { name: "webkit", use: { ...devices["Desktop Safari"], editorMode: "plain" }, testMatch: CROSS_ENGINE },

@@ -384,9 +384,10 @@ button:focus-visible,
    tooltip is a `content: attr(data-tip)` pseudo-element shown on hover and
    keyboard focus only (UI review 134: an always-on label for the current
    section covered body text at rest; the teal pill and `aria-current` still
-   mark the current section). Below 60rem the rail is hidden, because it
-   overlapped the hero and the figures there and the nine section headings
-   already orient the reader.
+   mark the current section). The rail is hidden by default and shown from
+   60rem (one mobile-first rule, so no engine's scrollbar can flip it at
+   exactly 960px); below that it overlapped the hero and the figures and the
+   nine section headings already orient the reader.
 
    Each dot is a 44px hit area (UI-SPEC Spacing). The rail is `position:
    fixed`, so the taller dot adds no page height, and sitting 4px from the
@@ -398,13 +399,13 @@ button:focus-visible,
   top: 50%;
   transform: translateY(-50%);
   z-index: 15;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
 }
-@media (width < 60rem) {
+@media (min-width: 60rem) {
   .section-rail {
-    display: none;
+    display: flex;
   }
 }
 .section-rail-dot {
@@ -452,18 +453,20 @@ button:focus-visible,
 }
 .section-rail-dot[data-tip]::after {
   content: attr(data-tip);
+  /* Never shown below the breakpoint set after this rule: there the gutter cannot hold it. */
+  display: none;
   position: absolute;
   right: calc(100% - 4px);
   top: 50%;
   transform: translateY(-50%) translateX(4px);
   white-space: nowrap;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-radius: 6px;
   background: var(--ink-chamber);
   border: 1px solid oklch(1 0 0 / 0.14);
   color: var(--parchment-code);
   font-family: var(--font-plex-mono);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
@@ -478,6 +481,15 @@ button:focus-visible,
   opacity: 1;
   visibility: visible;
   transform: translateY(-50%) translateX(0);
+}
+/* The label's room: its right edge sits 4px right of the dot's left edge, which is 48px from the window's right, and
+   past 1376px the content ends at (W + 1280) / 2, so a label L px wide clears content from W = 1368 + 2L. The widest
+   ("02 · one policy, three surfaces") is 259.81px in Chromium, Firefox and WebKit, so W = 1887.6px, rounded up to a
+   whole rem. Below it the label is not rendered in any state. */
+@media (min-width: 118rem) {
+  .section-rail-dot[data-tip]::after {
+    display: block;
+  }
 }
 .section-rail-dot[aria-current="true"][data-tip]::after {
   color: var(--verdict-teal-bright);
