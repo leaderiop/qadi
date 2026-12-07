@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-01-PLAN.md
-last_updated: "2026-12-07T20:13:49.477Z"
+stopped_at: Completed 124-02-PLAN.md
+last_updated: "2026-12-07T20:20:30.306Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: a54cf4b19d734bc25a6b8dcea38dcb77d2766eaa
+state_head: 0fbf6513ff44f09d15ae08c94e6f2f61a631560e
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 95
+  completed_plans: 96
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 2 of 28
+Plan: 3 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 94/122 planned plans executed (phase 124: 0/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 95/122 planned plans executed (phase 124: 1/28)
 
 
 ## Performance Metrics
@@ -1151,6 +1151,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 123 P20 | not measured | 2 tasks | 14 files |
 | Phase QD-123 P21 | 98 min | 3 tasks | 5 files |
 | Phase 124 P01 | 40 min | 3 tasks | 15 files |
+| Phase QD-124 P02 | 10 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2171,6 +2172,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: Undisclosed is a member of the WhyNot union (a truncated trace), so the truncated-trace state is a value, not a guess (ADR-QD-246)
 - [Phase 124]: WHY_NOT_BRANCH_BOUND 50, TIMELINE_DIFF_BOUND 200, TIME_TRAVEL_LOG_SIZE 1000, decided autonomously with reasons in ADR-QD-246
 - [Phase 124]: devtoolsMount reads the DevtoolsTimeTravel service from its context rather than taking a handle, so its args and type pin do not change (ADR-QD-246)
+- [Phase QD-124]: PortReply.answer, fail and die return PortReplyNow so they feed PortReply.after; PortReplyNow stays out of the core barrel (decided autonomously, plan 02)
 
 ### Pending Todos
 
@@ -2300,8 +2302,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:13:48.689Z
-Stopped at: Completed 124-01-PLAN.md
+Last session: 2026-12-07T20:20:29.918Z
+Stopped at: Completed 124-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

@@ -799,7 +799,7 @@ Plans:
 **Notes**:
   - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
   - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
-**Plans**: 1/28 plans executed
+**Plans**: 2/28 plans executed
 **UI hint**: yes
 
 Plans:
@@ -808,7 +808,7 @@ Plans:
 - [x] 124-01-PLAN.md (W1): Spec first: the reserved ids, ADR-QD-246 and its amendments, behaviour 38, invariants, traceability, the base sha and the pre-stated surface diff.
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 124-02-PLAN.md (W2): `PortReply.After`, a scripted port answer after a duration.
+- [x] 124-02-PLAN.md (W2): `PortReply.After`, a scripted port answer after a duration.
 - [ ] 124-03-PLAN.md (W2): Port-call outcomes and evaluation rows on the log, the reading and the diagnostics wire.
 - [ ] 124-04-PLAN.md (W2): `POLICY_WALK_BUDGET`: no second evaluator, enforced.
 - [ ] 124-05-PLAN.md (W2): `whyNot` and `whyNotText`: every branch that could have allowed, closest first.
@@ -944,7 +944,7 @@ Plans:
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
-| 124. Explaining | 1/28 | In Progress | - |
+| 124. Explaining | 2/28 | In Progress | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
