@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-03-PLAN.md
-last_updated: "2026-12-07T20:30:32.176Z"
+stopped_at: Completed 124-04-PLAN.md
+last_updated: "2026-12-07T20:35:21.948Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 6d531449ce241d771a10f946df1796d957eca31f
+state_head: 54bb348655d5f9b1980c68fa6f81b9a01a38160c
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 97
+  completed_plans: 98
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 4 of 28
+Plan: 5 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 96/122 planned plans executed (phase 124: 2/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 97/122 planned plans executed (phase 124: 3/28)
 
 
 ## Performance Metrics
@@ -1153,6 +1153,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 124 P01 | 40 min | 3 tasks | 15 files |
 | Phase QD-124 P02 | 10 min | 2 tasks | 6 files |
 | Phase 124 P03 | 6 min | 3 tasks | 8 files |
+| Phase QD-124 P04 | 14 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2175,6 +2176,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: devtoolsMount reads the DevtoolsTimeTravel service from its context rather than taking a handle, so its args and type pin do not change (ADR-QD-246)
 - [Phase QD-124]: PortReply.answer, fail and die return PortReplyNow so they feed PortReply.after; PortReplyNow stays out of the core barrel (decided autonomously, plan 02)
 - [Phase 124]: 124-03: a cause holding both a failure and a defect reads as Defect; a dying port reaches its span as the evaluator's typed Error, so Defect arises only when a defect escapes the span
+- [Phase QD-124]: 124-04: POLICY_WALK_BUDGET counts the six walk identifiers per file from the syntax tree (Remedies.ts: 4); names check reads the scan's declared list
 
 ### Pending Todos
 
@@ -2304,8 +2306,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:30:31.806Z
-Stopped at: Completed 124-03-PLAN.md
+Last session: 2026-12-07T20:35:21.564Z
+Stopped at: Completed 124-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
