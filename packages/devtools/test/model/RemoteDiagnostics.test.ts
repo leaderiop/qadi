@@ -15,7 +15,9 @@ import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import { DockExplanation } from "../../src/model/Explanation.ts";
-import { fetchDiagnostics } from "../../src/model/RemoteDiagnostics.ts";
+import { MAX_DECODE_DEPTH } from "@qadi/core";
+import { WiringRead } from "../../src/model/Diagnostics.ts";
+import { RemoteDiagnostics, fetchDiagnostics } from "../../src/model/RemoteDiagnostics.ts";
 import { SourceState, type Source } from "../../src/model/Source.ts";
 import { settleTurns } from "../helpers.ts";
 
@@ -84,5 +86,101 @@ describe("fetchDiagnostics reads a served 200 (ADR-QD-245, DVPRE-02)", () => {
         model.explanation.getSnapshot(),
         DockExplanation.SinkAbsent({ environment: "Server", guards: 0 }),
       );
+    }));
+});
+
+describe("fetchDiagnostics answers every other outcome (ADR-QD-245, DVPRE-02)", () => {
+  const refusedAs = (reply: Reply) =>
+    Effect.gen(function* () {
+      const { answer, requests } = yield* read([reply]);
+      // No header value reached the URL: it is exactly the one given.
+      assert.strictEqual(requests[0]?.url, URL_);
+      return answer;
+    });
+
+  for (const status of [403, 500, 302, 0, 201, 204]) {
+    it.effect(`status ${String(status)} is Refused with that status`, () =>
+      Effect.gen(function* () {
+        const answer = yield* refusedAs({ status, body: bodyOf(true, IDENTITY) });
+        assert.deepStrictEqual(answer, RemoteDiagnostics.Refused({ status }));
+      }));
+  }
+
+  for (const [name, body] of [
+    ["a body that is not JSON", "<html>login</html>"],
+    ["a body with an unknown key", `{"wiring":{"_tag":"NotHanded"},"activity":[],"extra":1}`],
+    ["a body nested past the decode bound", `${"[".repeat(MAX_DECODE_DEPTH + 10)}${"]".repeat(MAX_DECODE_DEPTH + 10)}`],
+  ] as const) {
+    it.effect(`a 200 with ${name} is Refused with 200`, () =>
+      Effect.gen(function* () {
+        const answer = yield* refusedAs({ status: 200, body });
+        assert.deepStrictEqual(answer, RemoteDiagnostics.Refused({ status: 200 }));
+      }));
+  }
+
+  it.effect("a transport error is Unreachable", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* refusedAs("transport"), RemoteDiagnostics.Unreachable());
+    }));
+
+  it.effect("the headers effect runs on each call and its values are sent as headers only", () =>
+    Effect.gen(function* () {
+      let calls = 0;
+      const headers = Effect.sync(() => ({ authorization: `Bearer ${String((calls += 1))}` }));
+      const script = scriptedClient([{ status: 200, body: bodyOf(true, "") }]);
+      yield* fetchDiagnostics({ url: URL_, httpClient: script.layer, headers });
+      yield* fetchDiagnostics({ url: URL_, httpClient: script.layer, headers });
+
+      assert.deepStrictEqual(script.requests.map((request) => request.headers["authorization"]), ["Bearer 1", "Bearer 2"]);
+      assert.deepStrictEqual(script.requests.map((request) => request.url), [URL_, URL_]);
+    }));
+
+  it.effect("the request carries no trace context, even under a span", () =>
+    Effect.gen(function* () {
+      const script = scriptedClient([{ status: 200, body: bodyOf(true, "") }]);
+      yield* Effect.withSpan("probe")(fetchDiagnostics({ url: URL_, httpClient: script.layer }));
+      assert.strictEqual(script.requests[0]?.headers["traceparent"], undefined);
+      assert.strictEqual(script.requests[0]?.headers["b3"], undefined);
+    }));
+
+  it.effect("a log identity is present only when both keys are", () =>
+    Effect.gen(function* () {
+      for (const identity of ["", ',"environment":"Server"', ',"epoch":7']) {
+        const { answer } = yield* read([{ status: 200, body: bodyOf(true, identity) }]);
+        assert.strictEqual(answer._tag, "Read");
+        if (answer._tag === "Read") assert.notProperty(answer.reading, "log");
+      }
+    }));
+
+  it.effect("the wire's Failed wiring becomes a fixed reason that names the server, never body text", () =>
+    Effect.gen(function* () {
+      const { answer } = yield* read([
+        { status: 200, body: '{"wiring":{"_tag":"Failed"},"activity":[]}' },
+      ]);
+      assert.deepStrictEqual(
+        answer._tag === "Read" ? answer.reading.wiring : undefined,
+        WiringRead.Failed({ reason: "the server's wiring read failed" }),
+      );
+    }));
+
+  it.effect("activity and port calls arrive as the model's rows, a wrong-typed field reading as absent", () =>
+    Effect.gen(function* () {
+      const call = `{"_tag":"AttributeResolver","span":"qadi.attribute","at":5,"traceId":"t","spanId":"s","parentSpanId":"p","fields":{"subjectId":"alice","attribute":"tier","resolved":"yes","attempts":2}}`;
+      const body = `{"wiring":{"_tag":"NotHanded"},"activity":[{"port":"AttributeResolver","calls":3,"retries":1,"timeouts":0,"translationCalls":0}],"portCalls":{"calls":[${call}],"dropped":4,"capacity":9,"evictedThrough":2}}`;
+      const { answer } = yield* read([{ status: 200, body }]);
+      assert.strictEqual(answer._tag, "Read");
+      if (answer._tag !== "Read") return;
+      assert.deepStrictEqual(answer.reading.activity, [
+        { port: "AttributeResolver", calls: 3, retries: 1, timeouts: 0, translationCalls: 0 },
+      ]);
+      const log = answer.reading.portCalls;
+      assert.deepStrictEqual([log?.dropped, log?.capacity, log?.evictedThrough], [4, 9, 2]);
+      const row = log?.calls[0];
+      assert.strictEqual(row?._tag, "AttributeResolver");
+      assert.strictEqual(row?.parentSpanId, "p");
+      assert.strictEqual(row?.at, 5);
+      assert.strictEqual(row?.attempts, 2);
+      assert.strictEqual(row?._tag === "AttributeResolver" ? row.attribute : undefined, "tier");
+      assert.strictEqual(row?._tag === "AttributeResolver" ? row.resolved : "unset", undefined);
     }));
 });

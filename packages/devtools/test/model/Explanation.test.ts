@@ -851,3 +851,61 @@ describe("the silence window on its own (DVISL-06)", () => {
     assert.strictEqual(newestCallAt(undefined), undefined);
   });
 });
+
+describe("the foreign-log baseline is keyed by the log's epoch (ADR-QD-245, DVPRE-02)", () => {
+  /** A reading whose server states `epoch`, or none, holding `calls`. */
+  const readingAt = (epoch: number | undefined, ...calls: ReadonlyArray<PortCall>) => ({
+    wiring: wiringWithSink(true),
+    portCalls: logOf(...calls),
+    ...(epoch === undefined ? {} : { log: { environment: "Server", epoch } }),
+  });
+
+  it.effect("calls of another epoch never count, and the baseline is retaken at the new one", () =>
+    Effect.gen(function* () {
+      const state = yield* SubscriptionRef.make<SourceState>(SourceState.Connected());
+      const source = streamSource(state);
+      const model = yield* makeDockModel();
+      model.configure({ source });
+      yield* settleTurns;
+
+      model.configure({ source, reading: readingAt(1, callAt(500, "early")) });
+      assert.strictEqual(shown(model), "Showing");
+
+      model.configure({ source, reading: readingAt(2, callAt(500, "early"), callAt(900, "p1", 1)) });
+      assert.strictEqual(shown(model), "Showing");
+
+      model.configure({ source, reading: readingAt(2, callAt(500, "early"), callAt(900, "p1", 1), callAt(1_200, "p2", 2)) });
+      assert.deepStrictEqual(model.explanation.getSnapshot(), DockExplanation.ForeignLog({ environment: "Server", calls: 1 }));
+    }),
+  );
+
+  it.effect("with no epoch on any reading the rule is the unkeyed one", () =>
+    Effect.gen(function* () {
+      const state = yield* SubscriptionRef.make<SourceState>(SourceState.Connected());
+      const source = streamSource(state);
+      const model = yield* makeDockModel();
+      model.configure({ source });
+      yield* settleTurns;
+
+      model.configure({ source, reading: readingAt(undefined, callAt(500, "early")) });
+      model.configure({ source, reading: readingAt(undefined, callAt(500, "early"), callAt(900, "p1", 1)) });
+
+      assert.deepStrictEqual(model.explanation.getSnapshot(), DockExplanation.ForeignLog({ environment: "server", calls: 1 }));
+    }),
+  );
+
+  it.effect("a reading that states no epoch, or the same one, keeps the baseline", () =>
+    Effect.gen(function* () {
+      const window = yield* makeSilenceWindow();
+      window.expectRecord(true);
+      window.handOver(10, 1);
+      yield* settleTurns;
+      window.handOver(20, undefined);
+      window.handOver(30, 1);
+      assert.deepStrictEqual(window.state.getSnapshot().baseline, ForeignBaseline.Taken({ newestAt: 10, epoch: 1 }));
+
+      window.handOver(40, 2);
+      assert.deepStrictEqual(window.state.getSnapshot().baseline, ForeignBaseline.Taken({ newestAt: 40, epoch: 2 }));
+    }),
+  );
+});

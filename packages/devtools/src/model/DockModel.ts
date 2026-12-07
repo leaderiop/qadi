@@ -499,7 +499,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   const silence = yield* makeSilenceWindow();
   // The other process's reading, handed to the window so it fixes the baseline the first time one is in hand.
   const handOver = () => {
-    if (held.reading !== undefined) silence.handOver(newestCallAt(held.reading.portCalls));
+    if (held.reading !== undefined) silence.handOver(newestCallAt(held.reading.portCalls), held.reading.log?.epoch);
   };
   const rearm = () => {
     silence.expectRecord(isConnected(timelineFeed.connection.getSnapshot()) && timeline.getSnapshot().entries.length === 0);
@@ -540,6 +540,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
                 environment: key.supplied.log?.environment ?? ELSEWHERE_ENVIRONMENT,
                 wiring: key.supplied.wiring ?? WiringRead.NotHanded(),
                 portCalls: key.supplied.portCalls,
+                epoch: key.supplied.log?.epoch,
               },
         guardCount: key.guards,
         baseline: key.window.baseline,

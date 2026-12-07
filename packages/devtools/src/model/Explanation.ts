@@ -94,6 +94,11 @@ export interface ProcessReading {
   readonly environment: string;
   readonly wiring: WiringRead;
   readonly portCalls: PortCallLog | undefined;
+  /**
+   * The epoch of the log the reading's server serves, when it stated one (ADR-QD-245): a reading of
+   * another epoch is another log, whose calls never count toward `ForeignLog`.
+   */
+  readonly epoch?: number | undefined;
 }
 
 /** What the page itself is called in a text: the dock draws in a browser. */
@@ -107,11 +112,12 @@ export const ELSEWHERE_ENVIRONMENT = "server";
  * opened, in that process's own clock.
  *
  * `NotTaken` until a reading has been handed over; `Taken` with no `newestAt` for a reading that held no
- * calls, which every later call is newer than.
+ * calls, which every later call is newer than. `epoch` is the epoch of the reading it was taken from,
+ * absent when that reading stated none (ADR-QD-245).
  */
 export type ForeignBaseline = Data.TaggedEnum<{
   NotTaken: {};
-  Taken: { readonly newestAt: number | undefined };
+  Taken: { readonly newestAt: number | undefined; readonly epoch?: number | undefined };
 }>;
 
 export const ForeignBaseline = Data.taggedEnum<ForeignBaseline>();
@@ -176,6 +182,10 @@ const sinkAbsent = (reading: ProcessReading): boolean =>
 export const newestCallAt = (log: PortCallLog | undefined): number | undefined =>
   log === undefined || log.calls.length === 0 ? undefined : log.calls.reduce((newest, call) => Math.max(newest, call.at), -Infinity);
 
+/** Both readings stated an epoch and the two differ: with either absent the 122 rule holds. */
+const differentEpoch = (held: number | undefined, given: number | undefined): boolean =>
+  held !== undefined && given !== undefined && held !== given;
+
 /**
  * The port calls another process made after the newest one its reading held when it was first handed
  * over, that no delivered record accounts for, and what that process is called; `undefined` when there
@@ -191,6 +201,8 @@ export const newestCallAt = (log: PortCallLog | undefined): number | undefined =
 const foreignOf = (input: ExplanationInput): { readonly environment: string; readonly calls: number } | undefined => {
   const { baseline, elsewhere } = input;
   if (!ForeignBaseline.$is("Taken")(baseline) || elsewhere === undefined) return undefined;
+  // Another epoch is another log, and its calls were never this stream's to deliver.
+  if (differentEpoch(baseline.epoch, elsewhere.epoch)) return undefined;
   const delivered = input.delivered();
   const calls = (elsewhere.portCalls?.calls ?? []).filter(
     (call) =>
@@ -412,11 +424,13 @@ export interface SilenceWindow {
    */
   readonly expectRecord: (expecting: boolean) => void;
   /**
-   * Hands over the newest call `at` of the reading taken elsewhere, `undefined` when it holds none.
+   * Hands over the newest call `at` of the reading taken elsewhere, `undefined` when it holds none, and
+   * the epoch of the log that reading serves when it states one.
    *
-   * The first hand-over of a wait fixes the baseline; later ones, and any outside a wait, change nothing.
+   * The first hand-over of a wait fixes the baseline; later ones, and any outside a wait, change nothing,
+   * except one whose epoch differs from the baseline's, which retakes it: the reading is of another log.
    */
-  readonly handOver: (newestAt: number | undefined) => void;
+  readonly handOver: (newestAt: number | undefined, epoch?: number | undefined) => void;
 }
 
 /**
@@ -464,9 +478,10 @@ export const makeSilenceWindow = Effect.fn("qadi.devtools.makeSilenceWindow")(fu
     );
   };
 
-  const handOver = (newestAt: number | undefined): void => {
-    if (!expecting || ForeignBaseline.$is("Taken")(baseline)) return;
-    baseline = ForeignBaseline.Taken({ newestAt });
+  const handOver = (newestAt: number | undefined, epoch?: number | undefined): void => {
+    if (!expecting) return;
+    if (ForeignBaseline.$is("Taken")(baseline) && !differentEpoch(baseline.epoch, epoch)) return;
+    baseline = ForeignBaseline.Taken(epoch === undefined ? { newestAt } : { newestAt, epoch });
     publish();
   };
 
