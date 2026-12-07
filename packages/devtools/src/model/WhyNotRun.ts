@@ -209,7 +209,7 @@ export const RemedyReport = Data.taggedEnum<RemedyReport>();
  * condition was undetermined, ADR-QD-214), is `DoesNotSuffice`: no remedy satisfies such a row, so
  * its whole-policy run keeps denying and it cannot read `VerifiedAllow`.
  */
-export const resultOf: (outcome: EvaluationOutcome) => RemedyResult = Match.type<EvaluationOutcome>().pipe(
+const resultOf: (outcome: EvaluationOutcome) => RemedyResult = Match.type<EvaluationOutcome>().pipe(
   Match.tagsExhaustive({
     Decided: (outcome) =>
       isAllowed(outcome.decision)
