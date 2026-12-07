@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-15-PLAN.md
-last_updated: "2026-12-07T22:21:37.825Z"
+stopped_at: Completed 124-13-PLAN.md
+last_updated: "2026-12-07T22:36:15.352Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 2aa0c391369a90338ad7a272d9228c7c4d5a4292
+state_head: 08e8a73d2fae2282ec9a9b0987a549743b9189e6
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 107
+  completed_plans: 108
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 14 of 28
+Plan: 15 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 106/122 planned plans executed (phase 124: 12/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 107/122 planned plans executed (phase 124: 13/28)
 
 
 ## Performance Metrics
@@ -1163,6 +1163,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 124 P11 | 30min | 2 tasks | 10 files |
 | Phase QD-124 P12 | 20 min | 3 tasks | 14 files |
 | Phase QD-124 P15 | 7 min | 3 tasks | 17 files |
+| Phase 124 P13 | 35min | 3 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -2202,6 +2203,8 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: 124-11: DiffVerdict, TimedTrace and dropsBetween added to ADR-QD-246's Surface (42 lines, 39 on deferral); dropsBetween exported rather than folded into timelineDiff
 - [Phase QD-124]: 124-12: the remedies grant is exactly 204; a production server given the remedies option but not naming it does not mount the route, naming it without the option throws at the call
 - [Phase QD-124]: 124-15: an orphan has no policy line in the Inspector header; defaultSubView is the first available sub-view so a denial opens on Why not by placing it first (decided autonomously)
+- [Phase 124]: The Simulator follows the remedies grant through a session command (setRemedies), not a run-time reader, so the stated plan and cost republish when a grant arrives (124-13, decided autonomously)
+- [Phase 124]: A poll restart for another url or headers drops the remedies grant and probes again after its first reading: another server is another grant (124-13, decided autonomously)
 
 ### Pending Todos
 
@@ -2331,8 +2334,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T22:21:37.328Z
-Stopped at: Completed 124-15-PLAN.md
+Last session: 2026-12-07T22:36:14.347Z
+Stopped at: Completed 124-13-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
