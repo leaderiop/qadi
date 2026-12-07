@@ -13,7 +13,19 @@ import type * as Layer from "effect/Layer";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { expect, test } from "tstyche";
-import type { GapCount, GateInstance, GateRegistry, Redaction, Role } from "@qadi/core";
+import type * as Arr from "effect/Array";
+import type {
+  DecisionSink,
+  GapCount,
+  GateInstance,
+  GateRegistry,
+  Permission,
+  Policy,
+  Redaction,
+  Role,
+  SinkRecord,
+} from "@qadi/core";
+import type { DecisionStreamOptions, DevtoolsCorsOptions, DevtoolsRoute } from "@qadi/http";
 import {
   describeDrops,
   dropTotal,
@@ -75,6 +87,7 @@ import {
   type TimelineStatusReadout,
   type TimelineStore,
 } from "../src/index.ts";
+import type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "../src/server/index.ts";
 import type {
   AskedQuestionLike as ReactAskedQuestionLike,
   DiagnosticsOptions as ReactDiagnosticsOptions,
@@ -645,4 +658,45 @@ test("the dock explanation is closed: nine cases, each carrying only what its wo
   expect<StoppedFeed["_tag"]>().type.toBe<"Timeline" | "Diagnostics">();
   expect<ExplanationText>().type.toBe<{ readonly title: string; readonly body: string }>();
   expect<DockModel["explanation"]>().type.toBe<ReadableStore<DockExplanation>>();
+});
+
+test("a server's deployment is exactly development, or production with the routes it names (ADR-QD-245)", () => {
+  expect<DevtoolsDeployment>().type.toBe<
+    | { readonly deployment: "development"; readonly allowInProduction?: never }
+    | { readonly deployment: "production"; readonly allowInProduction: Arr.NonEmptyReadonlyArray<DevtoolsRoute> }
+  >();
+  expect<DevtoolsDeployment["deployment"]>().type.toBe<"development" | "production">();
+});
+
+test("DevtoolsServerOptions holds exactly these fields, each of this type (ADR-QD-245)", () => {
+  expect<keyof DevtoolsServerOptions>().type.toBe<
+    | "environment"
+    | "capacity"
+    | "redact"
+    | "permission"
+    | "policy"
+    | "prefix"
+    | "cors"
+    | "reauth"
+    | "services"
+    | "deployment"
+    | "allowInProduction"
+  >();
+  expect<DevtoolsServerOptions["environment"]>().type.toBe<string>();
+  expect<DevtoolsServerOptions["capacity"]>().type.toBe<number | undefined>();
+  expect<DevtoolsServerOptions["redact"]>().type.toBe<Redaction>();
+  expect<DevtoolsServerOptions["permission"]>().type.toBe<Permission>();
+  expect<DevtoolsServerOptions["policy"]>().type.toBe<Policy | undefined>();
+  expect<DevtoolsServerOptions["prefix"]>().type.toBe<`/${string}` | undefined>();
+  expect<DevtoolsServerOptions["cors"]>().type.toBe<Pick<DevtoolsCorsOptions, "origins" | "credentials"> | undefined>();
+  expect<DevtoolsServerOptions["reauth"]>().type.toBe<DecisionStreamOptions["reauth"] | undefined>();
+  expect<DevtoolsServerOptions["services"]>().type.toBe<DiagnosticsOptions["layer"]>();
+  expect<DevtoolsServerOptions>().type.toBeAssignableTo<DevtoolsDeployment>();
+});
+
+test("DevtoolsServer is a layer of the sink, the guarded routes and a way to feed the log (ADR-QD-245)", () => {
+  expect<keyof DevtoolsServer>().type.toBe<"layer" | "routes" | "ingest">();
+  expect<DevtoolsServer["layer"]>().type.toBe<Layer.Layer<DecisionSink>>();
+  expect<DevtoolsServer["routes"]>().type.toBeAssignableTo<Layer.Layer<never, never, unknown>>();
+  expect<DevtoolsServer["ingest"]>().type.toBe<(record: SinkRecord, environment?: string) => Effect.Effect<void>>();
 });

@@ -26,3 +26,100 @@ test("a server names its redaction: omitting `redact` does not compile, and nami
     deployment: "development",
   });
 });
+
+test("a server names its permission: omitting `permission` does not compile, and naming one does", () => {
+  expect(devtoolsServer).type.not.toBeCallableWith({
+    environment: "Server",
+    redact,
+    deployment: "development",
+  });
+  expect(devtoolsServer).type.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: "development",
+  });
+});
+
+test("a server names its deployment: omitting `deployment` does not compile, and naming one does", () => {
+  expect(devtoolsServer).type.not.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+  });
+  expect(devtoolsServer).type.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: "development",
+  });
+});
+
+test("production names the routes it mounts: without `allowInProduction` it does not compile", () => {
+  expect(devtoolsServer).type.not.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: "production",
+  });
+  expect(devtoolsServer).type.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: "production",
+    allowInProduction: ["diagnostics"],
+  });
+});
+
+test("production names at least one route: an empty `allowInProduction` does not compile", () => {
+  expect(devtoolsServer).type.not.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: "production",
+    allowInProduction: [],
+  });
+  expect(devtoolsServer).type.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: "production",
+    allowInProduction: ["backlog", "diagnostics"],
+  });
+});
+
+declare const either: "development" | "production";
+declare const development: "development";
+declare const production: "production";
+
+test("a deployment typed as either member and given `allowInProduction` does not compile", () => {
+  expect(devtoolsServer).type.not.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: either,
+    allowInProduction: ["diagnostics"],
+  });
+  expect(devtoolsServer).type.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: production,
+    allowInProduction: ["diagnostics"],
+  });
+});
+
+test("a deployment typed as either member and given no `allowInProduction` does not compile", () => {
+  expect(devtoolsServer).type.not.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: either,
+  });
+  expect(devtoolsServer).type.toBeCallableWith({
+    environment: "Server",
+    redact,
+    permission,
+    deployment: development,
+  });
+});
