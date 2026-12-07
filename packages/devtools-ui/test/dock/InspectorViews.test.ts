@@ -5,6 +5,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { entryKey, rawRecordJson } from "@qadi/devtools";
 import { inAct } from "./act.ts";
+import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { alertText, decisionRecord, mountOpen, obligationRecord } from "../support/fixtures.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 
@@ -174,5 +176,39 @@ describe("the Inspector header (DVEXP-07)", () => {
     expect(dock.root.querySelector("[data-testid=qadi-inspector-policy]")).toBeNull();
     await openRawJson(dock);
     expect(rawBlock(dock)?.textContent).toContain("ev-o");
+  });
+});
+
+describe("the Inspector frame's styles go through the stylesheet (DVEXP-07, INV-QD-477)", () => {
+  const rule = (selector: string): ReadonlyMap<string, string> => declarationsOf(ISLAND_CSS, selector);
+
+  it("the sub-view tablist sits on the raised fill with a 1px border below", () => {
+    expect(rule(".qd-subtabs").get("background")).toBe("var(--qd-raised)");
+    expect(rule(".qd-subtabs").get("border-bottom")).toBe("1px solid var(--qd-border)");
+  });
+
+  it("the raw block is a surface with a 1px border, a 4px radius, selectable text that wraps and scrolls", () => {
+    const block = rule(".qd-raw-json");
+    expect(block.get("background")).toBe("var(--qd-surface)");
+    expect(block.get("border")).toBe("1px solid var(--qd-border)");
+    expect(block.get("border-radius")).toBe("4px");
+    expect(block.get("padding")).toBe("var(--qd-space-sm)");
+    expect(block.get("user-select")).toBe("text");
+    expect(block.get("white-space")).toBe("pre-wrap");
+    expect(block.get("overflow-wrap")).toBe("anywhere");
+    expect(block.get("overflow-y")).toBe("auto");
+  });
+
+  it("the ids and erased lines wrap anywhere and stay selectable", () => {
+    expect(rule(".qd-insp-ids").get("overflow-wrap")).toBe("anywhere");
+    expect(rule(".qd-insp-erased").get("user-select")).toBe("text");
+  });
+
+  it("the dock writes no inline style for the frame", async () => {
+    const dock = await selectedDock();
+    await openRawJson(dock);
+    for (const selector of [".qd-subtabs", ".qd-subpanel", ".qd-raw-json-actions", ".qd-raw-json", ".qd-insp-ids"]) {
+      expect(dock.root.querySelector(selector)?.hasAttribute("style")).toBe(false);
+    }
   });
 });
