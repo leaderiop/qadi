@@ -142,3 +142,7 @@ None. Register: T-123-26 (the throws and named-only production mounting, tested 
 - Files exist: `packages/devtools/src/server/DevtoolsServer.ts`, `packages/devtools/src/server/index.ts`, `packages/devtools/test/server/DevtoolsServer.test.ts`.
 - Commits a8b8b83ca, 450d65fea, f144a06eb and 135e865ff are ancestors of HEAD.
 - `git rev-list --count d6478a500..HEAD` before this file was 4.
+
+## Orchestrator follow-up
+
+- `packages/devtools/test/manifest.test.ts` (E0.1): the entry-point pin now lists `[".", "./react", "./server"]`. The new entry point made the old list false by construction. ADR-QD-099 makes adding an entry point a deliberate edit, and this is that edit. Committed by the orchestrator, decided autonomously and reported to the owner.
