@@ -23,10 +23,10 @@ const PAGE = "/index.html";
 const TAG = /<[a-zA-Z](?:"[^"]*"|'[^']*'|[^>"'])*>/g;
 const ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
-const stripComments = (text) => text.replace(/<!--[\s\S]*?-->/g, "");
+export const stripComments = (text) => text.replace(/<!--[\s\S]*?-->/g, "");
 
 /** Every tag of `html` with its name, its attributes as a map (a bare attribute is the empty string) and its offset. */
-const tagsOf = (html) =>
+export const tagsOf = (html) =>
   [...html.matchAll(TAG)].map((match) => {
     const [text] = match;
     const name = /^<([a-zA-Z][^\s/>]*)/.exec(text)?.[1]?.toLowerCase() ?? "";
@@ -54,7 +54,7 @@ const stylesheetHrefs = (html) =>
     .map(({ attributes }) => attributes.get("href") ?? "");
 
 // One leading slash and never a second slash or a backslash, which a browser reads as another host.
-const READ_HREF = /^\/(?![\/\\])[^?#]*\.css(?:[?#].*)?$/;
+const READ_HREF = /^\/(?![/\\])[^?#]*\.css(?:[?#].*)?$/;
 
 /**
  * The stylesheet links of `html` that `linkedStyleHrefs` does not read and that are not an absolute `https://` URL (the

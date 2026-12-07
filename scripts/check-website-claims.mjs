@@ -33,6 +33,11 @@
  * set of plain verbs, a backing export or id for every cell that contributes, three disclosures above the table, its
  * source and date, and no check mark or verdict green (LAND-07). Its data is read before the stated skip.
  *
+ * `[arabic-wordmark]` holds every built page that shows the Arabic word to the one wordmark: the word is the whole text of an
+ * element tagged `lang="ar"` with the `wordmark-ar` class, no inline `letter-spacing` sits on it or an ancestor, and a
+ * stylesheet rule sets IBM Plex Sans Arabic and zero spacing (SUX-04). Its rules are self-checked on planted pages on every
+ * run, before the stated skip.
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
@@ -74,6 +79,7 @@ import {
   runIndexCountSelfCheck,
   runLandingBudgetSelfCheck,
 } from "./lib/website-landing.mjs";
+import { ARABIC_WORDMARK_SELF_CHECK, checkArabicWordmark, runArabicWordmarkSelfCheck } from "./lib/website-head.mjs";
 import {
   LOADER_SELF_CHECK,
   PRESETS_SELF_CHECK,
@@ -233,6 +239,15 @@ for (const label of indexCountMisjudged) {
 if (indexCountMisjudged.length > 0) process.exit(1);
 console.log(`website-landing: [index-count] self-check passed (${INDEX_COUNT_SELF_CHECK.length} cases)`);
 
+const wordmarkMisjudged = runArabicWordmarkSelfCheck();
+for (const label of wordmarkMisjudged) {
+  console.error(
+    `website-claims  [arabic-wordmark] [arabic-wordmark-self-check] planted case "${label}" was not judged as planted (${ARABIC_WORDMARK_SELF_CHECK.length} cases)`,
+  );
+}
+if (wordmarkMisjudged.length > 0) process.exit(1);
+console.log(`website-head: [arabic-wordmark] self-check passed (${ARABIC_WORDMARK_SELF_CHECK.length} cases)`);
+
 // `/compare/`'s data is read from source, so its sources, dates and notes are held on every leg, the skip included.
 const compareMisjudged = runCompareSelfCheck();
 for (const label of compareMisjudged) {
@@ -339,6 +354,18 @@ console.log(
     `${landingBudget.regions.length} region(s) of ${landingBudget.maxRegions}, no loop, no collapse ` +
     `(ceilings desktop ${landingBudget.ceilings.desktop} px, mobile ${landingBudget.ceilings.mobile} px, recorded ${landingBudget.measured.date})`,
 );
+
+// The Arabic wordmark (SUX-04): every built page, with the stylesheets they link read once each.
+const wordmarkSheets = new Map();
+for (const html of built.pages.values()) {
+  for (const href of linkedStyleHrefs(html)) {
+    if (!wordmarkSheets.has(href) && built.files.has(href)) wordmarkSheets.set(href, readFileSync(join(DIST, href), "utf8"));
+  }
+}
+const wordmarkResult = checkArabicWordmark({ pages: built.pages, sheets: wordmarkSheets });
+for (const problem of wordmarkResult.problems) console.error(`website-claims  ${problem}`);
+if (wordmarkResult.problems.length > 0) process.exit(1);
+console.log(`website-claims: [arabic-wordmark] ${built.pages.size} page(s) held to the one wordmark, ${wordmarkSheets.size} stylesheet(s) read`);
 
 // Every count of features or models any page states is the length of the array it counts.
 const indexCounts = checkIndexCounts({

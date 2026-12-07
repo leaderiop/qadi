@@ -1,0 +1,149 @@
+/**
+ * The built-page head and header families of the website claims gate.
+ *
+ * Today this holds `[arabic-wordmark]` (SUX-04): every built page that shows the Arabic word is held to the one
+ * wordmark component. The word must be the whole text of an element tagged `lang="ar"` with the `wordmark-ar` class,
+ * with no inline `letter-spacing` on it or on an ancestor (spacing between Arabic letters breaks their joining), and
+ * the page's stylesheets must carry a `.wordmark-ar` rule that sets the IBM Plex Sans Arabic variable and zero spacing.
+ * The joining itself is the Playwright spec's (`apps/website/e2e/wordmark.spec.ts`), because it is a property of an
+ * engine's shaping; this gate holds what a build can see.
+ *
+ * The rule and its planted self-check live together; the claims gate runs the self-check on every run, before its
+ * stated skip, so a rule that stops refusing a bad page fails there instead of quietly passing one.
+ */
+
+import { linkedStyleHrefs, stripComments, tagsOf } from "./website-landing.mjs";
+
+const WORD = "قاضي";
+
+/** Tags with no closing tag, which never hold the open-element stack. */
+const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+
+/** Any tag, opening or closing, quoted attribute values included so a `>` inside one does not end it. */
+const ANY_TAG = /<(\/?)([a-zA-Z][^\s/>]*)(?:"[^"]*"|'[^']*'|[^>"'])*>/g;
+
+const BODIES = /<(script|style)\b(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/\1\s*>/gi;
+const STYLE_BODY = /<style\b(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/style\s*>/gi;
+
+/** The tokens of `html` in order: tags (with the opening ones' attributes) and the text between them. */
+const tokensOf = (html) => {
+  const attributes = new Map(tagsOf(html).map((tag) => [tag.index, tag.attributes]));
+  const tokens = [];
+  let last = 0;
+  for (const match of html.matchAll(ANY_TAG)) {
+    if (match.index > last) tokens.push({ text: html.slice(last, match.index) });
+    const name = match[2].toLowerCase();
+    const closing = match[1] === "/";
+    const selfClosing = match[0].endsWith("/>");
+    tokens.push({ tag: name, closing, selfClosing: selfClosing || VOID.has(name), attributes: closing ? new Map() : (attributes.get(match.index) ?? new Map()) });
+    last = match.index + match[0].length;
+  }
+  if (last < html.length) tokens.push({ text: html.slice(last) });
+  return tokens;
+};
+
+/** The problems of one page's markup: every occurrence of the word, judged against the open-element stack. */
+const markupProblems = (path, html) => {
+  const problems = [];
+  const stack = [];
+  const tokens = tokensOf(html);
+  tokens.forEach((token, i) => {
+    if (token.tag !== undefined) {
+      if (token.closing) {
+        const at = stack.map((open) => open.tag).lastIndexOf(token.tag);
+        if (at >= 0) stack.length = at;
+      } else if (!token.selfClosing) {
+        stack.push(token);
+      }
+      return;
+    }
+    if (!token.text.includes(WORD)) return;
+    const holder = stack.at(-1);
+    const classes = (holder?.attributes.get("class") ?? "").split(/\s+/);
+    const whole =
+      token.text === WORD &&
+      holder !== undefined &&
+      tokens[i - 1] === holder &&
+      tokens[i + 1]?.closing === true &&
+      tokens[i + 1].tag === holder.tag;
+    if (!whole || holder.attributes.get("lang") !== "ar" || !classes.includes("wordmark-ar")) {
+      problems.push(`[arabic-wordmark] ${path}: ${WORD} is not the whole text of an element with lang="ar" and the wordmark-ar class`);
+      return;
+    }
+    const spaced = stack.find((open) => /letter-spacing/i.test(open.attributes.get("style") ?? ""));
+    if (spaced !== undefined) problems.push(`[arabic-wordmark] ${path}: an inline letter-spacing sits on the wordmark or an ancestor (<${spaced.tag}>)`);
+  });
+  return problems;
+};
+
+/** Whether `css` has one rule naming `.wordmark-ar` that sets the Plex Sans Arabic variable and zero letter-spacing. */
+const hasWordmarkRule = (css) =>
+  [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(([, selector, body]) => {
+    if (!/\.wordmark-ar(?![\w-])/.test(selector)) return false;
+    const declarations = body.replace(/\s+/g, "");
+    return /(^|;)font-family:var\(--font-plex-arabic\)/.test(declarations) && /(^|;)letter-spacing:0(px)?(;|$)/.test(declarations);
+  });
+
+/**
+ * Judges every built page that shows the Arabic word. `pages` maps a built path to its HTML and `sheets` a root-relative
+ * `.css` path to its text; a page's CSS is its inline `<style>` text plus each stylesheet it links. A page without the
+ * word passes, and an empty `pages` is `[empty-input]`, never a pass.
+ */
+export const checkArabicWordmark = ({ pages, sheets }) => {
+  if (pages.size === 0) return { problems: ["[empty-input] no built page"] };
+  const problems = [];
+  for (const [path, html] of pages) {
+    const visible = stripComments(html);
+    const markup = visible.replace(BODIES, "");
+    if (!markup.includes(WORD)) continue;
+    problems.push(...markupProblems(path, markup));
+    const css = [...visible.matchAll(STYLE_BODY)].map((match) => match[1]);
+    for (const href of linkedStyleHrefs(html)) {
+      const sheet = sheets.get(href);
+      if (sheet === undefined) problems.push(`[arabic-wordmark] ${path}: the stylesheet ${href} was not read`);
+      else css.push(sheet);
+    }
+    if (!css.some(hasWordmarkRule)) {
+      problems.push(`[arabic-wordmark] ${path}: no .wordmark-ar rule sets font-family:var(--font-plex-arabic) and letter-spacing:0`);
+    }
+  }
+  return { problems };
+};
+
+// Planted pages. Each is one page of a one-page site, so a case changes only the part it plants.
+const RULE = ".wordmark-ar{font-family:var(--font-plex-arabic);letter-spacing:0}";
+const RUN = `<span class="wordmark-ar" lang="ar" dir="rtl">${WORD}</span>`;
+const pageOf = (body, css = RULE) => `<html><head><style>${css}</style></head><body>${body}</body></html>`;
+const planted = (label, expect, html, sheets = new Map()) => ({ label, input: { pages: new Map([["/index.html", html]]), sheets }, expect });
+
+/**
+ * Controls that must pass and the planted pages that must each fail with the prefix given, so a rule that stops
+ * refusing a bad page fails in the claims gate rather than quietly passing one.
+ */
+export const ARABIC_WORDMARK_SELF_CHECK = Object.freeze([
+  planted("a clean wordmark, its rule inline", [], pageOf(`<a>${RUN}<span>· the judge</span></a>`)),
+  planted(
+    "a clean wordmark, its rule in a linked sheet and a scope class",
+    [],
+    `<html><head><link rel="stylesheet" href="/_astro/a.css"></head><body><span class="wordmark-ar astro-x" lang="ar" dir="rtl">${WORD}</span></body></html>`,
+    new Map([["/_astro/a.css", `.wordmark-ar[data-astro-cid-x]{font-family: var(--font-plex-arabic); letter-spacing: 0px; color: red}`]]),
+  ),
+  planted("a page without the word", [], pageOf("<p>no arabic here</p>")),
+  planted("a bare string", "[arabic-wordmark] /index.html: " + WORD, pageOf(`<div>${WORD}</div>`)),
+  planted("a mono-tagged string", "[arabic-wordmark] /index.html: " + WORD, pageOf(`<span class="mono">${WORD}</span>`)),
+  planted("the word with its gloss in one element", "[arabic-wordmark] /index.html: " + WORD, pageOf(`<span class="wordmark-ar" lang="ar">${WORD} · the judge</span>`)),
+  planted("a spaced ancestor", "[arabic-wordmark] /index.html: an inline letter-spacing", pageOf(`<div style="letter-spacing:0.06em">${RUN}</div>`)),
+  planted("a rule without the family", "[arabic-wordmark] /index.html: no .wordmark-ar rule", pageOf(RUN, ".wordmark-ar{letter-spacing:0}")),
+  planted("a rule without zero spacing", "[arabic-wordmark] /index.html: no .wordmark-ar rule", pageOf(RUN, ".wordmark-ar{font-family:var(--font-plex-arabic);letter-spacing:0.06em}")),
+  planted("a linked sheet that was not read", "[arabic-wordmark] /index.html: the stylesheet", `<html><head><link rel="stylesheet" href="/x.css"></head><body>${RUN}</body></html>`),
+  { label: "empty input", input: { pages: new Map(), sheets: new Map() }, expect: "[empty-input]" },
+]);
+
+/** The labels of the planted cases that were not judged as expected; a table holding no planted case is itself one. */
+export const runArabicWordmarkSelfCheck = () =>
+  ARABIC_WORDMARK_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : ARABIC_WORDMARK_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkArabicWordmark(input);
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);
