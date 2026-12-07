@@ -29,6 +29,18 @@ describe("the page-length ceiling (LAND-03)", () => {
   });
 });
 
+describe("the rebased ceilings are never raised (D-02b)", () => {
+  it("stay under the pre-restructure heights, so the landing is never longer than it was", () => {
+    expect(LANDING_BUDGET.ceilings.desktop).toBeLessThan(8146);
+    expect(LANDING_BUDGET.ceilings.mobile).toBeLessThan(14139);
+  });
+
+  it("stay at or under the rebased figures the owner approved", () => {
+    expect(LANDING_BUDGET.ceilings.desktop).toBeLessThanOrEqual(7650);
+    expect(LANDING_BUDGET.ceilings.mobile).toBeLessThanOrEqual(13200);
+  });
+});
+
 describe("the structure budget (LAND-03)", () => {
   it("reads its section ids from pageSections, in order", () => {
     expect(LANDING_BUDGET.sectionIds).toEqual(pageSections.map(({ id }) => id));
