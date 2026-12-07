@@ -493,6 +493,8 @@ REQUIREMENT: Every outcome MUST be told to `onLoad` as a `DevtoolsLoad`: `Loaded
              refuses the options at load. The library MUST print nothing. The state MUST be written before the
              callback runs, so a host's `onLoad` that throws cannot strand the mount in Probing; its error MUST be
              reported to the page's error handler (rethrown on a fresh microtask) and never thrown into the mount.
+             The error of a model that refuses the options at load, which names the field, MUST be reported the
+             same way, so the outcome `Failed { stage: "chunk" }` does not hide the host's typo.
 
 REQUIREMENT: The loaded dock MUST be opened Expanded before its first render (no pill is drawn), MUST replace the
              on-demand handle in the element's record, and MUST leave exactly one `keydown` listener. Focus MUST

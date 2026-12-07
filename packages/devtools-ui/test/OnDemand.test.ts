@@ -68,6 +68,26 @@ const mountInto = (mount: ReturnType<typeof makeMount>["mount"], element: HTMLEl
   return handle;
 };
 
+/**
+ * The errors the mount reports on a fresh microtask, where the page's own handler would see them: the test takes those
+ * `wanted` ones instead of letting the runner count them as its own, and any other error still reaches the runner.
+ */
+const takeReported = (wanted: (error: unknown) => boolean): Array<unknown> => {
+  const reported: Array<unknown> = [];
+  const queue = globalThis.queueMicrotask;
+  vi.stubGlobal("queueMicrotask", (task: () => void) =>
+    queue(() => {
+      try {
+        task();
+      } catch (error) {
+        if (!wanted(error)) throw error;
+        reported.push(error);
+      }
+    }),
+  );
+  return reported;
+};
+
 const CHORD = { code: "KeyQ", altKey: true, shiftKey: true, bubbles: true } as const;
 
 const press = (): Promise<void> => inAct(() => void window.dispatchEvent(new KeyboardEvent("keydown", CHORD)));
@@ -305,20 +325,7 @@ describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
     const { mount, loads } = makeMount();
     const element = host();
     const hostError = new Error("host callback");
-    // The mount reports the host's error on a fresh microtask, where the page's own handler would see it; the test takes
-    // those errors instead of letting the runner count them as its own.
-    const reported: Array<unknown> = [];
-    const queue = globalThis.queueMicrotask;
-    vi.stubGlobal("queueMicrotask", (task: () => void) =>
-      queue(() => {
-        try {
-          task();
-        } catch (error) {
-          if (error !== hostError) throw error;
-          reported.push(error);
-        }
-      }),
-    );
+    const reported = takeReported((error) => error === hostError);
     mountInto(mount, element, {
       url: "/api",
       onLoad: () => {
@@ -337,6 +344,23 @@ describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
     expect(loads()).toBe(1);
     expect(element.children[0]?.shadowRoot?.querySelector('[role="tab"][aria-selected="true"]')).not.toBeNull();
     await vi.waitFor(() => expect(reported).toEqual([hostError, hostError]));
+  });
+
+  it("DVPRE-03: a model that refuses the options at load is Failed at the chunk, leaves the host empty, and its error reaches the page's handler", async () => {
+    stubDiagnostics(() => new Response(BODY, { status: 200 }));
+    const reported = takeReported((error) => error instanceof Error && /capacity/.test(error.message));
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount, loads } = makeMount();
+    const element = host();
+
+    mountInto(mount, element, { url: "/api", capacity: -1, onLoad: (outcome) => outcomes.push(outcome) });
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+
+    expect(outcomes).toEqual([{ _tag: "Failed", stage: "chunk" }]);
+    expect(loads()).toBe(1);
+    expect(element.children.length).toBe(0);
+    await vi.waitFor(() => expect(reported.length).toBe(1));
   });
 
   it("DVPRE-03: configure before the load is kept and the loaded dock shows that source's records", async () => {

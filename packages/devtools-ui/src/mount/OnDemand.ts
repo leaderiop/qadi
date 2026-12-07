@@ -91,18 +91,16 @@ export const makeOnDemandMount =
       if (chord !== undefined) Effect.runSync(Scope.close(chord, Exit.void));
       chord = undefined;
     };
-    // A callback that throws is the host's defect: it is rethrown on a fresh task, where the page's own error handling sees it
-    // (`window.onerror`, a reporter), and never into the mount, which has already written its state.
-    const report = (outcome: DevtoolsLoad) =>
-      Effect.sync(() => options.onLoad?.(outcome)).pipe(
-        Effect.catchCause((cause) =>
-          Effect.sync(() =>
-            queueMicrotask(() => {
-              throw Cause.squash(cause);
-            }),
-          ),
-        ),
+    // A host's defect (a callback that throws, an option the model refuses) is rethrown on a fresh task, where the page's own
+    // error handling sees it (`window.onerror`, a reporter), and never into the mount, which has already written its state.
+    const rethrown = (error: unknown) =>
+      Effect.sync(() =>
+        queueMicrotask(() => {
+          throw error;
+        }),
       );
+    const report = (outcome: DevtoolsLoad) =>
+      Effect.sync(() => options.onLoad?.(outcome)).pipe(Effect.catchCause((cause) => rethrown(Cause.squash(cause))));
 
     // The dock mounts in place of this one: its record replaces ours and its listener the one released here.
     const openWith = (eager: EagerModule, focusIf: () => boolean) =>
@@ -133,10 +131,18 @@ export const makeOnDemandMount =
         if (refused !== undefined) return refused;
         state = "Loading";
         return yield* Effect.tryPromise(load).pipe(
-          Effect.flatMap((eager) =>
-            id === activation ? openWith(eager, focusIf).pipe(Effect.as(DevtoolsLoad.Loaded())) : Effect.succeed(undefined),
-          ),
-          Effect.orElseSucceed(() => DevtoolsLoad.Failed({ stage: "chunk" })),
+          Effect.matchEffect({
+            onFailure: () => Effect.succeed(DevtoolsLoad.Failed({ stage: "chunk" })),
+            onSuccess: (eager) =>
+              id !== activation
+                ? Effect.succeed(undefined)
+                : openWith(eager, focusIf).pipe(
+                    Effect.as(DevtoolsLoad.Loaded()),
+                    // The chunk loaded and the model refused the options it was handed, which is the host's: the error
+                    // names the field, so it goes to the page's handler, and the outcome stays the closed `chunk` one.
+                    Effect.catch((error) => rethrown(error.cause).pipe(Effect.as(DevtoolsLoad.Failed({ stage: "chunk" })))),
+                  ),
+          }),
         );
       });
 
