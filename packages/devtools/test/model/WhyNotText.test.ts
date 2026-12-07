@@ -191,3 +191,60 @@ describe("whyNotText leaves, blockers, omitted and undisclosed", () => {
     );
   });
 });
+
+describe("whyNotText, evaluate all branches", () => {
+  it("the plan sentence says where the runs happen, with the calibration replay counted", () => {
+    assert.strictEqual(
+      whyNotText.evaluateAllPlan({ runs: 4, causesIO: true }),
+      "Evaluate all branches runs 4 evaluations against your live resolvers.",
+    );
+    assert.strictEqual(
+      whyNotText.evaluateAllPlan({ runs: 4, causesIO: false }),
+      "Evaluate all branches runs 4 evaluations, all in this process.",
+    );
+  });
+
+  it("the calibration refusal is a title, a body naming both verdicts and the fields, and a fix", () => {
+    const card = whyNotText.calibrationRefusal({
+      simulated: "Allow",
+      recorded: "Deny",
+      unseeded: ["subject roles", "subject attributes"],
+    });
+
+    assert.strictEqual(card.title, "The simulation does not reproduce this decision.");
+    assert.strictEqual(
+      card.body,
+      "Replaying it with the same input gave Allow where the record says Deny, so a branch result or remedy measured against it could be wrong. These fields were not seeded from the record: subject roles, subject attributes.",
+    );
+    assert.strictEqual(
+      card.fix,
+      "Fix: open it in the Simulator, supply those fields, then evaluate again.",
+    );
+  });
+
+  it("progress, stopping, failure and refusal", () => {
+    assert.strictEqual(whyNotText.evaluating(2, 5), "Evaluating 2 of 5.");
+    assert.strictEqual(whyNotText.stopped(), "Stopped. No branch was changed.");
+    assert.strictEqual(
+      whyNotText.evaluateAllFailed("AttributeResolveError"),
+      "Evaluate all branches could not finish: AttributeResolveError. Nothing above was changed.",
+    );
+    assert.strictEqual(
+      whyNotText.runRefused("the host did not pass a `ports` layer"),
+      "A run would be refused: the host did not pass a `ports` layer",
+    );
+  });
+
+  it("a branch run on request carries a tag and a line saying it is not part of the decision", () => {
+    assert.strictEqual(whyNotText.evaluatedOnRequest(), "evaluated on request");
+    assert.strictEqual(
+      whyNotText.notPartOfDecision(),
+      "Not part of this decision: evaluated afterwards, against the same input.",
+    );
+  });
+
+  it("the announcement counts the branches evaluated", () => {
+    assert.strictEqual(whyNotText.evaluatedAnnouncement(3), "Evaluated 3 branches.");
+    assert.strictEqual(whyNotText.evaluatedAnnouncement(1), "Evaluated 1 branch.");
+  });
+});

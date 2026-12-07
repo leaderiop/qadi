@@ -9,6 +9,7 @@
 import type { InspectNode } from "./Inspect.ts";
 import { WhyNotBlocker } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
+import type { CalibrationRefusal } from "./WhyNotRun.ts";
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
@@ -27,6 +28,25 @@ export interface WhyNotText {
   readonly omitted: (denied: Denied) => string | undefined;
   /** The truncated-trace sentence, shown where no branch can be listed. */
   readonly undisclosed: () => string;
+  /** The sentence before an evaluate-all run: how many evaluations, and whether they reach the host. */
+  readonly evaluateAllPlan: (plan: { readonly runs: number; readonly causesIO: boolean }) => string;
+  /** The card that replaces every branch result when the replay does not reproduce the record. */
+  readonly calibrationRefusal: (refusal: CalibrationRefusal) => {
+    readonly title: string;
+    readonly body: string;
+    readonly fix: string;
+  };
+  readonly evaluating: (done: number, of: number) => string;
+  readonly stopped: () => string;
+  readonly evaluateAllFailed: (error: string) => string;
+  /** The source's reason a run was declined, in the Simulator's wording. */
+  readonly runRefused: (reason: string) => string;
+  /** The tag a branch measured by evaluate-all carries. */
+  readonly evaluatedOnRequest: () => string;
+  /** The muted line under such a branch. */
+  readonly notPartOfDecision: () => string;
+  /** The polite announcement when a run finished. */
+  readonly evaluatedAnnouncement: (branches: number) => string;
 }
 
 /** `1 branch`, `2 branches`: the noun follows the count, and the plural is spelled out. */
@@ -89,4 +109,13 @@ export const whyNotText: WhyNotText = {
       : `${counted(omitted, "more branch", "more branches")} not listed. The list shows the closest ${bound}.`,
   undisclosed: () =>
     "Trace not disclosed below the root, so no branch can be listed. This decision was hydrated from a payload that did not carry one.",
+  evaluateAllPlan: () => "",
+  calibrationRefusal: () => ({ title: "", body: "", fix: "" }),
+  evaluating: () => "",
+  stopped: () => "",
+  evaluateAllFailed: () => "",
+  runRefused: () => "",
+  evaluatedOnRequest: () => "",
+  notPartOfDecision: () => "",
+  evaluatedAnnouncement: () => "",
 };
