@@ -126,6 +126,48 @@ test.describe("1440px and the 48rem boundary", () => {
   }
 });
 
+for (const size of [{ width: 1440, height: 900 }, SIZES_320]) {
+  test(`UI 134: at ${size.width}px the Part 11 section's text is on its 15, 13 and 12px scale`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/compliance/", { waitUntil: "load" });
+    const sizes = await page.locator("#part11 *:not(h2)").evaluateAll((els) =>
+      els
+        .filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== ""))
+        .map((el) => getComputedStyle(el).fontSize),
+    );
+    expect(sizes.length).toBeGreaterThan(100);
+    expect(new Set(sizes)).toStrictEqual(new Set(["15px", "13px", "12px"]));
+  });
+}
+
+test("UI 134: nothing on /compliance/ is set in a weight other than 400 or 600, headings included", async ({ page }) => {
+  await page.goto("/compliance/", { waitUntil: "load" });
+  const weights = await page.locator("main *").evaluateAll((els) =>
+    els
+      .filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== ""))
+      .map((el) => getComputedStyle(el).fontWeight),
+  );
+  expect(new Set(weights)).toStrictEqual(new Set(["400", "600"]));
+});
+
+test("UI 134: from 64rem the Part 11 table is wider than the reading column and stays inside the window", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/compliance/", { waitUntil: "load" });
+  const wide = await page.locator("table.p11").boundingBox();
+  const column = await page.locator("main").boundingBox();
+  if (wide === null || column === null) throw new Error("no box");
+  expect(wide.width).toBeGreaterThan(1000);
+  expect(wide.x).toBeGreaterThanOrEqual(48);
+  await noSidewaysScroll(page, 1440);
+  expect(column.width).toBeLessThanOrEqual(780);
+  for (const width of [1024, 1100]) {
+    await page.setViewportSize({ width, height: 900 });
+    await noSidewaysScroll(page, width);
+    const box = await page.locator("table.p11").boundingBox();
+    expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);
+  }
+});
+
 test.describe("the page's own words and tokens", () => {
   test("LAND-07: the sections are numbered 01 to 05 and Part 11 is 03", async ({ page }) => {
     await page.goto("/compliance/", { waitUntil: "load" });

@@ -110,6 +110,7 @@ const description =
       h1 {
         font-family: var(--font-serif);
         font-size: clamp(2.1rem, 5vw, 2.9rem);
+        font-weight: 600;
         line-height: 1.15;
         margin: 0 0 1.1rem;
         color: var(--text);
@@ -118,6 +119,7 @@ const description =
       h2 {
         font-family: var(--font-serif);
         font-size: clamp(1.4rem, 3vw, 1.7rem);
+        font-weight: 600;
         color: var(--text);
         margin: 0 0 0.35rem;
         display: flex;
@@ -451,9 +453,28 @@ const description =
         line-height: 1.55;
       }
 
-      .p11 code {
+      .p11 code,
+      .disclosures code {
         font-size: 13px;
         overflow-wrap: anywhere;
+      }
+
+      /* The section's heading number and lede sit on the same 15, 13 and 12 scale as the table under them. */
+      #part11 .section-number {
+        font-size: 13px;
+      }
+
+      #part11 .section-lede {
+        font-size: 15px;
+      }
+
+      /* From 64rem the table is wider than the 780px reading column, centred on it, so each row is shorter. The width
+         is read against the window so it never reaches past the page's own side gutters. */
+      @media (min-width: 64rem) {
+        .p11 {
+          width: min(1100px, calc(100vw - 96px));
+          margin-left: calc((100% - min(1100px, 100vw - 96px)) / 2);
+        }
       }
 
       .p11 caption {
