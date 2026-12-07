@@ -16,9 +16,10 @@
  * **Every failure degrades a row or a connection, never the panel.** A frame that does not decode
  * is reported through `onMalformed` and skipped, exactly as the `EventSource` source did.
  */
-import type * as Cause from "effect/Cause";
+import * as Cause from "effect/Cause";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -53,7 +54,8 @@ export interface StreamSourceOptions {
   readonly credentials?: RequestCredentials | undefined;
   /**
    * Request headers, run once per connection attempt so a refreshed token is used on the next
-   * attempt. Absent sends none beyond `accept`.
+   * attempt. Absent sends none beyond `accept`. An effect that fails or dies is an attempt that could not be made
+   * (`Disconnected` with a `Transport` cause): the source backs off and asks again, and is never left waiting.
    */
   readonly headers?: Effect.Effect<Headers.Input> | undefined;
   /** How long to wait for the prelude. Defaults to two seconds. */
@@ -143,8 +145,16 @@ const connect = Effect.fn("qadi.devtools.sourceFromStream.connect")(
   ) {
     const connection = position.connection;
     position.connection += 1;
-    // Run again for every attempt, so a token refreshed since the last one is this request's.
-    const headers = yield* options.headers ?? Effect.succeed({});
+    // Run again for every attempt, so a token refreshed since the last one is this request's. A host effect that fails
+    // or dies (a throwing token read) is an attempt that could not be made, which is the transport's, so the loop backs
+    // off and asks again; an interruption is not an answer and passes through.
+    const ran = yield* Effect.exit(options.headers ?? Effect.succeed({}));
+    if (Exit.isFailure(ran)) {
+      return Cause.hasInterrupts(ran.cause)
+        ? yield* Effect.failCause(ran.cause)
+        : SourceState.Disconnected({ cause: DisconnectCause.Transport() });
+    }
+    const headers = ran.value;
     const request = HttpClientRequest.get(options.url).pipe(
       HttpClientRequest.setHeader("accept", EVENT_STREAM),
       HttpClientRequest.setHeaders(headers),

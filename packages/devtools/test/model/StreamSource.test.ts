@@ -544,6 +544,27 @@ describe("sourceFromStream — states, retry and resume (beh-source, inv-refused
       }).pipe(randomAt(AT_MAX)),
     ));
 
+  it.effect("a headers effect that dies is a failed attempt: Disconnected Transport, no request, and the next attempt still runs", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        let attempts = 0;
+        const { script, source } = unsynced([{ status: 200, open: true }], {
+          headers: Effect.suspend(() => ((attempts += 1) === 1 ? Effect.die("token store down") : Effect.succeed({ authorization: "Bearer two" }))),
+        });
+        const read = yield* source.read;
+        const connection = yield* connectionOf(read);
+        yield* settle;
+        assert.strictEqual(describeState(yield* connection.current), "Disconnected Transport");
+        assert.strictEqual(script.requests.length, 0);
+        yield* TestClock.adjust("500 millis");
+        yield* settle;
+        assert.strictEqual(attempts, 2);
+        assert.strictEqual(script.requests.length, 1);
+        assert.strictEqual(script.requests[0]?.headers["authorization"], "Bearer two");
+        assert.strictEqual(describeState(yield* connection.current), "Connected");
+      }).pipe(randomAt(AT_MAX)),
+    ));
+
   describe("closing the read's scope ends everything it started", () => {
     it.effect("during a backoff sleep: no request follows", () =>
       Effect.gen(function* () {
