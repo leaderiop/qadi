@@ -22,8 +22,8 @@ import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Order from "effect/Order";
-import { forEveryPort } from "@qadi/core";
-import type { DecisionRecord, DecisionRecordOutcome, PortName, SpanValue } from "@qadi/core";
+import { PORTS } from "@qadi/core";
+import type { DecisionRecord, DecisionRecordOutcome, SpanValue } from "@qadi/core";
 import { callsOf, RecordCalls } from "./PortCalls.ts";
 import type {
   NotRetainedReason,
@@ -82,29 +82,20 @@ export const TraceView = Data.taggedEnum<TraceView>();
 /** The two question fields every port's span carries: who asked, and which interpreter. */
 const SHARED_QUESTION_FIELDS: ReadonlySet<string> = new Set(["subjectId", "interpreter"]);
 
-/**
- * The question fields each port's span records, in declared order, without the two every span carries.
- *
- * Read from the port descriptions, so a port's own field is shown without a table here naming it.
- */
-const QUESTION_FIELDS: ReadonlyMap<PortName, ReadonlyArray<string>> = new Map(
-  forEveryPort((d): readonly [PortName, ReadonlyArray<string>] => [
-    d.port,
-    Object.keys(d.attributes.question.fields).filter((key) => !SHARED_QUESTION_FIELDS.has(key)),
-  ]),
-);
-
 const isSpanValue = (value: unknown): value is SpanValue =>
   typeof value === "string" || typeof value === "number" || typeof value === "boolean";
 
 /** What the call asked, from the row: each declared question field that the span recorded. */
 const fieldsOf = (call: PortCall): Readonly<Record<string, SpanValue>> => {
   const recorded = new Map(Object.entries(call));
+  // The port's own question fields, in declared order, read from its description.
   return Object.fromEntries(
-    (QUESTION_FIELDS.get(call._tag) ?? []).flatMap((key): ReadonlyArray<[string, SpanValue]> => {
-      const value = recorded.get(key);
-      return isSpanValue(value) ? [[key, value]] : [];
-    }),
+    Object.keys(PORTS[call._tag].attributes.question.fields)
+      .filter((key) => !SHARED_QUESTION_FIELDS.has(key))
+      .flatMap((key): ReadonlyArray<[string, SpanValue]> => {
+        const value = recorded.get(key);
+        return isSpanValue(value) ? [[key, value]] : [];
+      }),
   );
 };
 

@@ -31,6 +31,7 @@ import {
   hasRelationship,
   makeSubject,
   ObligationRecord,
+  Withheld,
   PortReply,
   portsLayer,
   RelationshipResolverNever,
@@ -164,6 +165,22 @@ describe("one evaluation end to end (DVEXP-03)", () => {
 });
 
 describe("the other states of a record's trace (DVEXP-03)", () => {
+  it.effect("a withheld record keeps its verdict or its error's tag, and takes its time from the collector", () =>
+    Effect.gen(function* () {
+      const { record, log } = yield* runDelayed;
+      const withheld = (kept: "Allow" | "AttributeResolveError") =>
+        timedOf(
+          traceView(timelineOf(new DecisionRecord({ ...record, outcome: new Withheld({ kept }) })), log),
+        ).evaluate;
+
+      assert.deepStrictEqual(withheld("Allow"), { durationMillis: 25, outcome: "Decided", cache: "none" });
+      assert.deepStrictEqual(withheld("AttributeResolveError"), {
+        durationMillis: 25,
+        outcome: "Failed",
+        cache: "none",
+      });
+    }));
+
   it.effect("an evaluation the decision cache answered reads CacheHit with the cache word", () =>
     Effect.gen(function* () {
       const records: Array<DecisionRecord> = [];
