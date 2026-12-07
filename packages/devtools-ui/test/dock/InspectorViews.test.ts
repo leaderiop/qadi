@@ -106,10 +106,14 @@ describe("the sub-view tablist (DVEXP-07)", () => {
   it("is labelled Decision views, has roving tabindex, aria-selected and one tabpanel named by the selected tab", async () => {
     const dock = await selectedDock();
     const list = dock.within.getByRole("tablist", "Decision views");
-    const [explanation, raw] = Array.from(list.querySelectorAll<HTMLElement>("[role=tab]"));
-    expect([explanation?.textContent, raw?.textContent]).toEqual(["Explanation", "Raw JSON"]);
-    expect([explanation?.getAttribute("aria-selected"), raw?.getAttribute("aria-selected")]).toEqual(["true", "false"]);
-    expect([explanation?.tabIndex, raw?.tabIndex]).toEqual([0, -1]);
+    const [explanation, trace, raw] = Array.from(list.querySelectorAll<HTMLElement>("[role=tab]"));
+    expect([explanation?.textContent, trace?.textContent, raw?.textContent]).toEqual(["Explanation", "Trace", "Raw JSON"]);
+    expect([explanation?.getAttribute("aria-selected"), trace?.getAttribute("aria-selected"), raw?.getAttribute("aria-selected")]).toEqual([
+      "true",
+      "false",
+      "false",
+    ]);
+    expect([explanation?.tabIndex, trace?.tabIndex, raw?.tabIndex]).toEqual([0, -1, -1]);
     const panel = dock.within.getByRole("tabpanel", "Explanation");
     expect(panel.getAttribute("id")).toBe(explanation?.getAttribute("aria-controls"));
     expect(panel.tabIndex).toBe(0);
@@ -122,6 +126,9 @@ describe("the sub-view tablist (DVEXP-07)", () => {
         dock.root.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
       );
     await inAct(() => dock.within.getByRole("tab", "Explanation").focus());
+    await press("ArrowRight");
+    expect(dock.within.getByRole("tab", "Trace").getAttribute("aria-selected")).toBe("true");
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tab", "Trace"));
     await press("ArrowRight");
     expect(dock.within.getByRole("tab", "Raw JSON").getAttribute("aria-selected")).toBe("true");
     expect(dock.root.activeElement).toBe(dock.within.getByRole("tab", "Raw JSON"));

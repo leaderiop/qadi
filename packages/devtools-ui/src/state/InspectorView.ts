@@ -15,9 +15,9 @@ import type { CopyResult } from "../Clipboard.ts";
 import { inOrder } from "./Words.ts";
 
 /** The views the Inspector shows one entry in. */
-export type SubView = "whyNot" | "explanation" | "rawJson";
+export type SubView = "whyNot" | "explanation" | "trace" | "rawJson";
 
-const POSITION: Readonly<Record<SubView, number>> = { whyNot: 0, explanation: 1, rawJson: 2 };
+const POSITION: Readonly<Record<SubView, number>> = { whyNot: 0, explanation: 1, trace: 2, rawJson: 3 };
 
 const ORDER: ReadonlyArray<SubView> = inOrder<SubView>(POSITION);
 
@@ -25,6 +25,7 @@ const ORDER: ReadonlyArray<SubView> = inOrder<SubView>(POSITION);
 export const SUB_VIEW_LABELS: Readonly<Record<SubView, string>> = Object.freeze({
   whyNot: "Why not",
   explanation: "Explanation",
+  trace: "Trace",
   rawJson: "Raw JSON",
 });
 

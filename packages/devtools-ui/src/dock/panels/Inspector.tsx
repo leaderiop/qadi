@@ -48,6 +48,7 @@ import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
 import { RawJsonPanel } from "./RawJsonPanel.tsx";
+import { TracePanel } from "./TracePanel.tsx";
 import { WhyNotPanel } from "./WhyNotPanel.tsx";
 import { EnvironmentTag, VerdictTag } from "./VerdictTag.tsx";
 
@@ -205,6 +206,8 @@ function Detail(props: {
           />
         ) : current === "rawJson" ? (
           <RawJsonPanel entry={entry} announce={announce} />
+        ) : current === "trace" ? (
+          <TracePanel model={model} entry={entry} />
         ) : entry._tag === "TimelineDecision" ? (
           <DecisionPanels entry={entry} />
         ) : (

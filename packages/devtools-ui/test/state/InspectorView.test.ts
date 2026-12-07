@@ -12,27 +12,31 @@ const entryOf = (...records: Parameters<typeof ingestAll>[1]): TimelineEntry => 
   return entry;
 };
 
+/** What an allow, a failure and an orphan have: Why not is absent. */
+const WITHOUT_WHY_NOT: ReadonlyArray<SubView> = ["explanation", "trace", "rawJson"];
+
+/** A tablist the key tests move in; it names views and does not depend on which views an entry has. */
 const BOTH: ReadonlyArray<SubView> = ["explanation", "rawJson"];
 
 describe("the sub-views an entry has (DVEXP-07)", () => {
-  it("are Explanation then Raw JSON for an allow, a failure and an orphan, and the first is the default; Why not is absent, not disabled", () => {
+  it("are Explanation, Trace, then Raw JSON for an allow, a failure and an orphan, and the first is the default; Why not is absent, not disabled", () => {
     for (const entry of [entryOf(decisionRecord()), entryOf(failedRecord()), entryOf(obligationRecord())]) {
-      expect(subViewsOf(entry)).toEqual(BOTH);
+      expect(subViewsOf(entry)).toEqual(WITHOUT_WHY_NOT);
       expect(defaultSubView(entry)).toBe("explanation");
     }
   });
 
-  it("are Why not, Explanation, Raw JSON for a recorded denial, and Why not is the default", async () => {
+  it("are Why not, Explanation, Trace, Raw JSON for a recorded denial, and Why not is the default", async () => {
     const entry = entryOf(await deniedRecord());
-    expect(subViewsOf(entry)).toEqual(["whyNot", "explanation", "rawJson"]);
+    expect(subViewsOf(entry)).toEqual(["whyNot", "explanation", "trace", "rawJson"]);
     expect(defaultSubView(entry)).toBe("whyNot");
   });
 
   it("each has a label, and tabs derive distinct ids from the dock's panel id", () => {
-    expect(SUB_VIEW_LABELS).toEqual({ whyNot: "Why not", explanation: "Explanation", rawJson: "Raw JSON" });
+    expect(SUB_VIEW_LABELS).toEqual({ whyNot: "Why not", explanation: "Explanation", trace: "Trace", rawJson: "Raw JSON" });
     expect(
-      new Set([subViewIds("panel-3", "whyNot"), subViewIds("panel-3", "explanation"), subViewIds("panel-3", "rawJson"), subViewPanelId("panel-3")]).size,
-    ).toBe(4);
+      new Set([subViewIds("panel-3", "whyNot"), subViewIds("panel-3", "explanation"), subViewIds("panel-3", "trace"), subViewIds("panel-3", "rawJson"), subViewPanelId("panel-3")]).size,
+    ).toBe(5);
   });
 });
 
