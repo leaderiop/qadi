@@ -1,7 +1,7 @@
 ---
 phase: QD-135-site-ux
 verified: 2026-12-07T19:22:00Z
-status: human_needed
+status: passed
 score: 5/5 must-haves verified
 covered_files:
   - ".planning/phases/QD-135-site-ux/135-01-PLAN.md"
@@ -118,7 +118,7 @@ human_verification:
 
 **Phase Goal:** The site looks and behaves as one product at every viewport width, in every engine and in every share preview.
 **Verified:** 2026-12-07T19:22:00Z (re-verification after gap-closure plan 135-14; the initial verification is preserved below)
-**Status:** human_needed. All five roadmap success criteria hold in the built `dist/` and in tests that ran in three engines. The one open item is the planned real-browser UAT (shipped Safari macOS/iOS and Firefox). No gap blocks the goal.
+**Status:** passed, with the real-browser UAT deferred by the owner (2026-12-07). The verifier returned human_needed: all five roadmap success criteria hold in the built `dist/` and in tests that ran in three engines. The one open item is the planned real-browser UAT (shipped Safari macOS/iOS and Firefox). No gap blocks the goal.
 **Re-verification:** Yes. Human item 2 of the previous report (the remaining 404 route-conflict warning) is closed by 135-14 (a47b89f00): `disable404Route: true`, `docs/404.md` builds `dist/404.html` through the catch-all, `BUILD_WARNING_ALLOW` is empty. I re-checked the commit, the built 404, the gate module, the `check:pr` log and the mutation log myself. See "Re-verification" below.
 
 ## Goal Achievement

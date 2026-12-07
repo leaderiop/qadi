@@ -31,7 +31,7 @@ Owner decisions:
   - the roles code, its diagram and the screen-reader text describe the same graph
   - the architecture deny scenario names the call the policy actually uses
 - [x] **FACT-05**: Hero copy can change without breaking `check-publish-status.mjs`, because the gate no longer matches literal hero text. DoD row 27 is amended in the same change.
-- [ ] **FACT-06**: `apps/website/PRODUCT.md` and `DESIGN.md` match the repo: the package set, no restated dependency versions, the playground exists, and the Plex Sans Arabic wordmark is recorded as an exception.
+- [x] **FACT-06**: `apps/website/PRODUCT.md` and `DESIGN.md` match the repo: the package set, no restated dependency versions, the playground exists, and the Plex Sans Arabic wordmark is recorded as an exception.
 
 ### Site gates (SGATE)
 
@@ -95,12 +95,12 @@ Owner decisions:
 
 ### Site UX (SUX)
 
-- [ ] **SUX-01**: The scroll-spy label and the section rail never overlap content at any viewport width from 360px to 1920px.
-- [ ] **SUX-02**: Every line of the hero code meets WCAG AA contrast, and no line wraps mid-token on mobile.
-- [ ] **SUX-03**: The landing has at most two auto-animated regions, each with a pause control, and honours reduced motion. Page length stays within a budget set in the first plan of the landing phase.
-- [ ] **SUX-04**: The Arabic wordmark قاضي renders with joined letters in Chromium, Firefox and Safari: IBM Plex Sans Arabic, `lang="ar"`, no letter-spacing.
-- [ ] **SUX-05**: The header, with Home and Search, is the same on the landing, docs, blog and compliance pages, and the blog uses the brand fonts.
-- [ ] **SUX-06**: `/favicon.svg` resolves. Every page has an og:image showing the wordmark and title, with no numbers baked in. The site builds with no Starlight 404 warning.
+- [x] **SUX-01**: The scroll-spy label and the section rail never overlap content at any viewport width from 360px to 1920px.
+- [x] **SUX-02**: Every line of the hero code meets WCAG AA contrast, and no line wraps mid-token on mobile.
+- [x] **SUX-03**: The landing has at most two auto-animated regions, each with a pause control, and honours reduced motion. Page length stays within a budget set in the first plan of the landing phase.
+- [x] **SUX-04**: The Arabic wordmark قاضي renders with joined letters in Chromium, Firefox and Safari: IBM Plex Sans Arabic, `lang="ar"`, no letter-spacing.
+- [x] **SUX-05**: The header, with Home and Search, is the same on the landing, docs, blog and compliance pages, and the blog uses the brand fonts.
+- [x] **SUX-06**: `/favicon.svg` resolves. Every page has an og:image showing the wordmark and title, with no numbers baked in. The site builds with no Starlight 404 warning.
 
 ### Docs that teach (LEARN) — last phase, after v1.16 merges
 
@@ -154,7 +154,7 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | FACT-03 | Phase 129 | Complete |
 | FACT-04 | Phase 129 | Complete |
 | FACT-05 | Phase 129 | Complete |
-| FACT-06 | Phase 129 | Pending |
+| FACT-06 | Phase 129 | Complete |
 | SGATE-01 | Phase 130 | Complete |
 | SGATE-02 | Phase 130 | Complete |
 | SGATE-03 | Phase 130 | Complete |
@@ -181,12 +181,12 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | LAND-07 | Phase 134 | Complete |
 | DEVX-01 | Phase 137 | Pending |
 | DEVX-02 | Phase 137 | Pending |
-| SUX-01 | Phase 135 | Pending |
-| SUX-02 | Phase 135 | Pending |
-| SUX-03 | Phase 135 | Pending |
-| SUX-04 | Phase 135 | Pending |
-| SUX-05 | Phase 135 | Pending |
-| SUX-06 | Phase 135 | Pending |
+| SUX-01 | Phase 135 | Complete |
+| SUX-02 | Phase 135 | Complete |
+| SUX-03 | Phase 135 | Complete |
+| SUX-04 | Phase 135 | Complete |
+| SUX-05 | Phase 135 | Complete |
+| SUX-06 | Phase 135 | Complete |
 | LEARN-01 | Phase 136 | Pending |
 | LEARN-02 | Phase 136 | Pending |
 | LEARN-03 | Phase 136 | Pending |

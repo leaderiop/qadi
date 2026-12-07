@@ -563,7 +563,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
 - [x] **Phase 132: Playground core** - On `/playground` a visitor edits a policy, a subject and a resource and sees the real `@qadi/core` decision, trace and explanation, safely, lazily and shareable by URL (completed 2026-12-06)
 - [x] **Phase 133: Playground depth** - Assertions, a trace diff, a "who can do this?" tab, the compiled SQL `WHERE`, and an accessible highlighted editor (completed 2026-12-06)
 - [x] **Phase 134: Landing value** - An outcome-led hero, the reader's problem first, everything visible through index pages, an honest `/compare`, one policy on three surfaces, and a Part 11 control table (completed 2026-12-07)
-- [ ] **Phase 135: Site UX** - No overlap at any width, readable hero code, bounded motion, a joined Arabic wordmark, one header everywhere, and a favicon and og:image on every page
+- [x] **Phase 135: Site UX** - No overlap at any width, readable hero code, bounded motion, a joined Arabic wordmark, one header everywhere, and a favicon and og:image on every page (completed 2026-12-07)
 - [ ] **Phase 136: Docs that teach** - After v1.16 merges: a runnable quickstart, the example walkthrough, an ordered Concepts sidebar, the missing guides, fixed examples and one pack routine
 - [ ] **Phase 137: Devtools showcase** - After v1.16 merges: concrete debugging stories told with real captures of the dock, linked from the landing and from the devtools page
 
@@ -823,22 +823,23 @@ Plans:
   4. The header, with Home and Search, is the same on the landing, docs, blog and compliance pages, and the blog uses the brand fonts (SUX-05).
   5. `/favicon.svg` resolves, every page has an og:image showing the wordmark and title with no numbers baked in, and the site builds with no Starlight 404 warning (SUX-06).
 
-**Plans**: 13 plans
+**Plans**: 14/14 plans complete
 
 Plans:
-- [ ] 135-01-PLAN.md — Self-hosted faces through Astro's Fonts API; three-engine heights; the hero code scrolls inside itself
-- [ ] 135-02-PLAN.md — The Arabic wordmark component; Firefox and WebKit projects; `[arabic-wordmark]`; Search, 404 and i18n trials
-- [ ] 135-03-PLAN.md — One standalone shell (`SitePage`) and one link list on every page
-- [ ] 135-04-PLAN.md — The blog on the shell in the brand faces; one head helper
-- [ ] 135-05-PLAN.md — The header at every width, docs parity, 44 px targets, `[site-header]`
-- [ ] 135-06-PLAN.md — Search on every header, indexed standalone pages, `#search`
-- [ ] 135-07-PLAN.md — The standalone mobile menu; the six-page check at 360 px
-- [ ] 135-08-PLAN.md — The section rail and its label; the hero-code matrix and contrast specs
-- [ ] 135-09-PLAN.md — Motion and page length in three engines; the spacing trim
-- [ ] 135-10-PLAN.md — Favicon, apple-touch icon, `[head-asset]`; the `canvaskit-wasm` checkpoint
-- [ ] 135-11-PLAN.md — Per-page og cards and `[og-meta]`
-- [ ] 135-12-PLAN.md — The branded 404 and `[build-warning]`
-- [ ] 135-13-PLAN.md — DESIGN.md, PRODUCT.md, the DoD rows, one CCR, the UAT file
+- [x] 135-01-PLAN.md — Self-hosted faces through Astro's Fonts API; three-engine heights; the hero code scrolls inside itself
+- [x] 135-02-PLAN.md — The Arabic wordmark component; Firefox and WebKit projects; `[arabic-wordmark]`; Search, 404 and i18n trials
+- [x] 135-03-PLAN.md — One standalone shell (`SitePage`) and one link list on every page
+- [x] 135-04-PLAN.md — The blog on the shell in the brand faces; one head helper
+- [x] 135-05-PLAN.md — The header at every width, docs parity, 44 px targets, `[site-header]`
+- [x] 135-06-PLAN.md — Search on every header, indexed standalone pages, `#search`
+- [x] 135-07-PLAN.md — The standalone mobile menu; the six-page check at 360 px
+- [x] 135-08-PLAN.md — The section rail and its label; the hero-code matrix and contrast specs
+- [x] 135-09-PLAN.md — Motion and page length in three engines; the spacing trim
+- [x] 135-10-PLAN.md — Favicon, apple-touch icon, `[head-asset]`; the `canvaskit-wasm` checkpoint
+- [x] 135-11-PLAN.md — Per-page og cards and `[og-meta]`
+- [x] 135-12-PLAN.md — The branded 404 and `[build-warning]`
+- [x] 135-13-PLAN.md — DESIGN.md, PRODUCT.md, the DoD rows, one CCR, the UAT file
+- [x] 135-14 (gap closure, no PLAN file) — `disable404Route: true`: the build prints no 404 warning, `[build-warning]`'s allow-list is empty
 
 **UI hint**: yes
 
@@ -886,6 +887,6 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 132. Playground core | 10/10 | Complete    | 2026-12-06 |
 | 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
 | 134. Landing value | 11/11 | Complete    | 2026-12-07 |
-| 135. Site UX | 0/TBD | Not started | - |
+| 135. Site UX | 14/14 | Complete    | 2026-12-07 |
 | 136. Docs that teach | 0/TBD | Not started | - |
 | 137. Devtools showcase | 0/TBD | Not started | - |
