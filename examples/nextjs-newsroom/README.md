@@ -317,3 +317,10 @@ instrumented build renders. On a host where 3211 is held (an ssh tunnel, say), r
 specs from an untracked copy of the config and of `e2e/` with `3211` replaced by `3299` and
 `3212` by `3298` (the specs name the port in a few direct `fetch` calls); never edit the
 committed config for it.
+
+Both servers start for every run, `--project chromium` included, and `next dev` takes the lock `.next/dev/lock`,
+so the e2e run needs that lock free: a `pnpm dev` of this example (port 3210) running beside it makes the e2e's
+`next dev` exit with "already running in this directory", and Playwright then fails the whole run, the
+production project too. Stop your own dev server first. Nothing is corrupted when both run: `next dev` keeps its
+build in `.next/dev` and `next start` reads only the production `.next`; `next dev` does rewrite the ignored
+`next-env.d.ts` to point at `.next/dev/types`.
