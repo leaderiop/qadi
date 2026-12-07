@@ -527,6 +527,17 @@ describe("makeDecisionLog — cursors and resume", () => {
       assert.deepStrictEqual(backlog.map((entry) => entry.cursor), [{ epoch: 1_700_000_000_000, seq: 1 }]);
     }));
 
+  it.effect("the log states its own epoch, the one its first cursor carries (ADR-QD-245, DVPRE-01)", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(1_234);
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      yield* log.ingest(obligations("a"));
+
+      const { backlog } = yield* Effect.scoped(log.readEntries());
+      assert.strictEqual(log.epoch, 1_234);
+      assert.strictEqual(backlog[0]?.cursor.epoch, log.epoch);
+    }));
+
   it.effect("every entry carries its cursor, backlog and live, in arrival order", () =>
     Effect.gen(function* () {
       const log = yield* makeDecisionLog({ environment: "Server" });

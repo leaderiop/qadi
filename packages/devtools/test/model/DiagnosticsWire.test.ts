@@ -114,6 +114,26 @@ describe("a reading crosses the wire and decodes back (BEH-QD-915)", () => {
       assert.notProperty(body, "portCalls");
     }));
 
+  it.effect("a log identity crosses as the environment and epoch keys and decodes back (ADR-QD-245, DVPRE-01)", () =>
+    Effect.gen(function* () {
+      const read = yield* makeDiagnosticsRead({ log: { environment: "Server", epoch: 1234 } });
+
+      const body = decoded(yield* bodyOf(read));
+
+      assert.strictEqual(body.environment, "Server");
+      assert.strictEqual(body.epoch, 1234);
+    }));
+
+  it.effect("with no log option the body has neither identity key (ADR-QD-245, DVPRE-01)", () =>
+    Effect.gen(function* () {
+      const read = yield* makeDiagnosticsRead();
+
+      const body = decoded(yield* bodyOf(read));
+
+      assert.notProperty(body, "environment");
+      assert.notProperty(body, "epoch");
+    }));
+
   it.effect("the layer is built once across three reads", () =>
     Effect.gen(function* () {
       let builds = 0;
@@ -271,6 +291,24 @@ describe("a body the wire does not state is refused, never thrown (BEH-QD-915)",
 
   it("an undeclared top-level key is Malformed", () => {
     const result = decodeDiagnostics('{"wiring":{"_tag":"NotHanded"},"activity":[],"extra":1}');
+
+    assert.isTrue(Result.isFailure(result));
+    if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");
+  });
+
+  it("a body with both identity keys decodes, and one with neither still does (ADR-QD-245, DVPRE-01)", () => {
+    const both = decodeDiagnostics('{"wiring":{"_tag":"NotHanded"},"activity":[],"environment":"Server","epoch":7}');
+
+    assert.isTrue(Result.isSuccess(both));
+    assert.isTrue(Result.isSuccess(decodeDiagnostics(valid)));
+  });
+
+  it.each([
+    ['"environment":1'],
+    ['"epoch":"x"'],
+    ['"epoch":null'],
+  ])("an identity key of the wrong type, %s, is Malformed (ADR-QD-245, DVPRE-01)", (key) => {
+    const result = decodeDiagnostics(`{"wiring":{"_tag":"NotHanded"},"activity":[],${key}}`);
 
     assert.isTrue(Result.isFailure(result));
     if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");

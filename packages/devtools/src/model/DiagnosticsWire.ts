@@ -107,12 +107,15 @@ const PortCallsWire = Schema.Struct({
  * A diagnostics reading as it crosses the wire.
  *
  * Closed at every level: the client's strict decode refuses a key it does not name. `portCalls` is
- * absent when no collector was handed over.
+ * absent when no collector was handed over. `environment` and `epoch` name the log the reading's
+ * routes serve and are written both or neither (ADR-QD-245).
  */
 export const DiagnosticsWire = Schema.Struct({
   wiring: WiringReadWire,
   activity: Schema.Array(PortActivityWire),
   portCalls: Schema.optionalKey(PortCallsWire),
+  environment: Schema.optionalKey(Schema.String),
+  epoch: Schema.optionalKey(Schema.Finite),
 });
 export type DiagnosticsWire = typeof DiagnosticsWire.Type;
 
@@ -131,6 +134,13 @@ export interface DiagnosticsReadOptions extends Pick<DiagnosticsOptions, "layer"
    * Applied to every row of every read, before it is encoded.
    */
   readonly redaction?: Redaction | undefined;
+  /**
+   * The identity of the log the reading's routes serve, set by the server preset.
+   *
+   * Written onto every answer as `environment` and `epoch`, both or neither: given none, neither key
+   * is written and the wire is the one a host without a preset serves.
+   */
+  readonly log?: { readonly environment: string; readonly epoch: number } | undefined;
 }
 
 const portReportOf = (row: PortReport & SameKeys<PortReport, WirePortReport>): WirePortReport => ({
@@ -233,12 +243,14 @@ export const makeDiagnosticsRead = Effect.fn("qadi.devtools.makeDiagnosticsRead"
   const wiring: Effect.Effect<WiringRead> = yield* wiringReader(options?.layer);
   const redaction = options?.redaction ?? NO_REDACTION;
   const collector = options?.collector;
+  const identity = options?.log === undefined ? {} : { environment: options.log.environment, epoch: options.log.epoch };
   return Effect.gen(function* () {
     const log = collector === undefined ? undefined : yield* collector.snapshot;
     const wire: DiagnosticsWire = {
       wiring: wiringOf(yield* wiring),
       activity: (yield* portActivity).map(activityOf),
       ...(log === undefined ? {} : { portCalls: portCallsOf(log, redaction) }),
+      ...identity,
     };
     return yield* Result.match(encodeWire(wire), {
       onFailure: (error) => Effect.die(error),

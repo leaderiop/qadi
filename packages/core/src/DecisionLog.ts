@@ -168,6 +168,8 @@ export interface DecisionLog {
    * arrives on each record, and over SSE inside each frame's envelope.
    */
   readonly environment: string;
+  /** The `Clock` time this log was made: the epoch every cursor it hands out carries. */
+  readonly epoch: number;
   /**
    * What this log's readers may see of a record; `NO_REDACTION` when none was declared.
    *
@@ -383,6 +385,7 @@ export const makeDecisionLog = (options: {
 
     return {
       environment: options.environment,
+      epoch,
       redaction,
       capacity,
       layer: Layer.succeed(DecisionSink, {
