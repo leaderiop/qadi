@@ -193,3 +193,24 @@ None beyond the plan's register. T-123-42 is mitigated by the network spec (non-
 *Completed: 2026-12-07*
 
 ## Self-Check: PASSED
+
+## Follow-up: owner decisions (2026-12-07)
+
+The owner closed plan 17's two open items (D5 above, and Deviation 1's consequence). Code commit `1d491bb19`.
+
+**1. Backlog specs run on the development server.** Production stays at `allowInProduction: ["decisions", "diagnostics"]`; `backlog` was not added. `playwright.config.ts` now has a second project, `development` (`testMatch: dev/**/*.spec.ts`, 90 s timeout for first-compile), and a second `webServer` (`next dev --port 3212`); the `chromium` project ignores `**/dev/**`. The two specs moved from `e2e/decision-log.spec.ts` to `e2e/dev/decision-backlog.spec.ts` with the same describe, titles and assertions:
+- `/api/__decisions/backlog decodes, element by element`
+- `/api/__decisions/backlog refuses a reader without devtools:read`
+
+**2. Lens: production accepted, geometry proven on development.** The five production lens bodies stay as plan 17 left them (`guards 0`, an enabled `Lens` toggle); their titles now say so (old -> new):
+- `instrumentation renders a marker, and it generates no box` -> `a production build renders no marker, so none can generate a box`
+- `a Range over its contents has a real box` -> `a production dock reads guards 0, with no marker whose contents a Range could measure`
+- `a point inside that box walks up to the marker` -> `a production dock's Lens toggle is enabled, with no marker for a point to walk up to`
+- `the toolbar Lens draws a box over a guard, in the overlay's own shadow root` -> `in a production build the toolbar Lens draws no box, only the overlay's own shadow root host`
+- `turning the Lens off removes the overlay` -> `in a production build turning the Lens off leaves it unpressed and no box drawn`
+
+`uninstrumented, there is no marker at all` is unchanged. New `e2e/dev/lens-geometry.spec.ts` (one test, development project): with `instrument` on, the first `[data-qadi-gate]` marker is `display: contents`, has a 0x0 own box, and a `Range` over its contents has a non-empty box (assertions from the 123-01-base lens spec). The README names both projects and the 3298 copy.
+
+**Verification** (throwaway copies on 3299 and 3298, deleted after; ports confirmed free): `chromium` 39 passed, `development` 3 passed, 42 of 42 (D5 now passes). Example `tsc` clean; `check-house-style.mjs` and `check-dod-table.mjs` clean. The `test(` diff against `6b8fe600d` touches only the two backlog specs (moved) and the five lens titles.
+
+**Noted, not changed:** `next dev` logs a cross-origin warning for `/_next/hmr` from `127.0.0.1`; harmless to the specs, and `allowedDevOrigins` in `next.config.ts` is outside this change.
