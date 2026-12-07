@@ -36,6 +36,9 @@ export default defineConfig({
   webServer: {
     command: "node dist-e2e/server/main.js",
     url: "http://localhost:3221",
+    // The server reads this variable through `Config`: production mounts only the decisions and diagnostics routes, and
+    // the page's dock is the on-demand one, which draws nothing until the diagnostics route answers 200.
+    env: { NODE_ENV: "production" },
     reuseExistingServer: false,
     timeout: 60_000,
   },

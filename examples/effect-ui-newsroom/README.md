@@ -12,8 +12,10 @@ pnpm --filter @qadi/example-effect-ui dev           # http://localhost:3221
 pnpm --filter @qadi/example-effect-ui check         # step 16 of `pnpm check`
 ```
 
-`dev` is a production build followed by the server (`PORT` overrides 3221; the
-Next.js newsroom uses 3211). The example consumes `@qadi/*` through their `exports`
+`dev` is a development-mode build followed by the server started with `NODE_ENV=development`
+(`PORT` overrides 3221; the Next.js newsroom uses 3211), so the dock is the eager one with the
+gate registry, and the server mounts all four devtools routes. `pnpm build` and `start` are the
+production pair. The example consumes `@qadi/*` through their `exports`
 maps against the emitted `lib/`, as any other consumer does, so `pnpm build` comes
 first.
 
@@ -87,33 +89,59 @@ look for it in every place a browser could receive it.
 
 ## The devtools dock
 
+Two calls set it up. The server makes one `devtoolsServer` per app build (`src/server/app.ts`) and mounts its
+`routes`, and the page hands `devtoolsMount` four values (`src/ui/Devtools.ts`):
+
+```ts
+// server: one log, one port-call collector and the guarded routes over them
+const devtools = devtoolsServer({
+  environment: "Server",
+  capacity: 500,
+  redact: NO_REDACTION,
+  permission: readDevtools,
+  policy: canReadDevtools,
+  ...deployment, // from NODE_ENV, below
+});
+// provide devtools.layer where the evaluations record, and mount devtools.routes
+
+// page: the element's mount
+host.onMount(devtoolsMount({ url: "/", gates, subjectKey, catalog }));
+```
+
 `src/ui/Devtools.ts` renders one empty `div`, and `devtoolsMount` from `@qadi/devtools-ui/effect-ui`
 puts the dock on it once the browser has committed the element. A mount never runs on the server, so the
 served markup and the markup the browser adopts are identical: the dock adds no client-only element and
-cannot break adoption. The browser entry holds the dock's options (`src/client/devtools.ts`) before the app
-starts; a server render and the in-process tests hold none, so no dock starts there.
+cannot break adoption. The browser entry holds the mount's args (`src/client/devtools.ts`) before the app
+starts; a server render and the in-process tests hold none, so no dock starts there. `url` is the literal
+`"/"` (the routes are at the root, and the island trims the trailing `/`), `subjectKey` is the subject
+state's own key, so a subject switch reconfigures the dock, and the Guards tab's questions are derived from
+`gates` and `catalog` by the wrapper.
 
-- **The stream.** The server keeps one decision log per app build (capacity 500), fed by the evaluation
-  layer's decision sink, and serves `devtoolsRoutes` (`/__decisions`, `/__decisions/backlog`,
-  `/__permissions`) behind `devtools:read`. The editor persona holds the permission; the reporter, the reader
-  and a request with no session are refused `403` (`test/devtools-routes.test.ts`). The dock reads the
-  stream as the session that loaded the page, so after signing in as the editor, reload to read the
-  server's half. The guard is only as strong as the session: the personas are an unsigned selector, so the
-  demo grants `devtools:read` to any visitor who posts `{"user":"editor"}`, and `/__decisions` then serves
-  every recorded decision, other subjects' ids and resources included. A real app puts authentication in
-  front of it.
-- **The gates.** The client makes one `makeGateRegistry()` and hands it to `decisionLayer({ gates })` and to
-  the dock, so every mounted `Can` registers and the status strip counts it.
-- **The Guards tab.** It lists a guard under the question it asks, and an Effect UI gate has no atom set
-  to read the asked questions from, so `src/client/devtools.ts` derives them from the registered gates (each
-  gate's policy reference, resolved through the catalog, once per question).
+- **`deployment` from `NODE_ENV`.** The server reads `NODE_ENV` through `Config` (default `development`):
+  `production` mounts only `allowInProduction: ["decisions", "diagnostics"]`, and anything else mounts all
+  four routes. Each mounted route still re-authorizes `devtools:read` on every request; the list names
+  exposure and relaxes no guard. So in production `/__decisions/backlog` and `/__permissions` are `404`,
+  and `/__decisions` and `/__diagnostics` answer `200` to the editor persona and `403` to the reporter, the
+  reader and a request with no session (`test/devtools-routes.test.ts`). The guard is only as strong as the
+  session: the personas are an unsigned selector, so the demo grants `devtools:read` to any visitor who
+  posts `{"user":"editor"}`, and `/__decisions` then serves every recorded decision, other subjects' ids and
+  resources included. A real app puts authentication in front of it.
+- **The gate registry, in development only.** The client makes one `makeGateRegistry()` and hands it to
+  `decisionLayer({ gates })` and to the dock only when `import.meta.env.DEV` is true, so `pnpm dev` lists
+  every mounted `Can` in the Guards tab and a production build makes no registry and says
+  `no guard registry`.
+- **Production loads the dock on demand.** A production bundle gets the on-demand mount: the page is Dormant
+  at load (no pill, no shadow root), the chord (`Alt+Shift+Q`) asks `/__diagnostics`, and only a `200` loads
+  the dock's chunk. A subject without `devtools:read` gets a `403`, no dock and no dock code. `pnpm check`
+  proves it twice: `scripts/check-bundle-sentinel.mjs` finds the renderer's sentinel only behind a dynamic
+  `import()` in the e2e client build, and `e2e/devtools.spec.ts` reads every script response (none holds
+  the sentinel before the `200`, and none ever does for the reporter) and the page's global names and symbols
+  before the chord and after the load or the refusal.
 - **Not locatable.** An Effect UI `Can` is headless: it has no node of its own, so the lens cannot outline it.
-  The Guards tab lists each one as `not locatable: headless, it has no node of its own`, and its highlight
-  control says there is nothing to point at. `e2e/devtools.spec.ts` asserts that listing, never an outline.
-- **No production gate.** The dock is in the client bundle for every visitor, behind the server's
-  `devtools:read` for what it can read. Gating it for production is a later phase's work.
+  A development build's Guards tab lists each one as `not locatable: headless, it has no node of its own`,
+  and its highlight control says there is nothing to point at.
 
-Open the dock from its pill, or with `Alt+Shift+Q`.
+Open the dock with `Alt+Shift+Q`, or from its pill once it has loaded.
 
 ---
 
@@ -148,13 +176,13 @@ Open the dock from its pill, or with `Alt+Shift+Q`.
 
 | Path | What it is |
 | ---- | ---------- |
-| `src/server/app.ts` | The app as one layer: the pages, the session routes, `/__decide`, the two guarded routes, the decision log and the devtools routes. Runtime-neutral; tests drive it through `HttpRouter.toWebHandler`. |
+| `src/server/app.ts` | The app as one layer: the pages, the session routes, `/__decide`, the two guarded routes, the `devtoolsServer` log and its guarded routes. Runtime-neutral; tests drive it through `HttpRouter.toWebHandler`. |
 | `src/server/main.ts` | The Node entry: the server, the signal handling and the build's files. The only Node file. |
 | `src/server/page.ts` | One render per request: the markup, the embedded page state and the cache headers (`private, no-store`, `Vary: Cookie`). |
 | `src/server/session.ts` | The two cookies, the demo subject extractor and the session routes. |
 | `src/client/start.ts` | `readPageState`, then `Adopt` hydrates and `Fresh` empties the container and mounts. |
 | `src/ui/` | The components: `Desk`, `Article`, `Toolbar`, and `App`, whose subscriptions re-read the cookie on `pageshow`, `visibilitychange` and `focus`. |
-| `src/ui/Devtools.ts`, `src/client/devtools.ts` | The dock's host element and the options the browser hands it: the stream, the gate registry and the questions its gates ask. |
+| `src/ui/Devtools.ts`, `src/client/devtools.ts` | The dock's host element and the args the browser hands `devtoolsMount`: the base url, the gate registry (development only) and the catalog. |
 | `src/domain/` | The catalog, the `devtools:read` permission, the 200 deterministic articles and the three demo users. |
 
 ---
@@ -189,4 +217,5 @@ saying so, on an older Node.
 
 `pnpm check` runs all of it as one step, named by command:
 `pnpm --filter @qadi/example-effect-ui check` (typecheck, the vitest suite with the bundle test, the
-e2e build, then Playwright on port 3221).
+e2e build, the bundle sentinel, then Playwright on port 3221 against a server running with
+`NODE_ENV=production`).

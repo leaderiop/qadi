@@ -1,14 +1,16 @@
 /**
- * The Qadi devtools dock in the Effect UI newsroom, in a real browser.
+ * The Qadi devtools dock in the Effect UI newsroom, in a real browser, on the production build.
  *
  * The dock is mounted by `devtoolsMount` on one element of the app and draws inside an open shadow root,
- * which Playwright's role and CSS engines pierce. Three claims need an engine and a server: the dock reads the
- * server's decision stream as a subject who holds `devtools:read`, it states the refusal for one who does not,
- * and the Guards tab lists the page's `Can` gates.
+ * which Playwright's role and CSS engines pierce. The server runs with the production deployment, so the page's
+ * dock is the on-demand one (ADR-QD-245, DVPRE-04): Dormant at load, it asks `/__diagnostics` when the chord is
+ * pressed and loads the dock only on a 200, which a subject holding `devtools:read` gets and any other does not.
+ * Four claims need an engine and a server: the page is Dormant until the chord, the dock reads the server's
+ * decision stream for a subject who holds `devtools:read`, a subject who does not gets no dock and no dock code
+ * (DVPRE-03), and the page's globals are the same before the chord and after the load or the refusal.
  *
- * An Effect UI gate is headless: it has no node of its own, so the lens cannot outline it. The Guards tab
- * therefore lists each one as not locatable, with its reason, and this file asserts that listing and never
- * an outline.
+ * A production build makes no gate registry, so the Guards tab says there is none; an Effect UI gate is headless,
+ * and a development build's registry lists each one as not locatable, which `packages/devtools-ui` pins.
  *
  * A signed-in page is made with `page.request.post("/session", ...)`, which fills the cookie jar the page uses.
  */
@@ -22,22 +24,85 @@ const ARTICLE = `/articles/${karimPoliticsDraft.id}`;
 /** The default toggle chord, pressed by code, which Alt+Shift+Q on macOS does not change. */
 const TOGGLE_CHORD = "Alt+Shift+KeyQ";
 
+/** The string the dock's renderer writes into the DOM it builds, which only the dock's own chunk may hold. */
+const SENTINEL = "qadi-dock-renderer";
+
+/** The diagnostics route the chord probes. */
+const PROBE = "/__diagnostics";
+
 const signIn = async (page: Page, user: Persona): Promise<void> => {
   expect((await page.request.post("/session", { data: { user } })).status()).toBe(204);
 };
 
-/** The collapsed dock's pill: present once the island has mounted, whether or not the dock is open. */
+/** The collapsed dock's pill: a production page draws none before the dock has loaded. */
 const pill = (page: Page): Locator => page.locator('button[data-focus="pill"]');
 
 /** The open dock. */
 const dock = (page: Page): Locator => page.getByRole("region", { name: "Qadi devtools" });
 
-/** Waits for the island to mount, then opens the dock with the toggle chord. */
+/**
+ * Opens the dock with the toggle chord.
+ *
+ * The page is Dormant at load: the chord probes the diagnostics route and loads the dock on a 200, and a chord
+ * pressed before the page has mounted reaches no listener. So the chord is pressed again while no dock shows; one
+ * pressed during a probe or a load is ignored, and the dock is never open when it is pressed, so it never closes
+ * what it opened.
+ */
 const openDock = async (page: Page): Promise<void> => {
-  await expect(pill(page)).toBeVisible();
-  await page.keyboard.press(TOGGLE_CHORD);
-  await expect(dock(page)).toBeVisible();
+  await expect(async () => {
+    if ((await dock(page).count()) === 0) await page.keyboard.press(TOGGLE_CHORD);
+    await expect(dock(page)).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 20_000 });
 };
+
+/** How many elements in the page hold a shadow root: the dock's host once it has loaded, and nothing else. */
+const shadowHostCount = (page: Page): Promise<number> =>
+  page.evaluate(() => Array.from(document.querySelectorAll("*")).filter((element) => element.shadowRoot !== null).length);
+
+interface Seen {
+  /** The order the response arrived in, across scripts and probes. */
+  readonly order: number;
+  readonly url: string;
+  readonly text: string;
+}
+
+/**
+ * Collects every script response body and every probe answer from now on, each with its arrival order,
+ * so a claim can say which came before the probe's answer.
+ */
+const watchNetwork = (page: Page) => {
+  let order = 0;
+  const scripts: Array<Promise<Seen>> = [];
+  const probes: Array<{ readonly order: number; readonly status: number }> = [];
+  page.on("response", (response) => {
+    const at = (order += 1);
+    if (response.request().resourceType() === "script") {
+      scripts.push(response.text().then((text) => ({ order: at, url: response.url(), text })));
+    }
+    if (new URL(response.url()).pathname === PROBE) probes.push({ order: at, status: response.status() });
+  });
+  return { scripts: () => Promise.all(scripts), probes };
+};
+
+/** Presses the chord until the page's probe has been answered, which a press before the page mounted does not start. */
+const probeOnce = async (page: Page, probes: ReadonlyArray<unknown>): Promise<void> => {
+  await expect
+    .poll(
+      async () => {
+        if (probes.length === 0) await page.keyboard.press(TOGGLE_CHORD);
+        return probes.length;
+      },
+      { timeout: 20_000 },
+    )
+    .toBeGreaterThan(0);
+};
+
+/** The page's own global names and symbols, the second as strings so they compare by value. */
+const globals = (page: Page): Promise<{ readonly names: ReadonlyArray<string>; readonly symbols: ReadonlyArray<string> }> =>
+  page.evaluate(() => ({
+    names: Object.getOwnPropertyNames(window).sort(),
+    symbols: Object.getOwnPropertySymbols(window).map(String).sort(),
+  }));
 
 test.describe("the dock in the Effect UI newsroom", () => {
   test("the host element is empty on the server and the dock draws after the browser mounts it", async ({ page }) => {
@@ -48,7 +113,12 @@ test.describe("the dock in the Effect UI newsroom", () => {
     expect(served).not.toContain("qadi-devtools");
 
     await page.goto(ARTICLE);
-    await expect(pill(page)).toBeVisible();
+    await expect(page.getByTestId("publish-button")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    // Dormant at load: the mount holds the chord listener and nothing else, so the host element is still empty.
+    await expect(page.locator('[data-testid="devtools-host"] > *')).toHaveCount(0);
+
+    await openDock(page);
     // The island's own host lives inside the element the app rendered.
     await expect(page.locator('[data-testid="devtools-host"] > *')).toHaveCount(1);
   });
@@ -67,38 +137,120 @@ test.describe("the dock in the Effect UI newsroom", () => {
     });
   });
 
-  test("a subject without devtools:read reads the Refused explanation, not a blank log", async ({ page }) => {
+  test("a subject without devtools:read gets a 403 from the probe and no dock, not a blank log", async ({ page }) => {
     await signIn(page, "reporter");
+    const network = watchNetwork(page);
     await page.goto(ARTICLE);
-    await openDock(page);
-    await expect(dock(page).getByRole("region", { name: "The decision stream refused this viewer (403)." })).toBeVisible({
-      timeout: 15_000,
-    });
+    await page.waitForLoadState("networkidle");
+
+    await probeOnce(page, network.probes);
+
+    expect(network.probes.map((probe) => probe.status)).toEqual([403]);
+    // The refusal is settled, and a load that was going to follow it has had its time to start.
+    await page.waitForTimeout(300);
+    await expect(dock(page)).toHaveCount(0);
+    await expect(pill(page)).toHaveCount(0);
+    expect(await shadowHostCount(page)).toBe(0);
   });
 
-  test("the Guards tab lists each Can as not locatable, with its reason, and the lens draws no box for it", async ({ page }) => {
+  test("the Guards tab of a production build, which makes no registry, says there is none", async ({ page }) => {
     await signIn(page, "editor");
     await page.goto(ARTICLE);
     await expect(page.getByTestId("publish-button")).toBeVisible();
     await openDock(page);
 
     await dock(page).getByRole("tab", { name: "Guards" }).click();
-    const instances = dock(page).getByTestId("qadi-instance");
-    await expect(instances.first()).toBeVisible({ timeout: 15_000 });
-    // Every gate the page mounted is listed, each a `Can`, each with the lens's own reason and none with a node.
-    const count = await instances.count();
-    expect(count).toBeGreaterThan(0);
-    for (let index = 0; index < count; index += 1) {
-      const row = instances.nth(index);
-      await expect(row).toContainText("Can");
-      await expect(row.getByTestId("qadi-instance-unlocatable")).toHaveText("not locatable: headless, it has no node of its own");
-    }
-    // No question has a guard to point at, so the highlight control says so and stays inert.
-    await expect(dock(page).getByTestId("qadi-highlight").first()).toHaveAttribute("aria-disabled", "true");
+    // No registry was handed, so no gate is listed and the strip and the lens toggle state it.
+    await expect(dock(page).getByTestId("qadi-instance")).toHaveCount(0);
+    await expect(dock(page).getByText("no guard registry").first()).toBeVisible();
+    await expect(dock(page).getByRole("button", { name: "Lens" })).toHaveAttribute("aria-disabled", "true");
 
-    // Turning the lens on outlines nothing, because there is nothing to outline.
-    await dock(page).getByRole("button", { name: "Lens" }).click();
-    await expect(dock(page).getByRole("button", { name: "Lens" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".qd-lens-host [data-qadi-lens]")).toHaveCount(0);
+    // Pressing the disabled toggle does nothing (forced, because Playwright waits for an enabled control otherwise).
+    await dock(page).getByRole("button", { name: "Lens" }).click({ force: true });
+    await expect(dock(page).getByRole("button", { name: "Lens" })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".qd-lens-host")).toHaveCount(0);
+  });
+});
+
+test.describe("what the network and the page's globals see on the production build (DVPRE-04, DVPRE-03)", () => {
+  test("Dormant at load, with no pill, no region and no shadow root, and the chord then shows the region for the editor", async ({
+    page,
+  }) => {
+    await signIn(page, "editor");
+    await page.goto(ARTICLE);
+    await page.waitForLoadState("networkidle");
+
+    expect(await shadowHostCount(page)).toBe(0);
+    await expect(pill(page)).toHaveCount(0);
+    await expect(dock(page)).toHaveCount(0);
+
+    await openDock(page);
+    expect(await shadowHostCount(page)).toBeGreaterThan(0);
+  });
+
+  test("editor: no script holds the dock's renderer before the probe's 200, and one does after it", async ({ page }) => {
+    await signIn(page, "editor");
+    const network = watchNetwork(page);
+    await page.goto(ARTICLE);
+    await page.waitForLoadState("networkidle");
+
+    await openDock(page);
+    const seen = await network.scripts();
+
+    const answered = network.probes.filter((probe) => probe.status === 200);
+    expect(answered.length).toBeGreaterThan(0);
+    const firstAnswer = Math.min(...answered.map((probe) => probe.order));
+    const holders = (scripts: ReadonlyArray<Seen>) => scripts.filter((script) => script.text.includes(SENTINEL));
+
+    // Not vacuous: scripts did load before the answer, and at least one holds the renderer after it.
+    expect(seen.filter((script) => script.order < firstAnswer).length).toBeGreaterThan(0);
+    expect(holders(seen.filter((script) => script.order < firstAnswer)).map((script) => script.url)).toEqual([]);
+    expect(holders(seen.filter((script) => script.order > firstAnswer)).length).toBeGreaterThan(0);
+  });
+
+  test("reporter: no script ever holds the dock's renderer, before the probe or after its 403", async ({ page }) => {
+    await signIn(page, "reporter");
+    const network = watchNetwork(page);
+    await page.goto(ARTICLE);
+    await page.waitForLoadState("networkidle");
+
+    await probeOnce(page, network.probes);
+    await page.waitForTimeout(300);
+    const seen = await network.scripts();
+
+    expect(network.probes.map((probe) => probe.status)).toEqual([403]);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.filter((script) => script.text.includes(SENTINEL)).map((script) => script.url)).toEqual([]);
+  });
+
+  test("editor: the page's global names and symbols are the same after the dock loaded", async ({ page }) => {
+    await signIn(page, "editor");
+    await page.goto(ARTICLE);
+    await page.waitForLoadState("networkidle");
+    const before = await globals(page);
+
+    await openDock(page);
+    const after = await globals(page);
+
+    // A name or symbol the load adds is a finding, named here, and never excluded.
+    expect(after.names.filter((name) => !before.names.includes(name))).toEqual([]);
+    expect(after.symbols.filter((symbol) => !before.symbols.includes(symbol))).toEqual([]);
+    expect(after).toEqual(before);
+  });
+
+  test("reporter: the page's global names and symbols are the same after the probe was refused", async ({ page }) => {
+    await signIn(page, "reporter");
+    const network = watchNetwork(page);
+    await page.goto(ARTICLE);
+    await page.waitForLoadState("networkidle");
+    const before = await globals(page);
+
+    await probeOnce(page, network.probes);
+    await page.waitForTimeout(300);
+    const after = await globals(page);
+
+    expect(after.names.filter((name) => !before.names.includes(name))).toEqual([]);
+    expect(after.symbols.filter((symbol) => !before.symbols.includes(symbol))).toEqual([]);
+    expect(after).toEqual(before);
   });
 });
