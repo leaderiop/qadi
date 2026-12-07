@@ -7,7 +7,9 @@
  * and returns a handle; `unmount` interrupts the program's fiber, which closes the scope
  * (the model, its listeners and every finalizer the renderer registered) and removes the host.
  * Nothing here decides an authorization question (INV-QD-479): the model is handed the host's
- * inputs and the renderer the model.
+ * inputs and the renderer the model. The model, the preset's source and poll, the lens and the drawn
+ * tree live in a run, a child scope a new `subjectKey` closes before the next subject's run is drawn
+ * (ADR-QD-245, DVPRE-02); the host element, its root, the shell and the chord outlive every run.
  *
  * The root is open (INV-QD-476): a closed root breaks Playwright, axe and the lens, and gains
  * no security against a same-origin host. A second mount on one element throws, and the record
@@ -21,12 +23,12 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Predicate from "effect/Predicate";
 import * as PubSub from "effect/PubSub";
-import type * as Scope from "effect/Scope";
+import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { resolveRoleGraph } from "@qadi/core";
 import type { Role } from "@qadi/core";
 import { makeDockModel, makeExternalStore } from "@qadi/devtools";
-import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore } from "@qadi/devtools";
+import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore, Source } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
@@ -135,13 +137,14 @@ export const nextFrame: Effect.Effect<void> = Effect.callback<void>((resume, _si
 const describeElement = (element: Element): string =>
   element.id === "" ? element.tagName : `${element.tagName}#${element.id}`;
 
-/** The model's own inputs: the host props, the shell and the preset's address are not the model's. */
+/** The model's own inputs: the host props, the shell, the preset's address and the subject's key are not the model's. */
 const modelInputsOf = ({
   unknownParents: _p,
   onInvalidate: _i,
   shell: _s,
   url: _u,
   headers: _h,
+  subjectKey: _k,
   ...inputs
 }: IslandOptions) => inputs;
 
@@ -170,12 +173,43 @@ const unknownParentsOf = (roles: ReadonlyArray<Role> | undefined): ReadonlyArray
 const droppedParentsFor = (options: IslandOptions): ReadonlyArray<string> =>
   options.unknownParents ?? unknownParentsOf(options.catalogue?.roles);
 
+/** A poll of the server's reading, and what it asks. */
+interface Poll {
+  readonly target: PollTarget;
+  readonly fiber: Fiber.Fiber<never>;
+}
+
+/**
+ * One subject's dock: its model and the preset's source and poll, in a scope a new `subjectKey` closes (ADR-QD-245, DVPRE-02).
+ *
+ * `options`, `poll` and `polled` move with a `configure` under the same key and with the poll's answers; a run is
+ * never handed another subject's options, so an answer that lands on a replaced run reads its own subject's.
+ */
+interface Run {
+  readonly scope: Scope.Closeable;
+  readonly model: DockModel;
+  readonly source: (options: IslandOptions) => Source | undefined;
+  options: IslandOptions;
+  poll: Poll | undefined;
+  polled: DiagnosticsReading | undefined;
+}
+
+/** What the mount keeps across runs: its scope, and how it draws a run with the shell and sessions it built once. */
+interface Outer {
+  readonly scope: Scope.Scope;
+  readonly draw: (run: Run) => Effect.Effect<void>;
+}
+
 /**
  * Mounts the dock into `element` through `renderer` and returns its handle.
  *
  * Throws when `element` already holds a mount, when an option can never be right
  * (`validateMountOptions`), and when the model refuses its inputs; in each case no host is left
  * behind and the element is not recorded.
+ *
+ * The host element, its root, the stylesheet, the preferences, the shell and the chord listener are the
+ * mount's; the model, the preset's source and poll, the lens and the renderer are a run's, built again when
+ * `subjectKey` changes (ADR-QD-245, DVPRE-02).
  */
 export const mountIsland = (
   element: Element,
@@ -190,51 +224,91 @@ export const mountIsland = (
   element.appendChild(host);
   const root = host.attachShadow({ mode: "open" });
   let nextId = 0;
-  let model: DockModel | undefined;
   let shellSessions: ShellSessions | undefined;
+  let outer: Outer | undefined;
+  // The run `configure` reaches: the one drawn, or the one a rebuild opened and has not drawn yet.
+  let run: Run | undefined;
+  // The rebuild in flight; the next one waits for it, so the runs close in the order they were replaced.
+  let rebuilding: Fiber.Fiber<void> | undefined;
   // The model's refusal of its inputs, kept so the synchronous mount can throw it.
   const refusals: Array<unknown> = [];
   // Not a model input: the mount resolves the catalogue's roles itself (or takes the list it was given), and `configure` rewrites the store.
   const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(droppedParentsFor(options));
   const onInvalidate = makeExternalStore<(() => void) | undefined>(options.onInvalidate);
   const panelFocus = makeExternalStore<number>(0);
-  // The preset's data path (DVPRE-02): the source it built, and the poll of the server's reading.
-  const presetSource = makePresetSource();
-  let current = options;
-  let polled: DiagnosticsReading | undefined;
-  let poll: { readonly target: PollTarget; readonly fiber: Fiber.Fiber<never> } | undefined;
+
   // What the model is told for `next`: the preset's source in place of the host's, and the polled reading while served.
-  const inputsFor = (next: IslandOptions, reading: DiagnosticsReading | undefined): DockModelInputs => ({
+  const inputsFor = (self: Run, next: IslandOptions, reading: DiagnosticsReading | undefined): DockModelInputs => ({
     ...modelInputsOf(next),
-    source: presetSource(next),
+    source: self.source(next),
     reading: reading ?? next.reading,
   });
-  const startPoll = (target: PollTarget | undefined) => {
-    if (poll !== undefined) Effect.runFork(Fiber.interrupt(poll.fiber));
-    polled = undefined;
-    poll =
+  // The preset's poll of the server's reading (DVPRE-02); `undefined` stops it.
+  const startPoll = (self: Run, target: PollTarget | undefined) => {
+    if (self.poll !== undefined) Effect.runFork(Fiber.interrupt(self.poll.fiber));
+    self.polled = undefined;
+    self.poll =
       target === undefined
         ? undefined
         : {
             target,
             fiber: Effect.runFork(
               pollReading(target, (reading) => {
-                // An answer of a poll this mount has since replaced is not the current server's.
-                if (poll?.target !== target || (polled === undefined && reading === undefined)) return;
-                polled = reading;
-                model?.configure(inputsFor(current, polled));
+                // An answer of a poll this run has since replaced is not the current server's.
+                if (self.poll?.target !== target || (self.polled === undefined && reading === undefined)) return;
+                self.polled = reading;
+                self.model.configure(inputsFor(self, self.options, self.polled));
               }),
             ),
           };
   };
 
+  // A run in `scope`: the model takes `next` or refuses it, which closes the scope, and the poll starts.
+  const openRun = (scope: Scope.Closeable, next: IslandOptions): Effect.Effect<Run, ModelRefusedInputs> =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel({ nextFrame });
+      // A source builder per run, so a new subject's stream is a new request with `headers` run again.
+      const self: Run = { scope, model, source: makePresetSource(), options: next, poll: undefined, polled: undefined };
+      yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
+      yield* Effect.addFinalizer(() => Effect.sync(() => startPoll(self, undefined)));
+      startPoll(self, pollTargetOf(next));
+      return self;
+    }).pipe(
+      Scope.provide(scope),
+      Effect.onError((cause) => Scope.close(scope, Exit.failCause(cause))),
+    );
+
+  /**
+   * Replaces the run with one for `next`, a new subject's.
+   *
+   * The new model takes `next` at once, so a refusal throws here with the drawn dock untouched. The previous run's
+   * scope (its records, ring, selection, filter, stream and poll) closes before the new run is drawn, so no record
+   * of one subject is shown under the next (T-123-07).
+   */
+  const rebuild = (parent: Outer, previous: Run, next: IslandOptions): void => {
+    const before = rebuilding;
+    const refused: Array<unknown> = [];
+    rebuilding = Effect.runFork(
+      Effect.gen(function* () {
+        const self = yield* openRun(yield* Scope.fork(parent.scope), next);
+        run = self;
+        // The replaced run's poll stops now, so no answer of the previous subject's server lands again.
+        startPoll(previous, undefined);
+        if (before !== undefined) yield* Fiber.await(before);
+        yield* Scope.close(previous.scope, Exit.void);
+        // A newer rebuild or an unmount has replaced this run, and closes it.
+        if (run !== self) return;
+        yield* parent.draw(self);
+      }).pipe(Effect.catchTag("ModelRefusedInputs", (refusal) => Effect.sync(() => void refused.push(refusal.error)))),
+    );
+    if (refused.length > 0) throw refused[0];
+  };
+
   const program = Effect.gen(function* () {
     yield* Effect.acquireRelease(Effect.void, () => Effect.sync(() => host.remove()));
-    yield* Effect.addFinalizer(() => (poll === undefined ? Effect.void : Fiber.interrupt(poll.fiber)));
-    const built = yield* makeDockModel({ nextFrame });
-    yield* Effect.try({ try: () => built.configure(inputsFor(options, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
-    model = built;
-    startPoll(pollTargetOf(options));
+    const scope = yield* Effect.scope;
+    const first = yield* openRun(yield* Scope.fork(scope), options);
+    run = first;
     yield* adoptIslandStyles(root, options.shell?.styleNonce);
     const storage = yield* pageStorage;
     const toggles = yield* Effect.acquireRelease(PubSub.unbounded<void>(), PubSub.shutdown);
@@ -247,7 +321,6 @@ export const mountIsland = (
     });
     shellSessions = shell;
     yield* bindTheme(host, shell.theme);
-    const lens = yield* makeLensDriver({ model: built, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
     const toggleKey = options.shell?.toggleKey ?? DEFAULT_SHELL.toggleKey;
     // The shell reacts in the listener itself: a press right after mount is never lost to a
     // consumer fiber that has not subscribed yet, and `toggles` still carries each press.
@@ -255,7 +328,7 @@ export const mountIsland = (
       PubSub.publishUnsafe(toggles, undefined);
       shell.toggle();
     }, toggleKey);
-    const sessions: IslandSessions = {
+    const sessions: Omit<IslandSessions, "lens"> = {
       ids: (name) => `${name}-${nextId++}`,
       preferences,
       toggles: Stream.fromPubSub(toggles),
@@ -263,7 +336,6 @@ export const mountIsland = (
       shell,
       isMac: readIsMac(),
       toggleKey,
-      lens,
       unknownParents: { subscribe: unknownParents.subscribe, getSnapshot: unknownParents.getSnapshot },
       onInvalidate: { subscribe: onInvalidate.subscribe, getSnapshot: onInvalidate.getSnapshot },
       panelFocus: {
@@ -271,7 +343,14 @@ export const mountIsland = (
         request: () => panelFocus.set(panelFocus.getSnapshot() + 1),
       },
     };
-    yield* renderer.render({ root, model: built, sessions });
+    // The lens and the renderer are the run's: its scope closing removes the overlay, its listeners and the drawn tree.
+    const draw = (self: Run): Effect.Effect<void> =>
+      Effect.gen(function* () {
+        const lens = yield* makeLensDriver({ model: self.model, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
+        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens } });
+      }).pipe(Scope.provide(self.scope));
+    outer = { scope, draw };
+    yield* draw(first);
     return yield* Effect.never;
   }).pipe(
     Effect.catchTag("ModelRefusedInputs", (refused) => Effect.sync(() => void refusals.push(refused.error))),
@@ -288,14 +367,19 @@ export const mountIsland = (
 
   const handle: IslandHandle = {
     configure: (next) => {
-      if (MOUNTED.get(element) !== handle) return;
+      if (MOUNTED.get(element) !== handle || run === undefined || outer === undefined) return;
       validateMountOptions(next);
-      const target = pollTargetOf(next);
-      const restarts = !samePollTarget(poll?.target, target);
-      // The model refuses inputs before anything moves, so a refused configure leaves the poll as it was.
-      model?.configure(inputsFor(next, restarts ? undefined : polled));
-      current = next;
-      if (restarts) startPoll(target);
+      const self = run;
+      if (next.subjectKey === self.options.subjectKey) {
+        const target = pollTargetOf(next);
+        const restarts = !samePollTarget(self.poll?.target, target);
+        // The model refuses inputs before anything moves, so a refused configure leaves the poll as it was.
+        self.model.configure(inputsFor(self, next, restarts ? undefined : self.polled));
+        self.options = next;
+        if (restarts) startPoll(self, target);
+      } else {
+        rebuild(outer, self, next);
+      }
       shellSessions?.configure(next.shell);
       unknownParents.set(droppedParentsFor(next));
       onInvalidate.set(next.onInvalidate);
@@ -308,9 +392,11 @@ export const mountIsland = (
     unmount: () => {
       // Already unmounted, or the element holds a newer mount this handle must not touch.
       if (MOUNTED.get(element) !== handle) return;
-      model = undefined;
+      run = undefined;
       shellSessions = undefined;
       MOUNTED.delete(element);
+      // A rebuild in flight draws nothing once `run` is gone; the program's scope closes every run it opened.
+      if (rebuilding !== undefined) Effect.runFork(Fiber.interrupt(rebuilding));
       Effect.runFork(Fiber.interrupt(fiber));
     },
   };

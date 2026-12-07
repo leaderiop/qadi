@@ -36,7 +36,7 @@ export interface ShellOptions {
 }
 
 /**
- * What a host hands the island: exactly these twelve options, each typed from its source (ADR-QD-245, DVPRE-02).
+ * What a host hands the island: exactly these thirteen options, each typed from its source (ADR-QD-245, DVPRE-02).
  *
  * The role graph's dropped parents and a reading taken elsewhere are not options: the mount resolves the
  * catalogue's roles itself and the preset's `url` is where its reading comes from, so neither is a host's to hand.
@@ -78,6 +78,15 @@ export interface MountDevtoolsOptions {
   readonly capacity?: DockModelInputs["capacity"];
   /** The shell's own options. */
   readonly shell?: ShellOptions | undefined;
+  /**
+   * An opaque key naming whose dock this is, the subject's id in practice; a `configure` that changes it rebuilds the dock.
+   *
+   * The rebuild drops every record, the inspector's selection and the log's filter before any record of the next
+   * subject shows, and opens the stream and the poll again, so a record seen under one subject is never shown under
+   * the next (ADR-QD-245, DVPRE-02). The open state, the selected tab, placement, size and theme are kept. Key on the
+   * id, never on the subject object: a new object each render would reopen the stream each render.
+   */
+  readonly subjectKey?: string | undefined;
 }
 
 /**
