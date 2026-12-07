@@ -442,7 +442,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   });
 
   const remediesGrant = makeExternalStore<RemediesGrant>(RemediesGrant.NotGranted());
-  const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot() });
+  const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot(), remedies: false });
   const explorer = makeExplorerSession({ sightings: rail.getSnapshot() });
   const roles = makeHeldChoiceStore(NO_ROLES, sameRole);
   const dock = makeDockSession({
@@ -609,6 +609,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
           const next = held.remediesGrant ?? RemediesGrant.NotGranted();
           remediesGrant.set(Equal.equals(next, remediesGrant.getSnapshot()) ? remediesGrant.getSnapshot() : next);
         },
+        // The Simulator derives remedies only for a granted viewer, and no remedy is built otherwise (T-124-01).
+        () => simulation.setRemedies(RemediesGrant.$is("Granted")(remediesGrant.getSnapshot())),
         // The gates apply their inputs before the diagnostics and the shown reading: one
         // `configure` reads no registry the host has just handed away, and publishes one
         // gates snapshot.

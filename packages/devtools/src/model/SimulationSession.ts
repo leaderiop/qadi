@@ -209,6 +209,13 @@ export interface SimulationSession {
   readonly replay: (entry: TimelineEntry) => void;
   /** The host's resolvers. A different layer drops the capture taken from the old one. */
   readonly setPorts: (ports: EvaluationPortsLayer | undefined) => void;
+  /**
+   * Whether a sweep derives remedies (ADR-QD-246): the model sets it from its `remediesGrant` store, so while the
+   * server has not granted remedies a sweep builds none, and the plan and cost state the sweep without them.
+   * A standalone session derives them, as a host's own does. Changing it moves the stated plan and nothing else:
+   * a result shown stays, like the choice of a source.
+   */
+  readonly setRemedies: (granted: boolean) => void;
   readonly chooseSource: (choice: SourceChoice) => void;
   readonly setClock: (clock: EvaluationClock) => void;
   readonly setPairs: (pairs: boolean) => void;
@@ -249,6 +256,8 @@ export interface SimulationSessionInit {
   readonly sightings?: ReadonlyArray<PolicySighting>;
   readonly seed?: TimelineEntry;
   readonly ports?: EvaluationPortsLayer;
+  /** Whether a sweep derives remedies; absent derives them. The dock model starts without them (`setRemedies`). */
+  readonly remedies?: boolean;
 }
 
 const blank: SimulationInput = { subject: { id: "someone" } };
@@ -300,6 +309,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
   let sourceChoice: SourceChoice = "Fixtures";
   let clock: EvaluationClock = "live";
   let pairs = false;
+  let remedies = init?.remedies ?? true;
   let ports: EvaluationPortsLayer | undefined = init?.ports;
   let capture: CapturedAnswers | undefined;
   let run: RunState = { _tag: "Idle" };
@@ -314,6 +324,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
         ? undefined
         : sweepPlan(policyNow, draft, {
             pairs,
+            ...(remedies ? {} : { remedies: false }),
             ...(source === undefined ? {} : { source }),
           });
 
@@ -392,12 +403,17 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     ready: ReadySource,
     runClock: EvaluationClock,
     runPairs: boolean,
+    runRemedies: boolean,
   ) =>
     Effect.gen(function* () {
       const options = { clock: runClock, source: ready.source };
       const report =
         kind === "Sweep"
-          ? yield* whatIf(question.policy, question.input, { ...options, pairs: runPairs })
+          ? yield* whatIf(question.policy, question.input, {
+              ...options,
+              pairs: runPairs,
+              ...(runRemedies ? {} : { remedies: false }),
+            })
           : undefined;
       const outcome = report?.baseline ?? (yield* simulate(question.policy, question.input, options));
       const answers = ready.captured === undefined ? undefined : yield* ready.captured;
@@ -413,8 +429,9 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     ready: ReadySource,
     runClock: EvaluationClock,
     runPairs: boolean,
+    runRemedies: boolean,
   ) {
-    const exit = yield* Effect.exit(program(question, kind, ready, runClock, runPairs));
+    const exit = yield* Effect.exit(program(question, kind, ready, runClock, runPairs, runRemedies));
     // Superseded, or its scope closed: there is nothing to report to.
     if (!live.current()) return;
 
@@ -464,7 +481,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
         run = { _tag: "Running", question };
         commit();
       },
-      engine: (live) => land(live, question, kind, prepared, runClock, pairs),
+      engine: (live) => land(live, question, kind, prepared, runClock, pairs, remedies),
     });
   };
 
@@ -543,6 +560,12 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       // A capture is the answers of the environment it came from.
       capture = undefined;
       if (run._tag === "Running") clearRun();
+      commit();
+    },
+
+    setRemedies: (granted) => {
+      if (granted === remedies) return;
+      remedies = granted;
       commit();
     },
 
