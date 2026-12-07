@@ -5,8 +5,12 @@ import { describe, expect, it } from "vitest";
 const SRC = new URL("../src/", import.meta.url).pathname;
 const SOURCE_EXTENSIONS = new Set([".astro", ".css", ".js", ".ts"]);
 
-/** A `font-family` or `--font-*` declaration whose value names a brand face; a comment naming a face is no declaration. */
-const LITERAL_FAMILY = /(?:font-family|--font-[a-z-]+)\s*:[^;}]*(?:IBM Plex|Marcellus)/g;
+/**
+ * A `font-family`, `font` shorthand, `--font-*`, SVG `font-family=` attribute or JS `fontFamily:` value that names a
+ * brand face; a comment naming a face is no declaration. A value stops at `{`, so the OG card's `font: { … }` option
+ * object, which names the faces its renderer loads, is not a `font` shorthand.
+ */
+const LITERAL_FAMILY = /(?:font-family|font|fontFamily|--font-[a-z-]+)\s*[:=][^;{}]*(?:IBM Plex|Marcellus)/g;
 const GOOGLE_FONTS_HOST = /fonts\.(?:googleapis|gstatic)\.com/g;
 
 /** Every source file under `src/` except the content collection, which is prose and not styling. */
@@ -36,7 +40,14 @@ describe("brand faces only through their variables (SUX-04, SUX-05)", () => {
   });
 
   it("matches a literal declaration and not the variable form, so an emptied pattern cannot pass", () => {
-    const planted = [`font-family: "IBM Plex Mono", monospace;`, `--font-serif: "Marcellus", serif;`, `style="font-family:'IBM Plex Sans',sans-serif;"`];
+    const planted = [
+      `font-family: "IBM Plex Mono", monospace;`,
+      `--font-serif: "Marcellus", serif;`,
+      `style="font-family:'IBM Plex Sans',sans-serif;"`,
+      `font: 600 14px "IBM Plex Mono", monospace;`,
+      `<text font-family="Marcellus">`,
+      `{ fontFamily: "IBM Plex Sans" }`,
+    ];
     for (const declaration of planted) expect(declaration.match(LITERAL_FAMILY)).not.toBeNull();
     for (const declaration of [`font-family: var(--font-plex-mono);`, `/* Marcellus, everywhere */`]) {
       expect(declaration.match(LITERAL_FAMILY)).toBeNull();
