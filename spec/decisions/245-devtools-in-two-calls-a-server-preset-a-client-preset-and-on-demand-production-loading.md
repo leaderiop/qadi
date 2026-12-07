@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-245                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-07                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053 |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
+> | Change History | 1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
 
 ---
 
@@ -353,3 +353,12 @@ exact-shape type pins and the packed-package probe hold them, one name each. In 
 [ADR-QD-237](./237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md),
 [ADR-QD-242](./242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md),
 [ADR-QD-053](./053-a-gate-can-be-found.md).
+
+> **Amended 2026-12-07 by ADR-QD-246 (CCR-QD-557): the `remedies` option and its route.** `devtoolsServer` and `devtoolsRoutes`
+> gain `remedies?: { permission; policy? }`, which mounts a fifth guarded route, `remedies` (path segment `__remedies`, `GET`
+> only, an exact `204` with `private, no-store` and `vary: Cookie`, inside the same CORS allowlist), behind its own permission
+> and absent when the option is. `DevtoolsRoute` gains `"remedies"`, so `allowInProduction` can name it: a production server mounts
+> it only then, and naming it without the `remedies` option is refused at the call. The client preset probes it after the
+> diagnostics 200, once per activation and per `subjectKey`, and only an exact 204 grants; a revocation takes effect at the next
+> activation or subject change. This is the "one permission per capability" rule of point a applied to its first later capability.
+> **Breaking** for an exhaustive match over `DevtoolsRoute` and for the exact-shape pins of `DevtoolsServerOptions`.

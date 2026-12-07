@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.6                                                                |
+> | Revision       | 1.7                                                                |
 > | Effective Date | 2026-12-05                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers); amended 2026-12-07 (ADR-QD-246: the `effect-ui/` import row and the `#timeTravel` condition) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.6 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.7 (2026-12-07): Note: amended by ADR-QD-246, the effect-ui import row and the #timeTravel condition (CCR-QD-557)<br>1.6 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -462,3 +462,11 @@ decision supersedes it. Phase 128's hostile-host journey re-checks the behaviour
 [ADR-QD-241](./241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
 
 > **Note (2026-12-07, ADR-QD-245, CCR-QD-551).** The mount resolves through the package's `#mount` import: the on-demand mount under every condition but `development`, the eager mount under it. `QadiDevtools` reads the provider (`useProvidedDevtoolsFeed`) and `devtoolsMount` derives its questions from the gate registry and a catalog, so the wrappers no longer only forward. `@qadi/devtools-ui` gains `@qadi/http` as a dependency (for `devtoolsPath`) and `@qadi/react` as an optional peer used only by `./react`. `MountDevtoolsOptions` loses `unknownParents` and `reading` and gains `url`, `headers`, `subjectKey` and `onLoad`, and `DevtoolsHandle` gains `open`. The text above is history. See [ADR-QD-245](./245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md).
+
+> **Amended 2026-12-07 by ADR-QD-246 (CCR-QD-557): the `effect-ui/` import row and the `#timeTravel` condition.** The
+> `effect-ui/` source row of the `devtools-ui-imports` rule admits `effect/ui/html` as a namespace import, because the page-pause
+> unit reads `BrowserHost` and the export map has no deeper subpath; every other `effect/*` import in that directory stays as
+> before, and the rule's planted violation for that directory becomes another `effect/ui/html*` path. `#timeTravel` is a second
+> package `imports` condition beside `#mount`: the real time-travel layer under `development`, `Layer.empty` under every other
+> condition. The pause control renders only when the host provides the time-travel layer, so a React host and a production build
+> show none. If the unit is deferred, a dated addendum to ADR-QD-246 says so and this amendment lapses with it.

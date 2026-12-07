@@ -113,3 +113,6 @@ entries:
   - id: "BEH-QD-959"
     file: "37-devtools-presets.md"
     title: "37 — The Devtools Presets"
+  - id: "BEH-QD-972"
+    file: "38-devtools-explaining.md"
+    title: "38 — Explaining a Decision"

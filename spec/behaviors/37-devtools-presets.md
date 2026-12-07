@@ -5,14 +5,14 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-37                                    |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.0 (2026-12-07): the presets as built: BEH-QD-959 to BEH-QD-971, with INV-QD-481 to INV-QD-484 (ADR-QD-245, CCR-QD-554) |
+> | Change History | 1.1 (2026-12-07): The next link names file 38 (CCR-QD-560)<br>1.0 (2026-12-07): the presets as built: BEH-QD-959 to BEH-QD-971, with INV-QD-481 to INV-QD-484 (ADR-QD-245, CCR-QD-554) |
 
-_Previous: [36 — The Devtools Island](./36-devtools-island.md)_
+_Previous: [36 — The Devtools Island](./36-devtools-island.md)_ · _Next: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
 ---
 
