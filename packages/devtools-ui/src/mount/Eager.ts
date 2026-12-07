@@ -15,6 +15,9 @@ import type { DevtoolsHandle, MountDevtoolsOptions } from "../Options.ts";
 export const mountDevtools = (element: Element, options: MountDevtoolsOptions): DevtoolsHandle =>
   mountIsland(element, options, dockRenderer);
 
+// shortcut: a dock that has drawn no tab after this many frames is left unfocused; raise it if a slow first draw is measured.
+const FOCUS_FRAMES = 10;
+
 /**
  * Mounts the dock already Expanded, the entry the on-demand mount loads once the route has answered 200.
  *
@@ -33,9 +36,15 @@ export const mountOpened: OpenedMount = (element, options, focusIf) => {
   });
   handle.open();
   Effect.runFork(
-    nextFrame.pipe(
-      Effect.andThen(Effect.sync(() => focusIf() && root?.querySelector<HTMLElement>(SELECTED_TAB)?.focus())),
-    ),
+    Effect.gen(function* () {
+      // The first draw can land after the first frame, so the tab is waited for, a few frames at most.
+      for (let frame = 0; frame < FOCUS_FRAMES; frame += 1) {
+        yield* nextFrame;
+        if (!focusIf()) return;
+        const tab = root?.querySelector<HTMLElement>(SELECTED_TAB);
+        if (tab !== null && tab !== undefined) return tab.focus();
+      }
+    }),
   );
   return handle;
 };

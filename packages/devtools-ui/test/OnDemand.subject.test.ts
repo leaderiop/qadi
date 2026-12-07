@@ -5,7 +5,7 @@
  * `fetch` is stubbed, and each request waits for the test to release it, so a test decides what has settled
  * when the subject changes.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DevtoolsHandle, DevtoolsLoad, MountDevtoolsOptions } from "../src/Options.ts";
 import { makeOnDemandMount } from "../src/mount/OnDemand.ts";
 import type { EagerModule } from "../src/mount/OnDemand.ts";
@@ -39,10 +39,25 @@ const stubHeld = () => {
   return probes;
 };
 
-const makeMount = () => {
+/** Stubs `fetch`: the diagnostics route answers `status()` at once, and the requests it saw are counted. */
+const stubAnswering = (status: () => number = () => 200) => {
+  let requests = 0;
+  vi.stubGlobal("fetch", (input: URL | string): Promise<Response> => {
+    const url = new URL(String(input));
+    if (url.pathname !== DIAGNOSTICS) return Promise.resolve(new Response("", { status: 200 }));
+    requests += 1;
+    const code = status();
+    return Promise.resolve(code === 200 ? ok() : new Response("", { status: code }));
+  });
+  return { requests: () => requests };
+};
+
+/** The mount over a counting `load`; `gate` holds the import until the test releases it. */
+const makeMount = (gate?: Promise<void>) => {
   let loads = 0;
-  const mount = makeOnDemandMount((): Promise<EagerModule> => {
+  const mount = makeOnDemandMount(async (): Promise<EagerModule> => {
     loads += 1;
+    if (gate !== undefined) await gate;
     return import("../src/mount/Eager.ts");
   });
   return { mount, loads: () => loads };
@@ -65,9 +80,9 @@ const mountInto = (
   return handle;
 };
 
+const ok = () => new Response(BODY, { status: 200 });
 const CHORD = { code: "KeyQ", altKey: true, shiftKey: true, bubbles: true } as const;
 const press = (): Promise<void> => inAct(() => void window.dispatchEvent(new KeyboardEvent("keydown", CHORD)));
-const ok = () => new Response(BODY, { status: 200 });
 const settle = (): Promise<void> => inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 
 describe("the on-demand mount ignores an answer that is not for the current subject (ADR-QD-245, DVPRE-03)", () => {
@@ -103,5 +118,240 @@ describe("the on-demand mount ignores an answer that is not for the current subj
     expect(loads()).toBe(1);
     expect(outcomes.map((outcome) => outcome._tag)).toEqual(["Loaded"]);
     expect(element.children[0]?.shadowRoot?.querySelector('[role="tab"][aria-selected="true"]')).not.toBeNull();
+  });
+
+  it("DVPRE-03: a chord and open() during a held probe add no second probe, and the 200 loads once", async () => {
+    const probes = stubHeld();
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount, loads } = makeMount();
+    const handle = mountInto(mount, host(), { url: "/api", onLoad: (outcome) => outcomes.push(outcome) });
+
+    await press();
+    await press();
+    handle.open();
+    expect(probes.length).toBe(1);
+
+    probes[0]?.answer(ok());
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+    expect(loads()).toBe(1);
+  });
+
+  it("DVPRE-03: unmount during a held probe, then a 200, loads nothing", async () => {
+    const probes = stubHeld();
+    const { mount, loads } = makeMount();
+    const element = host();
+    const handle = mountInto(mount, element, { url: "/api" });
+
+    await press();
+    handle.unmount();
+    probes[0]?.answer(ok());
+    await settle();
+
+    expect(loads()).toBe(0);
+    expect(element.children.length).toBe(0);
+  });
+
+  it("DVPRE-03: unmount during a held load, then the import resolving, mounts nothing and leaves the host empty", async () => {
+    stubAnswering();
+    let release = () => {};
+    const { mount, loads } = makeMount(new Promise<void>((resolve) => (release = resolve)));
+    const element = host();
+    const handle = mountInto(mount, element, { url: "/api" });
+
+    await press();
+    await inAct(() => vi.waitFor(() => expect(loads()).toBe(1)));
+    handle.unmount();
+    release();
+    await settle();
+
+    expect(element.children.length).toBe(0);
+  });
+
+  it("DVPRE-03: a subject change during a held load probes again and mounts only the new subject's dock", async () => {
+    const requests = stubAnswering();
+    let release = () => {};
+    const { mount, loads } = makeMount(new Promise<void>((resolve) => (release = resolve)));
+    const element = host();
+    const outcomes: Array<DevtoolsLoad> = [];
+    const options: MountDevtoolsOptions = { url: "/api", onLoad: (outcome) => outcomes.push(outcome) };
+    const handle = mountInto(mount, element, { ...options, subjectKey: "alice" });
+
+    await press();
+    await inAct(() => vi.waitFor(() => expect(loads()).toBe(1)));
+    handle.configure({ ...options, subjectKey: "bob" });
+    expect(requests.requests()).toBe(2);
+    await inAct(() => vi.waitFor(() => expect(loads()).toBe(2)));
+    release();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+
+    expect(element.children.length).toBe(1);
+  });
+});
+
+/** A loaded dock whose mount the test can read and change the subject of. */
+const loadedDock = async (status: () => number = () => 200) => {
+  const route = stubAnswering(status);
+  const outcomes: Array<DevtoolsLoad> = [];
+  const { mount, loads } = makeMount();
+  const element = host();
+  const options: MountDevtoolsOptions = { url: "/api", subjectKey: "alice", onLoad: (outcome) => outcomes.push(outcome) };
+  const handle = mountInto(mount, element, options);
+  await press();
+  await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+  const root = (): ShadowRoot | null => element.children[0]?.shadowRoot ?? null;
+  return { route, outcomes, loads, element, handle, options, root };
+};
+
+describe("the production subject-change rows (ADR-QD-245, DVPRE-03)", () => {
+  it("DVPRE-03: an open dock is torn down and probed again at once, and a 200 reopens it empty and Expanded", async () => {
+    const { route, outcomes, loads, element, handle, options, root } = await loadedDock();
+    const before = route.requests();
+
+    handle.configure({ ...options, subjectKey: "bob" });
+    expect(route.requests()).toBe(before + 1);
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(2)));
+
+    expect(loads()).toBe(2);
+    expect(element.children.length).toBe(1);
+    expect(root()?.querySelector('[role="tab"][aria-selected="true"]')).not.toBeNull();
+  });
+
+  it("DVPRE-03: an open dock whose new subject is refused leaves the page empty and Dormant, and the next chord probes again", async () => {
+    let status = 200;
+    const { route, outcomes, loads, element, handle, options } = await loadedDock(() => status);
+
+    status = 403;
+    await inAct(() => handle.configure({ ...options, subjectKey: "bob" }));
+    await inAct(() => vi.waitFor(() => expect(outcomes.map((outcome) => outcome._tag)).toEqual(["Loaded", "Refused"])));
+    expect(element.children.length).toBe(0);
+    const refused = route.requests();
+
+    status = 200;
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(3)));
+    expect(route.requests()).toBeGreaterThan(refused);
+    expect(loads()).toBe(2);
+    expect(element.children.length).toBe(1);
+  });
+
+  it("DVPRE-03: a collapsed pill is removed at once on a subject change and nothing is asked until the next chord", async () => {
+    const { route, outcomes, element, handle, options } = await loadedDock();
+    await press();
+    expect(element.children[0]?.shadowRoot?.querySelector('[data-focus="pill"]')).not.toBeNull();
+    const before = route.requests();
+
+    await inAct(() => handle.configure({ ...options, subjectKey: "bob" }));
+    expect(element.children.length).toBe(0);
+    await settle();
+    expect(route.requests()).toBe(before);
+    expect(outcomes.length).toBe(1);
+
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(2)));
+    expect(route.requests()).toBeGreaterThan(before);
+  });
+
+  it("DVPRE-03: a Dormant page and a subject change make no request and mount nothing", async () => {
+    const route = stubAnswering();
+    const { mount, loads } = makeMount();
+    const element = host();
+    const handle = mountInto(mount, element, { url: "/api", subjectKey: "alice" });
+
+    handle.configure({ url: "/api", subjectKey: "bob" });
+    await settle();
+
+    expect(route.requests()).toBe(0);
+    expect(loads()).toBe(0);
+    expect(element.children.length).toBe(0);
+  });
+
+  it("DVPRE-03: an open dock that held focus returns it to the selected tab after a subject change, and one that did not leaves focus where it was", async () => {
+    const { handle, options, root, outcomes } = await loadedDock();
+    await inAct(() => vi.waitFor(() => expect(root()?.activeElement).toBe(root()?.querySelector(SELECTED))));
+
+    await inAct(() => handle.configure({ ...options, subjectKey: "bob" }));
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(2)));
+    await inAct(() => vi.waitFor(() => expect(root()?.activeElement).toBe(root()?.querySelector(SELECTED))));
+
+    const button = hostButton(document);
+    button.focus();
+    await inAct(() => handle.configure({ ...options, subjectKey: "carol" }));
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(3)));
+    await settle();
+
+    expect(document.activeElement).toBe(button);
+  });
+});
+
+/** Long enough for the frames the dock waits through before it gives up on focusing its tab. */
+const framesPass = (): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, 250));
+
+const SELECTED = '[role="tab"][aria-selected="true"]';
+
+/** Mounts over a held probe with `focus` the element the page has focused at the chord. */
+const focusCase = async (focused: (document: Document) => HTMLElement) => {
+  const probes = stubHeld();
+  const outcomes: Array<DevtoolsLoad> = [];
+  const { mount } = makeMount();
+  const element = host();
+  mountInto(mount, element, { url: "/api", onLoad: (outcome) => outcomes.push(outcome) });
+  focused(document).focus();
+  window.dispatchEvent(new KeyboardEvent("keydown", CHORD));
+  const finish = async () => {
+    probes[0]?.answer(ok());
+    await vi.waitFor(() => expect(outcomes.length).toBe(1));
+  };
+  return { element, finish };
+};
+
+const hostButton = (document: Document): HTMLElement => {
+  const button = document.createElement("button");
+  document.body.appendChild(button);
+  hosts.push(button);
+  return button;
+};
+
+describe("the focus rule after a lazy open (ADR-QD-245, DVPRE-03)", () => {
+  // These cases wait on real frames, which `act` would hold back along with the dock's first draw.
+  beforeEach(() => void Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false));
+  afterEach(() => void Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true));
+
+  it("DVPRE-03: focus still on the host button at the 200 goes to the selected tab", async () => {
+    const { element, finish } = await focusCase(hostButton);
+    await finish();
+    const root = element.children[0]?.shadowRoot;
+    await vi.waitFor(() => expect(root?.activeElement).toBe(root?.querySelector(SELECTED)));
+    expect(root?.activeElement).not.toBeNull();
+  });
+
+  it("DVPRE-03: focus moved to a host input during the probe stays on the input", async () => {
+    const { element, finish } = await focusCase(hostButton);
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    hosts.push(input);
+    input.focus();
+    await finish();
+    await framesPass();
+    expect(element.children.length).toBe(1);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("DVPRE-03: focus moved between two inputs of one host shadow root during the probe stays where it moved", async () => {
+    const shadowHost = document.createElement("div");
+    document.body.appendChild(shadowHost);
+    hosts.push(shadowHost);
+    const inner = shadowHost.attachShadow({ mode: "open" });
+    const first = document.createElement("button");
+    const second = document.createElement("input");
+    inner.append(first, second);
+
+    const { element, finish } = await focusCase(() => first);
+    second.focus();
+    await finish();
+    await framesPass();
+
+    expect(element.children.length).toBe(1);
+    expect(inner.activeElement).toBe(second);
+    expect(document.activeElement).toBe(shadowHost);
   });
 });

@@ -34,6 +34,13 @@ export interface EagerModule {
   readonly mountOpened: OpenedMount;
 }
 
+/** The element focus is on, found through open shadow roots, so a move inside a host's own shadow tree is seen. */
+const deepActiveOf = (doc: Document): Element | null => {
+  let active = doc.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+};
+
 /** The probe's answer as an outcome, or `undefined` for the one answer that goes on to load the chunk. */
 const refusalOf: (answer: RemoteDiagnostics) => DevtoolsLoad | undefined = Match.type<RemoteDiagnostics>().pipe(
   Match.tagsExhaustive({
@@ -145,9 +152,12 @@ export const makeOnDemandMount =
     function activate(): void {
       if (dead || state !== "Dormant") return;
       const doc = element.ownerDocument;
-      const held = doc.activeElement;
+      const held = deepActiveOf(doc);
       // The viewer may move on during the probe; the dock takes focus only if they have not.
-      probe(() => doc.activeElement === held || doc.activeElement === null || doc.activeElement === doc.body);
+      probe(() => {
+        const now = deepActiveOf(doc);
+        return now === held || now === null || now === doc.body;
+      });
     }
 
     // The subject changed (UI-SPEC, Subject change): the dock's records belonged to the last subject, so nothing

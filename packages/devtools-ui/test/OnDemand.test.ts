@@ -6,10 +6,13 @@
  * eager module, so a test reads how many times the dock's code was asked for.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sourceFromRecords } from "@qadi/devtools";
 import type { DevtoolsHandle, DevtoolsLoad, MountDevtoolsOptions } from "../src/Options.ts";
 import { makeOnDemandMount } from "../src/mount/OnDemand.ts";
 import type { EagerModule } from "../src/mount/OnDemand.ts";
 import { inAct } from "./dock/act.ts";
+import { decisionRecord } from "./support/records.ts";
+import { within } from "./support/within.ts";
 
 const handles: Array<DevtoolsHandle> = [];
 const hosts: Array<HTMLElement> = [];
@@ -159,3 +162,156 @@ describe("the on-demand mount loads the dock only after a 200 (ADR-QD-245, DVPRE
     expect(element.children.length).toBe(0);
   });
 });
+
+/** Counts the `keydown` listeners on `window` that are live now, through a spy over add and remove. */
+const spyKeydownListeners = () => {
+  const live = new Set<EventListenerOrEventListenerObject>();
+  const realAdd = window.addEventListener.bind(window);
+  const realRemove = window.removeEventListener.bind(window);
+  const add = vi.spyOn(window, "addEventListener").mockImplementation((type, listener, options) => {
+    if (type === "keydown" && listener !== null) live.add(listener);
+    return realAdd(type, listener, options);
+  });
+  const remove = vi.spyOn(window, "removeEventListener").mockImplementation((type, listener, options) => {
+    if (type === "keydown" && listener !== null) live.delete(listener);
+    return realRemove(type, listener, options);
+  });
+  return {
+    count: () => live.size,
+    restore: () => {
+      add.mockRestore();
+      remove.mockRestore();
+    },
+  };
+};
+
+const loaded = async (options: MountDevtoolsOptions = {}) => {
+  const route = stubDiagnostics(() => new Response(BODY, { status: 200 }));
+  const outcomes: Array<DevtoolsLoad> = [];
+  const { mount, loads } = makeMount();
+  const element = host();
+  const handle = mountInto(mount, element, { url: "/api", onLoad: (outcome) => outcomes.push(outcome), ...options });
+  return { route, outcomes, loads, element, handle };
+};
+
+describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
+  it("DVPRE-03: one dock keydown listener remains after the load, and the chord collapses and reopens it with no new probe", async () => {
+    const spy = spyKeydownListeners();
+    try {
+      const { outcomes, loads, element } = await loaded();
+      expect(spy.count()).toBe(1);
+
+      await press();
+      await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+      expect(spy.count()).toBe(1);
+
+      const root = element.children[0]?.shadowRoot;
+      await press();
+      expect(root?.querySelector('[data-focus="pill"]')).not.toBeNull();
+      await press();
+      expect(root?.querySelector('[role="tab"][aria-selected="true"]')).not.toBeNull();
+
+      expect(loads()).toBe(1);
+      expect(outcomes.length).toBe(1);
+      expect(spy.count()).toBe(1);
+    } finally {
+      spy.restore();
+    }
+  });
+
+  it("DVPRE-03: open() on a Dormant mount probes like the chord, and on the open dock changes nothing", async () => {
+    const { outcomes, loads, element, handle } = await loaded();
+
+    handle.open();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+    const root = element.children[0]?.shadowRoot;
+    handle.open();
+    await inAct(async () => {});
+
+    expect(loads()).toBe(1);
+    expect(outcomes.length).toBe(1);
+    expect(root?.querySelector('[role="tab"][aria-selected="true"]')).not.toBeNull();
+    expect(root?.querySelector('[data-focus="pill"]')).toBeNull();
+  });
+
+  it("DVPRE-03: a 403 is not retried by itself, and the next chord probes again", async () => {
+    const route = stubDiagnostics(() => new Response("", { status: 403 }));
+    const outcomes: Array<DevtoolsLoad> = [];
+    const { mount } = makeMount();
+    mountInto(mount, host(), { url: "/api", onLoad: (outcome) => outcomes.push(outcome) });
+
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+    await inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 30)));
+    expect(route.requests()).toBe(1);
+
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(2)));
+    expect(route.requests()).toBe(2);
+  });
+
+  it("DVPRE-03: a host onLoad that throws leaves the mount in the state its outcome names", async () => {
+    let status = 403;
+    const route = stubDiagnostics(() => new Response(status === 200 ? BODY : "", { status }));
+    let heard = 0;
+    const { mount, loads } = makeMount();
+    const element = host();
+    mountInto(mount, element, {
+      url: "/api",
+      onLoad: () => {
+        heard += 1;
+        throw new Error("host callback");
+      },
+    });
+
+    await press();
+    await inAct(() => vi.waitFor(() => expect(heard).toBe(1)));
+    status = 200;
+    await press();
+    await inAct(() => vi.waitFor(() => expect(heard).toBe(2)));
+
+    expect(route.requests()).toBeGreaterThanOrEqual(2);
+    expect(loads()).toBe(1);
+    expect(element.children[0]?.shadowRoot?.querySelector('[role="tab"][aria-selected="true"]')).not.toBeNull();
+  });
+
+  it("DVPRE-03: configure before the load is kept and the loaded dock shows that source's records", async () => {
+    const { outcomes, element, handle } = await loaded();
+    handle.configure({
+      url: "/api",
+      onLoad: (outcome) => outcomes.push(outcome),
+      source: sourceFromRecords([decisionRecord({ evaluationId: "early-row" })]),
+    });
+    expect(element.children.length).toBe(0);
+
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+    const root = element.children[0]?.shadowRoot;
+    if (root === null || root === undefined) throw new Error("the dock did not mount");
+    await inAct(() => vi.waitFor(() => expect(rowsOf(root)).toBe(1)));
+  });
+
+  it("DVPRE-03: configure after the load reaches the loaded dock", async () => {
+    const { outcomes, element, handle } = await loaded();
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+    const root = element.children[0]?.shadowRoot;
+    if (root === null || root === undefined) throw new Error("the dock did not mount");
+    expect(rowsOf(root)).toBe(0);
+
+    await inAct(() =>
+      handle.configure({
+        url: "/api",
+        onLoad: (outcome) => outcomes.push(outcome),
+        source: sourceFromRecords([decisionRecord({ evaluationId: "late-row" })]),
+      }),
+    );
+    await inAct(() => vi.waitFor(() => expect(rowsOf(root)).toBe(1)));
+  });
+});
+
+/** The body rows of the log grid in `root`: every `row` but the header. */
+const rowsOf = (root: ShadowRoot): number =>
+  within(root)
+    .queryAllByRole("row")
+    .filter((row) => row.getAttribute("aria-rowindex") !== "1").length;
