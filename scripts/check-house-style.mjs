@@ -5234,7 +5234,9 @@ const rendererSinkPlants = [
 // walk (`foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases`,
 // `childrenOf`) are counted per file, read from the syntax tree
 // (`scripts/lib/policy-walk-scan.mjs`) so a comment or a string names nothing, and allowed only
-// where AGENTS.md section 6's table lists the file with a reason. Checked in both directions.
+// where AGENTS.md section 6's table lists the file with a reason. Checked in both directions;
+// every run plants one violation per name and form into a scratch copy and requires the reading
+// to count each (`[policy-walk-self-check]`).
 // ---------------------------------------------------------------------------
 const POLICY_WALK_SCAN = join(ROOT, "scripts", "lib", "policy-walk-scan.mjs");
 const POLICY_WALK_PREFIXES = ["packages/devtools/src/", DEVTOOLS_UI_SRC];
@@ -5253,6 +5255,21 @@ const POLICY_WALK_BUDGET = {
 const POLICY_WALK_BUDGET_NAMES = {
   "packages/devtools/src/model/Remedies.ts": ["requirementCases", "requirementsOf"],
 };
+const POLICY_WALK_PLANT = "packages/devtools/src/model/P.ts";
+const POLICY_WALK_PLANT_DOCK = `${DEVTOOLS_UI_SRC}dock/P.tsx`;
+// A plant is one file the reading must count exactly once as `name`; a `name` of null is a control
+// it must count as nothing.
+const policyWalkPlants = [
+  { what: "`childrenOf` import binding", rel: POLICY_WALK_PLANT, text: 'import { childrenOf } from "@qadi/core";\n', name: "childrenOf" },
+  { what: "`foldPolicyCases` call", rel: POLICY_WALK_PLANT, text: "export const n = foldPolicyCases(p, cases);\n", name: "foldPolicyCases" },
+  { what: "`PolicyCases` type annotation", rel: POLICY_WALK_PLANT, text: "export const c: PolicyCases<number> = cases;\n", name: "PolicyCases" },
+  { what: "`POLICY_TAGS` reference", rel: POLICY_WALK_PLANT, text: "export const t = POLICY_TAGS;\n", name: "POLICY_TAGS" },
+  { what: "`foldTraceCases` call", rel: POLICY_WALK_PLANT, text: "export const n = foldTraceCases(t, cases);\n", name: "foldTraceCases" },
+  { what: "`TraceCases` type annotation", rel: POLICY_WALK_PLANT, text: "export const c: TraceCases<number> = cases;\n", name: "TraceCases" },
+  { what: "`childrenOf` call in a `.tsx` file under devtools-ui's dock", rel: POLICY_WALK_PLANT_DOCK, text: "export const v = <ul>{childrenOf(p).map(render)}</ul>;\n", name: "childrenOf" },
+  { what: "a line comment that names every walk", rel: POLICY_WALK_PLANT, text: "// foldPolicyCases PolicyCases POLICY_TAGS foldTraceCases TraceCases childrenOf\nexport const a = 1;\n", name: null },
+  { what: "a doc comment and a string that name every walk", rel: POLICY_WALK_PLANT, text: '/** childrenOf(p) and foldPolicyCases(p, c) */\nexport const w = "foldTraceCases TraceCases POLICY_TAGS";\nexport const t = `PolicyCases`;\n', name: null },
+];
 {
   const scratch = mkdtempSync(join(tmpdir(), "devtools-policy-walk-"));
   try {
@@ -5264,6 +5281,7 @@ const POLICY_WALK_BUDGET_NAMES = {
     }
     const judged = [
       ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...policyWalkPlants.map(({ rel, text }) => ({ rel, text })),
     ];
     const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
     judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
@@ -5307,6 +5325,17 @@ const POLICY_WALK_BUDGET_NAMES = {
         );
       }
     }
+    policyWalkPlants.forEach((plant, j) => {
+      const found = parsed[real.length + j].names.map(({ name }) => name);
+      const ok = plant.name === null ? found.length === 0 : found.length === 1 && found[0] === plant.name;
+      if (!ok) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [policy-walk-self-check] the syntax-tree reading found ` +
+            `${JSON.stringify(found)} in a planted ${plant.what}, expected ${plant.name === null ? "nothing" : plant.name}.`,
+        );
+      }
+    });
   } catch (error) {
     failures += 1;
     console.error(
