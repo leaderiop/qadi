@@ -228,9 +228,9 @@ rejected: it sees only the example pages.
 
 ### g. The sentinel
 
-The dock renderer's module holds one unique string that minification keeps, `qd-dock-sentinel-b7e2c4`, written to the DOM it
+The dock renderer's module holds one unique string that minification keeps, `qadi-dock-renderer` (as the `data-qadi-renderer` attribute), written to the DOM it
 renders so it cannot be dropped as dead code. Three levels prove the dock is not in the initial bundle. In the packed artifact
-(gate 14), the static import closure of each entry point's `default`-condition file holds no sentinel and exactly one dynamically
+(gate 14, `scripts/check-package-install.mjs`), the static import closure of each entry point's `default`-condition file holds no sentinel and exactly one dynamically
 imported file does. In each Vite example's build output, a script reads the Vite manifest and fails when the entry's static chunks
 hold the sentinel. On the network, in each example's production e2e, no script response before the probe's 200 contains it, and after
 a 403 none ever does. A grep of the whole `dist` directory was rejected: the lazily loaded chunk is in it on purpose.
@@ -276,10 +276,10 @@ The stable surface is the presets: `devtoolsServer` with its options and result 
 `devtoolsMount`, `MountDevtoolsOptions`, `DevtoolsHandle` and `DevtoolsLoad`. Each option and result type gets an exact-shape type pin
 in its package's `surface.tst.ts`, so any change fails a type test and is a reviewed edit. `spec/overview.md` and each README state
 the split: the presets stable; the feeds, the model and the per-route constructors public but advanced. A new gate for stability was
-rejected: the type pins and gate 13 already fail on drift. Hiding the advanced names was rejected: Phase 121 made the model public
+rejected: the type pins and gate 13 (`scripts/check-api-surface.mjs`) already fail on drift. Hiding the advanced names was rejected: Phase 121 made the model public
 on purpose.
 
-### k. Gate 14's consumer
+### k. The consumer of gate 14 (`scripts/check-package-install.mjs`)
 
 The packed-package consumer compiles exactly the two-call setup: one server file (`devtoolsServer({...})`, its `layer` and `routes`
 composed into an `HttpRouter` serve) and one client file of each host kind (`<QadiDevtools url="/api" />`,
@@ -287,7 +287,7 @@ composed into an `HttpRouter` serve) and one client file of each host kind (`<Qa
 prove the omitted `redact`, the omitted `permission` and production without `allowInProduction` do not compile. It runs the
 on-demand mount under happy-dom against a stub fetch (403: no dynamic import; a 200 with a decodable body: one), keeps the eager
 mount probe under `--conditions=development`, checks the sentinel closure of point g, and probes every new public name, not a sample.
-Compiling only was rejected: the on-demand path is runtime behaviour gate 14 can reach cheaply.
+Compiling only was rejected: the on-demand path is runtime behaviour gate 14 (`scripts/check-package-install.mjs`) can reach cheaply.
 
 ### l. The surface
 
@@ -316,7 +316,7 @@ ADR-QD-242 (the mount resolves through `#mount`, and the wrappers read the provi
 ## What enforces it
 
 Negative type pins with positive twins and a unit test per refusal for the server; both resolutions of the packed artifact, the
-sentinel closure and the on-demand runtime check in gate 14; the syntax-tree global-write rule with planted violations; the three
+sentinel closure and the on-demand runtime check in gate 14 (`scripts/check-package-install.mjs`); the syntax-tree global-write rule with planted violations; the three
 example production e2e specs and the plain page's CSP cases; and the surface comparison, which must equal the lines below.
 
 ## The pre-stated surface diff
