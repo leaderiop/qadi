@@ -923,7 +923,8 @@ await import("./k.js");
     } else {
       const rel = (path) => path.replace(/^\.\//, "");
       // The files a static import chain reaches: relative specifiers and the package's own `#mount`, whose `default`
-      // is the one a consumer's bundler takes. A bare package is outside the island and is not followed.
+      // is the one a consumer's bundler takes. A bare package is outside the island and is not followed; another `#` import and
+      // a bare `@qadi/devtools-ui` specifier are routes into it, and fail rather than pass unread.
       const closureOf = (starts) => {
         const seen = new Set();
         const queue = starts.map(rel);
@@ -939,6 +940,10 @@ await import("./k.js");
           for (const specifier of staticSpecifiers(readFileSync(path, "utf8"))) {
             if (specifier === "#mount") queue.push(rel(mountDefault));
             else if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
+            // Any other way into the island is one this walk does not follow, so a sentinel reached through it would pass.
+            else if (specifier.startsWith("#") || specifier.startsWith("@qadi/devtools-ui")) {
+              fail(`@qadi/devtools-ui/${file} imports "${specifier}", a route into the island this check does not follow`);
+            }
           }
         }
         return seen;
