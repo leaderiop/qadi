@@ -83,8 +83,9 @@ test("a role graph's dropped parents and a reading are not options of the mount"
   expect<MountDevtoolsOptions>().type.not.toBeAssignableFrom<{ reading: {} }>();
 });
 
-test("DevtoolsHandle is exactly configure and unmount", () => {
-  expect<keyof DevtoolsHandle>().type.toBe<"configure" | "unmount">();
+test("DevtoolsHandle is exactly configure, open and unmount", () => {
+  expect<keyof DevtoolsHandle>().type.toBe<"configure" | "open" | "unmount">();
+  expect<DevtoolsHandle["open"]>().type.toBe<() => void>();
 });
 
 test("mountDevtools takes the element and the options and hands back the handle", () => {

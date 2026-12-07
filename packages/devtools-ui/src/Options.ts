@@ -88,6 +88,12 @@ export interface MountDevtoolsOptions {
  */
 export interface DevtoolsHandle {
   readonly configure: (options: MountDevtoolsOptions) => void;
+  /**
+   * Opens a collapsed dock Expanded, focusing the selected tab; on an open dock it does nothing, and after
+   * `unmount` too. It only opens: a host's own "Open devtools" button calls it and never closes the dock by
+   * pressing twice.
+   */
+  readonly open: () => void;
   readonly unmount: () => void;
 }
 

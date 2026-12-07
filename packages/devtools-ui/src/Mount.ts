@@ -35,7 +35,7 @@ import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts
 import type { Preferences } from "./Preferences.ts";
 import { makePresetSource, pollReading, pollTargetOf, samePollTarget } from "./Preset.ts";
 import type { PollTarget } from "./Preset.ts";
-import { makeShellSessions } from "./state/Shell.ts";
+import { ShellState, makeShellSessions } from "./state/Shell.ts";
 import type { ShellSessions } from "./state/Shell.ts";
 import { adoptIslandStyles } from "./styles/Stylesheet.ts";
 import { bindTheme } from "./styles/Theme.ts";
@@ -87,7 +87,7 @@ export interface IslandOptions extends MountDevtoolsOptions {
 }
 
 /** `DevtoolsHandle` with a `configure` that takes the island's own inputs; a `DevtoolsHandle` is what a host sees. */
-export interface IslandHandle extends Pick<DevtoolsHandle, "unmount"> {
+export interface IslandHandle extends Pick<DevtoolsHandle, "open" | "unmount"> {
   readonly configure: (options: IslandOptions) => void;
 }
 
@@ -299,6 +299,11 @@ export const mountIsland = (
       shellSessions?.configure(next.shell);
       unknownParents.set(droppedParentsFor(next));
       onInvalidate.set(next.onInvalidate);
+    },
+    open: () => {
+      if (MOUNTED.get(element) !== handle) return;
+      // The shell's own arrival focus moves to the selected tab; an open dock is left as it is.
+      if (shellSessions !== undefined && ShellState.$is("Collapsed")(shellSessions.state.getSnapshot())) shellSessions.toggle();
     },
     unmount: () => {
       // Already unmounted, or the element holds a newer mount this handle must not touch.
