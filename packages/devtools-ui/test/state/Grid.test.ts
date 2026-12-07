@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  COMPARE_KEY,
   FollowEvent,
   GridCommand,
   GridFollow,
+  MARK_KEY,
   OVERSCAN,
   PARTNER_KEY,
   ROW_HEIGHT,
@@ -154,11 +156,29 @@ describe("gridKey: every key (BEH-QD-942, DVISL-04)", () => {
     expect(gridKey(press(PARTNER_KEY), "k10", list, windowKeys, 10)).toBeUndefined();
   });
 
+  it("the mark and compare keys answer Mark and Compare for the focused row, and nothing without one", () => {
+    expect(gridKey(press(MARK_KEY), "k10", list, windowKeys, 10)).toEqual(GridCommand.Mark({ key: "k10" }));
+    expect(gridKey(press(COMPARE_KEY), "k10", list, windowKeys, 10)).toEqual(GridCommand.Compare({ key: "k10" }));
+    for (const key of [MARK_KEY, COMPARE_KEY]) {
+      expect(gridKey(press(key), undefined, list, windowKeys, 10)).toBeUndefined();
+      expect(gridKey(press(key), "gone", list, windowKeys, 10)).toBeUndefined();
+      expect(gridKey(press(key), "k10", [], [], 10)).toBeUndefined();
+    }
+  });
+
+  it("a mark or compare key with Ctrl, Alt or Meta held is never the grid's", () => {
+    for (const key of [MARK_KEY, COMPARE_KEY]) {
+      expect(gridKey({ key, ctrlKey: true }, "k10", list, windowKeys, 10)).toBeUndefined();
+      expect(gridKey({ key, ctrlKey: false, altKey: true }, "k10", list, windowKeys, 10)).toBeUndefined();
+      expect(gridKey({ key, ctrlKey: false, metaKey: true }, "k10", list, windowKeys, 10)).toBeUndefined();
+    }
+  });
+
   it("answers nothing for an unhandled key, and for Ctrl with any key but Home and End", () => {
-    for (const key of ["a", "Tab", "Escape", "ArrowLeft", "Shift", "P"]) {
+    for (const key of ["a", "Tab", "Escape", "ArrowLeft", "Shift", "P", "M", "C"]) {
       expect(gridKey(press(key), "k10", list, windowKeys, 10)).toBeUndefined();
     }
-    for (const key of ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter", " ", "p", "a"]) {
+    for (const key of ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter", " ", "p", "a", "m", "c"]) {
       expect(gridKey(press(key, true), "k10", list, windowKeys, 10, () => "k11")).toBeUndefined();
     }
   });

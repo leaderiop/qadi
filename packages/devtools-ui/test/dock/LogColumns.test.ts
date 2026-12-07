@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { erasedText } from "@qadi/devtools";
-import { bodyRows, decisionRecord, mountOpen } from "../support/fixtures.ts";
+import { bodyRows, click, decisionRecord, goTo, mountOpen } from "../support/fixtures.ts";
 import { inAct } from "./act.ts";
 
 beforeEach(() => localStorage.clear());
@@ -69,5 +69,89 @@ describe("the log row's id, policy and erased columns (BEH-QD-986)", () => {
     await press(grid, "m");
     expect(dock.root.querySelector(".qd-point")).toBeNull();
     expect(dock.root.querySelector("[role=status]")?.textContent).toBe("Point A cleared.");
+  });
+});
+
+describe("marking points from the Log (BEH-QD-988)", () => {
+  const status = (dock: Awaited<ReturnType<typeof mountOpen>>): string | undefined =>
+    dock.root.querySelector("[role=status]")?.textContent ?? undefined;
+
+  it("`c` with no point A announces the refusal and marks nothing", async () => {
+    const dock = await mountOpen([rich(), bare()]);
+    const grid = dock.within.getByRole("grid", "Decisions");
+    await inAct(() => rowOf(bodyRows(dock), "ev-rich").focus());
+
+    await press(grid, "c");
+
+    expect(status(dock)).toBe("Mark a row as point A first.");
+    expect(dock.root.querySelector(".qd-point")).toBeNull();
+  });
+
+  it("`c` after `m` on another row tags that row `B`, and `m` on a new row clears B", async () => {
+    const dock = await mountOpen([rich(), bare()]);
+    const grid = dock.within.getByRole("grid", "Decisions");
+    await inAct(() => rowOf(bodyRows(dock), "ev-rich").focus());
+    await press(grid, "m");
+    await inAct(() => rowOf(bodyRows(dock), "ev-bare").focus());
+    await press(grid, "c");
+
+    expect(Array.from(dock.root.querySelectorAll(".qd-point")).map((tag) => tag.textContent)).toEqual(["A", "B"]);
+    expect(rowOf(bodyRows(dock), "ev-bare").querySelector(".qd-col-env .qd-visually-hidden")?.textContent).toBe("point B, ");
+
+    await press(grid, "m");
+    expect(Array.from(dock.root.querySelectorAll(".qd-point")).map((tag) => tag.textContent)).toEqual(["A"]);
+  });
+
+  it("is a plain key: a chord with Ctrl, Alt or Meta marks nothing, and typing in the filter never reaches the grid", async () => {
+    const dock = await mountOpen([rich(), bare()]);
+    const grid = dock.within.getByRole("grid", "Decisions");
+    await inAct(() => rowOf(bodyRows(dock), "ev-rich").focus());
+
+    for (const init of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) await press(grid, "m", init);
+    const filter = dock.root.querySelector<HTMLInputElement>('input[aria-label="Filter decisions"]');
+    if (filter === null) throw new Error("no filter input");
+    await press(filter, "m");
+
+    expect(dock.root.querySelector(".qd-point")).toBeNull();
+  });
+
+  it("writes nothing to the timeline when it marks, compares and clears", async () => {
+    const dock = await mountOpen([rich(), bare()]);
+    const grid = dock.within.getByRole("grid", "Decisions");
+    const before = dock.model.timeline.getSnapshot();
+    await inAct(() => rowOf(bodyRows(dock), "ev-rich").focus());
+
+    await press(grid, "m");
+    await press(grid, "c");
+    await press(grid, "m");
+
+    expect(dock.model.timeline.getSnapshot()).toBe(before);
+  });
+
+  it("offers Mark and Compare buttons that say why they cannot act, and act on the selected row", async () => {
+    const dock = await mountOpen([rich(), bare()]);
+    const mark = () => dock.within.getByRole("button", /point A$/);
+    const compare = () => dock.within.getByRole("button", /^Compare with A/);
+
+    expect(mark().getAttribute("aria-keyshortcuts")).toBe("m");
+    expect(compare().getAttribute("aria-keyshortcuts")).toBe("c");
+    expect(mark().getAttribute("aria-disabled")).toBe("true");
+    expect(dock.root.querySelector(`#${mark().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Select a row to mark.");
+    expect(dock.root.querySelector(`#${compare().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Select a row to compare.");
+
+    await click(rowOf(bodyRows(dock), "ev-rich"));
+    await goTo(dock, /^Log/);
+    expect(mark().getAttribute("aria-disabled")).toBe("false");
+    expect(compare().getAttribute("aria-disabled")).toBe("true");
+    expect(dock.root.querySelector(`#${compare().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Mark a row as point A first.");
+
+    await click(mark());
+    expect(status(dock)).toBe("Point A marked.");
+    expect(mark().textContent).toBe("Clear point A");
+    expect(compare().getAttribute("aria-disabled")).toBe("true");
+    expect(dock.root.querySelector(`#${compare().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Select a row other than point A.");
+
+    await click(mark());
+    expect(status(dock)).toBe("Point A cleared.");
   });
 });

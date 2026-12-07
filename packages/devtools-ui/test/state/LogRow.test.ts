@@ -1,8 +1,9 @@
 import { DockExplanation, StoppedFeed, explanationFix, explanationText, pairedEntries } from "@qadi/devtools";
 import { describe, expect, it } from "vitest";
-import { LogBody, VERDICT_OPTIONS, countsLine, isStripedRow, logBody, logRowView, pairCue, pairHint } from "../../src/state/LogRow.ts";
+import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView, pairCue, pairHint } from "../../src/state/LogRow.ts";
 import { stored, timelineOf } from "../support/timelines.ts";
-import { emptyTimeline, ingestAll } from "@qadi/devtools";
+import { emptyTimeline, erasedText, ingestAll } from "@qadi/devtools";
+import { decisionRecord, obligationRecord } from "../support/records.ts";
 
 const rowsOf = (...records: ReadonlyArray<ReturnType<typeof stored>>) =>
   pairedEntries(ingestAll(emptyTimeline({ capacity: 20 }), records));
@@ -34,6 +35,47 @@ describe("a log row's cells (DVISL-04, ADR-QD-242)", () => {
 
   it("offers every verdict a segment filters by, in today's order", () => {
     expect(VERDICT_OPTIONS).toEqual(["Allow", "Deny", "Error", "Unknown"]);
+  });
+});
+
+describe("a log row's ids, policy and erasures (BEH-QD-986)", () => {
+  it("reads the trace id, the span id and the policy ref of a record that carries them", () => {
+    const [row] = rowsOf(decisionRecord({ traceId: "t-1", spanId: "s-1", policyRef: "docs#abc" }));
+    const view = row && logRowView(row);
+
+    expect(view).toMatchObject({ traceId: "t-1", spanId: "s-1", policy: "docs#abc" });
+    expect(view && idDescription(view)).toBe("trace t-1 · span s-1");
+  });
+
+  it("blanks the ids of a record with none, says `inline` for a decision with no policy ref, and has no id description", () => {
+    const [row] = rowsOf(decisionRecord());
+    const view = row && logRowView(row);
+
+    expect(view).toMatchObject({ traceId: "", spanId: "", policy: "inline", erasedDetail: undefined });
+    expect(view && idDescription(view)).toBeUndefined();
+  });
+
+  it("leaves out the part of the id description a record lacks", () => {
+    expect(idDescription({ traceId: "t-1", spanId: "" })).toBe("trace t-1");
+    expect(idDescription({ traceId: "", spanId: "s-1" })).toBe("span s-1");
+  });
+
+  it("names no policy for an unattached outcome, and reads its ids", () => {
+    const [row] = rowsOf(obligationRecord({ evaluationId: "orphan" }));
+    const view = row && logRowView(row);
+
+    expect(view?.policy).toBe("");
+    expect(view?.erasedDetail).toBeUndefined();
+  });
+
+  it("describes what was erased exactly as `erasedText` does, for the whole record, the resource id, fields, text and paths", () => {
+    const erased = { total: true, resourceId: 1, resourceFields: 2, text: 1, paths: ["a.b", "c"] };
+    const [row] = rowsOf(decisionRecord({ erased }));
+
+    expect(row && logRowView(row).erasedDetail).toBe(erasedText(erased));
+    expect(erasedText(erased)).toBe(
+      "erased by this record's redaction: the whole record, the resource id, 2 resource fields, 1 text value at a.b, c",
+    );
   });
 });
 
