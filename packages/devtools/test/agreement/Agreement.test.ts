@@ -13,9 +13,10 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import type { AgreementFeature } from "./AgreementFeature.ts";
-import { CORPUS, DENIED, FAILED, LEAF_QUESTIONS, OWES, OWES_TWICE, UNKEYABLE } from "./corpus.ts";
+import { BLOCKER_QUESTIONS, CORPUS, DENIED, FAILED, LEAF_QUESTIONS, OWES, OWES_TWICE, UNKEYABLE } from "./corpus.ts";
 import { reference, runners } from "./runners.ts";
 import type { Runner, Verdict } from "./runners.ts";
+import type { Question } from "./corpus.ts";
 
 /** A runner and how many comparisons it makes over `CORPUS`, a `Record` so a feature has both. */
 const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly comparisons: number }> = {
@@ -23,14 +24,15 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   whatIf: { runner: runners.whatIf, comparisons: 59 },
   replay: { runner: runners.replay, comparisons: 19 },
   remedies: { runner: runners.remedies, comparisons: 7 },
+  whyNot: { runner: runners.whyNot, comparisons: 15 },
 };
 
-/** Each row of `runner` over `CORPUS`, in order, that disagrees with `evaluate`, and how many rows there were. */
-const compare = (runner: Runner) =>
+/** Each row of `runner` over `questions` (`CORPUS` unless given), in order, that disagrees with `evaluate`, and how many rows there were. */
+const compare = (runner: Runner, questions: ReadonlyArray<Question> = CORPUS) =>
   Effect.gen(function* () {
     const mismatches: Array<string> = [];
     let compared = 0;
-    for (const question of CORPUS) {
+    for (const question of questions) {
       for (const row of yield* runner(question)) {
         compared += 1;
         if (!Equal.equals(row.verdict, yield* reference(row.question))) {
@@ -56,6 +58,26 @@ describe("DVMOD-08 a devtools verdict is evaluate's verdict", () => {
       agrees(feature, runner, comparisons),
     );
   }
+});
+
+describe("DVEXP-01 the whyNot member reads every kind of blocker", () => {
+  it.effect("a deny row that matched or could not be established, and a negation that held, agree with evaluate", () =>
+    Effect.gen(function* () {
+      const questions = [...CORPUS, ...BLOCKER_QUESTIONS];
+      const rows = yield* Effect.forEach(questions, runners.whyNot);
+      const names = rows.flat().map((row) => row.name);
+      const { compared, mismatches } = yield* compare(runners.whyNot, BLOCKER_QUESTIONS);
+
+      assert.deepStrictEqual(mismatches, []);
+      assert.isAbove(compared, 0);
+      for (const tag of ["DenyRowMatched", "NegatedHeld", "DenyRowUndetermined"]) {
+        assert.isTrue(
+          names.some((name) => name.startsWith(`${tag} `)),
+          `no row for the ${tag} blocker`,
+        );
+      }
+    }),
+  );
 });
 
 describe("DVMOD-08 the corpus", () => {

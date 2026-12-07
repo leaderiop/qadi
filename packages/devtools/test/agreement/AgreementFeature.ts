@@ -11,5 +11,6 @@
  * - `whatIf`: the baseline row and each edited row of a sweep.
  * - `replay`: a logged record, replayed.
  * - `remedies`: the input a remedy edit builds, which the table claims decides Allow.
+ * - `whyNot`: a why-not reading's sub-runs and verified remedies, each of which is `evaluate`'s.
  */
-export type AgreementFeature = "simulation" | "whatIf" | "replay" | "remedies";
+export type AgreementFeature = "simulation" | "whatIf" | "replay" | "remedies" | "whyNot";

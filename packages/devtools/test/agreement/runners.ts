@@ -8,23 +8,32 @@
  * A verdict is compared on all three parts: the decision tag, the failure tag and the obligations
  * in the order `evaluate` produces them.
  */
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import {
   currentSubjectLayer,
+  Decided,
   evaluate,
   evaluationEnvironment,
   fixturePortsLayer,
+  isAllowed,
   makeSubject,
 } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Obligation } from "@qadi/core";
+import { inspectEntry } from "../../src/model/Inspect.ts";
+import type { InspectNode } from "../../src/model/Inspect.ts";
 import { remedyEdits } from "../../src/model/Remedies.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import type { SimulationOptions } from "../../src/model/Simulation.ts";
-import { live } from "../../src/model/SimulationSource.ts";
+import { applyEdits } from "../../src/model/SimulationEdit.ts";
+import { live, prepareSource } from "../../src/model/SimulationSource.ts";
 import { whatIf } from "../../src/model/WhatIf.ts";
+import { subPolicyAt, whyNot } from "../../src/model/WhyNot.ts";
+import type { RemedyResult } from "../../src/model/WhyNotRun.ts";
+import { verifyRemedies } from "../../src/model/WhyNotRun.ts";
 import { decisionRecord } from "../helpers.ts";
 import { entryOf } from "../simulationFixtures.ts";
 import type { AgreementFeature } from "./AgreementFeature.ts";
@@ -60,8 +69,8 @@ export const verdictOf: (outcome: EvaluationOutcome) => Verdict = Match.type<Eva
   }),
 );
 
-/** What `evaluate` decides for a question, through the sealed environment. */
-export const reference = (question: Question): Effect.Effect<Verdict> => {
+/** What `evaluate` decides for a question, through the sealed environment: the decision or the failure. */
+const evaluated = (question: Question) => {
   const { subject, resource, action } = question.input;
   const ports =
     question.ports ??
@@ -89,13 +98,18 @@ export const reference = (question: Question): Effect.Effect<Verdict> => {
       ),
     ),
     Effect.result,
+  );
+};
+
+/** What `evaluate` decides for a question, through the sealed environment. */
+export const reference = (question: Question): Effect.Effect<Verdict> =>
+  evaluated(question).pipe(
     Effect.map((result) =>
       result._tag === "Success"
         ? decided(result.success)
         : { decision: undefined, failure: result.failure._tag, obligations: [] },
     ),
   );
-};
 
 const optionsOf = (question: Question): SimulationOptions | undefined =>
   question.ports === undefined ? undefined : { source: live(question.ports) };
@@ -171,9 +185,105 @@ const remedies: Runner = (question) =>
       : [],
   );
 
+/** What a recorded node says its part decided, in the shape a verdict has. */
+const recordedVerdict = (node: InspectNode): Verdict => ({
+  decision: node.status === "Allowed" ? "Allow" : "Deny",
+  failure: undefined,
+  obligations: node.status === "Allowed" ? node.obligations : [],
+});
+
+/** What a remedy's result claims its edited question decides: its own run's answer, read as a verdict. */
+const claimed: (result: RemedyResult) => Verdict = (result) =>
+  Match.value(result).pipe(
+    Match.tagsExhaustive({
+      VerifiedAllow: (): Verdict => ({ decision: "Allow", failure: undefined, obligations: [] }),
+      DoesNotSuffice: ({ verdict }): Verdict => ({
+        decision: verdict === "Deny" ? "Deny" : undefined,
+        failure: verdict === "Deny" ? undefined : `a remedy that did not suffice read ${verdict}`,
+        obligations: [],
+      }),
+      CouldNotVerify: ({ error }): Verdict => ({ decision: undefined, failure: error, obligations: [] }),
+    }),
+  );
+
+const nodeAt = (root: InspectNode, path: string): InspectNode | undefined => {
+  const stack = [root];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    if (next.path === path) return next;
+    stack.push(...next.children);
+  }
+  return undefined;
+};
+
+/**
+ * What why-not says about a denied question, every part of it checked against `evaluate`.
+ *
+ * A decision is recorded from a real evaluation and read by `whyNot`. Then one row per denied leaf
+ * of a listed branch and per blocker: the question is that part's own sub-policy under the same
+ * input, and the verdict is the one the recorded node holds, so a part that does not decide alone
+ * as it did inside the whole disagrees (the claim that a branch can be run context-free). Then one
+ * row per verified remedy: the question is the whole policy with the remedy's edits applied, and
+ * the verdict is what its result claims. A question that did not deny, or cannot be logged, has none.
+ */
+const whyNotRows: Runner = (question) =>
+  Effect.gen(function* () {
+    if (question.unkeyable === true) return [];
+    const result = yield* evaluated(question);
+    if (result._tag !== "Success" || isAllowed(result.success)) return [];
+    const { subject, action, resource } = question.input;
+    const entry = entryOf(
+      decisionRecord({
+        policy: question.policy,
+        subjectId: subject.id,
+        ...(action === undefined ? {} : { action }),
+        ...(resource === undefined ? {} : { resource }),
+        outcome: new Decided({ decision: result.success }),
+      }),
+    );
+    const reading = whyNot(entry);
+    const root = inspectEntry(entry);
+    if (reading._tag !== "Denied" || root === undefined) {
+      return yield* Effect.die(`${question.name}: a denial read as ${reading._tag}`);
+    }
+
+    const parts = [
+      ...Arr.dedupeWith(
+        reading.branches.flatMap((branch) => branch.denied),
+        (a, b) => a.path === b.path,
+      ).map((leaf) => ({ name: `leaf ${leaf.path}`, node: leaf })),
+      ...reading.blockers.flatMap((blocker) => {
+        const node = nodeAt(root, blocker.path);
+        return node === undefined ? [] : [{ name: `${blocker._tag} ${blocker.path}`, node }];
+      }),
+    ].flatMap(({ name, node }) => {
+      const policy = subPolicyAt(question.policy, root, node);
+      return policy === undefined
+        ? []
+        : [{ name, question: { ...question, policy }, verdict: recordedVerdict(node) }];
+    });
+
+    const source =
+      question.ports === undefined
+        ? prepareSource("Fixtures", { ports: undefined, capture: undefined })
+        : prepareSource("Live", { ports: question.ports, capture: undefined });
+    const report = yield* verifyRemedies(entry, reading, question.input, source);
+    if (report._tag !== "Verified") {
+      return yield* Effect.die(`${question.name}: remedies read ${report._tag}`);
+    }
+    return [
+      ...parts,
+      ...report.remedies.map((remedy) => ({
+        name: `${remedy.kind} ${remedy.label}`,
+        question: { ...question, input: applyEdits(question.input, remedy.edits) },
+        verdict: claimed(remedy.result),
+      })),
+    ];
+  });
+
 export const runners: Record<AgreementFeature, Runner> = {
   simulation,
   whatIf: whatIfRows,
   replay,
   remedies,
+  whyNot: whyNotRows,
 };

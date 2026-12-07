@@ -204,6 +204,26 @@ export const UNKEYABLE: Question = {
   unkeyable: true,
 };
 
+/**
+ * The two blockers `CORPUS` has no denial for, so the why-not member reads all three kinds
+ * (`not, of a held role` is the third, `NegatedHeld`). Kept out of `CORPUS` because another
+ * feature's pinned count would move with every question added there.
+ */
+export const BLOCKER_QUESTIONS: ReadonlyArray<Question> = [
+  {
+    name: "rules, a deny row that matched",
+    policy: rules([denyWhen(hasRole("banned")), permitWhen(hasEditor)]),
+    input: { subject: { ...alice, roles: ["editor", "banned"] } },
+  },
+  {
+    // No relationships are given, so the deny row's condition cannot be established and the table
+    // refuses before its permit row runs.
+    name: "rules, a deny row that could not be established",
+    policy: rules([denyWhen(hasRelationship("blocked")), permitWhen(hasEditor)]),
+    input: { subject: alice, resource: doc },
+  },
+];
+
 export const CORPUS: ReadonlyArray<Question> = [
   ...Object.values(LEAF_QUESTIONS),
   ...COMPOSITES,
