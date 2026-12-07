@@ -111,9 +111,12 @@ const asLink = standalone && pageFacts(path).search === "link";
       // A dialog opened by the shortcut or `#search` leaves focus on the page, so closing returns it to the trigger.
       button.closest("site-search")?.querySelector("dialog")?.addEventListener("close", () => button.focus());
       // A dialog already open when the window narrows past 45rem (a phone turned to portrait) would be modal and not
-      // drawn, with the page inert and nothing on screen: close it.
+      // drawn, with the page inert and nothing on screen: close it. The trigger has no box to take focus back, so the
+      // menu's toggle does, and the next Tab starts from the header.
       window.matchMedia("not all and (min-width: 45rem)").addEventListener("change", () => {
-        if (dialog?.open && !drawn()) dialog.close();
+        if (!dialog?.open || drawn()) return;
+        dialog.close();
+        document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus();
       });
       if (location.hash === "#search") {
         // `SiteNav`'s script wires the menu toggle in its own module, which may be fetched after this one. Every deferred

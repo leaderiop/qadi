@@ -676,6 +676,7 @@ test.describe("the standalone menu at 390px", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(dialogOf(page)).toHaveJSProperty("open", false);
     await expect(page.locator("site-search dialog:modal")).toHaveCount(0);
+    await expect(page.locator(".nav-toggle"), "focus stays in the header, on the menu's toggle").toBeFocused();
   });
 
   test("SUX-05: a failed index, then a retry from the open menu, reloads into the menu with the dialog open", async ({ page }) => {
