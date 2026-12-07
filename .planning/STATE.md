@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-11-PLAN.md
-last_updated: "2026-12-07T22:04:57.154Z"
+stopped_at: Completed 124-12-PLAN.md
+last_updated: "2026-12-07T22:11:36.552Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: e928fdd65ff57fd71210f871cbe73fe33a6ea7f5
+state_head: 0c57730cf729e5ff6ba6194b7c95ced18233ed28
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 105
+  completed_plans: 106
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 12 of 28
+Plan: 13 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases (44%), 105/122 planned plans executed (phase 124: 11/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 105/122 planned plans executed (phase 124: 11/28)
 
 
 ## Performance Metrics
@@ -1161,6 +1161,7 @@ Progress: [████░░░░░░] 4/9 phases (44%), 105/122 planned pla
 | Phase 124 P09 | 8 min | 3 tasks | 8 files |
 | Phase QD-124 P10 | 12 min | 3 tasks | 10 files |
 | Phase 124 P11 | 30min | 2 tasks | 10 files |
+| Phase QD-124 P12 | 20 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2198,6 +2199,7 @@ Progress: [████░░░░░░] 4/9 phases (44%), 105/122 planned pla
 - [Phase QD-124]: 124-10: no remedy satisfies a DenyRowUndetermined, DenyRowMatched or NegatedHeld blocker: each remedy is a whole-policy run, so it reads DoesNotSuffice Deny, never VerifiedAllow; no special case in code — remedyEdits builds no edit under a deny row or negation; pinned by tests for all three blockers.
 - [Phase QD-124]: 124-10: whyNot agreement member pinned at 15 comparisons; BLOCKER_QUESTIONS kept outside CORPUS so the other four counts (20, 59, 19, 7) hold — Corpus additions would move other features' pinned counts.
 - [Phase 124]: 124-11: DiffVerdict, TimedTrace and dropsBetween added to ADR-QD-246's Surface (42 lines, 39 on deferral); dropsBetween exported rather than folded into timelineDiff
+- [Phase QD-124]: 124-12: the remedies grant is exactly 204; a production server given the remedies option but not naming it does not mount the route, naming it without the option throws at the call
 
 ### Pending Todos
 
@@ -2327,8 +2329,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T22:04:56.455Z
-Stopped at: Completed 124-11-PLAN.md
+Last session: 2026-12-07T22:11:36.048Z
+Stopped at: Completed 124-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
