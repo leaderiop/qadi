@@ -1,0 +1,183 @@
+/**
+ * The why-not sentences, each against the exact string UI-SPEC's Why not table gives (D-25).
+ */
+import { assert, describe, it } from "@effect/vitest";
+import { hasRole } from "@qadi/core";
+import { inspect } from "../../src/model/Inspect.ts";
+import type { InspectNode } from "../../src/model/Inspect.ts";
+import { WhyNot, WhyNotBlocker } from "../../src/model/WhyNot.ts";
+import type { WhyNotBranch } from "../../src/model/WhyNot.ts";
+import { whyNotText } from "../../src/model/WhyNotText.ts";
+
+/** A leaf node of the given label; only its label is read. */
+const leaf = (label: string): InspectNode => inspect(hasRole(label), undefined);
+const leaves = (count: number): ReadonlyArray<InspectNode> =>
+  Array.from({ length: count }, (_, i) => leaf(`r${i}`));
+
+const branch = (
+  rank: number,
+  label: string,
+  counts: { readonly denied: number; readonly neverAsked?: number; readonly undetermined?: number },
+): WhyNotBranch => ({
+  rank,
+  path: `$.${rank - 1}`,
+  label,
+  measured: (counts.neverAsked ?? 0) === 0 && (counts.undetermined ?? 0) === 0,
+  denied: leaves(counts.denied),
+  neverAsked: leaves(counts.neverAsked ?? 0),
+  undetermined: leaves(counts.undetermined ?? 0),
+  evaluatedOnRequest: false,
+});
+
+const denied = (
+  branches: ReadonlyArray<WhyNotBranch>,
+  options?: {
+    readonly blockers?: ReadonlyArray<WhyNotBlocker>;
+    readonly omitted?: number;
+  },
+) =>
+  WhyNot.Denied({
+    branches,
+    blockers: options?.blockers ?? [],
+    omitted: options?.omitted ?? 0,
+    bound: 50,
+  });
+
+describe("whyNotText.summary", () => {
+  it("names the count and the distance of the closest branch", () => {
+    assert.strictEqual(
+      whyNotText.summary(denied([branch(1, "admin", { denied: 2 }), branch(2, "editor", { denied: 3 })])),
+      "Denied. 2 branches could have allowed; the closest is 2 requirements away.",
+    );
+  });
+
+  it("reads one requirement away in the singular", () => {
+    assert.strictEqual(
+      whyNotText.summary(denied([branch(1, "admin", { denied: 1 }), branch(2, "editor", { denied: 2 })])),
+      "Denied. 2 branches could have allowed; the closest is 1 requirement away.",
+    );
+  });
+
+  it("reads one branch in the singular", () => {
+    assert.strictEqual(
+      whyNotText.summary(denied([branch(1, "admin", { denied: 3 })])),
+      "Denied. 1 branch could have allowed; it is 3 requirements away.",
+    );
+    assert.strictEqual(
+      whyNotText.summary(denied([branch(1, "admin", { denied: 1 })])),
+      "Denied. 1 branch could have allowed; it is 1 requirement away.",
+    );
+  });
+
+  it("counts the branches the list left out", () => {
+    assert.strictEqual(
+      whyNotText.summary(denied([branch(1, "admin", { denied: 1 })], { omitted: 10 })),
+      "Denied. 11 branches could have allowed; the closest is 1 requirement away.",
+    );
+  });
+
+  it("says none was fully measured when every branch is unmeasured", () => {
+    assert.strictEqual(
+      whyNotText.summary(denied([branch(1, "all of", { denied: 1, neverAsked: 1 })])),
+      "Denied. 1 branch could have allowed; none was fully measured by this decision.",
+    );
+    assert.strictEqual(
+      whyNotText.summary(
+        denied([branch(1, "a", { denied: 0, neverAsked: 1 }), branch(2, "b", { denied: 0, undetermined: 1 })]),
+      ),
+      "Denied. 2 branches could have allowed; none was fully measured by this decision.",
+    );
+  });
+
+  it("names the first blocker when no branch could have allowed", () => {
+    assert.strictEqual(
+      whyNotText.summary(denied([], { blockers: [WhyNotBlocker.DenyRowMatched({ path: "$.0", label: "viewer" })] })),
+      "Denied. No branch could have allowed: A deny row matched: viewer",
+    );
+    assert.strictEqual(
+      whyNotText.summary(
+        denied([], {
+          blockers: [
+            WhyNotBlocker.NegatedHeld({ path: "$", label: "viewer" }),
+            WhyNotBlocker.DenyRowMatched({ path: "$.0", label: "banned" }),
+          ],
+        }),
+      ),
+      "Denied. No branch could have allowed: A negated requirement held: not viewer",
+    );
+  });
+
+  it("states no branch and no blocker as it is, without a reason it does not have", () => {
+    assert.strictEqual(whyNotText.summary(denied([])), "Denied. No branch could have allowed.");
+  });
+});
+
+describe("whyNotText.branchLine and branchPath", () => {
+  it("a measured branch gives its distance, with the singular and the plural", () => {
+    assert.strictEqual(
+      whyNotText.branchLine(branch(1, "hasRole admin", { denied: 1 })),
+      "1. 1 requirement away: hasRole admin",
+    );
+    assert.strictEqual(
+      whyNotText.branchLine(branch(3, "all of", { denied: 2 })),
+      "3. 2 requirements away: all of",
+    );
+  });
+
+  it("an unmeasured branch says what it did not measure", () => {
+    assert.strictEqual(
+      whyNotText.branchLine(branch(2, "all of", { denied: 1, neverAsked: 2 })),
+      "2. 1 denied, 2 never asked: all of",
+    );
+    assert.strictEqual(
+      whyNotText.branchLine(branch(2, "all of", { denied: 1, undetermined: 1 })),
+      "2. 1 denied, 1 could not be established: all of",
+    );
+    assert.strictEqual(
+      whyNotText.branchLine(branch(4, "all of", { denied: 0, neverAsked: 1, undetermined: 3 })),
+      "4. 0 denied, 1 never asked, 3 could not be established: all of",
+    );
+  });
+
+  it("the path is muted text after the line", () => {
+    assert.strictEqual(whyNotText.branchPath(branch(2, "x", { denied: 1 })), "at $.1");
+  });
+});
+
+describe("whyNotText leaves, blockers, omitted and undisclosed", () => {
+  it("one line per leaf kind", () => {
+    assert.strictEqual(whyNotText.denied(leaf("admin")), "✕ denied: admin");
+    assert.strictEqual(whyNotText.neverAsked(leaf("admin")), "○ never asked: admin");
+    assert.strictEqual(whyNotText.undetermined(leaf("admin")), "! could not be established: admin");
+  });
+
+  it("one line per blocker", () => {
+    assert.strictEqual(
+      whyNotText.blocker(WhyNotBlocker.DenyRowMatched({ path: "$.0", label: "viewer" })),
+      "✕ A deny row matched: viewer",
+    );
+    assert.strictEqual(
+      whyNotText.blocker(WhyNotBlocker.NegatedHeld({ path: "$", label: "viewer" })),
+      "✕ A negated requirement held: not viewer",
+    );
+  });
+
+  it("the omitted line states the count and the bound, and exists only when something was left out", () => {
+    assert.strictEqual(
+      whyNotText.omitted(denied([branch(1, "a", { denied: 1 })], { omitted: 10 })),
+      "10 more branches not listed. The list shows the closest 50.",
+    );
+    assert.strictEqual(
+      whyNotText.omitted(denied([branch(1, "a", { denied: 1 })], { omitted: 1 })),
+      "1 more branch not listed. The list shows the closest 50.",
+    );
+    assert.isUndefined(whyNotText.omitted(denied([branch(1, "a", { denied: 1 })])));
+  });
+
+  it("the truncated-trace sentence", () => {
+    assert.strictEqual(
+      whyNotText.undisclosed(),
+      "Trace not disclosed below the root, so no branch can be listed. This decision was hydrated from a payload that did not carry one.",
+    );
+  });
+});
