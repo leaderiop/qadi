@@ -366,6 +366,23 @@ test.describe("the docs menu at 390px", () => {
     });
   }
 
+  // The button grew from 32 to 44px and Starlight's icon stayed 9px from the top left, 5px off the middle.
+  test("SUX-05: the docs menu button holds its icon in the middle, closed and open", async ({ page }) => {
+    await page.goto("/docs/", { waitUntil: "load" });
+    const button = page.locator(".sl-menu-button");
+    const offCentre = () =>
+      button.evaluate((el) => {
+        const icon = [...el.querySelectorAll("svg")].find((svg) => svg.getBoundingClientRect().width > 0);
+        if (icon === undefined) throw new Error("the menu button shows no icon");
+        const [b, i] = [el.getBoundingClientRect(), icon.getBoundingClientRect()];
+        return [i.left + i.width / 2 - (b.left + b.width / 2), i.top + i.height / 2 - (b.top + b.height / 2)].map((n) => Math.abs(n));
+      });
+    for (const offset of await offCentre()) expect(offset, "the closed icon's centre is the button's").toBeLessThanOrEqual(0.5);
+    await button.click();
+    await expect(page.locator("#starlight__sidebar")).toBeVisible();
+    for (const offset of await offCentre()) expect(offset, "the open (X) icon's centre is the button's").toBeLessThanOrEqual(0.5);
+  });
+
   // `toBeVisible()` calls an overflow-clipped element visible, and the docs header's backdrop filter once clipped the 404's
   // panel to a 40px strip, so this reads the panel's box, what a point on each row hits and what the page behind may do.
   test("SUX-05: an unknown path's 404 has a hamburger that opens the one list in a panel down to the viewport's bottom, with the page behind it inert", async ({

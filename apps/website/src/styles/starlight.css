@@ -199,6 +199,9 @@ header.header button:focus-visible {
  * outside `header.header`, so it carries its own focus ring.
  */
 .sl-menu-button {
+  /* The button grew from 32 to 44px; Starlight's icon stayed at the top left of the box (`sl-flex` makes it a flex row). */
+  align-items: center;
+  justify-content: center;
   border: 1px solid oklch(0.65 0.03 80);
   border-radius: 6px;
   background-color: transparent;
