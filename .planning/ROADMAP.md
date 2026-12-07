@@ -726,26 +726,63 @@ Plans:
 **Plans:** 21 plans
 
 Plans:
+**Wave 1**
 - [ ] 123-01-PLAN.md (W1): Reserve the ids, write the presets ADR and its five amendments, and snapshot the surface with the expected diff.
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 123-02-PLAN.md (W2): The decision log's epoch and the diagnostics wire's two identity keys.
 - [ ] 123-03-PLAN.md (W2): The `no-global-write` house-style rule, with plants for every write form.
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 123-04-PLAN.md (W3): `fetchDiagnostics` and `RemoteDiagnostics`, and the dock model's exact foreign-log identity.
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 123-05-PLAN.md (W4): `@qadi/devtools/server`'s `devtoolsServer`: one log, routes by deployment, `ingest`, refusals at the call.
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 123-06-PLAN.md (W5): The server preset's compile-time refusals as budgeted negative pins, and its exact-shape pins.
 - [ ] 123-07-PLAN.md (W5): The `url` preset on the eager mount: the stream, the merge and the diagnostics poll.
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 123-08-PLAN.md (W6): The role graph from the catalogue, the explicit `MountDevtoolsOptions`, and `DevtoolsHandle.open`.
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 123-09-PLAN.md (W7): The subject-keyed rebuild on the eager mount.
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 123-10-PLAN.md (W8): The React preset: `useProvidedDevtoolsFeed` and `QadiDevtools` reading the provider.
+
+**Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 123-11-PLAN.md (W9): The Effect UI preset: `devtoolsMount`'s flat args and the questions derived from gates and a catalog.
+
+**Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 123-12-PLAN.md (W10): The `#mount` condition and the on-demand mount: probe, literal import, `onLoad`.
+
+**Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 123-13-PLAN.md (W11): The on-demand mount's edges: one probe in flight, races, subject changes, focus.
+
+**Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 123-14-PLAN.md (W12): Gate 14: the sentinel closure, both resolutions, the on-demand run and the two-call consumer.
+
+**Wave 13** *(blocked on Wave 12 completion)*
 - [ ] 123-15-PLAN.md (W13): The plain page: on demand through the preview probe, the three CSP cases, the sentinel and the global diff.
+
+**Wave 14** *(blocked on Wave 13 completion)*
 - [ ] 123-16-PLAN.md (W14): The Next newsroom in two calls: the server preset pinned per process and `<QadiDevtools url="/api" />`.
+
+**Wave 15** *(blocked on Wave 14 completion)*
 - [ ] 123-17-PLAN.md (W15): The Next newsroom's production e2e on a 3299 copy: on demand by permission, the network sentinel and the global diff.
+
+**Wave 16** *(blocked on Wave 15 completion)*
 - [ ] 123-18-PLAN.md (W16): The Effect UI newsroom in two calls, its sentinel, production e2e and global diff.
+
+**Wave 17** *(blocked on Wave 16 completion)*
 - [ ] 123-19-PLAN.md (W17): Behaviours, invariants, traceability, devtools-spec claims and AGENTS.md.
+
+**Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 123-20-PLAN.md (W18): READMEs, the stability split, website pages, upgrade guide and changesets.
+
+**Wave 19** *(blocked on Wave 18 completion)*
 - [ ] 123-21-PLAN.md (W19): The surface compare, the re-verify of phases 120 to 122, the roadmap's `ingest` note, and the merge gate.
 
 ### Phase 124: Explaining
