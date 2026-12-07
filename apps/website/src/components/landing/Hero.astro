@@ -19,6 +19,9 @@ interface Props {
 const { facts, nodeFloor, peerExceptions, releasedCount } = Astro.props;
 // "pre-1.0" is true exactly while the shared version's major is 0.
 const preOne = facts.version.startsWith("0.");
+// The one install command: the line shows it and the copy button's `data-copy` carries it, so the clipboard cannot get a
+// command the page does not show.
+const installCommand = "pnpm add @qadi/core effect";
 ---
 
    {/* `main` stays position:relative for the whole page (see the note below),
@@ -49,8 +52,8 @@ const preOne = facts.version.startsWith("0.");
         </div>
         <div class="mono hero-in d4" style="display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;color:var(--navlink);max-width:340px;margin-bottom:12px;">
           <span style="color:var(--verdict-teal-bright);">$</span>
-          <span style="flex:1;user-select:text;">pnpm add @qadi/core effect</span>
-          <button id="copy-install" type="button" class="copy-btn mono" aria-label="Copy install command" style="cursor:pointer;color:var(--footnote);border:none;border-left:1px solid var(--hairline);background:transparent;min-height:44px;min-width:44px;padding:0 8px 0 12px;font-size:13px;">copy</button>
+          <span id="install-cmd" style="flex:1;user-select:text;">{installCommand}</span>
+          <button id="copy-install" type="button" class="copy-btn mono" aria-label="Copy install command" data-copy={installCommand} style="cursor:pointer;color:var(--footnote);border:none;border-left:1px solid var(--hairline);background:transparent;min-height:44px;min-width:44px;padding:0 8px 0 12px;font-size:13px;">copy</button>
           {/* A `role="status"` region separate from the button itself: a
               screen reader does not reliably announce an aria-live update on
               the element the user's own focus is currently sitting on (a

@@ -178,13 +178,15 @@ function initCopyInstall() {
     }, 1600);
   };
   btn.addEventListener("click", () => {
-    if (!navigator.clipboard) {
+    // The text is the button's `data-copy`, rendered from the same value as the visible command.
+    const command = btn.dataset.copy;
+    if (!navigator.clipboard || !command) {
       setState("Copy install command failed", "copy failed");
       announce("Copy failed");
       reset();
       return;
     }
-    navigator.clipboard.writeText("pnpm add @qadi/core effect").then(
+    navigator.clipboard.writeText(command).then(
       () => {
         setState("Copied install command", "copied ✓");
         announce("Install command copied to clipboard");

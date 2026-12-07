@@ -352,6 +352,24 @@ test("LAND-01: a clipboard that refuses shows copy failed in the button and the 
   expect(await command.evaluate((el) => getComputedStyle(el).userSelect)).not.toBe("none");
 });
 
+test("LAND-01: a clipboard that accepts receives exactly the command the page shows, and the button says copied", async ({ page }) => {
+  await page.addInitScript(() => {
+    const received: Array<string> = [];
+    Object.assign(window, { received });
+    Clipboard.prototype.writeText = (text: string) => {
+      received.push(text);
+      return Promise.resolve();
+    };
+  });
+  await page.goto("/", { waitUntil: "load" });
+  const shown = (await page.locator("#install-cmd").textContent())?.trim();
+  expect(shown).toBeTruthy();
+  await page.locator("#copy-install").click();
+  await expect(page.locator("#copy-install")).toHaveText("copied ✓");
+  await expect(page.locator("#copy-install-status")).toHaveText("Install command copied to clipboard");
+  expect(await page.evaluate(() => (window as unknown as { received: Array<string> }).received)).toStrictEqual([shown]);
+});
+
 test("LAND-03: the landing logs no console error and raises no page error on load", async ({ page }) => {
   const problems: Array<string> = [];
   page.on("console", (message) => {
