@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Failed, MissingResource } from "@qadi/core";
 import { PortCallOutcome, entryKey, traceText } from "@qadi/devtools";
 import type { PortCallLog } from "@qadi/devtools";
+import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { inAct } from "./act.ts";
 import { mountOpen } from "../support/fixtures.ts";
 import type { MountedDock } from "../support/mountDock.ts";
@@ -207,5 +209,23 @@ describe("the traces that are one sentence (DVEXP-03)", () => {
       "No evaluation to trace: only an obligation outcome arrived for this row.",
     );
     expect(dock.within.queryByRole("group", "Trace view")).toBeNull();
+  });
+});
+
+describe("the trace's styles come from the stylesheet (INV-QD-477)", () => {
+  it("places a bar by its custom properties with a 2px minimum, and an arrow by its lanes", () => {
+    const bar = declarationsOf(ISLAND_CSS, ".qd-trace-bar");
+    expect(bar.get("left")).toBe("var(--qd-bar-start)");
+    expect(bar.get("width")).toBe("max(2px, var(--qd-bar-width))");
+    expect(bar.get("height")).toBe("8px");
+    expect(declarationsOf(ISLAND_CSS, ".qd-trace-arrow").get("grid-column")).toBe("var(--qd-from) / var(--qd-to)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-trace-message").get("grid-template-columns")).toBe("repeat(var(--qd-lanes), minmax(96px, 1fr))");
+  });
+
+  it("draws each outcome's bar differently and hides the bar column below a 400px container", () => {
+    const fill = (kind: string): string => JSON.stringify(Array.from(declarationsOf(ISLAND_CSS, `.qd-trace-bar--${kind}`)));
+    expect(new Set(["evaluate", "answered", "failed", "interrupted", "in-flight"].map(fill)).size).toBe(5);
+    expect(ISLAND_CSS).toContain("@container (width < 400px) { .qd-trace-table .qd-trace-track { display: none; } }");
+    expect(declarationsOf(ISLAND_CSS, ".qd-trace-sequence:focus-visible").get("outline-offset")).toBe("-2px");
   });
 });
