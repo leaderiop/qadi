@@ -15,10 +15,10 @@
  */
 
 /**
- * A devtools route: the decision stream, its JSON backlog, the permission registry, or the host's
- * diagnostics reading.
+ * A devtools route: the decision stream, its JSON backlog, the permission registry, the host's
+ * diagnostics reading, or the remedies grant probe (ADR-QD-246).
  */
-export type DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics";
+export type DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies";
 
 /** Where a host mounts a devtools route. */
 export interface DevtoolsRouteOptions {
@@ -35,6 +35,7 @@ const SEGMENT: { readonly [R in DevtoolsRoute]: string } = {
   backlog: "__decisions/backlog",
   permissions: "__permissions",
   diagnostics: "__diagnostics",
+  remedies: "__remedies",
 };
 
 /**

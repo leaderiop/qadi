@@ -17,6 +17,7 @@ export * from "./PermissionRegistry.ts";
 export * from "./PermissionRegistryRoute.ts";
 export * from "./PortRoutes.ts";
 export * from "./QadiHttpError.ts";
+export * from "./RemediesRoute.ts";
 export * from "./RemotePorts.ts";
 export * from "./RequirePermission.ts";
 export * from "./SubjectExtractor.ts";

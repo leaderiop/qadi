@@ -31,8 +31,10 @@ import type { DevtoolsRoute } from "@qadi/http";
 const readPermission = permission("devtools", "read");
 const alice = makeSubject({ id: "alice", permissions: [permissionKey(readPermission)] });
 const bob = makeSubject({ id: "bob" });
+const remediesPermission = permission("devtools", "remedies");
+const carol = makeSubject({ id: "carol", permissions: [permissionKey(remediesPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
-  Effect.succeed(token === "alice-token" ? alice : bob);
+  Effect.succeed(token === "alice-token" ? alice : token === "carol-token" ? carol : bob);
 
 const BASE = { environment: "Server", redact: NO_REDACTION, permission: readPermission };
 
@@ -190,6 +192,31 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
       assert.strictEqual(stream.status, 200);
       yield* Effect.promise(() => stream.body?.cancel() ?? Promise.resolve());
       assert.strictEqual((yield* get(handler, "/__decisions", "bob-token")).status, 403);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("remedies given: the holder of its permission is answered 204 with no body, a reader and an anonymous viewer 403", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...development(), remedies: { permission: remediesPermission } }),
+      );
+
+      const granted = yield* get(handler, "/__remedies", "carol-token");
+      assert.strictEqual(granted.status, 204);
+      assert.strictEqual(granted.headers.get("cache-control"), "private, no-store");
+      assert.strictEqual(granted.headers.get("vary"), "Cookie");
+      assert.strictEqual(yield* Effect.promise(() => granted.text()), "");
+      assert.strictEqual((yield* get(handler, "/__remedies", "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__remedies")).status, 403);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("remedies absent: the route does not exist", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(devtoolsServer(development()));
+      assert.strictEqual((yield* get(handler, "/__remedies", "carol-token")).status, 404);
       yield* Effect.promise(dispose);
     }),
   );

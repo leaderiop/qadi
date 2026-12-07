@@ -12,6 +12,9 @@
  * constructors with this package's `makeDiagnosticsRead`, and a headless consumer must not load
  * `@qadi/http` (ADR-QD-245, amending ADR-QD-099). It merges the constructors `devtoolsRoutes` merges
  * rather than calling it, because `devtoolsRoutes` has no way to leave one of the four out.
+ *
+ * The remedies grant (ADR-QD-246) is its own route behind its own permission: `remedies` mounts it, and
+ * a production server mounts it only when `allowInProduction` names it too.
  */
 import type * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -25,6 +28,7 @@ import {
   devtoolsCors,
   diagnosticsRoute,
   permissionRegistryRoute,
+  remediesRoute,
 } from "@qadi/http";
 import type { DecisionStreamOptions, DevtoolsCorsOptions, DevtoolsRoute } from "@qadi/http";
 import type { DiagnosticsOptions } from "../model/Diagnostics.ts";
@@ -34,7 +38,7 @@ import { collectPortCalls } from "../model/PortCalls.ts";
 /**
  * Where the server runs, as a closed union.
  *
- * Development mounts all four routes. Production mounts exactly the ones `allowInProduction` names,
+ * Development mounts every route the options give. Production mounts exactly the ones `allowInProduction` names,
  * each still guarded by the preset's `permission`: the list names exposure and never relaxes the
  * guard. The development member types `allowInProduction` as `never`, so a value typed
  * `"development" | "production"` fails both members.
@@ -57,6 +61,11 @@ interface DevtoolsServerBase {
   readonly policy?: Policy | undefined;
   /** Where the routes are mounted, as `devtoolsPath` takes it. */
   readonly prefix?: `/${string}` | undefined;
+  /**
+   * The remedies grant (ADR-QD-246): the permission that lets a viewer see remedies, its policy (absent,
+   * `hasPermission(permission)`), and with them the `/__remedies` route. Absent, no such route exists.
+   */
+  readonly remedies?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
   /** The origins that may read the routes from another origin. Absent, no CORS header is sent. */
   readonly cors?: Pick<DevtoolsCorsOptions, "origins" | "credentials"> | undefined;
   /** How the stream re-authorizes; on by default. */
@@ -74,6 +83,7 @@ type RouteRequirements =
   | Layer.Services<ReturnType<typeof decisionBacklogRoute>>
   | Layer.Services<ReturnType<typeof permissionRegistryRoute>>
   | Layer.Services<ReturnType<typeof diagnosticsRoute>>
+  | Layer.Services<ReturnType<typeof remediesRoute>>
   | Layer.Services<ReturnType<typeof devtoolsCors>>;
 
 /** What `devtoolsServer` returns: the two layers a server provides, and a way to feed its log. */
@@ -86,7 +96,7 @@ export interface DevtoolsServer {
   readonly ingest: (record: SinkRecord, environment?: string) => Effect.Effect<void>;
 }
 
-const ROUTE_ORDER: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics"];
+const ROUTE_ORDER: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics", "remedies"];
 
 /** Membership tables: a route or deployment added to its union is a compile error here. */
 const ROUTE_NAMES: { readonly [R in DevtoolsRoute]: true } = {
@@ -94,6 +104,7 @@ const ROUTE_NAMES: { readonly [R in DevtoolsRoute]: true } = {
   backlog: true,
   permissions: true,
   diagnostics: true,
+  remedies: true,
 };
 const DEPLOYMENTS: { readonly [D in DevtoolsDeployment["deployment"]]: true } = { development: true, production: true };
 
@@ -132,9 +143,19 @@ const validate = (options: unknown): void => {
     } else {
       for (const route of allow) {
         if (typeof route !== "string" || !Object.hasOwn(ROUTE_NAMES, route)) {
-          refuse("allowInProduction", "routes among decisions, backlog, permissions and diagnostics", route);
+          refuse("allowInProduction", "routes among decisions, backlog, permissions, diagnostics and remedies", route);
         }
       }
+    }
+  }
+  const remedies = fieldOf(options, "remedies");
+  if (remedies !== undefined && !Predicate.isObject(fieldOf(remedies, "permission"))) {
+    refuse("remedies.permission", "a Permission", fieldOf(remedies, "permission"));
+  }
+  if (deployment === "production" && remedies === undefined) {
+    const allow = fieldOf(options, "allowInProduction");
+    if (Array.isArray(allow) && allow.includes("remedies")) {
+      throw new Error('devtoolsServer: allowInProduction names "remedies" but no remedies option was given');
     }
   }
   const capacity = fieldOf(options, "capacity");
@@ -143,11 +164,17 @@ const validate = (options: unknown): void => {
   }
 };
 
-/** The routes the deployment mounts, in `DevtoolsRoute` order and without repeats. */
+/**
+ * The routes the deployment mounts, in `DevtoolsRoute` order and without repeats.
+ *
+ * `remedies` is mounted only when its option is given, in production only when named as well.
+ */
 const mountedOf = (options: DevtoolsServerOptions): ReadonlyArray<DevtoolsRoute> =>
-  options.deployment === "production"
-    ? ROUTE_ORDER.filter((route) => options.allowInProduction.includes(route))
-    : ROUTE_ORDER;
+  ROUTE_ORDER.filter(
+    (route) =>
+      (route !== "remedies" || options.remedies !== undefined) &&
+      (options.deployment === "development" || options.allowInProduction.includes(route)),
+  );
 
 /**
  * One log, one port-call collector and the guarded routes over them.
@@ -176,6 +203,7 @@ export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer =
     ...(options.reauth === undefined ? {} : { reauth: options.reauth }),
   };
   const mounted = mountedOf(options);
+  const remedies = options.remedies;
 
   const layer = Layer.merge(
     Layer.unwrap(Effect.map(log, (served) => served.layer)),
@@ -196,6 +224,10 @@ export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer =
         backlog: () => decisionBacklogRoute(options.permission, policy, served, routeOptions),
         permissions: () => permissionRegistryRoute(options.permission, policy, routeOptions),
         diagnostics: () => diagnosticsRoute(options.permission, policy, read, routeOptions),
+        remedies: () =>
+          remedies === undefined
+            ? Layer.empty
+            : remediesRoute(remedies.permission, remedies.policy ?? hasPermission(remedies.permission), routeOptions),
       };
       const guarded = mounted.reduce<Layer.Layer<never, never, RouteRequirements>>(
         (merged, route) => Layer.merge(merged, byName[route]()),
