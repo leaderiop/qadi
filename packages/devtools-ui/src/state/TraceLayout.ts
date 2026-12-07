@@ -7,11 +7,41 @@
  * last call's end, so a renderer paints the layout and computes no offset, duration or percentage of its own.
  */
 import * as Arr from "effect/Array";
-import { traceText, traceView } from "@qadi/devtools";
-import type { PortCallLog, TimedTrace, TimelineEntry, TraceCall, TraceText, TraceView } from "@qadi/devtools";
+import { SequenceMessage, makeExternalStore, sequenceOf, traceText, traceView } from "@qadi/devtools";
+import type { ExternalStore, PortCallLog, TimedTrace, TimelineEntry, TraceCall, TraceText, TraceView } from "@qadi/devtools";
+import { inOrder } from "./Words.ts";
 
 /** The two projections of one trace; the reader's choice is view state, never stored in preferences. */
 export type TraceMode = "waterfall" | "sequence";
+
+const POSITION: Readonly<Record<TraceMode, number>> = { waterfall: 0, sequence: 1 };
+
+/** The modes in toggle order, which is also their order on screen. */
+export const TRACE_MODES: ReadonlyArray<TraceMode> = inOrder<TraceMode>(POSITION);
+
+/** What each mode's button says. */
+export const TRACE_MODE_LABELS: Readonly<Record<TraceMode, string>> = Object.freeze({
+  waterfall: "Waterfall",
+  sequence: "Sequence",
+});
+
+/** The label of the toggle's group. */
+export const TRACE_MODE_GROUP_LABEL = "Trace view";
+
+/** The accessible name of the sequence's scroller. */
+export const SEQUENCE_SCROLLER_LABEL = "Sequence of port calls";
+
+/** The held mode of each owner (a dock's model), so the choice lasts as long as the mount and is stored nowhere. */
+const modes = new WeakMap<object, ExternalStore<TraceMode>>();
+
+/** The store holding `owner`'s trace mode: the waterfall until the reader chooses the sequence. */
+export const traceModeFor = (owner: object): ExternalStore<TraceMode> => {
+  const held = modes.get(owner);
+  if (held !== undefined) return held;
+  const made = makeExternalStore<TraceMode>("waterfall");
+  modes.set(owner, made);
+  return made;
+};
 
 /** One waterfall row's four cells, as `traceText` words them. */
 export type TraceRow = ReturnType<TraceText["callRow"]>;
@@ -72,6 +102,53 @@ export interface TraceRowView {
   readonly kind: BarKind;
 }
 
+/** The sequence's lanes: their names in order, and the column count written to `--qd-lanes`. */
+export interface Lanes {
+  readonly names: ReadonlyArray<string>;
+  readonly columns: string;
+}
+
+/** The lanes of a sequence: `evaluate`, then one per port the calls touched. */
+export const lanesOf = (sequence: { readonly lanes: ReadonlyArray<string> }): Lanes => ({
+  names: sequence.lanes,
+  columns: String(sequence.lanes.length),
+});
+
+/** How an arrow is drawn: the call going out, a return that answered or failed, or a call that has not returned. */
+export type ArrowKind = "call" | "answered" | "failed" | "inFlight";
+
+/** The grid lines an arrow runs between, 1-based by lane, and how it is drawn. A return runs from the port back to the evaluation. */
+export interface Arrow {
+  readonly from: number;
+  readonly to: number;
+  readonly kind: ArrowKind;
+}
+
+/**
+ * Where one message's arrow runs between `lanes`.
+ *
+ * A call goes from the evaluate lane to the port's, a return the other way; a message still in flight stays in the
+ * port's lane with nothing to span. The ports in a message are the ones that made the lanes, so each has one.
+ */
+export const arrowOf = (message: SequenceMessage, lanes: ReadonlyArray<string>): Arrow => {
+  const lane = (port: string): number => lanes.indexOf(port) + 1;
+  return SequenceMessage.$match(message, {
+    Call: ({ port }): Arrow => ({ from: lane("evaluate"), to: lane(port), kind: "call" }),
+    Return: ({ port, outcome }): Arrow => ({
+      from: lane(port),
+      to: lane("evaluate"),
+      kind: outcome._tag === "Answered" ? "answered" : "failed",
+    }),
+    InFlight: ({ port }): Arrow => ({ from: lane(port), to: lane(port), kind: "inFlight" }),
+  });
+};
+
+/** One list item of the sequence: the sentence and where its arrow runs. */
+export interface SequenceItem {
+  readonly text: string;
+  readonly arrow: Arrow;
+}
+
 /** What the Trace view shows: one sentence, or the timed trace's summary and rows. */
 export type TraceLayout =
   | { readonly _tag: "Sentence"; readonly text: string }
@@ -80,6 +157,8 @@ export type TraceLayout =
       readonly summary: string;
       readonly clockNote: string;
       readonly rows: ReadonlyArray<TraceRowView>;
+      readonly lanes: Lanes;
+      readonly items: ReadonlyArray<SequenceItem>;
     };
 
 /**
@@ -95,8 +174,11 @@ export const traceLayout = (view: TraceView): TraceLayout => {
     { row: traceText.evaluateRow(view), kind: "evaluate" },
     ...view.calls.map((call) => ({ row: traceText.callRow(call), kind: kindOf(call) })),
   ];
+  const sequence = sequenceOf(view);
   return {
     _tag: "Timed",
+    lanes: lanesOf(sequence),
+    items: sequence.messages.map((message) => ({ text: traceText.message(message), arrow: arrowOf(message, sequence.lanes) })),
     summary: traceText.summary(view),
     clockNote: traceText.clockNote(view.environment),
     rows: Arr.zipWith(rows, barsOf(view), (row, bar) => ({ ...row, bar })),

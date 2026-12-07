@@ -10,8 +10,16 @@
 import { useMemo } from "react";
 import type { ReactElement } from "react";
 import type { DockModel, TimelineEntry } from "@qadi/devtools";
-import { traceFor, traceLayout } from "../../state/TraceLayout.ts";
-import type { Bar, BarKind, TraceRowView } from "../../state/TraceLayout.ts";
+import {
+  SEQUENCE_SCROLLER_LABEL,
+  TRACE_MODES,
+  TRACE_MODE_GROUP_LABEL,
+  TRACE_MODE_LABELS,
+  traceFor,
+  traceLayout,
+  traceModeFor,
+} from "../../state/TraceLayout.ts";
+import type { Arrow, Bar, BarKind, Lanes, SequenceItem, TraceRowView } from "../../state/TraceLayout.ts";
 import { useStore } from "../Store.ts";
 
 /** What the Trace view is drawn from. */
@@ -39,6 +47,14 @@ const placeBar =
     node?.style.setProperty("--qd-bar-width", bar.width);
   };
 
+/** Writes an arrow's span through the CSSOM. */
+const placeArrow =
+  (arrow: Arrow) =>
+  (node: HTMLElement | null): void => {
+    node?.style.setProperty("--qd-from", String(arrow.from));
+    node?.style.setProperty("--qd-to", String(arrow.to));
+  };
+
 function WaterfallRow({ view }: { readonly view: TraceRowView }): ReactElement {
   const { row, bar, kind } = view;
   return (
@@ -54,10 +70,63 @@ function WaterfallRow({ view }: { readonly view: TraceRowView }): ReactElement {
   );
 }
 
+function Waterfall({ rows }: { readonly rows: ReadonlyArray<TraceRowView> }): ReactElement {
+  return (
+    <table className="qd-table qd-trace-table" data-testid="qadi-trace-table">
+      <thead>
+        <tr>
+          {HEADERS.map((header) => (
+            <th key={header}>{header}</th>
+          ))}
+          <th className="qd-trace-track" aria-hidden="true" />
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((view, at) => (
+          <WaterfallRow key={at} view={view} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * The sequence: a lane header, then one list item per message. The item's text is the whole sentence, so the list
+ * reads without the drawing; the arrow under it is decoration, its head drawn by the stylesheet.
+ */
+function Sequence({ lanes, items }: { readonly lanes: Lanes; readonly items: ReadonlyArray<SequenceItem> }): ReactElement {
+  return (
+    <div
+      className="qd-trace-sequence"
+      role="region"
+      aria-label={SEQUENCE_SCROLLER_LABEL}
+      tabIndex={0}
+      data-testid="qadi-trace-sequence"
+      ref={(node) => node?.style.setProperty("--qd-lanes", lanes.columns)}
+    >
+      <div className="qd-trace-lanes" aria-hidden="true">
+        {lanes.names.map((name) => (
+          <span key={name}>{name}</span>
+        ))}
+      </div>
+      <ol className="qd-trace-messages">
+        {items.map((item, at) => (
+          <li key={at} className="qd-trace-message">
+            <span className="qd-trace-text">{item.text}</span>
+            <span className={`qd-trace-arrow qd-trace-arrow--${item.arrow.kind}`} aria-hidden="true" ref={placeArrow(item.arrow)} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /** The trace of `entry`, or the sentence that says it has none. */
 export function TracePanel({ model, entry }: TracePanelProps): ReactElement {
   const log = useStore(model.diagnostics).reading.portCalls;
   const layout = useMemo(() => traceLayout(traceFor(entry, log)), [entry, log]);
+  const modes = traceModeFor(model);
+  const mode = useStore(modes);
   if (layout._tag === "Sentence") {
     return (
       <section className="qd-insp-panel" data-testid="qadi-trace-sentence">
@@ -67,27 +136,26 @@ export function TracePanel({ model, entry }: TracePanelProps): ReactElement {
   }
   return (
     <div className="qd-trace" data-testid="qadi-trace">
+      <div className="qd-segment" role="group" aria-label={TRACE_MODE_GROUP_LABEL}>
+        {TRACE_MODES.map((option) => (
+          <button
+            key={option}
+            className={option === mode ? "qd-button qd-button--on" : "qd-button"}
+            type="button"
+            aria-pressed={option === mode}
+            onClick={() => modes.set(option)}
+          >
+            {TRACE_MODE_LABELS[option]}
+          </button>
+        ))}
+      </div>
       <p className="qd-trace-summary qd-strong" data-testid="qadi-trace-summary">
         {layout.summary}
       </p>
       <p className="qd-muted qd-insp-lead" data-testid="qadi-trace-clock">
         {layout.clockNote}
       </p>
-      <table className="qd-table qd-trace-table" data-testid="qadi-trace-table">
-        <thead>
-          <tr>
-            {HEADERS.map((header) => (
-              <th key={header}>{header}</th>
-            ))}
-            <th className="qd-trace-track" aria-hidden="true" />
-          </tr>
-        </thead>
-        <tbody>
-          {layout.rows.map((view, at) => (
-            <WaterfallRow key={at} view={view} />
-          ))}
-        </tbody>
-      </table>
+      {mode === "waterfall" ? <Waterfall rows={layout.rows} /> : <Sequence lanes={layout.lanes} items={layout.items} />}
     </div>
   );
 }

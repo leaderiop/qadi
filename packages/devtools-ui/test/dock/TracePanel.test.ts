@@ -129,7 +129,9 @@ describe("the Sequence view (DVEXP-04)", () => {
     expect(dock.within.getByRole("button", "Waterfall").getAttribute("aria-pressed")).toBe("false");
     expect(dock.root.querySelector("[data-testid=qadi-trace-table]")).toBeNull();
     expect(sequenceOfDock(dock).tabIndex).toBe(0);
-    expect(Array.from(sequenceOfDock(dock).querySelectorAll("[aria-hidden=true]")).some((node) => node.textContent === "AttributeResolver")).toBe(true);
+    const header = sequenceOfDock(dock).querySelector(".qd-trace-lanes");
+    expect(header?.getAttribute("aria-hidden")).toBe("true");
+    expect(Array.from(header?.children ?? []).map((lane) => lane.textContent)).toEqual(["evaluate", "AttributeResolver", "RelationshipResolver"]);
     expect(messages(dock).map((item) => item.textContent)).toEqual([
       "evaluate → AttributeResolver: call at +0 ms",
       "AttributeResolver → evaluate: answered at +20 ms, took 20 ms",
