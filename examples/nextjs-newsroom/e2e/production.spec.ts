@@ -7,6 +7,7 @@
  * starts from a page that holds no shadow root and draws no pill.
  */
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { TOGGLE_CHORD, dock, openDock, pill, shadowHostCount } from "./dock.ts";
 
 const as = (user: string) => [{
@@ -35,5 +36,148 @@ test.describe("the Next production build loads the dock through the probe (DVPRE
   });
 });
 
-// The chord, for the cases the tasks below add.
-void TOGGLE_CHORD;
+/** The string the renderer writes into the DOM it builds, which only the dock's own chunk may hold. */
+const SENTINEL = "qadi-dock-renderer";
+
+/** The diagnostics route the chord probes. */
+const PROBE = "/api/__diagnostics";
+
+interface Seen {
+  /** The order the response arrived in, across scripts and probes. */
+  readonly order: number;
+  readonly url: string;
+  readonly text: string;
+}
+
+/**
+ * Collects every script response body and every probe answer from now on, each with its arrival order,
+ * so a claim can say which came before the probe's answer.
+ */
+const watchNetwork = (page: Page) => {
+  let order = 0;
+  const scripts: Array<Promise<Seen>> = [];
+  const probes: Array<{ readonly order: number; readonly status: number }> = [];
+  page.on("response", (response) => {
+    const at = (order += 1);
+    if (response.request().resourceType() === "script") {
+      scripts.push(response.text().then((text) => ({ order: at, url: response.url(), text })));
+    }
+    if (new URL(response.url()).pathname === PROBE) probes.push({ order: at, status: response.status() });
+  });
+  return { scripts: () => Promise.all(scripts), probes };
+};
+
+/** Presses the chord until the page's probe has been answered, which a press before hydration does not start. */
+const probeOnce = async (page: Page, probes: ReadonlyArray<unknown>): Promise<void> => {
+  await expect
+    .poll(
+      async () => {
+        if (probes.length === 0) await page.keyboard.press(TOGGLE_CHORD);
+        return probes.length;
+      },
+      { timeout: 20_000 },
+    )
+    .toBeGreaterThan(0);
+};
+
+/** The page's own global names and symbols, the second as strings so they compare by value. */
+const globals = (page: Page): Promise<{ readonly names: ReadonlyArray<string>; readonly symbols: ReadonlyArray<string> }> =>
+  page.evaluate(() => ({
+    names: Object.getOwnPropertyNames(window).sort(),
+    symbols: Object.getOwnPropertySymbols(window).map(String).sort(),
+  }));
+
+test.describe("a subject without devtools:read gets no dock (DVPRE-04, ADR-QD-245)", () => {
+  test("the chord is refused with a 403 and the region never appears", async ({ context, page }) => {
+    await context.addCookies(as("yasmine"));
+    const network = watchNetwork(page);
+    await page.goto("/newsroom");
+    await page.waitForLoadState("networkidle");
+
+    await probeOnce(page, network.probes);
+
+    expect(network.probes.map((probe) => probe.status)).toEqual([403]);
+    // The refusal is settled, and a request that was going to follow it has had its time to start.
+    await page.waitForTimeout(300);
+    await expect(dock(page)).toHaveCount(0);
+    await expect(pill(page)).toHaveCount(0);
+    expect(await shadowHostCount(page)).toBe(0);
+  });
+});
+
+test.describe("what the network and the page's globals see (DVPRE-04, DVPRE-03)", () => {
+  test("hakim: no script holds the dock's renderer before the probe's 200, and one does after it", async ({
+    context,
+    page,
+  }) => {
+    await context.addCookies(as("hakim"));
+    const network = watchNetwork(page);
+    await page.goto("/newsroom");
+    await page.waitForLoadState("networkidle");
+
+    await openDock(page);
+    const seen = await network.scripts();
+
+    const answered = network.probes.filter((probe) => probe.status === 200);
+    expect(answered.length).toBeGreaterThan(0);
+    const firstAnswer = Math.min(...answered.map((probe) => probe.order));
+    const holders = (scripts: ReadonlyArray<Seen>) => scripts.filter((script) => script.text.includes(SENTINEL));
+
+    // Not vacuous: scripts did load before the answer, and at least one holds the renderer after it.
+    expect(seen.filter((script) => script.order < firstAnswer).length).toBeGreaterThan(0);
+    expect(holders(seen.filter((script) => script.order < firstAnswer)).map((script) => script.url)).toEqual([]);
+    expect(holders(seen.filter((script) => script.order > firstAnswer)).length).toBeGreaterThan(0);
+  });
+
+  test("yasmine: no script ever holds the dock's renderer, before the probe or after its 403", async ({
+    context,
+    page,
+  }) => {
+    await context.addCookies(as("yasmine"));
+    const network = watchNetwork(page);
+    await page.goto("/newsroom");
+    await page.waitForLoadState("networkidle");
+
+    await probeOnce(page, network.probes);
+    await page.waitForTimeout(300);
+    const seen = await network.scripts();
+
+    expect(network.probes.map((probe) => probe.status)).toEqual([403]);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.filter((script) => script.text.includes(SENTINEL)).map((script) => script.url)).toEqual([]);
+  });
+
+  test("hakim: the page's global names and symbols are the same after the dock loaded", async ({ context, page }) => {
+    await context.addCookies(as("hakim"));
+    await page.goto("/newsroom");
+    await page.waitForLoadState("networkidle");
+    const before = await globals(page);
+
+    await openDock(page);
+    const after = await globals(page);
+
+    // A name or symbol the load adds is a finding, named here, and never excluded.
+    expect(after.names.filter((name) => !before.names.includes(name))).toEqual([]);
+    expect(after.symbols.filter((symbol) => !before.symbols.includes(symbol))).toEqual([]);
+    expect(after).toEqual(before);
+  });
+
+  test("yasmine: the page's global names and symbols are the same after the probe was refused", async ({
+    context,
+    page,
+  }) => {
+    await context.addCookies(as("yasmine"));
+    const network = watchNetwork(page);
+    await page.goto("/newsroom");
+    await page.waitForLoadState("networkidle");
+    const before = await globals(page);
+
+    await probeOnce(page, network.probes);
+    await page.waitForTimeout(300);
+    const after = await globals(page);
+
+    expect(after.names.filter((name) => !before.names.includes(name))).toEqual([]);
+    expect(after.symbols.filter((symbol) => !before.symbols.includes(symbol))).toEqual([]);
+    expect(after).toEqual(before);
+  });
+});
