@@ -439,3 +439,44 @@ describe("no region carries what it must not (T-122-27, BEH-QD-944, BEH-QD-958)"
     }),
   );
 });
+
+describe("an action result in the polite region (DVEXP-07)", () => {
+  it.effect("replaces the text at once, outside the throttle, and leaves the alert alone", () =>
+    Effect.gen(function* () {
+      const { model } = fixture();
+      const announcer = yield* makeAnnouncer(model);
+      yield* started;
+      announcer.announce("Raw JSON copied.");
+      assert.strictEqual(announcer.polite.getSnapshot(), "Raw JSON copied.");
+      assert.strictEqual(announcer.alert.getSnapshot(), "");
+      announcer.announce("The browser refused the copy.");
+      assert.strictEqual(announcer.polite.getSnapshot(), "The browser refused the copy.");
+    }),
+  );
+
+  it.effect("is replaced in turn by the next record summary, which keeps its own 3 s tick", () =>
+    Effect.gen(function* () {
+      const { model, arrive } = fixture();
+      const announcer = yield* makeAnnouncer(model);
+      yield* started;
+      announcer.announce("Raw JSON copied.");
+      arrive(many(2, "allow"));
+      assert.strictEqual(announcer.polite.getSnapshot(), "Raw JSON copied.");
+      yield* TestClock.adjust("3 seconds");
+      assert.strictEqual(announcer.polite.getSnapshot(), "2 new: 2 allowed");
+    }),
+  );
+
+  it.effect("says a sentence equal to the last one again after a beat with the region empty", () =>
+    Effect.gen(function* () {
+      const { model } = fixture();
+      const announcer = yield* makeAnnouncer(model);
+      yield* started;
+      announcer.announce("Raw JSON copied.");
+      announcer.announce("Raw JSON copied.");
+      assert.strictEqual(announcer.polite.getSnapshot(), "");
+      yield* TestClock.adjust("250 millis");
+      assert.strictEqual(announcer.polite.getSnapshot(), "Raw JSON copied.");
+    }),
+  );
+});

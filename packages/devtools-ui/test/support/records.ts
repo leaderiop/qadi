@@ -89,6 +89,9 @@ export const decisionRecord = (options?: {
   readonly resource?: Record<string, unknown>;
   readonly cache?: DecisionRecord["cache"];
   readonly erased?: DecisionRecord["erased"];
+  readonly traceId?: string;
+  readonly spanId?: string;
+  readonly policyRef?: string;
   readonly outcome?: DecisionRecord["outcome"];
 }): StoredRecord =>
   new StoredRecord({
@@ -102,6 +105,9 @@ export const decisionRecord = (options?: {
       ...(options?.action === undefined ? {} : { action: options.action }),
       ...(options?.cache === undefined ? {} : { cache: options.cache }),
       ...(options?.erased === undefined ? {} : { erased: options.erased }),
+      ...(options?.traceId === undefined ? {} : { traceId: options.traceId }),
+      ...(options?.spanId === undefined ? {} : { spanId: options.spanId }),
+      ...(options?.policyRef === undefined ? {} : { policyRef: options.policyRef }),
       outcome:
         options?.outcome ?? new Decided({ decision: allow({ evaluationId: options?.evaluationId ?? "ev-1" }) }),
     }),

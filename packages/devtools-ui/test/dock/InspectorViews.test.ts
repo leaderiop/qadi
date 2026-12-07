@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { entryKey, rawRecordJson } from "@qadi/devtools";
 import { inAct } from "./act.ts";
-import { decisionRecord, mountOpen } from "../support/fixtures.ts";
+import { alertText, decisionRecord, mountOpen, obligationRecord } from "../support/fixtures.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 
 /** Installs a clipboard double on the page's `navigator`; the instance property is removed again after each test. */
@@ -44,5 +44,135 @@ describe("the Raw JSON sub-view (DVEXP-07)", () => {
     await inAct(() => vi.waitFor(() => expect(dock.root.querySelector("[data-testid=qadi-raw-json-result]")?.textContent).toBe("Raw JSON copied.")));
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(writeText).toHaveBeenCalledWith(raw.text);
+  });
+});
+
+const resultText = (dock: MountedDock): string | undefined =>
+  dock.root.querySelector("[data-testid=qadi-raw-json-result]")?.textContent ?? undefined;
+
+const politeText = (dock: MountedDock): string => dock.root.querySelector("[role=status]")?.textContent ?? "";
+
+const openRawJson = async (dock: MountedDock): Promise<void> => {
+  await inAct(() => dock.within.getByRole("tab", "Raw JSON").click());
+};
+
+describe("copying where the clipboard cannot (DVEXP-07)", () => {
+  it("says Unavailable beside the button in warn ink and in the polite region at once, with no clipboard on the page", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    const dock = await selectedDock();
+    await openRawJson(dock);
+    await inAct(() => dock.within.getByRole("button", "Copy raw JSON").click());
+    const sentence = "Copying is not available on this page. Select JSON, then copy it with your keyboard or menu.";
+    await inAct(() => vi.waitFor(() => expect(resultText(dock)).toBe(sentence)));
+    expect(dock.root.querySelector("[data-testid=qadi-raw-json-result]")?.className).toContain("qd-ink--error");
+    expect(politeText(dock)).toBe(sentence);
+    expect(alertText(dock)).toBe("");
+  });
+
+  it("says Refused when the browser rejects the write", async () => {
+    stubClipboard(() => Promise.reject(new Error("denied")));
+    const dock = await selectedDock();
+    await openRawJson(dock);
+    await inAct(() => dock.within.getByRole("button", "Copy raw JSON").click());
+    const sentence = "The browser refused the copy. Select JSON, then copy it with your keyboard or menu.";
+    await inAct(() => vi.waitFor(() => expect(resultText(dock)).toBe(sentence)));
+    expect(politeText(dock)).toBe(sentence);
+  });
+
+  it("announces a successful copy in the polite region, and keeps one polite region", async () => {
+    stubClipboard(() => Promise.resolve());
+    const dock = await selectedDock();
+    await openRawJson(dock);
+    await inAct(() => dock.within.getByRole("button", "Copy raw JSON").click());
+    await inAct(() => vi.waitFor(() => expect(politeText(dock)).toBe("Raw JSON copied.")));
+    expect(dock.root.querySelectorAll("[aria-live]").length).toBe(1);
+  });
+});
+
+describe("Select JSON (DVEXP-07)", () => {
+  it("selects the block's contents and focuses the block", async () => {
+    const dock = await selectedDock();
+    await openRawJson(dock);
+    await inAct(() => dock.within.getByRole("button", "Select JSON").click());
+    const block = rawBlock(dock);
+    expect(dock.root.activeElement).toBe(block);
+    expect(globalThis.getSelection()?.toString()).toBe(block?.textContent);
+  });
+});
+
+describe("the sub-view tablist (DVEXP-07)", () => {
+  it("is labelled Decision views, has roving tabindex, aria-selected and one tabpanel named by the selected tab", async () => {
+    const dock = await selectedDock();
+    const list = dock.within.getByRole("tablist", "Decision views");
+    const [explanation, raw] = Array.from(list.querySelectorAll<HTMLElement>("[role=tab]"));
+    expect([explanation?.textContent, raw?.textContent]).toEqual(["Explanation", "Raw JSON"]);
+    expect([explanation?.getAttribute("aria-selected"), raw?.getAttribute("aria-selected")]).toEqual(["true", "false"]);
+    expect([explanation?.tabIndex, raw?.tabIndex]).toEqual([0, -1]);
+    const panel = dock.within.getByRole("tabpanel", "Explanation");
+    expect(panel.getAttribute("id")).toBe(explanation?.getAttribute("aria-controls"));
+    expect(panel.tabIndex).toBe(0);
+  });
+
+  it("moves with ArrowRight, wrapping and focusing the new tab, and Home and End go to the ends", async () => {
+    const dock = await selectedDock();
+    const press = (key: string) =>
+      inAct(() =>
+        dock.root.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
+      );
+    await inAct(() => dock.within.getByRole("tab", "Explanation").focus());
+    await press("ArrowRight");
+    expect(dock.within.getByRole("tab", "Raw JSON").getAttribute("aria-selected")).toBe("true");
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tab", "Raw JSON"));
+    await press("ArrowRight");
+    expect(dock.within.getByRole("tab", "Explanation").getAttribute("aria-selected")).toBe("true");
+    await press("End");
+    expect(dock.within.getByRole("tab", "Raw JSON").getAttribute("aria-selected")).toBe("true");
+    await press("Home");
+    expect(dock.within.getByRole("tab", "Explanation").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("resets to Explanation and clears a copy result when another entry is selected", async () => {
+    stubClipboard(() => Promise.resolve());
+    const dock = await mountOpen([decisionRecord({ evaluationId: "ev-a", at: 1 }), decisionRecord({ evaluationId: "ev-b", at: 2 })], {}, 2);
+    const [first, second] = dock.model.dock.getSnapshot().rows;
+    if (first === undefined || second === undefined) throw new Error("expected two rows");
+    await inAct(() => dock.model.dock.select(entryKey(first.entry)));
+    await openRawJson(dock);
+    await inAct(() => dock.within.getByRole("button", "Copy raw JSON").click());
+    await inAct(() => vi.waitFor(() => expect(resultText(dock)).toBe("Raw JSON copied.")));
+
+    await inAct(() => dock.model.dock.select(entryKey(second.entry)));
+    expect(dock.within.getByRole("tab", "Explanation").getAttribute("aria-selected")).toBe("true");
+    expect(rawBlock(dock)).toBeNull();
+    await openRawJson(dock);
+    expect(resultText(dock)).toBeUndefined();
+  });
+});
+
+describe("the Inspector header (DVEXP-07)", () => {
+  it("shows the policy line, every id and what was erased", async () => {
+    const dock = await mountOpen(
+      [decisionRecord({ evaluationId: "ev-h", policyRef: "documents#abc", traceId: "tr-1", spanId: "sp-1", erased: { text: 1 } })],
+      {},
+      1,
+    );
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a row");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+    const text = (id: string) => dock.root.querySelector(`[data-testid=${id}]`)?.textContent;
+    expect(text("qadi-inspector-policy")).toBe("policy documents#abc");
+    expect(text("qadi-inspector-ids")).toBe("evaluation ev-h · trace tr-1 · span sp-1");
+    expect(text("qadi-inspector-id")).toBe("ev-h");
+    expect(text("qadi-inspector-erased")).toContain("1 text value");
+  });
+
+  it("shows no policy line for an orphan, and an unencodable-free orphan still has its raw JSON", async () => {
+    const dock = await mountOpen([obligationRecord({ evaluationId: "ev-o" })], {}, 1);
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a row");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+    expect(dock.root.querySelector("[data-testid=qadi-inspector-policy]")).toBeNull();
+    await openRawJson(dock);
+    expect(rawBlock(dock)?.textContent).toContain("ev-o");
   });
 });
