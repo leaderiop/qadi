@@ -823,7 +823,23 @@ Plans:
   4. The header, with Home and Search, is the same on the landing, docs, blog and compliance pages, and the blog uses the brand fonts (SUX-05).
   5. `/favicon.svg` resolves, every page has an og:image showing the wordmark and title with no numbers baked in, and the site builds with no Starlight 404 warning (SUX-06).
 
-**Plans**: TBD
+**Plans**: 13 plans
+
+Plans:
+- [ ] 135-01-PLAN.md — Self-hosted faces through Astro's Fonts API; three-engine heights; the hero code scrolls inside itself
+- [ ] 135-02-PLAN.md — The Arabic wordmark component; Firefox and WebKit projects; `[arabic-wordmark]`; Search, 404 and i18n trials
+- [ ] 135-03-PLAN.md — One standalone shell (`SitePage`) and one link list on every page
+- [ ] 135-04-PLAN.md — The blog on the shell in the brand faces; one head helper
+- [ ] 135-05-PLAN.md — The header at every width, docs parity, 44 px targets, `[site-header]`
+- [ ] 135-06-PLAN.md — Search on every header, indexed standalone pages, `#search`
+- [ ] 135-07-PLAN.md — The standalone mobile menu; the six-page check at 360 px
+- [ ] 135-08-PLAN.md — The section rail and its label; the hero-code matrix and contrast specs
+- [ ] 135-09-PLAN.md — Motion and page length in three engines; the spacing trim
+- [ ] 135-10-PLAN.md — Favicon, apple-touch icon, `[head-asset]`; the `canvaskit-wasm` checkpoint
+- [ ] 135-11-PLAN.md — Per-page og cards and `[og-meta]`
+- [ ] 135-12-PLAN.md — The branded 404 and `[build-warning]`
+- [ ] 135-13-PLAN.md — DESIGN.md, PRODUCT.md, the DoD rows, one CCR, the UAT file
+
 **UI hint**: yes
 
 ### Phase 136: Docs that teach

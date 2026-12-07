@@ -842,18 +842,18 @@ or registered state carries them.)
 | A6 | Missing 700 weight renders as the 600 face (or synthetic bold) | Pitfall 7 | Cosmetic on docs bold text |
 | A7 | Why pnpm needs `canvaskit-wasm` declared directly (Vite bundles it when not resolvable from the app, giving `__dirname is not defined`) | Standard Stack | The README requirement stands regardless; only the mechanism is assumed |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Does `404.md` produce a `PrerenderRouteConflict` warning or a `/404/` page?** (MEDIUM)
+1. **Does `404.md` produce a `PrerenderRouteConflict` warning or a `/404/` page?** — RESOLVED (decision rule; outcome observed at execution): plan 02 trial B builds with `404.md` and plan 12 applies the default below and records the observed line in its SUMMARY.
    - Known: the content warning goes; Starlight's catch-all lists id `404`; Astro warns on normalized-path conflicts.
    - Unclear: whether the injected 404 route's pathname normalizes to `/404` (conflict) or to `/404.html` (then `dist/404/index.html` also exists and lands in the sitemap).
    - **Planner's default:** plan 1 adds `404.md` in a throwaway local build (`astro build --outDir` to a temp dir) and records which happens. If a conflict warning appears, allow-list that one line (never set `prerenderConflictBehavior: "ignore"`, which would hide the next conflict) in `[build-warning]` with its reason (Starlight lists the 404 entry in its catch-all; the 404 route wins). If `/404/` is built instead, exclude it in the sitemap `filter` and let `[og-meta]`/`[site-header]` cover it like any page. Do not use `draft: true` (it shows the draft notice).
-2. **Does an `i18n` collection with no files silence the i18n warning?**
+2. **Does an `i18n` collection with no files silence the i18n warning?** — RESOLVED (decision rule; outcome observed at execution): plan 02 trials C1/C2 try the collection and plan 12 takes the branch below and records the result.
    - **Planner's default:** try `i18n: defineCollection({ loader: i18nLoader(), schema: i18nSchema() })` in plan 1's warning capture. If the warning stays, allow-list it with the reason "Starlight reads an optional UI-strings collection this site does not define". No empty or fake translation file.
 3. **Standalone Search reuse** — RESOLVED from source (Pattern 4): `<Search />` renders outside Starlight. Plan 1's spike only confirms the build and the styling cost.
 4. **WebKit condition for the rail and the budget** — RESOLVED: overlay-scrollbar fixture in the `webkit` project; the landing-budget record's `condition` names it.
 5. **og layout figures (24 px gaps, 1040 px measure)** — RESOLVED: not expressible in astro-og-canvas 0.13.3; the plan amends the UI-SPEC figures to the renderer's (80 px logo gap, 960 px measure at padding 80) in the same commit.
-6. **Which trim at 390 (D-06 step 2)** — planner's discretion; target ≥100 px margin in all three engines after `pre`. The candidates are the sections over 1,300 px (hero, surfaces, ships, packages, architecture).
+6. **Which trim at 390 (D-06 step 2)** — RESOLVED: plan 09 takes the three spacing levers in order and stops for the owner if they fall short (ceilings never raised, copy moves are the owner's call); target ≥100 px margin in all three engines after `pre`. The candidates are the sections over 1,300 px (hero, surfaces, ships, packages, architecture).
 
 ## Environment Availability
 

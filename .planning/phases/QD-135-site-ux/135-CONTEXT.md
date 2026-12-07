@@ -212,7 +212,7 @@ Fixed constraints:
     direct dependency pinned to the version Astro already resolves, never committed as a hand-made binary.
   - Every page links both: the shell for standalone pages, and Starlight's `favicon` config plus a `Head` entry for docs.
     Today standalone pages link no icon, so browsers request `/favicon.ico` and get a 404.
-- **D-18 A per-page og:image with the wordmark and the title, nothing else:**
+- **D-18 A per-page og image with the wordmark and the title, nothing else:**
   - A static endpoint (`src/pages/og/[...slug].png.ts`, through `astro-og-canvas` as research STACK.md verified) renders
     a 1200×630 PNG for every page at build. It shows the star mark, "qadi" in Marcellus, قاضي in Plex Sans Arabic (D-02)
     and the page's title, on the Ink palette with Seal Gold lines and no curves.
