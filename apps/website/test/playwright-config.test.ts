@@ -9,7 +9,7 @@ describe("the editor project's testIgnore (IN-04)", () => {
   });
 
   it("skips each spec that edits no field, by file name, under a relative or an absolute path", () => {
-    for (const name of ["cold-start", "nav", "editor", "landing", "landing-motion", "landing-budget", "index-pages", "compare", "compliance", "site", "wordmark", "header", "rail"]) {
+    for (const name of ["cold-start", "nav", "editor", "landing", "landing-motion", "landing-budget", "index-pages", "compare", "compliance", "site", "wordmark", "header", "rail", "hero-code"]) {
       expect((ignore as RegExp).test(`${name}.spec.ts`), name).toBe(true);
       expect((ignore as RegExp).test(`/repo/apps/website/e2e/${name}.spec.ts`), name).toBe(true);
     }
@@ -26,9 +26,9 @@ describe("the cross-engine projects' testMatch (SUX-04)", () => {
   for (const project of ["firefox", "webkit"]) {
     const match = config.projects?.find((p) => p.name === project)?.testMatch;
 
-    it(`${project} runs the wordmark, header and rail specs under a relative or an absolute path`, () => {
+    it(`${project} runs the wordmark, header, rail and hero-code specs under a relative or an absolute path`, () => {
       expect(match).toBeInstanceOf(RegExp);
-      for (const name of ["wordmark", "header", "rail"]) {
+      for (const name of ["wordmark", "header", "rail", "hero-code"]) {
         expect((match as RegExp).test(`${name}.spec.ts`), name).toBe(true);
         expect((match as RegExp).test(`/repo/apps/website/e2e/${name}.spec.ts`), name).toBe(true);
       }
