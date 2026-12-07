@@ -136,10 +136,10 @@ describe("each wrapper imports only its framework, the one mount and the option 
     reaches = reachesOfWrappers();
   });
 
-  it("src/react/QadiDevtools.tsx reaches `react`, ../MountDevtools.ts and types of ../Options.ts", () => {
+  it("src/react/QadiDevtools.tsx reaches `react`, `@qadi/react`, ../MountDevtools.ts and types of ../Options.ts", () => {
     const own = reaches[0] ?? [];
 
-    assert.deepStrictEqual(strays(own, new Set(["react"])), []);
+    assert.deepStrictEqual(strays(own, new Set(["react", "@qadi/react"])), []);
     assert.isTrue(own.some(({ specifier }) => specifier === "../MountDevtools.ts"));
   });
 

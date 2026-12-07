@@ -4876,9 +4876,18 @@ const effectUiImportPlants = [
 // ---------------------------------------------------------------------------
 const DEVTOOLS_UI_SRC = "packages/devtools-ui/src/";
 const DEVTOOLS_UI_TEST = "packages/devtools-ui/test/";
-/** Whether a specifier is `react`, `react-dom` or a path under either, compared whole: `react-is` is neither. */
+/**
+ * Whether a specifier is `react`, `react-dom`, `@qadi/react` or a path under one, compared whole: `react-is` is
+ * none of them. `@qadi/react` counts as React because it is React's binding (ADR-QD-245): only the React wrapper
+ * and the tests that drive it may reach it.
+ */
 const underReact = (specifier) =>
-  specifier === "react" || specifier.startsWith("react/") || specifier === "react-dom" || specifier.startsWith("react-dom/");
+  specifier === "react" ||
+  specifier.startsWith("react/") ||
+  specifier === "react-dom" ||
+  specifier.startsWith("react-dom/") ||
+  specifier === "@qadi/react" ||
+  specifier.startsWith("@qadi/react/");
 /**
  * One row per directory of the island: the path prefix it governs, what it may reach, and whether a
  * specifier is refused there. The rows are sorted longest prefix first below, so first-match-wins is the
@@ -4897,8 +4906,9 @@ const DEVTOOLS_UI_ROWS = [
   },
   {
     prefix: `${DEVTOOLS_UI_SRC}react/`,
-    description: "react only among react*, no effect/ui*",
-    refuses: (specifier) => (underReact(specifier) && specifier !== "react") || underEffectUi(specifier),
+    description: "react and @qadi/react only among react*, no effect/ui*",
+    refuses: (specifier) =>
+      (underReact(specifier) && specifier !== "react" && specifier !== "@qadi/react") || underEffectUi(specifier),
   },
   {
     prefix: `${DEVTOOLS_UI_SRC}effect-ui/`,
@@ -4923,8 +4933,8 @@ const DEVTOOLS_UI_ROWS = [
 /** The `effect/ui` modules a test of the Effect UI wrapper may name: the vocabulary and its testing modules. */
 const EFFECT_UI_TEST_MODULES = new Set(["effect/ui", "effect/ui/testing", "effect/ui/html", "effect/ui/html/testing"]);
 /** The React modules the one test that renders every host kind may name. */
-const HOST_KINDS_REACT_MODULES = new Set(["react", "react-dom/client", "@testing-library/react"]);
-/** The React modules a test of the React wrapper may name: React, its client renderer and its testing library. */
+const HOST_KINDS_REACT_MODULES = new Set(["react", "react-dom/client", "@testing-library/react", "@qadi/react"]);
+/** The React modules a test of the React wrapper may name: React, its client renderer, its testing library and the binding. */
 const REACT_WRAPPER_TEST_MODULES = HOST_KINDS_REACT_MODULES;
 /**
  * The test directories that have a row of their own, longest prefix first like the source rows. Every
@@ -4940,7 +4950,7 @@ const DEVTOOLS_UI_TEST_ROWS = [
   {
     prefix: `${DEVTOOLS_UI_TEST}react/`,
     testingLibrary: true,
-    description: "react, react-dom/client and @testing-library/react among react*, no effect/ui*",
+    description: "react, react-dom/client, @testing-library/react and @qadi/react among react*, no effect/ui*",
     refuses: (specifier) =>
       (underReact(specifier) && !REACT_WRAPPER_TEST_MODULES.has(specifier)) ||
       (specifier.startsWith("@testing-library/") && !REACT_WRAPPER_TEST_MODULES.has(specifier)) ||
@@ -4958,7 +4968,7 @@ const DEVTOOLS_UI_TEST_ROWS = [
     prefix: `${DEVTOOLS_UI_TEST}host-kinds/`,
     testingLibrary: true,
     description:
-      "react, react-dom/client and @testing-library/react among react*, effect/ui, effect/ui/testing, effect/ui/html and effect/ui/html/testing among effect/ui*",
+      "react, react-dom/client, @testing-library/react and @qadi/react among react*, effect/ui, effect/ui/testing, effect/ui/html and effect/ui/html/testing among effect/ui*",
     refuses: (specifier) =>
       (underReact(specifier) && !HOST_KINDS_REACT_MODULES.has(specifier)) ||
       (underEffectUi(specifier) && !EFFECT_UI_TEST_MODULES.has(specifier)),
@@ -4999,6 +5009,10 @@ const devtoolsUiImportPlants = [
   { what: "`effect/uikit`, a different module not under `effect/ui`, in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { x } from \"effect/uikit\";\n", refused: false },
   { what: "a file with no import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "export const none = 1;\n", refused: false },
   { what: "a comment and a string that name `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "// import { useState } from \"react\";\nexport const word = \"react\";\n", refused: false },
+  { what: "`@qadi/react` import in src/state, which counts as React", rel: "packages/devtools-ui/src/state/P.ts", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: true },
+  { what: "`@qadi/react` import in src/dock, where only `react` and `react-dom/client` are allowed", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: true },
+  { what: "`@qadi/react` import in src/react, the React wrapper's row", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: false },
+  { what: "`@qadi/react` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { QadiProvider } from \"@qadi/react\";\n", refused: false },
   { what: "`react-is`, a different package not under `react`, in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { isElement } from \"react-is\";\n", refused: false },
   { what: "`react` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
   { what: "`effect/ui` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
