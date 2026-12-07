@@ -11,7 +11,9 @@
  * dock was mounted, and nothing else in the suite would notice.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -24,6 +26,7 @@ import {
   AttributeResolverNone,
   currentSubjectLayer,
   CustomPredicate,
+  DEFAULT_LOG_CAPACITY,
   decisionCacheLayer,
   DecisionRecord,
   DecisionSink,
@@ -855,4 +858,187 @@ describe("a coalesced waiter's calls are the claimant's (BEH-QD-917, INV-QD-473)
         assert.deepStrictEqual(callsOf(waiter, log), RecordCalls.NotRetained({ reason: "Coalesced" }));
       }));
   }
+});
+
+/**
+ * How a port call and an evaluation ended, read from each span's `Exit` (ADR-QD-246, DVEXP-03).
+ *
+ * The delayed replies run under `TestClock`, so every duration here is an exact number rather than
+ * a range.
+ */
+describe("how a call and an evaluation ended (ADR-QD-246, DVEXP-03)", () => {
+  /** The attribute port replying `reply` after `delay`, as one scripted double. */
+  const attributesReplying = (reply: ReturnType<typeof PortReply.after<number>>) =>
+    scriptedPort(attributeResolverPort, () => reply, "delayed").layer;
+
+  /** Runs one evaluation of `tier >= 3` to completion, whatever it ends with, and snapshots the collector. */
+  const finish = (attributes: Layer.Layer<AttributeResolver>) =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      yield* Effect.exit(
+        evaluate(hasAttribute("tier", gte(3))).pipe(
+          Effect.provide(Layer.mergeAll(services({ attributes }), collector.layer)),
+        ),
+      );
+      return yield* collector.snapshot;
+    });
+
+  /** The kind a failed outcome names, or the tag of one that did not fail. */
+  const kindOf = (outcome: { readonly _tag: string; readonly kind?: string } | undefined): string | undefined =>
+    outcome === undefined ? undefined : outcome._tag === "Failed" ? outcome.kind : outcome._tag;
+
+  it.effect("a port that answers is Answered, and so is the evaluation", () =>
+    Effect.gen(function* () {
+      const log = yield* finish(resolverOf({ tier: 5 }));
+
+      assert.strictEqual(kindOf(only(log.calls, "AttributeResolver").outcome), "Answered");
+      assert.strictEqual(kindOf(log.evaluations?.[0]?.outcome), "Answered");
+    }));
+
+  it.effect("a port that fails is Failed with the kind Error", () =>
+    Effect.gen(function* () {
+      const log = yield* finish(scriptedPort(attributeResolverPort, () => PortReply.fail("down")).layer);
+
+      assert.strictEqual(kindOf(only(log.calls, "AttributeResolver").outcome), "Error");
+      assert.strictEqual(kindOf(log.evaluations?.[0]?.outcome), "Error");
+    }));
+
+  it.effect("a port that dies reaches its span as the evaluator's typed failure, the kind Error", () =>
+    Effect.gen(function* () {
+      const log = yield* finish(scriptedPort(attributeResolverPort, () => PortReply.die("boom")).layer);
+
+      assert.strictEqual(kindOf(only(log.calls, "AttributeResolver").outcome), "Error");
+    }));
+
+  /** One span the collector keeps, ended by `body`, with the log it leaves. */
+  const spanEndingWith = (body: Effect.Effect<unknown, unknown>) =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      yield* Effect.exit(body.pipe(Effect.withSpan("qadi.attribute"), Effect.provide(collector.layer)));
+      return yield* collector.snapshot;
+    });
+
+  it.effect("a defect that escapes the span is Failed with the kind Defect", () =>
+    Effect.gen(function* () {
+      const log = yield* spanEndingWith(Effect.die("boom"));
+
+      assert.strictEqual(kindOf(log.calls[0]?.outcome), "Defect");
+    }));
+
+  it.effect("a cause holding both a failure and a defect reads as the defect, the more severe", () =>
+    Effect.gen(function* () {
+      const log = yield* spanEndingWith(
+        Effect.failCause(Cause.combine(Cause.fail("down"), Cause.die("boom"))),
+      );
+
+      assert.strictEqual(kindOf(log.calls[0]?.outcome), "Defect");
+    }));
+
+  it.effect("an outcome carries a tag and a kind and no text from the failure", () =>
+    Effect.gen(function* () {
+      const log = yield* spanEndingWith(Effect.die("planted-defect-text"));
+
+      assert.deepStrictEqual(Object.keys(log.calls[0]?.outcome ?? {}).sort(), ["_tag", "kind"]);
+      assert.notInclude(JSON.stringify(log), "planted-defect-text");
+    }));
+
+  it.effect("a call still in flight has neither a duration nor an outcome, and nor does its evaluation", () =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      const fiber = yield* Effect.forkChild(
+        evaluate(hasAttribute("tier", gte(3))).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              services({
+                attributes: attributesReplying(PortReply.after(Duration.millis(20), PortReply.answer(5))),
+              }),
+              collector.layer,
+            ),
+          ),
+        ),
+      );
+      yield* Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow);
+
+      const midway = yield* collector.snapshot;
+      const call = only(midway.calls, "AttributeResolver");
+      assert.isUndefined(call.durationMillis);
+      assert.isUndefined(call.outcome);
+      assert.isUndefined(midway.evaluations?.[0]?.durationMillis);
+      assert.isUndefined(midway.evaluations?.[0]?.outcome);
+
+      yield* TestClock.adjust("20 millis");
+      yield* Fiber.join(fiber);
+      const done = yield* collector.snapshot;
+      assert.strictEqual(only(done.calls, "AttributeResolver").durationMillis, 20);
+      assert.strictEqual(kindOf(only(done.calls, "AttributeResolver").outcome), "Answered");
+      assert.strictEqual(done.evaluations?.[0]?.durationMillis, 20);
+    }));
+
+  it.effect("an evaluation interrupted while its call is in flight ends Failed with the kind Interrupted", () =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      const fiber = yield* Effect.forkChild(
+        evaluate(hasAttribute("tier", gte(3))).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              services({
+                attributes: attributesReplying(PortReply.after(Duration.millis(20), PortReply.answer(5))),
+              }),
+              collector.layer,
+            ),
+          ),
+        ),
+      );
+      yield* Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow);
+      yield* Fiber.interrupt(fiber);
+
+      const log = yield* collector.snapshot;
+      assert.strictEqual(kindOf(only(log.calls, "AttributeResolver").outcome), "Interrupted");
+      assert.strictEqual(kindOf(log.evaluations?.[0]?.outcome), "Interrupted");
+    }));
+
+  it.effect("a call that fails after a delay reads its exact offset, duration and failure", () =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      const fiber = yield* Effect.forkChild(
+        evaluate(hasAttribute("tier", gte(3))).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              services({
+                attributes: attributesReplying(PortReply.after(Duration.millis(5), PortReply.fail("down"))),
+              }),
+              collector.layer,
+            ),
+          ),
+          Effect.exit,
+        ),
+      );
+      yield* Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow);
+      yield* TestClock.adjust("5 millis");
+      yield* Fiber.join(fiber);
+
+      const log = yield* collector.snapshot;
+      const call = only(log.calls, "AttributeResolver");
+      assert.deepStrictEqual([call.at, call.durationMillis, kindOf(call.outcome)], [0, 5, "Error"]);
+    }));
+
+  it.effect("the evaluation rows are bounded at the log's capacity, oldest shed first", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      for (let i = 0; i <= DEFAULT_LOG_CAPACITY; i += 1) {
+        yield* evaluateUnder(hasRole("editor"), collector, records);
+      }
+      const log = yield* collector.snapshot;
+
+      assert.strictEqual(log.evaluations?.length, DEFAULT_LOG_CAPACITY);
+      assert.isFalse(log.evaluations?.some((row) => row.spanId === recordAt(records, 0).spanId));
+      assert.isTrue(
+        log.evaluations?.some((row) => row.spanId === recordAt(records, DEFAULT_LOG_CAPACITY).spanId),
+      );
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 0), log),
+        RecordCalls.NotRetained({ reason: "NotCollected" }),
+      );
+    }));
 });
