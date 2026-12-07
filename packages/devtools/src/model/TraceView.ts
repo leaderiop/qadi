@@ -172,3 +172,32 @@ export const traceView = (entry: TimelineEntry, log: PortCallLog): TraceView => 
       }),
   });
 };
+
+/** The `Timed` member of a view: the one value both projections read. */
+export type TimedTrace = Extract<TraceView, { readonly _tag: "Timed" }>;
+
+/**
+ * One message of the sequence view, between the evaluation lane and a port's.
+ *
+ * `Call` goes out at the call's offset; `Return` comes back at offset plus duration and carries the
+ * duration and the outcome; `InFlight` is a call that has not returned, which has neither.
+ */
+export type SequenceMessage = Data.TaggedEnum<{
+  Call: { readonly port: PortCallPort; readonly atMillis: number };
+  Return: {
+    readonly port: PortCallPort;
+    readonly atMillis: number;
+    readonly durationMillis: number;
+    readonly outcome: PortCallOutcome;
+  };
+  InFlight: { readonly port: PortCallPort };
+}>;
+
+export const SequenceMessage = Data.taggedEnum<SequenceMessage>();
+
+export const sequenceOf = (
+  _timed: TimedTrace,
+): { readonly lanes: ReadonlyArray<string>; readonly messages: ReadonlyArray<SequenceMessage> } => ({
+  lanes: [],
+  messages: [],
+});
