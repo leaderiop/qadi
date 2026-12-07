@@ -734,9 +734,22 @@ body.reveal-armed .reveal.in-view {
   line-height: 1.6;
   color: var(--testimony-bright);
 }
+/* From 60rem the query column is the tallest (its fragment, parameters and notes), so the link to the playground sits
+   in the gap under the route and component code and not on a row of its own. */
 @media (min-width: 60rem) {
   .surface-cols {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(44px, 1fr);
+  }
+  .surface-query {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .surface-open {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+    align-self: start;
+    justify-self: start;
   }
 }
 

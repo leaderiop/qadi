@@ -433,6 +433,19 @@ test("UI 134: the API table's two call colours are a legend, each chip in the co
   for (const call of ["assert", "enforce", "enforceProjected", "filter"]) expect(await colorOf(callCell(call))).toBe(enforcing);
 });
 
+test("UI 134: at 1440 the playground link sits under the route and component code, beside the query column", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+  const columns = page.locator("#surfaces .surface-col");
+  const link = await page.locator("#surfaces").getByRole("link", { name: /Open this policy in the playground/ }).boundingBox();
+  const route = await columns.nth(0).boundingBox();
+  const query = await columns.nth(2).boundingBox();
+  if (link === null || route === null || query === null) throw new Error("no box");
+  expect(link.x + link.width).toBeLessThanOrEqual(query.x);
+  expect(link.y).toBeGreaterThanOrEqual(route.y + route.height - 1);
+  expect(link.y + link.height).toBeLessThanOrEqual(query.y + query.height + 1);
+});
+
 /** The tooltip a rail dot would show: `visibility` of its `::after`, which is `hidden` until hover or keyboard focus. */
 const railTips = (page: Page) =>
   page.locator(".section-rail-dot").evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot, "::after").visibility));

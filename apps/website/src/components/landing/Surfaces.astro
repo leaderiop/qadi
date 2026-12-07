@@ -41,7 +41,7 @@ if (fragment === undefined) throw new Error(`[surfaces] preset "${surfacePresetI
           <div class="mono surface-label">component · @qadi/react</div>
           <CodeRegion label="Component code" lines={surfaceCan} />
         </div>
-        <div class="surface-col">
+        <div class="surface-col surface-query">
           <div class="mono surface-label">query · @qadi/core, @qadi/predicate-sql</div>
           <CodeRegion label="Query code" lines={surfaceSql} />
           {/* The fragment is `compileSql`'s own text, and the values travel beside it as a list, never inside it. */}
@@ -52,7 +52,7 @@ if (fragment === undefined) throw new Error(`[surfaces] preset "${surfacePresetI
           <p class="surface-note">The parameter is the subject's id. {fragment.note}</p>
           {fragment.constant !== undefined && <p class="surface-note">{fragment.constant}</p>}
         </div>
+        <a class="mono surface-link surface-open" href={`/playground/#preset=${surfacePresetId}`}>Open this policy in the playground<span aria-hidden="true">&nbsp;→</span></a>
       </div>
-      <a class="mono surface-link" href={`/playground/#preset=${surfacePresetId}`}>Open this policy in the playground<span aria-hidden="true">&nbsp;→</span></a>
     </div>
   </SectionHead>
