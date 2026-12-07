@@ -16,7 +16,7 @@ import type { EditorMode } from "./e2e/fixtures.ts";
  * and a flaky figure is a failing one.
  */
 /** The specs Firefox and WebKit also run: each pins how an engine renders, so one engine proves nothing about another. */
-const CROSS_ENGINE = /(^|\/)(wordmark|header|rail|hero-code)\.spec\.ts$/;
+const CROSS_ENGINE = /(^|\/)(wordmark|header|rail|hero-code|landing-motion|landing-budget)\.spec\.ts$/;
 
 export default defineConfig<{ editorMode: EditorMode }>({
   testDir: "./e2e",

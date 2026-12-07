@@ -26,9 +26,9 @@ describe("the cross-engine projects' testMatch (SUX-04)", () => {
   for (const project of ["firefox", "webkit"]) {
     const match = config.projects?.find((p) => p.name === project)?.testMatch;
 
-    it(`${project} runs the wordmark, header, rail and hero-code specs under a relative or an absolute path`, () => {
+    it(`${project} runs the wordmark, header, rail, hero-code, landing-motion and landing-budget specs under a relative or an absolute path`, () => {
       expect(match).toBeInstanceOf(RegExp);
-      for (const name of ["wordmark", "header", "rail", "hero-code"]) {
+      for (const name of ["wordmark", "header", "rail", "hero-code", "landing-motion", "landing-budget"]) {
         expect((match as RegExp).test(`${name}.spec.ts`), name).toBe(true);
         expect((match as RegExp).test(`/repo/apps/website/e2e/${name}.spec.ts`), name).toBe(true);
       }

@@ -132,6 +132,18 @@ test.describe("with motion allowed", () => {
     await expect(page.getByRole("button", { name: "Pause the decision scenarios" })).toBeFocused();
   });
 
+  test("LAND-03: a click on each pause control pauses its region and a second click resumes it", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    for (const name of LANDING_BUDGET.regions) {
+      const control = page.locator(`[data-pause-for="${name}"]`);
+      await expect(control).toHaveText("Pause");
+      await control.click();
+      await expect(control).toHaveText("Play");
+      await control.click();
+      await expect(control).toHaveText("Pause");
+    }
+  });
+
   test("LAND-03: pressing a step lights it, pauses the walkthrough and leaves the control without aria-pressed", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     await expect(page.getByRole("button", { name: "Pause the code walkthrough" })).toHaveText("Pause");
