@@ -536,6 +536,25 @@ test.describe("Search on the docs at 360px", () => {
   });
 });
 
+test.describe("#search with a late menu script at 390px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("SUX-05: #search still opens the menu and the dialog and drops the fragment when SiteNav's chunk arrives after HeaderSearch's", async ({
+    page,
+  }) => {
+    // The two scripts are separate modules that run in order, so a timer queued by the first can fire before the second.
+    await page.route("**/_astro/SiteNav.astro_astro_type_script*", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await route.continue();
+    });
+    await page.goto("/features/#search", { waitUntil: "load" });
+    await expect(dialogOf(page)).toHaveJSProperty("open", true);
+    await expect(page.locator(".nav-toggle")).toHaveAttribute("aria-expanded", "true");
+    expect(await page.evaluate(() => location.hash)).toBe("");
+    expect((await dialogOf(page).boundingBox())?.height ?? 0, "the dialog has a box").toBeGreaterThan(0);
+  });
+});
+
 test.describe("the standalone menu at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

@@ -116,12 +116,15 @@ const asLink = standalone && pageFacts(path).search === "link";
         if (dialog?.open && !drawn()) dialog.close();
       });
       if (location.hash === "#search") {
-        // `SiteNav`'s script wires the menu toggle in its own module, so the click waits until every module has run.
-        setTimeout(() => {
+        // `SiteNav`'s script wires the menu toggle in its own module, which may be fetched after this one. Module scripts
+        // run before `load` fires, so waiting for `load` is what makes the toggle's click open the menu.
+        const openFromFragment = () => {
           if (!drawn()) document.querySelector<HTMLButtonElement>(".nav-toggle")?.click();
           if (drawn()) button.click();
           history.replaceState(null, "", location.pathname + location.search);
-        }, 0);
+        };
+        if (document.readyState === "complete") openFromFragment();
+        else window.addEventListener("load", openFromFragment, { once: true });
       }
     });
   }
