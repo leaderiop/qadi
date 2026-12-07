@@ -349,6 +349,16 @@ header.header button:focus-visible {
  * with Ink Void text (8.95:1); secondary is transparent with a 1px Footnote
  * border and Parchment text, and its hover border is Seal Gold, a line.
  */
+/*
+ * Starlight pads a splash hero's top only from 50rem, so on a phone the 404's title sat 23px under the bar, tighter than
+ * any other page's first heading (the landing's is 48px, /compare/'s 66px). 40px is the floor of its own wide clamp.
+ */
+@media not all and (min-width: 50rem) {
+  [data-has-hero] .hero {
+    padding-top: 2.5rem;
+  }
+}
+
 .sl-link-button {
   display: inline-flex;
   align-items: center;

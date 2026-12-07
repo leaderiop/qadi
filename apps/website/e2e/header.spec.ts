@@ -1169,6 +1169,19 @@ test.describe("the 404", () => {
     });
   });
 
+  // Starlight pads a splash hero's top only from 50rem: on a phone the title sat 23px under the bar. The landing's first
+  // heading is 48px under it, /compare/'s 66px.
+  test("SUX-06: the title is at least 48px under the bar below 50rem, as the tightest other page's is", async ({ page }) => {
+    for (const width of [360, 390, 719, 799]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(NOT_FOUND, { waitUntil: "load" });
+      const gap = await page.evaluate(
+        () => (document.querySelector("h1")?.getBoundingClientRect().top ?? 0) - (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0),
+      );
+      expect(gap, `the title's distance under the bar at ${width}px`).toBeGreaterThanOrEqual(48);
+    }
+  });
+
   test.describe("the search dialog's close button at 390px", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
