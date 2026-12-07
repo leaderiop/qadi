@@ -111,6 +111,8 @@ describe("the Inspector renders a selected decision inside the island (DVISL-05,
     expect(tag?.textContent).toBe("DENY");
     expect(tag?.getAttribute("data-treatment")).toBe("Deny");
     expect(text(panel.querySelector("[data-environment]"))).toBe("Server");
+    // A denial opens on Why not (ADR-QD-246); the explanation tree is one tab away.
+    await inAct(() => dock.within.getByRole("tab", "Explanation").click());
     expect(panel.querySelector("[data-testid=qadi-explanation] [data-status=Denied]")).not.toBeNull();
   });
 

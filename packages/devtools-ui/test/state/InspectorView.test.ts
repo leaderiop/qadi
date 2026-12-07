@@ -3,7 +3,8 @@ import { emptyTimeline, ingestAll } from "@qadi/devtools";
 import type { TimelineEntry } from "@qadi/devtools";
 import { IDS_SEPARATOR, SUB_VIEW_LABELS, COPY_VIEWS, defaultSubView, headerLines, notEncodableText, subViewIds, subViewKey, subViewPanelId, subViewsOf } from "../../src/state/InspectorView.ts";
 import type { SubView } from "../../src/state/InspectorView.ts";
-import { decisionRecord, obligationRecord } from "../support/records.ts";
+import { deniedRecord } from "../support/denials.ts";
+import { decisionRecord, failedRecord, obligationRecord } from "../support/records.ts";
 
 const entryOf = (...records: Parameters<typeof ingestAll>[1]): TimelineEntry => {
   const [entry] = ingestAll(emptyTimeline({ capacity: 10 }), records).entries;
@@ -14,16 +15,24 @@ const entryOf = (...records: Parameters<typeof ingestAll>[1]): TimelineEntry => 
 const BOTH: ReadonlyArray<SubView> = ["explanation", "rawJson"];
 
 describe("the sub-views an entry has (DVEXP-07)", () => {
-  it("are Explanation then Raw JSON for a decision and for an orphan, and the first is the default", () => {
-    for (const entry of [entryOf(decisionRecord()), entryOf(obligationRecord())]) {
+  it("are Explanation then Raw JSON for an allow, a failure and an orphan, and the first is the default; Why not is absent, not disabled", () => {
+    for (const entry of [entryOf(decisionRecord()), entryOf(failedRecord()), entryOf(obligationRecord())]) {
       expect(subViewsOf(entry)).toEqual(BOTH);
       expect(defaultSubView(entry)).toBe("explanation");
     }
   });
 
+  it("are Why not, Explanation, Raw JSON for a recorded denial, and Why not is the default", async () => {
+    const entry = entryOf(await deniedRecord("ev-denied"));
+    expect(subViewsOf(entry)).toEqual(["whyNot", "explanation", "rawJson"]);
+    expect(defaultSubView(entry)).toBe("whyNot");
+  });
+
   it("each has a label, and tabs derive distinct ids from the dock's panel id", () => {
-    expect(SUB_VIEW_LABELS).toEqual({ explanation: "Explanation", rawJson: "Raw JSON" });
-    expect(new Set([subViewIds("panel-3", "explanation"), subViewIds("panel-3", "rawJson"), subViewPanelId("panel-3")]).size).toBe(3);
+    expect(SUB_VIEW_LABELS).toEqual({ whyNot: "Why not", explanation: "Explanation", rawJson: "Raw JSON" });
+    expect(
+      new Set([subViewIds("panel-3", "whyNot"), subViewIds("panel-3", "explanation"), subViewIds("panel-3", "rawJson"), subViewPanelId("panel-3")]).size,
+    ).toBe(4);
   });
 });
 

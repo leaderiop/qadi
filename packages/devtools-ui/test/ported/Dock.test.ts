@@ -399,6 +399,8 @@ describe("screen 2 — the inspector", () => {
       decisionRecord({ evaluationId: "a", at: 100, policy, outcome: new Decided({ decision }) }),
     ]);
     await inspectFirst(dock);
+    // A denial opens on Why not (ADR-QD-246); these tests read the explanation tree.
+    await goTo(dock, "Explanation");
 
     const nodes = Array.from(dock.root.querySelectorAll("[data-testid=qadi-node]"));
     assert.deepStrictEqual(
@@ -415,6 +417,8 @@ describe("screen 2 — the inspector", () => {
       decisionRecord({ evaluationId: "a", at: 100, policy, outcome: new Decided({ decision }) }),
     ]);
     await inspectFirst(dock);
+    // A denial opens on Why not (ADR-QD-246); these tests read the explanation tree.
+    await goTo(dock, "Explanation");
 
     const skipped = Array.from(dock.root.querySelectorAll("[data-testid=qadi-node]")).filter(
       (node) => node.getAttribute("data-status") === "NeverResolved",
@@ -538,6 +542,8 @@ describe("screen 2 — the inspector", () => {
       decisionRecord({ evaluationId: "a", at: 100, policy, outcome: new Decided({ decision: await decide(policy) }) }),
     ]);
     await inspectFirst(dock);
+    // A denial opens on Why not (ADR-QD-246); these tests read the explanation tree.
+    await goTo(dock, "Explanation");
 
     assert.isFalse(present(dock, "qadi-trace-undisclosed"));
     assert.isTrue(present(dock, "qadi-never-resolved"));

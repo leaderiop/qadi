@@ -20,6 +20,9 @@ const inspectFirst = async (records: ReadonlyArray<StoredRecord>): Promise<HTMLE
   const [row] = dock.model.dock.getSnapshot().rows;
   if (row === undefined) throw new Error("expected a timeline entry");
   await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+  // A denial opens on Why not (ADR-QD-246); these tests read the explanation, so they open it first.
+  const [explanation] = dock.within.queryAllByRole("tab", "Explanation");
+  if (explanation !== undefined && explanation.getAttribute("aria-selected") !== "true") await inAct(() => explanation.click());
   return dock.within.getByRole("tabpanel", "Inspector");
 };
 

@@ -11,7 +11,7 @@
  * verdict a row has is `verdictOf`. Every string reaches the DOM as a text node.
  */
 import * as Match from "effect/Match";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { EvaluationError, Obligation } from "@qadi/core";
 import {
@@ -48,6 +48,7 @@ import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
 import { RawJsonPanel } from "./RawJsonPanel.tsx";
+import { WhyNotPanel } from "./WhyNotPanel.tsx";
 import { EnvironmentTag, VerdictTag } from "./VerdictTag.tsx";
 
 /** What the Inspector is drawn from. */
@@ -57,6 +58,8 @@ export interface InspectorProps {
   readonly idBase: string;
   /** Says an action's result in the dock's polite region. */
   readonly announce: (text: string) => void;
+  /** Asks the shell to focus the dock's tabpanel once the tab it switched to is drawn. */
+  readonly focusPanel: () => void;
 }
 
 /**
@@ -65,18 +68,29 @@ export interface InspectorProps {
  * `replay in simulator` is absent rather than inert on a row that cannot be replayed: a disabled button on
  * an orphan invites a click that explains nothing, where no button at all is answered by the panel beside it.
  */
-export function Inspector({ model, idBase, announce }: InspectorProps): ReactElement {
+export function Inspector({ model, idBase, announce, focusPanel }: InspectorProps): ReactElement {
   const { selection } = useStore(model.dock);
-  return <Selected selection={selection} idBase={idBase} announce={announce} onReplay={(entry) => model.dock.replay(entry)} />;
+  return (
+    <Selected
+      model={model}
+      selection={selection}
+      idBase={idBase}
+      announce={announce}
+      onReplay={(entry) => model.dock.replay(entry)}
+      focusPanel={focusPanel}
+    />
+  );
 }
 
 function Selected(props: {
+  readonly model: DockModel;
   readonly selection: Selection;
   readonly idBase: string;
   readonly announce: (text: string) => void;
   readonly onReplay: (entry: TimelineEntry) => void;
+  readonly focusPanel: () => void;
 }): ReactElement {
-  const { selection, idBase, announce, onReplay } = props;
+  const { model, selection, idBase, announce, onReplay, focusPanel } = props;
   if (selection._tag === "NoSelection") {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-empty">
@@ -93,19 +107,31 @@ function Selected(props: {
     );
   }
   // Keyed by the entry, so a new selection opens on its default sub-view and clears the last one's copy result.
-  return <Detail key={entryKey(selection.entry)} entry={selection.entry} idBase={idBase} announce={announce} onReplay={onReplay} />;
+  return (
+    <Detail
+      key={entryKey(selection.entry)}
+      model={model}
+      entry={selection.entry}
+      idBase={idBase}
+      announce={announce}
+      onReplay={onReplay}
+      focusPanel={focusPanel}
+    />
+  );
 }
 
 function Detail(props: {
+  readonly model: DockModel;
   readonly entry: TimelineEntry;
   readonly idBase: string;
   readonly announce: (text: string) => void;
   readonly onReplay: (entry: TimelineEntry) => void;
+  readonly focusPanel: () => void;
 }): ReactElement {
-  const { entry, idBase, announce, onReplay } = props;
+  const { model, entry, idBase, announce, onReplay, focusPanel } = props;
   const lines = headerLines(entry);
   const [chosen, setChosen] = useState<SubView>(() => defaultSubView(entry));
-  const available = subViewsOf(entry);
+  const available = useMemo(() => subViewsOf(entry), [entry]);
   const current = available.includes(chosen) ? chosen : defaultSubView(entry);
   const tabRefs = useRef(new Map<SubView, HTMLButtonElement>());
   return (
@@ -167,7 +193,17 @@ function Detail(props: {
         ))}
       </div>
       <div className="qd-subpanel" role="tabpanel" id={subViewPanelId(idBase)} aria-labelledby={subViewIds(idBase, current)} tabIndex={0}>
-        {current === "rawJson" ? (
+        {current === "whyNot" ? (
+          <WhyNotPanel
+            model={model}
+            idBase={idBase}
+            announce={announce}
+            onOpenSimulator={() => {
+              onReplay(entry);
+              focusPanel();
+            }}
+          />
+        ) : current === "rawJson" ? (
           <RawJsonPanel entry={entry} announce={announce} />
         ) : entry._tag === "TimelineDecision" ? (
           <DecisionPanels entry={entry} />

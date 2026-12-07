@@ -9,20 +9,21 @@
  *
  * The header's words are `@qadi/devtools`' (`erasedText`) or one literal here; the component paints them.
  */
-import { erasedText } from "@qadi/devtools";
+import { erasedText, whyNot } from "@qadi/devtools";
 import type { TimelineEntry } from "@qadi/devtools";
 import type { CopyResult } from "../Clipboard.ts";
 import { inOrder } from "./Words.ts";
 
 /** The views the Inspector shows one entry in. */
-export type SubView = "explanation" | "rawJson";
+export type SubView = "whyNot" | "explanation" | "rawJson";
 
-const POSITION: Readonly<Record<SubView, number>> = { explanation: 0, rawJson: 1 };
+const POSITION: Readonly<Record<SubView, number>> = { whyNot: 0, explanation: 1, rawJson: 2 };
 
 const ORDER: ReadonlyArray<SubView> = inOrder<SubView>(POSITION);
 
 /** What each sub-view's tab says. */
 export const SUB_VIEW_LABELS: Readonly<Record<SubView, string>> = Object.freeze({
+  whyNot: "Why not",
   explanation: "Explanation",
   rawJson: "Raw JSON",
 });
@@ -30,10 +31,18 @@ export const SUB_VIEW_LABELS: Readonly<Record<SubView, string>> = Object.freeze(
 /** The label of the sub-view tablist. */
 export const SUB_VIEW_TABLIST_LABEL = "Decision views";
 
-/** The sub-views `entry` has, in tab order; every entry has all of them in this plan, and later views are absent rather than disabled. */
-export const subViewsOf = (_entry: TimelineEntry): ReadonlyArray<SubView> => ORDER;
+const WITHOUT_WHY_NOT: ReadonlyArray<SubView> = ORDER.filter((view) => view !== "whyNot");
 
-/** The sub-view a newly selected entry opens on: its first. */
+/**
+ * The sub-views `entry` has, in tab order.
+ *
+ * `Why not` exists only for a recorded denial (a trace the decision did not disclose is still one), and is
+ * absent rather than disabled for every other entry, so an allow or a failure offers no tab that explains nothing.
+ */
+export const subViewsOf = (entry: TimelineEntry): ReadonlyArray<SubView> =>
+  whyNot(entry)._tag === "NotADenial" ? WITHOUT_WHY_NOT : ORDER;
+
+/** The sub-view a newly selected entry opens on: its first, which is `Why not` for a denial (ADR-QD-246). */
 export const defaultSubView = (entry: TimelineEntry): SubView => subViewsOf(entry)[0] ?? "explanation";
 
 /**

@@ -326,7 +326,7 @@ function OpenDock(props: {
         >
           {stop !== undefined && <StoppedBox view={stop} onRestart={() => model.timelineStatus.restart()} />}
           {tab === "log" && <Log root={root} model={model} grid={grid} titleId={ids.logTitle} />}
-          {tab === "inspector" && <Inspector model={model} idBase={ids.panel} announce={announce} />}
+          {tab === "inspector" && <Inspector model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />}
           {tab === "policies" && <PolicyExplorer session={model.explorer} />}
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} />}
           {tab === "services" && <ServicesPanel model={model} />}
