@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-20-PLAN.md
-last_updated: "2026-12-07T11:56:16.595Z"
+stopped_at: Completed 123-21-PLAN.md
+last_updated: "2026-12-07T13:32:42.991Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: 93597158026dec1bb18fd0dce8e7bfabc413c5a0
+state_head: 11bc81106e28f746de51bbc610a8bd55ba3635e3
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 93
+  completed_plans: 94
   percent: 33
 ---
 
@@ -1148,6 +1148,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase 123 P18 | 25 min | 3 tasks | 9 files |
 | Phase QD-123 P19 | not measured | 2 tasks | 12 files |
 | Phase 123 P20 | not measured | 2 tasks | 14 files |
+| Phase QD-123 P21 | 98 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -2161,6 +2162,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase 123]: Effect UI example: deployment read from NODE_ENV through Config.String; gate registry only when import.meta.env.DEV; Guards case asserts the no-registry state
 - [Phase QD-123]: Plan 19: AGENTS.md section 16 documents @qadi/http as a regular dependency of @qadi/devtools-ui (as its manifest has it), not an optional peer; decided autonomously
 - [Phase 123]: 123-20: the website's devtools-ui page is regenerated from the README body, so the two cannot disagree; install guidance moves from -D to a regular dependency for a host that serves the dock in production
+- [Phase QD-123]: Plan 21: the devtools-ui mutation break (75.97) was fixed in the two on-demand test files (top-level import of the dock's modules), not by moving a threshold; 93.56 after — A dynamic import inside a test made Stryker's per-test coverage credit module-scope constants to two tests
 
 ### Pending Todos
 
@@ -2288,8 +2290,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T11:56:16.008Z
-Stopped at: Completed 123-20-PLAN.md
+Last session: 2026-12-07T13:32:42.675Z
+Stopped at: Completed 123-21-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

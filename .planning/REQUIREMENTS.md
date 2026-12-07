@@ -49,11 +49,11 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Presets and production (DVPRE)
 
-- [ ] **DVPRE-01**: `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes }`, owns the per-process log, does not compile without `redact` and `permission`, and requires an explicit `allowInProduction` when the host declares production.
-- [ ] **DVPRE-02**: The client preset (`<QadiDevtools url=… />` and `mountDevtools`) owns the feed, source, merge, subject-keyed rebuild, role graph and layout, so an example adopts devtools in two calls.
-- [ ] **DVPRE-03**: In production the dock loads only after the diagnostics probe answers 200; a 403 never fetches the chunk, no instrument registry appears on `globalThis`, and a sentinel check proves the production bundle holds no dock code before the toggle.
-- [ ] **DVPRE-04**: The examples gate the dock and `instrument` by build mode.
-- [ ] **DVPRE-05**: The public surface is frozen behind the presets, and gate 14's consumer compiles exactly the two-call setup.
+- [x] **DVPRE-01**: `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes }`, owns the per-process log, does not compile without `redact` and `permission`, and requires an explicit `allowInProduction` when the host declares production.
+- [x] **DVPRE-02**: The client preset (`<QadiDevtools url=… />` and `mountDevtools`) owns the feed, source, merge, subject-keyed rebuild, role graph and layout, so an example adopts devtools in two calls.
+- [x] **DVPRE-03**: In production the dock loads only after the diagnostics probe answers 200; a 403 never fetches the chunk, no instrument registry appears on `globalThis`, and a sentinel check proves the production bundle holds no dock code before the toggle.
+- [x] **DVPRE-04**: The examples gate the dock and `instrument` by build mode.
+- [x] **DVPRE-05**: The public surface is frozen behind the presets, and gate 14's consumer compiles exactly the two-call setup.
 
 ### Explaining (DVEXP)
 
@@ -159,11 +159,11 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVISL-07 | Phase 122 | Complete |
 | DVISL-08 | Phase 122 | Complete |
 | DVISL-09 | Phase 122 | Complete |
-| DVPRE-01 | Phase 123 | Pending |
-| DVPRE-02 | Phase 123 | Pending |
-| DVPRE-03 | Phase 123 | Pending |
-| DVPRE-04 | Phase 123 | Pending |
-| DVPRE-05 | Phase 123 | Pending |
+| DVPRE-01 | Phase 123 | Complete |
+| DVPRE-02 | Phase 123 | Complete |
+| DVPRE-03 | Phase 123 | Complete |
+| DVPRE-04 | Phase 123 | Complete |
+| DVPRE-05 | Phase 123 | Complete |
 | DVEXP-01 | Phase 124 | Pending |
 | DVEXP-02 | Phase 124 | Pending |
 | DVEXP-03 | Phase 124 | Pending |
