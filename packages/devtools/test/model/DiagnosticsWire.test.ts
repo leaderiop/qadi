@@ -36,7 +36,13 @@ import {
   type DiagnosticsWire,
 } from "../../src/model/DiagnosticsWire.ts";
 import { collectPortCalls } from "../../src/model/PortCalls.ts";
-import type { PortCallCollector, PortCallLog, RelationshipCall } from "../../src/model/PortCalls.ts";
+import { PortCallOutcome } from "../../src/model/PortCalls.ts";
+import type {
+  EvaluationRow,
+  PortCallCollector,
+  PortCallLog,
+  RelationshipCall,
+} from "../../src/model/PortCalls.ts";
 import { portActivity } from "../../src/model/Wiring.ts";
 
 const alice = makeSubject({ id: "alice", roles: ["editor"], permissions: [], attributes: {} });
@@ -266,6 +272,143 @@ describe("a failed wiring build crosses with no words (BEH-QD-915)", () => {
     }));
 });
 
+/** One call row with the given outcome, in the shape a collector writes it. */
+const callWith = (spanId: string, extra: Partial<RelationshipCall>): RelationshipCall => ({
+  _tag: "RelationshipResolver",
+  span: "qadi.relationship",
+  traceId: "trace",
+  spanId,
+  at: 10,
+  durationMillis: 4,
+  subjectId: "alice",
+  relation: "owner",
+  ...extra,
+});
+
+describe("a call's outcome and the evaluation rows cross the wire (ADR-QD-246, DVEXP-03)", () => {
+  const log: PortCallLog = {
+    calls: [
+      callWith("answered", { outcome: PortCallOutcome.Answered() }),
+      callWith("error", { outcome: PortCallOutcome.Failed({ kind: "Error" }) }),
+      callWith("defect", { outcome: PortCallOutcome.Failed({ kind: "Defect" }) }),
+      callWith("interrupted", { outcome: PortCallOutcome.Failed({ kind: "Interrupted" }) }),
+      // In flight: no duration and no outcome.
+      callWith("inflight", { durationMillis: undefined }),
+    ],
+    dropped: 0,
+    capacity: 10,
+    evaluations: [
+      { spanId: "ev-done", at: 10, durationMillis: 7, outcome: PortCallOutcome.Answered() },
+      { spanId: "ev-failed", at: 20, durationMillis: 3, outcome: PortCallOutcome.Failed({ kind: "Error" }) },
+      { spanId: "ev-open", at: 30 },
+    ],
+  };
+  const collectorOf = (one: PortCallLog): PortCallCollector => ({
+    layer: Layer.empty,
+    snapshot: Effect.succeed(one),
+  });
+
+  it.effect("the body is exactly the outcome tags and kinds, the timing and nothing else", () =>
+    Effect.gen(function* () {
+      const read = yield* makeDiagnosticsRead({ collector: collectorOf(log) });
+
+      const portCalls = JSON.parse(yield* bodyOf(read)).portCalls;
+
+      const base = { _tag: "RelationshipResolver", span: "qadi.relationship", at: 10, traceId: "trace" };
+      const fields = { subjectId: "alice", relation: "owner" };
+      assert.deepStrictEqual(portCalls, {
+        calls: [
+          { ...base, durationMillis: 4, outcome: { _tag: "Answered" }, spanId: "answered", fields },
+          { ...base, durationMillis: 4, outcome: { _tag: "Failed", kind: "Error" }, spanId: "error", fields },
+          { ...base, durationMillis: 4, outcome: { _tag: "Failed", kind: "Defect" }, spanId: "defect", fields },
+          { ...base, durationMillis: 4, outcome: { _tag: "Failed", kind: "Interrupted" }, spanId: "interrupted", fields },
+          { ...base, spanId: "inflight", fields },
+        ],
+        evaluations: [
+          { spanId: "ev-done", at: 10, durationMillis: 7, outcome: { _tag: "Answered" } },
+          { spanId: "ev-failed", at: 20, durationMillis: 3, outcome: { _tag: "Failed", kind: "Error" } },
+          { spanId: "ev-open", at: 30 },
+        ],
+        dropped: 0,
+        capacity: 10,
+      });
+    }));
+
+  it.effect("a log no collector made has no evaluations key", () =>
+    Effect.gen(function* () {
+      const { evaluations: _, ...bare } = log;
+      const read = yield* makeDiagnosticsRead({ collector: collectorOf(bare) });
+
+      assert.notProperty(JSON.parse(yield* bodyOf(read)).portCalls, "evaluations");
+    }));
+
+  it.effect("what the body carries decodes back to the same rows", () =>
+    Effect.gen(function* () {
+      const read = yield* makeDiagnosticsRead({ collector: collectorOf(log) });
+
+      const body = decoded(yield* bodyOf(read));
+
+      assert.deepStrictEqual(
+        body.portCalls?.calls.map((call) => call.outcome),
+        [
+          { _tag: "Answered" },
+          { _tag: "Failed", kind: "Error" },
+          { _tag: "Failed", kind: "Defect" },
+          { _tag: "Failed", kind: "Interrupted" },
+          undefined,
+        ],
+      );
+      assert.strictEqual(body.portCalls?.evaluations?.length, 3);
+    }));
+
+  const withPortCalls = (inside: string): string =>
+    `{"wiring":{"_tag":"NotHanded"},"activity":[],"portCalls":{"calls":[],"dropped":0,"capacity":1${inside}}}`;
+  const failedCall = (outcome: string): string =>
+    `"calls":[{"_tag":"AttributeResolver","span":"s","at":1,"traceId":"t","spanId":"i","outcome":${outcome},"fields":{}}]`;
+
+  it("an outcome whose kind is outside the three is Malformed", () => {
+    const body = `{"wiring":{"_tag":"NotHanded"},"activity":[],"portCalls":{${failedCall('{"_tag":"Failed","kind":"Timeout"}')},"dropped":0,"capacity":1}}`;
+
+    const result = decodeDiagnostics(body);
+
+    assert.isTrue(Result.isFailure(result));
+    if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");
+  });
+
+  it("an outcome that carries text is Malformed", () => {
+    const body = `{"wiring":{"_tag":"NotHanded"},"activity":[],"portCalls":{${failedCall('{"_tag":"Failed","kind":"Error","message":"boom"}')},"dropped":0,"capacity":1}}`;
+
+    const result = decodeDiagnostics(body);
+
+    assert.isTrue(Result.isFailure(result));
+    if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");
+  });
+
+  it("an evaluation row with an extra key is Malformed", () => {
+    const result = decodeDiagnostics(withPortCalls(',"evaluations":[{"spanId":"e","at":1,"extra":true}]'));
+
+    assert.isTrue(Result.isFailure(result));
+    if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");
+  });
+
+  it("an evaluation row with an outcome kind outside the three is Malformed", () => {
+    const result = decodeDiagnostics(
+      withPortCalls(',"evaluations":[{"spanId":"e","at":1,"outcome":{"_tag":"Failed","kind":"Timeout"}}]'),
+    );
+
+    assert.isTrue(Result.isFailure(result));
+    if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");
+  });
+
+  it("an evaluation row that states its timing and outcome decodes", () => {
+    const result = decodeDiagnostics(
+      withPortCalls(',"evaluations":[{"spanId":"e","at":1,"durationMillis":2,"outcome":{"_tag":"Answered"}}]'),
+    );
+
+    assert.isTrue(Result.isSuccess(result));
+  });
+});
+
 describe("a body the wire does not state is refused, never thrown (BEH-QD-915)", () => {
   const valid = '{"wiring":{"_tag":"NotHanded"},"activity":[]}';
 
@@ -334,21 +477,30 @@ describe("a body the wire does not state is refused, never thrown (BEH-QD-915)",
 });
 
 describe("the body holds no planted id, for generated rows (BEH-QD-915, INV-QD-467)", () => {
-  const rowOf = (resourceId: string, relation: string): RelationshipCall => ({
+  const rowOf = (
+    resourceId: string,
+    relation: string,
+    outcome?: PortCallOutcome,
+  ): RelationshipCall => ({
     _tag: "RelationshipResolver",
     span: "qadi.relationship",
     traceId: "trace",
     spanId: "span",
     at: 1,
     durationMillis: 1,
+    ...(outcome === undefined ? {} : { outcome }),
     subjectId: "alice",
     relation,
     resourceId,
   });
-  const logOf = (rows: ReadonlyArray<RelationshipCall>): PortCallLog => ({
+  const logOf = (
+    rows: ReadonlyArray<RelationshipCall>,
+    evaluations?: ReadonlyArray<EvaluationRow>,
+  ): PortCallLog => ({
     calls: rows,
     dropped: 0,
     capacity: 10,
+    ...(evaluations === undefined ? {} : { evaluations }),
   });
   const collectorOf = (log: PortCallLog): PortCallCollector => ({
     layer: Layer.empty,
@@ -363,6 +515,48 @@ describe("the body holds no planted id, for generated rows (BEH-QD-915, INV-QD-4
     redaction({ resource: ResourceRedaction.Paths({ paths: ["title"] }) }),
     redaction({ resource: ResourceRedaction.Paths({ paths: [] }) }),
   );
+  /** An outcome, or none: a call in flight has none. */
+  const outcomes = FastCheck.option(
+    FastCheck.oneof(
+      FastCheck.constant(PortCallOutcome.Answered()),
+      FastCheck.constantFrom("Error", "Defect", "Interrupted").map((kind) => PortCallOutcome.Failed({ kind })),
+    ),
+    { nil: undefined },
+  );
+  const evaluationRows = FastCheck.array(
+    FastCheck.record({
+      spanId: FastCheck.stringMatching(/^span-[0-9a-f]{4,16}$/),
+      at: FastCheck.nat(),
+      outcome: outcomes,
+      durationMillis: FastCheck.option(FastCheck.nat(), { nil: undefined }),
+    }),
+    { maxLength: 6 },
+  );
+
+  it("no planted id is in a body whose rows and evaluation rows carry outcomes, and every span id and relation is", () => {
+    FastCheck.assert(
+      FastCheck.property(
+        FastCheck.array(FastCheck.tuple(ids, relations, outcomes), { minLength: 1, maxLength: 6 }),
+        evaluationRows,
+        audiences,
+        (triples, evaluations, audience) => {
+          const text = bodyOfLog(
+            logOf(
+              triples.map(([id, relation, outcome]) => rowOf(id, relation, outcome)),
+              evaluations,
+            ),
+            audience,
+          );
+          return (
+            triples.every(([id]) => !text.includes(id)) &&
+            triples.every(([, relation]) => text.includes(relation)) &&
+            evaluations.every((row) => text.includes(row.spanId))
+          );
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
 
   it("no generated resource id is in the body, and every relation name is", () => {
     FastCheck.assert(
