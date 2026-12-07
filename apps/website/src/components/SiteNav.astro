@@ -8,9 +8,15 @@
  * lists that differed in order and length, and a brand that went to `/docs/`
  * on one page and `/` on the rest. Now the links are `NAV_LINKS` (SUX-05), the
  * brand always goes to `/`, and a caller passes only the page's path. This
- * component is self-contained (base look, hover states, and the mobile
- * breakpoint all live in its own scoped `<style>`) so every consumer gets the
- * same nav without also having to import `landing.css`.
+ * component is self-contained (base look, hover states, and the width tiers
+ * all live in its own scoped `<style>`) so every consumer gets the same nav
+ * without also having to import `landing.css`.
+ *
+ * The bar holds one row at every width (D-16). Mobile-first tiers, lower bounds
+ * inclusive: below 45rem the links live in a menu panel behind the hamburger;
+ * from 45rem they are a row, and the Arabic run and the divider give way to
+ * make room; from 60rem the Arabic run returns; from 80rem the gloss and the
+ * GitHub word do. Every control is at least 44px.
  */
 import { GITHUB_URL, NAV_LINKS, activeHref } from "../data/site-nav.js";
 import ArabicWordmark from "./ArabicWordmark.astro";
@@ -20,7 +26,7 @@ export interface Props {
   path: string;
   /** The homepage's scroll-position indicator line along the nav's top edge. */
   showScrollProgress?: boolean;
-  /** The mobile hamburger menu. Off for the docs header, which Starlight already gives responsive chrome of its own. */
+  /** The mobile hamburger menu. Off for a docs page with a sidebar, whose Starlight menu button already opens the sidebar. */
   mobileToggle?: boolean;
   /** Renders the nav's own sticky bar (background, blur, padding, bottom hairline). Off when a host (the docs header) already supplies that chrome and only wants the brand+links+github row. */
   chrome?: boolean;
@@ -29,93 +35,50 @@ export interface Props {
 const { path, showScrollProgress = false, mobileToggle = true, chrome = true } = Astro.props;
 const current = activeHref(path);
 const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current }));
+const Shell = chrome ? "header" : Fragment;
 ---
 
-{
-  chrome ? (
-    <header class="site-nav">
-      {showScrollProgress && <div id="scroll-progress" />}
-      <a href="/" class="brand-link">
-        <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
-          <polygon
-            points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"
-            fill="oklch(0.72 0.15 195 / 0.14)"
-            stroke="oklch(0.72 0.15 195)"
-            stroke-width="4"
-          />
-          <rect x="42" y="42" width="16" height="16" transform="rotate(45 50 50)" fill="oklch(0.75 0.13 80)" />
-        </svg>
-        <span class="wordmark">qadi</span>
-        <span class="nav-divider" aria-hidden="true" />
-        <ArabicWordmark />
+<Shell class={chrome ? "site-nav" : undefined}>
+  {chrome && showScrollProgress && <div id="scroll-progress" />}
+  <a href="/" class="brand-link" data-site-brand>
+    <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
+      <polygon
+        points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"
+        fill="oklch(0.72 0.15 195 / 0.14)"
+        stroke="oklch(0.72 0.15 195)"
+        stroke-width="4"
+      />
+      <rect x="42" y="42" width="16" height="16" transform="rotate(45 50 50)" fill="oklch(0.75 0.13 80)" />
+    </svg>
+    <span class="wordmark">qadi</span>
+    <span class="nav-divider" aria-hidden="true" />
+    <ArabicWordmark />
+  </a>
+  {mobileToggle && (
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
+      <svg class="nav-toggle-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <line class="bar bar-top" x1="1" y1="3.5" x2="15" y2="3.5" />
+        <line class="bar bar-mid" x1="1" y1="8" x2="15" y2="8" />
+        <line class="bar bar-bottom" x1="1" y1="12.5" x2="15" y2="12.5" />
+      </svg>
+    </button>
+  )}
+  <nav id="nav-links" class="nav-links" aria-label="Site" data-site-nav>
+    {links.map((link) => (
+      <a href={link.href} class={link.active ? "navlink nav-active" : "navlink"} aria-current={link.active ? "page" : undefined} data-nav-link>
+        {link.label}
       </a>
-      {mobileToggle && (
-        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
-          <svg class="nav-toggle-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-            <line class="bar bar-top" x1="1" y1="3.5" x2="15" y2="3.5" />
-            <line class="bar bar-mid" x1="1" y1="8" x2="15" y2="8" />
-            <line class="bar bar-bottom" x1="1" y1="12.5" x2="15" y2="12.5" />
-          </svg>
-        </button>
-      )}
-      <nav id="nav-links" class="nav-links" aria-label="Site">
-        {links.map((link) => (
-          <a href={link.href} class={link.active ? "navlink nav-active" : "navlink"} aria-current={link.active ? "page" : undefined}>
-            {link.label}
-          </a>
-        ))}
-        <slot name="extra" />
-        <a href={GITHUB_URL} class="nav-github">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
-          </svg>
-          github
-        </a>
-      </nav>
-      <div class="nav-bottom-hairline" aria-hidden="true" />
-    </header>
-  ) : (
-    <>
-      <a href="/" class="brand-link">
-        <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
-          <polygon
-            points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"
-            fill="oklch(0.72 0.15 195 / 0.14)"
-            stroke="oklch(0.72 0.15 195)"
-            stroke-width="4"
-          />
-          <rect x="42" y="42" width="16" height="16" transform="rotate(45 50 50)" fill="oklch(0.75 0.13 80)" />
-        </svg>
-        <span class="wordmark">qadi</span>
-        <span class="nav-divider" aria-hidden="true" />
-        <ArabicWordmark />
-      </a>
-      {mobileToggle && (
-        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
-          <svg class="nav-toggle-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-            <line class="bar bar-top" x1="1" y1="3.5" x2="15" y2="3.5" />
-            <line class="bar bar-mid" x1="1" y1="8" x2="15" y2="8" />
-            <line class="bar bar-bottom" x1="1" y1="12.5" x2="15" y2="12.5" />
-          </svg>
-        </button>
-      )}
-      <nav id="nav-links" class="nav-links" aria-label="Site">
-        {links.map((link) => (
-          <a href={link.href} class={link.active ? "navlink nav-active" : "navlink"} aria-current={link.active ? "page" : undefined}>
-            {link.label}
-          </a>
-        ))}
-        <slot name="extra" />
-        <a href={GITHUB_URL} class="nav-github">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
-          </svg>
-          github
-        </a>
-      </nav>
-    </>
-  )
-}
+    ))}
+    <slot name="extra" />
+    <a href={GITHUB_URL} class="nav-github" aria-label="GitHub">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+      </svg>
+      <span class="nav-github-word">GitHub</span>
+    </a>
+  </nav>
+  {chrome && <div class="nav-bottom-hairline" aria-hidden="true" />}
+</Shell>
 
 <style>
   .site-nav {
@@ -125,7 +88,8 @@ const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current 
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 48px;
+    gap: 16px;
+    padding: 12px 20px;
     background: linear-gradient(180deg, oklch(0.15 0.013 260 / 0.94), oklch(0.17 0.014 260 / 0.78));
     backdrop-filter: blur(16px) saturate(1.3);
   }
@@ -145,12 +109,17 @@ const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current 
   .brand-link {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
+    min-height: 44px;
     min-width: 0;
     text-decoration: none;
   }
   .brand-link svg {
     flex-shrink: 0;
+  }
+  /* The gloss is the lockup's last, widest piece: it shows from 80rem. */
+  .brand-link :global(.wordmark-gloss) {
+    display: none;
   }
 
   .wordmark {
@@ -173,9 +142,9 @@ const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current 
     display: none;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1px solid oklch(1 0 0 / 0.16);
+    width: 44px;
+    height: 44px;
+    border: 1px solid oklch(0.65 0.03 80);
     border-radius: 6px;
     background: transparent;
     color: oklch(0.93 0.006 260);
@@ -203,11 +172,16 @@ const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current 
   .nav-links {
     display: flex;
     align-items: center;
-    gap: 26px;
+    gap: 0;
   }
 
   .navlink {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 8px;
     font-family: var(--font-plex-mono);
     font-size: 13px;
     color: oklch(0.75 0.01 260);
@@ -215,21 +189,23 @@ const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current 
     transition: color 0.3s;
   }
   .navlink:hover {
-    color: oklch(0.92 0.006 260);
+    color: oklch(0.93 0.006 260);
   }
   .navlink::after {
     content: "";
     position: absolute;
-    left: 0;
-    bottom: -5px;
-    width: 100%;
+    left: 8px;
+    right: 8px;
+    bottom: 10px;
     height: 1px;
     background: linear-gradient(90deg, oklch(0.75 0.13 80), oklch(0.72 0.15 195));
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .navlink:hover::after {
+  .navlink:hover::after,
+  .navlink:focus-visible::after,
+  .navlink[aria-current="page"]::after {
     transform: scaleX(1);
   }
   .nav-active {
@@ -237,21 +213,27 @@ const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current 
   }
 
   .nav-github {
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    padding: 8px 16px;
-    border: 1px solid oklch(1 0 0 / 0.16);
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 8px;
+    border: 1px solid oklch(0.65 0.03 80);
     border-radius: 6px;
-    color: oklch(0.93 0.006 260);
+    color: oklch(0.75 0.01 260);
     font-family: var(--font-plex-mono);
     font-size: 13px;
     text-decoration: none;
-    transition: border-color 0.3s, transform 0.3s;
+    transition: border-color 0.3s, color 0.3s;
   }
   .nav-github:hover {
     border-color: oklch(0.75 0.13 80 / 0.6);
-    transform: translateY(-1px);
+    color: oklch(0.93 0.006 260);
+  }
+  .nav-github-word {
+    display: none;
   }
 
   .nav-bottom-hairline {
@@ -263,20 +245,14 @@ const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current 
     background: linear-gradient(90deg, transparent, oklch(0.75 0.13 80 / 0.55) 22%, oklch(0.72 0.15 195 / 0.55) 78%, transparent);
   }
 
-  @media (max-width: 50rem) {
-    .nav-divider,
-    .brand-link :global(.wordmark-pair) {
-      display: none;
-    }
-  }
-
-  /* The `.nav-toggle ~` prefix keeps this scoped to instances that actually
-     render the toggle button (mobileToggle={true}) — otherwise hiding
-     `.nav-links` here with no button to reveal it again would strand the
-     docs header's nav behind nothing, since Header.astro renders this
-     component with mobileToggle={false} and supplies its own breakpoint
-     instead (see Header.astro). */
-  @media (max-width: 45rem) {
+  /* Below 45rem: the links are a menu panel behind the hamburger. The `.nav-toggle ~`
+     prefix keeps this scoped to instances that actually render the toggle button
+     (mobileToggle={true}) — otherwise hiding `.nav-links` here with no button to
+     reveal it again would strand a docs header's nav behind nothing, since a docs
+     page with a sidebar renders this component with mobileToggle={false} and hides
+     the list itself (see Header.astro). `not all and (min-width: 45rem)` is the exact
+     complement of the tier below, with no gap between them. */
+  @media not all and (min-width: 45rem) {
     .nav-toggle {
       display: flex;
       position: relative;
@@ -303,21 +279,62 @@ const links = NAV_LINKS.map((link) => ({ ...link, active: link.href === current 
       display: flex;
     }
     .nav-toggle ~ .nav-links .nav-github {
-      justify-content: center;
-      padding: 14px 16px;
+      padding: 0 16px;
+    }
+    .nav-toggle ~ .nav-links .nav-github-word {
+      display: inline;
     }
     .nav-toggle ~ .nav-links .navlink {
       padding: 14px 0;
     }
     .nav-toggle ~ .nav-links .navlink::after {
+      left: 0;
+      right: 0;
       bottom: 3px;
     }
   }
 
-  @media (max-width: 40rem) {
+  @media (min-width: 45rem) {
     .site-nav {
-      padding-left: 20px;
-      padding-right: 20px;
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+    .nav-divider,
+    .brand-link :global(.wordmark-ar) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .site-nav {
+      gap: 32px;
+      padding-left: 48px;
+      padding-right: 48px;
+    }
+    .nav-links {
+      gap: 8px;
+    }
+    .nav-divider,
+    .brand-link :global(.wordmark-ar) {
+      display: block;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .brand-link :global(.wordmark-gloss) {
+      display: inline;
+    }
+    .nav-github-word {
+      display: inline;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .navlink,
+    .navlink::after,
+    .nav-github,
+    .nav-toggle-icon .bar {
+      transition: none;
     }
   }
 </style>

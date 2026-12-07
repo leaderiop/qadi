@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { NAV_LINKS, activeHref } from "../src/data/site-nav.js";
 import { pageTitle } from "../src/data/site-pages.js";
 import { expectClears, measure } from "./contrast.ts";
-import { expect, test, withoutHitArea44 } from "./fixtures.ts";
+import { HEIGHT, WIDTHS, expect, test, withoutHitArea44 } from "./fixtures.ts";
 
 /**
  * One header on every page (SUX-05): the same six links in the same order, the brand to `/`, the page's own link marked
@@ -199,4 +199,89 @@ test("SUX-05: a post's meta, back link, prose, h1 and footer clear 4.5:1", async
       { name: "RSS", fg: [".blog-footer a", "color"], min: 4.5 },
     ]),
   );
+});
+
+/**
+ * Why the header failed at the viewport it is in now, or `undefined` when it holds (D-16): its visible items sit on one
+ * row, no two overlap, and neither the bar nor the page scrolls sideways. The items are the brand, each visible page
+ * link, the GitHub button, the hamburger, Starlight's menu button and the search control; a hidden item has no box.
+ */
+const headerFault = (page: Page): Promise<string | undefined> =>
+  page.evaluate(() => {
+    const items = [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-site-brand], [data-nav-link], .nav-github, .nav-toggle, .sl-menu-button, header button[data-open-modal]",
+      ),
+    ]
+      .map((element) => ({ name: (element.textContent || element.getAttribute("aria-label") || element.className).trim(), box: element.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0 && box.height > 0);
+    for (const [index, a] of items.entries()) {
+      for (const b of items.slice(index + 1)) {
+        const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        if (across > 0.5 && down > 0.5) return `"${a.name}" overlaps "${b.name}"`;
+      }
+    }
+    const brand = items.find(({ name }) => name.startsWith("qadi"));
+    const brandMiddle = brand === undefined ? 0 : brand.box.top + brand.box.height / 2;
+    for (const { name, box } of items) {
+      if (Math.abs(box.top + box.height / 2 - brandMiddle) > 4) return `"${name}" is off the brand's row`;
+    }
+    const bar = document.querySelector("header");
+    if (bar !== null && bar.scrollWidth > bar.clientWidth) return `the bar scrolls sideways (${bar.scrollWidth} over ${bar.clientWidth})`;
+    if (document.documentElement.scrollWidth > window.innerWidth) return "the page scrolls sideways";
+    return undefined;
+  });
+
+/** The pages whose controls are measured for a whole 44px hit area. */
+const HIT_AREA_PATHS = ["/features/"];
+
+for (const path of ["/features/"]) {
+  test(`SUX-05: the header on ${path} holds one row with no overlap at every matrix width`, async ({ page }) => {
+    await page.goto(path, { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const failing: Array<string> = [];
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: HEIGHT });
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+      const fault = await headerFault(page);
+      if (fault !== undefined) failing.push(`${width}: ${fault}`);
+    }
+    expect(failing).toEqual([]);
+  });
+
+  for (const width of HIT_AREA_PATHS.includes(path) ? [360, 1440] : []) {
+    test(`SUX-05: the header's controls on ${path} at ${width}px are whole 44px targets`, async ({ page, browserName }) => {
+      await page.setViewportSize({ width, height: HEIGHT });
+      await page.goto(path, { waitUntil: "load" });
+      await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
+      const skip = page.locator(".skip-link:focus, .sl-skip-link:focus");
+      await expect(skip).toBeFocused();
+      expect((await skip.boundingBox())?.height ?? 0, "the skip link is at least 44px high").toBeGreaterThanOrEqual(44);
+
+      // The standalone menu is closed at 360: open it so its rows are on screen to be measured.
+      const toggle = page.locator(".nav-toggle");
+      if (await toggle.isVisible()) await toggle.click();
+      const targets = page.locator("[data-nav-link]:visible, .nav-github:visible, .nav-toggle:visible, .sl-menu-button:visible");
+      expect(await targets.count(), "the header shows controls").toBeGreaterThan(0);
+      expect(await withoutHitArea44(targets), "controls without a whole 44px hit area").toStrictEqual([]);
+      const narrow = await targets.evaluateAll((elements) => elements.filter((el) => el.getBoundingClientRect().width < 44).map((el) => el.className));
+      expect(narrow, "controls under 44px wide").toStrictEqual([]);
+    });
+  }
+}
+
+test("SUX-05: GitHub is an outline button that reads GitHub, and does not lift on hover", async ({ page }) => {
+  await page.goto("/features/", { waitUntil: "load" });
+  const github = page.locator(".nav-github");
+  await expect(github).toHaveText("GitHub");
+  await expect(github).toHaveAttribute("aria-label", "GitHub");
+  await expect(github).toHaveCSS("border-top-width", "1px");
+  await expect(github).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await github.hover();
+  await expect(github).toHaveCSS("transform", "none");
+
+  await page.setViewportSize({ width: 1000, height: HEIGHT });
+  await expect(page.locator(".nav-github-word")).toBeHidden();
+  await expect(page.getByRole("link", { name: "GitHub", exact: true })).toBeVisible();
 });
