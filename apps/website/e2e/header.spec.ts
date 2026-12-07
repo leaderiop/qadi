@@ -400,6 +400,37 @@ test.describe("the docs menu at 390px", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(page.locator(".main-frame")).toHaveJSProperty("inert", false);
   });
+
+  // The row's rules once selected `.site-nav`, which only the standalone bar carries, so the 404's menu showed Search as a
+  // bare bordered icon box with no word and no hairline above it.
+  test("SUX-05: the 404's menu shows Search as the same labelled row, under the same hairline, as a standalone page's", async ({ page }) => {
+    const searchRow = async (path: string) => {
+      await page.goto(path, { waitUntil: "load" });
+      await page.locator(".nav-toggle").click();
+      return page.evaluate(() => {
+        const button = document.querySelector("#nav-links button[data-open-modal]");
+        if (button === null) throw new Error("the menu has no Search trigger");
+        const box = button.getBoundingClientRect();
+        const word = button.querySelector("span");
+        const style = getComputedStyle(button);
+        return {
+          left: box.left,
+          width: box.width,
+          height: box.height,
+          border: style.borderTopWidth,
+          fontSize: style.fontSize,
+          word: word?.getBoundingClientRect().width ? word.textContent?.trim() : undefined,
+          hairline: getComputedStyle(button.closest(".qadi-search") ?? button, "::before").height,
+        };
+      });
+    };
+    const reference = await searchRow("/features/");
+    expect(reference.word, "the standalone row says Search").toBe("Search");
+    expect(reference.height, "the row is at least 48px high").toBeGreaterThanOrEqual(48);
+    expect(reference.border, "the row has no border").toBe("0px");
+    expect(reference.hairline, "a hairline sits above the row").toBe("1px");
+    expect(await searchRow("/no-such-page/")).toEqual(reference);
+  });
 });
 
 /** Search's trigger and dialog on a page that renders Starlight's `<Search />`. */
