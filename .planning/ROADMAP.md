@@ -723,7 +723,7 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans:** 15/21 plans executed
+**Plans:** 16/21 plans executed
 
 Plans:
 **Wave 1**
@@ -768,7 +768,7 @@ Plans:
 - [x] 123-15-PLAN.md (W13): The plain page: on demand through the preview probe, the three CSP cases, the sentinel and the global diff.
 
 **Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 123-16-PLAN.md (W14): The Next newsroom in two calls: the server preset pinned per process and `<QadiDevtools url="/api" />`.
+- [x] 123-16-PLAN.md (W14): The Next newsroom in two calls: the server preset pinned per process and `<QadiDevtools url="/api" />`.
 
 **Wave 15** *(blocked on Wave 14 completion)*
 - [ ] 123-17-PLAN.md (W15): The Next newsroom's production e2e on a 3299 copy: on demand by permission, the network sentinel and the global diff.
@@ -877,7 +877,7 @@ Plans:
 | 120. Data plane | 18/18 | Complete    | 2026-12-05 |
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
-| 123. Presets and production | 15/21 | In Progress | - |
+| 123. Presets and production | 16/21 | In Progress | - |
 | 124. Explaining | 0/TBD | Not started | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |

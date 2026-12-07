@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 123
 current_phase_name: Presets and production
 status: executing
-stopped_at: Completed 123-15-PLAN.md
-last_updated: "2026-12-07T11:01:51.564Z"
+stopped_at: Completed 123-16-PLAN.md
+last_updated: "2026-12-07T11:05:35.814Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-123 execution started
-state_head: 9f964d4365535c9b4a4a7da6d7cd86824532bb90
+state_head: c9ca42195d7a81dbf701e89156cc7503807f815e
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 94
-  completed_plans: 88
+  completed_plans: 89
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: QD-123 (Presets and production) — EXECUTING
-Plan: 16 of 21
+Plan: 17 of 21
 Status: Executing Phase QD-123
 Last activity: 2026-12-07 — Phase QD-123 execution started
 
@@ -1143,6 +1143,7 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 | Phase QD-123 P13 | 30 min | 2 tasks | 4 files |
 | Phase QD-123 P14 | 40 min | 3 tasks | 3 files |
 | Phase 123 P15 | 35 min | 3 tasks | 11 files |
+| Phase 123 P16 | 12 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2149,6 +2150,8 @@ Progress: [███░░░░░░░] 3/9 phases ([███░░░░░
 - [Phase QD-123]: Plan 14: gate 14's sentinel check passes only when exactly one file of the dynamic closure holds qadi-dock-renderer, so it cannot pass vacuously; devtoolsServer is probed by a real round trip through a fourth module-hook scheme, and useProvidedDevtoolsFeed by the packed root exporting it and the consumer using it beyond its import
 - [Phase 123]: 123-15: the preview's empty decision stream sends the synced frame a real empty log sends, so the dock shows its own records at once instead of after the sync timeout
 - [Phase 123]: 123-15: the nonce policy is a preview middleware serving dist/index.html with a fresh nonce on the entry script and the stylesheet links (decided autonomously)
+- [Phase 123]: Plan 16: Next devtools behaviour tests live in test/devtools-routes.test.ts (node env), since happy-dom's Request drops the cookie header the guard reads
+- [Phase 123]: Plan 16: Shell.tsx defaults instrument to NODE_ENV !== production; layer.ts picks deployment production (decisions, diagnostics) from NODE_ENV
 
 ### Pending Todos
 
@@ -2276,8 +2279,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T11:01:51.094Z
-Stopped at: Completed 123-15-PLAN.md
+Last session: 2026-12-07T11:05:35.215Z
+Stopped at: Completed 123-16-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
