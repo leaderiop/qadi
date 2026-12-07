@@ -141,7 +141,7 @@ export const modelGlossary = {
   "object capabilities": "A programming-language security model where possessing a reference to an object is itself the only permission: no ambient authority to check.",
 };
 
-const packageBase = [
+export const packages = [
   { name: "@qadi/core", tag: "foundation", href: "/docs/packages/core/", desc: "Permission tokens, role DAG, schema-derived policy ADT, matchers, the Effect evaluator, and all enforcement calls." },
   { name: "@qadi/testing", tag: "testing", href: "/docs/packages/testing/", desc: "Fixtures, deterministic layers and recording resolvers: reproducible decisions, trace and duration included." },
   { name: "@qadi/react", tag: "frontend", href: "/docs/packages/react/", desc: "QadiProvider, hooks, Can/Cannot components, and server-render hydration with recheck metrics." },
@@ -153,8 +153,6 @@ const packageBase = [
   { name: "@qadi/predicate-prisma", tag: "data", href: "/docs/packages/predicate-prisma/", desc: "Compiles a core Predicate to a Prisma WhereInput for the same query-side enforcement." },
   { name: "@qadi/audit", tag: "compliance", href: "/docs/packages/audit/", desc: "Audit trail, staging, circuit breaker, retention and e-signature capture, composed onto DecisionSink." },
 ];
-
-export const packages = packageBase.map((p, i) => ({ ...p, delay: i * 0.07 + "s" }));
 
 /**
  * The items of `list` named by `names`, in the order of `names` (LAND-03). The landing shows a named few and links the

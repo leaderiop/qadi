@@ -27,9 +27,9 @@ const shown = pickNamed(packageRows, curatedPackageNames, (pkg) => pkg.name, "pa
     <Fragment slot="heading">{facts.packages.length} packages, one enforcement path</Fragment>
     <p class="mono pkg-count">{releasedCount} on npm at {facts.version}{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="pkg-unreleased">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.</p>
     <ul class="ship-grid" role="list">
-      {shown.map((pkg) => (
+      {shown.map((pkg, i) => (
         <li>
-          <div class="pkgcard" style={`animation:fadeUp 0.6s ease ${pkg.delay} both;`}>
+          <div class="pkgcard" style={`animation:fadeUp 0.6s ease ${(i * 0.07).toFixed(2)}s both;`}>
             <div class="pkg-head">
               {/* The name links its docs page: PRODUCT.md's success metric is finding the page for one package. */}
               <h3 class="mono"><a href={pkg.href}>{pkg.name}</a></h3>

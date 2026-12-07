@@ -229,6 +229,13 @@ test("LAND-03: section 04 shows the five packages in order, 'not yet on npm' exa
   await expect(all).toHaveAttribute("href", "/packages/");
 });
 
+test("LAND-03: section 04's cards reveal in reading order, each a step after the one before", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const delays = await page.locator("#packages .pkgcard").evaluateAll((cards) => cards.map((card) => parseFloat((card as HTMLElement).style.animationDelay)));
+  expect(delays).toHaveLength(curatedPackageNames.length);
+  expect(delays).toEqual(delays.map((_, i) => Math.round(i * 7) / 100));
+});
+
 test("LAND-05: section 05 shows three categories, the first three situations and a link to /compare/", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const sits = page.locator("#sits");
