@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-08-PLAN.md
-last_updated: "2026-12-07T21:28:53.973Z"
+stopped_at: Completed 124-09-PLAN.md
+last_updated: "2026-12-07T21:41:19.472Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 63085d8b8a89d3b0235d53bd31b5897de0cc8959
+state_head: 5600c1ed4ae8220b7f75f1694885ff7fff951e08
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 102
+  completed_plans: 103
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 9 of 28
+Plan: 10 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 101/122 planned plans executed (phase 124: 7/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 102/122 planned plans executed (phase 124: 8/28)
 
 
 ## Performance Metrics
@@ -1158,6 +1158,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase QD-124 P06 | 10 min | 3 tasks | 4 files |
 | Phase QD-124 P07 | 12 min | 2 tasks | 3 files |
 | Phase 124 P08 | 14 min | 3 tasks | 4 files |
+| Phase 124 P09 | 8 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2188,6 +2189,9 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase QD-124]: 124-07: an orphan entry holds one obligation record, so rawRecordJson encodes it alone with no newline join; NotEncodable carries the refusal's tag only
 - [Phase 124]: 124-08: a trace names ports as the model does (AttributeResolver); sequence ties order by time, then call start order, then a call before its own return — The plan's literal call-before-return tie rule contradicts its own expected sequence (Call 0, Return 20, Call 20, Return 25); the stated order satisfies both the sequence and the instant-return case
 - [Phase 124]: 124-08: a withheld record's trace is Decided when it kept Allow or Deny and Failed when it kept an error tag, timed by the collector's evaluation row — DecisionRecord.outcome has a third member the plan did not name; drawing its trace beats refusing it
+- [Phase 124]: 124-09: Evaluate-all takes a PreparedSource and answers Refused with the bare SourceRefusal reason; whyNotText.runRefused adds the UI-SPEC prefix
+- [Phase 124]: 124-09: A leaf a sub-run denied with the undetermined mark joins the branch's undetermined list, never denied, so a guess is not counted as a denial after a run on request
+- [Phase 124]: 124-09: A failed calibration replay reads as the verdict Error and answers NotCalibrated; a failed leaf run answers Failed with the error tag and changes nothing
 
 ### Pending Todos
 
@@ -2317,8 +2321,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T21:28:53.193Z
-Stopped at: Completed 124-08-PLAN.md
+Last session: 2026-12-07T21:41:19.027Z
+Stopped at: Completed 124-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
