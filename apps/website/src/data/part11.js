@@ -10,9 +10,11 @@
  * No row is left out to look better: a control Qadi does not touch stays, with its `supports` as `null`.
  *
  * The cells use a closed set of plain verbs (`supports`, `records`, `defines a port for`, `detects`, and `provides` only
- * in `provides no`), and `[part11-table]` in `scripts/lib/website-tables.mjs` holds this data to that set and to the
- * regulation's own structure, which it states independently of this file. `part11.js` is plain data and helpers, so the
- * page and the claims gate read the same definitions.
+ * in `provides no`): each sentence of a `supports` cell leads with one of them, after at most `Qadi` or `It`, or is one of
+ * the four descriptive sentences the owner approved, so a new or reworded sentence waits for that approval. `[part11-table]`
+ * in `scripts/lib/website-tables.mjs` holds this data to that set and to the regulation's own structure, which it states
+ * independently of this file, and the built page to exactly these rows and their text. `part11.js` is plain data and
+ * helpers, so the page and the claims gate read the same definitions.
  */
 
 /**
