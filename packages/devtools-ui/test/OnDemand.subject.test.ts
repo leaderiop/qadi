@@ -88,7 +88,8 @@ const mountInto = (
 const ok = () => new Response(BODY, { status: 200 });
 const CHORD = { code: "KeyQ", altKey: true, shiftKey: true, bubbles: true } as const;
 const press = (): Promise<void> => inAct(() => void window.dispatchEvent(new KeyboardEvent("keydown", CHORD)));
-const settle = (): Promise<void> => inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+/** One turn of the event loop and the microtasks behind it, with no clock: what a test reads after it has no wait to fail by. */
+const flush = (): Promise<void> => inAct(async () => {});
 
 describe("the on-demand mount ignores an answer that is not for the current subject (ADR-QD-245, DVPRE-03)", () => {
   it("DVPRE-03: a probe answered 200 after the subject changed loads nothing, and a fresh probe for the new subject loads once", async () => {
@@ -113,11 +114,13 @@ describe("the on-demand mount ignores an answer that is not for the current subj
     expect(probes.length).toBe(2);
 
     probes[0]?.answer(ok());
-    await settle();
+    await flush();
     expect(loads()).toBe(0);
     expect(element.children.length).toBe(0);
     expect(outcomes).toEqual([]);
 
+    // The late answer was given first, so a load it started would be counted before the new subject's own: exactly one
+    // load, and one outcome, once the new subject's 200 has been heard.
     probes[1]?.answer(ok());
     await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
     expect(loads()).toBe(1);
@@ -150,10 +153,20 @@ describe("the on-demand mount ignores an answer that is not for the current subj
     await press();
     handle.unmount();
     probes[0]?.answer(ok());
-    await settle();
-
+    await flush();
     expect(loads()).toBe(0);
+
+    // A second mount's own probe, answered after the late one, is the event that must follow it: the one load is its own.
+    const outcomes: Array<DevtoolsLoad> = [];
+    const next = host();
+    mountInto(mount, next, { url: "/api", onLoad: (outcome) => outcomes.push(outcome) });
+    await press();
+    probes[1]?.answer(ok());
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+
+    expect(loads()).toBe(1);
     expect(element.children.length).toBe(0);
+    expect(next.children.length).toBe(1);
   });
 
   it("DVPRE-03: unmount during a held load, then the import resolving, mounts nothing and leaves the host empty", async () => {
@@ -167,9 +180,20 @@ describe("the on-demand mount ignores an answer that is not for the current subj
     await inAct(() => vi.waitFor(() => expect(loads()).toBe(1)));
     handle.unmount();
     release();
-    await settle();
-
+    await flush();
     expect(element.children.length).toBe(0);
+
+    // The import has resolved, so a second mount loads at once: its Loaded outcome follows the late import's, and the
+    // first element is still empty when it has.
+    const outcomes: Array<DevtoolsLoad> = [];
+    const next = host();
+    mountInto(mount, next, { url: "/api", onLoad: (outcome) => outcomes.push(outcome) });
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+
+    expect(loads()).toBe(2);
+    expect(element.children.length).toBe(0);
+    expect(next.children.length).toBe(1);
   });
 
   it("DVPRE-03: a subject change during a held load probes again and mounts only the new subject's dock", async () => {
@@ -377,7 +401,7 @@ describe("the production subject-change rows (ADR-QD-245, DVPRE-03)", () => {
 
     await inAct(() => handle.configure({ ...options, subjectKey: "bob" }));
     expect(element.children.length).toBe(0);
-    await settle();
+    await flush();
     expect(route.requests()).toBe(before);
     expect(outcomes.length).toBe(1);
 
@@ -393,11 +417,16 @@ describe("the production subject-change rows (ADR-QD-245, DVPRE-03)", () => {
     const handle = mountInto(mount, element, { url: "/api", subjectKey: "alice" });
 
     handle.configure({ url: "/api", subjectKey: "bob" });
-    await settle();
+    await flush();
 
     expect(route.requests()).toBe(0);
     expect(loads()).toBe(0);
     expect(element.children.length).toBe(0);
+
+    // The next chord is the event that must follow: the one request and the one load are its own.
+    await press();
+    await inAct(() => vi.waitFor(() => expect(loads()).toBe(1)));
+    expect(route.requests()).toBeGreaterThanOrEqual(1);
   });
 
   it("DVPRE-03: an open dock that held focus returns it to the selected tab after a subject change, and one that did not leaves focus where it was", async () => {
@@ -412,14 +441,22 @@ describe("the production subject-change rows (ADR-QD-245, DVPRE-03)", () => {
     button.focus();
     await inAct(() => handle.configure({ ...options, subjectKey: "carol" }));
     await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(3)));
-    await settle();
+    await framesPass();
 
     expect(document.activeElement).toBe(button);
   });
 });
 
-/** Long enough for the frames the dock waits through before it gives up on focusing its tab. */
-const framesPass = (): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, 250));
+/**
+ * The frames the dock waits through before it gives up on focusing its tab, and two more: counted in animation frames,
+ * the unit the wait itself is counted in, so a slow runner passes them as slowly as the dock does.
+ */
+const FOCUS_FRAMES = 10;
+const framesPass = async (): Promise<void> => {
+  for (let frame = 0; frame < FOCUS_FRAMES + 2; frame += 1) {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  }
+};
 
 const SELECTED = '[role="tab"][aria-selected="true"]';
 

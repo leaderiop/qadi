@@ -310,9 +310,9 @@ describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
 
     await press();
     await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
-    await inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 30)));
     expect(route.requests()).toBe(1);
 
+    // A request the 403 started on its own would have come before the chord's, so the count after it is exactly two.
     await press();
     await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(2)));
     expect(route.requests()).toBe(2);

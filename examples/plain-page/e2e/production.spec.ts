@@ -94,8 +94,14 @@ test.describe("the dock under style-src 'self' after a probe (DVPRE-03, ADR-QD-2
     const answered = page.waitForResponse("**/api/__diagnostics");
     await page.keyboard.press(TOGGLE_CHORD);
     expect((await answered).status()).toBe(403);
-    // A negative claim has no event to wait for: give a request that was going to follow the time to start.
-    await page.waitForTimeout(300);
+    // A chord is ignored until the mount has settled its outcome, so a second probe being answered shows the refusal
+    // returned it to Dormant: a refusal that went on to ask for the chunk would leave it Loading, and no second probe
+    // would follow.
+    await expect(async () => {
+      const again = page.waitForResponse("**/api/__diagnostics", { timeout: 1_000 });
+      await page.keyboard.press(TOGGLE_CHORD);
+      expect((await again).status()).toBe(403);
+    }).toPass();
 
     expect(scripts, "no script was requested after the refusal").toEqual(atLoad);
     await expect(page.locator("#dock-mount > *")).toHaveCount(0);
