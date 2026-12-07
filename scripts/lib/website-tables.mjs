@@ -17,6 +17,7 @@
  * is `noteNumbers(rows, tools)` and `checkedOn` is `checkedOn(rows)`, so a page is held to the data's own numbering.
  */
 
+import { escapeRegExp } from "./regexp-escape.mjs";
 import { findCssCheckMark } from "./website-claims.mjs";
 
 const FAMILY = "[compare-table]";
@@ -416,7 +417,7 @@ const holdsAllowGreen = (text) =>
 const squash = (text) => text.replace(/\s+/g, "");
 const slugOf = (ref) => `part11-${ref.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 const controlOfRow = (row) => (row.section === "11.10" ? row.ref : row.section);
-const hasToken = (text, token) => new RegExp(`(?<![\\w@/-])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(text);
+const hasToken = (text, token) => new RegExp(`(?<![\\w@/-])${escapeRegExp(token)}(?![\\w-])`).test(text);
 
 /** How many controls the rows cover and how many Qadi supports in part: the count line's two figures, read from the rows. */
 export const part11Counts = (rows) => {

@@ -11,6 +11,7 @@
  * are compiled against the packed packages too, and this check is what ties a name the page shows to a root export.
  */
 import { tokenText } from "./landing-samples.mjs";
+import { escapeRegExp } from "./regexp-escape.mjs";
 
 /**
  * Names a demo declares itself, which are no export of any package. The typed-witness demo
@@ -24,8 +25,6 @@ const CALL = new RegExp(`(?<![.\\w$])(${IDENT})\\(`, "g");
 // A component: `<Name` with a capital first letter, not a generic (`Authorized<P>`) or a closing tag (`</Can>`).
 // A lowercase tag (`<button>`) is an HTML element, never an export of a package.
 const COMPONENT = /(?<!\w)<([A-Z][\w$]*)/g;
-
-const escapeRegExp = (text) => text.replace(/[$.*+?^{}()|[\]\\]/g, "\\$&");
 
 const SAMPLES = ["surfacePolicy", "surfaceRoute", "surfaceCan", "surfaceSql", "promiseCode"];
 
