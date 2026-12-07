@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { GatePolicy, definePolicies, hasPermission, permission } from "@qadi/core";
 import type { GateInstance, GateState } from "@qadi/core";
-import { emptyTimeline, entryKey, ingestAll } from "@qadi/devtools";
+import { WhyNot, WhyNotBlocker, emptyTimeline, entryKey, ingestAll, whyNot } from "@qadi/devtools";
 import {
   DecisionLink,
   Why,
+  closestLineOf,
   decisionButtonText,
   decisionLinkOf,
   highlightControl,
@@ -16,6 +17,7 @@ import {
   resourceText,
   stateWordOf,
 } from "../../src/state/GuardsView.ts";
+import { deniedRecord } from "../support/denials.ts";
 import { stored } from "../support/timelines.ts";
 
 const policy = hasPermission(permission("doc", "read"));
@@ -124,5 +126,85 @@ describe("highlightControl (DVISL-05)", () => {
     host.remove();
 
     expect(some).toEqual({ text: "highlight 1", ids: ["a"], title: undefined });
+  });
+});
+
+/** The reading of a real denial: one measured branch (one requirement away) and one never-asked branch. */
+const denial = async () => {
+  const record = await deniedRecord();
+  const timeline = ingestAll(emptyTimeline(), [record]);
+  const [entry] = timeline.entries;
+  const reading = entry === undefined ? undefined : whyNot(entry);
+  if (reading === undefined || reading._tag !== "Denied") throw new Error("expected a denial");
+  return { record, timeline, reading };
+};
+
+describe("closestLineOf (DVEXP-01, ADR-QD-246)", () => {
+  it("states the first measured branch's distance as the UI-SPEC row spells it", async () => {
+    const { reading } = await denial();
+    const [first] = reading.branches;
+
+    expect(first?.measured).toBe(true);
+    expect(closestLineOf(reading)).toBe(`Closest: ${String(first?.denied.length)} requirements away: ${first?.label}`);
+  });
+
+  it("says not fully measured when the first branch was not, whatever its distance", async () => {
+    const { reading } = await denial();
+    const [first] = reading.branches;
+    if (first === undefined) throw new Error("expected a branch");
+
+    const unmeasured = WhyNot.Denied({ ...reading, branches: [{ ...first, measured: false }] });
+
+    expect(closestLineOf(unmeasured)).toBe(`Closest: not fully measured: ${first.label}`);
+  });
+
+  it("says none, then the first blocker as the model words it, when no branch exists", async () => {
+    const { reading } = await denial();
+    const matched = WhyNotBlocker.DenyRowMatched({ path: "0", label: "banned" });
+    const undetermined = WhyNotBlocker.DenyRowUndetermined({ path: "1", label: "unknown" });
+
+    expect(closestLineOf(WhyNot.Denied({ ...reading, branches: [], blockers: [matched, undetermined] }))).toBe(
+      "Closest: none. ✕ A deny row matched: banned",
+    );
+    expect(closestLineOf(WhyNot.Denied({ ...reading, branches: [], blockers: [undetermined] }))).toBe(
+      "Closest: none. ! A deny row could not be established: unknown",
+    );
+    expect(closestLineOf(WhyNot.Denied({ ...reading, branches: [], blockers: [] }))).toBe("Closest: none.");
+  });
+
+  it("gives no line for NotADenial and for Undisclosed", () => {
+    expect(closestLineOf(WhyNot.NotADenial({ reason: "Allowed" }))).toBeUndefined();
+    expect(closestLineOf(WhyNot.NotADenial({ reason: "Failed" }))).toBeUndefined();
+    expect(closestLineOf(WhyNot.Undisclosed())).toBeUndefined();
+  });
+});
+
+describe("popoverViewOf closest (DVEXP-01, ADR-QD-246)", () => {
+  it("is the closest line for a denied gate whose decision the log holds", async () => {
+    const { record, timeline, reading } = await denial();
+
+    const view = popoverViewOf(guard({ state: "Denied", decisionId: record.record.evaluationId }), timeline, undefined);
+
+    expect(view.closest).toBe(closestLineOf(reading));
+    expect(view.closest).toMatch(/^Closest: 1 requirements away: /);
+  });
+
+  it("is absent for an unlinked denied gate, which keeps its reason", async () => {
+    const { timeline } = await denial();
+
+    const view = popoverViewOf(guard({ state: "Denied", decisionId: "gone" }), timeline, undefined);
+
+    expect(view.closest).toBeUndefined();
+    expect(DecisionLink.$is("Unlinked")(view.link)).toBe(true);
+    expect(noDecisionText(DecisionLink.$is("Unlinked")(view.link) ? view.link.reason : "")).toBe(
+      "No decision to link: not in this log: evicted or not yet arrived.",
+    );
+  });
+
+  it("is absent for an allowed gate, even one linked to a denial, and for a denied gate linked to an allow", async () => {
+    const { record, timeline } = await denial();
+
+    expect(popoverViewOf(guard({ state: "Allowed", decisionId: record.record.evaluationId }), timeline, undefined).closest).toBeUndefined();
+    expect(popoverViewOf(guard({ state: "Denied", decisionId: "e1" }), ingestAll(emptyTimeline(), [stored("e1", 1)]), undefined).closest).toBeUndefined();
   });
 });

@@ -198,6 +198,58 @@ describe("the closest branch of a denied gate (DVEXP-01, ADR-QD-246)", () => {
   });
 });
 
+describe("the closest line in every popover state (DVEXP-01, DVEXP-02, ADR-QD-246)", () => {
+  it("is absent for an allowed gate and for an unlinked denied one, which keeps its sentence", async () => {
+    const { page, dock } = await openDock([await deniedRecord()]);
+    const allowed = marker();
+    const unlinked = marker();
+    await inAct(() => page.register("g1", allowed, { state: "Allowed", decisionId: undefined }));
+    await inAct(() => page.register("g2", unlinked, { state: "Denied", kind: "Cannot", decisionId: "gone" }));
+
+    const first = await picked(dock, allowed);
+    expect(first.querySelector("[data-testid=qadi-popover-closest]")).toBeNull();
+
+    await press(unlinked);
+    const second = within(overlayRoot()).getByRole("dialog");
+    expect(second.querySelector("[data-testid=qadi-popover-closest]")).toBeNull();
+    expect(second.querySelector("[data-testid=qadi-popover-no-decision]")?.textContent).toBe(
+      "No decision to link: not in this log: evicted or not yet arrived.",
+    );
+  });
+
+  it("holds no remedy text with the grant given and a policy that has remedies", async () => {
+    const record = await deniedRecord();
+    const { page, dock } = await openDock([record]);
+    expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("Granted");
+    const guard = marker();
+    await inAct(() => page.register("g1", guard, { state: "Denied", kind: "Cannot", decisionId: record.record.evaluationId }));
+
+    const dialog = await picked(dock, guard);
+
+    expect(dialog.querySelector("[data-testid=qadi-popover-closest]")).not.toBeNull();
+    expect(dialog.textContent?.toLowerCase()).not.toContain("remed");
+    expect(dialog.querySelector('[data-testid^="qadi-whynot-remed"]')).toBeNull();
+  });
+
+  it("wraps a long branch label: the line carries the wrapping class and the dialog is fixed-width", async () => {
+    const long = `${"a-very-long-requirement-label-".repeat(12)}end`;
+    const record = await deniedRecord({ policy: hasPermission(permission("doc", long)) });
+    const { page, dock } = await openDock([record]);
+    const guard = marker();
+    await inAct(() => page.register("g1", guard, { state: "Denied", kind: "Cannot", decisionId: record.record.evaluationId }));
+
+    const dialog = await picked(dock, guard);
+
+    const line = dialog.querySelector("[data-testid=qadi-popover-closest]");
+    expect(line?.textContent).toContain(long);
+    expect(line?.classList.contains("qd-wrap")).toBe(true);
+    const wrap = declarationsOf(ISLAND_CSS, ".qd-wrap");
+    expect(wrap.get("overflow-wrap")).toBe("anywhere");
+    expect(wrap.get("min-width")).toBe("0");
+    expect(declarationsOf(ISLAND_CSS, ".qd-lens-popover").get("width")).toBe("280px");
+  });
+});
+
 describe("focus and Escape (DVISL-07, UI-SPEC pick popover)", () => {
   it("focuses the dialog on opening, never traps Tab, and orders its buttons link, primary, Close", async () => {
     const { page, dock } = await openDock([stored("e1", 1)]);
