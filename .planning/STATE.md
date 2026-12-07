@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-05-PLAN.md
-last_updated: "2026-12-07T20:45:37.344Z"
+stopped_at: Completed 124-06-PLAN.md
+last_updated: "2026-12-07T21:06:28.918Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: aa5961b874cb9213309c285d82f0596f4f29c511
+state_head: b54e62c51c98501ccf8fedf315e0c5dd59dae35e
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 99
+  completed_plans: 100
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 6 of 28
+Plan: 7 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 98/122 planned plans executed (phase 124: 4/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 99/122 planned plans executed (phase 124: 5/28)
 
 
 ## Performance Metrics
@@ -1155,6 +1155,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 124 P03 | 6 min | 3 tasks | 8 files |
 | Phase QD-124 P04 | 14 min | 2 tasks | 3 files |
 | Phase QD-124 P05 | 9 min | 3 tasks | 4 files |
+| Phase QD-124 P06 | 10 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2179,6 +2180,9 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: 124-03: a cause holding both a failure and a defect reads as Defect; a dying port reaches its span as the evaluator's typed Error, so Defect arises only when a defect escapes the span
 - [Phase QD-124]: 124-04: POLICY_WALK_BUDGET counts the six walk identifiers per file from the syntax tree (Remedies.ts: 4); names check reads the scan's declared list
 - [Phase QD-124]: 124-05: whyNot dispatches on InspectKind through Record tables walked with an explicit stack (no policy-walk identifier); one Order.combineAll ranks measured branches before unmeasured; whyNotText.omitted is undefined when nothing was left out
+- [Phase QD-124]: 124-06: a resource with no id is keyed by a local canonical text, because core's canonicalKey is not in the @qadi/core barrel
+- [Phase QD-124]: 124-06: a record whose resource lost fields or text and has no id is unkeyable, counted and never matched (T-124-15)
+- [Phase QD-124]: 124-06: unkeyable records are counted from the earlier point to the later point inclusive; a zero lower bound of drops reads as unknown
 
 ### Pending Todos
 
@@ -2308,8 +2312,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:45:36.906Z
-Stopped at: Completed 124-05-PLAN.md
+Last session: 2026-12-07T21:06:28.487Z
+Stopped at: Completed 124-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
