@@ -799,8 +799,74 @@ Plans:
 **Notes**:
   - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
   - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
-**Plans**: TBD
+**Plans**: 28 plans
 **UI hint**: yes
+
+Plans:
+
+**Wave 1**
+- [ ] 124-01-PLAN.md (W1): Spec first: the reserved ids, ADR-QD-246 and its amendments, behaviour 38, invariants, traceability, the base sha and the pre-stated surface diff.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 124-02-PLAN.md (W2): `PortReply.After`, a scripted port answer after a duration.
+- [ ] 124-03-PLAN.md (W2): Port-call outcomes and evaluation rows on the log, the reading and the diagnostics wire.
+- [ ] 124-04-PLAN.md (W2): `POLICY_WALK_BUDGET`: no second evaluator, enforced.
+- [ ] 124-05-PLAN.md (W2): `whyNot` and `whyNotText`: every branch that could have allowed, closest first.
+- [ ] 124-06-PLAN.md (W2): `timelineDiff` and `timelineDiffText`: the questions that changed between two log points.
+- [ ] 124-07-PLAN.md (W2): `rawRecordJson` and `erasedText`: the sink's record, byte for byte.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 124-08-PLAN.md (W3): `traceView`, `sequenceOf` and `traceText`: one record's evaluation and port calls, exact under `TestClock`.
+- [ ] 124-09-PLAN.md (W3): Evaluate all branches through `simulate`, calibrated first, sealed.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 124-10-PLAN.md (W4): Verified remedies and the why-not agreement member.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 124-11-PLAN.md (W5): The `@qadi/devtools` barrel, overview rows and surface pins for the explaining models.
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 124-12-PLAN.md (W6): `remediesRoute`, the `remedies` devtools route and `devtoolsServer`'s option.
+- [ ] 124-15-PLAN.md (W6): The Inspector's sub-views, its header, Raw JSON and the clipboard.
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 124-13-PLAN.md (W7): The remedies grant on the client: the probe, the model store and the Simulator gated.
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 124-14-PLAN.md (W8): The why-not session in the dock model.
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 124-16-PLAN.md (W9): The Why not view, remedies for a granted viewer and absent for a refused one.
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 124-17-PLAN.md (W10): The Trace view: the waterfall and the sequence from one value.
+- [ ] 124-18-PLAN.md (W10): The lens popover's closest branch.
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 124-19-PLAN.md (W11): The log's id, policy and erased columns, and marking points A and B.
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 124-20-PLAN.md (W12): The Changes tab: what changed between two points, both explanations side by side.
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 124-23-PLAN.md (W13): The newsrooms: granted remedies, the reader-only auditor's absence of remedies, and Why not on a real denial.
+- [ ] 124-24-PLAN.md (W13): Gate 14 probes for every new name outside time travel, and the island's mutation scope.
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 124-25-PLAN.md (W14): Behaviour 38 as built (all but the time-travel sections), invariants, traceability, the devtools spec and AGENTS.md.
+- [ ] 124-26-PLAN.md (W14): READMEs, changesets, website pages and the upgrade section.
+
+**Wave 15** *(blocked on Wave 14 completion; the D-18 deferral unit, plans 21, 22 and 28, starts here)*
+- [ ] 124-21-PLAN.md (W15): The time-travel canary, then the development-only layer, `Recorded`, the `#timeTravel` condition and its public names; or the deferral record and the spec put in the deferred state.
+
+**Wave 16** *(blocked on Wave 15 completion; skipped if `124-21-DEFERRAL.md` exists)*
+- [ ] 124-22-PLAN.md (W16): Pausing an Effect UI page at a past log row, and every resume path.
+
+**Wave 17** *(blocked on Wave 16 completion; skipped if `124-21-DEFERRAL.md` exists)*
+- [ ] 124-28-PLAN.md (W17): The page pause on the Effect UI newsroom, and its spec, docs and changeset as built.
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 124-27-PLAN.md (W18): The surface compare against the list for the path the unit took, the re-verify of phases 120 to 123, and the merge gate.
 
 ### Phase 125: Policy work
 
