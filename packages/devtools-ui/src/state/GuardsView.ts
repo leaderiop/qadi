@@ -12,8 +12,8 @@
 import * as Data from "effect/Data";
 import { GatePolicy } from "@qadi/core";
 import type { GateInstance, GateState } from "@qadi/core";
-import { displayOfGateState, entryKey, explanationTopOf, gateDecisionLink, gateLinkReason } from "@qadi/devtools";
-import type { DisplayState, Timeline } from "@qadi/devtools";
+import { displayOfGateState, entryKey, explanationTopOf, gateDecisionLink, gateLinkReason, whyNot, whyNotText } from "@qadi/devtools";
+import type { DisplayState, Timeline, WhyNot } from "@qadi/devtools";
 import { Locatability, locatability } from "../lens/Geometry.ts";
 import { resourceText, shortEvaluationId } from "./Words.ts";
 
@@ -103,9 +103,33 @@ export interface PopoverView {
   /** The policy's name or `inline policy`, then the resource id where there is one. */
   readonly policy: string;
   readonly why: Why;
+  /**
+   * The one line saying how near the closest alternative came, for a denied gate whose decision is in the log
+   * and whose trace shows alternatives; `undefined` otherwise. Never a remedy (DVEXP-01, ADR-QD-246).
+   */
+  readonly closest: string | undefined;
   /** Its primary action is `Open in inspector` when linked and `Open in Guards` otherwise, so it is never a dead end. */
   readonly link: DecisionLink;
 }
+
+/**
+ * The closest line of a why-not reading: the first branch's distance, or that it was not fully measured, or
+ * the first blocker when no branch exists; `undefined` where there is nothing to say (an allow, a truncated trace).
+ *
+ * The distance is the first branch's denied-leaf count, so the popover and Why not agree by construction. The
+ * count is spelled as the UI-SPEC row spells it, so one requirement reads `1 requirements away`.
+ */
+export const closestLineOf = (view: WhyNot): string | undefined => {
+  if (view._tag !== "Denied") return undefined;
+  const [first] = view.branches;
+  if (first !== undefined) {
+    return first.measured
+      ? `Closest: ${String(first.denied.length)} requirements away: ${first.label}`
+      : `Closest: not fully measured: ${first.label}`;
+  }
+  const [blocker] = view.blockers;
+  return blocker === undefined ? "Closest: none." : `Closest: none. ${whyNotText.blocker(blocker)}`;
+};
 
 /** The sentence for a guard with no explanation to show. */
 const noExplanation = (reason: string): Why => Why.Sentence({ text: `No explanation: ${reason}.` });
@@ -126,6 +150,7 @@ export const popoverViewOf = (instance: GateInstance, timeline: Timeline, groupL
       : instance.state === "Failed"
         ? noExplanation("the check failed")
         : noExplanation(DecisionLink.$is("Unlinked")(link) ? link.reason : "this decision holds none");
+  const closest = entry === undefined || instance.state !== "Denied" ? undefined : closestLineOf(whyNot(entry));
   const name = GatePolicy.$is("Ref")(instance.policy) && groupLabel !== undefined ? groupLabel : "inline policy";
   return {
     tag: displayOfGateState(instance.state),
@@ -134,6 +159,7 @@ export const popoverViewOf = (instance: GateInstance, timeline: Timeline, groupL
     state: `State: ${stateWordOf(instance.state)}`,
     policy: instance.resource === undefined ? name : `${name} · ${resourceText(instance.resource)}`,
     why,
+    closest,
     link,
   };
 };

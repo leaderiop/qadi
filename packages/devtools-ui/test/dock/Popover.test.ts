@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Allow, Decided, DecisionRecord, NO_DROPS, StoredRecord, allOf, hasPermission, makeSubjectId, permission } from "@qadi/core";
 import type { Source } from "@qadi/devtools";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { whyNot } from "@qadi/devtools";
+import { deniedRecord } from "../support/denials.ts";
 import { mountDock, within } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { gatePage } from "../support/lensPage.ts";
@@ -169,6 +171,30 @@ describe("the explanation's first level (DVISL-07)", () => {
 
     expect(dock.model.dock.getSnapshot().tab).toBe("log");
     expect(dock.model.dock.getSnapshot().selection._tag).toBe("Selected");
+  });
+});
+
+describe("the closest branch of a denied gate (DVEXP-01, ADR-QD-246)", () => {
+  it("states how far the closest branch was, and Open in inspector lands on Why not", async () => {
+    const record = await deniedRecord();
+    const { page, dock } = await openDock([record]);
+    const guard = marker();
+    await inAct(() => page.register("g1", guard, { state: "Denied", kind: "Cannot", decisionId: record.record.evaluationId }));
+
+    const dialog = await picked(dock, guard);
+
+    const [entry] = dock.model.timeline.getSnapshot().entries;
+    const reading = entry === undefined ? undefined : whyNot(entry);
+    const closest = reading?._tag === "Denied" ? reading.branches[0] : undefined;
+    expect(closest?.label).toBeTruthy();
+    expect(dialog.querySelector("[data-testid=qadi-popover-closest]")?.textContent).toBe(`Closest: 1 requirements away: ${closest?.label ?? ""}`);
+
+    await inAct(() => within(overlayRoot()).getByRole("button", "Open in inspector").click());
+
+    expect(dock.model.dock.getSnapshot().tab).toBe("inspector");
+    const whyTab = dock.within.getByRole("tablist", "Decision views").querySelector<HTMLElement>("[role=tab]");
+    expect(whyTab?.textContent).toBe("Why not");
+    expect(whyTab?.getAttribute("aria-selected")).toBe("true");
   });
 });
 

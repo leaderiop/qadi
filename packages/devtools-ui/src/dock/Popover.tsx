@@ -145,6 +145,11 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
         {view.policy}
       </div>
       <Explanation view={view} />
+      {view.closest === undefined ? null : (
+        <div className="qd-popover-closest qd-wrap" data-testid="qadi-popover-closest">
+          {view.closest}
+        </div>
+      )}
       {DecisionLink.$match(view.link, {
         Linked: ({ evaluationId, entryKey }) => (
           <button
