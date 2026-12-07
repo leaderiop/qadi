@@ -1,7 +1,7 @@
 ---
 /**
  * The head lines both shells share (SUX-05, D-01): for a standalone page the viewport, title, description, canonical,
- * the social tags and the icon, and for every page the self-hosted brand faces.
+ * the social tags (the share card among them, SUX-06) and the icon, and for every page the self-hosted brand faces.
  *
  * `part="page"` (the default) renders everything. `part="docs"` renders only what Starlight's own head does not emit,
  * which is the faces and the apple-touch icon (Starlight emits the SVG icon from its `favicon` option), so the docs read the same lines as the standalone pages from one place. It renders no
@@ -14,6 +14,7 @@
  * never by name (SUX-04).
  */
 import { Font } from "astro:assets";
+import { ogImageAlt, ogImageUrl } from "../data/og-card.js";
 
 export type Props =
   | { part: "docs" }
@@ -38,6 +39,8 @@ const page =
         description: props.description,
         ogType: props.ogType ?? "website",
         url: new URL(props.path, Astro.site).href,
+        image: ogImageUrl(props.path, props.title),
+        imageAlt: ogImageAlt(props.title),
       };
 ---
 
@@ -53,9 +56,15 @@ const page =
       <meta property="og:title" content={page.title} />
       <meta property="og:url" content={page.url} />
       <meta property="og:description" content={page.description} />
-      <meta name="twitter:card" content="summary" />
+      <meta property="og:image" content={page.image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={page.imageAlt} />
+      <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={page.title} />
       <meta name="twitter:description" content={page.description} />
+      <meta name="twitter:image" content={page.image} />
+      <meta name="twitter:image:alt" content={page.imageAlt} />
       <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     </>
   )
