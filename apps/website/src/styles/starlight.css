@@ -103,11 +103,13 @@ a:not(.sl-badge) {
  * pill (Starlight's own [aria-current='page'] rule in SidebarSublist.astro)
  * — exactly the "wallpaper" use of the accent DESIGN.md's No-Wallpaper Rule
  * rules out. Replaced with the same vocabulary the rest of the site already
- * uses to mark "this one, not the others": a mark, not a fill.
+ * uses to mark "this one, not the others": a mark, not a fill. The header's link rows at the foot of the mobile menu
+ * (`MobileMenuFooter`) sit inside the same container but mark their current row the header's way, an underline
+ * under the word, so they are left out.
  */
-.sidebar-content [aria-current="page"],
-.sidebar-content [aria-current="page"]:hover,
-.sidebar-content [aria-current="page"]:focus {
+.sidebar-content [aria-current="page"]:not([data-menu-link]),
+.sidebar-content [aria-current="page"]:not([data-menu-link]):hover,
+.sidebar-content [aria-current="page"]:not([data-menu-link]):focus {
   background-color: oklch(0.19 0.014 260 / 0.7); /* ink-raised */
   color: oklch(0.78 0.13 195); /* verdict teal, bright */
   box-shadow: inset 2px 0 0 oklch(0.72 0.15 195);

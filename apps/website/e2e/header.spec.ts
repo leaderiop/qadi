@@ -383,6 +383,30 @@ test.describe("the docs menu at 390px", () => {
     for (const offset of await offCentre()) expect(offset, "the open (X) icon's centre is the button's").toBeLessThanOrEqual(0.5);
   });
 
+  // The sidebar's current-page rule (a teal bar and a fill) also caught the header rows below it, which mark the current
+  // link with an underline; and the rows started at 16px under a sidebar whose words start at 24px.
+  test("SUX-05: the menu's current header row has no sidebar bar or fill, and its words start where the sidebar's do", async ({ page }) => {
+    await page.goto("/docs/", { waitUntil: "load" });
+    await page.locator(".sl-menu-button").click();
+    const current = page.locator('[data-menu-link][aria-current="page"]');
+    await expect(current).toHaveText("Docs");
+    await expect(current).toHaveCSS("box-shadow", "none");
+    await expect(current).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(await current.locator(".menu-label").evaluate((el) => getComputedStyle(el, "::after").height), "the underline is drawn").toBe("1px");
+    const wordLeft = (selector: string) =>
+      page.evaluate((s) => {
+        const el = document.querySelector(s);
+        if (el === null) throw new Error(`no ${s}`);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return Math.round(range.getBoundingClientRect().left);
+      }, selector);
+    const sidebar = await wordLeft("#starlight__sidebar ul a");
+    expect(sidebar, "the sidebar's words start inside its 16px pane padding").toBeGreaterThan(16);
+    expect(await wordLeft("[data-menu-link]"), "the header rows' words start where the sidebar's do").toBe(sidebar);
+    expect(await wordLeft("[data-menu-github]")).toBe(sidebar);
+  });
+
   // `toBeVisible()` calls an overflow-clipped element visible, and the docs header's backdrop filter once clipped the 404's
   // panel to a 40px strip, so this reads the panel's box, what a point on each row hits and what the page behind may do.
   test("SUX-05: an unknown path's 404 has a hamburger that opens the one list in a panel down to the viewport's bottom, with the page behind it inert", async ({

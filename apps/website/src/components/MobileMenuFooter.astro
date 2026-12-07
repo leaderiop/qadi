@@ -39,6 +39,8 @@ const current = activeHref(Astro.url.pathname);
     align-items: center;
     gap: 8px;
     min-height: 48px;
+    /* The sidebar's own rows keep 8px inside the pane's 16px, so their words start at 24px: so do these. */
+    padding-inline: 8px;
     font-family: var(--font-plex-mono);
     font-size: 13px;
     color: oklch(0.75 0.01 260);
