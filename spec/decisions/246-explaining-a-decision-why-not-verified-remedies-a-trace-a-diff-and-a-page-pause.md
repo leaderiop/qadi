@@ -354,7 +354,7 @@ receives carries it already.
 `POLICY_WALK_BUDGET` with its planted violations and the `whyNot` agreement member (no second evaluator, INV-QD-486); the dock DOM
 test for a granted and a refused viewer, the server and route tests, and the newsroom end-to-end with a reader-only viewer (remedies
 absent, INV-QD-485); the byte-for-byte test against a capturing sink (INV-QD-487); the calibration refusal test (INV-QD-488); the
-Effect UI pause test and the newsroom end-to-end (INV-QD-489); gate 14 resolving the packed package under `development` and the
+Effect UI pause test and the newsroom end-to-end (INV-QD-489); gate 14 (`scripts/check-package-install.mjs`) resolving the packed package under `development` and the
 default condition for `#timeTravel`; and the surface comparison, which must equal the lines below.
 
 ## The pre-stated surface diff

@@ -6318,6 +6318,6 @@ A page paused at a past log point runs no Command, query, fetch, subscription or
 
 **Implication**: the painted copy is frozen, inert state, so a paused `Can` or `Cannot` shows a past rendering and asks nothing; enforcement is unchanged, because server routes re-evaluate on every request (AGENTS.md section 13a). A pause that outlived a subject change would show one subject's past page to the next (T-124-11, T-124-12).
 
-**Enforcement**: the `@qadi/devtools-ui` effect-ui pause test under happy-dom (no request while paused, one pause, each resume trigger), gate 14 resolving the packed package under `development` and the default condition, and the Effect UI newsroom's end-to-end spec.
+**Enforcement**: the `@qadi/devtools-ui` effect-ui pause test under happy-dom (no request while paused, one pause, each resume trigger), gate 14 (`scripts/check-package-install.mjs`) resolving the packed package under `development` and the default condition, and the Effect UI newsroom's end-to-end spec.
 
 **Related**: [BEH-QD-991](behaviors/38-devtools-explaining.md#beh-qd-991-devtoolstimetravel-provides-a-bounded-memory-log-and-a-controllables-registry-and-resolves-empty-outside-development), [BEH-QD-992](behaviors/38-devtools-explaining.md#beh-qd-992-pausing-at-a-past-log-point-paints-the-recorded-page-inert-one-pause-at-a-time-and-resumes-on-four-triggers), [ADR-QD-246](decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md)
