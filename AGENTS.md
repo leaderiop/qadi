@@ -588,6 +588,7 @@ an API.
 | `packages/devtools/test/model/Diagnostics.tst.ts` | 3 | 0 | `runDiagnostics` returns an `Effect`: refused through `Params<…>` |
 | `packages/devtools/test/model/Gates.tst.ts` | 2 | 0 | `RegistryRead.Failed`, `joinQuestions`: plain return |
 | `packages/devtools/test/server/DevtoolsServer.tst.ts` | 7 | 0 | `devtoolsServer`: plain return |
+| `packages/devtools/test/surface.tst.ts` | 1 | 0 | `rawRecordJson` refuses a `Question`: plain return (INV-QD-487) |
 | `packages/effect-ui/test/Asking.tst.ts` | 4 | 0 | `decision`, `decisions`, `Component.define` with their entries: plain return |
 | `packages/effect-ui/test/Gates.tst.ts` | 2 | 0 | `Can` requires `allowed`, `Cannot` requires `denied`: plain return |
 | `packages/effect-ui/test/Reading.tst.ts` | 1 | 0 | `gate` requires `allowed`: plain return |

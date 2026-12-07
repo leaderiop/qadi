@@ -21,6 +21,7 @@ import type {
   GateRegistry,
   Permission,
   Policy,
+  Question,
   Redaction,
   Role,
   SinkRecord,
@@ -40,10 +41,12 @@ import {
   makeGatesFeed,
   makeTimelineFeed,
   pickedOf,
+  rawRecordJson,
   redecidedGates,
   type AskedQuestionLike,
   type CallRow,
   type CardTone,
+  type ChangeKind,
   type ConnectionView,
   type Diagnostics,
   type DiagnosticsFeed,
@@ -61,6 +64,7 @@ import {
   type DropTotal,
   type ExplanationText,
   type ExplorerSession,
+  type EvaluationRow,
   type ExternalStore,
   type FetchDiagnosticsOptions,
   type GateDecisionLink,
@@ -72,8 +76,12 @@ import {
   type LensSnapshot,
   type ModelBounds,
   type PortCallCollector,
+  type PortCallLog,
+  type PortCallOutcome,
   type QuestionsSnapshot,
+  type RawRecordJson,
   type ReadableStore,
+  type RemedyResult,
   type RemoteDiagnostics,
   type ServicesView,
   type SourceState,
@@ -82,11 +90,15 @@ import {
   type StoreBound,
   type StreamSourceOptions,
   type Timeline,
+  type TimelineDiff,
+  type TimelineEntry,
   type TimelineFeed,
   type TimelineFeedInputs,
   type TimelineFeedOptions,
   type TimelineStatusReadout,
   type TimelineStore,
+  type TraceView,
+  type WhyNot,
 } from "../src/index.ts";
 import type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "../src/server/index.ts";
 import type {
@@ -105,11 +117,14 @@ export type {
   BaselineReading,
   BecameError,
   CacheReport,
+  CalibrationRefusal,
   CallRow,
   CallsView,
   CapturedAnswers,
   CardTone,
   Catalogue,
+  ChangeKind,
+  ChangedQuestion,
   ChipAdded,
   ChipView,
   Compared,
@@ -126,6 +141,7 @@ export type {
   DiagnosticsReadout,
   DiagnosticsSnapshot,
   DiagnosticsStatus,
+  DiffVerdict,
   DisconnectCause,
   DisplayState,
   DockExplanation,
@@ -139,8 +155,10 @@ export type {
   DropTotal,
   EditDirection,
   EditKind,
+  EvaluateAllOutcome,
   EvaluationPorts,
   EvaluationPortsLayer,
+  EvaluationRow,
   ExplanationText,
   ExplorerSession,
   ExplorerShown,
@@ -177,6 +195,7 @@ export type {
   PairRole,
   PairedEntry,
   PolicyChoice,
+  PolicyComparison,
   PolicyMenu,
   PolicyMenuOption,
   PolicySighting,
@@ -187,23 +206,28 @@ export type {
   PortCallInterpreter,
   PortCallLog,
   PortCallOf,
+  PortCallOutcome,
   PortCallPort,
   PortCardRow,
   PortReport,
   QuestionRow,
   QuestionsSnapshot,
   QuestionsView,
+  RawRecordJson,
   ReadableStore,
   RecordCalls,
   RecordOutcome,
   Recovered,
   RegistryRead,
   RelationshipCall,
+  RemedyReport,
+  RemedyResult,
   RemoteDiagnostics,
   ResourceText,
   RunKind,
   RunState,
   Selection,
+  SequenceMessage,
   ServicesView,
   SignatureHistoryCall,
   Simplification,
@@ -231,7 +255,10 @@ export type {
   SweepCost,
   SweepPlan,
   TabId,
+  TimedTrace,
   Timeline,
+  TimelineDiff,
+  TimelineDiffText,
   TimelineEntry,
   TimelineFeed,
   TimelineFeedInputs,
@@ -239,10 +266,18 @@ export type {
   TimelineStatus,
   TimelineStatusReadout,
   TimelineStore,
+  TraceCall,
+  TraceText,
+  TraceView,
   UnseededField,
   Verdict,
+  VerifiedRemedy,
   WhatIfReport,
   WhatIfRow,
+  WhyNot,
+  WhyNotBlocker,
+  WhyNotBranch,
+  WhyNotText,
   WiredServiceName,
   WiringRead,
   WiringReport,
@@ -706,4 +741,39 @@ test("DevtoolsServer is a layer of the sink, the guarded routes and a way to fee
   expect<DevtoolsServer["layer"]>().type.toBe<Layer.Layer<DecisionSink>>();
   expect<DevtoolsServer["routes"]>().type.toBeAssignableTo<Layer.Layer<never, never, unknown>>();
   expect<DevtoolsServer["ingest"]>().type.toBe<(record: SinkRecord, environment?: string) => Effect.Effect<void>>();
+});
+
+test("a why-not reading is not a denial, undisclosed, or a denial with its branches (DVEXP-01, ADR-QD-246)", () => {
+  expect<WhyNot["_tag"]>().type.toBe<"NotADenial" | "Undisclosed" | "Denied">();
+  expect<Extract<WhyNot, { readonly _tag: "Denied" }>["blockers"][number]["_tag"]>().type.toBe<
+    "DenyRowMatched" | "NegatedHeld" | "DenyRowUndetermined"
+  >();
+});
+
+test("a remedy's result is a verified allow, a verdict that does not suffice, or a run that failed (DVEXP-01, ADR-QD-246)", () => {
+  expect<RemedyResult["_tag"]>().type.toBe<"VerifiedAllow" | "DoesNotSuffice" | "CouldNotVerify">();
+});
+
+test("a trace is timed, not retained, or has no evaluation (DVEXP-03, ADR-QD-246)", () => {
+  expect<TraceView["_tag"]>().type.toBe<"Timed" | "NotRetained" | "NoEvaluation">();
+});
+
+test("a port call ends answered or failed, and the log holds the evaluate rows its collector saw (DVEXP-03, ADR-QD-246)", () => {
+  expect<PortCallOutcome["_tag"]>().type.toBe<"Answered" | "Failed">();
+  expect<keyof PortCallLog>().type.toBe<"calls" | "dropped" | "capacity" | "evictedThrough" | "evaluations">();
+  expect<NonNullable<PortCallLog["evaluations"]>[number]>().type.toBe<EvaluationRow>();
+});
+
+test("a diff is a diff, the same point, or an evicted point, and a change is of one of three kinds (DVEXP-04, ADR-QD-246)", () => {
+  expect<TimelineDiff["_tag"]>().type.toBe<"Diff" | "SamePoint" | "PointEvicted">();
+  expect<ChangeKind>().type.toBe<"verdict" | "visibleFields" | "obligations">();
+});
+
+declare const entry: TimelineEntry;
+declare const question: Question;
+
+test("the raw JSON of a record is encoded or not encodable, and only a timeline entry is read (INV-QD-487)", () => {
+  expect<RawRecordJson["_tag"]>().type.toBe<"Encoded" | "NotEncodable">();
+  expect(rawRecordJson).type.toBeCallableWith(entry);
+  expect(rawRecordJson).type.not.toBeCallableWith(question);
 });

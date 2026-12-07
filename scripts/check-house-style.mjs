@@ -1151,6 +1151,7 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/devtools/test/model/Diagnostics.tst.ts": { callable: 3, constructable: 0 },
   "packages/devtools/test/model/Gates.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/server/DevtoolsServer.tst.ts": { callable: 7, constructable: 0 },
+  "packages/devtools/test/surface.tst.ts": { callable: 1, constructable: 0 },
   "packages/effect-ui/test/Asking.tst.ts": { callable: 4, constructable: 0 },
   "packages/effect-ui/test/Gates.tst.ts": { callable: 2, constructable: 0 },
   "packages/effect-ui/test/Reading.tst.ts": { callable: 1, constructable: 0 },
