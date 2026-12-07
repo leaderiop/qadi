@@ -1192,3 +1192,27 @@ test.describe("the 404", () => {
     });
   });
 });
+
+// "Close search" is longer than the "Cancel" Starlight sizes its input's right margin for, so the button ran into the input's
+// right edge (6px under it on a standalone page, 20px on the docs, whose button also had the browser's own font).
+test.describe("the search dialog's close button and input below 50rem", () => {
+  for (const width of [360, 390, 719, 799]) {
+    test(`SUX-05: the close button clears the input by at least 8px on a standalone page and the docs at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const gaps: Record<string, { gap: number; width: number }> = {};
+      for (const path of ["/features/", "/docs/"]) {
+        await page.goto(`${path}#search`, { waitUntil: "load" });
+        await expect(dialogOf(page)).toHaveJSProperty("open", true);
+        await expect(searchInput(page)).toBeVisible();
+        gaps[path] = await page.evaluate(() => {
+          const close = document.querySelector("site-search button[data-close-modal]")?.getBoundingClientRect();
+          const input = document.querySelector("site-search input")?.getBoundingClientRect();
+          if (close === undefined || input === undefined) throw new Error("the dialog has no close button or input");
+          return { gap: close.left - input.right, width: close.width };
+        });
+      }
+      for (const [path, { gap }] of Object.entries(gaps)) expect(gap, `${path}: the gap between the input and "Close search"`).toBeGreaterThanOrEqual(8);
+      expect(gaps["/features/"]?.width, "one button width on both shells").toBe(gaps["/docs/"]?.width);
+    });
+  }
+});

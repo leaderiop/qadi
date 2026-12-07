@@ -202,6 +202,22 @@
 }
 
 /*
+ * Below 50rem the dialog is full screen and its "Close search" button is laid over the frame's right edge, with the input
+ * stopping `--sl-search-cancel-space` short of it. Starlight sizes that space for its own "Cancel" (5rem), so the longer
+ * "Close search" ran into the input's right edge, 6px under it on a standalone page and 20px on the docs, whose button
+ * also took the browser's own font. One font on both, and a space of the button plus 16px.
+ */
+@media not all and (min-width: 50rem) {
+  .qadi-search dialog #starlight__search {
+    --sl-search-cancel-space: 7rem;
+  }
+  .qadi-search dialog button[data-close-modal] {
+    font-family: var(--font-plex-sans);
+    font-size: 16px;
+  }
+}
+
+/*
  * Every control in the dialog takes the 2px Seal Gold ring at 2px offset, on both shells. Pagefind's input has no focus
  * style, so it fell back to the browser's own blue box, and its clear button's `:focus` rule is a 1px teal outline under
  * an id selector, which the second selector outranks.
