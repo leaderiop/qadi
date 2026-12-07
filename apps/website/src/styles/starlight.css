@@ -305,3 +305,41 @@ header.header button:focus-visible {
   background-color: oklch(0.19 0.014 260); /* ink-raised */
   border-radius: 0 8px 8px 0;
 }
+
+/*
+ * Starlight's LinkButton is a 999px pill with its own padding; the 404's three
+ * actions (and any other `sl-link-button`) follow DESIGN.md's buttons instead:
+ * 6px radius, `0 24px` padding, a 44px target. Primary is a Verdict Teal fill
+ * with Ink Void text (8.95:1); secondary is transparent with a 1px Footnote
+ * border and Parchment text, and its hover border is Seal Gold, a line.
+ */
+.sl-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  line-height: 1.2;
+}
+.sl-link-button.primary {
+  background-color: oklch(0.72 0.15 195); /* verdict teal */
+  border-color: oklch(0.72 0.15 195);
+  color: oklch(0.13 0.012 260); /* ink-void */
+}
+.sl-link-button.primary:hover {
+  background-color: oklch(0.72 0.15 195);
+  border-color: oklch(0.72 0.15 195);
+  color: oklch(0.13 0.012 260);
+}
+.sl-link-button.secondary {
+  background-color: transparent;
+  border-color: oklch(0.6 0.01 260); /* footnote */
+  color: oklch(0.93 0.006 260); /* parchment */
+}
+.sl-link-button.secondary:hover {
+  background-color: transparent;
+  border-color: oklch(0.75 0.13 80); /* seal-gold */
+  color: oklch(0.93 0.006 260);
+}

@@ -15,10 +15,15 @@
  * manifest rather than restated here, which is what
  * keeps this file correct after the next dependency bump rather than rotting
  * the moment Astro moves its own floor. See ADR-QD-059 and ADR-QD-074.
+ *
+ * It also refuses a build warning that is not listed with its reason (`[build-warning]`,
+ * `scripts/lib/website-build-warnings.mjs`): the app check's output is printed as it arrives and also kept, and once
+ * the check has passed the kept text is read for `[WARN]` lines. A listed line the build no longer prints fails too.
  */
-import { execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { BUILD_WARNING_SELF_CHECK, checkBuildWarnings, runBuildWarningSelfCheck } from "./lib/website-build-warnings.mjs";
 import { astroFloor, runtimeVersion, satisfiesFloor } from "./lib/website-runtime.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -33,6 +38,11 @@ const die = (message) => {
 };
 
 const explain = process.argv.includes("--explain");
+
+// The warning matcher proves itself on planted output before anything may skip, on every invocation.
+const misjudged = runBuildWarningSelfCheck();
+if (misjudged.length > 0) die(`[build-warning] self-check misjudged: ${misjudged.join("; ")}`);
+say(`[build-warning] self-check passed (${BUILD_WARNING_SELF_CHECK.length} cases)`);
 
 // ---------------------------------------------------------------------------
 // 1. Resolve the floor from Astro's own manifest.
@@ -142,11 +152,28 @@ if (!runtimeSatisfies) {
 
 say(`Node ${process.versions.node} satisfies astro's floor — building apps/website.`);
 
-try {
-  execFileSync("pnpm", ["--filter", "@qadi/website", "check"], {
-    cwd: ROOT,
-    stdio: "inherit",
+// `spawn`, not `execFileSync`: the output is teed to this process's own streams as it arrives, and kept.
+const child = spawn("pnpm", ["--filter", "@qadi/website", "check"], { cwd: ROOT, stdio: ["inherit", "pipe", "pipe"] });
+let captured = "";
+for (const [stream, sink] of [
+  [child.stdout, process.stdout],
+  [child.stderr, process.stderr],
+]) {
+  stream.on("data", (chunk) => {
+    sink.write(chunk);
+    captured += chunk.toString("utf8");
   });
-} catch (error) {
-  process.exit(typeof error.status === "number" ? error.status : 1);
 }
+const status = await new Promise((resolve) => {
+  child.on("error", () => resolve(1));
+  child.on("close", (code) => resolve(code ?? 1));
+});
+// The check's own failure is this gate's exit status, before any warning is read.
+if (status !== 0) process.exit(status);
+
+const { problems, count } = checkBuildWarnings(captured);
+if (problems.length > 0) {
+  for (const problem of problems) console.error(`${PREFIX}${problem}`);
+  process.exit(1);
+}
+say(`[build-warning] ${count} warning line(s), all allowed`);
