@@ -261,6 +261,8 @@ export { WhyNot, WhyNotBlocker, whyNot } from "./model/WhyNot.ts";
 export type { WhyNotBranch } from "./model/WhyNot.ts";
 export { EvaluateAllOutcome, RemedyReport, RemedyResult } from "./model/WhyNotRun.ts";
 export type { CalibrationRefusal, VerifiedRemedy } from "./model/WhyNotRun.ts";
+export { WhyNotState } from "./model/WhyNotSession.ts";
+export type { WhyNotSession } from "./model/WhyNotSession.ts";
 export { whyNotText } from "./model/WhyNotText.ts";
 export type { WhyNotText } from "./model/WhyNotText.ts";
 export { portActivity, wiringReport } from "./model/Wiring.ts";

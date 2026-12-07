@@ -29,6 +29,7 @@ import type {
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import type { Source } from "../../src/model/Source.ts";
 import { DEFAULT_TIMELINE_CAPACITY } from "../../src/model/Timeline.ts";
+import { WHY_NOT_BRANCH_BOUND } from "../../src/model/WhyNot.ts";
 
 const write = permission("doc", "write");
 const writePolicy: Policy = hasPermission(write);
@@ -61,6 +62,9 @@ const fixedRows = {
   bounds: Fixed,
 };
 
+/** The why-not row of a model with no denial selected: a ring of the branch bound with nothing listed. */
+const noDenialRow = StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: 0 });
+
 /** The rows of every store of a model, in the order the model writes them. */
 const ROW_NAMES: ReadonlyArray<string> = [
   "timeline",
@@ -78,6 +82,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "services",
   "hydration",
   "remediesGrant",
+  "whyNot",
   "bounds",
   "pendingBatch",
   "pairIndex",
@@ -166,6 +171,7 @@ describe("the model's bounds", () => {
 
       assert.deepStrictEqual(model.bounds.getSnapshot(), {
         ...fixedRows,
+        whyNot: noDenialRow,
         timeline: StoreBound.Ring({ capacity: 5, occupancy: 3 }),
         roles: StoreBound.Mirror({ occupancy: 1 }),
         // Two guards the registry lists and one question asked.
@@ -214,6 +220,7 @@ describe("the model's bounds", () => {
 
       assert.deepStrictEqual(model.bounds.getSnapshot(), {
         ...fixedRows,
+        whyNot: noDenialRow,
         timeline: StoreBound.Ring({ capacity: 7, occupancy: 0 }),
         roles: StoreBound.Mirror({ occupancy: 0 }),
         questions: StoreBound.Mirror({ occupancy: 0 }),

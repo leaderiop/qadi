@@ -61,6 +61,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "TraceView",
   "WhyNot",
   "WhyNotBlocker",
+  "WhyNotState",
   "WiringRead",
   "announcesStop",
   "applyFilters",

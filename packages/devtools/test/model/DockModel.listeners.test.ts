@@ -61,7 +61,7 @@ const asking = (calls: { count: number }, policy: Policy) => (): ReadonlyArray<A
   return [{ policy }];
 };
 
-/** The sixteen stores of a dock, by the names the model gives them. */
+/** The seventeen stores of a dock, by the names the model gives them. */
 const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> => ({
   timeline: model.timeline,
   dock: model.dock,
@@ -77,6 +77,7 @@ const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> =
   services: model.services,
   hydration: model.hydration,
   remediesGrant: model.remediesGrant,
+  whyNot: model.whyNot,
   lens: model.lens,
   bounds: model.bounds,
 });
@@ -96,6 +97,7 @@ const storeNames = [
   "services",
   "hydration",
   "remediesGrant",
+  "whyNot",
   "lens",
   "bounds",
 ] as const;
@@ -110,7 +112,7 @@ const snapshotsOf = (model: DockModel): ReadonlyArray<unknown> => {
 const movedBetween = (before: ReadonlyArray<unknown>, after: ReadonlyArray<unknown>): ReadonlyArray<StoreName> =>
   storeNames.filter((_, index) => before[index] !== after[index]);
 
-/** One listener on each of the sixteen stores, counting what each hears. */
+/** One listener on each of the seventeen stores, counting what each hears. */
 const heardOnEach = (model: DockModel) => {
   const stores = storesOf(model);
   const heard = storeNames.map((name) => [name, heardOn(stores[name])] as const);
@@ -474,6 +476,7 @@ describe("a dock whose host listener throws", () => {
         services: 0,
         hydration: 0,
         remediesGrant: 0,
+        whyNot: 0,
         lens: 0,
         bounds: 1,
       });

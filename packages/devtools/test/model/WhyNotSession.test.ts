@@ -26,8 +26,10 @@ import {
 import type { AuthSubject, Policy, StoredRecord } from "@qadi/core";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
+import { StoreBound } from "../../src/model/ModelBounds.ts";
 import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import { entryKey } from "../../src/model/Timeline.ts";
+import { WHY_NOT_BRANCH_BOUND } from "../../src/model/WhyNot.ts";
 import { WhyNotState } from "../../src/model/WhyNotSession.ts";
 import { allow, decisionRecord, deny, failedRecord, obligationRecord, settleTurns } from "../helpers.ts";
 import { slow } from "../simulationFixtures.ts";
@@ -400,5 +402,19 @@ describe("the remedy runner is reached only while the grant reads Granted", () =
       yield* TestClock.adjust("2 seconds");
       assert.strictEqual(tally.finished, 0);
       assert.strictEqual(readyOf(model).report, undefined);
+    }));
+});
+
+describe("the model's bounds state the branches the why-not session lists", () => {
+  it.effect("B1 the whyNot row is a ring of the branch bound, holding the branches of the selected denial", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      assert.deepStrictEqual(model.bounds.getSnapshot().whyNot, StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: 0 }));
+
+      selecting(model, yield* deniedRecord("ev-denied"));
+      assert.deepStrictEqual(model.bounds.getSnapshot().whyNot, StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: 2 }));
+
+      selecting(model, decisionRecord({ evaluationId: "ev-allow", outcome: new Decided({ decision: allow({ evaluationId: "ev-allow" }) }) }));
+      assert.deepStrictEqual(model.bounds.getSnapshot().whyNot, StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: 0 }));
     }));
 });

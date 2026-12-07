@@ -101,6 +101,8 @@ import {
   type TimelineStore,
   type TraceView,
   type WhyNot,
+  type WhyNotSession,
+  type WhyNotState,
 } from "../src/index.ts";
 import type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "../src/server/index.ts";
 import type {
@@ -280,6 +282,8 @@ export type {
   WhyNot,
   WhyNotBlocker,
   WhyNotBranch,
+  WhyNotSession,
+  WhyNotState,
   WhyNotText,
   WiredServiceName,
   WiringRead,
@@ -609,6 +613,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "services"
     | "hydration"
     | "remediesGrant"
+    | "whyNot"
     | "bounds"
     | "pendingBatch"
     | "pairIndex"
@@ -621,6 +626,15 @@ test("a dock model is built in a scope from a frame option and fails with nothin
   expect(makeDockModel()).type.toBe<Effect.Effect<DockModel, never, Scope.Scope>>();
   expect<Parameters<typeof makeDockModel>>().type.toBe<[options?: DockModelOptions]>();
   expect<DockModelOptions["nextFrame"]>().type.toBe<Effect.Effect<void> | undefined>();
+});
+
+test("the why-not state is exactly no denial, ready or running, and the session is a store with three commands", () => {
+  expect<WhyNotState["_tag"]>().type.toBe<"NoDenial" | "Ready" | "Running">();
+  expect<WhyNotSession>().type.toBeAssignableTo<ReadableStore<WhyNotState>>();
+  expect<keyof WhyNotSession>().type.toBe<"subscribe" | "getSnapshot" | "evaluateAll" | "verifyRemedies" | "stop">();
+  expect<WhyNotSession["evaluateAll"]>().type.toBe<() => void>();
+  expect<WhyNotSession["verifyRemedies"]>().type.toBe<() => void>();
+  expect<WhyNotSession["stop"]>().type.toBe<() => void>();
 });
 
 test("every member of the model is a public type, so a host names what it reads (ADR-QD-241)", () => {
@@ -636,6 +650,7 @@ test("every member of the model is a public type, so a host names what it reads 
   expect<DockModel["services"]>().type.toBe<ReadableStore<ServicesView>>();
   expect<DockModel["hydration"]>().type.toBe<ReadableStore<HydrationView>>();
   expect<DockModel["remediesGrant"]>().type.toBe<ReadableStore<RemediesGrant>>();
+  expect<DockModel["whyNot"]>().type.toBe<WhyNotSession>();
 });
 
 test("the lens is a store of its snapshot, read by two functions", () => {
