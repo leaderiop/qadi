@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SHELL, validateMountOptions } from "../src/Options.ts";
 import type { DockPlacement, MountDevtoolsOptions, ThemeChoice } from "../src/Options.ts";
@@ -51,5 +52,21 @@ describe("validateMountOptions (DVISL-02, ADR-QD-242)", () => {
 
   it("refuses an inherited placement name, which a plain property read would admit", () => {
     expect(() => validateUntyped({ shell: { placement: "toString" } })).toThrow(/shell\.placement/);
+  });
+
+  it("refuses a url that is not a non-empty string and headers that are not an Effect, each naming its field (ADR-QD-245, DVPRE-02)", () => {
+    for (const url of [3, "", null, {}]) {
+      expect(() => validateUntyped({ url })).toThrow(/mountDevtools: url must be a non-empty string/);
+    }
+    for (const headers of ["x", {}, () => ({}), null]) {
+      expect(() => validateUntyped({ headers })).toThrow(/mountDevtools: headers must be an Effect/);
+    }
+  });
+
+  it("accepts a url, headers that are an Effect, and neither", () => {
+    const headers = Effect.succeed({ authorization: "Bearer t" });
+    for (const options of [{}, { url: "/api" }, { url: "https://x.test/api/", headers }, { headers }]) {
+      expect(() => validateMountOptions(options)).not.toThrow();
+    }
   });
 });

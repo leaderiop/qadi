@@ -130,3 +130,77 @@ describe("one url gives the dock its stream and the server's reading (ADR-QD-245
     }
   });
 });
+
+describe("the merged log and the empty dock (ADR-QD-245, DVPRE-02)", () => {
+  it("a record the in-process source and the stream both deliver is one row", async () => {
+    stubFetch(
+      () => eventStream([SYNCED, frameOf(decisionRecord({ evaluationId: "both", at: 100 })), frameOf(decisionRecord({ evaluationId: "stream-only", at: 200 }))]),
+      [OK(true)],
+    );
+
+    const dock = await mounted({ url: "/api", source: sourceOf([decisionRecord({ evaluationId: "both", at: 100 })]), diagnostics: FAST });
+    await until(() => expect(evaluationIds(dock)).toContain("stream-only"));
+
+    expect([...evaluationIds(dock)].sort()).toEqual(["both", "stream-only"]);
+    expect(bodyRows(dock).length).toBe(2);
+  });
+
+  it("records the two inputs deliver in opposite orders show in the same order either way", async () => {
+    const early = decisionRecord({ evaluationId: "early", at: 100 });
+    const late = decisionRecord({ evaluationId: "late", at: 200 });
+    const shown = async (inProcess: StoredRecord, streamed: StoredRecord): Promise<ReadonlyArray<string>> => {
+      stubFetch(() => eventStream([SYNCED, frameOf(streamed)]), [OK(true)]);
+      const dock = await mounted({ url: "/api", source: sourceOf([inProcess]), diagnostics: FAST });
+      await until(() => expect(evaluationIds(dock).length).toBe(2));
+      const ids = evaluationIds(dock);
+      dock.handle.unmount();
+      return ids;
+    };
+
+    const first = await shown(late, early);
+    const second = await shown(early, late);
+
+    expect(first).toEqual(second);
+    expect(first.length).toBe(2);
+  });
+
+  it("with no record, no catalogue and no source, the dock says it is connecting and names no dropped parents", async () => {
+    stubFetch(() => new Promise<Response>(() => {}), [{ status: 403, body: "" }]);
+
+    const dock = await mounted({ url: "/api", diagnostics: FAST });
+
+    const card = dock.root.querySelector(".qd-card--empty");
+    expect(card?.textContent).toContain("Connecting to the decision stream.");
+    await goTo(dock, /Roles/);
+    expect(dock.root.textContent).not.toContain("dropped unknown");
+  });
+
+  it("a refused poll and an unreachable one leave the wiring unstated and make no card, and a later 200 shows the reading", async () => {
+    const script = stubFetch(
+      () => eventStream([SYNCED, frameOf(decisionRecord({ evaluationId: "streamed" }))]),
+      [{ status: 403, body: "" }, "transport", OK(true)],
+    );
+
+    const dock = await mounted({ url: "/api", diagnostics: FAST });
+    await until(() => expect(bodyRows(dock).length).toBe(1));
+    await until(() => expect(script.polls()).toBeGreaterThanOrEqual(2));
+    // The first two answers have come; the third has not been read yet or has just been.
+    if (!strip(dock).includes("sink present")) {
+      expect(strip(dock)).not.toContain("sink");
+      expect(dock.root.querySelector(".qd-card--empty")).toBeNull();
+    }
+
+    await until(() => expect(strip(dock)).toContain("sink present"));
+    expect(dock.root.querySelector(".qd-card--empty")).toBeNull();
+  });
+
+  it("a server label of 120 unbroken characters is the SinkAbsent card's title verbatim, in a card that wraps anywhere", async () => {
+    const label = "E".repeat(120);
+    stubFetch(() => eventStream([SYNCED]), [OK(false, label)]);
+
+    const dock = await mounted({ url: "/api", diagnostics: FAST });
+
+    await until(() => expect(dock.root.querySelector(".qd-card--empty .qd-card-title")?.textContent).toBe(`The ${label} has no DecisionSink.`));
+    expect(declarationsOf(ISLAND_CSS, ".qd-card--empty").get("overflow-wrap")).toBe("anywhere");
+  });
+});
