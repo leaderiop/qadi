@@ -723,7 +723,29 @@ Plans:
 **Notes**:
   - Production-ness cannot be read in library source (AGENTS section 6 bans `process.env`), so safety is a property of the data route: production is a host-declared input plus package `exports` conditions. Examples gating is convenience, not the control.
   - Write a short threat model before planning. Assert the CSP behaviour of constructable stylesheets under a strict CSP here (and again in 128). Standard patterns beyond that.
-**Plans**: TBD
+**Plans:** 20 plans
+
+Plans:
+- [ ] 123-01-PLAN.md (W1): Reserve the ids, write the presets ADR and its five amendments, and snapshot the surface with the expected diff.
+- [ ] 123-02-PLAN.md (W2): The decision log's epoch and the diagnostics wire's two identity keys.
+- [ ] 123-03-PLAN.md (W2): The `no-global-write` house-style rule, with plants for every write form.
+- [ ] 123-04-PLAN.md (W3): `fetchDiagnostics` and `RemoteDiagnostics`, and the dock model's exact foreign-log identity.
+- [ ] 123-05-PLAN.md (W4): `@qadi/devtools/server`'s `devtoolsServer`: one log, routes by deployment, `ingest`, refusals at the call.
+- [ ] 123-06-PLAN.md (W5): The server preset's compile-time refusals as budgeted negative pins, and its exact-shape pins.
+- [ ] 123-07-PLAN.md (W5): The `url` preset on the eager mount: the stream, the merge and the diagnostics poll.
+- [ ] 123-08-PLAN.md (W6): The role graph from the catalogue, the explicit `MountDevtoolsOptions`, and `DevtoolsHandle.open`.
+- [ ] 123-09-PLAN.md (W7): The subject-keyed rebuild on the eager mount.
+- [ ] 123-10-PLAN.md (W8): The React preset: `useProvidedDevtoolsFeed` and `QadiDevtools` reading the provider.
+- [ ] 123-11-PLAN.md (W9): The Effect UI preset: `devtoolsMount`'s flat args and the questions derived from gates and a catalog.
+- [ ] 123-12-PLAN.md (W10): The `#mount` condition and the on-demand mount: probe, literal import, `onLoad`.
+- [ ] 123-13-PLAN.md (W11): The on-demand mount's edges: one probe in flight, races, subject changes, focus.
+- [ ] 123-14-PLAN.md (W12): Gate 14: the sentinel closure, both resolutions, the on-demand run and the two-call consumer.
+- [ ] 123-15-PLAN.md (W13): The plain page: on demand through the preview probe, the three CSP cases, the sentinel and the global diff.
+- [ ] 123-16-PLAN.md (W14): The Next newsroom in two calls, its production e2e on a 3299 copy.
+- [ ] 123-17-PLAN.md (W15): The Effect UI newsroom in two calls, its sentinel and production e2e.
+- [ ] 123-18-PLAN.md (W16): Behaviours, invariants, traceability, devtools-spec claims and AGENTS.md.
+- [ ] 123-19-PLAN.md (W17): READMEs, the stability split, website pages, upgrade guide and changesets.
+- [ ] 123-20-PLAN.md (W18): The surface compare, the re-verify of phases 120 to 122, and the merge gate.
 
 ### Phase 124: Explaining
 
