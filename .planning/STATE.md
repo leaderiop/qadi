@@ -22,7 +22,7 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-06)
+See: .planning/PROJECT.md (updated 2026-12-07)
 
 **Core value:** An authorization decision is never wrong and never silent.
 **Current focus:** Phase QD-124 — Explaining
@@ -2136,6 +2136,9 @@ Progress: [████░░░░░░] 4/9 phases (44%), 94/94 planned plans
 - [Phase 122 transition]: `@qadi/devtools-ui` is the dock's package and `DevtoolsDock` is removed with no alias; `@qadi/devtools/react` is hooks only; `@qadi/devtools-ui` joined the changesets fixed group at 0.12.0
 - [Phase 122 transition]: Effect UI gates are listed, linked and flashed but never outlined (owner, unlocatable-effect-ui, ADR-QD-243); re-decided gates are remembered by gate key plus decision id (WR-60)
 - [Phase 122 transition]: The shell host stays `position: fixed` (only the lens overlay is a popover); the pill's text is `qadi`; `ForeignLog` uses a server-time baseline (WR-65, BEH-QD-947)
+- [Phase 123 transition]: `devtoolsServer` returns `{ layer, routes, ingest }`; production mounts only `allowInProduction` routes, each guarded (ADR-QD-245)
+- [Phase 123 transition]: `#mount` resolves Eager under `development` and OnDemand otherwise; OnDemand imports the renderer only after an exact-200 probe; `DevtoolsLoad.Failed.stage` is `probe | chunk | options`
+- [Phase 123 transition]: Mount options are fifteen (owner kept `credentials`); the Next backlog and lens-geometry specs run on `next dev` (owner)
 - [Phase 123]: ADR-QD-245 states the presets: capacity bound is an integer 1 to 10,000, twice Phase 128's 5,000-record backlog (decided autonomously)
 - [Phase 123]: ForeignLog compares the reading's epoch with the baseline's, not the stream's, which names its epoch only on record frames (decided autonomously)
 - [Phase 123]: Expected surface diff is written in the form compare prints: six ADDED lines plus one ENTRY line for @qadi/devtools/server; its four names are # lines (plan 21 expects six ADDED lines)
@@ -2258,6 +2261,8 @@ Progress: [████░░░░░░] 4/9 phases (44%), 94/94 planned plans
 - [Phase 122] `vitest run` from inside a package directory fails at collection (IN-40: 46 of 78 `@qadi/devtools-ui` files, `Cannot read properties of undefined (reading 'config')`); ten other packages share the script. Use the root `--project <pkg>` route.
 - [Phase 122] UI polish follow-ups (IN-09): forced-colours rules for the selected row, `aria-pressed` fill, tab underline, verdict tag fills and strip dots; the decorative `.qd-strip-dot--absent` colour; hover states for `.qd-tab` and `.qd-row--body`.
 - [Phase 122] `scripts/check-dod-table.mjs` cannot catch a paragraph that names both the right and the wrong step, nor a step range.
+- [Phase 123] Review closed: 0 critical, 4 warnings and 10 info all fixed over two iterations (18 commits); regression at 7b092ec05: every `pnpm check` step exit 0, nine mutation runs 92.02–98.97; verification passed 5/5; security 52/52 closed; validation compliant; UI review 20/24 (raw `16px` pill inset, 10-frame focus cap, for Phase 128).
+- [Phase 123] IN-10 has no dedicated test; the plain-page example builds its gate registry in every build mode (its production globals check passes).
 
 ### Roadmap Evolution
 
