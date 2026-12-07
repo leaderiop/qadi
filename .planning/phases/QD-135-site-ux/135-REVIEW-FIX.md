@@ -133,3 +133,25 @@ Run in the main checkout `apps/website` after the last commit, on a fresh `astro
 _Fixed: 2026-12-07_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+---
+
+## Iteration 2
+
+**Fixed at:** 2026-12-07
+**Source review:** `.planning/phases/QD-135-site-ux/135-REVIEW.md`
+**Iteration:** 2
+
+**Summary:** findings in scope 1, fixed 1, skipped 0.
+
+### WR-06: `#search` on a phone-width page relies on `setTimeout(0)` running after `SiteNav`'s module, which a late chunk breaks
+
+**Status:** fixed
+**Files modified:** `apps/website/src/components/HeaderSearch.astro`, `apps/website/e2e/header.spec.ts`
+**Commit:** efe23ebcf
+**Applied fix:** the `#search` step now runs on `load` (immediately when `document.readyState` is already `complete`), which fires after every deferred module script, so `SiteNav` has wired the toggle whatever order the chunks arrive in. The comment says so.
+**Test:** `e2e/header.spec.ts` "#search with a late menu script at 390px" delays `**/_astro/SiteNav.astro_astro_type_script*` by 800 ms on `/features/#search` and expects the dialog open, the menu expanded, the fragment dropped and a drawn dialog. It failed in Chromium, Firefox and WebKit against the previous code and passes in all three after the fix.
+
+**Verification** (main checkout `apps/website`, fresh `astro build`): `header.spec.ts` in Chromium, Firefox and WebKit: 174 passed, 6 skipped, 0 failed. The whole Chromium project: 416 passed, 2 skipped, 0 failed.
+
+_Iteration: 2_
