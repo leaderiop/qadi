@@ -2025,6 +2025,7 @@ Last activity: 2026-12-06 — Phase 134 execution started
 - [Phase QD-134]: 134-07: a paused architecture shows the whole scenario (step 4) so paused is a complete state; the lit hero step is a data-lit attribute so every line stays class=line
 - [Phase QD-134]: Plan 10: footer links meet 44 px inside the unchanged ceilings; the footer wordmark joins the closed type exception list; decorative pill borders are not rated as non-text cues
 - [Phase QD-134]: 134-11: LAND-07 owner approval - approved by the owner on 2026-12-07, verbatim: "approved"; table as shown at checkpoint (17 rows, 9 with support, eCFR 2026-12-03), no changes requested; LAND-07 stays unmarked until the phase regression gate
+- [Phase QD-134]: 134-11 re-approval - after the code review (WR-10) changed only two cited ids (11.10(b) now INV-QD-399; 11.10(e) now BEH-QD-183, BEH-QD-249) and the verb rule became a closed set with four pinned descriptive sentences, the owner chose "Approve both changes" on 2026-12-07
 
 ### Pending Todos
 
