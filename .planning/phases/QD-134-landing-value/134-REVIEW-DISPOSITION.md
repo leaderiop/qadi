@@ -9,39 +9,39 @@ findings:
     title: "`LEADS_WITH_VERB` holds the sentence's first clause only, and a noun-led sentence with another verb passes"
   - id: IN-11
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The rendered-row check reads `<tr id=\"part11-…\">` only; an id-less extra row is not read"
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`contrast.ts` falls back to black on a colour the canvas cannot parse (carried)"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`features` joins demos to cards by position with no length check (carried)"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "Package-card reveal order follows the full list's index, not the shown order (carried)"
   - id: IN-04
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The Playwright `testIgnore` regex is unanchored on the left (carried)"
   - id: IN-05
     severity: info
-    disposition: open
+    disposition: fixed
     title: "Three copies of the regex-escape helper (carried)"
   - id: IN-06
     severity: info
-    disposition: open
+    disposition: fixed
     title: "Reduced motion is read once (carried)"
   - id: IN-07
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The static Allow Green rule reads three colour forms; \"any spelling\" is stronger than that (carried)"
   - id: IN-08
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`isSource` still accepts `/\\host`, and a partial stylesheet drop is silent (carried)"
   - id: WR-14
     severity: warning
@@ -111,9 +111,9 @@ findings:
     severity: warning
     disposition: fixed
     title: "Counts and versions typed into text no gate reads"
-open: 9
+open: 0
 total: 27
-recorded: 2026-12-07T03:09:47.322Z
+recorded: 2026-12-07T03:10:20.605Z
 ---
 
 # Phase 134: Code Review Disposition
@@ -121,15 +121,15 @@ recorded: 2026-12-07T03:09:47.322Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | IN-10 | info | skipped | 134-REVIEW-FIX.md |
-| IN-11 | info | open | - |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
-| IN-05 | info | open | - |
-| IN-06 | info | open | - |
-| IN-07 | info | open | - |
-| IN-08 | info | open | - |
+| IN-11 | info | fixed | 134-REVIEW-FIX.md |
+| IN-01 | info | fixed | 134-REVIEW-FIX.md |
+| IN-02 | info | fixed | 134-REVIEW-FIX.md |
+| IN-03 | info | fixed | 134-REVIEW-FIX.md |
+| IN-04 | info | fixed | 134-REVIEW-FIX.md |
+| IN-05 | info | fixed | 134-REVIEW-FIX.md |
+| IN-06 | info | fixed | 134-REVIEW-FIX.md |
+| IN-07 | info | fixed | 134-REVIEW-FIX.md |
+| IN-08 | info | fixed | 134-REVIEW-FIX.md |
 | WR-14 | warning | fixed | 134-REVIEW-FIX.iter3.md (not in the current review) |
 | WR-15 | warning | fixed | 134-REVIEW-FIX.iter3.md (not in the current review) |
 | CR-01 | critical | fixed | 134-REVIEW-FIX.iter2.md (not in the current review) |

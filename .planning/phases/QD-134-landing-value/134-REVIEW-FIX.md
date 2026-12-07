@@ -25,55 +25,55 @@ so each figure below can be reproduced from this tree.
 
 ## Fixed Issues
 
-### IN-01: `contrast.ts` falls back to black on a colour the canvas cannot parse
+### IN-01: `contrast.ts` falls back to black on a colour the canvas cannot parse (carried)
 
 **Files modified:** `apps/website/e2e/contrast.ts`, `apps/website/e2e/site.spec.ts`
 **Commit:** 738a4a61b
 **Applied fix:** `rgba` now assigns the colour after two different sentinels (`#000000`, then `#ffffff`) and throws when the two reads differ. The `{ css }` branch of `read` also throws when the style engine rejects the value, because it would otherwise inherit `body`'s colour and be rated instead (that is the path a bad `{ css }` takes; the canvas guard covers any other string that reaches `rgba`). Planted case: `site.spec.ts` "the measurement refuses a colour the canvas cannot parse instead of rating it as black", with `#000000` and an `oklch()` as controls (passes in chromium).
 
-### IN-02: `features` joins demos to cards by position with no length check
+### IN-02: `features` joins demos to cards by position with no length check (carried)
 
 **Files modified:** `apps/website/src/data/landing-content.js`, `apps/website/test/curated.test.ts`
 **Commit:** eab44b238
 **Applied fix:** New exported `withDemos(base, demos)` throws when the lengths differ; `features = withDemos(featureBase, featDemos)`. Unit tests: pairing by position, a card without a demo and a demo without a card each throw, and every shipped feature has a string demo.
 
-### IN-03: Package-card reveal order follows the full list's index
+### IN-03: Package-card reveal order follows the full list's index, not the shown order (carried)
 
 **Files modified:** `apps/website/src/data/landing-content.js`, `apps/website/src/components/landing/Packages.astro`, `apps/website/e2e/landing.spec.ts`
 **Commit:** e6b07d7f7
 **Applied fix:** The delay is computed from the index in `shown` (`(i * 0.07).toFixed(2)s`); the unused `delay` field and the `packageBase` alias are gone (`packages` is the array itself). Planted case: e2e "section 04's cards reveal in reading order", which asserts delays 0, .07, .14, .21, .28.
 
-### IN-04: The Playwright `testIgnore` regex is unanchored on the left
+### IN-04: The Playwright `testIgnore` regex is unanchored on the left (carried)
 
 **Files modified:** `apps/website/playwright.config.ts`
 **Commit:** 1a3e39d2c
 **Applied fix:** `/(^|\/)(cold-start|nav|...|site)\.spec\.ts$/`. Checked that `website.spec.ts` and `subnav.spec.ts` no longer match while `site.spec.ts` and `landing-motion.spec.ts` still do, and that `playwright test --list --project=chromium-editor` still selects the same 15 files. No test file named like that exists today, so the guard is the regex check, not a spec.
 
-### IN-05: Three copies of the regex-escape helper
+### IN-05: Three copies of the regex-escape helper (carried)
 
 **Files modified:** `scripts/lib/regexp-escape.mjs` (new), `scripts/lib/landing-names.mjs`, `scripts/lib/website-tables.mjs`
 **Commit:** 728a54554
 **Applied fix:** One `escapeRegExp` on the scripts side, used by `landing-names.mjs` and by `hasToken` in `website-tables.mjs`. The Part 11 pair stays independent on purpose: `part11.js` keeps its own copy and its own `anchorOf`, against which `website-tables.mjs`'s `slugOf` is checked. The existing planted cases of both gates cover the helper (no behaviour change; same character class).
 
-### IN-06: Reduced motion is read once
+### IN-06: Reduced motion is read once (carried)
 
 **Files modified:** `apps/website/src/scripts/landing.js`, `apps/website/e2e/landing-motion.spec.ts`
 **Commit:** b50befb4d
 **Applied fix:** `initReducedMotionChange` listens to the media query's `change` event; when it turns on it pauses the walkthrough and the architecture trace. Turning it off changes nothing (play is the visitor's choice). Planted case: e2e "turning reduced motion on while the page is open pauses both regions" (`page.emulateMedia`), which also checks the controls stay on Play when it is turned off again.
 
-### IN-07: The static Allow Green rule reads three colour forms
+### IN-07: The static Allow Green rule reads three colour forms; "any spelling" is stronger than that (carried)
 
 **Files modified:** `scripts/lib/website-tables.mjs`
 **Commit:** 11677752a
 **Applied fix:** `colorsIn` now also reads `oklab()`, `lch()`, `lab()` (CIE D50 to linear sRGB), `hsl()`/`hsla()` (legacy comma form included), `color(srgb ...)`, `rgb()` with percentages, and a negative or wrapped `oklch()` hue. A `none` channel reads as no colour (it zeroes lightness, chroma or hue, so it is never this green). The doc comment no longer says "any spelling": it lists what is read and what is not (a named colour, `color()` in another space, `color-mix()`). No named colour of the green family lies within the tolerance (checked: the nearest, `mediumseagreen`, is 0.07 darker in OKLab lightness). Planted cases: nine new (eight greens in the new spellings, computed independently by a forward conversion of `oklch(0.75 0.14 150)`, and one pass control with a gold in hsl/lab/lch/oklab plus a `none` hue); the self-check went from 108 to 117 cases and passes.
 
-### IN-08: `isSource` accepts `/\host`, and a partial stylesheet drop is silent
+### IN-08: `isSource` still accepts `/\host`, and a partial stylesheet drop is silent (carried)
 
 **Files modified:** `scripts/lib/website-tables.mjs`, `scripts/lib/website-landing.mjs`
 **Commit:** 655098e68
 **Applied fix:** `isSource` refuses `/\host` as well as `//host`. `linkedStyleHrefs` reads the same shape (no second slash or backslash). New `unreadStyleHrefs(html)` returns every stylesheet link that is neither read nor an absolute `https://` URL (the web-font link stays legal); `checkLandingBudget` and `checkPart11Page` fail with a `styles:` problem naming each. Planted cases: a backslash compare source, a relative, a `//host` and a `/\host` stylesheet link on the landing, a relative and a `/\host` link on the compliance page, and a pass control (a read link plus the web font) for each gate.
 
-### IN-11: The rendered-row check reads `<tr id="part11-...">` only
+### IN-11: The rendered-row check reads `<tr id="part11-…">` only; an id-less extra row is not read
 
 **Files modified:** `scripts/lib/website-tables.mjs`, `apps/website/e2e/compliance.spec.ts`, `spec/process/definitions-of-done.md`
 **Commit:** 4be456f35
