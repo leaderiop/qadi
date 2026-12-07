@@ -62,7 +62,7 @@ const refusedSource = (status: number, held: ReadonlyArray<ReturnType<typeof sto
 
 /** The row whose evaluation cell reads `id`. */
 const rowOf = (dock: MountedDock, id: string): HTMLElement | undefined =>
-  bodyRows(dock).find((row) => row.querySelector(".qd-col-evaluation")?.textContent === id);
+  bodyRows(dock).find((row) => row.querySelector(".qd-col-id")?.textContent === id);
 
 const jump = (dock: MountedDock): HTMLElement | null => dock.within.queryByRole("button", /^Jump to latest/);
 
@@ -229,7 +229,7 @@ describe("follow and anchor (DVISL-04, ADR-QD-191)", () => {
     expect(rowOf(dock, "e2")).toBeUndefined();
     const stops = bodyRows(dock).filter((candidate) => candidate.getAttribute("tabindex") === "0");
     expect(stops.length).toBe(1);
-    expect(stops[0]?.querySelector(".qd-col-evaluation")?.textContent).toBe("e5");
+    expect(stops[0]?.querySelector(".qd-col-id")?.textContent).toBe("e5");
   });
 
   it("makes exactly one row a tab stop, and the newest while following", async () => {
@@ -238,7 +238,7 @@ describe("follow and anchor (DVISL-04, ADR-QD-191)", () => {
     const stops = bodyRows(dock).filter((row) => row.getAttribute("tabindex") === "0");
 
     expect(stops.length).toBe(1);
-    expect(stops[0]?.querySelector(".qd-col-evaluation")?.textContent).toBe("e39");
+    expect(stops[0]?.querySelector(".qd-col-id")?.textContent).toBe("e39");
   });
 });
 
@@ -395,13 +395,13 @@ describe("rows and their cues (DVISL-04, T-122-45)", () => {
     expect(grid.getAttribute("aria-rowcount")).toBe("7");
     expect(grid.hasAttribute("aria-colcount")).toBe(false);
     expect(dock.within.queryAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-      "env", "subject", "action", "resource", "verdict", "ms", "pair", "evaluation",
+      "env", "subject", "action", "resource", "verdict", "ms", "pair", "id", "policy",
     ]);
     const rows = bodyRows(dock);
     expect(rows.map((row) => row.getAttribute("aria-rowindex"))).toEqual(["2", "3", "4", "5", "6", "7"]);
     for (const row of rows) {
       expect(row.getAttribute("aria-selected")).toBe("false");
-      expect(row.querySelectorAll('[role="gridcell"]').length).toBe(8);
+      expect(row.querySelectorAll('[role="gridcell"]').length).toBe(9);
     }
     const solo = rowOf(dock, "solo");
     expect(solo?.querySelector(".qd-col-subject")?.textContent).toBe("alice");
@@ -455,9 +455,10 @@ describe("rows and their cues (DVISL-04, T-122-45)", () => {
     }
     expect(rowOf(dock, "solo")?.querySelector(".qd-visually-hidden")).toBeNull();
     expect(declarationsOf(ISLAND_CSS, ".qd-col-pair", { container: "(width < 400px)" }).get("display")).toBe("none");
-    for (const column of [".qd-col-ms", ".qd-col-evaluation"]) {
+    for (const column of [".qd-col-ms", ".qd-col-id"]) {
       expect(declarationsOf(ISLAND_CSS, column, { container: "(width < 560px)" }).get("display")).toBe("none");
     }
+    expect(declarationsOf(ISLAND_CSS, ".qd-col-policy", { container: "(width < 720px)" }).get("display")).toBe("none");
     expect(dock.root.querySelector(".qd-dock-body")).not.toBeNull();
     expect(declarationsOf(ISLAND_CSS, ".qd-dock-body").get("container-type")).toBe("inline-size");
   });

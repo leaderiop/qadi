@@ -175,8 +175,8 @@ describe("the dock", () => {
     ]);
 
     assert.notStrictEqual(first.root, second.root);
-    assert.deepStrictEqual(column(first, "evaluation"), ["a"]);
-    assert.deepStrictEqual(column(second, "evaluation"), ["b", "c"]);
+    assert.deepStrictEqual(column(first, "id"), ["a"]);
+    assert.deepStrictEqual(column(second, "id"), ["b", "c"]);
   });
 
   it("carries its own typography and colours rather than inheriting the host's", async () => {
@@ -195,7 +195,7 @@ describe("screen 1 — the decision log", () => {
       decisionRecord({ evaluationId: "b", at: 200, environment: "Client" }),
     ]);
 
-    assert.deepStrictEqual(column(dock, "evaluation"), ["a", "b"]);
+    assert.deepStrictEqual(column(dock, "id"), ["a", "b"]);
     assert.deepStrictEqual(column(dock, "env"), ["Server", "Client"]);
     assert.strictEqual(dock.within.queryAllByRole("grid").length, 1);
   });
@@ -343,7 +343,7 @@ describe("screen 1 — the decision log", () => {
 
     await type(filterInput(dock), "alpha");
 
-    assert.deepStrictEqual(column(dock, "evaluation"), ["alpha"]);
+    assert.deepStrictEqual(column(dock, "id"), ["alpha"]);
   });
 
   it("an environment chip narrows, and the reset chip widens again", async () => {
@@ -353,7 +353,7 @@ describe("screen 1 — the decision log", () => {
     ]);
 
     await click(dock.within.getByRole("button", "Client"));
-    assert.deepStrictEqual(column(dock, "evaluation"), ["c"]);
+    assert.deepStrictEqual(column(dock, "id"), ["c"]);
 
     await click(dock.within.getByRole("button", "All"));
     assert.strictEqual(bodyRows(dock).length, 2);

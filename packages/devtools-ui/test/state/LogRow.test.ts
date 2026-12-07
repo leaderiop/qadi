@@ -69,7 +69,7 @@ describe("a log row's ids, policy and erasures (BEH-QD-986)", () => {
   });
 
   it("describes what was erased exactly as `erasedText` does, for the whole record, the resource id, fields, text and paths", () => {
-    const erased = { total: true, resourceId: 1, resourceFields: 2, text: 1, paths: ["a.b", "c"] };
+    const erased = { total: true as const, resourceId: 1, resourceFields: 2, text: 1, paths: ["a.b", "c"] };
     const [row] = rowsOf(decisionRecord({ erased }));
 
     expect(row && logRowView(row).erasedDetail).toBe(erasedText(erased));

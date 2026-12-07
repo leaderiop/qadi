@@ -99,7 +99,7 @@ const withheldRecord = (id: string, at: number): StoredRecord =>
 describe("the Inspector renders a selected decision inside the island (DVISL-05, ADR-QD-242)", () => {
   it("Enter on a log row opens the Inspector tabpanel with that decision's evaluation id and verdict tag (DVISL-05)", async () => {
     const dock = await openWith([stored("e0", 0), stored("e1", 1, "deny")]);
-    const row = dock.within.queryAllByRole("row").find((candidate) => candidate.querySelector(".qd-col-evaluation")?.textContent === "e1");
+    const row = dock.within.queryAllByRole("row").find((candidate) => candidate.querySelector(".qd-col-id")?.textContent === "e1");
     if (row === undefined) throw new Error("no row e1");
     await inAct(() => row.focus());
     await inAct(() => row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));

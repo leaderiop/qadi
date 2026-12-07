@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { erasedText } from "@qadi/devtools";
 import { bodyRows, click, decisionRecord, goTo, mountOpen } from "../support/fixtures.ts";
+import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { inAct } from "./act.ts";
 
 beforeEach(() => localStorage.clear());
@@ -153,5 +155,27 @@ describe("marking points from the Log (BEH-QD-988)", () => {
 
     await click(mark());
     expect(status(dock)).toBe("Point A cleared.");
+  });
+});
+
+describe("the nine-column template and where its columns go (BEH-QD-986)", () => {
+  const cols = (container?: string): string | undefined =>
+    declarationsOf(ISLAND_CSS, ".qd-grid", container === undefined ? undefined : { container }).get("--qd-cols");
+
+  it("is nine tracks wide, `id` 96px and `policy` flexible", () => {
+    expect(cols()).toBe("64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px minmax(0, 1fr)");
+  });
+
+  it("drops `policy` below 720px, `ms` and `id` below 560px and `pair` below 400px, by container query only", () => {
+    expect(cols("(width < 720px)")).toBe("64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px");
+    expect(cols("(width < 560px)")).toBe("64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 88px");
+    expect(cols("(width < 400px)")).toBe("64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px");
+    expect(declarationsOf(ISLAND_CSS, ".qd-col-policy", { container: "(width < 720px)" }).get("display")).toBe("none");
+    expect(declarationsOf(ISLAND_CSS, ".qd-col-id", { container: "(width < 560px)" }).get("display")).toBe("none");
+    expect(declarationsOf(ISLAND_CSS, ".qd-col-ms", { container: "(width < 560px)" }).get("display")).toBe("none");
+    expect(declarationsOf(ISLAND_CSS, ".qd-col-pair", { container: "(width < 400px)" }).get("display")).toBe("none");
+    // The id cell is visible at the base size: nothing outside a container query hides a column.
+    expect(declarationsOf(ISLAND_CSS, ".qd-col-id").get("display")).toBeUndefined();
+    expect(declarationsOf(ISLAND_CSS, ".qd-col-policy").get("display")).toBeUndefined();
   });
 });

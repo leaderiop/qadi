@@ -20,6 +20,8 @@ const keyName = fc.constantFrom(
   "Enter",
   " ",
   "p",
+  "m",
+  "c",
   "Tab",
   "a",
 );
@@ -74,6 +76,8 @@ describe("focus stays inside the list (DVISL-04 ordering edge)", () => {
               Move: ({ key: to }) => keys.includes(to),
               Inspect: ({ key: of }) => keys.includes(of),
               Follow: () => keys.length > 0,
+              Mark: ({ key: of }) => keys.includes(of),
+              Compare: ({ key: of }) => keys.includes(of),
             })
           );
         },

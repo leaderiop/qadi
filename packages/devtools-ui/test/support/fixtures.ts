@@ -67,11 +67,11 @@ export const stopCard = async (dock: MountedDock): Promise<HTMLElement> => {
 export const bodyRows = (dock: MountedDock): ReadonlyArray<HTMLElement> =>
   dock.within.queryAllByRole("row").filter((row) => row.getAttribute("aria-rowindex") !== "1");
 
-/** The cells of one row, in column order: environment, subject, action, resource, verdict, duration, pair, evaluation. */
+/** The cells of one row, in column order: environment, subject, action, resource, verdict, duration, pair, id, policy. */
 export const cellsOf = (row: HTMLElement): ReadonlyArray<HTMLElement> => Array.from(row.querySelectorAll<HTMLElement>("[role=gridcell]"));
 
 /** The text of one column of every body row. */
-export const column = (dock: MountedDock, name: "env" | "subject" | "action" | "resource" | "verdict" | "ms" | "pair" | "evaluation"): ReadonlyArray<string> =>
+export const column = (dock: MountedDock, name: "env" | "subject" | "action" | "resource" | "verdict" | "ms" | "pair" | "id" | "policy"): ReadonlyArray<string> =>
   bodyRows(dock).map((row) => row.querySelector(`.qd-col-${name}`)?.textContent ?? "");
 
 /** Clicks an element and lets the render it causes commit. */
