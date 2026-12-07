@@ -5219,8 +5219,54 @@ const rendererSinkPlants = [
 // ---------------------------------------------------------------------------
 const GLOBAL_WRITE_SCAN = join(ROOT, "scripts", "lib", "global-write-scan.mjs");
 const GLOBAL_WRITE_PLANT = "packages/core/src/P.ts";
+// A plant is one file the reading must answer with exactly its `form`; a `form` of null is a
+// control it must answer with nothing.
 const globalWritePlants = [
   { what: "`globalThis` assignment", text: "globalThis.__qadi = 1;\n", form: "=" },
+  { what: "`window` assignment two properties deep", text: "window.a.b = 1;\n", form: "=" },
+  { what: "`self` assignment", text: "self.x = 1;\n", form: "=" },
+  { what: "`global` assignment", text: "global.x = 1;\n", form: "=" },
+  { what: "`document.defaultView` assignment", text: "document.defaultView.x = 1;\n", form: "=" },
+  { what: '`document["defaultView"]` assignment', text: 'document["defaultView"].x = 1;\n', form: "=" },
+  { what: "element-access assignment", text: 'globalThis["k"] = 1;\n', form: "=" },
+  { what: "computed element-access assignment", text: "window[key] = 1;\n", form: "=" },
+  { what: "assignment through a type assertion", text: "(globalThis as { x?: number }).x = 1;\n", form: "=" },
+  { what: "assignment inside a function", text: "export const f = () => { window.x = 1; };\n", form: "=" },
+  { what: "`+=` assignment", text: "globalThis.x += 1;\n", form: "+=" },
+  { what: "`**=` assignment", text: "globalThis.x **= 2;\n", form: "**=" },
+  { what: "`>>>=` assignment", text: "globalThis.x >>>= 1;\n", form: ">>>=" },
+  { what: "`??=` assignment", text: "globalThis.x ??= 1;\n", form: "??=" },
+  { what: "`||=` assignment", text: "globalThis.x ||= 1;\n", form: "||=" },
+  { what: "`&&=` assignment", text: "globalThis.x &&= 1;\n", form: "&&=" },
+  { what: "`++` on a property", text: "globalThis.x++;\n", form: "++" },
+  { what: "`--` on a property", text: "--window.x;\n", form: "--" },
+  { what: "`delete` of a property", text: "delete globalThis.x;\n", form: "delete" },
+  { what: "`delete` of a property two deep", text: 'delete self.a["b"];\n', form: "delete" },
+  { what: "`Object.defineProperty` call", text: 'Object.defineProperty(globalThis, "x", { value: 1 });\n', form: "Object.defineProperty" },
+  { what: "`Object.defineProperties` call", text: "Object.defineProperties(window, {});\n", form: "Object.defineProperties" },
+  { what: "`Object.assign` call", text: "Object.assign(self, { x: 1 });\n", form: "Object.assign" },
+  { what: "`Object.assign` call on a property of a global", text: "Object.assign(window.registry, {});\n", form: "Object.assign" },
+  { what: "`Reflect.set` call", text: 'Reflect.set(global, "x", 1);\n', form: "Reflect.set" },
+  { what: "`Reflect.defineProperty` call", text: 'Reflect.defineProperty(document.defaultView, "x", { value: 1 });\n', form: "Reflect.defineProperty" },
+  { what: "`Reflect.deleteProperty` call", text: 'Reflect.deleteProperty(globalThis, "x");\n', form: "Reflect.deleteProperty" },
+  { what: '`Object["assign"]` call', text: 'Object["assign"](globalThis, {});\n', form: "Object.assign" },
+  { what: "`Symbol.for` call", text: 'export const k = Symbol.for("qadi.x");\n', form: "Symbol.for" },
+  { what: '`Symbol["for"]` call', text: 'export const k = Symbol["for"]("qadi.x");\n', form: "Symbol.for" },
+  { what: "array destructuring target", text: "[globalThis.a] = [1];\n", form: "=" },
+  { what: "object destructuring target", text: "({ k: window.b } = o);\n", form: "=" },
+  { what: "`for...of` variable", text: "for (globalThis.k of ks) {}\n", form: "for...of" },
+  { what: "`for...in` variable", text: "for (self.k in o) {}\n", form: "for...in" },
+  { what: "a `self` parameter written to", text: "export const f = (self: { x: number }) => { self.x = 1; };\n", form: null },
+  { what: "a `self` parameter of a method and of a nested closure", text: "export class A { m(self: { x: number }) { return () => { self.x = 1; }; } }\n", form: null },
+  { what: "a `window` variable of the module", text: "const window = { x: 0 };\nwindow.x = 1;\nObject.assign(window, {});\ndelete window.x;\n", form: null },
+  { what: "a `global` function parameter", text: "export function f(global: { x: number }) { global.x = 1; }\n", form: null },
+  { what: "a `catch` binding called `self`", text: "try { f(); } catch (self) { self.x = 1; }\n", form: null },
+  { what: "an import called `self`", text: 'import self from "x";\nself.x = 1;\n', form: null },
+  { what: "a `var` called `self` hoisted out of a block", text: "export function f() { { var self = { x: 0 }; } self.x = 1; }\n", form: null },
+  { what: "a `window` parameter written from an inner closure", text: "export const f = (window: { x: number }) => () => { window.x = 1; };\n", form: null },
+  { what: "a read of `window.location` and `globalThis.fetch`", text: "export const a = window.location;\nexport const b = globalThis.fetch;\nexport const c = document.defaultView;\n", form: null },
+  { what: "writes to a local object", text: 'const o = { x: 1 };\no.x = 2;\nObject.assign(o, {});\ndelete o.x;\nObject.defineProperty(o, "y", {});\nReflect.set(o, "z", 1);\n', form: null },
+  { what: "a comment, a string and a template that name every form", text: '// globalThis.x = 1; delete window.x; Object.assign(self, {}); Symbol.for("k")\nexport const s = "globalThis.x = 1; Symbol.for(k)";\nexport const t = `Reflect.set(global, k, 1)`;\n', form: null },
 ];
 {
   const scratch = mkdtempSync(join(tmpdir(), "no-global-write-"));
@@ -5263,7 +5309,7 @@ const globalWritePlants = [
         failures += 1;
         console.error(
           `${JSON.stringify(plant.text)}  [no-global-write-self-test] the syntax-tree reading found ` +
-            `${JSON.stringify(forms)} in a planted ${plant.what}, expected ${plant.form === null ? "nothing" : plant.form}.`,
+            `${JSON.stringify(forms)} in the planted case (${plant.what}), expected ${plant.form === null ? "nothing" : plant.form}.`,
         );
       }
     });
