@@ -7,6 +7,7 @@ import { inspect } from "../../src/model/Inspect.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import { WhyNot, WhyNotBlocker } from "../../src/model/WhyNot.ts";
 import type { WhyNotBranch } from "../../src/model/WhyNot.ts";
+import { RemedyReport, RemedyResult } from "../../src/model/WhyNotRun.ts";
 import { whyNotText } from "../../src/model/WhyNotText.ts";
 
 /** A leaf node of the given label; only its label is read. */
@@ -246,5 +247,78 @@ describe("whyNotText, evaluate all branches", () => {
   it("the announcement counts the branches evaluated", () => {
     assert.strictEqual(whyNotText.evaluatedAnnouncement(3), "Evaluated 3 branches.");
     assert.strictEqual(whyNotText.evaluatedAnnouncement(1), "Evaluated 1 branch.");
+  });
+});
+
+describe("whyNotText, remedies", () => {
+  const remedy = (result: RemedyResult) => ({
+    kind: "single" as const,
+    branchRank: undefined,
+    label: "with role editor",
+    edits: [],
+    result,
+  });
+  const refusal = { simulated: "Allow", recorded: "Deny", unseeded: ["subject roles"] } as const;
+
+  it("the remedies plan sentence says where the verifying runs happen", () => {
+    assert.strictEqual(
+      whyNotText.remediesPlan({ runs: 6, causesIO: true }),
+      "Verifying remedies runs 6 evaluations against your live resolvers.",
+    );
+    assert.strictEqual(
+      whyNotText.remediesPlan({ runs: 1, causesIO: false }),
+      "Verifying remedies runs 1 evaluation, all in this process.",
+    );
+  });
+
+  it("progress and the lead of a combined fix", () => {
+    assert.strictEqual(whyNotText.verifying(2, 6), "Verifying 2 of 6.");
+    assert.strictEqual(whyNotText.combinedLead(3), "fix for branch 3:");
+  });
+
+  it("each result reads in its own words, and a failure says it is not a denial", () => {
+    assert.strictEqual(whyNotText.remedyResult(RemedyResult.VerifiedAllow()), "✓ verified: this would allow");
+    assert.strictEqual(
+      whyNotText.remedyResult(RemedyResult.DoesNotSuffice({ verdict: "Deny" })),
+      "does not suffice: still Deny",
+    );
+    assert.strictEqual(
+      whyNotText.remedyResult(RemedyResult.CouldNotVerify({ error: "AttributeResolveError" })),
+      "! could not verify: AttributeResolveError. A failure is not a denial.",
+    );
+  });
+
+  it("nothing to verify is said once", () => {
+    assert.strictEqual(
+      whyNotText.noRemedy(),
+      "No remedy was found: no edit built from this policy makes it allow.",
+    );
+  });
+
+  it("the announcement counts each class and leaves a zero part out", () => {
+    const verified = (...results: ReadonlyArray<RemedyResult>) =>
+      RemedyReport.Verified({ remedies: results.map(remedy), skipped: [] });
+    const yes = RemedyResult.VerifiedAllow();
+    const no = RemedyResult.DoesNotSuffice({ verdict: "Deny" });
+    const broke = RemedyResult.CouldNotVerify({ error: "AttributeResolveError" });
+
+    assert.strictEqual(
+      whyNotText.remediesAnnouncement(verified(yes, yes, no, broke)),
+      "2 verified, 1 do not suffice, 1 could not be verified.",
+    );
+    assert.strictEqual(whyNotText.remediesAnnouncement(verified(no, no)), "2 do not suffice.");
+    assert.strictEqual(whyNotText.remediesAnnouncement(verified(yes, broke)), "1 verified, 1 could not be verified.");
+    assert.strictEqual(whyNotText.remediesAnnouncement(verified()), "No remedy was found.");
+  });
+
+  it("a refused verification is announced by its refusal's title", () => {
+    assert.strictEqual(
+      whyNotText.remediesAnnouncement(RemedyReport.NotCalibrated({ refusal })),
+      "The simulation does not reproduce this decision.",
+    );
+    assert.strictEqual(
+      whyNotText.remediesAnnouncement(RemedyReport.Refused({ reason: "the host did not pass a `ports` layer" })),
+      "A run would be refused: the host did not pass a `ports` layer",
+    );
   });
 });

@@ -9,7 +9,7 @@
 import type { InspectNode } from "./Inspect.ts";
 import { WhyNotBlocker } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
-import type { CalibrationRefusal } from "./WhyNotRun.ts";
+import type { CalibrationRefusal, RemedyReport, RemedyResult } from "./WhyNotRun.ts";
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
@@ -47,6 +47,17 @@ export interface WhyNotText {
   readonly notPartOfDecision: () => string;
   /** The polite announcement when a run finished. */
   readonly evaluatedAnnouncement: (branches: number) => string;
+  /** The sentence before a remedy verification: how many evaluations, and whether they reach the host. */
+  readonly remediesPlan: (plan: { readonly runs: number; readonly causesIO: boolean }) => string;
+  readonly verifying: (done: number, of: number) => string;
+  /** What one remedy's own run said, in the words of its class. */
+  readonly remedyResult: (result: RemedyResult) => string;
+  /** The lead of a branch's combined fix, before its edits. */
+  readonly combinedLead: (rank: number) => string;
+  /** The sentence where a verification found nothing to verify. */
+  readonly noRemedy: () => string;
+  /** The polite announcement when a verification finished. */
+  readonly remediesAnnouncement: (report: RemedyReport) => string;
 }
 
 /** `1 branch`, `2 branches`: the noun follows the count, and the plural is spelled out. */
@@ -126,4 +137,10 @@ export const whyNotText: WhyNotText = {
   evaluatedOnRequest: () => "evaluated on request",
   notPartOfDecision: () => "Not part of this decision: evaluated afterwards, against the same input.",
   evaluatedAnnouncement: (branches) => `Evaluated ${counted(branches, "branch", "branches")}.`,
+  remediesPlan: () => "",
+  verifying: () => "",
+  remedyResult: () => "",
+  combinedLead: () => "",
+  noRemedy: () => "",
+  remediesAnnouncement: () => "",
 };
