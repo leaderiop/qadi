@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-02-PLAN.md
-last_updated: "2026-12-07T20:20:30.306Z"
+stopped_at: Completed 124-03-PLAN.md
+last_updated: "2026-12-07T20:30:32.176Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 0fbf6513ff44f09d15ae08c94e6f2f61a631560e
+state_head: 6d531449ce241d771a10f946df1796d957eca31f
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 96
+  completed_plans: 97
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 3 of 28
+Plan: 4 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases (44%), 96/122 planned plans executed (phase 124: 2/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 96/122 planned plans executed (phase 124: 2/28)
 
 
 ## Performance Metrics
@@ -1152,6 +1152,7 @@ Progress: [████░░░░░░] 4/9 phases (44%), 96/122 planned plan
 | Phase QD-123 P21 | 98 min | 3 tasks | 5 files |
 | Phase 124 P01 | 40 min | 3 tasks | 15 files |
 | Phase QD-124 P02 | 10 min | 2 tasks | 6 files |
+| Phase 124 P03 | 6 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2173,6 +2174,7 @@ Progress: [████░░░░░░] 4/9 phases (44%), 96/122 planned plan
 - [Phase 124]: WHY_NOT_BRANCH_BOUND 50, TIMELINE_DIFF_BOUND 200, TIME_TRAVEL_LOG_SIZE 1000, decided autonomously with reasons in ADR-QD-246
 - [Phase 124]: devtoolsMount reads the DevtoolsTimeTravel service from its context rather than taking a handle, so its args and type pin do not change (ADR-QD-246)
 - [Phase QD-124]: PortReply.answer, fail and die return PortReplyNow so they feed PortReply.after; PortReplyNow stays out of the core barrel (decided autonomously, plan 02)
+- [Phase 124]: 124-03: a cause holding both a failure and a defect reads as Defect; a dying port reaches its span as the evaluator's typed Error, so Defect arises only when a defect escapes the span
 
 ### Pending Todos
 
@@ -2302,8 +2304,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:20:29.918Z
-Stopped at: Completed 124-02-PLAN.md
+Last session: 2026-12-07T20:30:31.806Z
+Stopped at: Completed 124-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
