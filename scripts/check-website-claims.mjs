@@ -42,6 +42,10 @@
  * order, a brand link to `/`, `aria-current` on only the link `activeHref` names, and no element with `id="search"`
  * (SUX-05). Self-checked on planted pages on every run, before the stated skip.
  *
+ * `[og-meta]` holds every built page's share preview: the `og:*` and `twitter:*` tags present once, the image and url absolute on
+ * `https://qadi.dev`, `og:image` equal to the URL `src/data/og-card.js` derives from the page's path and `og:title`, and a
+ * card title with no digit (SUX-06, D-19). Self-checked on planted pages on every run, before the stated skip.
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
@@ -85,10 +89,13 @@ import {
 } from "./lib/website-landing.mjs";
 import {
   ARABIC_WORDMARK_SELF_CHECK,
+  OG_META_SELF_CHECK,
   SITE_HEADER_SELF_CHECK,
   checkArabicWordmark,
+  checkOgMeta,
   checkSiteHeader,
   runArabicWordmarkSelfCheck,
+  runOgMetaSelfCheck,
   runSiteHeaderSelfCheck,
 } from "./lib/website-head.mjs";
 import {
@@ -268,6 +275,15 @@ for (const label of headerMisjudged) {
 if (headerMisjudged.length > 0) process.exit(1);
 console.log(`website-head: [site-header] self-check passed (${SITE_HEADER_SELF_CHECK.length} cases)`);
 
+const ogMetaMisjudged = runOgMetaSelfCheck();
+for (const label of ogMetaMisjudged) {
+  console.error(
+    `website-claims  [og-meta] [og-meta-self-check] planted case "${label}" was not judged as planted (${OG_META_SELF_CHECK.length} cases)`,
+  );
+}
+if (ogMetaMisjudged.length > 0) process.exit(1);
+console.log(`website-head: [og-meta] self-check passed (${OG_META_SELF_CHECK.length} cases)`);
+
 // `/compare/`'s data is read from source, so its sources, dates and notes are held on every leg, the skip included.
 const compareMisjudged = runCompareSelfCheck();
 for (const label of compareMisjudged) {
@@ -392,6 +408,12 @@ const headerResult = checkSiteHeader({ pages: built.pages });
 for (const problem of headerResult.problems) console.error(`website-claims  ${problem}`);
 if (headerResult.problems.length > 0) process.exit(1);
 console.log(`website-claims: [site-header] ${built.pages.size} page(s) hold the one header list`);
+
+// The share preview (SUX-06): every built page's `og:*` and `twitter:*` tags, and the card they point at.
+const ogMetaResult = checkOgMeta({ pages: built.pages });
+for (const problem of ogMetaResult.problems) console.error(`website-claims  ${problem}`);
+if (ogMetaResult.problems.length > 0) process.exit(1);
+console.log(`website-claims: [og-meta] ${built.pages.size} page(s) carry their own share card, with the preview tags`);
 
 // Every count of features or models any page states is the length of the array it counts.
 const indexCounts = checkIndexCounts({

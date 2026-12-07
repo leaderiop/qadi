@@ -1,7 +1,7 @@
 /**
  * The built-page head and header families of the website claims gate.
  *
- * This holds `[arabic-wordmark]` (SUX-04) and `[site-header]` (SUX-05, below). `[arabic-wordmark]`: every built page that shows the Arabic word is held to the one
+ * This holds `[arabic-wordmark]` (SUX-04), `[site-header]` (SUX-05) and `[og-meta]` (SUX-06), the last two below.`[arabic-wordmark]`: every built page that shows the Arabic word is held to the one
  * wordmark component. The word must be the whole text of an element tagged `lang="ar"` with the `wordmark-ar` class,
  * with no inline `letter-spacing` on it or on an ancestor (spacing between Arabic letters breaks their joining), and
  * the page's stylesheets must carry a `.wordmark-ar` rule that sets the IBM Plex Sans Arabic variable and zero spacing.
@@ -16,8 +16,16 @@
  * rows included), and no element with `id="search"` (the fragment `/docs/#search` opens the dialog, so an element of that
  * id would take its place). Every list also holds one search control: a `site-search` with one `button[data-open-modal]`, or on
  * `/playground/` exactly one `a[data-search-link]` to `/docs/#search` and no `site-search` (D-15, D-15a). The gate imports the list and the rule from the module the pages do, so it cannot drift.
+ *
+ * `[og-meta]` (SUX-06, D-18, D-19) holds every built page's share preview: `og:type`, `og:site_name`, `og:title`, `og:url`,
+ * `og:image`, its size (1200 by 630) and alt, `twitter:card` (`summary_large_image`), `twitter:image` and its alt, each once;
+ * the image and url absolute on `https://qadi.dev/`; `twitter:image` equal to `og:image`; and `og:image` equal to the URL
+ * `src/data/og-card.js` derives from the page's path and `og:title`, the module the card route and the tags also read. The
+ * card title that URL stands for has no digit, because a title with one is sent to the site card. Self-checked on planted
+ * pages on every run, before the stated skip.
  */
 
+import { cardFor, ogImageAlt, ogImageUrl } from "../../apps/website/src/data/og-card.js";
 import { NAV_LINKS, activeHref } from "../../apps/website/src/data/site-nav.js";
 import { linkedStyleHrefs, stripComments, tagsOf } from "./website-landing.mjs";
 
@@ -328,5 +336,158 @@ export const runSiteHeaderSelfCheck = () =>
     ? ["no planted case"]
     : SITE_HEADER_SELF_CHECK.filter(({ input, expect }) => {
         const { problems } = checkSiteHeader(input);
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);
+
+/** The share-preview tags every page carries, each exactly once; `og:*` are `property` tags and `twitter:*` are `name` tags. */
+const OG_TAGS = [
+  "og:type",
+  "og:site_name",
+  "og:title",
+  "og:url",
+  "og:image",
+  "og:image:width",
+  "og:image:height",
+  "og:image:alt",
+  "twitter:card",
+  "twitter:image",
+  "twitter:image:alt",
+];
+
+/** The origin every preview URL is absolute on. */
+const SITE_ORIGIN = "https://qadi.dev/";
+
+const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/** An attribute value with its character references decoded: Astro writes `&` as `&amp;` and `'` as `&#39;`. */
+const decodeAttribute = (text) =>
+  text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi, (_, dec, hex, name) =>
+    name !== undefined ? NAMED_ENTITIES[name.toLowerCase()] : String.fromCodePoint(dec !== undefined ? Number(dec) : Number.parseInt(hex, 16)),
+  );
+
+/** The problems of one page's share-preview tags, judged on its markup with comments, scripts and styles removed. */
+const ogProblems = (key, html) => {
+  const path = urlPathOf(key);
+  const fail = (detail) => `[og-meta] ${path}: ${detail}`;
+  const metas = tagsOf(stripComments(html).replace(BODIES, "")).filter((tag) => tag.name === "meta");
+  const problems = [];
+  const values = new Map();
+  for (const name of OG_TAGS) {
+    const attribute = name.startsWith("og:") ? "property" : "name";
+    const found = metas.filter((tag) => tag.attributes.get(attribute) === name);
+    if (found.length !== 1) problems.push(fail(`${found.length} ${name} tags, expected exactly one`));
+    else values.set(name, decodeAttribute(found[0].attributes.get("content") ?? ""));
+  }
+  const expectValue = (name, want) => {
+    const got = values.get(name);
+    if (got !== undefined && got !== want) problems.push(fail(`${name} is "${got}", expected "${want}"`));
+  };
+  expectValue("twitter:card", "summary_large_image");
+  expectValue("og:image:width", "1200");
+  expectValue("og:image:height", "630");
+  if (values.has("og:image")) expectValue("twitter:image", values.get("og:image"));
+  if (values.has("og:image:alt")) expectValue("twitter:image:alt", values.get("og:image:alt"));
+  for (const name of ["og:url", "og:image", "twitter:image"]) {
+    const got = values.get(name);
+    if (got !== undefined && !got.startsWith(SITE_ORIGIN)) problems.push(fail(`${name} "${got}" is not absolute on ${SITE_ORIGIN}`));
+  }
+  const title = values.get("og:title");
+  if (title !== undefined) {
+    try {
+      expectValue("og:image", ogImageUrl(path, title));
+      expectValue("og:image:alt", ogImageAlt(title));
+      if (/\d/.test(cardFor(title).title)) problems.push(fail(`the card title "${cardFor(title).title}" has a digit`));
+    } catch (error) {
+      problems.push(fail(error instanceof Error ? error.message : String(error)));
+    }
+  }
+  return problems;
+};
+
+/**
+ * Judges every built page's share preview (SUX-06). `pages` maps a built path to its HTML; an empty `pages` is `[empty-input]`,
+ * never a pass, and a page with no preview tags fails rather than passes.
+ */
+export const checkOgMeta = ({ pages }) => {
+  if (pages.size === 0) return { problems: ["[empty-input] no built page"] };
+  return { problems: [...pages].flatMap(([key, html]) => ogProblems(key, html)) };
+};
+
+/** The tags a clean page of `title` at `key` carries, by tag name. */
+const ogTagsOf = (key, title) => {
+  const path = urlPathOf(key);
+  const image = ogImageUrl(path, title);
+  const alt = ogImageAlt(title);
+  return {
+    "og:type": "website",
+    "og:site_name": "Qadi",
+    "og:title": title,
+    "og:url": `https://qadi.dev${path}`,
+    "og:image": image,
+    "og:image:width": "1200",
+    "og:image:height": "630",
+    "og:image:alt": alt,
+    "twitter:card": "summary_large_image",
+    "twitter:image": image,
+    "twitter:image:alt": alt,
+  };
+};
+
+/** A page holding `tags` (a `null` omits one), then the raw markup `extra`; values are escaped as Astro writes them. */
+const ogHtml = (tags, extra = "") =>
+  `<html><head>${Object.entries(tags)
+    .filter(([, content]) => content !== null)
+    .map(([name, content]) => `<meta ${name.startsWith("og:") ? "property" : "name"}="${name}" content="${content.replace(/&/g, "&amp;")}">`)
+    .join("")}${extra}</head><body></body></html>`;
+
+/** One planted page: the clean tags of `title` at `key`, with `edits` over them and `extra` markup after. */
+const plantedOg = (label, expect, key, title, edits = {}, extra = "") => ({
+  label,
+  input: { pages: new Map([[key, ogHtml({ ...ogTagsOf(key, title), ...edits }, extra)]]) },
+  expect,
+});
+
+const UPGRADING = "/docs/reference/upgrading/index.html";
+
+/** Controls that must pass and the planted pages that must each fail with the prefix given. */
+export const OG_META_SELF_CHECK = Object.freeze([
+  plantedOg("a clean standalone page", [], "/compare/index.html", "Compare — Qadi"),
+  plantedOg("a clean docs page whose title has an ampersand", [], "/docs/concepts/subject-sets/index.html", "Subject Sets & Review Queries"),
+  plantedOg("a clean 404 on the site card", [], "/404.html", "404"),
+  plantedOg("a clean versioned title on the site card", [], UPGRADING, "Upgrading to 0.11"),
+  plantedOg("a relative og:image", '[og-meta] /compare/: og:image "/og/compare.png" is not absolute', "/compare/index.html", "Compare — Qadi", {
+    "og:image": "/og/compare.png",
+  }),
+  plantedOg(
+    "a versioned title with its own card",
+    '[og-meta] /docs/reference/upgrading/: og:image is "https://qadi.dev/og/docs/reference/upgrading.png"',
+    UPGRADING,
+    "Upgrading to 0.11",
+    { "og:image": "https://qadi.dev/og/docs/reference/upgrading.png" },
+  ),
+  plantedOg(
+    "another page's card",
+    '[og-meta] /compare/: og:image is "https://qadi.dev/og/features.png"',
+    "/compare/index.html",
+    "Compare — Qadi",
+    { "og:image": "https://qadi.dev/og/features.png" },
+  ),
+  plantedOg("twitter:card summary", '[og-meta] /compare/: twitter:card is "summary"', "/compare/index.html", "Compare — Qadi", { "twitter:card": "summary" }),
+  plantedOg("a missing og:image", "[og-meta] /compare/: 0 og:image tags", "/compare/index.html", "Compare — Qadi", { "og:image": null }),
+  plantedOg("a repeated og:title", "[og-meta] /compare/: 2 og:title tags", "/compare/index.html", "Compare — Qadi", {}, '<meta property="og:title" content="Compare">'),
+  plantedOg("a twitter:image that differs", '[og-meta] /compare/: twitter:image is "https://qadi.dev/og/features.png"', "/compare/index.html", "Compare — Qadi", {
+    "twitter:image": "https://qadi.dev/og/features.png",
+  }),
+  plantedOg("a wrong image width", '[og-meta] /compare/: og:image:width is "630"', "/compare/index.html", "Compare — Qadi", { "og:image:width": "630" }),
+  plantedOg("an og:title that is only the suffix", "[og-meta] /compare/: [og-card]", "/compare/index.html", "Compare — Qadi", { "og:title": " — Qadi" }),
+  { label: "empty input", input: { pages: new Map() }, expect: "[empty-input]" },
+]);
+
+/** The labels of the planted cases that were not judged as expected; a table holding no planted case is itself one. */
+export const runOgMetaSelfCheck = () =>
+  OG_META_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : OG_META_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkOgMeta(input);
         return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
       }).map(({ label }) => label);

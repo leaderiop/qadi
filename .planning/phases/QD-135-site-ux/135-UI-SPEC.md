@@ -33,7 +33,7 @@ created: "2026-12-07"
 | The hero code panel | `Hero.astro`, `landing.css` | landing |
 | The blog in the brand fonts | `src/pages/blog/*` on the shell | standalone |
 | The search dialog on standalone pages | the shell (D-15) | standalone |
-| The og card, the favicon, the apple-touch icon | `src/pages/og/[...slug].png.ts`, `public/favicon.svg`, a build-rendered `apple-touch-icon.png` | all |
+| The og card, the favicon, the apple-touch icon | `src/pages/og/[...route].ts`, `public/favicon.svg`, a build-rendered `apple-touch-icon.png` | all |
 | The branded docs 404 | `src/content/docs/404.md` (splash) | docs |
 
 ---
@@ -90,7 +90,7 @@ New building blocks (names are decided autonomously; the roles are the contract)
 | `src/components/MobileMenuFooter.astro` (Starlight override) | The same link list and GitHub, as menu rows, at the foot of the docs mobile menu (D-16). Replaces Starlight's social icons, theme and language selects |
 | `src/components/ArabicWordmark.astro` | The wordmark (D-02): `<span class="wordmark-ar" lang="ar" dir="rtl">قاضي</span>` then `<span class="wordmark-gloss">· the judge</span>`. One component, used in the header and the footer |
 | `src/data/site-nav.js` | The one exported link list (D-14) and the active-link rule, read by `SiteNav`, `MobileMenuFooter`, the `[site-header]` gate and the e2e spec |
-| `src/pages/og/[...slug].png.ts` | The og cards (D-18) |
+| `src/pages/og/[...route].ts` | The og cards (D-18) |
 | `src/content/docs/404.md` | The branded 404 (D-20) |
 
 ---
@@ -117,7 +117,7 @@ Exceptions, each with its reason:
 4. **Mark and icon sizes**: the header star 28px, the footer star 24px (both shipped), the search and GitHub icons 16px, the hamburger 16px; glyph sizes, not spacing.
 5. **The hero code region's padding** is 24px inline and top, 16px bottom (was 22px all round, off the scale; the 2px it adds at the top is inside the height budget).
 6. **The rail label's show breakpoint, `118rem`**, is a measure computed below, not a spacing step.
-7. **The og card** is a 1200×630 image: 80px padding, a 96px logo, 24px between blocks, an 8px bottom line. Image pixels, stated so the executor does not guess.
+7. **The og card** is a 1200×630 image: 80px padding, a 96px logo, 80px between the logo and the title (the renderer's fixed gap under the logo; amended in plan 11: not expressible in astro-og-canvas 0.13.3), an 8px bottom line. Image pixels, stated so the executor does not guess.
 8. **The apple-touch icon**: 180×180, the mark 120px centred (30px each side).
 
 ---
@@ -144,7 +144,7 @@ Placement and rules:
 - **Docs pages** keep Starlight's own type scale for content; only the header, the mobile-menu footer, the skip link and the 404's actions are this contract's.
 - **The 134 landing assertions are amended, not loosened**: the computed font-weight set on the landing is 400 and 600 **plus 500 on `[lang="ar"]` only**; the computed font-size set gains nothing (the Arabic is 15, a landing role).
 - **Blog code**: Expressive Code blocks on the blog render in IBM Plex Mono at 13px (today their family is `var(--__sl-font-mono)`, undefined outside Starlight, so they fall to an unbranded face). The font is set in one place, Expressive Code's `codeFontFamily`, so docs and blog agree. Their colours are the docs' theme, unchanged (see "Needs a decision" 9).
-- **The og card** (image, not CSS): title Marcellus 64px, line-height 1.2, at most two lines in a 1040px measure (the longest title on the site today, 42 characters, takes two); wordmark line 40px, "qadi" in Marcellus and قاضي in IBM Plex Sans Arabic 500, one renderer family stack with the Latin face first (research STACK.md: the family names carry the weight, e.g. "IBM Plex Sans Arabic Medium"; read the real names from the renderer's "Loaded N font families" line).
+- **The og card** (image, not CSS): title Marcellus 64px, line-height 1.2, at most two lines in a 960px measure (the text measure is the card width minus the padding on both sides and once more, 1200 − 3 × 80, fixed by the renderer; amended in plan 11: not expressible in astro-og-canvas 0.13.3; the site card's title, 42 characters, takes two lines, and the longest docs title, "Subject Sets & Review Queries", takes one); wordmark line 40px, "qadi" in Marcellus and قاضي in IBM Plex Sans Arabic 500, one renderer family stack with the Latin face first (research STACK.md: the family names carry the weight, e.g. "IBM Plex Sans Arabic Medium"; read the real names from the renderer's "Loaded N font families" line).
 
 ---
 
@@ -338,7 +338,7 @@ If plan 1's spike shows Starlight's `Search` renders outside a Starlight route, 
 
 ## Share previews, icons and the 404 (SUX-06, D-17 to D-20)
 
-**The og card** (1200×630 PNG per page, `astro-og-canvas`): Ink ground (`[12, 16, 22]`), padding 80px, a Seal Gold 8px line along the bottom edge (one straight line, no curves). Top to bottom, as the renderer stacks them: the star mark at 96px (a PNG rendered at build from the same star SVG as the favicon, through the declared `sharp`; the renderer does not read SVG); 24px; **the card title**, Marcellus 64px / 1.2, Parchment, at most two lines; 24px; **the wordmark line "qadi قاضي"**, 40px, Seal Gold, families `["Marcellus", "IBM Plex Sans Arabic Medium"]` (Latin first). Nothing else: no description, no version, no count, no date, no URL.
+**The og card** (1200×630 PNG per page, `astro-og-canvas`): Ink ground (`[12, 16, 22]`), padding 80px, a Seal Gold 8px line along the bottom edge (one straight line, no curves). Top to bottom, as the renderer stacks them: the star mark at 96px (a PNG rendered at build from the same star SVG as the favicon, through the declared `sharp`; the renderer does not read SVG); 80px (the renderer's fixed gap under the logo; amended in plan 11: not expressible in astro-og-canvas 0.13.3); **the card title**, Marcellus 64px / 1.2, Parchment, at most two lines in a 960px measure (padding 80); the renderer's own empty line (one third of the padding in size, twice); **the wordmark line "qadi قاضي"**, 40px, Seal Gold, families `["Marcellus", "IBM Plex Sans Arabic Medium"]` (Latin first). Nothing else: no description, no version, no count, no date, no URL.
 
 | Rule | Contract |
 |------|----------|
