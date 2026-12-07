@@ -84,3 +84,19 @@ All passed after the last commit: `pnpm typecheck`; `pnpm lint` (exit 0; the war
 _Fixed: 2026-12-07_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+## Iteration 2: owner-approved follow-ups (2026-12-07)
+
+Two follow-ups the owner approved on 2026-12-07. The owner also approved "Keep fifteen" for the five pins iteration 1 updated for WR-04 (the options count and `credentials` shape pins listed under "Pins made false by the WR-04 decision"); they stay as iteration 1 left them.
+
+| Finding | Commit | Status |
+| ------- | ------ | ------ |
+| IN-03 widen `DevtoolsLoad` with an `"options"` stage | e55593993 | fixed |
+| WR-02 remainder: harden the live stream's `headers` | c8a7c9990 | fixed: requires human verification (logic) |
+
+- **IN-03:** `Failed`'s stage is now the closed `"probe" | "chunk" | "options"` (`Options.ts`). A model that refuses the options it is handed at load reports `Failed { stage: "options" }` (`OnDemand.ts`); its error still goes to the page's handler. A failed import still reports `"chunk"`; the existing rejected-import test is unchanged and passes. Updated with it: the type pin in `packages/devtools-ui/test/surface.tst.ts` (owner-approved), BEH-QD-967 (listing and requirements), ADR-QD-245, `spec/overview.md`, the package README, the website page, the CCR-QD-555 row in `spec/README.md`, and a new `.changeset/devtools-load-options-stage.md` (file only, not versioned). Test: the iteration 1 test "a model that refuses the options at load" in `packages/devtools-ui/test/OnDemand.test.ts` (added in iteration 1 for IN-03, not a pre-existing pin) now asserts `{ _tag: "Failed", stage: "options" }` instead of `"chunk"`. That one expectation changed, because it is the behavior the widening changes. Traceability needed no edit.
+- **WR-02 remainder:** in `packages/devtools/src/model/StreamSource.ts`, `connect` runs the host's `headers` through `Effect.exit`. A failure or defect is a failed attempt: no request, `SourceState.Disconnected` with `DisconnectCause.Transport()`, so the loop backs off and asks again. An interruption passes through, as in `fetchDiagnostics`. New test in `StreamSource.test.ts` (dying headers: state `Disconnected Transport`, no request; after the backoff the next attempt runs, carries its own header and reaches `Connected`). It fails against the previous source. No existing expectation was changed. Also: BEH-QD-916 text in `spec/behaviors/27-devtools-timeline.md` (revision 1.26), the `StreamSource.test.ts` traceability row, CCR-QD-555 row, the `headers` option doc, and `.changeset/devtools-stream-headers-contained.md` (file only).
+
+**Where verification ran:** the main checkout on branch `devtools`, no worktree. All passed after the last commit: `pnpm typecheck`; `pnpm lint` (exit 0, warnings only in untracked `.codex/`); `node scripts/check-house-style.mjs` (894 files clean); `vitest run packages/devtools packages/devtools-ui packages/react` (241 files, 4331 passed); `pnpm test:tstyche` (109 files, 601 passed, 2 skipped); `pnpm spec:examples` (137); `pnpm spec:website-examples` (121); `pnpm spec:gates`; `pnpm spec:claims`; `pnpm spec:api` (1168 exports); `node scripts/spec-revise.mjs --check`; `verify-traceability.sh --strict` (PASS 21, FAIL 0, SKIP 0).
+
+_Iteration 2 fixer: Claude (gsd-code-fixer)_
