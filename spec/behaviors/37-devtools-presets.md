@@ -571,14 +571,15 @@ and check 3d's eager probe runs under that condition), `packages/devtools-ui/tes
 
 ```
 REQUIREMENT: The on-demand and eager mounts MUST keep their state in closures and the existing module-scope `const`
-             `WeakMap` (`MountRecord.ts`). No property MAY be written to `globalThis`, `window`, `self`, `global` or
-             `document.defaultView`, no `Symbol.for` key MAY be minted, and no hook object MAY exist. Loading the
+             `WeakMap` (`MountRecord.ts`). No property MAY be written to `globalThis`, `window`, `self`, `global`, `top`, `parent`, `frames`,
+             `opener` or `document.defaultView`, no `Symbol.for` key MAY be minted, and no hook object MAY exist. Loading the
              dock MUST add no own property name and no own symbol to the page's global object.
 
 REQUIREMENT: `scripts/check-house-style.mjs`'s `no-global-write` rule MUST refuse, in `packages/*/src`, each write form
              of those targets (an assignment of any operator, `++` and `--`, `delete`, a destructuring or loop
              target, and the calls `Object.assign`, `Object.defineProperty`, `Object.defineProperties`,
-             `Reflect.set`, `Reflect.defineProperty` and `Reflect.deleteProperty`) and any `Symbol.for` call. It MUST have no budget, because there is no legitimate write to budget.
+             `Object.setPrototypeOf`, `Reflect.set`, `Reflect.defineProperty`, `Reflect.deleteProperty` and
+             `Reflect.setPrototypeOf`) and any `Symbol.for` call. It MUST have no budget, because there is no legitimate write to budget.
 ```
 
 The rule reads each file through TypeScript's own parse (`scripts/lib/global-write-scan.mjs`, run as a child under a timeout), is

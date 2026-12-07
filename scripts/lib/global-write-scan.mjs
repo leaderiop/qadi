@@ -9,13 +9,13 @@
  * write to a global object as `{ "line", "form" }`, where `form` names the write.
  *
  * What it refuses is a write to a property of a global object. A global object is the free
- * identifier `globalThis`, `window`, `self` or `global`, or `document.defaultView` (by dotted
+ * identifier `globalThis`, `window`, `self`, `global`, `top`, `parent`, `frames` or `opener`, or `document.defaultView` (by dotted
  * or element access), and a write to its property at any depth (`window.a.b = 1` writes the
  * property of `window.a`, itself a property of `window`) counts. The forms are an assignment
  * (`=`, every compound assignment, `??=`, `||=`, `&&=`, one inside a destructuring target or as
  * the variable of a `for...in` or `for...of`), `++` and `--`, `delete`, and a call of
- * `Object.defineProperty`, `Object.defineProperties`, `Object.assign`, `Reflect.set`,
- * `Reflect.defineProperty` or `Reflect.deleteProperty` whose first argument is such a global
+ * `Object.defineProperty`, `Object.defineProperties`, `Object.assign`, `Object.setPrototypeOf`, `Reflect.set`,
+ * `Reflect.defineProperty`, `Reflect.deleteProperty` or `Reflect.setPrototypeOf` whose first argument is such a global
  * object or a property of one. Separately, any `Symbol.for(...)` call is refused, because the
  * global symbol registry is shared by every realm on the page.
  *
@@ -35,11 +35,12 @@ import { join } from "node:path";
 import { nameServerPids } from "./typescript-server-child.mjs";
 
 const [dir, ...files] = process.argv.slice(2);
-const GLOBAL_NAMES = new Set(["globalThis", "window", "self", "global"]);
+// `top`, `parent`, `frames` and `opener` are the other `WindowProxy` globals: each is a global object of its own page or frame.
+const GLOBAL_NAMES = new Set(["globalThis", "window", "self", "global", "top", "parent", "frames", "opener"]);
 // Each owner's methods that write to the object in their first argument.
 const WRITING_CALLS = {
-  Object: new Set(["defineProperty", "defineProperties", "assign"]),
-  Reflect: new Set(["set", "defineProperty", "deleteProperty"]),
+  Object: new Set(["defineProperty", "defineProperties", "assign", "setPrototypeOf"]),
+  Reflect: new Set(["set", "defineProperty", "deleteProperty", "setPrototypeOf"]),
 };
 
 try {

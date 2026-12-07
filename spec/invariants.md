@@ -6228,13 +6228,13 @@ Under the on-demand mount (every build condition but `development`), the code th
 
 ## INV-QD-483: No package source writes a property of a global object or mints a `Symbol.for` key
 
-Nothing in `packages/*/src` assigns to, deletes, defines or sets a property of `globalThis`, `window`, `self`, `global` or `document.defaultView`, and nothing calls `Symbol.for`. A mount keeps its state in closures and in a module-scope `const` `WeakMap`, so loading the dock leaves the page's own global names and symbols as they were.
+Nothing in `packages/*/src` assigns to, deletes, defines or sets a property of `globalThis`, `window`, `self`, `global`, `top`, `parent`, `frames`, `opener` or `document.defaultView`, and nothing calls `Symbol.for`. A mount keeps its state in closures and in a module-scope `const` `WeakMap`, so loading the dock leaves the page's own global names and symbols as they were.
 
 **Source**: `scripts/check-house-style.mjs` (`no-global-write`) and `scripts/lib/global-write-scan.mjs` (the syntax-tree reading, scope-aware, with no budget). Specified in BEH-QD-969 (ADR-QD-245).
 
 **Implication**: a write to a global is shared by every copy of the library on the page and by every host script, so two bundler module graphs would share it and a host could read or forge it; a `Symbol.for` key is a global registry entry any script can mint. The rule has no budget because there is no legitimate write to budget; process-wide uniqueness across module graphs stays the host's, which pins the one value the server preset returns.
 
-**Enforcement**: the `no-global-write` rule, which reads every `packages/*/src` file and proves itself on every run with 45 plants (34 forms, 11 controls, `[no-global-write-self-test]`); and the global-diff specs of the three examples' production e2e, which compare `Object.getOwnPropertyNames` and `Object.getOwnPropertySymbols` of `window` before and after the load, because a dependency's write is outside the rule's reach. Not read by the rule: an alias of a global, a computed key or method, a `declare`d global.
+**Enforcement**: the `no-global-write` rule, which reads every `packages/*/src` file and proves itself on every run with 52 plants (40 forms, 12 controls, `[no-global-write-self-test]`); and the global-diff specs of the three examples' production e2e, which compare `Object.getOwnPropertyNames` and `Object.getOwnPropertySymbols` of `window` before and after the load, because a dependency's write is outside the rule's reach. Not read by the rule: an alias of a global, a computed key or method, a `declare`d global.
 
 **Related**: [BEH-QD-969](behaviors/37-devtools-presets.md#beh-qd-969-the-presets-write-nothing-to-a-global-object-and-mint-no-symbolfor-key), [ADR-QD-245](decisions/245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md), [INV-QD-388](#inv-qd-388-the-library-holds-one-rebindable-module-scope-binding-the-production-instrumentation-latch)
 
