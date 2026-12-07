@@ -37,7 +37,7 @@ const counted = (count: number, one: string, many: string): string =>
 const blockerSentence: (blocker: WhyNotBlocker) => string = WhyNotBlocker.$match({
   DenyRowMatched: ({ label }) => `A deny row matched: ${label}`,
   NegatedHeld: ({ label }) => `A negated requirement held: not ${label}`,
-  DenyRowUndetermined: () => "",
+  DenyRowUndetermined: ({ label }) => `A deny row could not be established: ${label}`,
 });
 
 const summary = ({ branches, blockers, omitted }: Denied): string => {
@@ -80,7 +80,9 @@ export const whyNotText: WhyNotText = {
   denied: (leaf) => `✕ denied: ${leaf.label}`,
   neverAsked: (leaf) => `○ never asked: ${leaf.label}`,
   undetermined: (leaf) => `! could not be established: ${leaf.label}`,
-  blocker: (blocker) => `✕ ${blockerSentence(blocker)}`,
+  // An undetermined row is a warning, as an undetermined leaf is, not a refusal that held.
+  blocker: (blocker) =>
+    `${blocker._tag === "DenyRowUndetermined" ? "!" : "✕"} ${blockerSentence(blocker)}`,
   omitted: ({ omitted, bound }) =>
     omitted === 0
       ? undefined

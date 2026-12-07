@@ -17,8 +17,9 @@ import type { TimelineEntry } from "./Timeline.ts";
 /**
  * Something that stopped a part from allowing, which no alternative removes.
  *
- * A negated requirement whose inner part held and a deny row whose condition matched are not
- * branches: satisfying them would be the wrong fix, as `remedyEdits` already treats them.
+ * A negated requirement whose inner part held, a deny row whose condition matched and a deny row
+ * whose condition could not be established are not branches: satisfying them would be the wrong
+ * fix, as `remedyEdits` already treats the first two.
  */
 export type WhyNotBlocker = Data.TaggedEnum<{
   DenyRowMatched: { readonly path: string; readonly label: string };
@@ -137,7 +138,9 @@ const leaves: Reading<InspectNode> = {
 };
 
 /**
- * What no alternative removes: a denied `Negated`, and a `Deny` row whose condition held.
+ * What no alternative removes: a denied `Negated`, a `Deny` row whose condition held, and a `Deny` row
+ * whose condition could not be established (its `Trace.undetermined` mark, ADR-QD-214), where the
+ * table refused rather than guess.
  *
  * Read only through denied nodes, and never into a blocker or a `Deny` row, whose condition
  * allowing or denying says nothing about a part that could have allowed.
@@ -161,8 +164,14 @@ const blockers: Reading<WhyNotBlocker> = {
     node.status === "Denied"
       ? {
           emit: node.children
-            .filter((row) => row.effect === "Deny" && row.status === "Allowed")
-            .map((row) => WhyNotBlocker.DenyRowMatched({ path: row.path, label: row.label })),
+            .filter((row) => row.effect === "Deny")
+            .flatMap((row): ReadonlyArray<WhyNotBlocker> =>
+              row.status === "Allowed"
+                ? [WhyNotBlocker.DenyRowMatched({ path: row.path, label: row.label })]
+                : row.status === "Denied" && row.undetermined
+                  ? [WhyNotBlocker.DenyRowUndetermined({ path: row.path, label: row.label })]
+                  : [],
+            ),
           descend: node.children.filter((row) => row.effect !== "Deny"),
         }
       : nothing,
