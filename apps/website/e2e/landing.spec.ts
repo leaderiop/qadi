@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import * as Effect from "effect/Effect";
 import { runSql } from "../src/playground/engine.js";
 import { presetTexts } from "../src/playground/view.js";
@@ -420,6 +420,18 @@ for (const width of [1440, 390]) {
     expect(cut).toStrictEqual([]);
   });
 }
+
+test("UI 134: the API table's two call colours are a legend, each chip in the colour of the calls it names", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const colorOf = (locator: Locator) => locator.first().evaluate((el) => getComputedStyle(el).color);
+  const api = page.locator("#api");
+  const reporting = await colorOf(api.locator("span", { hasText: /^reporting:/ }));
+  const enforcing = await colorOf(api.locator("span", { hasText: /^enforcing:/ }));
+  expect(reporting).not.toBe(enforcing);
+  const callCell = (call: string) => api.locator(`tr.api-row:has(td:text-is("${call}")) td:first-child`);
+  for (const call of ["decide", "check"]) expect(await colorOf(callCell(call))).toBe(reporting);
+  for (const call of ["assert", "enforce", "enforceProjected", "filter"]) expect(await colorOf(callCell(call))).toBe(enforcing);
+});
 
 /** The tooltip a rail dot would show: `visibility` of its `::after`, which is `hidden` until hover or keyboard focus. */
 const railTips = (page: Page) =>
