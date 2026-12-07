@@ -1,6 +1,6 @@
 /**
  * The Changes tab: the questions whose decision changed between two marked log points, the scope of what was
- * compared, and both explanations side by side (BEH-QD-989, DVEXP-05, ADR-QD-246).
+ * compared, and both explanations side by side (BEH-QD-988, DVEXP-05, ADR-QD-246).
  *
  * The panel paints what `ChangesSession` holds and decides nothing (INV-QD-478): the diff is `timelineDiff`'s,
  * every sentence is `timelineDiffText`'s, and which side is point A, which node flipped and which scope line

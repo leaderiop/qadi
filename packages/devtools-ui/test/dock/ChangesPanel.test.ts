@@ -42,7 +42,7 @@ const deniedThenAllowed = () => [
 
 const status = (dock: MountedDock): string | undefined => dock.root.querySelector("[role=status]")?.textContent ?? undefined;
 
-describe("the Changes tab opens on a compare and lists what changed (BEH-QD-989, DVEXP-05)", () => {
+describe("the Changes tab opens on a compare and lists what changed (BEH-QD-988, DVEXP-05)", () => {
   it("marks the denial as point A, compares the allow, and reads the one question whose verdict changed", async () => {
     const dock = await mountOpen(deniedThenAllowed());
 
@@ -83,7 +83,7 @@ const compared = async (records: ReadonlyArray<ReturnType<typeof decisionRecord>
   return dock;
 };
 
-describe("every state the Changes tab can be in (BEH-QD-989, DVEXP-05)", () => {
+describe("every state the Changes tab can be in (BEH-QD-988, DVEXP-05)", () => {
   it("shows the empty card with its title, body and fix while no point A is marked", async () => {
     const dock = await mountOpen(deniedThenAllowed());
     await goTo(dock, /^Changes/);
@@ -203,7 +203,7 @@ describe("every state the Changes tab can be in (BEH-QD-989, DVEXP-05)", () => {
   });
 });
 
-describe("both explanations side by side (BEH-QD-989, DVEXP-05)", () => {
+describe("both explanations side by side (BEH-QD-988, DVEXP-05)", () => {
   const flipping = async () => {
     const policy = anyOf([hasRole("admin"), hasRole("editor")]);
     const first = await evaluatedRecord(policy, [], 1_000);
@@ -278,7 +278,7 @@ describe("both explanations side by side (BEH-QD-989, DVEXP-05)", () => {
   });
 });
 
-describe("the Changes tab's rules (BEH-QD-989, UI-SPEC Changes tab)", () => {
+describe("the Changes tab's rules (BEH-QD-988, UI-SPEC Changes tab)", () => {
   const rule = (selector: string, options: Parameters<typeof declarationsOf>[2] = {}) => declarationsOf(ISLAND_CSS, selector, options);
 
   it("tints the flipped node's row with the warn tint", () => {

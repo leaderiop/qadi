@@ -80,7 +80,7 @@ const diffOf = (view: ChangesView): ShownDiff => {
   return view.diff;
 };
 
-describe("the Changes view's cards (BEH-QD-989)", () => {
+describe("the Changes view's cards (BEH-QD-988)", () => {
   it("reads `No comparison yet.` with no point, and then `Point A is marked.` naming the row with A alone", () => {
     const { changes, points, timeline } = open(timelineOf([denied("ev-a", 1, { action: "read", resource: { id: "doc-1" } })]));
     expect(changes.view.getSnapshot()).toEqual(ChangesView.Card({ card: NO_COMPARISON }));
@@ -153,7 +153,7 @@ describe("the Changes view's cards (BEH-QD-989)", () => {
   });
 });
 
-describe("the diff the session holds (BEH-QD-989, DVEXP-05)", () => {
+describe("the diff the session holds (BEH-QD-988, DVEXP-05)", () => {
   it("lists the question whose verdict changed and announces its summary when B is compared", () => {
     const { changes, points, tabs, timeline } = open(timelineOf([denied("ev-a", 1), allowed("ev-b", 2)]));
     points.mark(keyOf(timeline.getSnapshot(), "ev-a"));
@@ -270,7 +270,7 @@ describe("the diff the session holds (BEH-QD-989, DVEXP-05)", () => {
   });
 });
 
-describe("what was dropped between the two points (BEH-QD-989, INV-QD-470)", () => {
+describe("what was dropped between the two points (BEH-QD-988, INV-QD-470)", () => {
   const run = (script: (steps: ReturnType<typeof open>) => void) => {
     const first = timelineOf([denied("ev-a", 1)]);
     const steps = open(first);
@@ -367,7 +367,7 @@ describe("what was dropped between the two points (BEH-QD-989, INV-QD-470)", () 
   });
 });
 
-describe("the words the panel paints from real evaluations (BEH-QD-989)", () => {
+describe("the words the panel paints from real evaluations (BEH-QD-988)", () => {
   const compared = async (first: StoredRecord, second: StoredRecord) => {
     const steps = open(timelineOf([first, second]));
     steps.points.mark(keyOf(steps.timeline.getSnapshot(), first.record.evaluationId));

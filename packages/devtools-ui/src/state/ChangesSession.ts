@@ -1,6 +1,6 @@
 /**
  * What the Changes tab shows, as view state: the diff of the two marked points, the drop stamps it reads, and the
- * words and rules the panel paints (BEH-QD-989, DVEXP-05, ADR-QD-246).
+ * words and rules the panel paints (BEH-QD-988, DVEXP-05, ADR-QD-246).
  *
  * The session reads the points, the shown timeline and the drop ledger and holds one `ChangesView`: a card (no
  * point, point A alone, a point that left the log, the same row twice) or a `Diff`. The diff itself is
