@@ -9,6 +9,13 @@
  * page, the claims gate and the landing read the same definitions.
  */
 
+import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
+
+// What the data states about Qadi itself is read from the repository, so a cell about Qadi cannot outlive the release that
+// makes it false (`[compare-table]` and `[fact-literal]` hold the rest). "pre-1.0" is true exactly while the major is 0.
+const facts = readFacts(workspaceRoot(process.cwd()));
+const preOne = facts.version.startsWith("0.");
+
 /** @typedef {"yes" | "partial" | "no"} CellValue */
 
 /**
@@ -430,11 +437,11 @@ export const rows = [
     label: "Has a release numbered 1.0 or later",
     cells: {
       qadi: {
-        value: "no",
-        note: "Qadi is pre-1.0.",
+        value: preOne ? "no" : "yes",
+        ...(preOne ? { note: "Qadi is pre-1.0." } : {}),
         source: `${QADI_REPO}/packages/core/package.json`,
         checked: DAY,
-        evidence: 'packages/core/package.json: "version": "0.12.0".',
+        evidence: `packages/core/package.json: "version": "${facts.version}".`,
       },
       casl: {
         value: "yes",
@@ -509,10 +516,14 @@ export const whenNotToUse = [
     betterFit: fit("spicedb", "openfga"),
   },
   { situation: "You need a policy admin UI or central hot reload.", betterFit: fit("cerbos", "opa") },
-  {
-    situation: "You need a frozen API today. Qadi is pre-1.0.",
-    betterFit: "wait for a 1.0 release, or pin an exact version of each @qadi package.",
-  },
+  ...(preOne
+    ? [
+        {
+          situation: "You need a frozen API today. Qadi is pre-1.0.",
+          betterFit: "wait for a 1.0 release, or pin an exact version of each @qadi package.",
+        },
+      ]
+    : []),
   {
     situation: "You need simple role checks in a codebase that does not use Effect. The effect package is still a peer dependency, even for Promise callers.",
     betterFit: fit("casl", "casbin"),

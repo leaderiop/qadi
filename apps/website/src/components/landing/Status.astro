@@ -16,6 +16,8 @@ interface Props {
   unreleasedNames: string[];
 }
 const { facts, nodeFloor, peerExceptions, releasedNames, unreleasedNames } = Astro.props;
+// "pre-1.0" is true exactly while the shared version's major is 0.
+const preOne = facts.version.startsWith("0.");
 ---
 
   <!-- STATUS -->
@@ -24,7 +26,7 @@ const { facts, nodeFloor, peerExceptions, releasedNames, unreleasedNames } = Ast
     <div class="status-grid" style="display:grid;grid-template-columns:2fr 1fr;gap:24px;">
       <div style="padding:28px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
         <p style="font-size:15px;line-height:1.7;color:oklch(0.78 0.01 260);margin:0;max-width:68ch;">
-          Qadi is pre-1.0 and development continues, so the API may still move.{" "}
+          {preOne ? "Qadi is pre-1.0 and development continues, so the API may still move." : "Development continues."}{" "}
           {releasedNames.length === 0
             ? "No package is on npm yet."
             : <>{releasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono">{n}</span></>)} {releasedNames.length === 1 ? "is" : "are"} published on npm at {facts.version}.</>}

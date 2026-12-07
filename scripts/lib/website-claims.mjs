@@ -238,6 +238,12 @@ const FAMILIES = [
     read: (m, facts) => [{ fact: "version", value: m[1], expected: facts.version, agrees: m[1] === facts.version }],
   },
   {
+    // "pre-1.0" is true exactly while the shared version's major is 0: the landing derives it, and a page that types it
+    // (the comparison's cells, the docs) is held to the same fact.
+    re: /(?<![\w.-])pre-1\.0(?![\w-]|\.\d)/gi,
+    read: (m, facts) => [{ fact: "version", value: "pre-1.0", expected: facts.version, agrees: facts.version.startsWith("0.") }],
+  },
+  {
     // `v0.X` not followed by another `.digit`, so it never re-reads the prefix of `v0.X.Y`.
     re: /(?<![\w.-])v(0\.\d+)(?!\w|\.\d)/gi,
     read: (m, facts) => {
@@ -429,6 +435,7 @@ const CONTROL_BODY =
     "Requires Node 22 or later",
     "Node 20 is not supported",
     "release 0.11.0 changed the default",
+    "Qadi is pre-1.0",
     "The last npm release is 0.4.2; 2 pending changes will ship in the next release.",
   ) +'<p>A <b>com</b>mon <img alt="A diagram of the flow" src="/x.png"></p><script>var a = "compliant 99 packages";</script>';
 const site = ({
@@ -480,6 +487,7 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a gate count with no all or merge", "[fact-literal]", withText(`${GATES + 1} gates`)),
   planted("a gate count in words with no all or merge", "[fact-literal]", withText("eight gates")),
   planted("a minor off by one", "[fact-literal]", withText("v0.5")),
+  planted("pre-1.0 once the version's major is not 0", '[fact-literal] /index.html: "pre-1.0"', {}, undefined, 1, { ...FACTS, version: "1.0.0" }),
   planted("a pending count off by one", "[fact-literal]", withText("3 pending changes")),
   planted("a pending count in words", "[fact-literal]", withText("one pending change")),
   planted("a release version after last npm release is", "[fact-literal]", withText("The last npm release is 0.4.1")),

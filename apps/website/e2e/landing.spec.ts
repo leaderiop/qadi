@@ -277,7 +277,7 @@ test("LAND-01: the lead states the peer range from the facts, and the actions ru
   expect(hrefs).toStrictEqual(["/docs/", "/playground/", "https://github.com/leaderiop/qadi"]);
   for (const path of ["/docs/", "/playground/"]) expect((await page.request.get(path)).status()).toBe(200);
   await expect(page.locator("#copy-install")).toBeVisible();
-  await expect(page.getByText(`v${facts.version} · pre-1.0`)).toBeVisible();
+  await expect(page.getByText(facts.version.startsWith("0.") ? `v${facts.version} · pre-1.0` : `v${facts.version} · `)).toBeVisible();
 });
 
 const PROBLEMS = [
