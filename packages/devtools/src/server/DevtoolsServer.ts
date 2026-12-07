@@ -16,6 +16,7 @@
 import type * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
 import { hasPermission, makeDecisionLog } from "@qadi/core";
 import type { DecisionSink, Permission, Policy, Redaction, SinkRecord } from "@qadi/core";
 import {
@@ -87,6 +88,61 @@ export interface DevtoolsServer {
 
 const ROUTE_ORDER: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics"];
 
+/** Membership tables: a route or deployment added to its union is a compile error here. */
+const ROUTE_NAMES: { readonly [R in DevtoolsRoute]: true } = {
+  decisions: true,
+  backlog: true,
+  permissions: true,
+  diagnostics: true,
+};
+const DEPLOYMENTS: { readonly [D in DevtoolsDeployment["deployment"]]: true } = { development: true, production: true };
+
+/** Twice the 5,000-record backlog Phase 128's journeys load, so one backlog answer and one ring stay bounded (ADR-QD-245). */
+const MAX_CAPACITY = 10_000;
+
+/** A value as a message names it: never an object's content, which may be a redaction or a token. */
+const named = (value: unknown): string =>
+  typeof value === "string" ? JSON.stringify(value) : value === null || typeof value !== "object" ? String(value) : "an object";
+
+const refuse = (field: string, rule: string, got: unknown): never => {
+  throw new Error(`devtoolsServer: ${field} must be ${rule}, got ${named(got)}`);
+};
+
+const fieldOf = (options: unknown, key: string): unknown =>
+  Predicate.hasProperty(options, key) ? options[key] : undefined;
+
+/** Refuses what the types refuse, for a caller the types do not reach (ADR-QD-245, ADR-QD-191). */
+const validate = (options: unknown): void => {
+  const environment = fieldOf(options, "environment");
+  if (typeof environment !== "string") refuse("environment", "a string", environment);
+  const redact = fieldOf(options, "redact");
+  if (!(Predicate.hasProperty(redact, "resource") && Predicate.hasProperty(redact, "subjectAttributes"))) {
+    refuse("redact", "a Redaction (write NO_REDACTION to declare none)", redact);
+  }
+  const permission = fieldOf(options, "permission");
+  if (!Predicate.isObject(permission)) refuse("permission", "a Permission", permission);
+  const deployment = fieldOf(options, "deployment");
+  if (typeof deployment !== "string" || !Object.hasOwn(DEPLOYMENTS, deployment)) {
+    refuse("deployment", '"development" or "production"', deployment);
+  }
+  if (deployment === "production") {
+    const allow = fieldOf(options, "allowInProduction");
+    if (!Array.isArray(allow) || allow.length === 0) {
+      refuse("allowInProduction", "a non-empty array of the routes to mount in production", allow);
+    } else {
+      for (const route of allow) {
+        if (typeof route !== "string" || !Object.hasOwn(ROUTE_NAMES, route)) {
+          refuse("allowInProduction", "routes among decisions, backlog, permissions and diagnostics", route);
+        }
+      }
+    }
+  }
+  const capacity = fieldOf(options, "capacity");
+  if (capacity !== undefined && !(Number.isInteger(capacity) && Number(capacity) >= 1 && Number(capacity) <= MAX_CAPACITY)) {
+    refuse("capacity", `an integer from 1 to ${MAX_CAPACITY}`, capacity);
+  }
+};
+
 /** The routes the deployment mounts, in `DevtoolsRoute` order and without repeats. */
 const mountedOf = (options: DevtoolsServerOptions): ReadonlyArray<DevtoolsRoute> =>
   options.deployment === "production"
@@ -101,6 +157,7 @@ const mountedOf = (options: DevtoolsServerOptions): ReadonlyArray<DevtoolsRoute>
  * by whichever runtime builds `layer` or `routes` first, and every other build reads the same one.
  */
 export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer => {
+  validate(options);
   const policy = options.policy ?? hasPermission(options.permission);
   const collector = collectPortCalls();
   // The outer effect only allocates the memo and reads no clock; whichever runtime first runs the
