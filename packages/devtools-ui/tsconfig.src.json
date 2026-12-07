@@ -21,6 +21,9 @@
     },
     {
       "path": "../devtools/tsconfig.src.json"
+    },
+    {
+      "path": "../http/tsconfig.src.json"
     }
   ]
 }

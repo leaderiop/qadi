@@ -6,7 +6,9 @@
  * cannot name an option that can never be right; `validateMountOptions` refuses the same
  * values from untyped code before anything moves.
  */
+import type * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
+import type * as Headers from "effect/http/Headers";
 import type { DockModelInputs } from "@qadi/devtools";
 
 /** Where the dock sits against the page. */
@@ -39,6 +41,21 @@ export interface MountDevtoolsOptions extends DockModelInputs {
   readonly unknownParents?: ReadonlyArray<string> | undefined;
   /** Usually the host's invalidate function. */
   readonly onInvalidate?: (() => void) | undefined;
+  /**
+   * The base of the host's devtools routes, such as `"/api"`: the mount streams `<url>/__decisions`,
+   * merges it with `source` when one is given, and polls `<url>/__diagnostics` for the server's reading.
+   *
+   * A host constant, never read from the page's URL or a query string: the page's session (a
+   * same-origin cookie, and `headers`) is sent to this address, so an address an attacker chose would
+   * receive it (T-123-09). A trailing `/` is trimmed. A reading the poll gets takes the place of `reading`
+   * while it is served.
+   */
+  readonly url?: string | undefined;
+  /**
+   * Request headers for both routes, such as an `authorization` token, run once per request so a
+   * refreshed token is the next request's. Sent only to `url`'s two routes and never placed in a URL.
+   */
+  readonly headers?: Effect.Effect<Headers.Input> | undefined;
   readonly shell?: ShellOptions;
 }
 

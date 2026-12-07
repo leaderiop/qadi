@@ -24,13 +24,15 @@ import * as PubSub from "effect/PubSub";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { makeDockModel, makeExternalStore } from "@qadi/devtools";
-import type { DockModel, ReadableStore } from "@qadi/devtools";
+import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions, ToggleKey } from "./Options.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
 import type { Preferences } from "./Preferences.ts";
+import { makePresetSource, pollReading, pollTargetOf, samePollTarget } from "./Preset.ts";
+import type { PollTarget } from "./Preset.ts";
 import { makeShellSessions } from "./state/Shell.ts";
 import type { ShellSessions } from "./state/Shell.ts";
 import { adoptIslandStyles } from "./styles/Stylesheet.ts";
@@ -112,9 +114,15 @@ export const nextFrame: Effect.Effect<void> = Effect.callback<void>((resume, _si
 const describeElement = (element: Element): string =>
   element.id === "" ? element.tagName : `${element.tagName}#${element.id}`;
 
-/** The model's own inputs: the host props and the shell are the renderer's, not the model's. */
-const modelInputsOf = ({ unknownParents: _p, onInvalidate: _i, shell: _s, ...inputs }: MountDevtoolsOptions) =>
-  inputs;
+/** The model's own inputs: the host props, the shell and the preset's address are not the model's. */
+const modelInputsOf = ({
+  unknownParents: _p,
+  onInvalidate: _i,
+  shell: _s,
+  url: _u,
+  headers: _h,
+  ...inputs
+}: MountDevtoolsOptions) => inputs;
 
 /**
  * Mounts the dock into `element` through `renderer` and returns its handle.
@@ -144,12 +152,43 @@ export const mountIsland = (
   const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(options.unknownParents);
   const onInvalidate = makeExternalStore<(() => void) | undefined>(options.onInvalidate);
   const panelFocus = makeExternalStore<number>(0);
+  // The preset's data path (DVPRE-02): the source it built, and the poll of the server's reading.
+  const presetSource = makePresetSource();
+  let current = options;
+  let polled: DiagnosticsReading | undefined;
+  let poll: { readonly target: PollTarget; readonly fiber: Fiber.Fiber<never> } | undefined;
+  // What the model is told for `next`: the preset's source in place of the host's, and the polled reading while served.
+  const inputsFor = (next: MountDevtoolsOptions, reading: DiagnosticsReading | undefined): DockModelInputs => ({
+    ...modelInputsOf(next),
+    source: presetSource(next),
+    reading: reading ?? next.reading,
+  });
+  const startPoll = (target: PollTarget | undefined) => {
+    if (poll !== undefined) Effect.runFork(Fiber.interrupt(poll.fiber));
+    polled = undefined;
+    poll =
+      target === undefined
+        ? undefined
+        : {
+            target,
+            fiber: Effect.runFork(
+              pollReading(target, (reading) => {
+                // An answer of a poll this mount has since replaced is not the current server's.
+                if (poll?.target !== target || (polled === undefined && reading === undefined)) return;
+                polled = reading;
+                model?.configure(inputsFor(current, polled));
+              }),
+            ),
+          };
+  };
 
   const program = Effect.gen(function* () {
     yield* Effect.acquireRelease(Effect.void, () => Effect.sync(() => host.remove()));
+    yield* Effect.addFinalizer(() => (poll === undefined ? Effect.void : Fiber.interrupt(poll.fiber)));
     const built = yield* makeDockModel({ nextFrame });
-    yield* Effect.try({ try: () => built.configure(modelInputsOf(options)), catch: (error) => new ModelRefusedInputs({ error }) });
+    yield* Effect.try({ try: () => built.configure(inputsFor(options, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
     model = built;
+    startPoll(pollTargetOf(options));
     yield* adoptIslandStyles(root, options.shell?.styleNonce);
     const storage = yield* pageStorage;
     const toggles = yield* Effect.acquireRelease(PubSub.unbounded<void>(), PubSub.shutdown);
@@ -205,7 +244,12 @@ export const mountIsland = (
     configure: (next) => {
       if (MOUNTED.get(element) !== handle) return;
       validateMountOptions(next);
-      model?.configure(modelInputsOf(next));
+      const target = pollTargetOf(next);
+      const restarts = !samePollTarget(poll?.target, target);
+      // The model refuses inputs before anything moves, so a refused configure leaves the poll as it was.
+      model?.configure(inputsFor(next, restarts ? undefined : polled));
+      current = next;
+      if (restarts) startPoll(target);
       shellSessions?.configure(next.shell);
       unknownParents.set(next.unknownParents);
       onInvalidate.set(next.onInvalidate);

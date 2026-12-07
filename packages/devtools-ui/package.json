@@ -51,7 +51,8 @@
   },
   "dependencies": {
     "@qadi/core": "workspace:^",
-    "@qadi/devtools": "workspace:^"
+    "@qadi/devtools": "workspace:^",
+    "@qadi/http": "workspace:^"
   },
   "peerDependencies": {
     "effect": "catalog:peerUi",

@@ -441,6 +441,9 @@ importers:
       '@qadi/devtools':
         specifier: workspace:^
         version: link:../devtools
+      '@qadi/http':
+        specifier: workspace:^
+        version: link:../http
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
