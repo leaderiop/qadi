@@ -1,8 +1,8 @@
 ---
 phase: QD-135-site-ux
-reviewed: 2026-12-07T17:18:36Z
+reviewed: 2026-12-07T17:46:06Z
 depth: standard
-iteration: 4
+iteration: 5
 files_reviewed: 68
 files_reviewed_list:
   - apps/website/DESIGN.md
@@ -75,59 +75,101 @@ files_reviewed_list:
   - spec/process/definitions-of-done.md
 findings:
   critical: 0
-  warning: 1
-  info: 2
-  total: 3
-status: issues_found
+  warning: 0
+  info: 0
+  total: 0
+status: clean
 ---
 
 # Phase QD-135: Code Review Report
 
-**Reviewed:** 2026-12-07 (iteration 4, final, after the Info pass)
+**Reviewed:** 2026-12-07 (iteration 5, confirmation, after fix iteration 4)
 **Depth:** standard
 **Files Reviewed:** 68 in scope (diff `ca174c22c..HEAD`, `.planning/` and the lockfile excluded). This iteration re-read
-the files the Info pass touched: `HeaderSearch.astro`, `e2e/header.spec.ts`, `e2e/fixtures.ts`,
-`scripts/check-website-build.mjs`, `scripts/lib/website-build-warnings.mjs`, `src/data/og-card.js`,
-`test/og-card.test.ts`, `scripts/lib/website-head.mjs`, `scripts/lib/website-links.mjs`, `test/font-sources.test.ts`,
-`src/data/site-pages.js` and `test/site-nav.test.ts`. The rest is carried forward from iteration 3.
-**Status:** issues_found
+only what the three fix commits touch: `apps/website/src/components/HeaderSearch.astro` and
+`apps/website/e2e/header.spec.ts`. The rest is carried forward from iteration 4.
+**Status:** clean
 
 ## Summary
 
-I read the ten Info-pass commits, ff2e4c5cc to 6732685be, and measured the `#search` step in Chromium, Firefox and
-WebKit.
+I read the three fix commits and measured them in Chromium, Firefox and WebKit:
 
-**Build used.** `apps/website/dist` is timestamped 17:58:10. The last source commit, 6732685be, is from 17:58:02 and
-touches only `e2e/fixtures.ts`, which is not part of the build. So the dist was not rebuilt. Its HeaderSearch chunk
-(`HeaderSearch.astro_astro_type_script_index_0_lang.C0xOjItU.js`) contains the code of ff2e4c5cc and 19c15b0b9: the
-`readerActed` capture listeners, the `domContentLoadedEventEnd > 0` test, the `DOMContentLoaded` listener, and the
-narrowing handler's `.nav-toggle` focus.
+- ea02dc6b6 (WR-08)
+- 23708aecf (IN-10)
+- 9962a6cb7 (IN-11)
 
-**How it was measured.** The dist was served by a throwaway `python3 -m http.server` on port 4417, which I stopped
-afterwards. Ports 4321 and 4329 were not touched, and no Playwright suite was run, because its web server binds 4329.
-Nothing in the repository changed. Scripts in `/private/tmp/claude-502/s/093317744701/scratchpad/rev/`:
+**Build used.** The dist in `apps/website/dist` is current:
 
-- `iter4.mjs`: the WR-06 and WR-07 cases, a reader acting before the step, the retry reload, the docs shell, 1280 px,
-  and IN-09.
-- `iter4-gap.mjs`: keys pressed after the guard exists, and a reader acting while HeaderSearch's own chunk is late.
-- `iter4-ctrlk.mjs`: Ctrl+K while HeaderSearch's chunk is late.
-- `iter4-bar.mjs`: IN-02's classic bar.
+- **Inline script.** Every page with the dialog (`/`, `/features/`, `/docs/`, `/404.html`) carries the inline script
+  exactly once. It includes 23708aecf's modifier list (`AltGraph` is present), and the recorder is no longer `once`.
+- **Module chunk.** `HeaderSearch.astro_astro_type_script_index_0_lang.CWPREDIX.js` no longer has its own Ctrl+K stopper
+  or `readerActed` listeners. It reads `"searchActed" in document.documentElement.dataset`.
+- **Playground.** `/playground/` has no inline script and no `site-search`.
 
-Their output is in the matching `.out` files.
+**How it was measured.** The dist was served by a throwaway `python3 -m http.server` on port 4517, which I stopped
+afterwards. Ports 4321 and 4329 were not touched, and no Playwright suite was run. Nothing in the repository changed:
+`git status` shows only the two `.planning/` entries that were there at the start.
 
-To hold DOMContentLoaded back, the scripts append a slow module (1.5 s) to the document, as the new spec does. The
-toggle and the trigger are wired by then.
+Scripts and their output are in `/private/tmp/claude-502/s/093317744701/scratchpad/rev/`:
 
-**Result.** WR-07 holds wherever HeaderSearch's module has run before the reader acts, which is every case the spec
-covers. There is one gap: Starlight's Search is live before HeaderSearch's guards are installed. If HeaderSearch's
-chunk arrives late, a reader who opens and dismisses Search in that window gets it reopened. That is WR-07's harm again
-(WR-08). Two smaller findings:
+| Script | Output | What it covers |
+| ------ | ------ | -------------- |
+| `iter4.mjs` | `iter5-main.out` | WR-06, WR-07, WR-02's retry, IN-09, and the reader-acted cases |
+| `iter4-gap.mjs` | `iter5-gap.out` | WR-08's click case, keys after the guard exists, slow fonts |
+| `iter4-ctrlk.mjs` | `iter5-ctrlk.out` | WR-08's Ctrl+K case |
+| `iter4-bar.mjs` | `iter5-bar.out` | IN-11 |
+| `iter2.mjs` | `iter5-iter2.out` | CR-01, WR-01, the `#search` shells, no-JS |
+| `iter5-iter3.mjs` | `iter5-iter3.out` | iteration 3's step cases |
+| `iter5.mjs` | `iter5.out` | new for this iteration (see below) |
 
-- **IN-10.** The rule that any key counts as acting includes a bare Shift.
-- **IN-11.** The new classic-scrollbar spec cannot see a sideways overflow smaller than the bar.
+`iter5.mjs` covers four things:
 
-Every other Info-pass change holds. The three vitest files they touch pass (28 tests), and `check-website-links.mjs`
-passes against the dist (19 + 12 self-check cases, 51 pages).
+- a Ctrl+K swallowed by the stopper;
+- bare modifiers followed by a real key;
+- pages without the fragment;
+- the playground's link branch, with CSP messages collected.
+
+`iter5-iter3.mjs` is `iter3.mjs` without two cases written for iteration 3's load-time step: "menu toggled twice
+before load" and "self-opened before load". The step now runs at DOMContentLoaded, before Playwright's
+`domcontentloaded` returns, so those cases click a dialog that is already open and time out. `iter4.mjs` covers the
+same behaviour, with DOMContentLoaded held back so the reader can act first, and it passes. Its remaining cases all
+pass.
+
+`astro check` reports 0 errors, 0 warnings and 0 hints over 119 files.
+
+**Result.** WR-08, IN-10 and IN-11 hold in all three engines, and nothing that was resolved before has regressed.
+Reviewing the three diffs turned up no new defect.
+
+- **The inline script under a CSP.** The only page with a policy is the playground: a `<meta>` CSP with
+  `script-src 'self'`. It renders the link branch, so the inline script is never sent to it. In all three engines it
+  has no inline script and logs no CSP message. `csp.spec.ts` ("the built playground page holds no inline script")
+  already pins this. No page that renders the inline script has a CSP; `grep` finds none in `src`, `astro.config.mjs`
+  or `dist`. Starlight's `<Search />` already ships an inline script on those pages, so the change adds no new kind
+  of asset.
+- **The playground's link branch** is unchanged by these commits. It still links to `/docs/#search`, which opens the
+  dialog there.
+- **A Ctrl+K swallowed by the stopper does not count as the reader acting.** The stopper and the recorder are both
+  capture listeners on `window`, and the stopper is registered first, so its `stopImmediatePropagation` keeps the
+  recorder from seeing the `k`. The `Control`/`Meta` keydown before it is a modifier and is ignored. Measured on
+  `/features/#search`:
+
+  | Case | Mid state | End state |
+  | ---- | --------- | --------- |
+  | 390 px, DOMContentLoaded held back | no dialog, `searchActed` unset | menu and dialog open, dialog drawn |
+  | 1280 px, HeaderSearch's chunk 1.5 s late | no dialog, `searchActed` unset | dialog open and drawn |
+
+  Each case held in all three engines (WebKit pressed `Meta+k`). This is correct: the reader asked for Search, the
+  trigger had no box to answer, and the fragment then gives them Search. They are not left with nothing, and they never
+  get a modal that is not drawn. Once Escape or any other real key follows, the step only drops the fragment, as
+  `header.spec.ts`'s new `/features/` Ctrl+K spec pins.
+- **Other edges checked.** None needs a change:
+  - A `pointerdown` has no `key`, so it always counts as acting.
+  - The step's own synthetic `.nav-toggle.click()` and `button.click()` dispatch no `pointerdown`, so the step cannot
+    mark itself as acted.
+  - With the fragment absent the recorder is not installed, and `searchActed` stays unset after Tab and Ctrl+K on
+    `/`, `/features/`, `/docs/` and `/404.html`. No page error occurs in any engine.
+  - The recorder now lives for the whole page on a `#search` load and is never removed. It only sets an attribute,
+    which is harmless.
 
 Necessity was not assessed: the necessity reference lives under the other checkout, which this review may not read.
 So `necessity:` is omitted.
@@ -136,136 +178,81 @@ So `necessity:` is omitted.
 
 | Id | Title | Resolution | Evidence |
 | -- | ----- | ---------- | -------- |
-| CR-01 | The 404's mobile menu panel is clipped to a 40 px strip inside the docs header, and the page behind it is not inert | **Resolved** (fe06054d0) | Verified in iteration 2. Not touched since. |
-| WR-01 | Narrowing the window with the search dialog open leaves an inert page with no visible dialog | **Resolved** (b83611b60) | 19c15b0b9 reshaped the handler into an early return and kept the close. |
-| WR-02 | The search retry reloads a phone-width page into a closed menu with no dialog | **Resolved** (c0db54100) | At 390x844, with the index failing and `SiteNav` delayed 800 ms on the reload, the retry ends `open:true, frameH:842, hash:"", menu:"true"` in all three engines. At 1280 px on `/docs/` it ends `open:true, frameH:238`. |
-| WR-03 | `[build-warning]` cannot see a tagless Astro warning | **Resolved** (1123f932a) | e353ac901 changed only how the output is captured. The regex and the allow list are unchanged. |
+| CR-01 | The 404's mobile menu panel is clipped to a 40 px strip inside the docs header, and the page behind it is not inert | **Resolved** (fe06054d0) | Re-run (`iter5-iter2.out`): in all three engines the panel spans 68–844, the skip link and main frame are inert, and inert clears on Esc and on widening. |
+| WR-01 | Narrowing the window with the search dialog open leaves an inert page with no visible dialog | **Resolved** (b83611b60) | Re-run: `/404.html` closes the dialog, focus is on a `BUTTON`, nothing is inert; widening with the menu and dialog open leaves both closed. All three engines. |
+| WR-02 | The search retry reloads a phone-width page into a closed menu with no dialog | **Resolved** (c0db54100) | Re-run (`iter5-main.out`): at 390 px with `SiteNav` 800 ms late on the reload it ends `open:true, frameH:842, menu:"true"`; at 1280 on `/docs/` `open:true, frameH:238`. All three engines. |
+| WR-03 | `[build-warning]` cannot see a tagless Astro warning | **Resolved** (1123f932a) | Not touched since iteration 4. |
 | WR-04 | The DoD says `[arabic-wordmark]` holds weight 500; the gate does not check a weight | **Resolved** (4d38ccd26) | Not touched since. |
-| WR-05 | Without script, the 404 under 45rem shows a dead hamburger and no header links | **Resolved** (6e4d37c37) | Not touched since. |
-| WR-06 | `#search` relies on `setTimeout(0)` running after `SiteNav`'s module | **Resolved** (efe23ebcf; still holds after ff2e4c5cc) | All three engines ended with the dialog open, the fragment dropped, and the menu expanded at 390 px. Cases: `SiteNav` delayed 800 ms on `/features/#search`, `/404.html#search` and `/#search`; `Search` delayed 1200 ms; both delayed; `Search` delayed 1500 ms with `SiteNav` on time. Without a delay, all of `/features/`, `/404.html` and `/docs/` open at 390 px and at 1280 px (frame 842 / 238 px). |
-| WR-07 | `#search` waits for every font and image, then opens over whatever the reader has done meanwhile | **Resolved** (ff2e4c5cc), except a gap recorded as WR-08 | With every `.woff2` delayed 2.5 s, the dialog is open 9 ms (Chromium), 53 ms (Firefox) and 14 ms (WebKit) after DOMContentLoaded, with `loadEventEnd` still 0. Before the fix it opened at about 2530 ms. With DCL held back 1.5 s, two reader actions are left alone in all three engines, on `/features/` and `/docs/`: opening Search at 1280 and dismissing it with Esc leaves it closed; opening and closing the menu at 390 on `/features/` and `/404.html` leaves it closed with no dialog. In every case the fragment is dropped. The three new specs pin the `/features/` cases. |
-| IN-01 | The own-origin fixture is a floor, not a guarantee | **Partly fixed** (6732685be); the rest is **accepted** | `ws:`/`wss:` are gone from the scheme set, and the doc comment names all three blind spots. The `networkidle` teardown was not added. The reason given (the cost on every test, and a possible hang beside the playground's worker) is reasonable for a check the comment now calls a floor. The fix offered here allowed documenting the limit. |
-| IN-02 | No project exercises a classic scrollbar | **Resolved** (6f667888f), with a weak check recorded as IN-11 | Reproduced outside the suite: Chromium launched without `--hide-scrollbars`, with `html::-webkit-scrollbar{width:17px}`. `/features/` and `/docs/` lose 17 px at 720, 800, 960 and 1280 (`clientWidth` 703/783/943/1263), the header items share one row, and `scrollWidth == clientWidth`. |
-| IN-03 | The build gate mixes two streams and decodes each chunk alone | **Resolved** (e353ac901) | Each stream has its own `StringDecoder`, and the decoder is flushed on `end`. The text is read after `close`, which fires only after both streams have ended, so the flush is never missed. Both comments are corrected. |
-| IN-04 | The search probe only checks one file | **Skipped**, which is **accepted** | This review classed it as an acceptable recorded limit. The doc comment at `HeaderSearch.astro:67-72` says the one file is the check. The fix report also says a second probe "would change the retry behaviour that WR-02's spec pins". That reason is weak: requiring both files to answer would not change the retry path. The decision stands without it. |
-| IN-05 | The site origin is written in four places | **Resolved** (63554643a) | `ORIGIN` is exported once and both gates import it. `og-card.test.ts` pins it to `astro.config.mjs`'s `site:` and passes. |
-| IN-06 | `[head-asset]` checks an icon's type only when its href ends in `.svg` | **Resolved** (83a9c734e) | Every `rel=icon` must now be an `.svg` path with SVG bytes. A new planted case covers a second, PNG icon. The gate passes against the dist with 12 self-check cases. |
-| IN-07 | `font-sources.test.ts` cannot see three declaration forms | **Resolved** (b88db6fa0) | All three forms are planted and match. The value now stops at `{`, a deliberate exemption for the OG route's `font: { … }` option object, which is documented in the pattern's comment. `font-size:` and the other `font-*` properties cannot match, because `font` must be followed directly by `:` or `=`. |
-| IN-08 | A nested blog id fails the build with a misleading message | **Resolved** (8b9711d15) | `/blog/2026/launch/` gets the post's facts and `/blog/` stays the index. The test passes. |
-| IN-09 | The dialog's forced close on narrowing leaves focus on `body` | **Resolved** (19c15b0b9) | After an 844x390 → 390x844 resize on `/404.html` with the dialog open, the dialog is closed and `document.activeElement` is `.nav-toggle` in all three engines. The dialog's own `close` event fires later and calls `button.focus()`, which is a no-op because the trigger has no box, so the toggle keeps focus. |
+| WR-05 | Without script, the 404 under 45rem shows a dead hamburger and no header links | **Resolved** (6e4d37c37) | Re-run (`iter5-iter2.out`, no-JS): the 404's links sit at 80–176 and the toggle is `display:none`. |
+| WR-06 | `#search` relies on `setTimeout(0)` running after `SiteNav`'s module | **Resolved** (efe23ebcf) | Re-run: `SiteNav` 800 ms late on `/features/`, `/404.html` and `/`; `Search` late; both late; `Search` 1500 ms late with `SiteNav` on time. Every case ends with the dialog open and drawn (842 px), the fragment dropped and the menu expanded at 390 px, in all three engines. Without a delay, `/features/`, `/404.html` and `/docs/` open at 390 and 1280. |
+| WR-07 | `#search` waits for every font and image, then opens over whatever the reader has done meanwhile | **Resolved** (ff2e4c5cc, with WR-08 closing its gap) | Re-run with `.woff2` delayed 2.5 s: open 8 ms (Chromium), 14 ms (Firefox) and 10 ms (WebKit) after DOMContentLoaded, before `load`. With DOMContentLoaded held back 1.5 s, all of these are left alone in all three engines, with the fragment dropped: Search opened and dismissed at 1280 on `/features/` and `/docs/`; the menu opened and closed at 390 on `/features/` and `/404.html`. |
+| WR-08 | The `#search` step's reader guard is installed after Starlight's Search is live, so an action in between is not seen | **Resolved** (ea02dc6b6) | See "WR-08 in detail" below the table. |
+| IN-01 | The own-origin fixture is a floor, not a guarantee | **Partly fixed** (6732685be); the rest is **accepted** | Not reopened. |
+| IN-02 | No project exercises a classic scrollbar | **Resolved** (6f667888f; its weak check closed by IN-11) | Not touched beyond IN-11. |
+| IN-03 | The build gate mixes two streams and decodes each chunk alone | **Resolved** (e353ac901) | Not touched since. |
+| IN-04 | The search probe only checks one file | **Skipped**, which is **accepted** | Not reopened. |
+| IN-05 | The site origin is written in four places | **Resolved** (63554643a) | Not touched since. |
+| IN-06 | `[head-asset]` checks an icon's type only when its href ends in `.svg` | **Resolved** (83a9c734e) | Not touched since. |
+| IN-07 | `font-sources.test.ts` cannot see three declaration forms | **Resolved** (b88db6fa0) | Not touched since. |
+| IN-08 | A nested blog id fails the build with a misleading message | **Resolved** (8b9711d15) | Not touched since. |
+| IN-09 | The dialog's forced close on narrowing leaves focus on `body` | **Resolved** (19c15b0b9) | Re-run: after 844x390 → 390x844 on `/404.html` with the dialog open, it is closed and focus is on `.nav-toggle` in all three engines. |
+| IN-10 | Any key, including a bare modifier, counts as the reader having acted | **Resolved** (23708aecf) | See "IN-10 in detail" below the table. |
+| IN-11 | The classic-scrollbar spec measures sideways overflow against `innerWidth`, which includes the bar | **Resolved** (9962a6cb7) | See "IN-11 in detail" below the table. |
 
-## Warnings
+#### WR-08 in detail
 
-### WR-08: The `#search` step's reader guard is installed after Starlight's Search is live, so an action in between is not seen
+**The fix.** The Ctrl+K stopper and the recorder are now an `is:inline` classic script placed before `<Search />`
+(`HeaderSearch.astro:47-73`). A classic script runs at parse time, before any deferred module, so both guards exist
+before Starlight's Search module can define `site-search`. The module now only reads the `data-search-acted` flag on
+`<html>` (`:146`).
 
-**File:** `apps/website/src/components/HeaderSearch.astro:102-109, 127-128` (the guard); `:52-53` (the wrapper unhidden)
+**Measured.** HeaderSearch's chunk was delayed 1.5 s, in all three engines:
 
-**Issue:** Two capture listeners are installed by HeaderSearch's module, the second only inside the
-`whenDefined("site-search")` callback:
+| Page | Reader, before HeaderSearch runs | End state |
+| ---- | -------------------------------- | --------- |
+| `/docs/#search` | clicks the trigger, then Esc | dialog closed, fragment dropped (was open again in iteration 4) |
+| `/docs/#search` | Ctrl+K, then Esc | dialog closed, fragment dropped |
+| `/features/#search` | Ctrl+K | no dialog opens, nothing inert (`open:false, drawn:false, inert:0`); before the fix this opened a modal that was not drawn |
+| `/features/#search` | Ctrl+K, then Esc | dialog closed, fragment dropped |
 
-- the Ctrl+K stopper (lines 102-108);
-- the `readerActed` recorder (lines 127-128).
+**The specs.** Three new specs pin these cases: `/docs/` and `/features/` Ctrl+K+Esc, and `/docs/` click+Esc. Their
+`searchLive` wait (`site-search` defined) is sound: when the element is defined, the inline script has already run.
 
-Starlight's `Search` module comes first in document order. It defines `site-search`, enables the trigger and registers
-its own Ctrl+K handler. Modules download in parallel but run in order, so if HeaderSearch's chunk arrives later than
-Search's, the reader has a live Search with neither guard installed. Measured with HeaderSearch's chunk delayed
-1.5 s, at 1280 px, in Chromium, Firefox and WebKit:
+#### IN-10 in detail
 
-| Page | Reader, before HeaderSearch runs | End state, after DOMContentLoaded |
-| ---- | -------------------------------- | --------------------------------- |
-| `/docs/#search` | clicks the trigger, then Esc (the dialog is closed at 132–639 ms) | **dialog open again**, focus in the input |
-| `/docs/#search` | Ctrl+K, then Esc | **dialog open again** |
-| `/features/#search` | Ctrl+K, then Esc | **dialog open again** |
+**The fix.** The recorder ignores keydowns whose `key` is a modifier or a lock key, and it is no longer `once`, so a
+real key after a modifier is still seen.
 
-The `/docs/` rows are WR-07's dismissed-dialog case, surviving whenever HeaderSearch's chunk is slower than Search's.
-The new spec does not catch this. It uses `/features/`, where the trigger has no box until HeaderSearch's own first
-line unhides the wrapper (line 53), so a click cannot reach it first.
+**Measured.** With DOMContentLoaded held back 1.5 s, in all three engines:
 
-On `/features/`, Ctrl+K during that window does something worse first. The wrapper is still `hidden`, so Starlight
-opens a modal dialog that is not drawn (`open:true`, no client rects). The page is inert with nothing on screen until
-Esc, or until the chunk arrives and unhides the wrapper. That is WR-01's harm, and the stopper exists to prevent it,
-but it is not installed yet.
+| Reader, before the step | End state |
+| ----------------------- | --------- |
+| bare Shift | dialog opens with focus in the input, fragment dropped |
+| Shift, Control, Alt, Meta | `searchActed` stays unset |
+| …followed by ArrowDown | `searchActed` set, the step only drops the fragment |
+| Tab, PageDown, ArrowDown, or a body `pointerdown` at 390 | the step only drops the fragment |
 
-**Fix:** Install both window-level guards at parse time, before `<Search />`, with a classic inline script. The only
-page with a CSP, the playground, renders the link branch instead, so no policy has to change. The module then only
-reads the flag:
+**The specs.** The bare-Shift and Tab specs pin the keyboard path.
 
-```astro
-<div class="qadi-search" data-search-control hidden={standalone}>
-  <script is:inline>
-    // Before Starlight's Search: its trigger and Ctrl+K are live as soon as its module runs, which may be before ours.
-    addEventListener("keydown", (e) => {
-      const b = document.querySelector("site-search button[data-open-modal]");
-      if ((e.metaKey || e.ctrlKey) && e.key === "k" && b && b.getClientRects().length === 0) e.stopImmediatePropagation();
-    }, { capture: true });
-    if (location.hash === "#search")
-      for (const t of ["pointerdown", "keydown"])
-        addEventListener(t, () => (document.documentElement.dataset.searchActed = ""), { capture: true, once: true });
-  </script>
-  <Search />
-</div>
-```
+#### IN-11 in detail
 
-In the module, drop the stopper and the two listeners, and test `"searchActed" in document.documentElement.dataset`
-instead of `readerActed`. Add a spec beside "#search before the page has finished loading". It should go to
-`/docs/#search` with `**/HeaderSearch.astro_astro_type_script*` delayed 1.5 s, click the trigger, press Escape, wait
-for `load`, and expect the dialog closed.
+**The fix.** `headerFault` now compares `scrollWidth` with `document.documentElement.clientWidth`
+(`header.spec.ts:232-233`).
 
-## Info
+**Measured.** Under a forced 17 px classic bar, `scrollWidth == clientWidth` at 720, 800, 960 and 1280 on `/features/`
+and `/docs/` (703/783/943/1263), so the stricter check raises no false fault. The sideways overflow that the bar used
+to hide (up to 17 px) is now visible to the check.
 
-### IN-10: Any key, including a bare modifier, counts as the reader having acted
-
-**File:** `apps/website/src/components/HeaderSearch.astro:126-128`
-
-**Issue:** You asked whether counting any keydown as acting is right for a keyboard user who lands on `#search`. With
-DOMContentLoaded held back 1.5 s and the guard installed, each of these cancelled the open in all three engines, leaving
-the dialog closed and the fragment dropped:
-
-- a bare Tab, at 1280 and at 390;
-- ArrowDown;
-- a bare Shift;
-- a pointerdown on the page body at 390, which is how a touch scroll starts.
-
-The judgement:
-
-- **Tab, arrows, PageDown and touch scrolls: acceptable, and arguably right.** The reader has started moving through
-  the page. A modal that opens then would take their focus or scroll position mid-gesture, which is the harm WR-07
-  described. The fragment is a request made on arrival, and the step runs within about 50 ms of DOMContentLoaded
-  (measured above), so a keyboard user has almost no time to cancel it by accident. A cancelled open costs one press of
-  the trigger or Ctrl+K, which is not a lockout.
-- **A bare modifier is not an action.** Shift, Control, Alt or Meta alone, for example a hand resting on Shift, or the
-  Control of a Ctrl+K pressed too early to reach anything, drops the request silently.
-- **No spec covers the keyboard path.** The three new specs use clicks and Escape only.
-
-**Fix:** Ignore modifier-only keys in the recorder, then pin the behaviour. The pin is one spec that presses Tab before
-the step and expects the dialog closed, so that a later change to this rule is made on purpose:
-
-```ts
-addEventListener("keydown", (e) => {
-  if (!["Shift", "Control", "Alt", "Meta"].includes(e.key)) acted();
-}, { capture: true });
-```
-
-### IN-11: The classic-scrollbar spec measures sideways overflow against `innerWidth`, which includes the bar
-
-**File:** `apps/website/e2e/header.spec.ts:232`, used by the new spec at `:236-261`
-
-**Issue:** `headerFault` reports "the page scrolls sideways" only when `scrollWidth > window.innerWidth`. Under overlay
-scrollbars the two widths are equal, so that test was sound. The new spec forces a 17 px classic bar, and `innerWidth`
-then includes the bar while the layout does not. A page that overflows sideways by 1 to 17 px, which is exactly what
-the bar's lost width would cause, passes. The header's own `bar.scrollWidth > bar.clientWidth` check still holds, so
-only the page-level check is blind. Today nothing overflows: `scrollWidth == clientWidth` at all four widths on
-`/features/` and `/docs/`, so the gap is latent.
-
-**Fix:** Compare against the layout width:
-`if (document.documentElement.scrollWidth > document.documentElement.clientWidth) return "the page scrolls sideways";`
+**Under overlay bars** the two widths are equal, so the check behaves as before in every other spec that uses
+`headerFault`.
 
 ---
 
-_Reviewed: 2026-12-07T17:18:36Z_
+_Reviewed: 2026-12-07T17:46:06Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
 
 ## REVIEW COMPLETE
 
-Critical 0, Warning 1, Info 2, Total 3.
+Critical 0, Warning 0, Info 0, Total 0. Status clean. WR-08, IN-10 and IN-11 are resolved. IN-01 (partly fixed) and
+IN-04 (skipped) stay accepted. No new findings.
