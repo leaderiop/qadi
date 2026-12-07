@@ -235,11 +235,13 @@ export const LANDING_BUDGET_SELF_CHECK = Object.freeze([
   planted("no landing page at all", "[empty-input]", null),
 ]);
 
-// `N features` and `N models` (with an optional `access-control` or `shipped`) read as digits on any page; a number
-// word is read only after "All", so prose such as "these two features" in the docs is not a count. A package count
-// is `[fact-literal]`'s.
-const COUNT_LITERAL = new RegExp(`(?<![\\w.-])(all )?(${NUMBER}) ((?:access-control |shipped )?)(features|models)\\b`, "gi");
-const ALL_ANCHOR = new RegExp(`^all (?:${NUMBER}) (?:(?:access-control|shipped) )?(features|models)\\b`, "i");
+// `N features` and `N models` read as digits on any page, with an optional `+`, a singular noun and one of a closed set of
+// modifiers (`shipped` counts the shipped models, any other the total); a number word is read after "All" or from ten
+// up, so prose such as "these two features" in the docs is not a count while "fourteen features" is. A package count is
+// `[fact-literal]`'s.
+const COUNT_MODIFIER = "access-control|shipped|built-in|implemented|supported|bundled";
+const COUNT_LITERAL = new RegExp(`(?<![\\w.-])(all )?(${NUMBER})\\+? ((?:(?:${COUNT_MODIFIER}) )?)(features?|models?)\\b`, "gi");
+const ALL_ANCHOR = new RegExp(`^all (?:${NUMBER}) (?:(?:${COUNT_MODIFIER}) )?(features|models)\\b`, "i");
 const ANCHOR = /(<a\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)<\/a>/gi;
 const INDEX_OF = Object.freeze({ features: "/features/", models: "/models/" });
 
@@ -247,7 +249,8 @@ const INDEX_OF = Object.freeze({ features: "/features/", models: "/models/" });
  * The feature and model counts a site states, held to the data, as `{ problems, literals }`.
  *
  * LAND-03: a count typed by hand drifts from the list it describes, so every non-blog page's visible text is read for
- * `N features` and `N models` and each number is compared with `counts.features` and `counts.models`; an anchor that
+ * `N features` and `N models` and each number is compared with `counts.features` and `counts.models` (`counts.shipped`
+ * for "N shipped models"); an anchor that
  * reads "All N features" or "All N models" must link its own index page. `floor` is the fewest literals a real
  * scan reads, so a scan that finds nothing cannot report agreement. `pages` is `Map<site path, html>`.
  */
@@ -260,11 +263,12 @@ export const checkIndexCounts = ({ pages, counts, floor }) => {
     const html = stripComments(pages.get(page));
     for (const block of visibleBlocks(html)) {
       for (const match of block.matchAll(COUNT_LITERAL)) {
-        const [literal, all, raw, , noun] = match;
+        const [literal, all, raw, modifier, singular] = match;
         const value = valueOf(raw);
-        if (value === undefined || (all === undefined && !/^\d+$/.test(raw))) continue;
+        if (value === undefined || (all === undefined && !/^\d+$/.test(raw) && value < 10)) continue;
         literals += 1;
-        const expected = counts[noun.toLowerCase()];
+        const noun = `${singular.toLowerCase().replace(/s$/, "")}s`;
+        const expected = noun === "models" && modifier.toLowerCase() === "shipped " ? counts.shipped : counts[noun];
         if (value !== expected) problems.push(`[index-count] ${page}: "${literal}" but the data has ${expected}`);
       }
     }
@@ -280,7 +284,7 @@ export const checkIndexCounts = ({ pages, counts, floor }) => {
   return { problems, literals };
 };
 
-const PLANTED_COUNTS = Object.freeze({ features: 14, models: 34 });
+const PLANTED_COUNTS = Object.freeze({ features: 14, models: 34, shipped: 16 });
 const COUNT_FLOOR = 2;
 const CLEAN_LITERALS =
   '<p>14 features, each implemented.</p><p>34 access-control models</p><a href="/features/">All 14 features</a> <a href="/models/">All 34 models</a>';
@@ -311,6 +315,14 @@ export const INDEX_COUNT_SELF_CHECK = Object.freeze([
   plantedCount("13 features", '[index-count] /index.html: "13 features"', withClean("<p>13 features</p>")),
   plantedCount("All thirteen features", '[index-count] /index.html: "All thirteen features"', withClean("<p>All thirteen features</p>")),
   plantedCount("12 shipped models", '[index-count] /index.html: "12 shipped models"', withClean("<p>12 shipped models</p>")),
+  plantedCount("16 shipped models is the shipped count, not the total", [], withClean("<p>16 shipped models</p>")),
+  plantedCount("34 shipped models overstates what ships", '[index-count] /index.html: "34 shipped models" but the data has 16', withClean("<p>34 shipped models</p>")),
+  plantedCount("a number word from ten up without All", [], withClean("<p>fourteen features</p>")),
+  plantedCount("thirteen features, a number word without All", '[index-count] /index.html: "thirteen features"', withClean("<p>thirteen features</p>")),
+  plantedCount("thirty-five models, a number word without All", '[index-count] /index.html: "thirty-five models"', withClean("<p>thirty-five models</p>")),
+  plantedCount("35+ models", '[index-count] /index.html: "35+ models"', withClean("<p>35+ models</p>")),
+  plantedCount("35 built-in models", '[index-count] /index.html: "35 built-in models"', withClean("<p>35 built-in models</p>")),
+  plantedCount("35 model, the singular", '[index-count] /index.html: "35 model"', withClean("<p>35 model</p>")),
   plantedCount("a wrong count on a docs page", '[index-count] /docs/x/index.html: "9 features"', undefined, { "/docs/x/index.html": "<p>9 features</p>" }),
   plantedCount("All 14 features linking the models index", "[index-count] /index.html: the link", withClean('<a href="/models/">All 14 features</a>')),
   plantedCount("All 34 models linking the features index", "[index-count] /index.html: the link", withClean('<a href="/features/">All 34 models</a>')),

@@ -342,7 +342,7 @@ console.log(
 // Every count of features or models any page states is the length of the array it counts.
 const indexCounts = checkIndexCounts({
   pages: built.pages,
-  counts: { features: landing.features.length, models: landing.modelCount },
+  counts: { features: landing.features.length, models: landing.modelCount, shipped: landing.modelsShipped.length },
   floor: 2,
 });
 for (const problem of indexCounts.problems) console.error(`website-claims  ${problem}`);

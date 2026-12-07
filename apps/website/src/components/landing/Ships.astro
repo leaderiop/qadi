@@ -6,7 +6,17 @@
 // fails the build, and each "All N" count is the array's length, never typed.
 import SectionHead from "./SectionHead.astro";
 import Mark from "../Mark.astro";
-import { curatedFeatures, curatedModels, features, modelCount, sectionById, slugOf } from "../../data/landing-content.js";
+import {
+  curatedFeatures,
+  curatedModels,
+  features,
+  modelCount,
+  modelsExcluded,
+  modelsShipped,
+  modelsWiring,
+  sectionById,
+  slugOf,
+} from "../../data/landing-content.js";
 
 // A trailing `*` marks "shipped in part" and is no part of the model's name or its anchor.
 const bare = (label: string) => label.replace(/\*$/, "");
@@ -15,7 +25,7 @@ const partial = curatedModels.some((label) => label.endsWith("*"));
 
   <!-- WHAT SHIPS -->
   <SectionHead section={sectionById("ships")} heading="What ships">
-    <Fragment slot="lede">Every capability here is implemented, wired and tested. {features.length} features and {modelCount} models are listed in full on their own pages.</Fragment>
+    <Fragment slot="lede">Every capability here is implemented, wired and tested. {features.length} features and {modelCount} models ({modelsShipped.length} shipped, {modelsWiring.length} wiring recipes, {modelsExcluded.length} declined) are listed in full on their own pages.</Fragment>
     <ul class="ship-grid" role="list">
       {curatedFeatures.map((ft) => (
         <li>
