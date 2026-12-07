@@ -136,6 +136,35 @@ header.header {
   /* Starlight's 1px bottom border (void on void, never seen) made an auto-height bar 69px; the gold hairline below is the edge. */
   border-bottom: 0;
 }
+
+/*
+ * The bar's inline padding is the standalone bar's at every width (20px, 24px from 45rem, 48px from 60rem), so the brand
+ * stays where it was when a reader moves between the docs and any other page. It was Starlight's 16px and 24px, and
+ * the docs bar stayed at 24px on a wide screen. A page with a sidebar keeps Starlight's wider end padding below 50rem,
+ * which leaves room for its menu button.
+ */
+header.header {
+  --bar-pad: 20px;
+  padding-inline-start: var(--bar-pad);
+}
+@media (min-width: 45rem) {
+  header.header {
+    --bar-pad: 24px;
+  }
+}
+@media (min-width: 60rem) {
+  header.header {
+    --bar-pad: 48px;
+  }
+}
+:root:not([data-has-sidebar]) header.header {
+  padding-inline-end: var(--bar-pad);
+}
+@media (min-width: 50rem) {
+  header.header {
+    padding-inline-end: var(--bar-pad);
+  }
+}
 header.header::after {
   content: "";
   position: absolute;

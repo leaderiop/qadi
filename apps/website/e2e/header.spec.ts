@@ -356,6 +356,26 @@ for (const width of [390, 1440]) {
   });
 }
 
+// The brand sat 16px in from the edge on the docs against 20px elsewhere under 45rem, and 24px against 48px from 60rem,
+// so the logo moved when a reader went from a docs page to any other.
+test("SUX-05: the brand's inset from the edge is the same on the landing, a standalone page, the docs and the 404 at every matrix width", async ({ page }) => {
+  const insets: Record<number, Record<string, number>> = {};
+  for (const path of ["/", "/compare/", "/docs/", "/no-such-page/"]) {
+    await page.goto(path, { waitUntil: "load" });
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: HEIGHT });
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+      (insets[width] ??= {})[path] = await page.evaluate(() => document.querySelector(".brand-link")?.getBoundingClientRect().left ?? -1);
+    }
+  }
+  const differing = Object.entries(insets).filter(([, byPath]) => new Set(Object.values(byPath)).size > 1);
+  expect(differing, "widths at which the pages' brand insets differ").toStrictEqual([]);
+  // The tiers themselves: 20px under 45rem, 24px to 60rem, 48px from there.
+  expect(Object.values(insets[390] ?? {})).toEqual([20, 20, 20, 20]);
+  expect(Object.values(insets[768] ?? {})).toEqual([24, 24, 24, 24]);
+  expect(Object.values(insets[1440] ?? {})).toEqual([48, 48, 48, 48]);
+});
+
 test.describe("the docs menu at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
