@@ -57,6 +57,7 @@ const fixedRows = {
   explanation: Fixed,
   services: Fixed,
   hydration: Fixed,
+  remediesGrant: Fixed,
   bounds: Fixed,
 };
 
@@ -76,6 +77,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "questions",
   "services",
   "hydration",
+  "remediesGrant",
   "bounds",
   "pendingBatch",
   "pairIndex",

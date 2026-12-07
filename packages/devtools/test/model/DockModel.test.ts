@@ -1973,6 +1973,7 @@ describe("the stores of the model", () => {
           "questions",
           "services",
           "hydration",
+          "remediesGrant",
           "lens",
           "bounds",
         ]);

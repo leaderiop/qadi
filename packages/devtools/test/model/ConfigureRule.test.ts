@@ -27,6 +27,7 @@ import {
 import { makeGatesFeed, type GatesFeed, type GatesFeedInputs } from "../../src/model/GatesFeed.ts";
 import { AskedRead, RegistryRead, type AskedQuestionLike } from "../../src/model/Gates.ts";
 import type { PortCallCollector, PortCallLog } from "../../src/model/PortCalls.ts";
+import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import type { Source } from "../../src/model/Source.ts";
 import { DEFAULT_TIMELINE_CAPACITY } from "../../src/model/Timeline.ts";
 import {
@@ -878,6 +879,11 @@ describe("the dock model", () => {
       pair: dockPair((probe) => ({ source: probe.second.source })),
       reacted: (before, after) =>
         before.tally.secondSource === 0 && after.tally.secondSource === 1 && after.ids.includes("d") && !before.ids.includes("d"),
+    },
+    remediesGrant: {
+      pair: dockPair(() => ({ remediesGrant: RemediesGrant.Granted() })),
+      // The Simulator states its sweep with the remedies the grant allows, so its snapshot is a new one.
+      reacted: (before, after) => before.snapshots.simulation !== after.snapshots.simulation,
     },
   };
 

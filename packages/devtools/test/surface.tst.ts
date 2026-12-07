@@ -32,6 +32,7 @@ import {
   dropTotal,
   explanationTopOf,
   fetchDiagnostics,
+  fetchRemediesGrant,
   gateDecisionLink,
   gateLinkReason,
   isPicking,
@@ -81,6 +82,7 @@ import {
   type QuestionsSnapshot,
   type RawRecordJson,
   type ReadableStore,
+  type RemediesGrant,
   type RemedyResult,
   type RemoteDiagnostics,
   type ServicesView,
@@ -220,6 +222,7 @@ export type {
   Recovered,
   RegistryRead,
   RelationshipCall,
+  RemediesGrant,
   RemedyReport,
   RemedyResult,
   RemoteDiagnostics,
@@ -506,6 +509,13 @@ test("FetchDiagnosticsOptions is a url, the host's client and an optional header
   expect<Parameters<typeof fetchDiagnostics>[0]>().type.toBe<FetchDiagnosticsOptions>();
 });
 
+test("RemediesGrant is exactly granted or not granted, and the probe takes the diagnostics read's options and never fails", () => {
+  expect<RemediesGrant["_tag"]>().type.toBe<"Granted" | "NotGranted">();
+  expect<Parameters<typeof fetchRemediesGrant>[0]>().type.toBe<FetchDiagnosticsOptions>();
+  expect<ReturnType<typeof fetchRemediesGrant>>().type.toBe<Effect.Effect<RemediesGrant>>();
+  expect<DockModelInputs["remediesGrant"]>().type.toBe<RemediesGrant | undefined>();
+});
+
 test("StreamSourceOptions takes the same optional credentials as the diagnostics read", () => {
   expect<StreamSourceOptions["credentials"]>().type.toBe<RequestCredentials | undefined>();
   expect<StreamSourceOptions["credentials"]>().type.toBe<FetchDiagnosticsOptions["credentials"]>();
@@ -598,6 +608,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "questions"
     | "services"
     | "hydration"
+    | "remediesGrant"
     | "bounds"
     | "pendingBatch"
     | "pairIndex"
@@ -624,6 +635,7 @@ test("every member of the model is a public type, so a host names what it reads 
   expect<DockModel["questions"]>().type.toBe<ReadableStore<QuestionsSnapshot>>();
   expect<DockModel["services"]>().type.toBe<ReadableStore<ServicesView>>();
   expect<DockModel["hydration"]>().type.toBe<ReadableStore<HydrationView>>();
+  expect<DockModel["remediesGrant"]>().type.toBe<ReadableStore<RemediesGrant>>();
 });
 
 test("the lens is a store of its snapshot, read by two functions", () => {
