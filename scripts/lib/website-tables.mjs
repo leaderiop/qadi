@@ -112,6 +112,9 @@ const textOf = (html) =>
   html
     .replace(/<[^>]*>/g, " ")
     .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
@@ -566,6 +569,21 @@ export const checkPart11Page = ({ html, styles, data }) => {
   for (const row of data.rows) if (!ids.includes(slugOf(row.ref))) fail("anchor", `no row has the id ${slugOf(row.ref)}`);
   if (new Set(ids).size !== ids.length) fail("anchor", "two rows share an id");
 
+  // Each row renders what the data says: its control, what Qadi supports and what you provide, in the cells of its own row.
+  const cellOf = (tr, name) => new RegExp(`<t[dh]\\b[^>]*\\bclass="[^"]*\\b${name}\\b[^"]*"[^>]*>([\\s\\S]*?)</t[dh]>`).exec(tr)?.[1];
+  for (const row of data.rows) {
+    const tr = new RegExp(`<tr\\b[^>]*\\bid="${slugOf(row.ref)}"[^>]*>([\\s\\S]*?)</tr>`).exec(section)?.[1];
+    if (tr === undefined) continue;
+    for (const [name, lead, expected] of [
+      ["p11-control", "", `§ ${row.ref}${row.title}${row.editorial ? "(editorial label)" : ""}`],
+      ["p11-supports", "Qadi supports", row.supports ?? "Qadi does not address this."],
+      ["p11-provide", "You provide", row.provide],
+    ]) {
+      const cell = cellOf(tr, name);
+      if (cell === undefined || squash(textOf(cell)) !== squash(`${lead}${expected}`)) fail("row-text", `the ${name.slice(4)} cell of row ${row.ref} does not render the data's text`);
+    }
+  }
+
   // Plain verbs, on the page as in the data.
   for (const { word, re } of FORBIDDEN) if (re.test(textOf(section))) fail("verb", `the section uses the forbidden verb "${word}"`);
   if (BARE_PROVIDES.test(textOf(section))) fail("provides", 'the section uses "provides" without "no" after it');
@@ -611,6 +629,10 @@ const plantedP11 = ({ rows = P11_ROWS, disclosures = P11_DISCLOSURES, source = P
 });
 const p11Data = (label, expect, input) => ({ label, kind: "data", input: plantedP11(input), expect });
 
+/** One row as the page renders it: the control, then what Qadi supports and what you provide, each cell under its label. */
+const plantedRowHtml = (id, row) =>
+  `<tr id="${id}"><th class="p11-control">§ ${row.ref} ${row.title}${row.editorial ? " (editorial label)" : ""}</th><td class="p11-supports"><span class="p11-label">Qadi supports</span><div>${row.supports ?? "Qadi does not address this."}</div></td><td class="p11-provide"><span class="p11-label">You provide</span><div>${row.provide}</div></td></tr>`;
+
 /** The page a clean fixture renders: the section, its disclosures, the count line, the caption, a row each, the sentence. */
 const plantedP11Page = (
   data,
@@ -620,6 +642,7 @@ const plantedP11Page = (
     count = part11CountLine(part11Counts(data.rows)),
     caption = `Controls of 21 CFR Part 11, as in the eCFR text up to date as of ${data.source.upToDate}. Source: <a href="${data.source.url}">${data.source.url}</a>`,
     anchors = data.rows.map((row) => slugOf(row.ref)),
+    shown = (row) => row,
     extra = "",
     sentence = "<li>Not 21 CFR Part 11 support out of the box.</li>",
     section = true,
@@ -631,7 +654,7 @@ const plantedP11Page = (
       ? `<section id="part11"><h2>21 CFR Part 11 controls</h2><ul>${disclosures
           .map((d) => `<li><strong>${d.lead}</strong> ${d.text}</li>`)
           .join("")}</ul><p>${count}</p><table><caption>${caption}</caption><tbody>${anchors
-          .map((id) => `<tr id="${id}"><td>row</td></tr>`)
+          .map((id) => plantedRowHtml(id, shown(data.rows.find((row) => slugOf(row.ref) === id) ?? data.rows[0])))
           .join("")}</tbody></table><ul>${afterTable.map((d) => `<li><strong>${d.lead}</strong> ${d.text}</li>`).join("")}</ul>${extra}</section>`
       : ""
   }</body></html>`;
@@ -744,6 +767,12 @@ export const PART11_SELF_CHECK = Object.freeze([
   p11Page("a caption without the eCFR URL", `${P11_PAGE} caption:`, { caption: "Controls of 21 CFR Part 11, up to date as of 2026-12-03." }),
   p11Page("a caption without the date", `${P11_PAGE} caption:`, { caption: `Controls of 21 CFR Part 11. Source: <a href="${P11_SOURCE.url}">eCFR</a>` }),
   p11Page("a count line that disagrees with the rows", `${P11_PAGE} count:`, { count: "17 controls. Qadi supports part of 17 of them and does not address the other 0. For every one of the 17, you provide something." }),
+  p11Page("two rows' supports cells swapped", `${P11_PAGE} row-text:`, {
+    shown: (row) => (row.ref === "11.10(e)" ? { ...row, supports: P11_ROWS[rowIndex("11.70")].supports } : row),
+  }),
+  p11Page("a provide cell truncated", `${P11_PAGE} row-text:`, { shown: (row) => (row.ref === "11.50" ? { ...row, provide: row.provide.slice(0, 20) } : row) }),
+  p11Page("a does-not-address row that renders a claim", `${P11_PAGE} row-text:`, { shown: (row) => (row.ref === "11.10(h)" ? { ...row, supports: "Supports device checks." } : row) }),
+  p11Page("a row under another control's title", `${P11_PAGE} row-text:`, { shown: (row) => (row.ref === "11.30" ? { ...row, title: "Open systems" } : row) }),
   p11Page("a row without its anchor", `${P11_PAGE} anchor:`, { anchors: P11_ROWS.slice(1).map((row) => slugOf(row.ref)) }),
   p11Page("two rows sharing an id", `${P11_PAGE} anchor:`, { anchors: [slugOf("11.30"), ...P11_ROWS.map((row) => slugOf(row.ref))] }),
   p11Page("a forbidden verb on the page", `${P11_PAGE} verb:`, { extra: "<p>This table ensures nothing.</p>" }),
