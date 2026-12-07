@@ -117,14 +117,14 @@ export interface PopoverView {
  * the first blocker when no branch exists; `undefined` where there is nothing to say (an allow, a truncated trace).
  *
  * The distance is the first branch's denied-leaf count, so the popover and Why not agree by construction. The
- * count is spelled as the UI-SPEC row spells it, so one requirement reads `1 requirements away`.
+ * count agrees in number as Why not's branch line does (UI-SPEC zero-one-many): `1 requirement away`, `2 requirements away`.
  */
 export const closestLineOf = (view: WhyNot): string | undefined => {
   if (view._tag !== "Denied") return undefined;
   const [first] = view.branches;
   if (first !== undefined) {
     return first.measured
-      ? `Closest: ${String(first.denied.length)} requirements away: ${first.label}`
+      ? `Closest: ${String(first.denied.length)} ${first.denied.length === 1 ? "requirement" : "requirements"} away: ${first.label}`
       : `Closest: not fully measured: ${first.label}`;
   }
   const [blocker] = view.blockers;

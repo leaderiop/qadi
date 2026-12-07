@@ -145,7 +145,7 @@ describe("closestLineOf (DVEXP-01, ADR-QD-246)", () => {
     const [first] = reading.branches;
 
     expect(first?.measured).toBe(true);
-    expect(closestLineOf(reading)).toBe(`Closest: ${String(first?.denied.length)} requirements away: ${first?.label}`);
+    expect(closestLineOf(reading)).toBe(`Closest: 1 requirement away: ${first?.label}`);
   });
 
   it("says not fully measured when the first branch was not, whatever its distance", async () => {
@@ -186,7 +186,7 @@ describe("popoverViewOf closest (DVEXP-01, ADR-QD-246)", () => {
     const view = popoverViewOf(guard({ state: "Denied", decisionId: record.record.evaluationId }), timeline, undefined);
 
     expect(view.closest).toBe(closestLineOf(reading));
-    expect(view.closest).toMatch(/^Closest: 1 requirements away: /);
+    expect(view.closest).toMatch(/^Closest: 1 requirement away: /);
   });
 
   it("is absent for an unlinked denied gate, which keeps its reason", async () => {

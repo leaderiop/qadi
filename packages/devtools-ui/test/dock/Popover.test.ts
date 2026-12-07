@@ -187,7 +187,7 @@ describe("the closest branch of a denied gate (DVEXP-01, ADR-QD-246)", () => {
     const reading = entry === undefined ? undefined : whyNot(entry);
     const closest = reading?._tag === "Denied" ? reading.branches[0] : undefined;
     expect(closest?.label).toBeTruthy();
-    expect(dialog.querySelector("[data-testid=qadi-popover-closest]")?.textContent).toBe(`Closest: 1 requirements away: ${closest?.label ?? ""}`);
+    expect(dialog.querySelector("[data-testid=qadi-popover-closest]")?.textContent).toBe(`Closest: 1 requirement away: ${closest?.label ?? ""}`);
 
     await inAct(() => within(overlayRoot()).getByRole("button", "Open in inspector").click());
 
