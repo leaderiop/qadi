@@ -218,6 +218,7 @@ branches, then (granted viewers only) remedies.
 | Blockers heading | `blocked by` |
 | Blocker: deny row matched | `✕ A deny row matched: {row label}` |
 | Blocker: negated requirement held | `✕ A negated requirement held: not {label}` |
+| Blocker: deny row undetermined | `! A deny row could not be established: {row label}` (warn) |
 | Measured group heading | `branches, closest first` |
 | Measured branch line | `{rank}. {k} requirements away: {branch label}` (`1 requirement away`), path muted after it: `at {path}` |
 | Denied leaf | `✕ denied: {leaf label}` |

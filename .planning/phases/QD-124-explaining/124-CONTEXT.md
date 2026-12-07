@@ -90,6 +90,7 @@ All decisions below were made autonomously on 2026-12-07 under the owner's stand
   them: a `Negated` whose inner part allowed, and a `Table` row with effect `Deny` that matched. A branch carries its path
   (`tracePathKey`), its label, its denied leaves, its never-resolved leaves and its undetermined leaves (the
   `Trace.undetermined` mark, ADR-QD-214), each a leaf `InspectNode`. (decided autonomously)
+  Amended after plan 05 (decided autonomously): a `Deny` row that could not be established is a third blocker, `DenyRowUndetermined`; without it the fail-closed refusal had no stated reason.
   - Rejected: enumerating every satisfying assignment (exponential in an `All` of `Any`s, and a cross product a reader
     cannot use); walking the `Policy` (the explanation already carries the words, `Inspect.ts`'s rule).
 
