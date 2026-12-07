@@ -24,9 +24,11 @@ const { facts } = Astro.props;
             <span class="mono" style="font-size:13px;color:var(--testimony-bright);">{bar.label}</span>
             <span class="mono" style="font-size:13px;color:var(--parchment-dim);">{bar.value}</span>
           </div>
-          <div style="height:8px;background:var(--ink-void);border-radius:4px;overflow:hidden;">
-            <div style={`height:100%;width:${bar.width};background:var(--verdict-teal);transform-origin:left;animation:barGrow 1.2s cubic-bezier(0.22,1,0.36,1) both;`}></div>
-          </div>
+          {bar.width !== null && (
+            <div style="height:8px;background:var(--ink-void);border-radius:4px;overflow:hidden;">
+              <div style={`height:100%;width:${bar.width};background:var(--verdict-teal);transform-origin:left;animation:barGrow 1.2s cubic-bezier(0.22,1,0.36,1) both;`}></div>
+            </div>
+          )}
         </div>
       ))}
     </div>

@@ -211,11 +211,12 @@ export const apiRows = [
 
 // The gate count and the coverage thresholds are passed in from index.astro's facts: this
 // module also ships to the browser, so it must not read the repository itself. A coverage
-// bar is the threshold `pnpm coverage` enforces, never a measurement, and is labelled so.
+// bar is the threshold `pnpm coverage` enforces, never a measurement, and is labelled so. A bar is a percentage of
+// 100 and nothing else: the step count has no maximum, so it is a figure with `width: null` and no bar (UI review 134).
 export const proofBars = ({ gateCount, coverage }) => [
   { label: "coverage threshold · @qadi/core", value: `${coverage.core}%`, width: `${coverage.core}%` },
   { label: "coverage threshold · workspace", value: `${coverage.workspace}%`, width: `${coverage.workspace}%` },
-  { label: "merge-gate steps", value: String(gateCount), width: "100%" },
+  { label: "merge-gate steps", value: String(gateCount), width: null },
 ];
 
 // The homepage's own section order, shared by the section-index rail (index.astro), its scroll-spy (landing.js), each

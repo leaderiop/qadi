@@ -389,6 +389,27 @@ test("LAND-03: the landing logs no console error and raises no page error on loa
   expect(problems).toStrictEqual([]);
 });
 
+// The tests below locate by structure and visible text, not by hooks the fixes added, so each fails on the page
+// before its fix for the reason it names.
+test("UI 134: the proof section's bars are percentages of 100 and the step count is a figure with no bar", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  await page.waitForTimeout(1500);
+  const rows = await page.locator("#proof .proof-grid > div").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const track = cell.children[1];
+      const fill = track?.firstElementChild;
+      return {
+        value: cell.querySelectorAll("span")[1]?.textContent ?? "",
+        fill: track === undefined || fill == null ? null : fill.getBoundingClientRect().width / track.getBoundingClientRect().width,
+      };
+    }),
+  );
+  expect(rows).toHaveLength(3);
+  for (const row of rows.slice(0, 2)) expect(row.fill).toBeCloseTo(Number.parseInt(row.value, 10) / 100, 2);
+  expect(rows[2]).toMatchObject({ fill: null });
+  expect(Number.isInteger(Number(rows[2]?.value))).toBe(true);
+});
+
 /** The tooltip a rail dot would show: `visibility` of its `::after`, which is `hidden` until hover or keyboard focus. */
 const railTips = (page: Page) =>
   page.locator(".section-rail-dot").evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot, "::after").visibility));
