@@ -48,7 +48,7 @@ test("MountDevtoolsOptions takes the shell, and a handle reconfigures with it", 
   expect<DevtoolsHandle["unmount"]>().type.toBe<() => void>();
 });
 
-test("MountDevtoolsOptions is exactly the twelve options of the preset, each typed from its source (ADR-QD-245)", () => {
+test("MountDevtoolsOptions is exactly the thirteen options of the preset, each typed from its source (ADR-QD-245)", () => {
   expect<keyof MountDevtoolsOptions>().type.toBe<
     | "url"
     | "headers"
@@ -62,6 +62,7 @@ test("MountDevtoolsOptions is exactly the twelve options of the preset, each typ
     | "onInvalidate"
     | "capacity"
     | "shell"
+    | "subjectKey"
   >();
   expect<MountDevtoolsOptions["url"]>().type.toBe<string | undefined>();
   expect<MountDevtoolsOptions["headers"]>().type.toBe<Effect.Effect<Headers.Input> | undefined>();
@@ -75,6 +76,7 @@ test("MountDevtoolsOptions is exactly the twelve options of the preset, each typ
   expect<MountDevtoolsOptions["onInvalidate"]>().type.toBe<(() => void) | undefined>();
   expect<MountDevtoolsOptions["capacity"]>().type.toBe<DockModelInputs["capacity"]>();
   expect<MountDevtoolsOptions["shell"]>().type.toBe<ShellOptions | undefined>();
+  expect<MountDevtoolsOptions["subjectKey"]>().type.toBe<string | undefined>();
 });
 
 test("a role graph's dropped parents and a reading are not options of the mount", () => {

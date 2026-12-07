@@ -28,7 +28,7 @@ import * as Stream from "effect/Stream";
 import { resolveRoleGraph } from "@qadi/core";
 import type { Role } from "@qadi/core";
 import { makeDockModel, makeExternalStore } from "@qadi/devtools";
-import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore, Source } from "@qadi/devtools";
+import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore, Source, TabId } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
@@ -194,11 +194,20 @@ interface Run {
   polled: DiagnosticsReading | undefined;
 }
 
+/** What a rebuild carries into the next run: the selected tab, and whether focus was inside the dock. */
+interface Carry {
+  readonly tab: TabId;
+  readonly focused: boolean;
+}
+
 /** What the mount keeps across runs: its scope, and how it draws a run with the shell and sessions it built once. */
 interface Outer {
   readonly scope: Scope.Scope;
-  readonly draw: (run: Run) => Effect.Effect<void>;
+  readonly draw: (run: Run, carry?: Carry) => Effect.Effect<void>;
 }
+
+// The element the shell focuses when it opens; a rebuild lands focus there too.
+const SELECTED_TAB = '[role="tab"][aria-selected="true"]';
 
 /**
  * Mounts the dock into `element` through `renderer` and returns its handle.
@@ -228,8 +237,12 @@ export const mountIsland = (
   let outer: Outer | undefined;
   // The run `configure` reaches: the one drawn, or the one a rebuild opened and has not drawn yet.
   let run: Run | undefined;
+  // The run on screen, whose tab and focus a rebuild carries.
+  let drawn: Run | undefined;
   // The rebuild in flight; the next one waits for it, so the runs close in the order they were replaced.
   let rebuilding: Fiber.Fiber<void> | undefined;
+  // What the rebuild in flight carries, which a newer one carries on: the dock it replaces has not been drawn.
+  let carrying: Carry | undefined;
   // The model's refusal of its inputs, kept so the synchronous mount can throw it.
   const refusals: Array<unknown> = [];
   // Not a model input: the mount resolves the catalogue's roles itself (or takes the list it was given), and `configure` rewrites the store.
@@ -288,17 +301,23 @@ export const mountIsland = (
   const rebuild = (parent: Outer, previous: Run, next: IslandOptions): void => {
     const before = rebuilding;
     const refused: Array<unknown> = [];
+    const carry: Carry = carrying ?? {
+      tab: (drawn ?? previous).model.dock.getSnapshot().tab,
+      focused: root.activeElement !== null,
+    };
     rebuilding = Effect.runFork(
       Effect.gen(function* () {
         const self = yield* openRun(yield* Scope.fork(parent.scope), next);
         run = self;
+        carrying = carry;
         // The replaced run's poll stops now, so no answer of the previous subject's server lands again.
         startPoll(previous, undefined);
         if (before !== undefined) yield* Fiber.await(before);
         yield* Scope.close(previous.scope, Exit.void);
         // A newer rebuild or an unmount has replaced this run, and closes it.
         if (run !== self) return;
-        yield* parent.draw(self);
+        carrying = undefined;
+        yield* parent.draw(self, carry);
       }).pipe(Effect.catchTag("ModelRefusedInputs", (refusal) => Effect.sync(() => void refused.push(refusal.error)))),
     );
     if (refused.length > 0) throw refused[0];
@@ -344,10 +363,16 @@ export const mountIsland = (
       },
     };
     // The lens and the renderer are the run's: its scope closing removes the overlay, its listeners and the drawn tree.
-    const draw = (self: Run): Effect.Effect<void> =>
+    // A rebuilt dock opens on the tab the replaced one showed, and takes focus only where the replaced one held it.
+    const draw = (self: Run, carry?: Carry): Effect.Effect<void> =>
       Effect.gen(function* () {
+        if (carry !== undefined) self.model.dock.setTab(carry.tab);
         const lens = yield* makeLensDriver({ model: self.model, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
         yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens } });
+        drawn = self;
+        if (carry?.focused !== true) return;
+        yield* nextFrame;
+        root.querySelector<HTMLElement>(SELECTED_TAB)?.focus();
       }).pipe(Scope.provide(self.scope));
     outer = { scope, draw };
     yield* draw(first);
