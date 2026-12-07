@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { NAV_LINKS, activeHref } from "../src/data/site-nav.js";
 import { pageTitle } from "../src/data/site-pages.js";
+import { expectClears, measure } from "./contrast.ts";
 import { expect, test } from "./fixtures.ts";
 
 /**
@@ -48,12 +49,12 @@ const expectSkipLink = async (page: Page, browserName: string) => {
 /**
  * The pages that carry the one header: the landing, the docs, a blog post, and the three standalone pages beside
  * `/features/`. `shell` marks those rendered through `SitePage`, whose skip link is this spec's to prove; the docs
- * carry Starlight's own, and the blog joins the shell with its restyle.
+ * carry Starlight's own.
  */
 const PAGES = [
   { path: "/", shell: true },
   { path: "/docs/", shell: false },
-  { path: "/blog/introducing-qadi/", shell: false },
+  { path: "/blog/introducing-qadi/", shell: true },
   { path: "/compliance/", shell: true },
   { path: "/playground/", shell: true },
   { path: "/compare/", shell: true },
@@ -91,4 +92,80 @@ test("SUX-05: /features/ reads the one link list, the brand to /, its own canoni
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://qadi.dev/features/");
   await expect(page).toHaveTitle(pageTitle("/features/"));
   await expectSkipLink(page, browserName);
+});
+
+/**
+ * The first family of `selector`'s computed `font-family` must start with the family of a loaded `FontFace` whose family
+ * starts with `brand` (and not `not`). A loaded face is the proof: `document.fonts.check` answers true for a family that
+ * does not exist.
+ */
+const brandFaceOf = (page: Page, selector: string, brand: string, not = "\u0000") =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate(
+      async (element, [wanted, excluded]) => {
+        await document.fonts.ready;
+        const unquote = (value: string) => value.replaceAll('"', "").replaceAll("'", "");
+        const face = [...document.fonts].find((f) => {
+          const family = unquote(f.family);
+          return f.status === "loaded" && family.startsWith(wanted ?? "") && !family.startsWith(excluded ?? "");
+        });
+        const first = unquote(getComputedStyle(element).fontFamily.split(",")[0] ?? "");
+        return { face: face === undefined ? undefined : unquote(face.family), first };
+      },
+      [brand, not] as const,
+    );
+
+const expectBrandFace = async (page: Page, selector: string, brand: string, not?: string) => {
+  const { face, first } = await brandFaceOf(page, selector, brand, not);
+  expect(face, `a loaded ${brand} FontFace for ${selector}`).toBeDefined();
+  expect(first.startsWith(face ?? "\u0000"), `${selector} computes "${first}", the loaded face is "${face}"`).toBe(true);
+};
+
+test("SUX-05: a blog post's body, h1, h2 and code are set in loaded brand faces", async ({ page }) => {
+  await page.goto("/blog/introducing-qadi/", { waitUntil: "load" });
+  await expectBrandFace(page, ".qadi-post-body p", "IBM Plex Sans", "IBM Plex Sans Arabic");
+  await expectBrandFace(page, "h1", "Marcellus");
+  await expectBrandFace(page, ".qadi-post-body h2", "Marcellus");
+  await expectBrandFace(page, ".qadi-post-body :not(pre) > code", "IBM Plex Mono");
+});
+
+test.describe("a blog post at 360px", () => {
+  test.use({ viewport: { width: 360, height: 900 } });
+
+  test("SUX-05: a post's title, prose, inline code and code blocks fit the column", async ({ page }) => {
+    await page.goto("/blog/introducing-qadi/", { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const { scroll, inner, blocks } = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      inner: window.innerWidth,
+      blocks: [...document.querySelectorAll(".qadi-post pre")].map((pre) => ({
+        fits: pre.scrollWidth <= pre.clientWidth,
+        overflow: getComputedStyle(pre).overflowX,
+      })),
+    }));
+    expect(scroll, "the page does not scroll sideways").toBe(inner);
+    expect(blocks.length, "the post has code blocks").toBeGreaterThan(0);
+    for (const block of blocks) expect(block.fits || ["auto", "scroll"].includes(block.overflow)).toBe(true);
+  });
+});
+
+test("SUX-05: a post's meta, back link, prose, h1 and footer clear 4.5:1", async ({ page }) => {
+  await page.goto("/blog/introducing-qadi/", { waitUntil: "load" });
+  const code = ".qadi-post-body :not(pre) > code";
+  expectClears(
+    "blog post",
+    await measure(page, [
+      { name: "meta", fg: [".qadi-post-meta", "color"], min: 4.5 },
+      { name: "back link", fg: [".qadi-back-link", "color"], min: 4.5 },
+      { name: "prose", fg: [".qadi-post-body p", "color"], min: 4.5 },
+      { name: "prose link", fg: [".qadi-post-body p a", "color"], min: 4.5 },
+      { name: "h1", fg: [".qadi-post-title", "color"], min: 4.5 },
+      { name: "h2", fg: [".qadi-post-body h2", "color"], min: 4.5 },
+      { name: "inline code", fg: [code, "color"], bg: [code, "background-color"], min: 4.5 },
+      { name: "footer", fg: [".blog-footer span", "color"], min: 4.5 },
+      { name: "RSS", fg: [".blog-footer a", "color"], min: 4.5 },
+    ]),
+  );
 });

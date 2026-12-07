@@ -14,7 +14,8 @@
   --text-body: oklch(0.7 0.01 260);
   --text-nav: oklch(0.75 0.01 260);
   --text-faint: oklch(0.56 0.012 260);
-  --teal: oklch(0.72 0.15 195);
+  --footnote: oklch(0.6 0.01 260);
+  --teal:oklch(0.72 0.15 195);
   --teal-bright: oklch(0.78 0.13 195);
   --gold: oklch(0.75 0.13 80);
   --gold-bright: oklch(0.85 0.08 80);
@@ -688,6 +689,26 @@ h3.caps {
 .closing {
   margin: 0;
   color: var(--text-muted);
+}
+
+/* The blog's footer (both pages): outside the shell's `main`, so it carries `main`'s side padding itself and lines up
+   with the 720px reading column. The text is Footnote; RSS is a 44px-tall link. */
+.blog-footer {
+  max-width: calc(720px + 2 * clamp(1.25rem, 4vw, 3rem));
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 3rem) 3.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  color: var(--footnote);
+}
+
+.blog-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 footer.site-footer {
