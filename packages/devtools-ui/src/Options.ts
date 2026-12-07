@@ -6,7 +6,7 @@
  * cannot name an option that can never be right; `validateMountOptions` refuses the same
  * values from untyped code before anything moves.
  */
-import type * as Effect from "effect/Effect";
+import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import type * as Headers from "effect/http/Headers";
 import type { DockModelInputs } from "@qadi/devtools";
@@ -119,6 +119,10 @@ const checkedToggleKey = (key: unknown): void => {
  * (ADR-QD-191). The model's own inputs are checked by the model's `configure`.
  */
 export const validateMountOptions = (options: MountDevtoolsOptions): void => {
+  const url: unknown = options.url;
+  if (url !== undefined && !(Predicate.isString(url) && url !== "")) refuse("url", "a non-empty string", url);
+  const headers: unknown = options.headers;
+  if (headers !== undefined && !Effect.isEffect(headers)) refuse("headers", "an Effect of request headers", headers);
   const shell: unknown = options.shell;
   if (shell === undefined) return;
   if (!Predicate.isObject(shell)) return refuse("shell", "a record", shell);

@@ -6,7 +6,7 @@
  * the three. Both routes' paths come from `@qadi/http`'s `devtoolsPath`, the function the routes
  * are mounted with, so a client and a route cannot drift apart (ARCH-66).
  *
- * Package-private, and it decides nothing: no record is merged, deduplicated or ordered here (the
+ * Package-private, and it decides nothing: no record is folded or ordered here (the
  * timeline folds duplicates and orders by `storedRecordOrder`), and an answer is a reading or
  * nothing, with `fetchDiagnostics` owning every reading of a status. The requests go through
  * `FetchHttpClient`, so a same-origin cookie authenticates and `headers` carries a token; neither
