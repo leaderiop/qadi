@@ -16,7 +16,7 @@ import "server-only";
  * **Paths have no `/api` prefix here.** Next mounts this at `/api/[[...route]]`
  * and the route handler strips the prefix before calling in, so this router can
  * be lifted out and served directly. The devtools routes could take a prefix
- * (`devtoolsRoutes`' `prefix`, the same `devtoolsPath` rule the Dock builds its
+ * (`devtoolsServer`'s `prefix`, the same `devtoolsPath` rule the Dock builds its
  * URL with), but this router does not need one.
  */
 import * as Effect from "effect/Effect";
@@ -31,15 +31,14 @@ import * as Result from "effect/Result";
 import { decodeSinkRecordString, describeDecodeRefusal, servingFor } from "@qadi/core";
 import {
   addGuardedRoute,
-  devtoolsRoutes,
   PermissionRegistryLive,
   portRoutesUnguarded,
   SubjectExtractor,
 } from "@qadi/http";
 import { articleById } from "../domain/articles.ts";
-import { canReadArticle, canReadDevtools, catalogue } from "../domain/policies.ts";
-import { readArticle, readDevtools } from "../domain/permissions.ts";
-import { AppLayer, log } from "./layer.ts";
+import { canReadArticle, catalogue } from "../domain/policies.ts";
+import { readArticle } from "../domain/permissions.ts";
+import { AppLayer, devtools } from "./layer.ts";
 import { userFromCookieHeader } from "./session.ts";
 
 /**
@@ -153,7 +152,7 @@ const IngestRoute = HttpRouter.add(
       return HttpServerResponse.text(describeDecodeRefusal(record.failure.refusal), { status: 400 });
     }
 
-    yield* log.ingest(record.success, "Edge");
+    yield* devtools.ingest(record.success, "Edge");
     return HttpServerResponse.empty({ status: 204 });
   }),
 );
@@ -162,7 +161,7 @@ const Routes = Layer.mergeAll(
   PortRoutes,
   ArticleRoute,
   IngestRoute,
-  devtoolsRoutes(readDevtools, canReadDevtools, log),
+  devtools.routes,
 );
 
 const WithRegistry = Routes.pipe(Layer.provideMerge(PermissionRegistryLive));

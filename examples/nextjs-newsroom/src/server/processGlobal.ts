@@ -5,7 +5,7 @@ import "server-only";
  * **A Route Handler and a Server Component are different module graphs.**
  * Measured on Next 16.3, not assumed: two pages visiting the same module-scope
  * counter see it climb together, and `app/api/[[...route]]/route.ts` sees a
- * different one entirely. A decision log declared at module scope in
+ * different one entirely. The preset declared at module scope in
  * `layer.ts` therefore becomes *two* logs — the pages fill one, and
  * `/__decisions` streams the other. The symptom is a devtools panel that shows
  * the API's own guard checks and none of the page's decisions, which reads as a
@@ -18,28 +18,19 @@ import "server-only";
  *
  * It is also what makes the dev server survivable: Next re-evaluates module
  * graphs on every edit, and a fresh log per hot reload empties it for reasons
- * that have nothing to do with the code being edited. The log's slot is named
- * `log`, not the `ring`/`feed` slots an older build of this example used, so a
- * dev server hot-reloading across that change cannot hand back a stale object
- * of the old shape.
+ * that have nothing to do with the code being edited. The preset's slot is named
+ * `devtools`, not the `log`/`portCalls` slots an older build of this example
+ * used, so a dev server hot-reloading across that change cannot hand back a
+ * stale object of the old shape.
  *
  * The slots are declared rather than reached through a cast, so this costs one
  * `declare global` and no `as`.
  */
-import type * as Layer from "effect/Layer";
-import type { DecisionLog } from "@qadi/core";
-import type * as Effect from "effect/Effect";
-import type { PortCallLog } from "@qadi/devtools";
-
-export interface PortCallCollector {
-  readonly layer: Layer.Layer<never>;
-  readonly snapshot: Effect.Effect<PortCallLog>;
-}
+import type { DevtoolsServer } from "@qadi/devtools/server";
 
 interface Slots {
-  /** The process's decision log: its sink, its backlog and its live stream. */
-  log?: DecisionLog;
-  portCalls?: PortCallCollector;
+  /** The process's devtools preset: its log, its port-call collector and its routes. */
+  devtools?: DevtoolsServer;
   /** Subjects whose standing `/edge/divergent` has revoked. */
   revoked?: Set<string>;
 }
@@ -51,7 +42,5 @@ declare global {
 
 const slots = (): Slots => (globalThis.__qadiNewsroom ??= {});
 
-export const logOnce = (make: () => DecisionLog): DecisionLog => (slots().log ??= make());
-export const portCallsOnce = (make: () => PortCallCollector): PortCallCollector =>
-  (slots().portCalls ??= make());
+export const devtoolsOnce = (make: () => DevtoolsServer): DevtoolsServer => (slots().devtools ??= make());
 export const revokedOnce = (): Set<string> => (slots().revoked ??= new Set<string>());
