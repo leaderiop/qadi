@@ -23,6 +23,8 @@ import * as Predicate from "effect/Predicate";
 import * as PubSub from "effect/PubSub";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
+import { resolveRoleGraph } from "@qadi/core";
+import type { Role } from "@qadi/core";
 import { makeDockModel, makeExternalStore } from "@qadi/devtools";
 import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
@@ -125,6 +127,31 @@ const modelInputsOf = ({
 }: MountDevtoolsOptions) => inputs;
 
 /**
+ * The parent names the catalogue's roles name and its roles do not define, in `resolveRoleGraph`'s order.
+ *
+ * A circular or duplicate definition resolves to none: the Roles tab has no line for it, and the roles
+ * still show (ADR-QD-245, DVPRE-02).
+ */
+const unknownParentsOf = (roles: ReadonlyArray<Role> | undefined): ReadonlyArray<string> => {
+  const dropped: Array<string> = [];
+  Effect.runSync(
+    resolveRoleGraph(
+      (roles ?? []).map((role) => ({
+        name: role.name,
+        permissions: [...role.permissions],
+        inherits: role.inherits.map((parent) => parent.name),
+      })),
+      { onUnknownParent: (names) => dropped.push(...names) },
+    ).pipe(Effect.catchTag(["CircularRoleInheritance", "DuplicateRoleDefinition"], () => Effect.succeed([]))),
+  );
+  return dropped;
+};
+
+/** What the Roles tab is told: the list the host gave, else the one the catalogue's roles resolve to. */
+const droppedParentsFor = (options: MountDevtoolsOptions): ReadonlyArray<string> =>
+  options.unknownParents ?? unknownParentsOf(options.catalogue?.roles);
+
+/**
  * Mounts the dock into `element` through `renderer` and returns its handle.
  *
  * Throws when `element` already holds a mount, when an option can never be right
@@ -148,8 +175,8 @@ export const mountIsland = (
   let shellSessions: ShellSessions | undefined;
   // The model's refusal of its inputs, kept so the synchronous mount can throw it.
   const refusals: Array<unknown> = [];
-  // A host prop and not a model input, so the renderer reads it from a store `configure` writes.
-  const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(options.unknownParents);
+  // Not a model input: the mount resolves the catalogue's roles itself (or takes the list it was given), and `configure` rewrites the store.
+  const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(droppedParentsFor(options));
   const onInvalidate = makeExternalStore<(() => void) | undefined>(options.onInvalidate);
   const panelFocus = makeExternalStore<number>(0);
   // The preset's data path (DVPRE-02): the source it built, and the poll of the server's reading.
@@ -251,7 +278,7 @@ export const mountIsland = (
       current = next;
       if (restarts) startPoll(target);
       shellSessions?.configure(next.shell);
-      unknownParents.set(next.unknownParents);
+      unknownParents.set(droppedParentsFor(next));
       onInvalidate.set(next.onInvalidate);
     },
     unmount: () => {
