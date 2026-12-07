@@ -105,6 +105,12 @@ describe("whyNotText.summary", () => {
       ),
       "Denied. No branch could have allowed: A negated requirement held: not viewer",
     );
+    assert.strictEqual(
+      whyNotText.summary(
+        denied([], { blockers: [WhyNotBlocker.DenyRowUndetermined({ path: "$.0", label: "blocked" })] }),
+      ),
+      "Denied. No branch could have allowed: A deny row could not be established: blocked",
+    );
   });
 
   it("states no branch and no blocker as it is, without a reason it does not have", () => {
@@ -159,6 +165,10 @@ describe("whyNotText leaves, blockers, omitted and undisclosed", () => {
     assert.strictEqual(
       whyNotText.blocker(WhyNotBlocker.NegatedHeld({ path: "$", label: "viewer" })),
       "✕ A negated requirement held: not viewer",
+    );
+    assert.strictEqual(
+      whyNotText.blocker(WhyNotBlocker.DenyRowUndetermined({ path: "$.0", label: "the subject is blocked" })),
+      "! A deny row could not be established: the subject is blocked",
     );
   });
 

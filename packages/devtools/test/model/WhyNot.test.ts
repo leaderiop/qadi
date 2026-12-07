@@ -189,6 +189,68 @@ describe("whyNot reads a blocker apart from a branch", () => {
     assert.deepStrictEqual(reading.blockers, [WhyNotBlocker.NegatedHeld({ path: "$.1.1", label: "viewer" })]);
   });
 
+  it("a deny row that could not be established is a blocker, and the permit rows after it are never-asked branches", async () => {
+    // No relationship resolver is wired, so the deny row cannot be established and the table
+    // refuses before any permit row runs (ADR-QD-214).
+    const reading = denied(
+      whyNot(
+        await recorded(
+          rules(
+            [
+              denyWhen(hasRelationship("blocked")),
+              permitWhen(hasRole("reader")),
+              permitWhen(hasRole("admin")),
+            ],
+            { combining: "DenyOverrides" },
+          ),
+          { id: "r1" },
+        ),
+      ),
+    );
+
+    assert.deepStrictEqual(reading.blockers, [
+      WhyNotBlocker.DenyRowUndetermined({ path: "$.0", label: "the subject is blocked of the resource" }),
+    ]);
+    assert.deepStrictEqual(summarised(reading), [
+      { rank: 1, path: "$.1", label: "reader", measured: false, denied: [], neverAsked: ["$.1"], undetermined: [] },
+      { rank: 2, path: "$.2", label: "admin", measured: false, denied: [], neverAsked: ["$.2"], undetermined: [] },
+    ]);
+  });
+
+  it("an established deny row before an undetermined one is not a blocker, the undetermined one is", async () => {
+    const reading = denied(
+      whyNot(
+        await recorded(
+          rules([denyWhen(hasRole("banned")), denyWhen(hasRelationship("blocked")), permitWhen(hasRole("admin"))], {
+            combining: "DenyOverrides",
+          }),
+          { id: "r1" },
+        ),
+      ),
+    );
+
+    assert.deepStrictEqual(reading.blockers, [
+      WhyNotBlocker.DenyRowUndetermined({ path: "$.1", label: "the subject is blocked of the resource" }),
+    ]);
+  });
+
+  it("a matched deny row stops the table, so an undetermined one after it is never asked and not a blocker", async () => {
+    // The evaluator cannot produce a table with both a matched and an undetermined deny row:
+    // the first stops the walk, and the second is never reached.
+    const reading = denied(
+      whyNot(
+        await recorded(
+          rules([denyWhen(hasRole("viewer")), denyWhen(hasRelationship("blocked")), permitWhen(hasRole("admin"))], {
+            combining: "DenyOverrides",
+          }),
+          { id: "r1" },
+        ),
+      ),
+    );
+
+    assert.deepStrictEqual(reading.blockers, [WhyNotBlocker.DenyRowMatched({ path: "$.0", label: "viewer" })]);
+  });
+
   it("a deny row whose condition did not hold is neither a blocker nor a branch", async () => {
     const reading = denied(
       whyNot(await recorded(rules([denyWhen(hasRole("banned")), permitWhen(hasRole("admin"))]))),

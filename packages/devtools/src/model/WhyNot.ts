@@ -23,6 +23,7 @@ import type { TimelineEntry } from "./Timeline.ts";
 export type WhyNotBlocker = Data.TaggedEnum<{
   DenyRowMatched: { readonly path: string; readonly label: string };
   NegatedHeld: { readonly path: string; readonly label: string };
+  DenyRowUndetermined: { readonly path: string; readonly label: string };
 }>;
 
 export const WhyNotBlocker = Data.taggedEnum<WhyNotBlocker>();

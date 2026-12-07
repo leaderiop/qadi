@@ -37,6 +37,7 @@ const counted = (count: number, one: string, many: string): string =>
 const blockerSentence: (blocker: WhyNotBlocker) => string = WhyNotBlocker.$match({
   DenyRowMatched: ({ label }) => `A deny row matched: ${label}`,
   NegatedHeld: ({ label }) => `A negated requirement held: not ${label}`,
+  DenyRowUndetermined: () => "",
 });
 
 const summary = ({ branches, blockers, omitted }: Denied): string => {
