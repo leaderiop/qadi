@@ -110,3 +110,6 @@ entries:
   - id: "BEH-QD-933"
     file: "36-devtools-island.md"
     title: "36 — The Devtools Island"
+  - id: "BEH-QD-959"
+    file: "37-devtools-presets.md"
+    title: "37 — The Devtools Presets"

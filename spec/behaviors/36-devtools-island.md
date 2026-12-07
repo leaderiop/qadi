@@ -5,14 +5,14 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.4 (2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
-_Previous: [35 — Effect UI](./35-effect-ui.md)_
+_Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
 ---
 
@@ -33,8 +33,12 @@ Which rows exist, which key a press asks for, what a count says and every word o
 `packages/devtools-ui/src/state/` (pure, renderer-free, mutation-tested) or into a public name of `@qadi/devtools`; the
 components in `src/dock/` paint what those answer and forward commands. **The island never decides who may see it**
 ([INV-QD-479](../invariants.md#inv-qd-479-mountdevtools-and-its-wrappers-decide-no-authorization-question)): the host
-decides whether to mount it and what to hand it, and a dock is development and operator tooling that a host guards like
-any other route.
+decides whether to mount it, and a dock is development and operator tooling that a host guards like any other route. In every
+build but `development` the mount that resolves is the on-demand one, which draws nothing and asks the server's guarded
+diagnostics route whether this viewer may have the dock, loading its code only on an exact 200
+([BEH-QD-967](./37-devtools-presets.md#beh-qd-967-the-on-demand-mount-draws-nothing-until-the-diagnostics-route-answers-200-then-loads-the-dock-once),
+[INV-QD-482](../invariants.md#inv-qd-482-no-dock-code-is-requested-before-an-exact-200-whose-body-decodes)): it reads the
+server's answer and still decides nothing itself.
 
 ## BEH-QD-933: `mountDevtools` mounts the dock into one open shadow root per element, and returns a handle
 
@@ -45,13 +49,25 @@ any other route.
 
 ```ts
 // packages/devtools-ui/src/Options.ts, from "@qadi/devtools-ui"
-export interface MountDevtoolsOptions extends DockModelInputs {
-  readonly unknownParents?: ReadonlyArray<string> | undefined;
+export interface MountDevtoolsOptions {
+  readonly url?: string | undefined;
+  readonly headers?: Effect.Effect<Headers.Input> | undefined;
+  readonly source?: DockModelInputs["source"];
+  readonly catalogue?: DockModelInputs["catalogue"];
+  readonly gates?: DockModelInputs["gates"];
+  readonly questions?: DockModelInputs["questions"];
+  readonly questionsIntervalMillis?: DockModelInputs["questionsIntervalMillis"];
+  readonly diagnostics?: DockModelInputs["diagnostics"];
+  readonly ports?: DockModelInputs["ports"];
   readonly onInvalidate?: (() => void) | undefined;
-  readonly shell?: ShellOptions;
+  readonly capacity?: DockModelInputs["capacity"];
+  readonly shell?: ShellOptions | undefined;
+  readonly subjectKey?: string | undefined;
+  readonly onLoad?: ((outcome: DevtoolsLoad) => void) | undefined;
 }
 export interface DevtoolsHandle {
   readonly configure: (options: MountDevtoolsOptions) => void;
+  readonly open: () => void;
   readonly unmount: () => void;
 }
 export const mountDevtools: (element: Element, options: MountDevtoolsOptions) => DevtoolsHandle;
@@ -74,13 +90,20 @@ REQUIREMENT: `configure` MUST forward the model's inputs to the model, which com
              never be right (a `placement` that is not "bottom" or "right", a `theme` that is not "system",
              "light" or "dark", a `toggleKey` without a `KeyboardEvent.code`, a non-string `styleNonce`)
              MUST be refused with an `Error` naming the field, at mount before any host is created and at
-             `configure` before anything moves. The model's own inputs (a capacity, an interval) are refused
+             `configure` before anything moves, and so MUST a `url` that is not a non-empty string, `headers` that
+             are not an `Effect` and an `onLoad` that is not a function (BEH-QD-963). The model's own inputs (a capacity, an interval) are refused
              by the model, and a capacity it refuses MUST leave no host and no record of the element.
 ```
 
 The record of mounts is a module-scope `const` `WeakMap` keyed by the element, with no rebindable binding, so
 `MODULE_STATE_BUDGET` is unchanged. The mount is renderer-agnostic internally (`mountIsland` takes the package-private
-`IslandRenderer`); `mountDevtools` is `mountIsland` bound to the React renderer and has no branch of its own. A host
+`IslandRenderer`); the eager `mountDevtools` is `mountIsland` bound to the React renderer and has no branch of its own, and
+`MountDevtools.ts` re-exports whichever mount the `#mount` condition resolves, the eager one under `development` and the on-demand
+one under every other ([BEH-QD-968](./37-devtools-presets.md#beh-qd-968-the-mount-import-condition-resolves-the-eager-mount-under-development-and-the-on-demand-mount-under-every-other)).
+The options are the fourteen of the client preset, which owns the stream, the diagnostics reading and the role graph from one
+`url` ([BEH-QD-963](./37-devtools-presets.md#beh-qd-963-the-client-preset-gives-one-url-the-stream-the-merge-the-diagnostics-reading-and-the-role-graph-and-the-options-are-fourteen)),
+and a changed `subjectKey` rebuilds the dock ([BEH-QD-964](./37-devtools-presets.md#beh-qd-964-a-new-subjectkey-closes-the-docks-run-and-draws-the-next-subjects-and-no-record-of-one-subject-shows-under-the-next));
+the two inputs the island fills itself, the role graph's dropped parents and the remote diagnostics reading, are no longer options of the public type. A host
 that renders React or Effect UI reaches it through the two wrappers
 ([BEH-QD-955](#beh-qd-955-qadidevtools-is-a-thin-react-wrapper-over-mountdevtools),
 [BEH-QD-956](#beh-qd-956-devtoolsmount-is-a-thin-effect-ui-mount-over-mountdevtools)); a plain page calls it directly.
@@ -869,10 +892,15 @@ export const QadiDevtools: (props: QadiDevtoolsProps) => JSX.Element;
 ```
 REQUIREMENT: `QadiDevtools` MUST render one mount point (a `div` with `display: contents` set through
              `style.setProperty`), call `mountDevtools` on it in a layout effect with an empty dependency
-             list, return the handle's `unmount` as that effect's cleanup, and forward each change of props
-             to `configure` in an effect keyed on the props object, which it compares by identity: a render
+             list, return the handle's `unmount` as that effect's cleanup, and forward each change of its options
+             to `configure` in an effect keyed on the options object, which it compares by identity: a render
              that hands back the same object configures nothing, and a parent that renders again hands a new
-             object, so `configure` runs on that render and compares per field itself. It MUST hold no `useState` and draw nothing of
+             object, so `configure` runs on that render and compares per field itself. Its options are the
+             props overlaid on the enclosing `QadiProvider`'s feed (`useProvidedDevtoolsFeed`: the registry,
+             the asked questions, the invalidation, the diagnostics layer and the subject key), a prop that is
+             not `undefined` winning field by field, so the wrapper reads its framework's own values and only
+             forwards them ([BEH-QD-965](./37-devtools-presets.md#beh-qd-965-qadidevtools-urlapi--inside-a-qadiprovider-is-the-whole-react-setup)).
+             It MUST hold no `useState` and draw nothing of
              its own: the dock lives in the open shadow root the island attaches under the mount point, so a
              host's React tree and the dock's never share a root. Two refs MUST hold the props the island
              was last handed and the latest props, so a remount (StrictMode, `Activity`) reads the props of
@@ -882,7 +910,7 @@ REQUIREMENT: `QadiDevtools` MUST render one mount point (a `div` with `display: 
 React StrictMode's mount, unmount and mount ends with one host. A React `Activity` that hides and shows the host
 unmounts and mounts the island from the props of now: a stored placement, size and theme survive and the open state does
 not. The package's `@qadi/devtools-ui/react` entry point is separate, so React stays out of the root's module graph when
-the host renders something else. The component is a `.tsx` that imports `react` only
+the host renders something else. The component is a `.tsx` that imports `react` and `@qadi/react` only
 (`devtools-ui-imports`, [INV-QD-478](../invariants.md#inv-qd-478-the-island-reaches-only-its-closed-import-set-and-a-renderer-decides-nothing)).
 
 ```tsx
@@ -895,8 +923,9 @@ export const Dev = ({ enabled }: { readonly enabled: boolean }) =>
 
 Pinned by `packages/devtools-ui/test/react/QadiDevtools.test.tsx` (one host with an open root and `display: contents`, a
 changed prop reaching the model, unmount removing the host and the element mounting again, StrictMode ending with one
-host, a second mount refused), `packages/devtools-ui/test/host-kinds/HostKinds.test.tsx` (a static reading that the
-wrapper imports only what it is allowed, with a plant showing the reading flags a stray reach) and
+host, a second mount refused, the provider's feed read, an explicit prop winning and a subject switch emptying the log),
+`packages/devtools-ui/test/host-kinds/HostKinds.test.tsx` (a static reading that the wrapper imports only what it is
+allowed, `react` and `@qadi/react`, with a plant showing the reading flags a stray reach) and
 `examples/nextjs-newsroom/e2e/island.spec.ts` (the Next.js newsroom mounts the dock with no spacer, reads the island through
 the shadow root, proves the `Refused` explanation, the chord by code and a page that does not move). Specified in
 ADR-QD-242.
@@ -909,36 +938,39 @@ ADR-QD-242.
 
 ```ts
 // packages/devtools-ui/src/effect-ui/DevtoolsMount.ts, from "@qadi/devtools-ui/effect-ui"
-export const devtoolsMount: Mount.Factory<{ readonly options: MountDevtoolsOptions }>;
+// One optional arg per MountDevtoolsOptions key, plus the catalog (BEH-QD-966).
+export const devtoolsMount: Mount.Factory<{ readonly [K in keyof MountDevtoolsOptions]?: NonNullable<MountDevtoolsOptions[K]> } & { readonly catalog?: … }>;
 ```
 
 ```
-REQUIREMENT: `devtoolsMount` MUST be an `effect/ui` `Mount` issued as `devtoolsMount({ options })` and given
-             to an element's `onMount`. Its body MUST be `mountDevtools` acquired in a scope with `unmount`
-             as the release, so the scope's closing (the element leaving) removes the host, and it MUST run
-             on the client only, once the element is committed. A render that changes `options` MUST reach
-             the body through `changes`, which forwards it to the island's `configure`. The `options` arg is
-             declared with a guard that admits any object and compared by identity, as the framework
-             documents for args that hold callbacks and registries, so a view that builds a new options
-             object each render forwards a configure each render, which the model compares field by field.
+REQUIREMENT: `devtoolsMount` MUST be an `effect/ui` `Mount` issued as `devtoolsMount({ url, gates, subjectKey, catalog })`
+             (each arg optional) and given to an element's `onMount`. Its body MUST be `mountDevtools` acquired in
+             a scope with `unmount` as the release, so the scope's closing (the element leaving) removes the host,
+             and it MUST run on the client only, once the element is committed. A render that changes an arg MUST
+             reach the body through `changes`, which forwards it to the island's `configure`. Each arg is declared
+             with the narrowest guard for its type and compared by identity, as the framework documents for args
+             that hold callbacks and registries, so a view that builds a new value each render forwards a
+             configure each render, which the model compares field by field. Given `gates` and `catalog` and no
+             `questions`, the wrapper reads the framework's own values and derives the asked questions from them
+             ([BEH-QD-966](./37-devtools-presets.md#beh-qd-966-devtoolsmount-url-gates-subjectkey--is-the-effect-ui-setup-and-it-derives-the-asked-questions-from-the-gate-registry)).
 ```
 
 The server render sees the bare host element and nothing else, so adoption sees the same markup, and a mount never runs on
-the server. The wrapper imports `effect/ui` and five `effect/*` namespace modules (`Effect`, `Predicate`, `Schema`,
-`Stream` and the scope) and no React. A host that mounts the dock under an Effect UI app should know three things the
-Effect UI newsroom example recorded: its end-to-end specs wait for `POST /__decide` to go quiet, never for `networkidle`,
-because the dock's decision stream stays open for as long as the page lives; `@qadi/effect-ui` has no helper that derives the
-Guards tab's `questions` from the registered gates, so the example derives them (each `GatePolicy.Ref` resolved through its
-catalog, one question for every gate with the same `gateKeyOf`), a **known gap** of the binding; and the stream opens as the
-session that loaded the page, so a subject switch needs a reload to reopen it.
+the server. The wrapper imports `effect/ui`, `@qadi/core` and five `effect/*` namespace modules (`Effect`, `Option`,
+`Predicate`, `Schema` and `Stream`) and no React. A host that mounts the dock under an Effect UI app should know
+two things the Effect UI newsroom example recorded: its end-to-end specs wait for `POST /__decide` to go quiet, never for
+`networkidle`, because the dock's decision stream stays open for as long as the page lives; and a changed `subjectKey` rebuilds
+the dock over a stream opened as the new subject, where a subject switch used to need a reload.
+
+> Superseded 2026-12-07 (CCR-QD-554): "`@qadi/effect-ui` has no helper that derives the Guards tab's `questions` from the
+> registered gates, so the example derives them …, a **known gap** of the binding; and the stream opens as the session that
+> loaded the page, so a subject switch needs a reload to reopen it." The derivation is the wrapper's own now, and a subject
+> switch is a rebuild.
 
 ```typescript
 import * as Schema from "effect/Schema";
 import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
-import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
 import { Html } from "effect/ui/html";
-
-const options: MountDevtoolsOptions = { shell: { placement: "bottom" } };
 
 // The view stays free of effects: the mount is a value the element carries.
 export const Page = Html.component({
@@ -948,17 +980,17 @@ export const Page = Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  view: (h) => h.div.onMount(devtoolsMount({ options })),
+  view: (h) => h.div.onMount(devtoolsMount({ url: "/api" })),
 });
 ```
 
 Pinned by `packages/devtools-ui/test/effect-ui/DevtoolsMount.test.ts` (one host after commit, a changed arg reaching the model,
-scope close removing the host, a second mount refused), `packages/devtools-ui/test/effect-ui/Mount.canary.test.ts` (the
-`effect/ui` `Mount` behaviour the wrapper relies on: the body runs with the node connected, `changes` starts with the args
-of now and carries a change, the body's scope releases on scope close),
+scope close removing the host, a second mount refused, the derived questions, a changed `subjectKey`),
+`packages/devtools-ui/test/effect-ui/Mount.canary.test.ts` (the `effect/ui` `Mount` behaviour the wrapper relies on: the body runs
+with the node connected, `changes` starts with the args of now and carries a change, the body's scope releases on scope close),
 `packages/devtools-ui/test/host-kinds/HostKinds.test.tsx` and `examples/effect-ui-newsroom/e2e/devtools.spec.ts` (the server
-markup carries the bare host, the island draws inside it after the browser mounts it, a reader is refused with the 403
-card). Specified in ADR-QD-242.
+markup carries the bare host, the island draws inside it after the browser mounts it, a reader is refused by the probe and gets no
+dock). Specified in ADR-QD-242 and ADR-QD-245.
 
 ## BEH-QD-957: A service that is not a port reads `not a port` in a labelled Services region
 

@@ -49,10 +49,7 @@ sees the same markup on both sides:
 ```typescript
 import * as Schema from "effect/Schema";
 import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
-import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
 import { Html } from "effect/ui/html";
-
-const options: MountDevtoolsOptions = { shell: { placement: "bottom" } };
 
 export const Page = Html.component({
   name: "Page",
@@ -61,7 +58,7 @@ export const Page = Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  view: (h) => h.div.onMount(devtoolsMount({ options })),
+  view: (h) => h.div.onMount(devtoolsMount({ shell: { placement: "bottom" } })),
 });
 ```
 

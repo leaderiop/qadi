@@ -68,6 +68,8 @@ export const PACKAGE_PATHS = {
   "@qadi/devtools-ui/effect-ui": ["../packages/devtools-ui/src/effect-ui/index.ts"],
   // A distinct entry point on purpose (AGENTS.md §1), so an example can render the dock.
   "@qadi/devtools/react": ["../packages/devtools/src/react/index.ts"],
+  // The server preset's own entry point (ADR-QD-245), so a fence can show the server call.
+  "@qadi/devtools/server": ["../packages/devtools/src/server/index.ts"],
   "@qadi/predicate-sql": ["../packages/predicate-sql/src/index.ts"],
   "@qadi/predicate-prisma": ["../packages/predicate-prisma/src/index.ts"],
   "@qadi/audit": ["../packages/audit/src/index.ts"],
