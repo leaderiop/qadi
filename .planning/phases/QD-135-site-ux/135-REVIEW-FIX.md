@@ -155,3 +155,93 @@ _Iteration: 1_
 **Verification** (main checkout `apps/website`, fresh `astro build`): `header.spec.ts` in Chromium, Firefox and WebKit: 174 passed, 6 skipped, 0 failed. The whole Chromium project: 416 passed, 2 skipped, 0 failed.
 
 _Iteration: 2_
+
+---
+
+## Info pass
+
+**Fixed at:** 2026-12-07
+**Source review:** `.planning/phases/QD-135-site-ux/135-REVIEW.md` (iteration 3)
+**Iteration:** info-pass (fix scope `all`, decided autonomously after the auto loop's three iterations)
+
+**Summary:** findings in scope 10 (WR-07, IN-01 to IN-09), fixed 9, skipped 1 (IN-04). IN-01 is fixed in part: its late-request item is not.
+
+### WR-07: `#search` now waits for every font and image, then opens over whatever the reader has done meanwhile
+
+**Status:** fixed (logic: needs human verification)
+**Files modified:** `apps/website/src/components/HeaderSearch.astro`, `apps/website/e2e/header.spec.ts`
+**Commit:** ff2e4c5cc
+**Applied fix:** the step waits for `DOMContentLoaded`, and runs at once only when the navigation timing says it has passed (`domContentLoadedEventEnd > 0`), not `readyState`, so WR-06 stays fixed. A one-shot capture listener on `pointerdown` and `keydown` records that the reader acted before the step ran; then the step only drops the fragment and neither opens the menu nor clicks Search.
+**Tests:** `e2e/header.spec.ts`, "#search before the page has finished loading": (1) a 2.5 s delay on every `.woff2`, `/features/#search` waited on `domcontentloaded`, dialog open within 1 s; (2) a reader opens and dismisses Search before the page finishes, and it stays closed; (3) at 390 px a reader opens and closes the menu before the page finishes, and it stays closed with the dialog closed. Cases 2 and 3 hold DOMContentLoaded 1.5 s with a slow appended module script. All three failed in Chromium, Firefox and WebKit against the `load` version (9 failures) and pass after. The existing "#search with a late menu script at 390px" spec passes.
+
+### IN-01: The own-origin fixture is a floor, not a guarantee
+
+**Status:** fixed in part
+**Files modified:** `apps/website/e2e/fixtures.ts`
+**Commit:** 6732685be
+**Applied fix:** `ws:`/`wss:` are dropped from the recorded schemes and the doc comment says the fixture covers HTTP(S) requests only, names WebSockets and preconnect/dns-prefetch hints as outside the `request` event, and states that a request issued after a test's last action is asserted past.
+**Not done:** waiting for `networkidle` in teardown. It would add the idle wait to every test run and can hang on the playground's long-lived worker, which is disproportionate for a floor the comment now states.
+
+### IN-02: No project exercises a classic scrollbar
+
+**Status:** fixed
+**Files modified:** `apps/website/e2e/header.spec.ts`
+**Commit:** 6f667888f
+**Applied fix:** a Chromium-only spec launches its own browser without `--hide-scrollbars`, styles the page's scrollbar to 17 px (a styled bar is never an overlay one), asserts the page really loses 17 px, and runs `headerFault` at 720, 800, 960 and 1280 on `/features/` and `/docs/`. It passes: the slack holds.
+**Test:** the spec itself ("the header holds one row with a classic scrollbar at the widths it changes layout at"); Firefox and WebKit skip it.
+
+### IN-03: The build gate mixes two streams and decodes each chunk alone
+
+**Status:** fixed
+**Files modified:** `scripts/check-website-build.mjs`, `scripts/lib/website-build-warnings.mjs`
+**Commit:** e353ac901
+**Applied fix:** each stream has its own `StringDecoder` and its own text, joined after the child exits so the two never interleave inside a warning; both comments now say a timestamp is only the delimiter and is not removed.
+**Test:** none added: the capture is a spawn wrapper and the pure `warningsOf` it feeds is covered by its 10-case self-check, which still passes (`--explain`).
+
+### IN-04: The search probe only checks one file
+
+**Status:** skipped: the reviewer classes it "Acceptable as a recorded limit" with an optional extra probe. The probe's doc comment already records that one file is the check, and a second probe would change the retry behaviour that WR-02's spec pins.
+
+### IN-05: The site origin is written in four places
+
+**Status:** fixed
+**Files modified:** `apps/website/src/data/og-card.js`, `scripts/lib/website-head.mjs`, `scripts/lib/website-links.mjs`, `apps/website/test/og-card.test.ts`
+**Commit:** 63554643a (the `website-links.mjs` import and constant; its `[head-asset]` change is IN-06's commit)
+**Applied fix:** `ORIGIN` is exported from `og-card.js`; both gates import it. The spelled-out URLs inside the gates' planted self-check cases stay literal, as they are the expected text.
+**Test:** `test/og-card.test.ts` "the site origin is written once" pins `ORIGIN` to the `site:` in `astro.config.mjs` (read as text, so the Astro config is not loaded).
+
+### IN-06: `[head-asset]` checks an icon's type only when its href ends in `.svg`
+
+**Status:** fixed
+**Files modified:** `scripts/lib/website-links.mjs`
+**Commit:** 83a9c734e
+**Applied fix:** every `rel=icon` must be an `.svg` file that looks like an SVG.
+**Test:** a planted self-check case, "a second icon link to a file that is not an SVG" (an existing PNG at `/favicon.png`), expects `is not an SVG`; the gate runs it on every invocation (`[head-asset] self-check passed (12 cases)`).
+
+### IN-07: `font-sources.test.ts` cannot see three declaration forms
+
+**Status:** fixed
+**Files modified:** `apps/website/test/font-sources.test.ts`
+**Commit:** b88db6fa0
+**Applied fix:** the pattern now reads `font-family`, `font`, `fontFamily` and `--font-*` followed by `:` or `=`. A value stops at `{`, because the widened pattern otherwise flagged the OG route's `font: { … }` option object, which must name the faces its renderer loads.
+**Test:** the three forms are planted in "matches a literal declaration and not the variable form" and all match.
+
+### IN-08: A nested blog id fails the build with a misleading message
+
+**Status:** fixed
+**Files modified:** `apps/website/src/data/site-pages.js`, `apps/website/test/site-nav.test.ts`
+**Commit:** 8b9711d15
+**Applied fix:** `BLOG_POST` is `/^\/blog\/.+\/$/`, so a nested id gets the post's facts; `/blog/` stays the registered index.
+**Test:** `site-nav.test.ts` expects `pageFacts("/blog/2026/launch/")` to be indexed with the dialog.
+
+### IN-09: The dialog's forced close on narrowing leaves focus on `body`
+
+**Status:** fixed
+**Files modified:** `apps/website/src/components/HeaderSearch.astro`, `apps/website/e2e/header.spec.ts`
+**Commit:** 19c15b0b9
+**Applied fix:** after `dialog.close()` in the narrowing handler, focus goes to `.nav-toggle`.
+**Test:** the existing "turning a phone to portrait with the search dialog open" spec now expects the toggle focused. It failed in Chromium, Firefox and WebKit before the fix and passes after.
+
+**Verification** (main checkout `apps/website`, fresh `astro build` at the end): Playwright chromium 420 passed, 2 skipped; chromium-editor 196 passed, 1 failed (`share.spec.ts` "invalid base64url", a load flake: 18 of 18 pass when the file is re-run alone); firefox and webkit together 176 passed, 8 skipped, 0 failed. Website vitest 346 passed in 20 files. `check-website-claims.mjs` and `check-website-links.mjs` exit 0 (51 pages, 4046 internal links; `[head-asset]` self-check 12 cases); `check-website-build.mjs --explain` self-check passed (10 cases); `astro check` 0 errors, 0 warnings, 0 hints.
+
+_Iteration: info-pass_
