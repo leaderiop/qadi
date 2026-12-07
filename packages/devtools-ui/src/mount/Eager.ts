@@ -1,0 +1,41 @@
+import * as Effect from "effect/Effect";
+import { dockRenderer } from "../dock/Renderer.tsx";
+import { mountIsland, nextFrame, SELECTED_TAB } from "../Mount.ts";
+import type { OpenedMount } from "../MountRecord.ts";
+import type { DevtoolsHandle, MountDevtoolsOptions } from "../Options.ts";
+
+/**
+ * Mounts the Qadi devtools dock into `element` and returns its handle: the eager mount.
+ *
+ * `mountIsland` bound to the renderer the spike's verdict chose (ADR-QD-242, BEH-QD-933). It is
+ * one call with no branch of its own, so it decides nothing about who may see the dock
+ * (INV-QD-479): the host decides whether to mount it, and the dock reads only what the host hands it.
+ * `@qadi/devtools-ui` resolves it under the `development` condition (ADR-QD-245, DVPRE-03).
+ */
+export const mountDevtools = (element: Element, options: MountDevtoolsOptions): DevtoolsHandle =>
+  mountIsland(element, options, dockRenderer);
+
+/**
+ * Mounts the dock already Expanded, the entry the on-demand mount loads once the route has answered 200.
+ *
+ * The shell opens before the first render, so no pill is drawn and the shell's own arrival focus
+ * (which a first render does not move) never fires. The selected tab takes focus once the dock is drawn,
+ * and only if `focusIf()` still holds at that frame, so a viewer who moved on during the probe is not pulled back
+ * (ADR-QD-245, DVPRE-03).
+ */
+export const mountOpened: OpenedMount = (element, options, focusIf) => {
+  let root: ShadowRoot | undefined;
+  const handle = mountIsland(element, options, {
+    render: (input) => {
+      root = input.root;
+      return dockRenderer.render(input);
+    },
+  });
+  handle.open();
+  Effect.runFork(
+    nextFrame.pipe(
+      Effect.andThen(Effect.sync(() => focusIf() && root?.querySelector<HTMLElement>(SELECTED_TAB)?.focus())),
+    ),
+  );
+  return handle;
+};

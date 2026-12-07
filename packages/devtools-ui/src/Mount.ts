@@ -31,6 +31,7 @@ import { makeDockModel, makeExternalStore } from "@qadi/devtools";
 import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore, Source, TabId } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
+import { MOUNTED } from "./MountRecord.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions, ToggleKey } from "./Options.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
@@ -91,6 +92,8 @@ export interface IslandOptions extends MountDevtoolsOptions {
 /** `DevtoolsHandle` with a `configure` that takes the island's own inputs; a `DevtoolsHandle` is what a host sees. */
 export interface IslandHandle extends Pick<DevtoolsHandle, "open" | "unmount"> {
   readonly configure: (options: IslandOptions) => void;
+  /** Whether the shell is open now, which is false once the handle is unmounted. */
+  readonly isOpen: () => boolean;
 }
 
 /** What a renderer is handed: the open root, the model, and the mount's sessions. */
@@ -111,9 +114,6 @@ export interface IslandRenderer {
 
 /** The model threw for the inputs it was handed; what it threw is rethrown by the mount. */
 class ModelRefusedInputs extends Data.TaggedError("ModelRefusedInputs")<{ readonly error: unknown }> {}
-
-/** The handle of every element that is mounted now, so a second mount can be refused. */
-const MOUNTED = new WeakMap<Element, IslandHandle>();
 
 // Case-insensitive: `navigator.platform` says `MacIntel` but `userAgentData.platform` says `macOS`.
 const APPLE_PLATFORM = /Mac|iPhone|iPad/i;
@@ -137,7 +137,7 @@ export const nextFrame: Effect.Effect<void> = Effect.callback<void>((resume, _si
 const describeElement = (element: Element): string =>
   element.id === "" ? element.tagName : `${element.tagName}#${element.id}`;
 
-/** The model's own inputs: the host props, the shell, the preset's address and the subject's key are not the model's. */
+/** The model's own inputs: the host props, the shell, the preset's address, the subject's key and the load callback are not the model's. */
 const modelInputsOf = ({
   unknownParents: _p,
   onInvalidate: _i,
@@ -145,6 +145,7 @@ const modelInputsOf = ({
   url: _u,
   headers: _h,
   subjectKey: _k,
+  onLoad: _l,
   ...inputs
 }: IslandOptions) => inputs;
 
@@ -207,7 +208,7 @@ interface Outer {
 }
 
 // The element the shell focuses when it opens; a rebuild lands focus there too.
-const SELECTED_TAB = '[role="tab"][aria-selected="true"]';
+export const SELECTED_TAB = '[role="tab"][aria-selected="true"]';
 
 /**
  * Mounts the dock into `element` through `renderer` and returns its handle.
@@ -414,6 +415,7 @@ export const mountIsland = (
       // The shell's own arrival focus moves to the selected tab; an open dock is left as it is.
       if (shellSessions !== undefined && ShellState.$is("Collapsed")(shellSessions.state.getSnapshot())) shellSessions.toggle();
     },
+    isOpen: () => shellSessions !== undefined && ShellState.$is("Open")(shellSessions.state.getSnapshot()),
     unmount: () => {
       // Already unmounted, or the element holds a newer mount this handle must not touch.
       if (MOUNTED.get(element) !== handle) return;

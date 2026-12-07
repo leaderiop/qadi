@@ -57,6 +57,7 @@ const optionArgs: {
   capacity: arg<"capacity">(Predicate.isNumber),
   shell: arg<"shell">(Predicate.isObject),
   subjectKey: arg<"subjectKey">(Predicate.isString),
+  onLoad: arg<"onLoad">(Predicate.isFunction),
 };
 
 const MountArgs = {

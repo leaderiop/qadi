@@ -6,6 +6,7 @@
  * cannot name an option that can never be right; `validateMountOptions` refuses the same
  * values from untyped code before anything moves.
  */
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import type * as Headers from "effect/http/Headers";
@@ -36,7 +37,7 @@ export interface ShellOptions {
 }
 
 /**
- * What a host hands the island: exactly these thirteen options, each typed from its source (ADR-QD-245, DVPRE-02).
+ * What a host hands the island: exactly these fourteen options, each typed from its source (ADR-QD-245, DVPRE-02).
  *
  * The role graph's dropped parents and a reading taken elsewhere are not options: the mount resolves the
  * catalogue's roles itself and the preset's `url` is where its reading comes from, so neither is a host's to hand.
@@ -87,7 +88,32 @@ export interface MountDevtoolsOptions {
    * id, never on the subject object: a new object each render would reopen the stream each render.
    */
   readonly subjectKey?: string | undefined;
+  /**
+   * Told how each attempt to load the dock came out; called by the on-demand mount only, which is what a host gets
+   * unless its toolchain resolves the `development` condition (ADR-QD-245, DVPRE-03).
+   *
+   * The page shows nothing for a refusal or a failure, so this is where a host learns of one: `Loaded` once the dock is
+   * mounted, `Refused` with the status the diagnostics route answered (0 for a redirect, 200 for a body that is no
+   * diagnostics), and `Failed` for a probe that could not reach the route or a chunk that did not load. The eager mount
+   * never calls it. A callback that throws is ignored.
+   */
+  readonly onLoad?: ((outcome: DevtoolsLoad) => void) | undefined;
 }
+
+/**
+ * How one attempt to load the dock came out, as the on-demand mount tells `onLoad` (ADR-QD-245, DVPRE-03).
+ *
+ * `Refused` carries the status the probe was answered, so a host can tell a missing permission from a missing route;
+ * `Failed` names the stage that did not finish. The constructors stay package-private: a host matches on `_tag`.
+ */
+export type DevtoolsLoad = Data.TaggedEnum<{
+  Loaded: {};
+  Refused: { readonly status: number };
+  Failed: { readonly stage: "probe" | "chunk" };
+}>;
+
+/** Constructors and guards for {@link DevtoolsLoad}; package-private. */
+export const DevtoolsLoad = Data.taggedEnum<DevtoolsLoad>();
 
 /**
  * What a mount hands back.
@@ -164,6 +190,8 @@ export const validateMountOptions = (options: MountDevtoolsOptions): void => {
   if (url !== undefined && !(Predicate.isString(url) && url !== "")) refuse("url", "a non-empty string", url);
   const headers: unknown = options.headers;
   if (headers !== undefined && !Effect.isEffect(headers)) refuse("headers", "an Effect of request headers", headers);
+  const onLoad: unknown = options.onLoad;
+  if (onLoad !== undefined && !Predicate.isFunction(onLoad)) refuse("onLoad", "a function", onLoad);
   const shell: unknown = options.shell;
   if (shell === undefined) return;
   if (!Predicate.isObject(shell)) return refuse("shell", "a record", shell);
