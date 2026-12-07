@@ -30,6 +30,12 @@
       "bun": "./src/react/index.ts",
       "import": "./lib/react/index.js",
       "default": "./lib/react/index.js"
+    },
+    "./server": {
+      "types": "./lib/server/index.d.ts",
+      "bun": "./src/server/index.ts",
+      "import": "./lib/server/index.js",
+      "default": "./lib/server/index.js"
     }
   },
   "files": [
@@ -47,16 +53,21 @@
     "@qadi/core": "workspace:^"
   },
   "peerDependencies": {
+    "@qadi/http": "workspace:^",
     "effect": "catalog:peer",
     "react": ">=19.2.4"
   },
   "peerDependenciesMeta": {
+    "@qadi/http": {
+      "optional": true
+    },
     "react": {
       "optional": true
     }
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
+    "@qadi/http": "workspace:^",
     "@qadi/testing": "workspace:^",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",

@@ -1,0 +1,154 @@
+/**
+ * The server preset: one call gives a server the devtools log, the port-call collector and the
+ * guarded routes that serve them.
+ *
+ * ADR-QD-245. A host used to make its own log, wire its own collector, build the diagnostics read and
+ * merge the route constructors with the guard pair and the prefix repeated in each; a route left out,
+ * or a log made twice (once for the sink, once for the routes), was silent. `devtoolsServer` owns all
+ * of it, so the two layers it returns share one log whichever runtime builds them, and a production
+ * server mounts only the routes it names.
+ *
+ * It lives at `@qadi/devtools/server`, not the root, because it composes `@qadi/http`'s per-route
+ * constructors with this package's `makeDiagnosticsRead`, and a headless consumer must not load
+ * `@qadi/http` (ADR-QD-245, amending ADR-QD-099). It merges the constructors `devtoolsRoutes` merges
+ * rather than calling it, because `devtoolsRoutes` has no way to leave one of the four out.
+ */
+import type * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { hasPermission, makeDecisionLog } from "@qadi/core";
+import type { DecisionSink, Permission, Policy, Redaction, SinkRecord } from "@qadi/core";
+import {
+  decisionBacklogRoute,
+  decisionStreamRoute,
+  devtoolsCors,
+  diagnosticsRoute,
+  permissionRegistryRoute,
+} from "@qadi/http";
+import type { DecisionStreamOptions, DevtoolsCorsOptions, DevtoolsRoute } from "@qadi/http";
+import type { DiagnosticsOptions } from "../model/Diagnostics.ts";
+import { makeDiagnosticsRead } from "../model/DiagnosticsWire.ts";
+import { collectPortCalls } from "../model/PortCalls.ts";
+
+/**
+ * Where the server runs, as a closed union.
+ *
+ * Development mounts all four routes. Production mounts exactly the ones `allowInProduction` names,
+ * each still guarded by the preset's `permission`: the list names exposure and never relaxes the
+ * guard. The development member types `allowInProduction` as `never`, so a value typed
+ * `"development" | "production"` fails both members.
+ */
+export type DevtoolsDeployment =
+  | { readonly deployment: "development"; readonly allowInProduction?: never }
+  | { readonly deployment: "production"; readonly allowInProduction: Arr.NonEmptyReadonlyArray<DevtoolsRoute> };
+
+/** The fields every deployment shares. */
+interface DevtoolsServerBase {
+  /** The log's record label, as `makeDecisionLog` takes it. */
+  readonly environment: string;
+  /** Records the log retains: an integer from 1 to 10,000. Absent, the log's own default. */
+  readonly capacity?: number | undefined;
+  /** What the log's readers may see of a record and of a port-call row. No default: write `NO_REDACTION`. */
+  readonly redact: Redaction;
+  /** The permission every mounted route is guarded by. */
+  readonly permission: Permission;
+  /** Absent, `hasPermission(permission)`. */
+  readonly policy?: Policy | undefined;
+  /** Where the routes are mounted, as `devtoolsPath` takes it. */
+  readonly prefix?: `/${string}` | undefined;
+  /** The origins that may read the routes from another origin. Absent, no CORS header is sent. */
+  readonly cors?: Pick<DevtoolsCorsOptions, "origins" | "credentials"> | undefined;
+  /** How the stream re-authorizes; on by default. */
+  readonly reauth?: DecisionStreamOptions["reauth"] | undefined;
+  /** The host's layer, whose wiring the diagnostics reading reports. Absent, the wiring reads `NotHanded`. */
+  readonly services?: DiagnosticsOptions["layer"];
+}
+
+/** What `devtoolsServer` takes (ADR-QD-245). */
+export type DevtoolsServerOptions = DevtoolsServerBase & DevtoolsDeployment;
+
+/** What the mounted routes need from the host: the extractor, the evaluation services and the router. */
+type RouteRequirements =
+  | Layer.Services<ReturnType<typeof decisionStreamRoute>>
+  | Layer.Services<ReturnType<typeof decisionBacklogRoute>>
+  | Layer.Services<ReturnType<typeof permissionRegistryRoute>>
+  | Layer.Services<ReturnType<typeof diagnosticsRoute>>
+  | Layer.Services<ReturnType<typeof devtoolsCors>>;
+
+/** What `devtoolsServer` returns: the two layers a server provides, and a way to feed its log. */
+export interface DevtoolsServer {
+  /** Provides the log's `DecisionSink` and the collector's tracer, to whichever runtime evaluates. */
+  readonly layer: Layer.Layer<DecisionSink>;
+  /** The guarded routes, mounted per the deployment. */
+  readonly routes: Layer.Layer<never, never, RouteRequirements>;
+  /** The served log's own `ingest`: a host aggregating another runtime's records feeds the one log. */
+  readonly ingest: (record: SinkRecord, environment?: string) => Effect.Effect<void>;
+}
+
+const ROUTE_ORDER: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics"];
+
+/** The routes the deployment mounts, in `DevtoolsRoute` order and without repeats. */
+const mountedOf = (options: DevtoolsServerOptions): ReadonlyArray<DevtoolsRoute> =>
+  options.deployment === "production"
+    ? ROUTE_ORDER.filter((route) => options.allowInProduction.includes(route))
+    : ROUTE_ORDER;
+
+/**
+ * One log, one port-call collector and the guarded routes over them.
+ *
+ * Returned synchronously and held by the returned value, never by a global: process-wide uniqueness
+ * across bundler module graphs stays the host's, which pins this value. The log is made on first use
+ * by whichever runtime builds `layer` or `routes` first, and every other build reads the same one.
+ */
+export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer => {
+  const policy = options.policy ?? hasPermission(options.permission);
+  const collector = collectPortCalls();
+  // The outer effect only allocates the memo and reads no clock; whichever runtime first runs the
+  // memoised log reads its own `Clock` for the log's epoch.
+  const log = Effect.runSync(
+    Effect.cached(
+      makeDecisionLog({
+        environment: options.environment,
+        ...(options.capacity === undefined ? {} : { capacity: options.capacity }),
+        redaction: options.redact,
+      }),
+    ),
+  );
+  const routeOptions = {
+    ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
+    ...(options.reauth === undefined ? {} : { reauth: options.reauth }),
+  };
+  const mounted = mountedOf(options);
+
+  const layer = Layer.merge(
+    Layer.unwrap(Effect.map(log, (served) => served.layer)),
+    collector.layer,
+  );
+
+  const routes = Layer.unwrap(
+    Effect.gen(function* () {
+      const served = yield* log;
+      const read = yield* makeDiagnosticsRead({
+        ...(options.services === undefined ? {} : { layer: options.services }),
+        collector,
+        redaction: options.redact,
+        log: { environment: options.environment, epoch: served.epoch },
+      });
+      const byName = {
+        decisions: () => decisionStreamRoute(options.permission, policy, served, routeOptions),
+        backlog: () => decisionBacklogRoute(options.permission, policy, served, routeOptions),
+        permissions: () => permissionRegistryRoute(options.permission, policy, routeOptions),
+        diagnostics: () => diagnosticsRoute(options.permission, policy, read, routeOptions),
+      };
+      const guarded = mounted.reduce<Layer.Layer<never, never, RouteRequirements>>(
+        (merged, route) => Layer.merge(merged, byName[route]()),
+        Layer.empty,
+      );
+      return options.cors === undefined
+        ? guarded
+        : Layer.merge(guarded, devtoolsCors({ ...options.cors, ...routeOptions, routes: mounted }));
+    }),
+  );
+
+  return { layer, routes, ingest: (record, environment) => Effect.flatMap(log, (served) => served.ingest(record, environment)) };
+};
