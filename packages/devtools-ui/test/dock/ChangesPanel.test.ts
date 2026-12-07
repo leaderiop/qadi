@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Decided, anyOf, hasRole } from "@qadi/core";
 import { allow, bodyRows, click, decisionRecord, deny, goTo, mountOpen } from "../support/fixtures.ts";
 import { entryKey } from "@qadi/devtools";
+import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { evaluatedRecord } from "../support/denials.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { inAct } from "./act.ts";
@@ -273,5 +275,32 @@ describe("both explanations side by side (BEH-QD-989, DVEXP-05)", () => {
     await goTo(dock, /^Changes/);
     await click(dock.within.getByRole("button", "Open B in inspector"));
     expect(dock.model.dock.getSnapshot().selectedKey).toBe(keys[1]);
+  });
+});
+
+describe("the Changes tab's rules (BEH-QD-989, UI-SPEC Changes tab)", () => {
+  const rule = (selector: string, options: Parameters<typeof declarationsOf>[2] = {}) => declarationsOf(ISLAND_CSS, selector, options);
+
+  it("tints the flipped node's row with the warn tint", () => {
+    expect(rule(".qd-node--flipped").get("background")).toBe("var(--qd-warn-tint)");
+  });
+
+  it("puts the two explanations in two equal columns 8 px apart, and stacks them below a 560 px container", () => {
+    expect(rule(".qd-compare-cols").get("display")).toBe("grid");
+    expect(rule(".qd-compare-cols").get("grid-template-columns")).toBe("minmax(0, 1fr) minmax(0, 1fr)");
+    expect(rule(".qd-compare-cols").get("gap")).toBe("var(--qd-space-sm)");
+    expect(rule(".qd-compare-cols", { container: "(width < 560px)" }).get("grid-template-columns")).toBe("minmax(0, 1fr)");
+  });
+
+  it("lets a long question, change and scope line wrap anywhere, and the panel scroll on its own", () => {
+    for (const selector of [".qd-changed-question", ".qd-changed-change", ".qd-changes-scope-line", ".qd-changes-summary"]) {
+      expect(rule(selector).get("overflow-wrap"), selector).toBe("anywhere");
+    }
+    expect(rule(".qd-changes").get("overflow-y")).toBe("auto");
+  });
+
+  it("leaves 48 px above the empty card in a tall panel and none in a short one", () => {
+    expect(rule(".qd-changes-empty").get("margin-top")).toBe("0");
+    expect(rule(".qd-changes-empty", { media: "(min-height: 600px)" }).get("margin-top")).toBe("var(--qd-space-3xl)");
   });
 });

@@ -62,7 +62,11 @@ function Side(props: {
     <section className="qd-compare-col" aria-label={heading} data-testid={heading === "At A" ? "qadi-compare-a" : "qadi-compare-b"}>
       <div className="qd-compare-head">{heading}</div>
       {Explanation.$match(explanation, {
-        Tree: ({ node }) => <PolicyTree node={node} showStatus flippedPath={flippedPath} />,
+        Tree: ({ node }) => (
+          <div className="qd-compare-tree">
+            <PolicyTree node={node} showStatus flippedPath={flippedPath} />
+          </div>
+        ),
         Note: ({ text }) => <p className="qd-muted qd-compare-note">{text}</p>,
       })}
     </section>

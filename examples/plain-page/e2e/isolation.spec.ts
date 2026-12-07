@@ -113,7 +113,7 @@ test.describe("at a 320 px viewport nothing but the tablist scrolls sideways (DV
     await page.goto("/");
     await openDock(page);
     const tabs = dock(page).getByRole("tab");
-    await expect(tabs).toHaveCount(7);
+    await expect(tabs).toHaveCount(8);
     // The log holds records whose resource id is 300 characters, so wrapping is exercised and not assumed.
     await expect(grid(page)).toContainText("long-resource-");
     // Inspecting a row with the long id gives the Inspector a decision to wrap too. By key and not by pointer: at this
@@ -123,7 +123,7 @@ test.describe("at a 320 px viewport nothing but the tablist scrolls sideways (DV
     await expect(dock(page).getByRole("tab", { selected: true })).toHaveText(/^Inspector/);
 
     const names: Array<string> = [];
-    for (let index = 0; index < 7; index += 1) {
+    for (let index = 0; index < 8; index += 1) {
       const tab = tabs.nth(index);
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
@@ -132,6 +132,6 @@ test.describe("at a 320 px viewport nothing but the tablist scrolls sideways (DV
       expect(found.scrollers, `${names[index]}: elements scrolling sideways`).toEqual([]);
       expect(found.body.scroll, `${names[index]}: the dock body's scrollWidth`).toBe(found.body.client);
     }
-    expect(new Set(names).size).toBe(7);
+    expect(new Set(names).size).toBe(8);
   });
 });

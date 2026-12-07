@@ -126,8 +126,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await grid(page).locator('[role="row"]', { hasText: "long-resource-" }).first().focus();
       await page.keyboard.press("Enter");
       const tabs = dock(page).getByRole("tab");
-      await expect(tabs).toHaveCount(7);
-      for (let index = 0; index < 7; index += 1) {
+      await expect(tabs).toHaveCount(8);
+      for (let index = 0; index < 8; index += 1) {
         const tab = tabs.nth(index);
         await tab.click();
         await expect(tab).toHaveAttribute("aria-selected", "true");

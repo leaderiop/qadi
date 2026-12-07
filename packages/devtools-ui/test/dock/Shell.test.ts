@@ -16,6 +16,8 @@ import { makeChangesSession } from "../../src/state/ChangesSession.ts";
 import { makeGridSession } from "../../src/state/GridSession.ts";
 import { makePointsSession } from "../../src/state/PointsSession.ts";
 import { sizeBounds } from "../../src/state/Shell.ts";
+import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { TAB_ORDER } from "../../src/state/Tabs.ts";
 import { mountDock, nameOf, within } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
@@ -437,6 +439,28 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
     await press(selectedOf(dock) ?? dock.root.host, "ArrowRight");
 
     expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+  });
+
+  it("reaches the Changes tab by ArrowRight and by focus at a 320 px dock width, the tablist scrolling inside its own box", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    const dock = await inAct(() => mountDock());
+    await open(dock);
+    await inAct(() => dock.sessions.shell.place("right"));
+    await inAct(() => dock.sessions.shell.resize(320));
+    // The dock is 320 px wide here, and eight tabs do not fit it: the tablist is the box that scrolls.
+    expect(dock.within.getByRole("region", "Qadi devtools").style.getPropertyValue("--qd-size")).toBe("320px");
+    expect(declarationsOf(ISLAND_CSS, ".qd-tablist").get("overflow-x")).toBe("auto");
+    expect(tabsOf(dock).length).toBe(8);
+
+    await press(dock.within.getByRole("tab", /^Log/), "ArrowRight");
+    scroll.mockClear();
+    await press(selectedOf(dock) ?? dock.root.host, "ArrowRight");
+
+    const changes = dock.within.getByRole("tab", /^Changes/);
+    expect(selectedOf(dock)).toBe(changes);
+    expect(dock.root.activeElement).toBe(changes);
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+    expect(scroll.mock.contexts).toContain(changes);
   });
 
   it("clicking a tab selects it and the tabpanel is labelled by it", async () => {

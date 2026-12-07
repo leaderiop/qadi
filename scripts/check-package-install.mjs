@@ -778,7 +778,7 @@ else if (escapes === 0) {
 // Check 3d — the packed island mounts and unmounts (ADR-QD-242, BEH-QD-933).
 //
 // `mountDevtools` is the island's only runtime export, so the probe runs it: one mount into an element of a
-// happy-dom window, the pill read out of the open root, one click, the region and the seven tabs read out, one
+// happy-dom window, the pill read out of the open root, one click, the region and the eight tabs read out, one
 // unmount, the element empty. It runs in a child process of its own, because registering a window's globals would
 // reach every other probe of this script. `happy-dom` is linked out of the island's own devDependencies, so
 // nothing is installed from a registry; where it is absent the probe cannot run and the gate fails rather than skip.
@@ -839,8 +839,8 @@ else if (!/^Qadi devtools: 0 allowed, 0 denied, 0 failed\. Open with (?:Alt\+Shi
   pill.click();
   const region = await until(() => root.querySelector("[role=region][aria-label='Qadi devtools']"));
   if (!region) problems.push("the click opened no region");
-  await until(() => root.querySelectorAll("[role=tab]").length === 7);
-  if (root.querySelectorAll("[role=tab]").length !== 7) problems.push("the open dock has " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 7");
+  await until(() => root.querySelectorAll("[role=tab]").length === 8);
+  if (root.querySelectorAll("[role=tab]").length !== 8) problems.push("the open dock has " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 8");
 }
 handle.unmount();
 await until(() => element.children.length === 0);
@@ -1021,7 +1021,7 @@ console.log(JSON.stringify(seen));
 // it: `fetch` is stubbed in the probe's own process to answer the diagnostics route, a resolve hook counts the
 // resolutions of `lib/mount/Eager.js`, and the chord is pressed. A 403 must leave the host empty, tell `onLoad`
 // `Refused` with 403 and resolve the eager mount no time; a 200 with a decodable body must tell `Loaded`, resolve it
-// exactly once and leave the region and its seven tabs. Each answer runs in a child process of its own.
+// exactly once and leave the region and its eight tabs. Each answer runs in a child process of its own.
 // ---------------------------------------------------------------------------
 
 writeFileSync(
@@ -1058,9 +1058,9 @@ if (status === 200) {
   if (outcome?._tag !== "Loaded") problems.push("a 200 told onLoad " + JSON.stringify(outcome) + ", wanted Loaded");
   if (eager !== 1) problems.push("a 200 resolved the eager mount " + eager + " time(s), wanted 1");
   const root = element.children[0]?.shadowRoot;
-  await until(() => root?.querySelectorAll("[role=tab]").length === 7);
+  await until(() => root?.querySelectorAll("[role=tab]").length === 8);
   if (!root?.querySelector("[role=region][aria-label='Qadi devtools']")) problems.push("a 200 left no region");
-  else if (root.querySelectorAll("[role=tab]").length !== 7) problems.push("a 200 left " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 7");
+  else if (root.querySelectorAll("[role=tab]").length !== 8) problems.push("a 200 left " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 8");
 } else {
   if (outcome?._tag !== "Refused" || outcome.status !== status) problems.push("a " + status + " told onLoad " + JSON.stringify(outcome) + ", wanted Refused with " + status);
   if (eager !== 0) problems.push("a " + status + " resolved the eager mount " + eager + " time(s), wanted 0");
@@ -1085,7 +1085,7 @@ for (const status of [403, 200]) {
     if (problems.length === 0) {
       console.log(
         status === 200
-          ? "on-demand run: a 200 loads lib/mount/Eager.js exactly once and opens the region with seven tabs"
+          ? "on-demand run: a 200 loads lib/mount/Eager.js exactly once and opens the region with eight tabs"
           : "on-demand run: a 403 loads no lib/mount/Eager.js, leaves the host empty and tells onLoad Refused with 403",
       );
     }
