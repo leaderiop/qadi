@@ -537,7 +537,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
           key.supplied === undefined
             ? undefined
             : {
-                environment: ELSEWHERE_ENVIRONMENT,
+                environment: key.supplied.log?.environment ?? ELSEWHERE_ENVIRONMENT,
                 wiring: key.supplied.wiring ?? WiringRead.NotHanded(),
                 portCalls: key.supplied.portCalls,
               },

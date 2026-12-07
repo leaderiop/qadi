@@ -118,6 +118,13 @@ export interface DiagnosticsReading {
   readonly portCalls?: PortCallLog;
   /** The questions the dock lists, read by its questions join and not part of the merged reading. */
   readonly questions?: ReadonlyArray<AskedQuestionLike>;
+  /**
+   * The identity of the log the reading's server serves, when the server stated one (ADR-QD-245).
+   *
+   * The dock names the server by `environment` in its cards and strip, and retakes the foreign-log
+   * baseline when `epoch` changes. Not part of the merged reading, like `questions`.
+   */
+  readonly log?: { readonly environment: string; readonly epoch: number };
 }
 
 /**

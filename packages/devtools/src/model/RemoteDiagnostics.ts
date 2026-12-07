@@ -1,0 +1,195 @@
+/**
+ * The diagnostics route read from a client: one GET, one closed answer (ADR-QD-245, DVPRE-02).
+ *
+ * `fetchDiagnostics` requests a host's guarded diagnostics route (`diagnosticsRoute`) through the
+ * host's `HttpClient` and answers {@link RemoteDiagnostics}: `Read` only for an exact 200 whose body
+ * `decodeDiagnostics` accepts, `Refused` for any other status (an undecodable 200 is `Refused` with
+ * 200), `Unreachable` for a transport failure. It never fails, so a caller that only wants to know
+ * whether the route answers (the client preset's poll, the on-demand probe, the CLI) holds one rule
+ * and never a second reading of a status.
+ *
+ * **A token never goes in the URL.** `headers` is an effect run once per call and the request URL is
+ * exactly `options.url`. The request is `cache: "no-store"` and `redirect: "manual"`, so a stored
+ * answer or a login page a redirect led to is not read as the server's reading: a browser reports the
+ * opaque redirect as status 0 and Node's `fetch` the 3xx itself, and both are `Refused`.
+ *
+ * **The wire's `Failed` wiring carries no text**, so a reading's `WiringRead.Failed` says only that
+ * the server's wiring read failed; nothing from the body reaches a reason.
+ */
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
+import type * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
+import * as Result from "effect/Result";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import type * as Headers from "effect/http/Headers";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import { PORTS } from "@qadi/core";
+import type { PortName, PortSpanAttributes, SpanFields } from "@qadi/core";
+import { WiringRead } from "./Diagnostics.ts";
+import type { DiagnosticsReading } from "./Diagnostics.ts";
+import { decodeDiagnostics } from "./DiagnosticsWire.ts";
+import type { DiagnosticsWire } from "./DiagnosticsWire.ts";
+import type { PortCallLog, PortCallOf } from "./PortCalls.ts";
+
+/** What {@link fetchDiagnostics} is told. */
+export interface FetchDiagnosticsOptions {
+  /** The diagnostics route's URL, requested exactly as given: nothing from `headers` is ever placed in it. */
+  readonly url: string;
+  /**
+   * The host's `HttpClient` (`FetchHttpClient.layer` in a browser), provided around the one request.
+   * Cookie credentials are the host's `FetchHttpClient.RequestInit`, which this call overrides only
+   * for `cache` and `redirect`.
+   */
+  readonly httpClient: Layer.Layer<HttpClient.HttpClient>;
+  /** Request headers, run once per call so a refreshed token is the next call's. Absent sends none. */
+  readonly headers?: Effect.Effect<Headers.Input> | undefined;
+}
+
+/**
+ * What one read of the diagnostics route came to.
+ *
+ * `Read` is the only case that carries a reading, and only an exact 200 whose body decodes strictly
+ * makes it. `Refused` carries the status that was answered (0 for an opaque redirect, 200 for a body
+ * that is no diagnostics wire).
+ */
+export type RemoteDiagnostics = Data.TaggedEnum<{
+  Read: { readonly reading: DiagnosticsReading };
+  Refused: { readonly status: number };
+  Unreachable: {};
+}>;
+
+export const RemoteDiagnostics = Data.taggedEnum<RemoteDiagnostics>();
+
+/** Words a wiring read the server reported as failed, whatever its body said. */
+const SERVER_WIRING_FAILED = "the server's wiring read failed";
+
+type WireCall = NonNullable<DiagnosticsWire["portCalls"]>["calls"][number];
+
+/**
+ * One port's row from the wire's row: every declared field is read back through its own description,
+ * so a value of the wrong type reads as absent and the rest are kept, as a collected row does.
+ *
+ * The wire names a row's fields by their row names, where `decode` reads span attributes by key, so
+ * each field is laid under the description's key first. Monomorphic per call site (ARCH-94).
+ */
+const wireRowOf =
+  <N extends PortName, Q extends SpanFields, Ans extends SpanFields, O>(d: {
+    readonly port: N;
+    readonly attributes: PortSpanAttributes<Q, Ans, O>;
+  }) =>
+  (call: WireCall) => {
+    const attributesOf = (keys: Readonly<Record<string, string>>): ReadonlyMap<string, unknown> =>
+      new Map(
+        Object.entries(keys).flatMap(([prop, key]): ReadonlyArray<readonly [string, unknown]> => {
+          const value = call.fields[prop];
+          return value === undefined ? [] : [[key, value]];
+        }),
+      );
+    const attempts = call.fields["attempts"];
+    return {
+      span: call.span,
+      traceId: call.traceId,
+      spanId: call.spanId,
+      ...(call.parentSpanId === undefined ? {} : { parentSpanId: call.parentSpanId }),
+      at: call.at,
+      durationMillis: call.durationMillis,
+      _tag: d.port,
+      ...(typeof attempts === "number" ? { attempts } : {}),
+      ...d.attributes.question.decode(attributesOf(d.attributes.question.keys)),
+      ...d.attributes.answer.decode(attributesOf(d.attributes.answer.keys)),
+    };
+  };
+
+const ROWS_OF_WIRE: {
+  readonly [K in PortName]: (call: WireCall) => PortCallOf<K>;
+} = {
+  AttributeResolver: wireRowOf(PORTS.AttributeResolver),
+  DecisionHistory: wireRowOf(PORTS.DecisionHistory),
+  RelationshipResolver: wireRowOf(PORTS.RelationshipResolver),
+  CustomPredicate: wireRowOf(PORTS.CustomPredicate),
+  SignatureHistory: wireRowOf(PORTS.SignatureHistory),
+};
+
+const callsOf = (calls: NonNullable<DiagnosticsWire["portCalls"]>): PortCallLog => ({
+  calls: calls.calls.map((call) => ROWS_OF_WIRE[call._tag](call)),
+  dropped: calls.dropped,
+  capacity: calls.capacity,
+  ...(calls.evictedThrough === undefined ? {} : { evictedThrough: calls.evictedThrough }),
+});
+
+const wiringOf: (wire: DiagnosticsWire["wiring"]) => WiringRead = Match.type<DiagnosticsWire["wiring"]>().pipe(
+  Match.tagsExhaustive({
+    NotHanded: () => WiringRead.NotHanded(),
+    Failed: () => WiringRead.Failed({ reason: SERVER_WIRING_FAILED }),
+    Read: ({ report }) =>
+      WiringRead.Read({
+        report: {
+          ports: report.ports.map((row) => ({
+            port: row.port,
+            name: row.name,
+            required: row.required,
+            present: row.present,
+            defaulted: row.defaulted,
+            consequence: row.consequence,
+          })),
+          cache: { present: report.cache.present, size: report.cache.size },
+        },
+      }),
+  }),
+);
+
+/**
+ * A decoded wire as the reading the dock model takes.
+ *
+ * `log` is set only when the wire held both identity keys: the schema keeps each optional so a body
+ * with one of them still decodes, and a half identity names no log (ADR-QD-245). Package-private.
+ */
+export const readingOfWire = (wire: DiagnosticsWire): DiagnosticsReading => ({
+  wiring: wiringOf(wire.wiring),
+  activity: wire.activity.map((row) => ({
+    port: row.port,
+    calls: row.calls,
+    retries: row.retries,
+    timeouts: row.timeouts,
+    translationCalls: row.translationCalls,
+  })),
+  ...(wire.portCalls === undefined ? {} : { portCalls: callsOf(wire.portCalls) }),
+  ...(wire.environment === undefined || wire.epoch === undefined
+    ? {}
+    : { log: { environment: wire.environment, epoch: wire.epoch } }),
+});
+
+/**
+ * Reads a host's diagnostics route once.
+ *
+ * Never fails: every outcome is a {@link RemoteDiagnostics}. The headers effect runs on each call.
+ */
+export const fetchDiagnostics = Effect.fn("qadi.devtools.fetchDiagnostics")(function* (
+  options: FetchDiagnosticsOptions,
+): Effect.fn.Return<RemoteDiagnostics> {
+  const headers = yield* options.headers ?? Effect.succeed({});
+  const request = HttpClientRequest.get(options.url).pipe(HttpClientRequest.setHeaders(headers));
+  const attempt = Effect.gen(function* () {
+    const client = HttpClient.withScope(yield* HttpClient.HttpClient);
+    const response = yield* client.execute(request);
+    if (response.status !== 200) return RemoteDiagnostics.Refused({ status: response.status });
+    return Result.match(decodeDiagnostics(yield* response.text), {
+      onFailure: () => RemoteDiagnostics.Refused({ status: 200 }),
+      onSuccess: (wire) => RemoteDiagnostics.Read({ reading: readingOfWire(wire) }),
+    });
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(options.httpClient),
+    // Read per request by the fetch client, from the fiber's context.
+    Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store", redirect: "manual" }),
+    // A devtools request is not a decision to trace, and a `traceparent` is one more header to be refused for.
+    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+  );
+  return Result.match(yield* Effect.result(attempt), {
+    onFailure: () => RemoteDiagnostics.Unreachable(),
+    onSuccess: (answer) => answer,
+  });
+});
+
