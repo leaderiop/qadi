@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-04-PLAN.md
-last_updated: "2026-12-07T20:35:21.948Z"
+stopped_at: Completed 124-05-PLAN.md
+last_updated: "2026-12-07T20:45:37.344Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 54bb348655d5f9b1980c68fa6f81b9a01a38160c
+state_head: aa5961b874cb9213309c285d82f0596f4f29c511
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 98
+  completed_plans: 99
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 5 of 28
+Plan: 6 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 97/122 planned plans executed (phase 124: 3/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 98/122 planned plans executed (phase 124: 4/28)
 
 
 ## Performance Metrics
@@ -1154,6 +1154,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase QD-124 P02 | 10 min | 2 tasks | 6 files |
 | Phase 124 P03 | 6 min | 3 tasks | 8 files |
 | Phase QD-124 P04 | 14 min | 2 tasks | 3 files |
+| Phase QD-124 P05 | 9 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2177,6 +2178,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase QD-124]: PortReply.answer, fail and die return PortReplyNow so they feed PortReply.after; PortReplyNow stays out of the core barrel (decided autonomously, plan 02)
 - [Phase 124]: 124-03: a cause holding both a failure and a defect reads as Defect; a dying port reaches its span as the evaluator's typed Error, so Defect arises only when a defect escapes the span
 - [Phase QD-124]: 124-04: POLICY_WALK_BUDGET counts the six walk identifiers per file from the syntax tree (Remedies.ts: 4); names check reads the scan's declared list
+- [Phase QD-124]: 124-05: whyNot dispatches on InspectKind through Record tables walked with an explicit stack (no policy-walk identifier); one Order.combineAll ranks measured branches before unmeasured; whyNotText.omitted is undefined when nothing was left out
 
 ### Pending Todos
 
@@ -2306,8 +2308,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:35:21.564Z
-Stopped at: Completed 124-04-PLAN.md
+Last session: 2026-12-07T20:45:36.906Z
+Stopped at: Completed 124-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
