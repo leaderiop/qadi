@@ -17,6 +17,11 @@ import { defineConfig, devices } from "@playwright/test";
  * `next start`, not `next dev`: the production build is what the claims are
  * about, and dev-mode double rendering would make every count assertion a
  * negotiation.
+ *
+ * One exception, the `development` project (ADR-QD-245, DVPRE-04): the specs under `e2e/dev/` need
+ * what a production build withholds, a guard's marker (`instrument` is development-only) and every
+ * devtools route (production names only `decisions` and `diagnostics`). They run against `next dev`
+ * on its own port, and the production project skips that folder.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -30,11 +35,32 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:3211",
     trace: "off",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "next start --port 3211",
-    url: "http://127.0.0.1:3211",
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: "**/dev/**",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "development",
+      testMatch: "dev/**/*.spec.ts",
+      // The first request to a route compiles it.
+      timeout: 90_000,
+      use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:3212" },
+    },
+  ],
+  webServer: [
+    {
+      command: "next start --port 3211",
+      url: "http://127.0.0.1:3211",
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: "next dev --port 3212",
+      url: "http://127.0.0.1:3212",
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

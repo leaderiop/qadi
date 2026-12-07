@@ -27,9 +27,9 @@
  * build, where `instrument` is off (ADR-QD-245): no guard registers and no marker is rendered, so the dock
  * reads as one whose guards never registered: the provider still hands its registry, empty,
  * so the strip reads `guards 0` and the `Lens` toggle is not disabled (it is disabled, with `no guard
- * registry` as its reason, only where no registry is handed at all). Each title is kept, and each now
- * asserts that production reading of its claim; the geometry itself needs a marker and so an instrumented
- * (development) build.
+ * registry` as its reason, only where no registry is handed at all). Each title says that production
+ * reading, and each body asserts it. The geometry itself needs a marker and so an instrumented build:
+ * `dev/lens-geometry.spec.ts` proves it against `next dev` (ADR-QD-245, DVPRE-04).
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -50,18 +50,18 @@ test.describe("a guard can be found on screen", () => {
     await expect(page.getByTestId("body-the-harbour-contract")).toBeVisible();
   });
 
-  test("instrumentation renders a marker, and it generates no box", async ({ page }) => {
+  test("a production build renders no marker, so none can generate a box", async ({ page }) => {
     // `instrument` is off in a production build, so no marker is rendered and none can be measured.
     await expect(page.locator("[data-qadi-gate]")).toHaveCount(0);
   });
 
-  test("a Range over its contents has a real box", async ({ page }) => {
+  test("a production dock reads guards 0, with no marker whose contents a Range could measure", async ({ page }) => {
     // With no marker there is no contents to measure, and the dock says so: no guard has registered.
     await openDock(page);
     await expect(dock(page).locator(".qd-strip-item", { hasText: /^guards 0$/ })).toBeVisible();
   });
 
-  test("a point inside that box walks up to the marker", async ({ page }) => {
+  test("a production dock's Lens toggle is enabled, with no marker for a point to walk up to", async ({ page }) => {
     // The registry is handed and empty, so the toggle is enabled and there is no marker to walk up to.
     await openDock(page);
     await expect(lensToggle(page)).not.toHaveAttribute("aria-disabled", "true");
@@ -76,7 +76,7 @@ test.describe("a guard can be found on screen", () => {
     await expect(page.locator("[data-qadi-gate]")).toHaveCount(0);
   });
 
-  test("the toolbar Lens draws a box over a guard, in the overlay's own shadow root", async ({ page }) => {
+  test("in a production build the toolbar Lens draws no box, only the overlay's own shadow root host", async ({ page }) => {
     await openDock(page);
     const lens = lensToggle(page);
     await expect(lens).toHaveAttribute("aria-pressed", "false");
@@ -91,7 +91,7 @@ test.describe("a guard can be found on screen", () => {
     await expect(dock(page).locator("[data-qadi-lens]")).toHaveCount(0);
   });
 
-  test("turning the Lens off removes the overlay", async ({ page }) => {
+  test("in a production build turning the Lens off leaves it unpressed and no box drawn", async ({ page }) => {
     await openDock(page);
     const lens = lensToggle(page);
     await lens.click();

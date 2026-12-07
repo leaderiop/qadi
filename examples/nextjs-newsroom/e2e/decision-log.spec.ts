@@ -9,8 +9,6 @@
  * backlog and the live stream, and each frame names its producer.
  */
 import { expect, test } from "@playwright/test";
-import * as Result from "effect/Result";
-import { decodeStoredRecord } from "@qadi/core";
 import { TOGGLE_CHORD, dock, filteredRowCount, openDock, pill, renderedRowsFrom } from "./dock.ts";
 
 const as = (user: string) => [{
@@ -61,29 +59,5 @@ test.describe("the server's decision log in the dock", () => {
     // filtered to the server's half, `aria-rowcount` is the header row and every Server decision.
     await dock(page).getByRole("group", { name: "Environment" }).getByRole("button", { name: "Server" }).click();
     await expect.poll(() => filteredRowCount(page), { timeout: 20_000 }).toBeGreaterThanOrEqual(40);
-  });
-
-  test("/api/__decisions/backlog decodes, element by element", async ({ request }) => {
-    await request.get("/api/articles/the-harbour-contract", { headers: { cookie: "qadi-newsroom-user=hakim" } });
-
-    const response = await request.get("/api/__decisions/backlog", {
-      headers: { cookie: "qadi-newsroom-user=hakim" },
-    });
-    expect(response.status()).toBe(200);
-    const body: unknown = await response.json();
-    expect(Array.isArray(body)).toBe(true);
-    const elements: ReadonlyArray<unknown> = Array.isArray(body) ? body : [];
-    expect(elements.length).toBeGreaterThan(0);
-    for (const element of elements) {
-      const decoded = decodeStoredRecord(element);
-      expect(Result.isSuccess(decoded)).toBe(true);
-    }
-  });
-
-  test("/api/__decisions/backlog refuses a reader without devtools:read", async ({ request }) => {
-    const response = await request.get("/api/__decisions/backlog", {
-      headers: { cookie: "qadi-newsroom-user=yasmine" },
-    });
-    expect(response.status()).toBe(403);
   });
 });
