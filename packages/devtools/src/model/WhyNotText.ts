@@ -109,13 +109,21 @@ export const whyNotText: WhyNotText = {
       : `${counted(omitted, "more branch", "more branches")} not listed. The list shows the closest ${bound}.`,
   undisclosed: () =>
     "Trace not disclosed below the root, so no branch can be listed. This decision was hydrated from a payload that did not carry one.",
-  evaluateAllPlan: () => "",
-  calibrationRefusal: () => ({ title: "", body: "", fix: "" }),
-  evaluating: () => "",
-  stopped: () => "",
-  evaluateAllFailed: () => "",
-  runRefused: () => "",
-  evaluatedOnRequest: () => "",
-  notPartOfDecision: () => "",
-  evaluatedAnnouncement: () => "",
+  evaluateAllPlan: ({ runs, causesIO }) =>
+    `Evaluate all branches runs ${counted(runs, "evaluation", "evaluations")}${
+      causesIO ? " against your live resolvers" : ", all in this process"
+    }.`,
+  calibrationRefusal: ({ simulated, recorded, unseeded }) => ({
+    title: "The simulation does not reproduce this decision.",
+    body: `Replaying it with the same input gave ${simulated} where the record says ${recorded}, so a branch result or remedy measured against it could be wrong. These fields were not seeded from the record: ${unseeded.join(", ")}.`,
+    fix: "Fix: open it in the Simulator, supply those fields, then evaluate again.",
+  }),
+  evaluating: (done, of) => `Evaluating ${done} of ${of}.`,
+  stopped: () => "Stopped. No branch was changed.",
+  evaluateAllFailed: (error) =>
+    `Evaluate all branches could not finish: ${error}. Nothing above was changed.`,
+  runRefused: (reason) => `A run would be refused: ${reason}`,
+  evaluatedOnRequest: () => "evaluated on request",
+  notPartOfDecision: () => "Not part of this decision: evaluated afterwards, against the same input.",
+  evaluatedAnnouncement: (branches) => `Evaluated ${counted(branches, "branch", "branches")}.`,
 };
