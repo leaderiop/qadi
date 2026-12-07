@@ -1,8 +1,8 @@
 ---
 phase: QD-135-site-ux
-verified: 2026-12-07T18:45:00Z
+verified: 2026-12-07T19:22:00Z
 status: human_needed
-score: 4/5 must-haves verified
+score: 5/5 must-haves verified
 covered_files:
   - ".planning/phases/QD-135-site-ux/135-01-PLAN.md"
   - ".planning/phases/QD-135-site-ux/135-01-SUMMARY.md"
@@ -30,6 +30,7 @@ covered_files:
   - ".planning/phases/QD-135-site-ux/135-12-SUMMARY.md"
   - ".planning/phases/QD-135-site-ux/135-13-PLAN.md"
   - ".planning/phases/QD-135-site-ux/135-13-SUMMARY.md"
+  - ".planning/phases/QD-135-site-ux/135-14-SUMMARY.md"
   - "apps/website/DESIGN.md"
   - "apps/website/PRODUCT.md"
   - "apps/website/astro.config.mjs"
@@ -97,24 +98,28 @@ covered_files:
   - "scripts/lib/website-links.mjs"
   - "spec/README.md"
   - "spec/process/definitions-of-done.md"
-covered_digest: "v4:sha256:b00e56549391e8540f08a67170f34ac4c2ea668238a5e5e4e4e5742cf01106f9"
+covered_digest: "v4:sha256:bbdfb17533059cf73f040c6faa2b6815d3ab3498c7d5ec06abe7b7b27483852e"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 4/5
+  gaps_closed:
+    - "The site builds with no Starlight 404 warning (SUX-06, roadmap success criterion 5, 404 clause; was human item 2)"
+  gaps_remaining: []
+  regressions: []
 human_verification:
   - test: "Open the landing, /docs/, a blog post, /compliance/, /playground/ and an unknown path (the 404) in the shipped Safari on macOS and iOS and in the shipped Firefox. Check the Arabic wordmark, the header at desktop and phone width, Search, and on the landing both animated regions with their Pause/Play controls by mouse, Space and Enter, with the OS reduced-motion setting off and then on."
     expected: "قاضي reads as one joined word, never four separate letters. The header shows the six links, or the menu under 45rem (50rem on docs), with Search and GitHub. Search opens and finds pages (on /playground/ it is a link to /docs/#search, by D-15a). Both landing regions pause and resume from their controls. Under reduced motion both start paused."
     why_human: "Joining is an engine shaping property, and Playwright Firefox 159 and WebKit 27.2 are not the shipped browsers. The automated cross-engine run passed: wordmark 4/4, header 92 run in each of Firefox and WebKit with no failure, landing-motion 13/13, rail 5/5, hero-code 4/4 and landing-budget 2/2, all in each engine. This is 135-UAT.md test 1, and it absorbs 134-UAT test 1."
-  - test: "Decide whether the build's one remaining 404 warning meets SC 5's 'the site builds with no Starlight 404 warning': `[WARN] [build] Could not render `/404` from route `/[...slug]` as it conflicts with higher priority route `/404`.`"
-    expected: "Either accept it as the documented trade (record an override below), or replace `404.md` with `disable404Route: true` plus a `src/pages/404.astro` rendered through Starlight's `StarlightPage`, so the build prints no warning and `BUILD_WARNING_ALLOW` becomes empty."
-    why_human: "The warning SUX-06 was written against, `[WARN] [content] Entry docs → 404 was not found.` (135-RESEARCH Pitfall 5), is gone. The fix put another 404 warning in its place, and the allow-list's own reason says it comes from Starlight listing the 404 entry in its catch-all route. RESEARCH Pitfall 4 predicted the trade and D-20 and plan 12 accepted it, but the roadmap's wording does not say which warning it means. The disable404Route alternative was not considered in the phase and was not built here, because no build may run while mutation runs."
 ---
 
 # Phase QD-135: Site UX Verification Report
 
 **Phase Goal:** The site looks and behaves as one product at every viewport width, in every engine and in every share preview.
-**Verified:** 2026-12-07T18:45:00Z
-**Status:** human_needed. Four of the five roadmap success criteria hold in the built `dist/` and in tests that ran in three engines. On the fifth, the favicon and og:image clauses hold. One clause needs an owner decision: the build still prints a 404 route-conflict warning, allow-listed with its reason. Separately, real Safari and Firefox remain the open UAT item. No gap blocks the goal.
-**Re-verification:** No, initial verification.
+**Verified:** 2026-12-07T19:22:00Z (re-verification after gap-closure plan 135-14; the initial verification is preserved below)
+**Status:** human_needed. All five roadmap success criteria hold in the built `dist/` and in tests that ran in three engines. The one open item is the planned real-browser UAT (shipped Safari macOS/iOS and Firefox). No gap blocks the goal.
+**Re-verification:** Yes. Human item 2 of the previous report (the remaining 404 route-conflict warning) is closed by 135-14 (a47b89f00): `disable404Route: true`, `docs/404.md` builds `dist/404.html` through the catch-all, `BUILD_WARNING_ALLOW` is empty. I re-checked the commit, the built 404, the gate module, the `check:pr` log and the mutation log myself. See "Re-verification" below.
 
 ## Goal Achievement
 
@@ -122,25 +127,42 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | From 360 to 1920 px the scroll-spy label and the section rail never overlap content; every hero code line meets WCAG AA; no hero line wraps mid-token on mobile (SUX-01, SUX-02) | ✓ VERIFIED | The matrix in `e2e/fixtures.ts` `WIDTHS` is 360, 390, 719, 720, 768, 799, 800, 959, 960, 961, 1024, 1279, 1280, 1440 and 1920. `rail.spec.ts` checks the rail box against every content box in `main` at every width ≥ 960 (clipped by overflow ancestors). It checks each of the nine dots' labels, focused, at 118rem and 1920, and has a negative control: a label forced visible at 1440 is reported. The label is the scroll-spy label (`landing.js:502`). `hero-code.spec.ts` checks, at every matrix width, that each `.line` is one row and the page has no sideways scroll, and requires at least one width to overflow (the region then scrolls). Every token clears 4.5:1 in each of the four steps and in the reduced-motion start. All 5 rail and 4 hero tests passed in Chromium, Firefox and WebKit in the `check:pr` log. "No mid-token wrap" holds in the stronger form: no line wraps at all. |
-| 2 | At most two auto-animated regions, each with a pause control; honours `prefers-reduced-motion`; page length within Phase 134's budget (SUX-03) | ✓ VERIFIED | `[landing-budget]` re-run on the current `dist/` gives "9 section(s) of 9, 2 region(s) of 2, no loop, no collapse". `landing-motion.spec.ts` passed 13 tests in each of the three engines: exactly the named regions with one control each, nothing runs forever at load or 6 s later, both start paused under reduced motion, a live switch to reduced motion pauses both, and click pause/resume works. `landing-budget.spec.ts` now measures with the self-hosted faces (the own-origin fixture fails any foreign request): desktop/mobile Chromium 7,368/12,944, Firefox 7,430/13,022, WebKit 7,368/13,012, all under 7,650/13,200. Ceilings and `ceilingOf` are unchanged in the phase diff, and the stubbed record is untouched. This closes the real-font question of 134-UAT test 2. |
-| 3 | قاضي renders joined in Chromium, Firefox and Safari (IBM Plex Sans Arabic, `lang="ar"`, no letter-spacing), and `DESIGN.md` records it as the one exception (SUX-04) | ✓ VERIFIED (shipped Safari/Firefox: human item 1) | There is one component, `ArabicWordmark.astro`: `<span class="wordmark-ar" lang="ar" dir="rtl">قاضي</span>`, `var(--font-plex-arabic)` 500, `letter-spacing: 0`, no transform, with the dot in the gloss. `wordmark.spec.ts` requires a loaded Plex Sans Arabic `FontFace` and a joined/ZWNJ width ratio under 0.8 (0.736 measured). It also requires `lang="ar"`, letter-spacing 0/normal, the run inside its link with no clipping ancestor, on `/`, `/docs/`, a blog post and `/compliance/`. It passed 4/4 in each engine. `[arabic-wordmark]` reports 51 pages and 8 stylesheets. `DESIGN.md:109,162,180,183` and `PRODUCT.md:42` record the exception (the last clause of FACT-06), and `design-record.test.ts` passes. |
-| 4 | The header, with Home and Search, is the same on the landing, docs, blog and compliance pages, and the blog uses the brand fonts (SUX-05) | ✓ VERIFIED | The built headers of `index`, `docs/`, `blog/`, `blog/introducing-qadi/`, `compliance/`, `features/`, `playground/` and `404` all hold the same list: Home `/`, Docs, Playground, Compare, Blog, Compliance, and GitHub, with the brand linking to `/`. Search is the in-place control everywhere except `/playground/`, where it is a link to `/docs/#search` (D-15a: the playground's CSP stays without `'wasm-unsafe-eval'`, and SUX-05's list does not include it). `[site-header]` reports 51 pages. The blog renders through `SitePage`. `header.spec.ts` "a blog post's body, h1, h2 and code are set in loaded brand faces" checks for a loaded Plex Sans, Marcellus and Plex Mono `FontFace` each. The header specs passed 86 in Chromium and 74 in each of Firefox and WebKit, with no failures; the 18 skips per engine are engine-independent rows. |
-| 5 | `/favicon.svg` resolves; every page has an og:image with the wordmark and title and no numbers; the site builds with no Starlight 404 warning (SUX-06) | ? UNCERTAIN (one clause; human item 2) | **Favicon:** `dist/favicon.svg` is the star SVG, and every one of the 51 HTML pages links `rel="icon"` or `rel="shortcut icon"` to `/favicon.svg`. `apple-touch-icon.png` is a 180x180 PNG. **og:** all 51 pages carry og:image and twitter:image, absolute on `https://qadi.dev`. There are 50 card PNGs, all 1200x630 (`[head-asset]`: 204 references resolve). The cards I viewed (index, blog post, 404) show the star, the title in Marcellus and "qadi قاضي" joined, with no digit. The one page whose title has a digit, "Upgrading to 0.11", points at the site card (`og-card.js` `cardFor`, D-18). **404:** the named warning `Entry docs → 404 was not found` is gone, but the build prints `[WARN] [build] Could not render /404 from route /[...slug] …` (`check:pr` log line 710). `[build-warning]` allows it as "1 warning line(s), all allowed", with the reason that Starlight lists the 404 entry in its catch-all. Whether this counts as a "Starlight 404 warning" is the owner's call (see Gaps Summary). |
+| 1 | From 360 to 1920 px the scroll-spy label and the section rail never overlap content; every hero code line meets WCAG AA; no hero line wraps mid-token on mobile (SUX-01, SUX-02) | ✓ VERIFIED | The matrix in `e2e/fixtures.ts` `WIDTHS` is 360, 390, 719, 720, 768, 799, 800, 959, 960, 961, 1024, 1279, 1280, 1440 and 1920. `rail.spec.ts` checks the rail box against every content box in `main` at every width ≥ 960 (clipped by overflow ancestors). It checks each of the nine dots' labels, focused, at 118rem and 1920, and has a negative control: a label forced visible at 1440 is reported. The label is the scroll-spy label (`landing.js:502`). `hero-code.spec.ts` checks, at every matrix width, that each `.line` is one row and the page has no sideways scroll, and requires at least one width to overflow (the region then scrolls). Every token clears 4.5:1 in each of the four steps and in the reduced-motion start. All 5 rail and 4 hero tests passed in Chromium, Firefox and WebKit. "No mid-token wrap" holds in the stronger form: no line wraps at all. 135-14 touched neither. |
+| 2 | At most two auto-animated regions, each with a pause control; honours `prefers-reduced-motion`; page length within Phase 134's budget (SUX-03) | ✓ VERIFIED | The post-135-14 `check:pr` log: `[landing-budget] 9 section(s) of 9, 2 region(s) of 2, no loop, no collapse (ceilings desktop 7650 px, mobile 13200 px)`. `landing-motion.spec.ts` passed 13 tests in each of the three engines: exactly the named regions with one control each, nothing runs forever at load or 6 s later, both start paused under reduced motion, a live switch to reduced motion pauses both, and click pause/resume works. `landing-budget.spec.ts` measures with the self-hosted faces: desktop/mobile Chromium 7,368/12,944, Firefox 7,430/13,022, WebKit 7,368/13,012, all under 7,650/13,200. Ceilings and `ceilingOf` are unchanged in the phase diff. |
+| 3 | قاضي renders joined in Chromium, Firefox and Safari (IBM Plex Sans Arabic, `lang="ar"`, no letter-spacing), and `DESIGN.md` records it as the one exception (SUX-04) | ✓ VERIFIED (shipped Safari/Firefox: human item 1) | One component, `ArabicWordmark.astro`: `<span class="wordmark-ar" lang="ar" dir="rtl">قاضي</span>`, `var(--font-plex-arabic)` 500, `letter-spacing: 0`, no transform. `wordmark.spec.ts` requires a loaded Plex Sans Arabic `FontFace` and a joined/ZWNJ width ratio under 0.8 (0.736 measured), `lang="ar"`, letter-spacing 0/normal, no clipping ancestor, on `/`, `/docs/`, a blog post and `/compliance/`; 4/4 in each engine. The post-135-14 log: `[arabic-wordmark] 51 page(s) held to the one wordmark, 8 stylesheet(s) read`. `DESIGN.md:109,162,180,183` and `PRODUCT.md:42` record the exception (FACT-06's last clause), and `design-record.test.ts` passes. |
+| 4 | The header, with Home and Search, is the same on the landing, docs, blog and compliance pages, and the blog uses the brand fonts (SUX-05) | ✓ VERIFIED | The built headers of `index`, `docs/`, `blog/`, `blog/introducing-qadi/`, `compliance/`, `features/`, `playground/` and `404` hold the same list: Home `/`, Docs, Playground, Compare, Blog, Compliance, and GitHub, with the brand linking to `/`. Search is the in-place control everywhere except `/playground/`, where it is a link to `/docs/#search` (D-15a). The post-135-14 log: `[site-header] 51 page(s) hold the one header list`. The 404's header rows (bar height, brand inset, hamburger panel, Search row, no-JS wrap) passed again in Chromium and Firefox in that log. `header.spec.ts` checks the blog's loaded Plex Sans, Marcellus and Plex Mono faces. |
+| 5 | `/favicon.svg` resolves; every page has an og:image with the wordmark and title and no numbers; the site builds with no Starlight 404 warning (SUX-06) | ✓ VERIFIED | **Favicon:** `dist/favicon.svg` is the star SVG; every one of the 51 HTML pages links `/favicon.svg` (`dist/404.html`: `<link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml"/>`). `apple-touch-icon.png` is 180x180. **og:** all 51 pages carry og:image and twitter:image on `https://qadi.dev` (`[og-meta]` 51 pages in the post-135-14 log); 50 card PNGs at 1200x630, star, Marcellus title, joined "qadi قاضي", no digit. **404 warning (closed by 135-14):** `astro.config.mjs:70` is `disable404Route: true`, inside `starlight({` (line 63) and above `sidebar:` (line 82). The `check:pr` log after the commit has no `[WARN]` line at all; the build lists `/404.html (+5ms)` and `/og/404.png`; the gate prints `[build-warning] 0 warning line(s), all allowed`. `BUILD_WARNING_ALLOW` loads as an empty frozen array, and a planted case refuses the exact route-conflict line, so the warning cannot return silently. |
 
-**Score:** 4/5 truths verified (0 present but behavior-unverified; 1 uncertain, routed to human decision)
+**Score:** 5/5 truths verified (0 present but behavior-unverified)
 
-### Plan must-haves (13 plans)
+### Re-verification (after 135-14)
 
-`verify.artifacts` and `verify.key-links` ran over every plan. All passed except three misses, each a false negative or superseded by a later plan:
+| Item | What I checked | Result |
+|------|----------------|--------|
+| Config | `git show a47b89f00`: two added lines in `astro.config.mjs` (a comment and `disable404Route: true`) at line 70, inside `starlight({`, before `customCss` and well above `sidebar:` (line 82). No other config line moved. | ✓ |
+| Built 404 is unchanged | `dist/404.html` (built 20:11 local, after the commit at 19:53) diffed against the pre-135-14 copy in the scratchpad (`before/404.html`) with only `common.yr7crBTn` renamed to `index.yr7crBTn`: no other difference. Same content hash, so the CSS is the same bytes. Title "Page not found \| Qadi", og:image `https://qadi.dev/og/404.png`, the favicon link, the one header. No `dist/404/`, no `/404` in `sitemap-0.xml`, 51 HTML pages. | ✓ the shipped 404 did not change |
+| Allow-list and planted case | Loaded `scripts/lib/website-build-warnings.mjs`: `BUILD_WARNING_ALLOW.length` 0, `BUILD_WARNING_SELF_CHECK.length` 11, `runBuildWarningSelfCheck()` returns `[]`. `checkBuildWarnings` on the verbatim route-conflict line returns `count 1`, `[build-warning] not allowed: [WARN] [build] Could not render \`/404\` …`. The mid-line `Entry docs → 404 was not found` case is still present and still refused. | ✓ |
+| Full gate | `135-check-pr-2.log` (written 20:19, after both 135-14 commits): line 643 `[build-warning] self-check passed (11 cases)`, line 2827 `[build-warning] 0 warning line(s), all allowed`, no `[WARN]` line anywhere, e2e `857 passed`, `30 skipped`, no failed line, `run-check: ran 20 of 21 steps`, `CHECK_PR_EXIT=0`. | ✓ PASS |
+| Mutation | `135-mutation.log`: eight `Final mutation score` lines, 97.24, 99.22, 95.45, 92.44, 98.97, 98.50, 98.74, 94.33, each at or above the break threshold 80; `MUTATION_EXIT=0 after 1899s`. The run started before a47b89f00, but `pnpm mutation`'s eight Stryker configs cover `packages/*`, and 135-14 changed only `apps/website/astro.config.mjs` and `scripts/lib/website-build-warnings.mjs`, so the result still applies. | ✓ PASS |
+| Dev-server trade (decided autonomously) | With Starlight's `/404` route disabled, `astro dev` answers an unknown path with Astro's plain "404: Not Found". The phase goal concerns the shipped site, which serves `dist/404.html`, shown above to be the same page as before. Every e2e 404 row runs against the built output. | Recorded, not a gap |
+
+### Deferred Items
+
+None.
+
+### Advisory (New Scope, Unevidenced)
+
+None.
+
+### Plan must-haves (13 plans, plus 135-14)
+
+`verify.artifacts` and `verify.key-links` ran over plans 01 to 13 in the initial verification. All passed except three misses, each a false negative or superseded by a later plan. 135-14 has no PLAN file (the plan was the executor's prompt, per its SUMMARY), so its must-haves are the four the orchestrator named, each checked in the re-verification table above.
 
 | Plan | Tool result | Reading |
 |------|-------------|---------|
-| 01 | artifacts 3/4: `HeadFonts.astro` not found | Superseded. Commit `0266a6f96` (plan 04, "one head helper for both shells") folded it into `HeadMeta.astro`, which holds the four `<Font cssVariable=… preload>` lines. `Head.astro` (Starlight) and `SitePage.astro` both render `HeadMeta`. |
-| 07 | artifacts 1/2: `SitePage.astro` missing "noscript" | The `<noscript>` block moved into `HeadMeta.astro:76-105`, which `SitePage` renders. The no-script 404 and menu tests ("without script") pass. |
+| 01 | artifacts 3/4: `HeadFonts.astro` not found | Superseded. Commit `0266a6f96` (plan 04) folded it into `HeadMeta.astro`, which holds the four `<Font cssVariable=… preload>` lines. `Head.astro` (Starlight) and `SitePage.astro` both render `HeadMeta`. |
+| 07 | artifacts 1/2: `SitePage.astro` missing "noscript" | The `<noscript>` block moved into `HeadMeta.astro:76-105`, which `SitePage` renders. The no-script 404 and menu tests pass. |
 | 10 | key links 1/2: `favicon.svg?raw` not found | False negative: the `?` is read as regex. `apple-touch-icon.png.ts:9` is `import mark from "../../public/favicon.svg?raw"`, and the built PNG is 180x180. |
-
-The backstop truths (360 px blog column, 360x640 menu, 360 px header, rail/label disjoint, one-row hero lines, search titles wrapping, og 1200x630 with no digit) each have a named e2e test or gate family that passed in the `check:pr` log.
 
 ### Prohibitions (judgment tier, non-authoritative verdicts)
 
@@ -148,9 +170,9 @@ The backstop truths (360 px blog column, 360x640 menu, 360 px header, rail/label
 |------|-------------|---------|-------------|
 | 01, 09 | MUST NOT raise a page-length ceiling, change `ceilingOf`, or edit the stubbed record | Not violated | The phase diff of `landing-budget.js` only adds the `selfHosted` record. The gate prints ceilings 7,650/13,200. |
 | 01, 06 | MUST NOT add `'unsafe-eval'`/`'wasm-unsafe-eval'` to the playground CSP, nor render `<Search />` there | Not violated | `dist/playground/index.html` has 0 `unsafe-eval`, and its Search is a link. The `csp.spec.ts` rows pass. |
-| 01 | MUST NOT edit a v1.16-owned file, `packages/*`, `.changeset/`, or add a `pnpm check` step | Not violated | The 69-file phase diff touches none of them. `check:pr` still runs 20 of 21 steps. |
-| 01, 11 | MUST NOT commit a font binary or a rendered card, or fetch a font from a network | Not violated | The diff has no `.woff2`/`.png` (only `public/favicon.svg`). The og renderer loads `./node_modules/@fontsource/...` (build log). There are no `googleapis`/`gstatic` references in `dist/`, and the own-origin fixture passes. |
-| 09 | MUST NOT move landing copy to an index page unless spacing cannot reach the targets | Not violated as read | The heights fit with headroom (≥ 178 px), and `[landing-budget]` reports 9 of 9 sections. |
+| 01 | MUST NOT edit a v1.16-owned file, `packages/*`, `.changeset/`, or add a `pnpm check` step | Not violated | The phase diff, 135-14 included, touches none of them. `check:pr` still runs 20 of 21 steps. |
+| 01, 11 | MUST NOT commit a font binary or a rendered card, or fetch a font from a network | Not violated | The diff has no `.woff2`/`.png` (only `public/favicon.svg`). The og renderer loads `./node_modules/@fontsource/...` (build log). |
+| 09 | MUST NOT move landing copy to an index page unless spacing cannot reach the targets | Not violated as read | `[landing-budget]` reports 9 of 9 sections. |
 | 11 | MUST NOT edit `docs/reference/upgrading.md` to avoid its digit | Not violated | Not in the diff. The site-card fallback handles it. |
 
 ### Required Artifacts
@@ -161,9 +183,9 @@ The backstop truths (360 px blog column, 360x640 menu, 360 px header, rail/label
 | `src/components/HeadMeta.astro`, `Head.astro` | ✓ VERIFIED | Fonts, icon, og and twitter tags. Starlight override plus `SitePage`. |
 | `src/layouts/SitePage.astro` | ✓ VERIFIED | Used by the landing, blog, compliance, compare, features, models, packages and playground. |
 | `src/components/SiteNav.astro`, `Header.astro`, `HeaderSearch.astro`, `MobileMenuFooter.astro`, `src/data/site-nav.js` | ✓ VERIFIED | One list, identical in the built HTML of every page type. |
-| `src/data/og-card.js`, `src/pages/og/[...route].ts`, `src/pages/apple-touch-icon.png.ts`, `public/favicon.svg` | ✓ VERIFIED | There are 50 cards and 1 touch icon in `dist/`. The cards render from local `@fontsource` files. |
-| `src/content/docs/404.md`, `src/content/i18n/en.json` | ✓ VERIFIED | `dist/404.html` is "Page not found" with three actions and the one header. There is no `dist/404/` and no `/404/` in the sitemap. The dialog's close button reads "Close search". |
-| `scripts/lib/website-build-warnings.mjs`, `website-head.mjs`, `website-links.mjs` | ✓ VERIFIED | `[build-warning]` self-check runs 10 cases before any skip. `[arabic-wordmark]` 13, `[site-header]` 18, `[og-meta]` 14 and `[head-asset]` 12 planted cases all pass. |
+| `src/data/og-card.js`, `src/pages/og/[...route].ts`, `src/pages/apple-touch-icon.png.ts`, `public/favicon.svg` | ✓ VERIFIED | 50 cards and 1 touch icon in `dist/`, rendered from local `@fontsource` files. |
+| `src/content/docs/404.md`, `src/content/i18n/en.json`, `astro.config.mjs` (`disable404Route`) | ✓ VERIFIED | `dist/404.html` is "Page not found" with three actions and the one header, now built by the catch-all as the only owner of `/404`. No `dist/404/`, no `/404/` in the sitemap. The dialog's close button reads "Close search". |
+| `scripts/lib/website-build-warnings.mjs`, `website-head.mjs`, `website-links.mjs` | ✓ VERIFIED | `[build-warning]` self-check runs 11 cases before any skip, with an empty allow-list. `[arabic-wordmark]` 13, `[site-header]` 18, `[og-meta]` 14 and `[head-asset]` 12 planted cases pass. |
 | e2e `rail`, `hero-code`, `wordmark`, `header`, `landing-motion`, `landing-budget` | ✓ VERIFIED | These run in the `firefox` and `webkit` projects as well as Chromium (the `CROSS_ENGINE` match), and passed in all three. |
 
 ### Key Link Verification
@@ -173,9 +195,10 @@ The backstop truths (360 px blog column, 360x640 menu, 360 px header, rail/label
 | `Head.astro`, `SitePage.astro` | `HeadMeta.astro` | import and render | WIRED |
 | `HeadMeta.astro` | `astro.config.mjs` fonts | `<Font cssVariable="--font-…">` | WIRED (self-hosted `/_astro/fonts/*.woff2` preloads in built heads) |
 | `SiteNav.astro`, `Footer.astro` | `ArabicWordmark.astro` | component | WIRED |
-| `HeadMeta.astro`, `og/[...route].ts`, `[og-meta]` | `og-card.js` | `ogImageUrl`, `cardFor`, `ogKey` | WIRED (one function for the tag, the card and the check) |
+| `HeadMeta.astro`, `og/[...route].ts`, `[og-meta]` | `og-card.js` | `ogImageUrl`, `cardFor`, `ogKey` | WIRED |
 | `apple-touch-icon.png.ts`, `og/[...route].ts` | `public/favicon.svg` | `?raw` import, rendered by `sharp` | WIRED |
-| `check-website-build.mjs` | `website-build-warnings.mjs` | `checkBuildWarnings` on captured output | WIRED ("1 warning line(s), all allowed") |
+| `check-website-build.mjs` | `website-build-warnings.mjs` | `checkBuildWarnings` on captured output | WIRED ("0 warning line(s), all allowed") |
+| Starlight catch-all `[...slug]` | `docs/404.md` | `disable404Route: true` leaves it the only owner of `/404` | WIRED (`/404.html` in the build listing) |
 | `landing-budget.spec.ts` | `landing-budget.js` | `LANDING_BUDGET.ceilings` | WIRED |
 
 ### Data-Flow Trace (Level 4)
@@ -184,18 +207,17 @@ The backstop truths (360 px blog column, 360x640 menu, 360 px header, rail/label
 |----------|------|--------|-----------|--------|
 | og cards | card title | `cardFor(page title)` over `SITE_PAGES`, the docs and blog collections | yes (50 distinct cards) | ✓ FLOWING |
 | Header list | links | `site-nav.js` | yes (`[site-header]` 51 pages) | ✓ FLOWING |
-| Fonts | `@font-face` | `@fontsource` packages through the Fonts API | yes (build "Copying fonts (8 files)") | ✓ FLOWING |
+| Fonts | `@font-face` | `@fontsource` packages through the Fonts API | yes | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Claims gate on current `dist/` (built 19:27, after HEAD `3974e77cf` at 19:22, tree clean) | `node scripts/check-website-claims.mjs` | exit 0. `[landing-budget]` 9/9 and 2/2; `[arabic-wordmark]` 51 pages; `[site-header]` 51; `[og-meta]` 51; playground total 182,605 B of 200,000 | ✓ PASS |
-| Links gate | `node scripts/check-website-links.mjs` | exit 0. 4,046 links resolve; `[head-asset]` 204 references | ✓ PASS |
-| Phase vitest files | `vitest run test/{og-card,font-sources,design-record,landing-budget,site-nav,playwright-config}.test.ts` | 6 files, 52 tests passed | ✓ PASS |
-| og cards visually | read `og/index.png`, `og/blog/introducing-qadi.png`, `og/404.png` | star, title, joined "qadi قاضي", no digit | ✓ PASS |
-| Full gate | orchestrator `pnpm check:pr` | exit 0, 20 of 21 steps (mutation skipped). `pnpm website` 857 passed and 30 skipped, 0 failed, in Chromium plus Firefox/WebKit; `[build-warning]` 1 line, all allowed | ✓ PASS (orchestrator evidence, log tail read) |
-| Mutation run | separate Stryker run | in progress when this report was written | mutation: pending (the orchestrator fills this in) |
+| Build-warning gate with an empty list | `node -e` import of `website-build-warnings.mjs`, `runBuildWarningSelfCheck()`, `checkBuildWarnings(<route-conflict line>)` | allow 0, self-check 11 cases, `[]` problems; the conflict line is refused | ✓ PASS |
+| Built 404 unchanged | `diff` of `dist/404.html` against the pre-135-14 copy, chunk name normalised | identical | ✓ PASS |
+| Full gate after 135-14 | orchestrator `pnpm check:pr`, log read by me | exit 0, 20 of 21 steps, e2e 857 passed / 30 skipped / 0 failed, no `[WARN]` line, `[build-warning]` 0 lines | ✓ PASS |
+| Mutation | orchestrator `pnpm mutation` run, log read by me | `MUTATION_EXIT=0`, eight scores 92.44 to 99.22 (threshold 80) | ✓ PASS |
+| Initial-verification checks | claims and links gates, six phase vitest files, og cards viewed | exit 0; 52 tests; star, title, joined wordmark, no digit | ✓ PASS (initial run, and the claims/links families pass again in the post-135-14 log) |
 
 ### Probe Execution
 
@@ -210,7 +232,7 @@ Step 7c: SKIPPED. The phase declares no `scripts/*/tests/probe-*.sh`. Its checks
 | SUX-03 | 01, 09 | At most two regions with pause controls, reduced motion, within the length budget | ✓ SATISFIED | Truth 2 |
 | SUX-04 | 01, 02, 13 | Joined Arabic wordmark in three engines | ✓ SATISFIED (shipped browsers are human item 1) | Truth 3 |
 | SUX-05 | 01, 03-07 | One header with Home and Search; blog in brand fonts | ✓ SATISFIED | Truth 4 |
-| SUX-06 | 10, 11, 12 | Favicon, og:image per page, no Starlight 404 warning | ? NEEDS HUMAN (404 clause, human item 2) | Truth 5 |
+| SUX-06 | 10, 11, 12, 14 | Favicon, og:image per page, no Starlight 404 warning | ✓ SATISFIED | Truth 5 |
 | FACT-06 (last clause) | 13 | Plex Sans Arabic exception in DESIGN.md and PRODUCT.md | ✓ SATISFIED | Truth 3 |
 
 All six SUX IDs are claimed by plans and map to Phase 135 in REQUIREMENTS.md, so no requirement is orphaned. REQUIREMENTS.md still shows them Pending, which is for the orchestrator to update.
@@ -219,9 +241,9 @@ All six SUX IDs are claimed by plans and map to Phase 135 in REQUIREMENTS.md, so
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| (68 changed files) | - | `TBD`/`FIXME`/`XXX`/`TODO`/`HACK`/placeholder/`shortcut:` | none found | - |
-| `src/data/og-card.js` | 41 | a title with a digit gets the site card, not its own title | ℹ️ Info | One page ("Upgrading to 0.11") shows the site title on its card. D-18 resolves the conflict between "title" and "no numbers" this way, without editing a v1.16-owned page. |
-| `scripts/lib/website-build-warnings.mjs` | 33-40 | one allow-listed 404 route-conflict warning | ⚠️ Warning | See human item 2 |
+| (phase files, 135-14 included) | - | `TBD`/`FIXME`/`XXX`/`TODO`/`HACK`/placeholder/`shortcut:` | none found | - |
+| `scripts/lib/website-build-warnings.mjs` | 78 | `{ label: "a warning that is not listed",text:` has no space after the comma | ℹ️ Info | Cosmetic only; oxfmt is not a gate (AGENTS.md §17) and lint passed in `check:pr`. |
+| `src/data/og-card.js` | 41 | a title with a digit gets the site card, not its own title | ℹ️ Info | One page ("Upgrading to 0.11"). D-18 resolves "title" against "no numbers" this way. |
 | `scripts/lib/website-tables.mjs`, `e2e/header.spec.ts:888` | - | lint warnings (useless spread/escape) | ℹ️ Info | The lint step passes. `website-tables.mjs` is Phase 134's file. |
 | `e2e/fixtures.ts` | 87-100 | WebKit project hides classic scrollbars to emulate Safari's overlay bars | ℹ️ Info | A deliberate emulation (D-07, D-09). Real Safari is human item 1. |
 
@@ -233,32 +255,12 @@ All six SUX IDs are claimed by plans and map to Phase 135 in REQUIREMENTS.md, so
 **Expected:** A joined قاضي; six links (or the menu) with Search and GitHub; Search finds pages; the regions pause and resume; reduced motion starts both paused.
 **Why human:** Playwright Firefox and WebKit passed every cross-engine spec, but they are not the shipped browsers, and iOS was not run. This is 135-UAT.md test 1.
 
-### 2. Owner decision on the remaining 404 build warning
-
-**Test:** Read `[WARN] [build] Could not render /404 from route /[...slug] as it conflicts with higher priority route /404.` against SC 5's "the site builds with no Starlight 404 warning".
-**Expected:** Accept it (add the override below), or move to `disable404Route: true` with a `src/pages/404.astro` through `StarlightPage` and an empty allow-list.
-**Why human:** The literal warning the requirement was written against is gone, and its replacement is gated exactly, in both directions, with a reason. But it is a 404 warning that Starlight's route causes, and the roadmap does not say which warning it means.
-
-If accepted, add to this file's frontmatter:
-
-```yaml
-overrides:
-  - must_have: "/favicon.svg resolves, every page has an og:image showing the wordmark and title with no numbers baked in, and the site builds with no Starlight 404 warning"
-    reason: "The Starlight warning SUX-06 named (Entry docs → 404 was not found) is gone. The one remaining line is Astro's route conflict between Starlight's catch-all and its 404 route, a trade RESEARCH Pitfall 4 predicted and D-20 accepted, allow-listed verbatim with its reason and checked in both directions by [build-warning]."
-    accepted_by: "owner"
-    accepted_at: "<ISO timestamp>"
-```
-
 ### Gaps Summary
 
-There is no failed truth. All six SUX requirements are implemented, wired and exercised. Joining, the header, the rail and label, hero contrast and wrapping, motion and the real-font page length were each checked by e2e tests in Chromium, Firefox and WebKit. The favicon, cards and head tags are checked by gate families with planted cases, and I re-ran them on the current build. Two items stay open, and neither is a code gap:
-
-1. The real-browser check, as planned (UAT).
-2. Whether the allow-listed 404 route-conflict line counts against "no Starlight 404 warning". It can be closed by an override or by the `disable404Route` route, which was not tried here because no build may run during the mutation run.
-
-The mutation run was still in progress and is recorded as pending.
+There is no failed truth and no open gap. All six SUX requirements are implemented, wired and exercised, and 135-14 closed the one open code question: the build prints no 404 warning, the allow-list is empty, and the shipped `dist/404.html` is the same page as before. The dev server's plain 404 for unknown paths is a recorded trade that does not reach the shipped site. One item stays open, and it is not a code gap: the planned real-browser check (135-UAT.md test 1).
 
 ---
 
-_Verified: 2026-12-07T18:45:00Z_
+_Initially verified: 2026-12-07T18:45:00Z_
+_Re-verified: 2026-12-07T19:22:00Z_
 _Verifier: Claude (gsd-verifier)_
