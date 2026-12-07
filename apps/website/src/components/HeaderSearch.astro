@@ -116,15 +116,21 @@ const asLink = standalone && pageFacts(path).search === "link";
         if (dialog?.open && !drawn()) dialog.close();
       });
       if (location.hash === "#search") {
-        // `SiteNav`'s script wires the menu toggle in its own module, which may be fetched after this one. Module scripts
-        // run before `load` fires, so waiting for `load` is what makes the toggle's click open the menu.
+        // `SiteNav`'s script wires the menu toggle in its own module, which may be fetched after this one. Every deferred
+        // module runs before DOMContentLoaded, so that is when the toggle's click opens the menu; `load` would also wait
+        // for fonts and images. `readyState` is already "interactive" while deferred modules run, so it cannot say that
+        // DOMContentLoaded has passed: the navigation timing does.
+        // A reader who pressed or tapped something before the step runs has taken over: the step only drops the fragment.
+        let readerActed = false;
+        for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => (readerActed = true), { capture: true, once: true });
         const openFromFragment = () => {
-          if (!drawn()) document.querySelector<HTMLButtonElement>(".nav-toggle")?.click();
-          if (drawn()) button.click();
+          if (!readerActed && !drawn()) document.querySelector<HTMLButtonElement>(".nav-toggle")?.click();
+          if (!readerActed && drawn()) button.click();
           history.replaceState(null, "", location.pathname + location.search);
         };
-        if (document.readyState === "complete") openFromFragment();
-        else window.addEventListener("load", openFromFragment, { once: true });
+        const navigation = performance.getEntriesByType("navigation")[0];
+        if (navigation instanceof PerformanceNavigationTiming && navigation.domContentLoadedEventEnd > 0) openFromFragment();
+        else document.addEventListener("DOMContentLoaded", openFromFragment, { once: true });
       }
     });
   }

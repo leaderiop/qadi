@@ -555,6 +555,62 @@ test.describe("#search with a late menu script at 390px", () => {
   });
 });
 
+test.describe("#search before the page has finished loading", () => {
+  /** Holds DOMContentLoaded for a second and a half: a module script appended to the page whose body is slow to arrive. */
+  const holdDomContentLoaded = async (page: Page) => {
+    await page.route("**/_astro/late-probe.js", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.fulfill({ contentType: "text/javascript", body: "" });
+    });
+    await page.route("**/features/", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace("</body>", '<script type="module" src="/_astro/late-probe.js"></script></body>');
+      await route.fulfill({ response, body });
+    });
+  };
+
+  test("SUX-05: #search opens at DOMContentLoaded, not when the last font arrives", async ({ page }) => {
+    await page.route("**/*.woff2", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await page.goto("/features/#search", { waitUntil: "domcontentloaded" });
+    await expect(dialogOf(page)).toHaveJSProperty("open", true, { timeout: 1000 });
+    expect(await page.evaluate(() => location.hash)).toBe("");
+  });
+
+  test("SUX-05: a reader who opened and dismissed Search before the page finished is not shown it again", async ({ page }) => {
+    await holdDomContentLoaded(page);
+    await page.goto("/features/#search", { waitUntil: "commit" });
+    await expect(trigger(page)).toBeEnabled();
+    await trigger(page).click();
+    await expect(dialogOf(page)).toHaveJSProperty("open", true);
+    await page.keyboard.press("Escape");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+    await page.waitForLoadState("load");
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+  });
+
+  test.describe("at 390px", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("SUX-05: a reader who opened and closed the menu before the page finished is left with it closed", async ({ page }) => {
+      await holdDomContentLoaded(page);
+      await page.goto("/features/#search", { waitUntil: "commit" });
+      const toggle = page.locator(".nav-toggle");
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await page.waitForLoadState("load");
+      await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(dialogOf(page)).toHaveJSProperty("open", false);
+    });
+  });
+});
+
 test.describe("the standalone menu at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
