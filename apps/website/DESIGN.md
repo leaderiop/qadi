@@ -106,7 +106,7 @@ Type carries the "judge vs. evidence" split directly: a serif display face (Marc
 **Key Characteristics:**
 - Near-monochrome dark ground; teal and gold appear only with intent, never as ambient decoration
 - Angular geometric ornament only — the eight-point star and its diamond satellites are the system's one recurring motif, and no curved or circular decorative shape ever appears
-- Serif headings, monospace labels/code, sans body — three faces, three fixed jobs, never swapped
+- Serif headings, monospace labels/code, sans body — three faces, three fixed jobs, never swapped. One exception, stated once: IBM Plex Sans Arabic (500) sets the Arabic wordmark قاضي and nothing else, and is never a fourth text face. Every face is self-hosted from the site's origin.
 - Flat surfaces with colored glow instead of dark drop-shadows; depth comes from four tonal steps of near-black, not elevation shadows
 - Interactive elements are reserved at rest and reveal their ornament only on hover or focus — nothing announces itself before being addressed
 
@@ -143,7 +143,7 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 - **Parchment, Code** (`oklch(0.82 0.006 260)`): a brighter code-text tone than Parchment, Dim — used where a code line needs to read closer to full emphasis without reaching Parchment's heading-level brightness.
 - **Code Function** (`oklch(0.75 0.12 200)`): the function-name token color in syntax-highlighted code — the hero's server-rendered code panel (`codeColors.f`) and the one-policy panel's code blocks use this exact value for the same syntactic role.
 - **Table Header** (`oklch(0.63 0.01 260)`): the API-reference table's column-label color, tuned to clear 4.5:1 against the table header row's `oklch(0.21 ...)` background specifically (a step brighter than Footnote's general-purpose floor).
-- **Footnote, Gold** (`oklch(0.65 0.03 80)`): the gold-tinted counterpart to Footnote, for the least-important label when it sits in gold's semantic territory — the nav's "قاضي · the judge" subtitle, the footer's "Effect v4 · TypeScript" line.
+- **Footnote, Gold** (`oklch(0.65 0.03 80)`): the gold-tinted counterpart to Footnote, for the least-important label when it sits in gold's semantic territory — the Arabic wordmark and its "· the judge" gloss in the header and the footer, the footer's "Effect v4 · TypeScript" line.
 - **Footnote** (`oklch(0.6 0.01 260)`): captions, timestamps, and the least important label on a screen. Raised from an earlier `0.55` after an accessibility audit found the darker value fell as low as 3.8:1 against `Ink, Raised` — below the WCAG AA floor this site commits to (see Accessibility & Inclusion in PRODUCT.md).
 - **Window Chrome** (`oklch(0.4 0.01 260)`): the hero code panel's decorative macOS-style window-chrome dot only. Originally shared the Deny Red hue with the architecture section's actual Deny verdicts; a critique found that the one place on the page where red carried no verdict meaning at all, breaking the Two-Accent Rule below. Recolored to this neutral gray so red stays meaning-locked — the panel's other two chrome dots keep Seal Gold and Verdict Teal, since brand-accent use (not verdict semantics) was never the conflict.
 - **Hairline** (`oklch(1 0 0 / 0.08)`): the canonical value for the white-at-low-opacity border/divider scale below — every hairline border and divider is this same white, stepped only in alpha, never a solid gray.
@@ -159,12 +159,13 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 **Display Font:** Marcellus (with Georgia, 'Times New Roman', serif fallback)
 **Body Font:** IBM Plex Sans (with sans-serif fallback)
 **Label/Mono Font:** IBM Plex Mono (with monospace fallback)
+**Wordmark exception:** IBM Plex Sans Arabic 500 (with sans-serif fallback), for the Arabic word قاضي only. Every face is self-hosted from the site's origin; no third-party font host is contacted.
 
 **Character:** A Roman-inscription serif for anything that renders a judgment, set against a technical monospace for anything that renders evidence — the pairing itself is the "judge vs. citation" split made visible before a reader parses a single word.
 
 ### Hierarchy
 
-The landing has four sizes and two weights (400 and 600); nothing on it takes a weight of 500.
+The landing has four sizes and two weights (400 and 600); weight 500 appears only on the Arabic wordmark run (`lang="ar"`), the one face exception named under Key Characteristics.
 
 - **Display / H1** (400, `clamp(2.25rem, 4vw, 3.625rem)`, 1.12 line-height, 0.005em tracking): the hero headline only — one per page, ever. It states the reader's outcome and is the page's LCP element, so it carries no fade-in.
 - **Headline / H2** (400, 36px, `clamp(1.75rem, 6vw, 2.25rem)` under 40rem, 1.2 line-height, -0.01em tracking): section titles. Always paired with a mono eyebrow label above it and a near-invisible oversized serif page-number watermark (`oklch(1 0 0 / 0.035)`, 130px) in the section's top-right corner.
@@ -175,14 +176,15 @@ The landing has four sizes and two weights (400 and 600); nothing on it takes a 
 ### Outside the ramp
 
 - **Watermark** (130px): the near-invisible oversized section-number digit, already named in Headline/H2 above — the one ornament on the landing that is not a type role, decorative and `aria-hidden`.
-- **Wordmark** (21px): the serif "qadi" brand logotype specifically, used identically (same size, tracking, and color) in the nav's `.wordmark` and the footer lockup so the brand mark reads as one fixed size everywhere it appears, never scaled to fit its container. The nav keeps its own sizes until the header is reworked.
+- **Wordmark** (21px): the serif "qadi" brand logotype specifically, used identically (same size, tracking, and color) in the header lockup and the footer lockup so the brand mark reads as one fixed size everywhere it appears, never scaled to fit its container. The header lockup is the eight-point star, "qadi", a 1px divider, the Arabic wordmark and the gloss "· the judge", and it links to `/` on every page.
+- **Arabic wordmark** (15px, 500, 1.4 line-height, zero letter-spacing, Footnote Gold): the word قاضي in IBM Plex Sans Arabic, from one component (`ArabicWordmark.astro`), always `lang="ar"`, beside the 13px mono gloss. It is the one use of a fourth face and the one use of weight 500 on the landing; 15px is the landing's Body size, so it adds no size. Its line height keeps the descenders of ق and ي inside the box, and no ancestor clips it or sets a letter-spacing.
 
 ### Named Rules
-**The Serif-Judges, Mono-Cites Rule.** A serif face renders a claim or a heading; a monospace face renders a citation, a label, or a fact. The sans body face renders everything else. No exceptions swap a job between faces.
+**The Serif-Judges, Mono-Cites Rule.** A serif face renders a claim or a heading; a monospace face renders a citation, a label, or a fact. The sans body face renders everything else. No exceptions swap a job between faces; the one exception is not a swap but an addition: IBM Plex Sans Arabic (500) sets the Arabic wordmark قاضي and nothing else, and is never a fourth text face.
 
 ## Layout
 
-Single-column, centered content at `max-width: 1280px` (1080-1280px on inner card grids), 48px horizontal gutters that narrow on mobile. Sections stack vertically with a 32px top and a 48px bottom padding rather than a persistent grid — this is a long-form scroll narrative on the homepage, not a dashboard. Card grids use CSS grid with `gap: 16-24px`; two- and three-column comparison layouts are the most common grid shape. The hero uses a two-column `1fr 1.1fr` split (copy left, a server-rendered code panel with a step highlight right) that collapses to one column on narrow viewports. Docs pages use Starlight's own sidebar + content + right-rail TOC layout unmodified.
+Single-column, centered content at `max-width: 1280px` (1080-1280px on inner card grids), 48px horizontal gutters that narrow on mobile. Sections stack vertically with a 32px top and a 32px bottom padding (24px top under 40rem) rather than a persistent grid — this is a long-form scroll narrative on the homepage, not a dashboard. Card grids use CSS grid with `gap: 16-24px`; two- and three-column comparison layouts are the most common grid shape. The hero uses a two-column `1fr 1.1fr` split (copy left, a server-rendered code panel with a step highlight right) that collapses to one column on narrow viewports. Docs pages use Starlight's own sidebar + content + right-rail TOC layout unmodified.
 
 ## Elevation & Depth
 
@@ -229,7 +231,13 @@ Every homepage section opens with the same ornament instead of a plain rule: two
 - **Style:** a sticky glass bar (blurred, semi-transparent Ink-to-Chamber gradient) with a thin teal-to-gold scroll-progress line along its very top edge and a gold-fading-to-teal hairline along its bottom edge.
 - **Typography:** mono, 13px, Footnote-gray at rest.
 - **Active/hover state:** the current section (via scroll-spy) or a hovered link turns Seal-Gold-tinted Parchment and draws its underline; nothing else changes.
-- **Mobile:** the same bar, condensed; no separate mobile nav pattern exists yet.
+- **One header, every page:** the same 68px bar on the landing, the standalone pages and the docs. It holds one link list in one order (Home, Docs, Playground, Compare, Blog, Compliance), then Search, then GitHub; the brand links to `/` everywhere, docs included. The current page's link carries `aria-current="page"`, Parchment text and its underline drawn at rest; Features, Models and Packages are active nowhere.
+- **Width tiers** (each lower bound inclusive): from 80rem the lockup shows the gloss and Search and GitHub show their words (Search with its shortcut hint); from 60rem the Arabic wordmark shows and the two are icon-only; from 45rem (docs: 50rem) to 60rem the lockup is the star and "qadi" alone, so six links fit on one row with nothing wrapping or overlapping. Every header control is at least 44px by 44px.
+- **Mobile:** under 45rem a standalone page's links live in a panel fixed below the bar, opened by a 44px hamburger that becomes an X (`main` and the footer go inert while it is open; Esc, a chosen link or a resize to 45rem closes it). Under 50rem a docs page uses Starlight's own menu, with the same six links and GitHub in a footer after its hairline; Search stays in the bar there. Every link is reachable at every width. Transitions are off under `prefers-reduced-motion`.
+- **Skip link:** the first focusable element on every page, "Skip to content", hidden until focused, Verdict Teal fill with Void text.
+
+### Share card and favicon
+The share card is a 1200 by 630 PNG rendered at build for every page: Ink ground, the eight-point star at the top, the page's title in Marcellus (at most two lines), the line "qadi قاضي" in Seal Gold, and one straight Seal Gold line along the bottom edge. Nothing else: no description, no version, no number, no date. The title is a pure function of the page's own title, and a title that carries a digit falls back to the site card, so no card states a figure that can go stale. The favicon is the header mark (the star filled dark with a teal stroke and a gold centre diamond), and every page also links a 180 by 180 `apple-touch-icon.png` rendered at build from the same star on an opaque Ink square.
 
 ### Playground (form and result card)
 The verdict card is a raised surface (Ink Raised, 10px radius) with a polygon mark and a Marcellus verdict word, and no left-border accent. Input refusals and every non-decision state use Seal Gold as a line and a mark, never Deny Red, which stays reserved for a real Deny. Control borders use Footnote for the 3:1 boundary. The tab strip, row cards and status blocks follow the verdict card's surfaces (Raised blocks, Void controls and result regions); the selected tab is marked by a Verdict Teal border and a filled diamond; the JSON editors reuse the hero code panel's syntax colours; no tab but Result uses the verdict word or Marcellus. The playground route measured 181,427 bytes gzip of its 200,000-byte budget on 2026-12-06: 14,579 initial, 97,489 editor and 69,359 worker, recorded in `PLAYGROUND_MEASURED` and checked by `[playground-budget]`.

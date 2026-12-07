@@ -39,7 +39,7 @@ A developer lands on the homepage from a search, a link, or the npm/GitHub listi
 ## Brand Commitments
 
 - Name: **Qadi** — Arabic قاضي, "the judge." The tagline is the README's opening line: "Effect-native authorization for TypeScript."
-- Visual identity (already built, not open for reinterpretation without a deliberate redesign decision): dark theme (`oklch(0.17 0.014 260)` background), a teal/gold accent pairing (`oklch(0.72 0.15 195)` / `oklch(0.75 0.13 80)`), Marcellus serif for headlines paired with IBM Plex Sans/Mono for body and code, and restrained **angular** geometric motifs (an eight-point star built from `clip-path`/SVG polygons) — explicitly not circular shapes, and explicitly not literal Moroccan-architecture pastiche despite the name's etymology inspiring the geometric language.
+- Visual identity (already built, not open for reinterpretation without a deliberate redesign decision): dark theme (`oklch(0.17 0.014 260)` background), a teal/gold accent pairing (`oklch(0.72 0.15 195)` / `oklch(0.75 0.13 80)`), Marcellus serif for headlines paired with IBM Plex Sans/Mono for body and code (and, for the Arabic wordmark قاضي alone, IBM Plex Sans Arabic; every face is self-hosted from the site's own origin), and restrained **angular** geometric motifs (an eight-point star built from `clip-path`/SVG polygons) — explicitly not circular shapes, and explicitly not literal Moroccan-architecture pastiche despite the name's etymology inspiring the geometric language.
 - Voice: "measured, not asserted" — coverage numbers, mutation scores, and gate counts are cited as concrete evidence rather than marketing adjectives; the same discipline governs every claim about `@qadi/audit`.
 - Author/copyright line: "© 2026 Mohammad AL Mechkor · MIT License."
 
