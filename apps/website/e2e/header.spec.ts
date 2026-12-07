@@ -622,6 +622,26 @@ test.describe("#search before the page has finished loading", () => {
   /** Waits until the guards are listening: the inline script sits before Search, so a defined `site-search` has them. */
   const searchLive = (page: Page) => page.waitForFunction(() => customElements.get("site-search") !== undefined);
 
+  test("SUX-05: a bare modifier before the step is not an action, so the step still opens the dialog", async ({ page }) => {
+    await holdDomContentLoaded(page);
+    await page.goto("/features/#search", { waitUntil: "commit" });
+    await searchLive(page);
+    await page.keyboard.press("Shift");
+    await page.waitForLoadState("load");
+    await expect(dialogOf(page)).toHaveJSProperty("open", true);
+    expect(await page.evaluate(() => location.hash)).toBe("");
+  });
+
+  test("SUX-05: a Tab before the step is the reader moving through the page, so the step only drops the fragment", async ({ page }) => {
+    await holdDomContentLoaded(page);
+    await page.goto("/features/#search", { waitUntil: "commit" });
+    await searchLive(page);
+    await page.keyboard.press("Tab");
+    await page.waitForLoadState("load");
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+  });
+
   // Starlight's Search is live as soon as its module runs, which can be before HeaderSearch's module arrives.
   for (const path of ["/docs/", "/features/"]) {
     test(`SUX-05: on ${path} a Ctrl+K and Esc before HeaderSearch's module arrives leaves no dialog, drawn or not, open afterwards`, async ({

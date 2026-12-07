@@ -60,8 +60,15 @@ const asLink = standalone && pageFacts(path).search === "link";
         // A reader who pressed or tapped something before the `#search` step runs has taken over: the step only drops the
         // fragment. A modifier on its own is not an action.
         if (location.hash === "#search") {
+          const modifiers = ["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock", "NumLock", "ScrollLock", "Fn", "FnLock", "OS"];
           for (const type of ["pointerdown", "keydown"])
-            addEventListener(type, () => (document.documentElement.dataset.searchActed = ""), { capture: true, once: true });
+            addEventListener(
+              type,
+              (e) => {
+                if (!modifiers.includes(e.key)) document.documentElement.dataset.searchActed = "";
+              },
+              { capture: true },
+            );
         }
       </script>
       <Search />
