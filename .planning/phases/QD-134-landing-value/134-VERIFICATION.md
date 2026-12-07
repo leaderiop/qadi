@@ -1,7 +1,7 @@
 ---
 phase: QD-134-landing-value
 verified: 2026-12-07T10:25:00Z
-status: human_needed
+status: passed
 score: 5/5 must-haves verified
 covered_files:
   - ".planning/phases/QD-134-landing-value/134-01-PLAN.md"
@@ -116,7 +116,7 @@ human_verification:
 
 **Phase Goal:** A developer who lands on qadi.dev learns from the hero what problem Qadi removes, sees everything that ships without a longer page, can compare Qadi honestly with the alternatives, and finds the Part 11 control table on the Compliance page.
 **Verified:** 2026-12-07T10:25:00Z
-**Status:** human_needed. All five roadmap success criteria hold in the built site and in tests the verifier re-ran; four items need a human or a non-Chromium browser, and none of them blocks the goal.
+**Status:** passed, with the four human items deferred by the owner (2026-12-07). The verifier returned human_needed: all five roadmap success criteria hold in the built site and in tests the verifier re-ran; four items need a human or a non-Chromium browser, and none of them blocks the goal. The owner chose to complete the phase with all four kept pending in `134-UAT.md` for `/gsd-verify-work 134`, the real-font landing height going to Phase 135, which owns the fonts, as for Phases 132 and 133.
 **Re-verification:** No, initial verification.
 
 ## Goal Achievement
@@ -211,7 +211,7 @@ Every plan's frontmatter truths were read against the code and the built site. T
 | Phase e2e in other engines | Playwright Firefox + WebKit, landing/landing-motion/index-pages/compare/compliance, preview on 4339 | Firefox 92/92; WebKit 91/92 (rail at exactly 960 px) | ✓ PASS (1 WebKit boundary note) |
 | Real-font landing height | Playwright against the owner's dev server on 4321 (read only) | 7,509 px at 1440; 13,231 px at 390 | ? see human item 2 |
 | Full gate | orchestrator `pnpm check:pr` | exit 0, 20 of 21 steps, mutation skipped; `pnpm website` 536 passed, 2 skipped | ✓ PASS (orchestrator evidence) |
-| Mutation run | separate Stryker run | started 11:13, in progress at verification time | PENDING |
+| Mutation run | separate Stryker run | exit 0 after 3,098 s, all eight configs at or above the break threshold 80 (97.08, 99.27, 95.45, 92.44, 98.97, 98.50, 98.74, 94.33), recorded by the orchestrator after verification | ✓ PASS (orchestrator evidence) |
 
 ### Probe Execution
 

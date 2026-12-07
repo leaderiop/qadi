@@ -67,18 +67,18 @@ Owner decisions:
 
 ### Landing value (LAND)
 
-- [ ] **LAND-01**: The hero states the outcome for the reader. "Get started" (to the quickstart) is the main button, and the hero also has an install line and a link to the playground.
-- [ ] **LAND-02**: Section 01 is the reader's problem: checks scattered across handlers, denials nobody can explain, fields leaking, and the UI and API disagreeing. The predecessor story moves to the proof section or the blog.
-- [ ] **LAND-03**: `/features`, `/models` and a packages index list everything, with counts derived from the data. The landing shows a curated set with "All N" links, and no "+N more" collapse remains.
-- [ ] **LAND-04**: The Promise path is visible on the landing: "no Effect knowledge needed", with `effect` still stated as a peer dependency.
-- [ ] **LAND-05**: A `/compare` page groups alternatives by architecture:
+- [x] **LAND-01**: The hero states the outcome for the reader. "Get started" (to the quickstart) is the main button, and the hero also has an install line and a link to the playground.
+- [x] **LAND-02**: Section 01 is the reader's problem: checks scattered across handlers, denials nobody can explain, fields leaking, and the UI and API disagreeing. The predecessor story moves to the proof section or the blog.
+- [x] **LAND-03**: `/features`, `/models` and a packages index list everything, with counts derived from the data. The landing shows a curated set with "All N" links, and no "+N more" collapse remains.
+- [x] **LAND-04**: The Promise path is visible on the landing: "no Effect knowledge needed", with `effect` still stated as a peer dependency.
+- [x] **LAND-05**: A `/compare` page groups alternatives by architecture:
   - embedded library: CASL, Casbin, Oso
   - sidecar decision service: OPA, Cerbos
   - Zanzibar-style service: SpiceDB, OpenFGA
 
   Each cell is yes, partial or no, with footnotes. The page carries a date stamp, includes rows where Qadi loses, and ends with "when not to use Qadi". Every competitor cell is re-verified on the day it ships.
-- [ ] **LAND-06**: A "one policy, three surfaces" panel shows one policy guarding a route, gating `<Can>` and compiling to SQL.
-- [ ] **LAND-07**: The compliance page gets a Part 11 "control → Qadi supports / you provide" table:
+- [x] **LAND-06**: A "one policy, three surfaces" panel shows one policy guarding a route, gating `<Can>` and compiling to SQL.
+- [x] **LAND-07**: The compliance page gets a Part 11 "control → Qadi supports / you provide" table:
   - no "you provide" cell is empty, and there is no certification wording, check glyph or verdict green
   - it states that there is no tamper-evidence, that timestamps come from the host clock, and that row immutability belongs to the store
   - regulation section numbers are re-checked against eCFR
@@ -172,13 +172,13 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | PLAY-08 | Phase 133 | Complete |
 | PLAY-09 | Phase 133 | Complete |
 | PLAY-10 | Phase 133 | Complete |
-| LAND-01 | Phase 134 | Pending |
-| LAND-02 | Phase 134 | Pending |
-| LAND-03 | Phase 134 | Pending |
-| LAND-04 | Phase 134 | Pending |
-| LAND-05 | Phase 134 | Pending |
-| LAND-06 | Phase 134 | Pending |
-| LAND-07 | Phase 134 | Pending |
+| LAND-01 | Phase 134 | Complete |
+| LAND-02 | Phase 134 | Complete |
+| LAND-03 | Phase 134 | Complete |
+| LAND-04 | Phase 134 | Complete |
+| LAND-05 | Phase 134 | Complete |
+| LAND-06 | Phase 134 | Complete |
+| LAND-07 | Phase 134 | Complete |
 | DEVX-01 | Phase 137 | Pending |
 | DEVX-02 | Phase 137 | Pending |
 | SUX-01 | Phase 135 | Pending |
