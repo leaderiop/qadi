@@ -619,6 +619,53 @@ test.describe("#search before the page has finished loading", () => {
     await expect(dialogOf(page)).toHaveJSProperty("open", false);
   });
 
+  /** Waits until the guards are listening: the inline script sits before Search, so a defined `site-search` has them. */
+  const searchLive = (page: Page) => page.waitForFunction(() => customElements.get("site-search") !== undefined);
+
+  // Starlight's Search is live as soon as its module runs, which can be before HeaderSearch's module arrives.
+  for (const path of ["/docs/", "/features/"]) {
+    test(`SUX-05: on ${path} a Ctrl+K and Esc before HeaderSearch's module arrives leaves no dialog, drawn or not, open afterwards`, async ({
+      page,
+    }) => {
+      await page.route("**/_astro/HeaderSearch.astro_astro_type_script*", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+      await page.goto(`${path}#search`, { waitUntil: "commit" });
+      await searchLive(page);
+      await page.keyboard.press("Control+k");
+      // Where the trigger has no box the shortcut opens nothing, so there is never a modal that is not drawn.
+      expect(
+        await page.evaluate(() => {
+          const dialog = document.querySelector("site-search dialog");
+          return dialog instanceof HTMLDialogElement && dialog.open && dialog.getClientRects().length === 0;
+        }),
+        "an open dialog with no box",
+      ).toBe(false);
+      await page.keyboard.press("Escape");
+      await page.waitForLoadState("load");
+      await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+      await expect(dialogOf(page)).toHaveJSProperty("open", false);
+    });
+  }
+
+  test("SUX-05: on /docs/ a click on the trigger and Esc before HeaderSearch's module arrives is not undone by the step", async ({ page }) => {
+    await page.route("**/_astro/HeaderSearch.astro_astro_type_script*", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto("/docs/#search", { waitUntil: "commit" });
+    await searchLive(page);
+    await expect(trigger(page)).toBeEnabled();
+    await trigger(page).click();
+    await expect(dialogOf(page)).toHaveJSProperty("open", true);
+    await page.keyboard.press("Escape");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+    await page.waitForLoadState("load");
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+    await expect(dialogOf(page)).toHaveJSProperty("open", false);
+  });
+
   test.describe("at 390px", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 

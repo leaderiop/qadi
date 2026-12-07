@@ -44,6 +44,26 @@ const asLink = standalone && pageFacts(path).search === "link";
     </div>
   ) : (
     <div class="qadi-search" data-search-control hidden={standalone}>
+      <script is:inline>
+        // Before Starlight's Search: its trigger and Ctrl+K are live as soon as its module runs, which may be before the
+        // module below. The two guards cannot wait for it. The playground renders the link branch, so no policy changes.
+        addEventListener(
+          "keydown",
+          (e) => {
+            // Below 45rem a standalone page's trigger sits in the closed menu panel: a dialog opened there would be modal
+            // and not drawn, so the shortcut does nothing until the trigger has a box, and `#search` opens the menu first.
+            const b = document.querySelector("site-search button[data-open-modal]");
+            if ((e.metaKey || e.ctrlKey) && e.key === "k" && b && b.getClientRects().length === 0) e.stopImmediatePropagation();
+          },
+          { capture: true },
+        );
+        // A reader who pressed or tapped something before the `#search` step runs has taken over: the step only drops the
+        // fragment. A modifier on its own is not an action.
+        if (location.hash === "#search") {
+          for (const type of ["pointerdown", "keydown"])
+            addEventListener(type, () => (document.documentElement.dataset.searchActed = ""), { capture: true, once: true });
+        }
+      </script>
       <Search />
     </div>
   )
@@ -96,16 +116,8 @@ const asLink = standalone && pageFacts(path).search === "link";
     }).observe(dialog, { attributes: true, attributeFilter: ["open"] });
   }
   if (button) {
-    // Below 45rem a standalone page's trigger sits in the closed menu panel: a dialog opened there would be modal
-    // and not drawn, so the shortcut does nothing until the trigger has a box, and `#search` opens the menu first.
+    // The Ctrl+K stopper and the reader-acted flag are the inline script above, live before Starlight's Search is.
     const drawn = () => button.getClientRects().length > 0;
-    window.addEventListener(
-      "keydown",
-      (event) => {
-        if ((event.metaKey || event.ctrlKey) && event.key === "k" && !drawn()) event.stopImmediatePropagation();
-      },
-      { capture: true },
-    );
     customElements.whenDefined("site-search").then(() => {
       button.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
       // A dialog opened by the shortcut or `#search` leaves focus on the page, so closing returns it to the trigger.
@@ -124,11 +136,10 @@ const asLink = standalone && pageFacts(path).search === "link";
         // for fonts and images. `readyState` is already "interactive" while deferred modules run, so it cannot say that
         // DOMContentLoaded has passed: the navigation timing does.
         // A reader who pressed or tapped something before the step runs has taken over: the step only drops the fragment.
-        let readerActed = false;
-        for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => (readerActed = true), { capture: true, once: true });
+        const readerActed = () => "searchActed" in document.documentElement.dataset;
         const openFromFragment = () => {
-          if (!readerActed && !drawn()) document.querySelector<HTMLButtonElement>(".nav-toggle")?.click();
-          if (!readerActed && drawn()) button.click();
+          if (!readerActed() && !drawn()) document.querySelector<HTMLButtonElement>(".nav-toggle")?.click();
+          if (!readerActed() && drawn()) button.click();
           history.replaceState(null, "", location.pathname + location.search);
         };
         const navigation = performance.getEntriesByType("navigation")[0];
