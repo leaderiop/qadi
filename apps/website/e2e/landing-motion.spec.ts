@@ -107,6 +107,16 @@ test.describe("with reduced motion", () => {
 test.describe("with motion allowed", () => {
   test.use({ reducedMotion: "no-preference" });
 
+  test("LAND-03: turning reduced motion on while the page is open pauses both regions", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    for (const name of LANDING_BUDGET.regions) await expect(page.locator(`[data-pause-for="${name}"]`)).toHaveText("Pause");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const name of LANDING_BUDGET.regions) await expect(page.locator(`[data-pause-for="${name}"]`)).toHaveText("Play");
+    // Turning it off again leaves them paused: pressing play is the visitor's choice.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    for (const name of LANDING_BUDGET.regions) await expect(page.locator(`[data-pause-for="${name}"]`)).toHaveText("Play");
+  });
+
   test("LAND-03: the pause control renames itself, keeps focus and never carries aria-pressed", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     const control = page.getByRole("button", { name: "Pause the decision scenarios" });

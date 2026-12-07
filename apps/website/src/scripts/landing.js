@@ -590,6 +590,17 @@ function initReveals() {
   els.forEach((el) => io.observe(el));
 }
 
+// A visitor who turns reduced motion on while the page is open stops both moving regions at once, as the setting does at
+// load; turning it off again changes nothing, since pressing play is the visitor's choice.
+function initReducedMotionChange() {
+  if (!window.matchMedia) return;
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (event) => {
+    if (!event.matches) return;
+    if (!codeState.paused) setCodePaused(true);
+    if (!archState.paused && archState.diagramRefs !== null) setArchPaused(true);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
@@ -602,6 +613,7 @@ function boot() {
   initFooterAnchors();
   initSectionRail();
   initReveals();
+  initReducedMotionChange();
 }
 
 if (document.readyState === "loading") {
