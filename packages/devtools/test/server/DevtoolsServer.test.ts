@@ -3,6 +3,7 @@
  * routes served from a web handler (ADR-QD-245, DVPRE-01).
  */
 import { assert, describe, it } from "@effect/vitest";
+import { expect } from "vitest";
 import {
   Allow,
   Decided,
@@ -25,6 +26,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import { devtoolsServer } from "../../src/server/index.ts";
 import type { DevtoolsServer, DevtoolsServerOptions } from "../../src/server/index.ts";
+import type { DevtoolsRoute } from "@qadi/http";
 
 const readPermission = permission("devtools", "read");
 const alice = makeSubject({ id: "alice", permissions: [permissionKey(readPermission)] });
@@ -35,6 +37,15 @@ const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
 const BASE = { environment: "Server", redact: NO_REDACTION, permission: readPermission };
 
 const development = (): DevtoolsServerOptions => ({ ...BASE, deployment: "development" });
+
+const production = (allowInProduction: [DevtoolsRoute, ...DevtoolsRoute[]]): DevtoolsServerOptions => ({
+  ...BASE,
+  deployment: "production",
+  allowInProduction,
+});
+
+/** `devtoolsServer` as an untyped caller reaches it: every refusal is checked through this. */
+const untyped = (value: unknown): DevtoolsServer => Reflect.apply(devtoolsServer, undefined, [value]);
 
 const record = (evaluationId: string) =>
   new DecisionRecord({
@@ -150,4 +161,87 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
       yield* Effect.promise(dispose);
     }),
   );
+
+  it.effect("production with only diagnostics named mounts it, guarded, and answers 404 for the unnamed routes", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(devtoolsServer(production(["diagnostics"])));
+
+      assert.strictEqual((yield* get(handler, "/__diagnostics", "alice-token")).status, 200);
+      assert.strictEqual((yield* get(handler, "/__diagnostics", "bob-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__diagnostics")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__decisions/backlog", "alice-token")).status, 404);
+      assert.strictEqual((yield* get(handler, "/__permissions", "alice-token")).status, 404);
+      assert.strictEqual((yield* get(handler, "/__decisions", "alice-token")).status, 404);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("production naming all four serves each, and each refuses a viewer without the permission", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer(production(["permissions", "decisions", "diagnostics", "backlog", "decisions"])),
+      );
+
+      for (const path of ["/__diagnostics", "/__decisions/backlog", "/__permissions"]) {
+        assert.strictEqual((yield* get(handler, path, "alice-token")).status, 200, path);
+        assert.strictEqual((yield* get(handler, path, "bob-token")).status, 403, path);
+      }
+      const stream = yield* get(handler, "/__decisions", "alice-token");
+      assert.strictEqual(stream.status, 200);
+      yield* Effect.promise(() => stream.body?.cancel() ?? Promise.resolve());
+      assert.strictEqual((yield* get(handler, "/__decisions", "bob-token")).status, 403);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("capacity reaches the log: a log of two keeps the last two records", () =>
+    Effect.gen(function* () {
+      const server = devtoolsServer({ ...development(), capacity: 2 });
+      for (const id of ["a", "b", "c"]) yield* server.ingest(record(id));
+
+      const { handler, dispose } = webHandler(server);
+      const backlog = yield* get(handler, "/__decisions/backlog", "alice-token");
+      const elements: unknown = yield* Effect.promise(() => backlog.json());
+      assert.strictEqual(Array.isArray(elements) ? elements.length : -1, 2);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it("a capacity of 10,000 is accepted", () => {
+    expect(() => devtoolsServer({ ...development(), capacity: 10_000 })).not.toThrow();
+  });
+
+  describe("a bad call throws at the call, naming the field, before any layer exists", () => {
+    it("redact: missing, or not a redaction", () => {
+      expect(() => untyped({ ...development(), redact: undefined })).toThrow(/redact/);
+      expect(() => untyped({ ...development(), redact: {} })).toThrow(/redact/);
+      expect(() => untyped({ ...development(), redact: "none" })).toThrow(/redact/);
+    });
+
+    it("permission: missing", () => {
+      expect(() => untyped({ ...development(), permission: undefined })).toThrow(/permission/);
+    });
+
+    it("deployment: missing or unknown", () => {
+      expect(() => untyped({ ...development(), deployment: undefined })).toThrow(/deployment/);
+      expect(() => untyped({ ...development(), deployment: "staging" })).toThrow(/deployment/);
+    });
+
+    it("allowInProduction: missing, empty, or naming a route that is not one", () => {
+      expect(() => untyped({ ...BASE, deployment: "production" })).toThrow(/allowInProduction/);
+      expect(() => untyped({ ...BASE, deployment: "production", allowInProduction: [] })).toThrow(/allowInProduction/);
+      expect(() => untyped({ ...BASE, deployment: "production", allowInProduction: "everything" })).toThrow(
+        /allowInProduction/,
+      );
+      expect(() => untyped({ ...BASE, deployment: "production", allowInProduction: ["diagnostics", "everything"] })).toThrow(
+        /allowInProduction/,
+      );
+    });
+
+    it("capacity: zero, fractional, or past 10,000", () => {
+      for (const capacity of [0, 1.5, 10_001]) {
+        expect(() => untyped({ ...development(), capacity })).toThrow(/capacity/);
+      }
+    });
+  });
 });
