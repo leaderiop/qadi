@@ -27,17 +27,12 @@ export const warningsOf = (text) =>
   [...stripAnsi(text).matchAll(WARNING)].map(([, tag, message]) => `[WARN] ${tag === undefined ? "" : `${tag} `}${message.trim()}`);
 
 /**
- * The warnings the build prints today, each with its reason. Any warning that is not here is a failure, and the
- * entry that accepts one is a reviewed edit.
+ * The warnings the build prints today, each with its reason: none. Any warning that is not here is a failure, and the
+ * entry that accepts one is a reviewed edit. The 404 had the one entry: Starlight's own `/404` route and its catch-all,
+ * which lists `docs/404.md`, both claimed the page. `disable404Route: true` (`astro.config.mjs`) leaves the catch-all as
+ * the only owner, and it builds `dist/404.html` all the same.
  */
-export const BUILD_WARNING_ALLOW = Object.freeze([
-  Object.freeze({
-    line: "[WARN] [build] Could not render `/404` from route `/[...slug]` as it conflicts with higher priority route `/404`.",
-    reason:
-      "Starlight lists the 404 entry in its catch-all route; the `/404` route wins and builds `/404.html`, which is the page wanted. " +
-      "`prerenderConflictBehavior` would hide it, and it would hide a real conflict just the same.",
-  }),
-]);
+export const BUILD_WARNING_ALLOW = Object.freeze([]);
 
 const allowedLines = (allow) => allow.map(({ line }) => line);
 
@@ -75,7 +70,12 @@ export const BUILD_WARNING_SELF_CHECK = Object.freeze([
   { label: "a coloured allowed warning", text: "\u001b[33m12:39:24 [WARN] [content] Planted but allowed.\u001b[39m\n", expect: [] },
   { label: "the allowed warning among other output", text: `building\n${ALLOWED_TEXT}done\n`, expect: [] },
   { label: "the 404 warning in the middle of a line", text: ALLOWED_TEXT + MID_LINE_404, expect: "[build-warning] not allowed: [WARN] [content] Entry docs → 404 was not found." },
-  { label: "a warning that is not listed", text: ALLOWED_TEXT + "12:39:24 [WARN] [build] Something new.\n", expect: "[build-warning] not allowed: [WARN] [build] Something new." },
+  {
+    label: "the 404 route conflict",
+    text: ALLOWED_TEXT + "12:39:24 [WARN] [build] Could not render `/404` from route `/[...slug]` as it conflicts with higher priority route `/404`.\n",
+    expect: "[build-warning] not allowed: [WARN] [build] Could not render `/404` from route `/[...slug]` as it conflicts with higher priority route `/404`.",
+  },
+  { label: "a warning that is not listed",text: ALLOWED_TEXT + "12:39:24 [WARN] [build] Something new.\n", expect: "[build-warning] not allowed: [WARN] [build] Something new." },
   { label: "a tagless warning", text: ALLOWED_TEXT + "12:39:24 [WARN] Internal Warning: x.\n", expect: "[build-warning] not allowed: [WARN] Internal Warning: x." },
   { label: "a tagless warning in the middle of a line", text: ALLOWED_TEXT + "12:39:24   ├─ /404.html12:39:24 [WARN] Route cache overwritten.\n", expect: "[build-warning] not allowed: [WARN] Route cache overwritten." },
   { label: "two warnings on one line", text: `${ALLOWED_TEXT.trim()}12:39:25 [WARN] [build] Second.\n`, expect: "[build-warning] not allowed: [WARN] [build] Second." },

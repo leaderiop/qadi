@@ -66,6 +66,8 @@ export default defineConfig({
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/leaderiop/qadi" }],
       // The header mark, the same file the standalone pages link (D-17).
       favicon: "/favicon.svg",
+      // `docs/404.md` is the 404: Starlight's own `/404` route would collide with the catch-all that lists that entry.
+      disable404Route: true,
       customCss: ["./src/styles/starlight.css"],
       routeMiddleware: "./src/route-middleware.ts",
       // One face for every code block, docs and blog: the variable the `<Font>` line in `HeadMeta.astro` defines.
