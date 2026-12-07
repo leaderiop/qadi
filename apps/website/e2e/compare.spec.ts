@@ -72,6 +72,62 @@ test("LAND-05: the page repeats no id, holds no check glyph, opens no tab withou
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
+for (const width of [1280, 1440]) {
+  test(`UI 134: at ${width}px the whole table fits its region, with no column cut off and no scroll hint`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/compare/", { waitUntil: "load" });
+    const region = page.getByRole("region", { name: "Comparison table, scrolls sideways" });
+    const { scrollWidth, clientWidth } = await region.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    const last = await page.locator("thead th.tool").last().boundingBox();
+    const box = await region.boundingBox();
+    expect(last).not.toBeNull();
+    expect(box).not.toBeNull();
+    expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual((box?.x ?? 0) + (box?.width ?? 0) + 1);
+    await expect(page.locator(".scroll-hint")).toBeHidden();
+  });
+}
+
+test("UI 134: below 76rem the table still scrolls inside its region, and says so", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.goto("/compare/", { waitUntil: "load" });
+  await expect(page.locator(".scroll-hint")).toBeVisible();
+  const region = page.getByRole("region", { name: "Comparison table, scrolls sideways" });
+  expect(await region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+});
+
+for (const width of [1440, 1000]) {
+  test(`UI 134: at ${width}px a column header breaks between words only, so "(archived)" stays whole`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/compare/", { waitUntil: "load" });
+    const lines = await page.locator("thead th.tool a").evaluateAll((links) =>
+      links.flatMap((link) => {
+        const text = link.firstChild;
+        if (text === null || text.nodeType !== Node.TEXT_NODE) return [];
+        const content = text.textContent ?? "";
+        // One client rect per line a word occupies: a word broken across lines yields two or more.
+        return content.split(" ").map((word) => {
+          const at = content.indexOf(word);
+          const range = document.createRange();
+          range.setStart(text, at);
+          range.setEnd(text, at + word.length);
+          return { word, rects: range.getClientRects().length };
+        });
+      }),
+    );
+    expect(lines.some((l) => l.word === "(archived)")).toBe(true);
+    expect(lines.filter((l) => l.rects !== 1)).toStrictEqual([]);
+  });
+}
+
+test("UI 134: nothing on /compare/ is set in a weight other than 400 or 600", async ({ page }) => {
+  await page.goto("/compare/", { waitUntil: "load" });
+  const weights = await page.locator("main *").evaluateAll((els) =>
+    els.filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "")).map((el) => getComputedStyle(el).fontWeight),
+  );
+  expect(new Set(weights)).toStrictEqual(new Set(["400", "600"]));
+});
+
 test.describe("at 320px", () => {
   test.use({ viewport: { width: 320, height: 700 } });
 

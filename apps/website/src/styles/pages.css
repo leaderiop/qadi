@@ -50,6 +50,11 @@ a:hover {
   text-decoration: underline;
 }
 
+/* The site's two weights are 400 and 600 (UI-SPEC Typography); the default `bolder` would render 700. */
+strong {
+  font-weight: 600;
+}
+
 :focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
@@ -469,10 +474,16 @@ h2 {
   color: var(--text-muted);
 }
 
-@media (min-width: 60rem) {
+/* The page is wider than the shell's usual 1120px (`main.wide`), so the seven tools fit from about 76rem; the hint stays
+   until then, because below it the region still scrolls. */
+@media (min-width: 76rem) {
   .scroll-hint {
     display: none;
   }
+}
+
+main.wide {
+  max-width: 1280px;
 }
 
 .table-wrap {
@@ -492,7 +503,7 @@ table.compare {
 
 table.compare th,
 table.compare td {
-  padding: 8px 16px;
+  padding: 8px 12px;
   text-align: left;
   vertical-align: middle;
   background: var(--bg-raised);
@@ -516,7 +527,8 @@ table.compare th.group {
 table.compare th.tool a {
   color: var(--teal-bright);
   text-decoration: underline;
-  overflow-wrap: anywhere;
+  /* A header breaks between words only: "Oso library (archived)" once broke inside "(archived)". */
+  overflow-wrap: normal;
 }
 
 table.compare th.row-label {
