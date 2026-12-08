@@ -264,6 +264,61 @@ describe("whyNot reads a blocker apart from a branch", () => {
   });
 });
 
+describe("whyNot reads blockers only through denied nodes, and never into a Deny row", () => {
+  /** An alternative that allows although its first child is a denied negation: `viewer` is held, so `not(viewer)` is denied. */
+  const allowedThroughSecond = anyOf([not(hasRole("viewer")), hasRole("viewer")]);
+
+  it("a denied negation inside an allowed anyOf under a denied allOf blocks nothing", async () => {
+    const reading = denied(whyNot(await recorded(allOf([allowedThroughSecond, hasRole("zzz")]))));
+
+    assert.deepStrictEqual(reading.blockers, []);
+    assert.deepStrictEqual(
+      reading.branches.map((b) => b.denied.map((n) => n.path)),
+      [["$.1"]],
+    );
+  });
+
+  it("a denied table lists its Deny row and reads no blocker inside its allowed permit rows", async () => {
+    const reading = denied(
+      whyNot(
+        await recorded(
+          rules([denyWhen(hasRole("viewer")), permitWhen(allowedThroughSecond)], { combining: "DenyOverrides" }),
+        ),
+      ),
+    );
+
+    assert.deepStrictEqual(reading.blockers, [WhyNotBlocker.DenyRowMatched({ path: "$.0", label: "viewer" })]);
+  });
+
+  it("a Deny row whose condition holds a denied negation is neither a blocker nor a place to read one", async () => {
+    const reading = denied(
+      whyNot(
+        await recorded(
+          rules([denyWhen(allOf([hasRole("viewer"), not(hasRole("viewer"))])), permitWhen(hasRole("admin"))]),
+        ),
+      ),
+    );
+
+    assert.deepStrictEqual(reading.blockers, []);
+    assert.deepStrictEqual(
+      reading.branches.map((b) => b.path),
+      ["$.1"],
+    );
+  });
+
+  it("a permit row that was asked and held is never listed as a blocker beside the Deny row that overrode it", async () => {
+    const reading = denied(
+      whyNot(
+        await recorded(
+          rules([permitWhen(hasRole("viewer")), denyWhen(hasRole("viewer"))], { combining: "DenyOverrides" }),
+        ),
+      ),
+    );
+
+    assert.deepStrictEqual(reading.blockers, [WhyNotBlocker.DenyRowMatched({ path: "$.1", label: "viewer" })]);
+  });
+});
+
 describe("whyNot never ranks a guess as close", () => {
   it("a branch with a leaf that could not be established reads measured false and follows every measured one", async () => {
     // No relationship resolver is wired, so the first part cannot be established (ADR-QD-214).
