@@ -71,6 +71,58 @@ client's `url`. The router that serves `routes`, and the pairing with `<QadiDevt
 in [`@qadi/devtools-ui`](/docs/packages/devtools-ui/). `@qadi/http` is an optional peer of this package, used only by
 `./server`, so a headless consumer never loads it.
 
+### The remedies grant
+
+A remedy is a recipe for gaining access, so the dock shows one only to a viewer the server says may see it.
+That is a second permission, on a fifth route: give `devtoolsServer` a `remedies` option and it mounts
+`/__remedies`, which answers an exact `204` (no body, `cache-control: private, no-store`, `vary: Cookie`) to a
+holder of that permission and `403` to everyone else. Without the option there is no such route, and the dock
+shows no remedy at all: not a disabled button, no section, no text.
+
+The read permission never grants remedies, and the remedies permission is a grant on top of reading, not a way
+to read: guard the route with a policy that requires **both**, as the example does, so that a viewer who may
+not read the decisions is never told they may see how to change them.
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+const verifier = permission("devtools", "remedies");
+
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "development",
+  prefix: "/api",
+  // `/api/__remedies` answers 204 only to a viewer who holds both permissions.
+  remedies: {
+    permission: verifier,
+    policy: labeled("may verify fixes for denials", allOf([hasPermission(viewer), hasPermission(verifier)])),
+  },
+});
+```
+
+In production the route is mounted only when `allowInProduction` names `"remedies"` as well, and naming it
+without the `remedies` option throws at the call. The client side is a probe: `fetchRemediesGrant` makes the one
+request the diagnostics read makes, with the host's headers, and answers `Granted` only for an exact `204`.
+Every other answer (a `200` that is some other server's page, a `403`, a `404`, a redirect, a network failure)
+is `NotGranted`, and it never fails. The dock model reads the grant from its `remediesGrant` input, and an
+absent input reads `NotGranted`.
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { RemediesGrant, fetchRemediesGrant } from "@qadi/devtools";
+
+export const mayShowRemedies = fetchRemediesGrant({
+  url: "/api/__remedies",
+  httpClient: FetchHttpClient.layer,
+  headers: Effect.succeed({ authorization: "Bearer token" }),
+}).pipe(Effect.map(RemediesGrant.$is("Granted")));
+```
+
 ## Stability
 
 The presets are the stable surface: `devtoolsServer` and its option and result types
@@ -305,6 +357,182 @@ export const HydrationLine = () => {
     </p>
   );
 };
+```
+
+## Explaining a decision
+
+Four pure models answer what a person asks of a recorded decision: why was it denied, what happened inside it,
+what changed since, and what exactly was recorded. Each is a function of a `TimelineEntry` (and, for the trace,
+the port-call log), each answers a closed union you match with `$match`, and each has its sentences beside it
+(`whyNotText`, `traceText`, `timelineDiffText`, `erasedText`), so the dock, a script and a report print the same
+words. None of them computes a verdict: every verdict and every re-run comes from `@qadi/core`'s `evaluate`,
+through the sealed simulation environment, so nothing here can write a decision, a row or a cache entry.
+
+### Why not: `whyNot`
+
+`whyNot(entry)` lists every alternative that could have allowed a denied decision, closest first. A branch is an
+`Any` part or a `Permit` row of a table; a deny row that matched, a negation that held and a deny row whose
+condition could not be established are **blockers**, which no edit satisfies. A branch the trace did not fully
+measure is listed after the measured ones and says how many of its requirements were never asked. An allow, a
+failure, a withheld record and an orphan answer `NotADenial`, and a denial whose trace was cut below its root
+answers `Undisclosed`.
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import {
+  Decided,
+  DecisionRecord,
+  EvaluationServicesNone,
+  StoredRecord,
+  allOf,
+  anyOf,
+  currentSubjectLayer,
+  eq,
+  evaluate,
+  fromRoles,
+  hasAttribute,
+  hasRole,
+  literal,
+  makeSubjectId,
+  role,
+} from "@qadi/core";
+import { emptyTimeline, ingestAll, whyNot, whyNotText } from "@qadi/devtools";
+
+// Admin, or an editor of the news desk: alice is a viewer in sales, so both parts deny.
+const policy = anyOf([
+  hasRole("admin"),
+  allOf([hasRole("editor"), hasAttribute("dept", eq(literal("news")))]),
+]);
+const alice = fromRoles({
+  id: "alice",
+  roles: [role({ name: "viewer", permissions: [] })],
+  attributes: { dept: "sales" },
+});
+
+export const explainDenial = Effect.gen(function* () {
+  const decision = yield* evaluate(policy).pipe(
+    Effect.provide(Layer.mergeAll(currentSubjectLayer(alice), EvaluationServicesNone)),
+  );
+  const record = new StoredRecord({
+    environment: "Server",
+    record: new DecisionRecord({
+      evaluationId: decision.evaluationId,
+      at: 1_000,
+      subjectId: makeSubjectId("alice"),
+      policy,
+      outcome: new Decided({ decision }),
+    }),
+  });
+  const [entry] = ingestAll(emptyTimeline(), [record]).entries;
+  const reading = entry === undefined ? undefined : whyNot(entry);
+  // The summary first, then one line per branch: the admin branch is measured (one requirement away), and the
+  // editor branch stopped at its role, so it says what the trace never asked.
+  return reading?._tag === "Denied"
+    ? [whyNotText.summary(reading), ...reading.branches.map(whyNotText.branchLine)]
+    : [];
+});
+```
+
+The list holds at most fifty branches and says how many it left out (`omitted`, worded by
+`whyNotText.omitted`), never truncating silently.
+
+A branch the trace never measured can be measured on request, and the dock does it with one session
+over the selected row: the dock model's `whyNot` store, a `WhyNotSession`. `evaluateAll` runs each never-asked
+part of the denial through `simulate`, one run at a time, against the Simulator's source, after stating how many
+evaluations it makes and whether they reach your stores. `verifyRemedies` builds the edits that would make the
+denial allow and re-evaluates each, so a remedy is only ever `VerifiedAllow`, `DoesNotSuffice` or
+`CouldNotVerify`; it starts only when the remedies grant reads `Granted` (see "The remedies grant"), and
+without it the state states no remedy plan. Both runs first replay the whole policy with the same input and
+refuse, naming the fields a record cannot seed, when the replay does not reproduce the recorded decision.
+
+```typescript
+import { WhyNotState, whyNotText } from "@qadi/devtools";
+import type { WhyNotSession } from "@qadi/devtools";
+
+/** What a shell shows under the selected denial, from the store the dock model holds as `whyNot`. */
+export const status = (session: WhyNotSession): string =>
+  WhyNotState.$match({
+    NoDenial: () => "Select a denied decision.",
+    Ready: ({ evaluateAll }) =>
+      "refused" in evaluateAll ? whyNotText.runRefused(evaluateAll.refused) : whyNotText.evaluateAllPlan(evaluateAll),
+    Running: ({ done, total }) => `${done} of ${total} evaluations finished`,
+  })(session.getSnapshot());
+```
+
+### The trace: `traceView` and `sequenceOf`
+
+`traceView(entry, log)` reads one record's evaluation as a value: `Timed` (the evaluate bar and each port call as an
+offset from the record's own start, with its duration, outcome and attempts), `NotRetained` (a cache hit, a
+coalesced waiter, an evicted record or no collector: the reason, never an empty list) or `NoEvaluation` (an
+orphan). Every number is milliseconds on the clock of the process that collected it, so a remote record's calls are
+never compared with the page's clock. `sequenceOf` projects the same `Timed` value into lanes and ordered
+messages, with the same numbers, for a sequence diagram. The log is the port-call collector's `snapshot`, and
+`devtoolsServer` owns one for you.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { TraceView, collectPortCalls, sequenceOf, traceText, traceView } from "@qadi/devtools";
+import type { TimelineEntry } from "@qadi/devtools";
+
+export const collector = collectPortCalls();
+
+export const traceLines = (entry: TimelineEntry) =>
+  Effect.gen(function* () {
+    const view = traceView(entry, yield* collector.snapshot);
+    return TraceView.$match({
+      Timed: (timed) => [traceText.summary(timed), ...sequenceOf(timed).messages.map(traceText.message)],
+      NotRetained: ({ reason }) => [traceText.notRetained(reason)],
+      NoEvaluation: () => [traceText.noEvaluation()],
+    })(view);
+  });
+```
+
+To make a trace's numbers exact in a test, `@qadi/core`'s `PortReply.after(duration, reply)` scripts a port that
+answers (or fails) after a stated time, so under `TestClock` every offset and duration is a number you can assert.
+
+### What changed: `timelineDiff`
+
+`timelineDiff(timeline, a, b, dropped)` compares two marked log points, given as `entryKey`s, and lists every
+question whose decision changed between them: the verdict (`Allow`, `Deny`, `Error` and `Withheld` being four, so a
+failure against a denial is a change), or an allow whose visible fields or obligations differ. A question is
+keyed by environment, subject, policy name, action and resource, so a redeploy that changes the policy under one
+name is the case the diff exists to find; a record whose resource id was erased cannot be keyed, and is counted,
+never matched to another. The value states its own scope (questions first asked after the earlier point, unkeyable
+records, what the log dropped between the points, which you pass in) and answers `SamePoint` or `PointEvicted`
+rather than an empty diff when no comparison could be made.
+
+```typescript
+import { DropTotal, TimelineDiff, timelineDiff, timelineDiffText } from "@qadi/devtools";
+import type { Timeline } from "@qadi/devtools";
+
+/** The lines a report prints for two marked entries of a timeline (`entryKey` names an entry). */
+export const whatChanged = (timeline: Timeline, a: string, b: string): ReadonlyArray<string> =>
+  TimelineDiff.$match({
+    Diff: (diff) => [timelineDiffText.summary(diff), ...diff.changed.map((changed) => timelineDiffText.question(changed))],
+    SamePoint: () => [timelineDiffText.samePoint().title],
+    PointEvicted: ({ point }) => [timelineDiffText.pointEvicted(point).title],
+  })(timelineDiff(timeline, a, b, DropTotal.Exact({ count: 0 })));
+```
+
+### What was recorded: `rawRecordJson`
+
+`rawRecordJson(entry)` is `encodeSinkRecordString` of the record the sink received, and nothing else: byte for byte
+what a capturing sink with the same redaction captured, so the copied text is a record you can paste into a bug
+report. It takes a `TimelineEntry` and cannot be given a `Question` or a simulation outcome (a type pin refuses it).
+When the encoder refuses, the answer is `NotEncodable` with the refusal's tag and nothing of the record.
+`erasedText(erased)` says what the record's redaction took out as one sentence (and nothing for a record that
+lost nothing), distinct from `erasedInputOf`, which says only what changes a replay's input.
+
+```typescript
+import { RawRecordJson, rawRecordJson } from "@qadi/devtools";
+import type { TimelineEntry } from "@qadi/devtools";
+
+export const copyable = (entry: TimelineEntry): string =>
+  RawRecordJson.$match({
+    Encoded: ({ text }) => text,
+    NotEncodable: ({ reason }) => `This record cannot be encoded: ${reason}.`,
+  })(rawRecordJson(entry));
 ```
 
 ## What it renders

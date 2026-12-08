@@ -234,6 +234,71 @@ needs the nonce. No current engine needs the fallback.
 Host styles neither reach into the dock nor out of it, and the lens overlay, which outlines a picked
 guard on the page, draws in its own open shadow root.
 
+## Explaining a decision
+
+Select a row in the Log and the Inspector explains it, from the models `@qadi/devtools` exports (`whyNot`,
+`traceView`, `rawRecordJson`) and their sentences. It holds a labelled `tablist`, "Decision views", with four
+sub-views, moved with the arrow keys (wrapping), Home and End:
+
+| Sub-view | What it shows |
+| -------- | ------------- |
+| Why not | Only for a recorded denial, and the view a denial opens on: the blockers, then every branch that could have allowed, closest first, with the count of requirements each is away. A branch the trace never measured offers "Evaluate all branches", which states the number of evaluations and whether they reach your stores before it runs. For a viewer holding the remedies grant, it also offers verified remedies |
+| Explanation | The explanation tree and the panels the dock had before, the view every other entry opens on |
+| Trace | A waterfall of the evaluation and its port calls, or the same numbers as a sequence of messages between lanes (the toggle is view state and is not stored) |
+| Raw JSON | The record as the sink received it, in a selectable block, with "Copy raw JSON" and "Select JSON". Where the Clipboard API is refused (an insecure context, a denied permission) the block is still there to select, and a record that cannot be encoded says why |
+
+The Log grows to nine columns, `env`, `subject`, `action`, `resource`, `verdict`, `ms`, `pair`, `id` and `policy`:
+the `id` cell is the evaluation id, with the trace and span ids in its accessible description, `policy` is the
+record's policy ref (or `inline`), and a record whose redaction took something out carries a mark whose title
+lists what. The columns give way by the width of the dock itself and not of the page: `policy` hides below
+720 px, `ms` and `id` below 560 px and `pair` below 400 px.
+
+**Changes.** The dock has eight tabs, and `Changes` is the third. In the Log, **`m`** marks the selected row as
+point A (pressed on point A it clears both marks), and **`c`** compares the selected row with point A; the
+toolbar has the same two actions as buttons, and key and button follow one rule, so they never disagree. A
+compare opens the Changes tab, which lists every question whose decision changed between the two points, each
+with both explanations side by side and the node that flipped, and states what the diff cannot know: the
+records the log dropped between the points, those it could not key, and that it covers only what the timeline
+still holds. Before any mark the tab explains how to mark. The lens popover for a denied gate shows the closest
+branch, and never a remedy.
+
+**Remedies need a grant.** A remedy is a recipe for gaining access, so the dock shows one only when the server
+says the viewer may: with `url`, the mount probes `url`'s `/__remedies` route once per activation and per
+`subjectKey`, and only an exact `204` grants. Without the grant there is no remedy section, button or text in
+the page (not hidden, absent), in Why not or in the Simulator's what-if. The route exists only when the host
+gives `devtoolsServer` a `remedies` option, which is its own permission, separate from the one that reads the
+dock. Guard it with a policy that requires both, so a viewer who may not read decisions is never told they may
+see how to change them:
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+import { mountDevtools } from "@qadi/devtools-ui";
+
+const viewer = permission("devtools", "read");
+const verifier = permission("devtools", "remedies");
+
+// On the server: `/api/__remedies` answers 204 to a viewer who holds both permissions, 403 to anyone else.
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "development",
+  prefix: "/api",
+  remedies: {
+    permission: verifier,
+    policy: labeled("may verify fixes for denials", allOf([hasPermission(viewer), hasPermission(verifier)])),
+  },
+});
+
+// In the browser: nothing to add. The mount probes the route and shows remedies only on a 204.
+export const start = (host: Element) => mountDevtools(host, { url: "/api" });
+```
+
+In production, name `"remedies"` in `allowInProduction` as well, or the route is not mounted and no viewer is
+granted. A dock with no `url` (the development-only in-process source) has no server to ask and reads as
+granted, as its read side does.
+
 ## Stability
 
 The presets are the stable surface, and a change to one is a reviewed edit with a type test that fails

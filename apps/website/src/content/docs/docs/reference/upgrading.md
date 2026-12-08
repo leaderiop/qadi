@@ -2375,3 +2375,102 @@ Two things are the host's. A toolchain that sets `development` in a production b
 A dock on another origin that authenticates by session cookie passes `credentials: "include"` (`"omit"` and `"same-origin"` are the other two fetch modes), which the stream, the poll and the probe all send, and the server's `cors` option needs `credentials: true` beside the exact origin. A token in `headers` needs neither.
 
 `@qadi/http` is now a dependency of `@qadi/devtools-ui` and an optional peer of `@qadi/devtools`, and `@qadi/react` an optional peer of `@qadi/devtools-ui`. A hand-written `DecisionLog` (a test double) gains `readonly epoch: number`, which `makeDecisionLog`'s logs already carry.
+
+## 0.13: the dock explains a decision, and remedies need a grant
+
+The dock now explains a decision: why a denial was denied and what would change it, what happened inside it, what changed between two points in the log, and exactly what was recorded. Remedies, which are recipes for gaining access, are shown only to a viewer the server grants them, on a new route behind its own permission. The decision is [ADR-QD-246](https://github.com/leaderiop/qadi/blob/main/spec/decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md).
+
+What breaks is small and mostly type-level: three closed unions gain a member, one field of the port-call log is renamed, and a dock mounted with `url` shows no remedy until the server grants it. What a host adds to keep remedies is one option.
+
+### What reads differently in the dock
+
+- **A denied row opens on Why not.** The Inspector has four sub-views, Why not (only for a recorded denial, and the view a denial opens on), Explanation (the tree a denied row used to open on, and the view every other entry opens on), Trace and Raw JSON. Why not lists the blockers, then every branch that could have allowed, closest first. Select Explanation first in a test or a script that reads the tree.
+- **The Log has nine columns.** The `evaluation` column is now `id`, whose cell carries the trace and span ids in its description, and a `policy` column follows it (the record's policy ref, or `inline`). The columns give way by the dock's own width: `policy` below 720 px, `ms` and `id` below 560 px and `pair` below 400 px.
+- **The dock has eight tabs.** `Changes` is the third. In the Log, `m` marks the selected row as point A and `c` compares the selected row with it; the tab lists every question whose decision changed between the two, with both explanations side by side.
+- **Remedies appear only with the grant**, in Why not and in the Simulator's what-if. Without it no remedy section, button or text is in the page, and the what-if runs without remedies.
+
+### What a host adds: `remedies` on `devtoolsServer`
+
+Before, a viewer who could read the dock saw remedies. After, a remedy is a second permission, on a fifth route, `/__remedies`, which answers an exact `204` to a holder and `403` to everyone else. The route exists only when the server is given `remedies`; without it the dock of that server shows no remedy.
+
+Guard the route with a policy that requires the read permission as well, so a viewer who may not read the decisions is never told they may see how to change them. In production, name `"remedies"` in `allowInProduction` as well: a route a production server does not name answers 404, and naming it without the `remedies` option throws at the call.
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+const verifier = permission("devtools", "remedies");
+
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "diagnostics", "remedies"],
+  prefix: "/api",
+  remedies: {
+    permission: verifier,
+    policy: labeled("may verify fixes for denials", allOf([hasPermission(viewer), hasPermission(verifier)])),
+  },
+});
+```
+
+The browser changes nothing: with `url`, the mount probes `<url>/__remedies` once per activation and per `subjectKey`, and only an exact `204` grants. A host that guards its routes by hand mounts `remediesRoute` (or gives `devtoolsRoutes` the same `remedies` option); a dock mounted with no `url` (the development-only in-process source) reads as granted, as its read side does.
+
+### Renamed and widened types
+
+Three closed unions gain a member, and a host that matches them exhaustively gains a case:
+
+```ts
+// @qadi/http: DevtoolsRoute
+type Before = "decisions" | "backlog" | "permissions" | "diagnostics";
+type After = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies";
+
+// @qadi/devtools: TabId
+type Before = "log" | "inspector" | "policies" | "roles" | "services" | "simulator" | "questions";
+type After = "log" | "inspector" | "changes" | "policies" | "roles" | "services" | "simulator" | "questions";
+```
+
+`PortReply`, in `@qadi/core`, gains an `After` member (`PortReply.after(duration, reply)`, a scripted reply delivered once the clock has advanced by `duration`, exact under `TestClock`). A host that scripts ports with `answer`, `fail`, `die` and `throw` needs nothing; only code that matches `PortReply`'s `_tag` exhaustively gains the case.
+
+```typescript
+import type { DevtoolsRoute } from "@qadi/http";
+import type { TabId } from "@qadi/devtools";
+
+// A table keyed by the closed unions: the compiler names the new key in each.
+export const routeLabel: Record<DevtoolsRoute, string> = {
+  decisions: "the decision stream",
+  backlog: "the backlog",
+  permissions: "the permission registry",
+  diagnostics: "the diagnostics reading",
+  remedies: "the remedies grant",
+};
+
+export const tabLabel: Record<TabId, string> = {
+  log: "Log",
+  inspector: "Inspector",
+  changes: "Changes",
+  policies: "Policies",
+  roles: "Roles",
+  services: "Services",
+  simulator: "Simulator",
+  questions: "Guards",
+};
+```
+
+`PortCallLog.evaluationSpans`, a list of span ids, is now `evaluations`, a list of rows with the span's `spanId`, `at`, `durationMillis` and `outcome`. A port-call row also gains a closed `outcome` (`Answered`, or `Failed` with `Error`, `Defect` or `Interrupted` and no error text), and the diagnostics wire carries both, so a record read through a remote reading answers the server's calls and no longer reads "not collected" for every server record.
+
+```typescript
+import type { PortCallLog } from "@qadi/devtools";
+
+// Before: `log.evaluationSpans?.includes(spanId)`. After:
+export const sawEvaluation = (log: PortCallLog, spanId: string): boolean =>
+  (log.evaluations ?? []).some((row) => row.spanId === spanId);
+```
+
+`DockModel` gains the `whyNot` store (a `WhyNotSession`) and the `remediesGrant` store and input, absent reading `NotGranted`. A hand-built `DockModel`, or a test double of one, gains both. `SimulationSession` gains `setRemedies`, `seededFrom` and `prepared`, and its init an optional `remedies` (absent derives remedies, as before).
+
+### What a host may now use
+
+`whyNot`, `traceView`, `sequenceOf`, `timelineDiff` and `rawRecordJson` (and the sentences beside each: `whyNotText`, `traceText`, `timelineDiffText`, `erasedText`) are public from `@qadi/devtools`, so a script or a report prints what the dock prints. They take a `TimelineEntry` and answer a closed union; none computes a verdict. `fetchRemediesGrant` is the client's probe of the new route, and the [`@qadi/devtools` page](/docs/packages/devtools/#explaining-a-decision) has an example of each.
