@@ -334,7 +334,7 @@ test.describe("320px", () => {
       await page.goto("/", { waitUntil: "load" });
       const rows = await page.locator(".code-region").evaluateAll((regions) =>
         regions.flatMap((region) =>
-          [...region.querySelectorAll(":scope > div")].map((line) => {
+          [...region.querySelectorAll(".line")].map((line) => {
             const style = getComputedStyle(line);
             return {
               whiteSpace: style.whiteSpace,

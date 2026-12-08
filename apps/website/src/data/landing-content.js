@@ -257,6 +257,40 @@ export const codeColors = {
   p: "oklch(0.82 0.006 260)",
 };
 
+/**
+ * The landing's code theme for Astro's `Code` (Shiki): the five `codeColors` and no other, assigned by the TSX grammar
+ * rather than by a pattern, so a JSX tag, an attribute, an object key and an arrow are coloured as what they are.
+ * Keywords, numbers and literals `k`; called names, components, tags, attributes and keys `f`; strings `s`; comments
+ * `c`; the rest `p`.
+ */
+export const codeTheme = {
+  name: "qadi-landing",
+  type: /** @type {const} */ ("dark"),
+  fg: codeColors.p,
+  bg: "transparent",
+  settings: [
+    { settings: { foreground: codeColors.p } },
+    { scope: ["comment", "punctuation.definition.comment"], settings: { foreground: codeColors.c } },
+    { scope: ["string", "punctuation.definition.string"], settings: { foreground: codeColors.s } },
+    {
+      scope: ["keyword.control", "storage.type", "storage.modifier", "constant.language", "constant.numeric", "variable.language"],
+      settings: { foreground: codeColors.k },
+    },
+    {
+      scope: [
+        "entity.name.function",
+        "support.function",
+        "entity.name.tag",
+        "support.class.component",
+        "entity.other.attribute-name",
+        "meta.object-literal.key",
+      ],
+      settings: { foreground: codeColors.f },
+    },
+    { scope: ["punctuation.separator.key-value"], settings: { foreground: codeColors.p } },
+  ],
+};
+
 // `s: 0` lines are always shown (spacer/context); `s: N` lines light up
 // when the walkthrough is on step N (step index is 1-based to match `s`).
 /** @type {ReadonlyArray<{ s: number, t: ReadonlyArray<readonly [string, Tag]> }>} */

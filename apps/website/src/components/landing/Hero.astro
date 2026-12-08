@@ -7,7 +7,8 @@
 // pre-1.0 clause cannot outlive the release that makes them false.
 import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
 import PauseControl from "./PauseControl.astro";
-import { codeColors, lines, stepInfo } from "../../data/landing-content.js";
+import { Code } from "astro:components";
+import { codeTheme, lines, stepInfo } from "../../data/landing-content.js";
 
 type Facts = ReturnType<typeof readFacts>;
 interface Props {
@@ -17,6 +18,25 @@ interface Props {
   releasedCount: number;
 }
 const { facts, nodeFloor, peerExceptions, releasedCount } = Astro.props;
+// The listing is coloured by Shiki with the TSX grammar (`codeTheme`), at build time. Each line keeps its walkthrough
+// step and the first step starts lit; the newlines between lines go, since every `.line` is a block. The wrapping
+// region is the one focus stop, so the `pre` drops Shiki's own `tabindex`, and its inline style.
+type HastNode = { properties: { style?: unknown; tabindex?: unknown; [key: `data-${string}`]: unknown } };
+const walkthrough = {
+  pre(node: HastNode) {
+    delete node.properties.style;
+    delete node.properties.tabindex;
+  },
+  code(node: { children: Array<{ type: string }> }) {
+    node.children = node.children.filter((child) => child.type !== "text");
+  },
+  line(node: HastNode, n: number) {
+    const step = lines[n - 1]?.s ?? 0;
+    node.properties["data-step"] = step;
+    if (step === 1) node.properties["data-lit"] = "";
+  },
+};
+const heroText = lines.map((line) => line.t.map(([text]) => text).join("")).join("\n");
 // "pre-1.0" is true exactly while the shared version's major is 0.
 const preOne = facts.version.startsWith("0.");
 // The one install command: the line shows it and the copy button's `data-copy` carries it, so the clipboard cannot get a
@@ -89,9 +109,7 @@ const installCommand = "pnpm add @qadi/core effect";
         </div>
         {/* The whole listing is in the HTML (LAND-01). `landing.js` only moves `data-lit` from one step's lines to
             the next; no line is dimmed and nothing is typed. */}
-        <div class="hero-code-region" role="region" aria-label="Code walkthrough: document.ts" tabindex="0"><pre class="hero-code">{lines.map((line) => (
-          <span class="line" data-step={line.s} data-lit={line.s === 1 ? "" : undefined}>{line.t.map(([text, tag]) => <span style={`color:${codeColors[tag]}`}>{text}</span>)}</span>
-        ))}</pre></div>
+        <div class="hero-code-region" role="region" aria-label="Code walkthrough: document.ts" tabindex="0"><Code code={heroText} lang="tsx" theme={codeTheme} transformers={[walkthrough]} class="hero-code" /></div>
         <div style="border-top:1px solid var(--hairline);padding:16px 22px 18px;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:8px;">
             <span id="cap-num" class="mono" style="font-size:13px;font-weight:600;color:var(--verdict-teal-bright);">{stepInfo[0].n}</span>
