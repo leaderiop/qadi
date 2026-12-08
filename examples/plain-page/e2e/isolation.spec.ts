@@ -109,7 +109,7 @@ const sidewaysScrollers = (page: Page): Promise<{ readonly scrollers: ReadonlyAr
 test.describe("at a 320 px viewport nothing but the tablist scrolls sideways (DVISL-05)", () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
-  test("on each of the seven tabs, with a 300-character resource id in the log", async ({ page }) => {
+  test("on each of the eight tabs, with a 300-character resource id in the log", async ({ page }) => {
     await page.goto("/");
     await openDock(page);
     const tabs = dock(page).getByRole("tab");

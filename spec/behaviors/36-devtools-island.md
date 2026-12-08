@@ -1,4 +1,4 @@
-# 36 — The Devtools Island
+# 36 — The Devtpols Island
 
 > **Document Control**
 >
@@ -10,7 +10,7 @@
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.4 (2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -369,9 +369,9 @@ open on each of its seven tabs and with the pick's popover open). Specified in A
 > **Requirement:** DVISL-04
 
 ```
-REQUIREMENT: The dock MUST render a `role="tablist"` named `Qadi devtools sections` holding seven
-             `role="tab"` controls in the model's closed `TabId` order: `Log`, `Inspector`, `Policies`,
-             `Roles`, `Services`, `Simulator`, `Guards`. Each tab MUST carry an `id`, `aria-selected` and
+REQUIREMENT: The dock MUST render a `role="tablist"` named `Qadi devtools sections` holding eight
+             `role="tab"` controls in the model's closed `TabId` order: `Log`, `Inspector`, `Changes`, `Policies`,
+             `Roles`, `Services`, `Simulator`, `Guards` (BEH-QD-988 added `Changes`, third). Each tab MUST carry an `id`, `aria-selected` and
              `aria-controls` to its panel, with a roving `tabindex` (the selected tab `0`, the others `-1`).
              The panel MUST be `role="tabpanel"`, `tabindex="0"` and `aria-labelledby` the selected tab, in
              the same root, and ids MUST be minted per mount.

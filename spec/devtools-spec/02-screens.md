@@ -125,6 +125,26 @@ its own sentences
 > words that per-duty state cannot be known. That is the honest version of this
 > panel and it is what shipped.
 
+**Built in phase 124** ([behaviour 38](../behaviors/38-devtools-explaining.md),
+[ADR-QD-246](../decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md)).
+The inspector holds four sub-views in a nested tablist, `Why not`, `Explanation`, `Trace` and `Raw JSON`, and
+opens on `Why not` for a recorded denial and on `Explanation` for every other entry
+([BEH-QD-987](../behaviors/38-devtools-explaining.md#beh-qd-987-the-inspector-has-four-sub-views-and-opens-on-why-not-for-a-deny)).
+`Why not` lists the branches that could have allowed, closest first, runs the never-resolved ones through `simulate`
+after a calibration, and shows a verified remedy only to a viewer holding the remedies grant
+([BEH-QD-972 to BEH-QD-978](../behaviors/38-devtools-explaining.md#beh-qd-972-whynot-answers-a-closed-union-and-lists-every-branch-that-could-have-allowed-measured-branches-before-not-fully-measured-ones-with-blockers-kept-apart)).
+`Trace` is a waterfall of the evaluation's port calls with a sequence view over the same value
+([BEH-QD-980 to BEH-QD-982](../behaviors/38-devtools-explaining.md#beh-qd-980-a-port-call-and-an-evaluate-span-carry-a-closed-outcome-and-their-timing-on-the-diagnostics-wire)),
+and `Raw JSON` shows the record the sink received, copyable
+([BEH-QD-985](../behaviors/38-devtools-explaining.md#beh-qd-985-rawrecordjson-is-encodesinkrecordstring-of-the-record-the-sink-received),
+[BEH-QD-990](../behaviors/38-devtools-explaining.md#beh-qd-990-copying-goes-through-one-island-module-and-answers-copied-unavailable-or-refused)).
+The dock gains a `Changes` tab, third of eight, that reads the diff of two log points marked with `m` and `c`
+([BEH-QD-983 to BEH-QD-984, BEH-QD-988](../behaviors/38-devtools-explaining.md#beh-qd-988-the-changes-tab-reads-the-diff-of-two-marked-log-points)),
+and the lens popover of a denied gate states its closest branch
+([BEH-QD-989](../behaviors/38-devtools-explaining.md#beh-qd-989-the-lens-popover-shows-a-denied-gates-closest-branch-and-never-a-remedy)).
+Every verdict stays core's `evaluate` through `simulate`
+([BEH-QD-993](../behaviors/38-devtools-explaining.md#beh-qd-993-policy_walk_budget-keeps-every-verdict-in-devtools-cores-evaluate-and-the-whynot-agreement-member-holds-it)).
+
 **Cache hit/miss is now per decision.** A `DecisionRecord` carries `cache`:
 `"hit"`, `"coalesced"`, `"miss"`, or absent when no cache was consulted at all
 ([BEH-QD-189](../behaviors/25-inspection.md)). It was a process-global frequency

@@ -97,7 +97,9 @@ screens** in a dock island the host mounts (ADR-QD-242). Since phase 123 a team 
 the guarded routes, and `<QadiDevtools url="/api" />`, `mountDevtools(element, { url })` or
 `devtoolsMount({ url })` in the browser owns the stream, the diagnostics reading and the subject-keyed
 rebuild. A production server mounts only the routes it names, and every build but `development`
-loads the dock only after the server's diagnostics route answers 200.
+loads the dock only after the server's diagnostics route answers 200. Since phase 124 the inspector explains a decision
+(why-not with verified remedies for a holder of the remedies grant, a trace, the raw record) and a `Changes` tab diffs two log
+points ([behaviour 38](../behaviors/38-devtools-explaining.md), ADR-QD-246).
 
 > Superseded 2026-12-07 (CCR-QD-553): "…and `@qadi/devtools/react` renders **all seven
 > screens** in a dock the host mounts." The React panel was replaced by the island in CCR-QD-546, and

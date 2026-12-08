@@ -116,7 +116,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(await violationsIn(page, DOCK_ROOT)).toEqual([]);
     });
 
-    test("the open dock has no violation on any of its seven tabs", async ({ page }) => {
+    test("the open dock has no violation on any of its eight tabs", async ({ page }) => {
       await page.goto("/");
       await openDock(page);
       await expect(grid(page)).toBeVisible();
