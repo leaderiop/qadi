@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -518,8 +518,8 @@ REQUIREMENT: The dock MUST be non-modal and trap no focus: DOM order is toolbar,
 
 **One focus ring.** `outline: 2px solid var(--qd-accent)` with a 2 px offset (`-2px` inside a scroller or a grid row, so
 nothing clips) on every `:focus-visible` element in both roots, from one token. A programmatic focus asks for it with
-`focus({ focusVisible: true })` and also sets `data-programmatic-focus` for one task, which the stylesheet draws too,
-so the ring shows where the option is unsupported. The ring reads at least 5.14:1 against every surface it sits on.
+`focus({ focusVisible: true })` and also sets `data-programmatic-focus` until the element loses focus, which the stylesheet draws too,
+so the ring shows where the option is unsupported and stays on a node a pointer press moved focus to. The ring reads at least 5.14:1 against every surface it sits on.
 
 Pinned by `packages/devtools-ui/test/dock/Shell.test.ts` ("focus across the shadow boundary", the collapse and open
 focus), `packages/devtools-ui/test/dock/StoppedBox.test.ts` and `packages/devtools-ui/test/dock/StopCard.test.ts` (Restart's

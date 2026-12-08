@@ -172,12 +172,12 @@ describe("a stop is announced once, in the root's one alert region (DVISL-06, AD
 });
 
 describe("Restart and the focus ring (DVISL-05, ADR-QD-242)", () => {
-  it("starts the feed, empties the alert, and focuses the tabpanel with the ring, which falls away after a task", async () => {
+  it("starts the feed, empties the alert, and focuses the tabpanel with the ring, which it keeps until blur", async () => {
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
     const dock = await stoppedDock({ source: dyingSource("boom", 1) });
     const panel = dock.within.getByRole("tabpanel");
 
-    // Read inside the click's own task: the attribute is a fallback for one task, not a state.
+    // Read inside the click's own task: the attribute is set with the focus and kept until the panel blurs.
     const carried = await inAct(() => {
       dock.within.getByRole("button", "Restart timeline").click();
       return panel.hasAttribute("data-programmatic-focus");
@@ -188,6 +188,8 @@ describe("Restart and the focus ring (DVISL-05, ADR-QD-242)", () => {
     expect(asked).toContainEqual({ focusVisible: true });
     expect(carried).toBe(true);
     await inAct(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(panel.hasAttribute("data-programmatic-focus")).toBe(true);
+    panel.blur();
     expect(panel.hasAttribute("data-programmatic-focus")).toBe(false);
 
     expect(dock.root.querySelector("[data-testid=qadi-stop-card]")).toBeNull();

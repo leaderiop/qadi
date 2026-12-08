@@ -15,7 +15,7 @@ import type { ReactElement, RefObject } from "react";
 import type { DockModel } from "@qadi/devtools";
 import { announcementAfter, focusAfter, whyNotIds, whyNotLayout } from "../../state/WhyNotView.ts";
 import type { BranchList, FocusTarget, Line, RefusalCard, RunBlock, Tone, WhyNotLayout } from "../../state/WhyNotView.ts";
-import { focusAndHoldRing } from "../Focus.ts";
+import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 
 /** What the Why not view is drawn from. */
@@ -176,7 +176,7 @@ export function WhyNotPanel({ model, idBase, announce, onOpenSimulator }: WhyNot
     if (before === state) return;
     const target = focusAfter(before, state);
     const node = target === undefined ? undefined : targets.current.get(target);
-    if (node !== undefined) focusAndHoldRing(node);
+    if (node !== undefined) focusWithRing(node);
     const said = announcementAfter(before, state);
     if (said !== undefined) announce(said);
   }, [state, announce]);

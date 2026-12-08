@@ -2,11 +2,10 @@
  * The focus ring a script's focus keeps (DVISL-05, ADR-QD-242).
  *
  * A heading a pointer press moves focus to is matched by no `:focus-visible`, so the fallback attribute is the only
- * thing that draws its ring: `focusAndHoldRing` keeps it until the node loses focus, where `focusWithRing` drops it
- * after one task.
+ * thing that draws its ring: `focusWithRing` keeps it until the node loses focus.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { focusAndHoldRing, focusWithRing } from "../../src/dock/Focus.ts";
+import { focusWithRing } from "../../src/dock/Focus.ts";
 
 const hosts: Array<HTMLElement> = [];
 
@@ -33,26 +32,16 @@ const rootOf = (node: HTMLElement): ShadowRoot | undefined => {
 
 const task = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-describe("focusAndHoldRing", () => {
+describe("focusWithRing", () => {
   it("keeps the fallback attribute across a task while the node holds focus, and drops it on blur", async () => {
     const node = heading();
 
-    focusAndHoldRing(node);
+    focusWithRing(node);
     await task();
 
     expect(rootOf(node)?.activeElement).toBe(node);
     expect(node.hasAttribute("data-programmatic-focus")).toBe(true);
     node.blur();
-    expect(node.hasAttribute("data-programmatic-focus")).toBe(false);
-  });
-
-  it("is what focusWithRing is not: that one drops the attribute after one task", async () => {
-    const node = heading();
-
-    focusWithRing(node);
-    expect(node.hasAttribute("data-programmatic-focus")).toBe(true);
-    await task();
-
     expect(node.hasAttribute("data-programmatic-focus")).toBe(false);
   });
 });
