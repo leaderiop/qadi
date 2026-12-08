@@ -12,6 +12,7 @@ import { makeDockModel } from "../../src/model/DockModel.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
+import { settleTurns } from "../helpers.ts";
 import { ran } from "../simulationFixtures.ts";
 
 // The remedy derivation, counted: `remedyEdits` is the one function that builds a remedy.
@@ -134,5 +135,34 @@ describe("the Simulator follows the grant (ADR-QD-246, DVEXP-02)", () => {
 
       model.configure({ catalogue: { policies: { editorOnly } } });
       assert.strictEqual(model.simulation.getSnapshot().plan?.evaluations, 2);
+    }));
+
+  it.effect("a grant withdrawn after a sweep clears its remedy rows, and a single run stays (INV-QD-485)", () =>
+    Effect.gen(function* () {
+      const model = yield* modelFor(RemediesGrant.Granted());
+      yield* ran(model.simulation, "Sweep");
+      assert.deepStrictEqual(labelsOf(model), ["without role auditor", "with role editor"]);
+
+      model.configure({ catalogue: { policies: { editorOnly } } });
+
+      assert.strictEqual(model.simulation.getSnapshot().run._tag, "Idle");
+
+      model.configure({ catalogue: { policies: { editorOnly } }, remediesGrant: RemediesGrant.Granted() });
+      yield* ran(model.simulation, "Run");
+      model.configure({ catalogue: { policies: { editorOnly } } });
+
+      assert.strictEqual(model.simulation.getSnapshot().run._tag, "Ran");
+    }));
+
+  it.effect("a grant withdrawn while a sweep runs stops it, so no remedy row lands afterwards", () =>
+    Effect.gen(function* () {
+      const model = yield* modelFor(RemediesGrant.Granted());
+      model.simulation.run("Sweep");
+      assert.strictEqual(model.simulation.getSnapshot().run._tag, "Running");
+
+      model.configure({ catalogue: { policies: { editorOnly } } });
+      yield* settleTurns;
+
+      assert.strictEqual(model.simulation.getSnapshot().run._tag, "Idle");
     }));
 });

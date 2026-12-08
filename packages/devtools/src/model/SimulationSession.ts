@@ -214,8 +214,9 @@ export interface SimulationSession {
   /**
    * Whether a sweep derives remedies (ADR-QD-246): the model sets it from its `remediesGrant` store, so while the
    * server has not granted remedies a sweep builds none, and the plan and cost state the sweep without them.
-   * A standalone session derives them, as a host's own does. Changing it moves the stated plan and nothing else:
-   * a result shown stays, like the choice of a source.
+   * A standalone session derives them, as a host's own does. Granting moves the stated plan and nothing else.
+   * Withdrawing also clears a sweep, shown or in flight, because its rows hold remedies the viewer may no longer
+   * see (INV-QD-485); a single run has none and stays, like the choice of a source.
    */
   readonly setRemedies: (granted: boolean) => void;
   readonly chooseSource: (choice: SourceChoice) => void;
@@ -329,6 +330,8 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
   let ports: EvaluationPortsLayer | undefined = init?.ports;
   let capture: CapturedAnswers | undefined;
   let run: RunState = { _tag: "Idle" };
+  /** Whether the latest run started was a sweep, which `RunState.Running` does not say. */
+  let sweeping = false;
 
   const build = (): SimulationSnapshot => {
     const policy = policyChoice(choice);
@@ -492,6 +495,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     }
 
     const runClock = clock;
+    sweeping = kind === "Sweep";
     runs.start({
       starting: () => {
         run = { _tag: "Running", question };
@@ -582,6 +586,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     setRemedies: (granted) => {
       if (granted === remedies) return;
       remedies = granted;
+      if (!granted && (run._tag === "Ran" ? run.report !== undefined : run._tag === "Running" && sweeping)) clearRun();
       commit();
     },
 
