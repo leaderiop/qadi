@@ -39,19 +39,25 @@ const DIAGNOSTICS_BODY = JSON.stringify({
 });
 
 /** Stubs `fetch` for the three routes: the stream serves `records`, diagnostics answers 200 and remedies 403. */
-const stubRefusedFetch = (records: ReadonlyArray<StoredRecord>): { readonly probed: () => number } => {
+const stubRefusedFetch = (
+  records: ReadonlyArray<StoredRecord>,
+): { readonly probed: () => number; readonly polled: () => number } => {
   let probes = 0;
+  let polls = 0;
   vi.stubGlobal("fetch", (input: URL | string): Promise<Response> => {
     const { pathname } = new URL(String(input), "http://localhost");
     if (pathname === "/api/__decisions") return Promise.resolve(eventStream(records));
-    if (pathname === "/api/__diagnostics") return Promise.resolve(new Response(DIAGNOSTICS_BODY, { status: 200 }));
+    if (pathname === "/api/__diagnostics") {
+      polls += 1;
+      return Promise.resolve(new Response(DIAGNOSTICS_BODY, { status: 200 }));
+    }
     if (pathname === "/api/__remedies") {
       probes += 1;
       return Promise.resolve(new Response(null, { status: 403 }));
     }
     return Promise.reject(new TypeError(`unexpected request ${pathname}`));
   });
-  return { probed: () => probes };
+  return { probed: () => probes, polled: () => polls };
 };
 
 const select = async (dock: MountedDock): Promise<void> => {
@@ -66,7 +72,9 @@ const refusedDock = async (record: StoredRecord): Promise<MountedDock> => {
   const script = stubRefusedFetch([record]);
   const dock = await inAct(() => mountDock({ url: "/api", diagnostics: { intervalMillis: 20 } }));
   await inAct(() => vi.waitFor(() => expect(script.probed()).toBe(1)));
-  await inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
+  // Several polls past the probe, counted rather than timed, so "probed once" has had its repeats to fail on.
+  await inAct(() => vi.waitFor(() => expect(script.polled()).toBeGreaterThanOrEqual(4)));
+  expect(script.probed()).toBe(1);
   expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
   await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
   await select(dock);
@@ -79,10 +87,8 @@ const painted = (dock: MountedDock): string => dock.root.querySelector(".qd-root
 /** Replays the selected denial into the Simulator and runs its what-if sweep. */
 const sweepWhatIf = async (dock: MountedDock): Promise<void> => {
   await inAct(() => dock.within.getByRole("button", "replay in simulator").click());
-  await inAct(async () => {
-    dock.root.querySelector<HTMLElement>("[data-testid=qadi-simulator-sweep]")?.click();
-    for (let tick = 0; tick < 6; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
-  });
+  await inAct(() => dock.root.querySelector<HTMLElement>("[data-testid=qadi-simulator-sweep]")?.click());
+  await inAct(() => vi.waitFor(() => expect(dock.root.querySelector("[data-testid=qadi-whatif]")).not.toBeNull()));
 };
 
 const directions = (dock: MountedDock): ReadonlyArray<string | null> =>

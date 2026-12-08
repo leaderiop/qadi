@@ -40,7 +40,10 @@ const stubFetch = (remedies: () => Promise<Response>) => {
     if (url.pathname === "/api/__remedies") return remedies();
     return Promise.reject(new TypeError(`unexpected request ${url.href}`));
   });
-  return { remediesRequests: () => seen.filter((request) => request.path === "/api/__remedies") };
+  return {
+    remediesRequests: () => seen.filter((request) => request.path === "/api/__remedies"),
+    diagnosticsRequests: () => seen.filter((request) => request.path === "/api/__diagnostics"),
+  };
 };
 
 const until = (check: () => void): Promise<void> => inAct(() => vi.waitFor(check));
@@ -71,6 +74,10 @@ const mountedRebuildable = async (options: Parameters<typeof mountDock>[0]): Pro
 
 const settle = (): Promise<void> => inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
 
+/** Waits until the stubbed diagnostics route has answered `count` polls, so a refused probe has had its repeats to fail on. */
+const polled = (script: ReturnType<typeof stubFetch>, count: number): Promise<void> =>
+  until(() => expect(script.diagnosticsRequests().length).toBeGreaterThanOrEqual(count));
+
 describe("the island probes the remedies route once per run (ADR-QD-246, DVEXP-02)", () => {
   it("a 204 after the first reading makes the model's grant Granted, from one request carrying the host's header", async () => {
     const script = stubFetch(() => Promise.resolve(new Response(null, { status: 204 })));
@@ -82,8 +89,8 @@ describe("the island probes the remedies route once per run (ADR-QD-246, DVEXP-0
     });
     await until(() => expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("Granted"));
     // Several polls later the probe has still been made once.
-    await until(() => expect(dock.model.diagnostics.getSnapshot().reading.wiring).toBeDefined());
-    await inAct(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
+    // Counted, not timed: the probe is "once" only after the polls that could have repeated it.
+    await until(() => expect(script.diagnosticsRequests().length).toBeGreaterThanOrEqual(4));
 
     expect(script.remediesRequests().length).toBe(1);
     expect(script.remediesRequests()[0]?.headers.get("x-test-token")).toBe("t0ken");
@@ -105,7 +112,7 @@ describe("every answer but an exact 204 leaves the grant NotGranted (ADR-QD-246,
 
       const dock = await mounted({ url: "/api", diagnostics: { intervalMillis: 20 } });
       await until(() => expect(script.remediesRequests().length).toBe(1));
-      await settle();
+      await polled(script, 4);
 
       expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
       expect(script.remediesRequests().length).toBe(1);
