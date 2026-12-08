@@ -38,7 +38,7 @@ describe("devtoolsTimeTravel mounted under a page", () => {
       }).pipe(Effect.provide(Layer.mergeAll(UiHtml.BrowserHost.layer(), devtoolsTimeTravel())));
       yield* settle;
       const page = Option.getOrThrow(service).page;
-      assert.isDefined(page.latest());
+      assert.isAbove(page.latest().size, 0);
 
       const click = Effect.andThen(
         Effect.sync(() => shown()[0]?.click()),
@@ -52,7 +52,7 @@ describe("devtoolsTimeTravel mounted under a page", () => {
         ["count 2"],
       );
 
-      const report = yield* page.pauseAt(afterFirst ?? -1);
+      const report = yield* page.pauseAt(afterFirst);
       assert.deepStrictEqual(report, { unshown: 0, topLayer: false });
       assert.deepStrictEqual(
         shown().map((b) => b.textContent),
@@ -70,10 +70,80 @@ describe("devtoolsTimeTravel mounted under a page", () => {
     }),
   );
 
+  /** One recorded root in its own container, and the scope that ends it. */
+  const counterRoot = Effect.gen(function* () {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const scope = yield* Scope.make();
+    yield* Effect.addFinalizer(() => Effect.andThen(Scope.close(scope, Exit.void), Effect.sync(() => container.remove())));
+    yield* UiHtml.BrowserHost.mountEffect(Counter, {}, container).pipe(Scope.provide(scope));
+    yield* settle;
+    const click = Effect.andThen(
+      Effect.sync(() => container.querySelector("button")?.click()),
+      settle,
+    );
+    const end = Effect.andThen(Scope.close(scope, Exit.void), Effect.sync(() => container.remove()));
+    return { container, click, end };
+  });
+
+  const pageOf = Effect.map(Effect.serviceOption(DevtoolsTimeTravel), (service) => Option.getOrThrow(service).page);
+
+  it.effect("paints each root at its own session's position, never at another root's number (CR-01)", () =>
+    Effect.gen(function* () {
+      const page = yield* pageOf;
+      const first = yield* counterRoot;
+      const second = yield* counterRoot;
+      // The second root logs far more entries than the first, so one shared number cannot be right for both.
+      yield* first.click;
+      yield* second.click;
+      yield* second.click;
+      yield* second.click;
+      const stamp = page.latest();
+      assert.strictEqual(stamp.size, 2);
+      yield* first.click;
+      yield* first.click;
+      yield* second.click;
+
+      yield* page.pauseAt(stamp);
+      const texts = (container: HTMLElement) =>
+        [...document.body.children]
+          .filter((el): el is HTMLElement => el instanceof HTMLElement && el !== container && el.style.display !== "none")
+          .flatMap((el) => [...el.querySelectorAll("button")].map((b) => b.textContent));
+      assert.deepStrictEqual(texts(first.container).sort(), ["count 1", "count 3"]);
+      yield* page.resume;
+    }).pipe(Effect.provide(Layer.mergeAll(UiHtml.BrowserHost.layer(), devtoolsTimeTravel()))),
+  );
+
+  it.effect("paints a root born after the stamp with nothing recorded, not at its newest state (CR-01, a remount)", () =>
+    Effect.gen(function* () {
+      const page = yield* pageOf;
+      const before = yield* counterRoot;
+      yield* before.click;
+      yield* before.click;
+      const stamp = page.latest();
+      yield* before.end;
+      // The same component mounted again is a new session: its entries run from 1 again.
+      const after = yield* counterRoot;
+      yield* after.click;
+      yield* after.click;
+      yield* after.click;
+      yield* after.click;
+
+      const report = yield* page.pauseAt(stamp);
+
+      assert.deepStrictEqual(report.unshown, 1);
+      assert.notInclude(
+        [...document.body.children].flatMap((el) => [...el.querySelectorAll("button")].map((b) => b.textContent)),
+        "count 2",
+      );
+      yield* page.resume;
+    }).pipe(Effect.provide(Layer.mergeAll(UiHtml.BrowserHost.layer(), devtoolsTimeTravel()))),
+  );
+
   it.effect("offers no position before anything was recorded", () =>
     Effect.gen(function* () {
       const service = yield* Effect.serviceOption(DevtoolsTimeTravel).pipe(Effect.provide(devtoolsTimeTravel()));
-      assert.isUndefined(Option.getOrThrow(service).page.latest());
+      assert.strictEqual(Option.getOrThrow(service).page.latest().size, 0);
     }),
   );
 
@@ -106,7 +176,7 @@ describe("devtoolsTimeTravel mounted under a page", () => {
       controllables.register(root("bad", Effect.die("boom")));
       const page = Option.getOrThrow(yield* Effect.serviceOption(DevtoolsTimeTravel)).page;
 
-      const result = yield* Effect.result(page.pauseAt(1));
+      const result = yield* Effect.result(page.pauseAt(new Map([["ok", 1], ["bad", 1]])));
       assert.isTrue(Result.isFailure(result));
       if (Result.isFailure(result)) {
         assert.instanceOf(result.failure, PauseFailed);
@@ -129,13 +199,13 @@ describe("devtoolsTimeTravel mounted under a page", () => {
         instance: () => undefined,
       });
       const page = Option.getOrThrow(yield* Effect.serviceOption(DevtoolsTimeTravel)).page;
-      assert.deepStrictEqual(yield* page.pauseAt(0), { unshown: 3, topLayer: true });
+      assert.deepStrictEqual(yield* page.pauseAt(new Map([["s", 0]])), { unshown: 3, topLayer: true });
       yield* page.resume;
       yield* page.resume;
       assert.deepStrictEqual(calls, ["resume"]);
 
       // A root that unmounted while paused is not resumed: its copy went with it.
-      yield* page.pauseAt(0);
+      yield* page.pauseAt(new Map([["s", 0]]));
       unregister();
       yield* page.resume;
       assert.deepStrictEqual(calls, ["resume"]);

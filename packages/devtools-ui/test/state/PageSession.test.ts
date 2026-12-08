@@ -8,7 +8,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { emptyTimeline, entryKey, ingestAll, makeExternalStore } from "@qadi/devtools";
 import type { Timeline } from "@qadi/devtools";
 import { PauseFailed } from "../../src/PagePause.ts";
-import type { PagePause, PauseReport } from "../../src/PagePause.ts";
+import type { LogPositions, PagePause, PauseReport } from "../../src/PagePause.ts";
 import {
   LIVE,
   NOT_RECORDED,
@@ -32,20 +32,23 @@ const AT_14_03 = DateTime.toEpochMillis(
   ),
 );
 
+/** The one session the double's page has recorded, at `seq`, as the page's positions; none when `seq` is `undefined`. */
+const positionsOf = (seq: number | undefined): LogPositions => (seq === undefined ? new Map() : new Map([["s", seq]]));
+
 /** A page pause double that records what it was asked, and answers `pause` (a clean report by default). */
 const fakePage = (
   options: {
     readonly latest?: number | undefined;
-    readonly pause?: (seq: number) => Effect.Effect<PauseReport, PauseFailed>;
+    readonly pause?: (seq: number | undefined) => Effect.Effect<PauseReport, PauseFailed>;
   } = {},
 ) => {
   const calls: Array<string> = [];
   let latest = options.latest;
   const page: PagePause = {
-    latest: () => latest,
-    pauseAt: (seq) =>
-      Effect.sync(() => void calls.push(`pause ${String(seq)}`)).pipe(
-        Effect.andThen(options.pause?.(seq) ?? Effect.succeed({ unshown: 0, topLayer: false })),
+    latest: () => positionsOf(latest),
+    pauseAt: (at) =>
+      Effect.sync(() => void calls.push(`pause ${String(at.get("s"))}`)).pipe(
+        Effect.andThen(options.pause?.(at.get("s")) ?? Effect.succeed({ unshown: 0, topLayer: false })),
       ),
     resume: Effect.sync(() => void calls.push("resume")),
   };
@@ -111,7 +114,7 @@ describe("pageTime and the sentences (BEH-QD-992, DVEXP-06)", () => {
 });
 
 describe("controlOf: what the Inspector offers a row", () => {
-  const stamp: Stamp = { seq: 4, at: 1 };
+  const stamp: Stamp = { positions: positionsOf(4), at: 1 };
   const stamps = new Map<string, Stamp>([["a", stamp]]);
 
   it("offers the pause for a stamped row, and the not-recorded sentence for an unstamped one", () => {
@@ -143,14 +146,14 @@ describe("makePageSession: stamps (BEH-QD-992, ADR-QD-246)", () => {
       const { session, arrive } = yield* fixture(page);
 
       const [first] = arrive("first");
-      assert.deepStrictEqual(stampOf(session, first ?? ""), { seq: 7, at: AT_14_03 });
+      assert.deepStrictEqual(stampOf(session, first ?? ""), { positions: positionsOf(7), at: AT_14_03 });
 
       // A later arrival gets its own stamp, and the first keeps the one it had.
       yield* TestClock.adjust("5 seconds");
       setLatest(9);
       const [, second] = arrive("second");
-      assert.deepStrictEqual(stampOf(session, first ?? ""), { seq: 7, at: AT_14_03 });
-      assert.deepStrictEqual(stampOf(session, second ?? ""), { seq: 9, at: AT_14_03 + 5000 });
+      assert.deepStrictEqual(stampOf(session, first ?? ""), { positions: positionsOf(7), at: AT_14_03 });
+      assert.deepStrictEqual(stampOf(session, second ?? ""), { positions: positionsOf(9), at: AT_14_03 + 5000 });
     }).pipe(Effect.scoped),
   );
 

@@ -21,9 +21,12 @@ import { inAct } from "./act.ts";
 const fakePage = (options: { readonly latest?: number | undefined; readonly pause?: Effect.Effect<PauseReport, PauseFailed> } = {}) => {
   const state: { painted: boolean; calls: Array<string> } = { painted: false, calls: [] };
   const page: PagePause = {
-    latest: () => ("latest" in options ? options.latest : 5),
-    pauseAt: (seq) =>
-      Effect.sync(() => void state.calls.push(`pause ${String(seq)}`)).pipe(
+    latest: () => {
+      const seq = "latest" in options ? options.latest : 5;
+      return seq === undefined ? new Map() : new Map([["s", seq]]);
+    },
+    pauseAt: (at) =>
+      Effect.sync(() => void state.calls.push(`pause ${String(at.get("s"))}`)).pipe(
         Effect.andThen(options.pause ?? Effect.succeed({ unshown: 0, topLayer: false })),
         Effect.tap(() => Effect.sync(() => void (state.painted = true))),
       ),

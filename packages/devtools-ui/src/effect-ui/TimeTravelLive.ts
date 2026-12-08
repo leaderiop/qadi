@@ -4,7 +4,7 @@
  *
  * Resolved by `#timeTravel` under `development` only. The layer provides `MessageLog` (a ring buffer of the
  * last `size` entries, 1,000 by default), `BrowserHost.Controllables` (every root a host mounts registers
- * here) and `DevtoolsTimeTravel`, whose `pauseAt(seq)` paints each registered root from the log through
+ * here) and `DevtoolsTimeTravel`, whose `pauseAt(positions)` paints each registered root, at its own session's position, from the log through
  * `Controllable.pause`: Effect UI's frozen copy, which runs no Command, query, fetch, subscription or element
  * mount, so a paused page decides nothing. A host that keeps a log of its own composes this layer with
  * `MessageLog.fanout`.
@@ -17,7 +17,7 @@ import * as Layer from "effect/Layer";
 import { MessageLog } from "effect/ui";
 import * as UiHtml from "effect/ui/html";
 import { PauseFailed } from "../PagePause.ts";
-import type { PagePause, PauseReport } from "../PagePause.ts";
+import type { LogPositions, PagePause, PauseReport } from "../PagePause.ts";
 import { recordedAt } from "./Recorded.ts";
 import { DevtoolsTimeTravel, TIME_TRAVEL_LOG_SIZE } from "./TimeTravelService.ts";
 import type { TimeTravelOptions } from "./TimeTravelService.ts";
@@ -50,15 +50,17 @@ const makePage = (size: number): readonly [MessageLog.Memory, UiHtml.BrowserHost
     return Effect.forEach(held, (root) => root.resume, { discard: true });
   });
 
-  const pauseAt = Effect.fn("qadi.devtools.timeTravel.pauseAt")(function* (seq: number) {
+  const pauseAt = Effect.fn("qadi.devtools.timeTravel.pauseAt")(function* (at: LogPositions) {
     const entries = log.entries();
     const done: Array<Controllable> = [];
     let unshown = 0;
     let topLayer = false;
     for (const root of roots) {
-      // A session numbers its own entries, so a root reads only the entries of its own session.
+      // A session numbers its own entries, so a root reads only its own session's entries, up to its own position.
+      // A session the stamp does not know (born after it) paints with nothing recorded: the honest outcome.
+      const seq = at.get(root.session);
       const own = entries.filter((entry) => entry.session === root.session);
-      const exit = yield* Effect.exit(root.pause(recordedAt(own, seq)));
+      const exit = yield* Effect.exit(root.pause(seq === undefined ? () => undefined : recordedAt(own, seq)));
       if (Exit.isFailure(exit)) {
         yield* Effect.forEach(done, (p) => p.resume, { discard: true });
         paused = [];
@@ -73,7 +75,13 @@ const makePage = (size: number): readonly [MessageLog.Memory, UiHtml.BrowserHost
     return report;
   });
 
-  return [log, controllables, { latest: () => log.entries().at(-1)?.seq, pauseAt, resume }];
+  const latest = (): LogPositions => {
+    const newest = new Map<string, number>();
+    for (const entry of log.entries()) newest.set(entry.session, entry.seq);
+    return newest;
+  };
+
+  return [log, controllables, { latest, pauseAt, resume }];
 };
 
 /** The layer that records a page's log and offers its pause: `MessageLog`, `Controllables` and `DevtoolsTimeTravel`. */

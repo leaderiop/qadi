@@ -18,7 +18,7 @@ import * as Semaphore from "effect/Semaphore";
 import { entryKey, makeExternalStore } from "@qadi/devtools";
 import type { ReadableStore, Timeline } from "@qadi/devtools";
 import { PauseFailed } from "../PagePause.ts";
-import type { PagePause } from "../PagePause.ts";
+import type { LogPositions, PagePause } from "../PagePause.ts";
 import { formatCount, plural } from "./Words.ts";
 
 /** Where the page is: live, being paused, paused at a row's arrival time, or unable to be paused at a row. */
@@ -35,9 +35,13 @@ export const PauseState = Data.taggedEnum<PauseState>();
 /** The one live value, so resuming a live page is no change to a store. */
 export const LIVE: PauseState = Object.freeze(PauseState.Live());
 
-/** What the dock first held an entry at: the page's log position and the page clock's time, in milliseconds. */
+/**
+ * What the dock first held an entry at: the page's log position in every session it had recorded, and the page
+ * clock's time in milliseconds. A position is comparable only within its own session, so a stamp holds one per
+ * session and a pause paints each root at its own.
+ */
 export interface Stamp {
-  readonly seq: number;
+  readonly positions: LogPositions;
   readonly at: number;
 }
 
@@ -153,13 +157,13 @@ export const makePageSession = Effect.fn("qadi.devtoolsUi.makePageSession")(func
   let resuming = false;
 
   const sync = (): void => {
-    const latest = page.latest();
+    const positions = page.latest();
     const now = clock.currentTimeMillisUnsafe();
     const next = new Map<string, Stamp | undefined>();
     const stamped = new Map<string, Stamp>();
     for (const entry of timeline.getSnapshot().entries) {
       const key = entryKey(entry);
-      const stamp = held.has(key) ? held.get(key) : latest === undefined ? undefined : { seq: latest, at: now };
+      const stamp = held.has(key) ? held.get(key) : positions.size === 0 ? undefined : { positions, at: now };
       next.set(key, stamp);
       if (stamp !== undefined) stamped.set(key, stamp);
     }
@@ -186,7 +190,7 @@ export const makePageSession = Effect.fn("qadi.devtoolsUi.makePageSession")(func
       // A pause that moves one keeps saying `Paused` until it lands, so the strip does not flicker.
       if (!PauseState.$is("Paused")(state.getSnapshot())) state.set(PauseState.Pausing({ entryKey: key }));
       run(
-        turn.withPermits(1)(page.pauseAt(stamp.seq)).pipe(
+        turn.withPermits(1)(page.pauseAt(stamp.positions)).pipe(
           Effect.matchCause({
             onSuccess: ({ unshown }) => {
               state.set(PauseState.Paused({ entryKey: key, at: stamp.at, unshown }));
