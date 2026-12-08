@@ -1299,6 +1299,7 @@ import type { TimelineStore } from "@qadi/devtools";
 export const traced = (inner: TimelineStore, log: (what: string) => void): TimelineStore => ({
   subscribe: inner.subscribe,
   getSnapshot: inner.getSnapshot,
+  live: inner.live,
   paired: inner.paired,
   pairCount: inner.pairCount,
   acceptMany: inner.acceptMany,
@@ -2393,7 +2394,7 @@ What breaks is small and mostly type-level: three closed unions gain a member, o
 
 Before, a viewer who could read the dock saw remedies. After, a remedy is a second permission, on a fifth route, `/__remedies`, which answers an exact `204` to a holder and `403` to everyone else. The route exists only when the server is given `remedies`; without it the dock of that server shows no remedy.
 
-The route's default policy requires the read policy as well as the remedies permission, so a viewer who may not read the decisions is never told they may see how to change them; a `policy` of your own replaces that default. In production, name `"remedies"` in `allowInProduction` as well: a route a production server does not name answers 404, and naming it without the `remedies` option throws at the call.
+The route's default policy requires the read policy as well as the remedies permission, so a viewer who may not read the decisions is never told they may see how to change them; a `policy` of your own replaces that default. The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission. In production, name `"remedies"` in `allowInProduction` as well: a route a production server does not name answers 404, and naming it without the `remedies` option throws at the call.
 
 ```typescript
 import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
@@ -2471,9 +2472,11 @@ export const sawEvaluation = (log: PortCallLog, spanId: string): boolean =>
 
 `DockModel` gains the `whyNot` store (a `WhyNotSession`) and the `remediesGrant` store and input, absent reading `NotGranted`. A hand-built `DockModel`, or a test double of one, gains both. `SimulationSession` gains `setRemedies`, `seededFrom`, `prepared` and `described`, and its init an optional `remedies` (absent derives remedies, as before).
 
+Three more members are required of a hand-built value, and a wrapper forwards them. `TimelineStore.live` is a store of the timeline as it has arrived, whatever a pause shows, told before the shown one; the page pause and Changes stamp a row from it, so a row that arrives while the Log is paused is stamped when it arrived. `WhyNotState.Running` carries `evaluateAll` (the plan) and `evaluated` (the last answer), so a remedies run keeps the evaluate-all block where it was. `TimelineDiff.Diff` carries `crossEnvironment`, the two environments when the marked decisions differ only by environment, and `undefined` otherwise.
+
 ### What a host may now use
 
-`whyNot`, `traceView`, `sequenceOf`, `timelineDiff` and `rawRecordJson` (and the sentences beside each: `whyNotText`, `traceText`, `timelineDiffText`, `erasedText`) are public from `@qadi/devtools`, so a script or a report prints what the dock prints. They take a `TimelineEntry` and answer a closed union; none computes a verdict. `fetchRemediesGrant` is the client's probe of the new route, and the [`@qadi/devtools` page](/docs/packages/devtools/#explaining-a-decision) has an example of each.
+`whyNot`, `traceView`, `sequenceOf`, `timelineDiff` and `rawRecordJson` (and the sentences beside each: `whyNotText`, `traceText`, `timelineDiffText`, `erasedText`) are public from `@qadi/devtools`, so a script or a report prints what the dock prints. `dockText` is the dock's own words beside them: the Changes cards and buttons, the mark and compare labels and reasons, the Raw JSON lead and copy results, the page pause's labels and sentences and the trace columns. They take a `TimelineEntry` and answer a closed union; none computes a verdict. `fetchRemediesGrant` is the client's probe of the new route, and the [`@qadi/devtools` page](/docs/packages/devtools/#explaining-a-decision) has an example of each.
 
 ### What an Effect UI host may add: the page pause
 
