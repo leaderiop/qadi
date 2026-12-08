@@ -73,6 +73,8 @@ to read: the route's default policy requires **both**, the read policy and the r
 viewer who may not read the decisions is never told they may see how to change them. A `policy` of your own
 replaces that default; the example gives one only to label it.
 
+The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
+
 ```typescript
 import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
 import { devtoolsServer } from "@qadi/devtools/server";
@@ -441,7 +443,9 @@ Four pure models answer what a person asks of a recorded decision: why was it de
 what changed since, and what exactly was recorded. Each is a function of a `TimelineEntry` (and, for the trace,
 the port-call log), each answers a closed union you match with `$match`, and each has its sentences beside it
 (`whyNotText`, `traceText`, `timelineDiffText`, `erasedText`), so the dock, a script and a report print the same
-words. None of them computes a verdict: every verdict and every re-run comes from `@qadi/core`'s `evaluate`,
+words. The dock's own words, which no decision, trace or diff states, are `dockText`: the Changes cards and button
+labels, the mark and compare labels and reasons, the Raw JSON lead and copy results, the page pause's labels and
+sentences, and the trace columns. None of them computes a verdict: every verdict and every re-run comes from `@qadi/core`'s `evaluate`,
 through the sealed simulation environment, so nothing here can write a decision, a row or a cache entry.
 
 ### Why not: `whyNot`

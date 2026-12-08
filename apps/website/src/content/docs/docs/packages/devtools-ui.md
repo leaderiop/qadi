@@ -295,6 +295,8 @@ export const server = devtoolsServer({
 export const start = (host: Element) => mountDevtools(host, { url: "/api" });
 ```
 
+The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
+
 In production, name `"remedies"` in `allowInProduction` as well, or the route is not mounted and no viewer is
 granted. A dock with no `url` (the development-only in-process source) has no server to ask and reads as
 granted, as its read side does.

@@ -180,6 +180,8 @@ export const grant = remediesRoute(verifier, mayVerify, { prefix: "/devtools" })
 route only when `allowInProduction` names `"remedies"` as well. The `cors` option's preflight answers the route's
 path like the others.
 
+The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
+
 ## Answering ports for a remote client
 
 A browser that re-checks a seeded decision asks a server for each port's answer.

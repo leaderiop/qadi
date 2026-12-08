@@ -264,8 +264,9 @@ says the viewer may: with `url`, the mount probes `url`'s `/__remedies` route on
 `subjectKey`, and only an exact `204` grants. Without the grant there is no remedy section, button or text in
 the page (not hidden, absent), in Why not or in the Simulator's what-if. The route exists only when the host
 gives `devtoolsServer` a `remedies` option, which is its own permission, separate from the one that reads the
-dock. Guard it with a policy that requires both, so a viewer who may not read decisions is never told they may
-see how to change them:
+dock. The route's default policy requires both, the read policy and the remedies permission, so a viewer who may
+not read decisions is never told they may see how to change them; a `policy` of your own replaces that default (the
+example gives one only to label it):
 
 ```typescript
 import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
@@ -291,6 +292,8 @@ export const server = devtoolsServer({
 // In the browser: nothing to add. The mount probes the route and shows remedies only on a 204.
 export const start = (host: Element) => mountDevtools(host, { url: "/api" });
 ```
+
+The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
 
 In production, name `"remedies"` in `allowInProduction` as well, or the route is not mounted and no viewer is
 granted. A dock with no `url` (the development-only in-process source) has no server to ask and reads as

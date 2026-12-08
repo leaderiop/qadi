@@ -317,6 +317,8 @@ export const grant = remediesRoute(verifier, mayVerify, { prefix: "/devtools" })
 route only when `allowInProduction` names `"remedies"` as well. The `cors` option's preflight answers the route's
 path like the others.
 
+The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
+
 See [ADR-QD-036](https://github.com/leaderiop/qadi/blob/main/spec/decisions/036-qadi-http-package-shape.md)
 and [behavior 23](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/23-http.md)
 for the full rationale and normative requirements.
