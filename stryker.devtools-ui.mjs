@@ -56,6 +56,7 @@ export default {
     "packages/devtools-ui/src/Preferences.ts",
     "packages/devtools-ui/src/ToggleKey.ts",
     "packages/devtools-ui/src/effect-ui/Recorded.ts",
+    "packages/devtools-ui/src/effect-ui/TimeTravelLive.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

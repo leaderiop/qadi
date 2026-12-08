@@ -3,6 +3,7 @@ import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
 import { emptyTimeline, entryKey, ingestAll, makeExternalStore } from "@qadi/devtools";
@@ -345,6 +346,21 @@ describe("makePageSession: pausing and resuming", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("a pause that dies says the page could not be paused, with the cause's first line, and stays retryable", () =>
+    Effect.gen(function* () {
+      const { page } = fakePage({ latest: 3, pause: () => Effect.die(new Error("the root vanished")) });
+      const { session, said, announce, arrive } = yield* fixture(page);
+      const [key = ""] = arrive("a");
+
+      session.pause(key, announce);
+      yield* flushed;
+
+      const state = session.state.getSnapshot();
+      assert.isTrue(PauseState.$is("Failed")(state) && state.reason.includes("the root vanished"));
+      assert.isTrue(said.length === 1 && said[0]?.startsWith("The page could not be paused: ") && said[0].includes("the root vanished"));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("resumes the page once and announces it; a live page resumes nothing", () =>
     Effect.gen(function* () {
       const { page, calls } = fakePage({ latest: 1 });
@@ -402,6 +418,26 @@ describe("makePageSession: pausing and resuming", () => {
 
       assert.deepStrictEqual(paused.calls, ["pause 1", "resume"]);
       assert.deepStrictEqual(live.calls, []);
+    }),
+  );
+
+  it.effect("resumes the page when its scope closes while a pause is still being made", () =>
+    Effect.gen(function* () {
+      const gate = yield* Deferred.make<void>();
+      const { page, calls } = fakePage({ latest: 1, pause: () => Deferred.await(gate).pipe(Effect.as({ unshown: 0, topLayer: false })) });
+      const scope = yield* Scope.make();
+      const { session, announce, arrive } = yield* fixture(page).pipe(Scope.provide(scope));
+      const [key = ""] = arrive("a");
+      session.pause(key, announce);
+      yield* flushed;
+      assert.strictEqual(session.state.getSnapshot()._tag, "Pausing");
+
+      const closing = yield* Effect.forkChild(Scope.close(scope, Exit.void));
+      yield* flushed;
+      yield* Deferred.succeed(gate, undefined);
+      yield* Fiber.join(closing);
+
+      assert.strictEqual(calls.filter((call) => call === "resume").length, 1);
     }),
   );
 

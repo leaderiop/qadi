@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // by it alone instead of as module-scope code the whole suite pins (stryker.devtools-ui.mjs, `ignoreStatic`).
 import "../src/mount/Eager.ts";
 import { sourceFromRecords } from "@qadi/devtools";
+import type { IslandOptions } from "../src/IslandOptions.ts";
 import type { DevtoolsHandle, DevtoolsLoad, MountDevtoolsOptions } from "../src/Options.ts";
 import { makeOnDemandMount } from "../src/mount/OnDemand.ts";
 import type { EagerModule } from "../src/mount/OnDemand.ts";
@@ -377,6 +378,31 @@ describe("the on-demand mount after a load (ADR-QD-245, DVPRE-03)", () => {
     const root = element.children[0]?.shadowRoot;
     if (root === null || root === undefined) throw new Error("the dock did not mount");
     await inAct(() => vi.waitFor(() => expect(rowsOf(root)).toBe(1)));
+  });
+
+  it("DVPRE-03: the page pause handed at the first mount reaches the dock that opens after a configure which names none", async () => {
+    stubDiagnostics(() => new Response(BODY, { status: 200 }));
+    const outcomes: Array<DevtoolsLoad> = [];
+    let handed: IslandOptions | undefined;
+    const { mount } = makeMount(async () => {
+      const eager = await import("../src/mount/Eager.ts");
+      return {
+        ...eager,
+        mountOpened: (element, options, focusIf) => {
+          handed = options;
+          return eager.mountOpened(element, options, focusIf);
+        },
+      };
+    });
+    const page = { latest: () => new Map(), pauseAt: () => Effect.succeed({ unshown: 0, topLayer: false }), resume: Effect.void };
+    const handle = mount(host(), { url: "/api", page, onLoad: (outcome) => outcomes.push(outcome) });
+    handles.push(handle);
+    handle.configure({ url: "/api", onLoad: (outcome) => outcomes.push(outcome) });
+
+    await press();
+    await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(1)));
+
+    expect(handed?.page).toBe(page);
   });
 
   it("DVPRE-03: configure after the load reaches the loaded dock", async () => {
