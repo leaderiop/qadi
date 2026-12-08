@@ -35,13 +35,15 @@ import { allow, decisionRecord, deny, failedRecord, obligationRecord, settleTurn
 import { slow } from "../simulationFixtures.ts";
 
 // The remedy runner, counted: `verifyRemedies` is the one function that runs a remedy.
-const remedyRuns = vi.hoisted(() => ({ calls: 0 }));
+const remedyRuns = vi.hoisted(() => ({ calls: 0, explode: false }));
 vi.mock("../../src/model/WhyNotRun.ts", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../src/model/WhyNotRun.ts")>();
   return {
     ...original,
     verifyRemedies: (...args: Parameters<typeof original.verifyRemedies>) => {
       remedyRuns.calls += 1;
+      // An engine that throws as it is built is a defect of the run (`StatedRun`).
+      if (remedyRuns.explode) throw new Error("the remedy engine could not be built");
       return original.verifyRemedies(...args);
     },
   };
@@ -409,6 +411,124 @@ describe("the remedy runner is reached only while the grant reads Granted", () =
       yield* TestClock.adjust("2 seconds");
       assert.strictEqual(tally.finished, 0);
       assert.strictEqual(readyOf(model).report, undefined);
+    }));
+});
+
+describe("a selection store that republishes, a withdrawn grant and a run that dies leave the right state", () => {
+  /** A model granted remedies over a slow `Live` source, with a denied row selected. */
+  const grantedLive = Effect.gen(function* () {
+    const { ports, tally } = slow();
+    const model = yield* makeDockModel();
+    model.configure({ ports, remediesGrant: RemediesGrant.Granted() });
+    selecting(model, yield* deniedRecord("ev-denied"));
+    model.simulation.chooseSource("Live");
+    return { model, ports, tally };
+  });
+
+  it.effect("K1 a tab change and back keeps the granted report and interrupts nothing", () =>
+    Effect.gen(function* () {
+      const { model, tally } = yield* grantedLive;
+      model.whyNot.verifyRemedies();
+      yield* settleTurns;
+      yield* TestClock.adjust("60 seconds");
+      yield* settledWhyNot(model);
+      const report = readyOf(model).report;
+      assert.strictEqual(report?._tag, "Verified");
+
+      model.dock.setTab("log");
+      model.dock.setTab("inspector");
+
+      const ready = readyOf(model);
+      assert.strictEqual(ready.report, report);
+      assert.isUndefined(ready.stopped);
+      assert.strictEqual(tally.interrupted, 0);
+    }));
+
+  it.effect("K2 a tab change during a verification keeps it running, and it lands", () =>
+    Effect.gen(function* () {
+      const { model, tally } = yield* grantedLive;
+      model.whyNot.verifyRemedies();
+      yield* settleTurns;
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
+
+      model.dock.setTab("log");
+      model.dock.setTab("inspector");
+
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
+      yield* TestClock.adjust("60 seconds");
+      yield* settledWhyNot(model);
+      assert.strictEqual(tally.interrupted, 0);
+      assert.strictEqual(readyOf(model).report?._tag, "Verified");
+    }));
+
+  it.effect("K3 a withdrawn grant drops the report and keeps a stop of the other run", () =>
+    Effect.gen(function* () {
+      const { model, ports } = yield* grantedLive;
+      model.whyNot.verifyRemedies();
+      yield* settleTurns;
+      yield* TestClock.adjust("60 seconds");
+      yield* settledWhyNot(model);
+      model.whyNot.evaluateAll();
+      yield* settleTurns;
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
+      model.whyNot.stop();
+      assert.strictEqual(readyOf(model).stopped, "evaluateAll");
+      assert.strictEqual(readyOf(model).report?._tag, "Verified");
+
+      model.configure({ ports });
+
+      const ready = readyOf(model);
+      assert.deepStrictEqual([ready.report, ready.remedies, ready.stopped], [undefined, undefined, "evaluateAll"]);
+    }));
+
+  it.effect("K3b a withdrawn grant leaves an evaluate-all run in flight running", () =>
+    Effect.gen(function* () {
+      const { model, ports, tally } = yield* grantedLive;
+      model.whyNot.verifyRemedies();
+      yield* settleTurns;
+      yield* TestClock.adjust("60 seconds");
+      yield* settledWhyNot(model);
+      model.whyNot.evaluateAll();
+      yield* settleTurns;
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
+
+      model.configure({ ports });
+
+      const state = model.whyNot.getSnapshot();
+      assert.deepStrictEqual([state._tag, state._tag === "Running" ? state.run : undefined], ["Running", "evaluateAll"]);
+      yield* TestClock.adjust("60 seconds");
+      yield* settledWhyNot(model);
+      assert.strictEqual(tally.interrupted, 0);
+      assert.strictEqual(readyOf(model).evaluated?._tag, "Evaluated");
+      assert.isUndefined(readyOf(model).report);
+    }));
+
+  it.effect("K4 a stop of the remedies run is cleared with the grant", () =>
+    Effect.gen(function* () {
+      const { model, ports } = yield* grantedLive;
+      model.whyNot.verifyRemedies();
+      yield* settleTurns;
+      model.whyNot.stop();
+      assert.strictEqual(readyOf(model).stopped, "remedies");
+
+      model.configure({ ports });
+
+      assert.isUndefined(readyOf(model).stopped);
+    }));
+
+  it.effect("K5 a run whose engine dies returns the state to Ready with that run stopped", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      model.configure({ remediesGrant: RemediesGrant.Granted() });
+      selecting(model, yield* deniedRecord("ev-denied"));
+
+      remedyRuns.explode = true;
+      model.whyNot.verifyRemedies();
+      yield* settleTurns;
+      remedyRuns.explode = false;
+
+      const ready = readyOf(model);
+      assert.deepStrictEqual([ready.stopped, ready.report], ["remedies", undefined]);
     }));
 });
 
