@@ -2474,3 +2474,7 @@ export const sawEvaluation = (log: PortCallLog, spanId: string): boolean =>
 ### What a host may now use
 
 `whyNot`, `traceView`, `sequenceOf`, `timelineDiff` and `rawRecordJson` (and the sentences beside each: `whyNotText`, `traceText`, `timelineDiffText`, `erasedText`) are public from `@qadi/devtools`, so a script or a report prints what the dock prints. They take a `TimelineEntry` and answer a closed union; none computes a verdict. `fetchRemediesGrant` is the client's probe of the new route, and the [`@qadi/devtools` page](/docs/packages/devtools/#explaining-a-decision) has an example of each.
+
+### What an Effect UI host may add: the page pause
+
+Optional, and nothing breaks without it. An Effect UI host may add `devtoolsTimeTravel()` from `@qadi/devtools-ui/effect-ui` in its development build, composed with its own log through `MessageLog.fanout`, to pause the page at a log row from the Inspector's **Pause page here** and resume it from the status strip. The layer is empty under every condition but `development`, and a React host has no pause. Mount the dock in a root of its own, because pausing hides the paused root's container. The [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/#pausing-an-effect-ui-page) has the example.

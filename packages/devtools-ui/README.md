@@ -296,6 +296,39 @@ In production, name `"remedies"` in `allowInProduction` as well, or the route is
 granted. A dock with no `url` (the development-only in-process source) has no server to ask and reads as
 granted, as its read side does.
 
+## Pausing an Effect UI page
+
+An Effect UI host can add one layer in its development build and the Inspector gains **Pause page here**: select a row in
+the Log and the page paints as it was when the dock first held that row. The copy is Effect UI's frozen one, which runs no
+Command, query, fetch, subscription or element mount and registers no gate, so nothing on a paused page can act. The
+status strip leads with `page paused at {time}` and a **Resume page** button, and the lens is off until the page resumes. The
+page also resumes on a collapse, an unmount and a `subjectKey` change; there is one pause at a time. The pause is a development
+tool and enforcement is unchanged: the server re-checks every request.
+
+`devtoolsTimeTravel()` records the page into a log of 1,000 entries (`devtoolsTimeTravel({ size })` changes it) and registers
+the page's roots. A host that keeps a log of its own composes the two with `MessageLog.fanout`, which sends each entry to both:
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { MessageLog } from "effect/ui";
+import { devtoolsTimeTravel } from "@qadi/devtools-ui/effect-ui";
+
+// The host's own log, which it keeps reading (a test handle, a console panel).
+const hostLog = MessageLog.makeMemory({ size: 10_000 });
+
+// `development` is the host's own test for a development build, such as `import.meta.env.DEV`.
+export const withPageLogs = <A, E, R>(development: boolean, program: Effect.Effect<A, E, R>) =>
+  development
+    ? program.pipe(Effect.provide(MessageLog.fanout([Layer.succeed(MessageLog.MessageLog, hostLog), devtoolsTimeTravel()])))
+    : program.pipe(Effect.provideService(MessageLog.MessageLog, hostLog));
+```
+
+The layer resolves to nothing outside the `development` condition, so a production bundle holds the empty one, and a host that
+adds it only under its own development test ships no pause control either way. Mount the dock in a root of its own: pausing hides
+the paused root's container, so a dock mounted by an element inside the page it pauses would disappear on the first pause. The
+dock's root shares only the `DevtoolsTimeTravel` service, and `examples/effect-ui-newsroom` shows it. React hosts get no pause.
+
 ## Stability
 
 The presets are the stable surface, and a change to one is a reviewed edit with a type test that fails

@@ -144,6 +144,14 @@ state's own key, so a subject switch reconfigures the dock, and the Guards tab's
   `decisionLayer({ gates })` and to the dock only when `import.meta.env.DEV` is true, so `pnpm dev` lists
   every mounted `Can` in the Guards tab and a production build makes no registry and says
   `no guard registry`.
+- **The page pause, in development only.** `src/client/main.ts` adds `devtoolsTimeTravel()` when
+  `import.meta.env.DEV` is true, fanned out with the client's own log through `MessageLog.fanout` so the end-to-end
+  handle still reads every entry, and the development build records the page for the Inspector's `Pause page here`.
+  Pausing hides the paused root's container, so the development dock is mounted in a root of its own
+  (`DevtoolsApart`, a container beside `#app`) and the app's `Devtools` host stays a bare `div`; a production build
+  adds no layer and mounts the dock where this section began. `e2e/dev/page-pause.spec.ts` pauses the page at a row
+  recorded before a publish, clicks the painted copy and counts the page's requests until the resume (none), and
+  `e2e/devtools.spec.ts` shows the production dock has no pause control.
 - **Production loads the dock on demand.** A production bundle gets the on-demand mount: the page is Dormant
   at load (no pill, no shadow root), the chord (`Alt+Shift+Q`) asks `/__diagnostics`, and only a `200` loads
   the dock's chunk. A subject without `devtools:read` gets a `403`, no dock and no dock code. `pnpm check`
