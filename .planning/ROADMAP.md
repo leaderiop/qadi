@@ -561,7 +561,7 @@ Shared rules for every phase (project conventions, not extra requirements):
 - [x] **Phase 121: Model** - The dock model is incremental, batched, bounded and public; one gate registry contract in core serves both bindings; every drop is counted by stage (completed 2026-12-05)
 - [x] **Phase 122: Dock island** - `mountDevtools` renders the dock in a shadow root on any host, keyboard and screen-reader usable, with self-explaining states and a finished lens (completed 2026-12-06)
 - [x] **Phase 123: Presets and production** - Two calls adopt devtools; the server refuses to build without redaction and permission; production loads nothing before the probe answers 200 (completed 2026-12-07)
-- [ ] **Phase 124: Explaining** - Why-not with verified remedies, a per-decision trace with port-call timing, and a timeline diff
+- [x] **Phase 124: Explaining** - Why-not with verified remedies, a per-decision trace with port-call timing, and a timeline diff (completed 2026-12-08)
 - [ ] **Phase 125: Policy work** - Pinned checks, export as an `@effect/vitest` test, a semantic policy diff that flags new access, impact replay of a draft, and a coverage overlay
 - [ ] **Phase 126: Exploring** - A permissions matrix, who-can, and development-only view-as and fault injection through the sealed environment
 - [ ] **Phase 127: Beyond the browser** - `@qadi/cli` (`tail`, `explain`, `devtools`, `mcp`) hosting a read-only MCP server with redaction at its boundary, and Effect DevTools and `MessageLog` joins
@@ -799,7 +799,7 @@ Plans:
 **Notes**:
   - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
   - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
-**Plans**: 28/28 plans executed
+**Plans**: 28/28 plans complete
 **UI hint**: yes
 
 Plans:
@@ -944,7 +944,7 @@ Plans:
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
-| 124. Explaining | 28/28 | In Progress | - |
+| 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
