@@ -72,7 +72,13 @@ export const dockRenderer: IslandRenderer = {
         react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} points={points} changes={changes} />);
         return react;
       }),
-      (react) => Effect.sync(() => react.unmount()),
+      (react) =>
+        Effect.sync(() => {
+          // A host's React may be mid-commit (a layout cleanup, or a passive effect that configured a new subject), and
+          // React refuses a synchronous unmount there; the root goes once the commit is done. The container and the
+          // host are removed at once, so a StrictMode remount finds a fresh host.
+          queueMicrotask(() => react.unmount());
+        }),
     );
   }),
 };
