@@ -1066,12 +1066,12 @@ state-management layer of its own. The rules that keep it that way:
   behind and a server-rendered host never reaches them. `dock/panels/QuestionsPanel.tsx`
   makes one `scrollIntoView` call, from a ref, to bring a picked row into view, and
   `dock/Shell.tsx` makes the other, on a tab's focus, to bring the focused tab into the
-  tablist's view; both are `block: "nearest"`, and a test of the tab's call pins it.
+  tablist's view; both are `block: "nearest"`, and a test of the tab's call pins it (§13b states what the island's other
+  directories may reach).
   `dock/panels/RawJsonPanel.tsx` makes one Selection API call, `globalThis.getSelection()?.selectAllChildren(pre)`,
   so "Select JSON" selects the text it shows where the Clipboard API is refused, and `src/Clipboard.ts` is the one
   clipboard write, `navigator.clipboard.writeText` inside `Effect.tryPromise`, answering `Copied`, `Unavailable` or
-  `Refused` and called from a click handler only (BEH-QD-990, ADR-QD-246)
-  (§13b states what the island's other directories may reach).
+  `Refused` and called from a click handler only (BEH-QD-990, ADR-QD-246).
 - **The gate write side imports nothing from React.** Core's `GateRegistry.ts`, the contract and store every binding registers into, react's `GateWriter.ts`, the React-free leaf below the atom set, and effect-ui's `GateRegistration.ts`, the one module a mounted `Can` or `Cannot` registers through (§13a), import nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140, ADR-QD-239, ADR-QD-240).
 
 ## 13a. Effect UI
@@ -1129,8 +1129,9 @@ like §13a, so no later section renumbers.
 - **Time travel resolves through `#timeTravel`, to the real layer only under `development`, and is Effect UI only.** `devtoolsTimeTravel`
   (`@qadi/devtools-ui/effect-ui`, ADR-QD-246) is bound by the package `imports` condition `#timeTravel` as the mount is bound by `#mount`:
   `TimeTravelLive.ts` under `development` (and bun's), `TimeTravelOff.ts`, an empty layer of the same type, under every other condition, so a
-  production bundle holds no recorder (INV-QD-489). The page it pauses is the host's own: a React host gets no pause. The layer is the
-  one module of `src/effect-ui/` that reads `effect/ui/html`; `src/dock/` and the framework-free `PagePause.ts` never do.
+  production bundle holds no recorder (INV-QD-489). The page it pauses is the host's own: a React host gets no pause. The layer
+  (`TimeTravelLive.ts`) is the one module of `src/effect-ui/` that imports a value from `effect/ui/html`; `Recorded.ts` takes only its
+  types, and `src/dock/` and the framework-free `PagePause.ts` never import it.
 - **The renderer is React, as the spike's verdict chose.** The verdict is recorded in ADR-QD-242, and `src/dock/` is the only directory
   that holds it: a second renderer replaces that directory and nothing else, which is why `state/` and `lens/` import no framework.
 - **Styling lives in the shadow root and goes through the CSSOM.** The island's CSS is one constant text adopted into each root (or put in
