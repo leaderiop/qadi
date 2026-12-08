@@ -9,15 +9,12 @@
 import { expect, test } from "@playwright/test";
 
 test("with instrument on, a guard's display: contents marker is located through a Range and has a non-empty box", async ({
+  baseURL,
   context,
   page,
 }) => {
-  await context.addCookies([{
-    name: "qadi-newsroom-user",
-    value: "hakim",
-    domain: "127.0.0.1",
-    path: "/",
-  }]);
+  if (baseURL === undefined) throw new Error("the project names no baseURL");
+  await context.addCookies([{ name: "qadi-newsroom-user", value: "hakim", url: baseURL }]);
   await page.goto("/newsroom");
   await expect(page.getByTestId("body-the-harbour-contract")).toBeVisible();
 

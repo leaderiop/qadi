@@ -7,6 +7,7 @@
  * after hydration would pass on a page with a flash and prove nothing.
  */
 import { expect, test } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 import { TOGGLE_CHORD, dock, filteredRowCount, openDock } from "./dock.ts";
 
 const as = (user: string) => [{
@@ -16,12 +17,13 @@ const as = (user: string) => [{
   path: "/",
 }];
 
-/** The raw bytes, with no browser in the way. */
-const served = async (path: string, user: string): Promise<string> => {
-  const response = await fetch(`http://127.0.0.1:3211${path}`, {
-    headers: { cookie: `qadi-newsroom-user=${user}` },
-  });
-  expect(response.status).toBe(200);
+/**
+ * The raw bytes, with no browser in the way. The `request` fixture resolves a path against the project's
+ * `baseURL`, so a run on another port asks that port and never a server this file did not start.
+ */
+const served = async (request: APIRequestContext, path: string, user: string): Promise<string> => {
+  const response = await request.get(path, { headers: { cookie: `qadi-newsroom-user=${user}` } });
+  expect(response.status()).toBe(200);
   return response.text();
 };
 
@@ -35,8 +37,8 @@ const states = (html: string): Record<string, number> => {
 };
 
 test.describe("seeded server rendering", () => {
-  test("the newsroom serves settled guards and no pending ones", async () => {
-    const html = await served("/newsroom", "omar");
+  test("the newsroom serves settled guards and no pending ones", async ({ request }) => {
+    const html = await served(request, "/newsroom", "omar");
     const counts = states(html);
 
     expect(counts["Pending"]).toBeUndefined();
@@ -44,16 +46,16 @@ test.describe("seeded server rendering", () => {
     expect((counts["Allowed"] ?? 0) + (counts["Denied"] ?? 0)).toBeGreaterThan(5);
   });
 
-  test("the same page for a Reader is settled too, and differently", async () => {
-    const html = await served("/newsroom", "yasmine");
+  test("the same page for a Reader is settled too, and differently", async ({ request }) => {
+    const html = await served(request, "/newsroom", "yasmine");
     const counts = states(html);
 
     expect(counts["Pending"]).toBeUndefined();
     expect(counts["Denied"] ?? 0).toBeGreaterThan(counts["Allowed"] ?? 0);
   });
 
-  test("the unseeded page serves pending guards — the flash, for contrast", async () => {
-    const html = await served("/spa", "omar");
+  test("the unseeded page serves pending guards — the flash, for contrast", async ({ request }) => {
+    const html = await served(request, "/spa", "omar");
     const counts = states(html);
 
     // The point of the control. Same guards, same subject, nothing seeded.
@@ -62,8 +64,8 @@ test.describe("seeded server rendering", () => {
 });
 
 test.describe("what crosses to the browser", () => {
-  test("a Reader is never sent a source contact", async () => {
-    const html = await served("/newsroom", "yasmine");
+  test("a Reader is never sent a source contact", async ({ request }) => {
+    const html = await served(request, "/newsroom", "yasmine");
 
     // Not "is hidden" — is absent. A guard chooses what to render; a prop
     // crosses before anything is rendered, which is how this leaked once.
@@ -71,13 +73,13 @@ test.describe("what crosses to the browser", () => {
     expect(html).not.toContain("Do not name the clerk");
   });
 
-  test("an Editor is sent it, because they are entitled to it", async () => {
-    const html = await served("/newsroom", "omar");
+  test("an Editor is sent it, because they are entitled to it", async ({ request }) => {
+    const html = await served(request, "/newsroom", "omar");
     expect(html).toContain("port authority clerk");
   });
 
-  test("a denial's reason is withheld unless the page asks", async () => {
-    const html = await served("/edge/leakage", "yasmine");
+  test("a denial's reason is withheld unless the page asks", async ({ request }) => {
+    const html = await served(request, "/edge/leakage", "yasmine");
 
     // The default payload carries a tagged `Withheld` where a denial's reason
     // would be, with no invented stand-in sentence; the opt-in one, which this
@@ -90,23 +92,26 @@ test.describe("what crosses to the browser", () => {
 });
 
 test.describe("the guarded devtools routes", () => {
-  test("refuse an anonymous reader", async () => {
-    const response = await fetch("http://127.0.0.1:3211/api/__decisions");
-    expect(response.status).toBe(403);
+  test("refuse an anonymous reader", async ({ request }) => {
+    const response = await request.get("/api/__decisions");
+    expect(response.status()).toBe(403);
   });
 
-  test("refuse an authenticated reader without the permission", async () => {
-    const response = await fetch("http://127.0.0.1:3211/api/__decisions", {
+  test("refuse an authenticated reader without the permission", async ({ request }) => {
+    const response = await request.get("/api/__decisions", {
       headers: { cookie: "qadi-newsroom-user=yasmine" },
     });
     // Authenticated and still refused, so the guard is a policy decision rather
     // than a credential check.
-    expect(response.status).toBe(403);
+    expect(response.status()).toBe(403);
   });
 
-  test("stream to a reader the policy permits", async () => {
+  test("stream to a reader the policy permits", async ({ baseURL }) => {
+    if (baseURL === undefined) throw new Error("the project names no baseURL");
+    // `fetch`, not the `request` fixture: a stream has no end to wait for, and the
+    // fixture reads a body whole. The origin is still the project's own.
     const controller = new AbortController();
-    const response = await fetch("http://127.0.0.1:3211/api/__decisions", {
+    const response = await fetch(new URL("/api/__decisions", baseURL), {
       headers: { cookie: "qadi-newsroom-user=hakim" },
       signal: controller.signal,
     });
@@ -121,59 +126,58 @@ test.describe("the guarded devtools routes", () => {
 });
 
 test.describe("the proxy is not a security boundary", () => {
-  test("a forged x-middleware-subrequest changes nothing", async () => {
-    const plain = await fetch("http://127.0.0.1:3211/api/articles/night-shift", {
+  test("a forged x-middleware-subrequest changes nothing", async ({ request }) => {
+    const plain = await request.get("/api/articles/night-shift", {
       headers: { cookie: "qadi-newsroom-user=yasmine" },
     });
-    const forged = await fetch("http://127.0.0.1:3211/api/articles/night-shift", {
+    const forged = await request.get("/api/articles/night-shift", {
       headers: {
         cookie: "qadi-newsroom-user=yasmine",
         "x-middleware-subrequest": "middleware:middleware:middleware",
       },
     });
 
-    expect(plain.status).toBe(403);
-    expect(forged.status).toBe(403);
+    expect(plain.status()).toBe(403);
+    expect(forged.status()).toBe(403);
   });
 
-  test("a claimed identity changes nothing", async () => {
-    const claimed = await fetch("http://127.0.0.1:3211/api/articles/night-shift", {
+  test("a claimed identity changes nothing", async ({ request }) => {
+    const claimed = await request.get("/api/articles/night-shift", {
       headers: { cookie: "qadi-newsroom-user=yasmine", "x-claimed-user": "hakim" },
     });
-    expect(claimed.status).toBe(403);
+    expect(claimed.status()).toBe(403);
   });
 
-  test("the cookie is what decides", async () => {
-    const editor = await fetch("http://127.0.0.1:3211/api/articles/night-shift", {
+  test("the cookie is what decides", async ({ request }) => {
+    const editor = await request.get("/api/articles/night-shift", {
       headers: { cookie: "qadi-newsroom-user=omar" },
     });
-    expect(editor.status).toBe(200);
+    expect(editor.status()).toBe(200);
   });
 });
 
 test.describe("the port endpoints answer only about the session", () => {
-  test("a question about another subject is refused, not answered about the cookie", async () => {
-    const response = await fetch("http://127.0.0.1:3211/api/ports/AttributeResolver", {
-      method: "POST",
-      headers: { cookie: "qadi-newsroom-user=yasmine", "content-type": "application/json" },
-      body: JSON.stringify({ subjectId: "hakim", attribute: "clearance" }),
+  test("a question about another subject is refused, not answered about the cookie", async ({ request }) => {
+    const response = await request.post("/api/ports/AttributeResolver", {
+      headers: { cookie: "qadi-newsroom-user=yasmine" },
+      data: { subjectId: "hakim", attribute: "clearance" },
     });
     const body = await response.text();
 
     // A 403 and no data: neither Hakim's clearance nor Yasmine's under Hakim's name.
-    expect(response.status).toBe(403);
+    expect(response.status()).toBe(403);
     expect(body).not.toContain('"level"');
     expect(JSON.parse(body)).toEqual({ _tag: "Refused", reason: "SubjectMismatch" });
   });
 });
 
 test.describe("the browser half", () => {
-  test("a seeded allow is replaced by this client's own denial", async ({ context, page }) => {
+  test("a seeded allow is replaced by this client's own denial", async ({ context, page, request }) => {
     // The seed is asserted against the **served bytes**, not against the page
     // after hydration: the HTML carries the server's allow, and the browser's
     // first frames and this client's first check read that same seed (ADR-QD-039).
     // Allowed → Denied is the whole sequence, and only the first is in the HTML.
-    const html = await served("/edge/divergent", "omar");
+    const html = await served(request, "/edge/divergent", "omar");
     expect(html).toContain('data-testid="state-standing" data-state="Allowed"');
 
     await context.addCookies(as("omar"));

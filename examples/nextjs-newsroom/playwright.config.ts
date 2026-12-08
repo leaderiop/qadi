@@ -21,8 +21,17 @@ import { defineConfig, devices } from "@playwright/test";
  * One exception, the `development` project (ADR-QD-245, DVPRE-04): the specs under `e2e/dev/` need
  * what a production build withholds, a guard's marker (`instrument` is development-only) and every
  * devtools route (production names only `decisions` and `diagnostics`). They run against `next dev`
- * on its own port, and the production project skips that folder.
+ * on its own port, and the production project skips that folder. The project browses `localhost`, because `next dev`
+ * hydrates no page at `127.0.0.1`, so a dev spec that waits on hydration runs against a hydrated page.
+ *
+ * A run on other ports changes `startPort` and `devPort` and nothing else; no spec names an origin.
  */
+const startPort = 3211;
+const devPort = 3212;
+/** `127.0.0.1` for the build; `localhost` for `next dev`, which refuses its client resources to any other origin and so never hydrates a page there. */
+const startOrigin = `http://127.0.0.1:${startPort}`;
+const devOrigin = `http://localhost:${devPort}`;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
@@ -32,7 +41,7 @@ export default defineConfig({
   reporter: process.env["CI"] === "true" ? "line" : "list",
   timeout: 30_000,
   use: {
-    baseURL: "http://127.0.0.1:3211",
+    baseURL: startOrigin,
     trace: "off",
   },
   projects: [
@@ -46,19 +55,19 @@ export default defineConfig({
       testMatch: "dev/**/*.spec.ts",
       // The first request to a route compiles it.
       timeout: 90_000,
-      use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:3212" },
+      use: { ...devices["Desktop Chrome"], baseURL: devOrigin },
     },
   ],
   webServer: [
     {
-      command: "next start --port 3211",
-      url: "http://127.0.0.1:3211",
+      command: `next start --port ${startPort}`,
+      url: startOrigin,
       reuseExistingServer: false,
       timeout: 60_000,
     },
     {
-      command: "next dev --port 3212",
-      url: "http://127.0.0.1:3212",
+      command: `next dev --port ${devPort}`,
+      url: devOrigin,
       reuseExistingServer: false,
       timeout: 120_000,
     },
