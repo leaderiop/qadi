@@ -40,7 +40,7 @@ import {
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { collectPortCalls, PortCallOutcome } from "../../src/model/PortCalls.ts";
-import type { PortCallPort } from "../../src/model/PortCalls.ts";
+import type { PortCall, PortCallLog, PortCallPort } from "../../src/model/PortCalls.ts";
 import { TimelineDecision, TimelineOrphan } from "../../src/model/Timeline.ts";
 import { SequenceMessage, sequenceOf, TraceView, traceView } from "../../src/model/TraceView.ts";
 import type { TimedTrace, TraceCall } from "../../src/model/TraceView.ts";
@@ -475,5 +475,95 @@ describe("the sequence projection (DVEXP-04)", () => {
         );
       }),
     );
+  });
+});
+
+describe("a trace built from calls written by hand (DVEXP-03, DVEXP-04)", () => {
+  const handRecord = new DecisionRecord({
+    evaluationId: "ev-hand",
+    at: 100,
+    subjectId: alice.id,
+    policy: hasAttribute("tier", gte(3)),
+    spanId: "span-1",
+    outcome: new Withheld({ kept: "Allow" }),
+  });
+
+  const attributeCall = (
+    over: Pick<PortCall, "spanId" | "at"> & Partial<Pick<PortCall, "durationMillis" | "outcome" | "attempts">>,
+  ): PortCall => ({
+    _tag: "AttributeResolver",
+    span: "qadi.attribute",
+    traceId: "trace-1",
+    parentSpanId: "span-1",
+    interpreter: "evaluate",
+    subjectId: alice.id,
+    attribute: "tier",
+    resolved: true,
+    durationMillis: undefined,
+    ...over,
+  });
+
+  /** A log vouches for an evaluation only when it holds the row of the record's own span. */
+  const vouching = [{ spanId: "span-1", at: 100 }];
+
+  const handLog = (evaluations: PortCallLog["evaluations"]): PortCallLog => ({
+    calls: [
+      attributeCall({ spanId: "c1", at: 103, durationMillis: 2, outcome: PortCallOutcome.Answered(), attempts: 3 }),
+      attributeCall({ spanId: "c2", at: 104 }),
+      attributeCall({ spanId: "c3", at: 105, durationMillis: 1 }),
+    ],
+    dropped: 0,
+    capacity: 200,
+    evaluations,
+  });
+
+  const viewOf = (evaluations: PortCallLog["evaluations"] = vouching): TimedTrace =>
+    timedOf(traceView(timelineOf(handRecord), handLog(evaluations)));
+
+  it("a call's offset is its start minus the record's own start", () => {
+    assert.deepStrictEqual(viewOf().calls.map((call) => call.offsetMillis), [3, 4, 5]);
+  });
+
+  it("a finished call carries its duration, outcome and attempts, and a call in flight carries none of the three", () => {
+    const [finished, inFlight, partial] = viewOf().calls;
+    assert.deepStrictEqual(finished?.durationMillis, 2);
+    assert.deepStrictEqual(finished?.outcome, PortCallOutcome.Answered());
+    assert.strictEqual(finished?.attempts, 3);
+    for (const key of ["durationMillis", "outcome", "attempts"]) {
+      assert.notProperty(inFlight ?? {}, key);
+    }
+    assert.strictEqual(partial?.durationMillis, 1);
+    assert.notProperty(partial ?? {}, "outcome");
+    assert.notProperty(partial ?? {}, "attempts");
+  });
+
+  it("a call's fields are the port's own question, never who asked or which interpreter", () => {
+    assert.deepStrictEqual(viewOf().calls[0]?.fields, { attribute: "tier" });
+  });
+
+  it("an evaluation the record does not time takes its duration from the row of its own span", () => {
+    const rows = [
+      { spanId: "other", at: 1, durationMillis: 99 },
+      { spanId: "span-1", at: 100, durationMillis: 7 },
+    ];
+    assert.strictEqual(viewOf(rows).evaluate.durationMillis, 7);
+    assert.isUndefined(viewOf([{ spanId: "other", at: 1, durationMillis: 99 }, ...vouching]).evaluate.durationMillis);
+    assert.isUndefined(viewOf().evaluate.durationMillis);
+  });
+
+  it("a call with a duration and no outcome has not returned: the sequence ends it with InFlight", () => {
+    assert.deepStrictEqual(sequenceOf(viewOf()).messages, [
+      SequenceMessage.Call({ port: "AttributeResolver", atMillis: 3 }),
+      SequenceMessage.Call({ port: "AttributeResolver", atMillis: 4 }),
+      SequenceMessage.Return({
+        port: "AttributeResolver",
+        atMillis: 5,
+        durationMillis: 2,
+        outcome: PortCallOutcome.Answered(),
+      }),
+      SequenceMessage.Call({ port: "AttributeResolver", atMillis: 5 }),
+      SequenceMessage.InFlight({ port: "AttributeResolver" }),
+      SequenceMessage.InFlight({ port: "AttributeResolver" }),
+    ]);
   });
 });

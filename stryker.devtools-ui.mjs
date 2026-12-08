@@ -1,6 +1,7 @@
 /**
  * Mutation testing for `@qadi/devtools-ui`'s **deciding modules**: its mount and option
- * validation, its preferences and toggle key, and the `state/`, `lens/` and `styles/` directories.
+ * validation, its preferences and toggle key, its clipboard write, and the `state/`, `lens/` and
+ * `styles/` directories.
  *
  * Everything that decides what the dock shows or does lives in the dock model of `@qadi/devtools`
  * (already under `stryker.devtools.mjs`) or in those files, and a surviving mutant there is a
@@ -48,6 +49,7 @@ export default {
     "packages/devtools-ui/src/state/**/*.ts",
     "packages/devtools-ui/src/lens/**/*.ts",
     "packages/devtools-ui/src/styles/**/*.ts",
+    "packages/devtools-ui/src/Clipboard.ts",
     "packages/devtools-ui/src/Mount.ts",
     "packages/devtools-ui/src/Options.ts",
     "packages/devtools-ui/src/Preferences.ts",
