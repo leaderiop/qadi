@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-23-PLAN.md
-last_updated: "2026-12-08T00:32:46.241Z"
+stopped_at: Completed 124-24-PLAN.md
+last_updated: "2026-12-08T01:38:52.012Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: f7062eb9694c82faa878ec17b0b2f8c7c7dbd34d
+state_head: c4aa4d1216e8d87289453701648be2210c0b04e5
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 115
+  completed_plans: 116
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 22 of 28
+Plan: 23 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 114/122 planned plans executed (phase 124: 20/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 115/122 planned plans executed (phase 124: 21/28)
 
 
 ## Performance Metrics
@@ -1171,6 +1171,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 124 P19 | 25min | 3 tasks | 18 files |
 | Phase 124 P20 | 40 min | 3 tasks | 22 files |
 | Phase QD-124 P23 | 40 min | 3 tasks | 17 files |
+| Phase 124 P24 | 1h 15m | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2220,6 +2221,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: Plan 20: the c key and the Compare button share one rule in PointsSession.compare; Compare goes through ChangesSession, which switches to Changes and answers the announcement
 - [Phase 124]: Plan 20: a drop stamp is the ledger total read when the dock first holds an entry; entries held at session start are stamped AtLeast
 - [Phase QD-124]: 124-23: the remedies policy label avoids the word remedies (the Simulator's policy menu shows it to every devtools reader); the Next newsroom's reader-only viewer is Leila; the Next dev spec browses localhost (next dev blocks 127.0.0.1 client resources); the Next denial is a permission check because a relationship policy cannot calibrate
+- [Phase 124]: 124-24: gate 14 probes dropsBetween too (a value in 124-surface-expected.txt, absent from the plan's list); mutation runs were scoped first, then run in full (island 92.41, model 94.98)
 
 ### Pending Todos
 
@@ -2349,8 +2351,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-08T00:32:45.773Z
-Stopped at: Completed 124-23-PLAN.md
+Last session: 2026-12-08T01:38:51.131Z
+Stopped at: Completed 124-24-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
