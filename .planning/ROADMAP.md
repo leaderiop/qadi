@@ -882,7 +882,110 @@ Plans:
 **Notes**:
   - Order: pins before export, diff before replay. Impact replay opens with a replay-source spike under pre-registered criteria: seed fixtures from recorded leaf verdicts, evaluate the draft through the real evaluator, count the rest `Unreplayable { reason }` (attribute leaves cannot be rebuilt from spans). A verdict that no usable source exists is a stop back to the owner, not a silent drop of DVPOL-04.
   - Reuse `SimulationSession` for pins and the `Edits` weakening sweep with `FieldLattice` for the diff. Mind `PORT_DOUBLE_BUDGET` and `HAS_CUSTOM_BUDGET` (exported text holds no literal `hasCustom(` token).
-**Plans**: TBD
+**Plans**: 34 plans
+
+Plans:
+**Wave 1**
+- [ ] 125-01-PLAN.md — Base sha and surface snapshot, the CCR ledger, ADR-QD-247 and the spike's pre-registered `criteria.json`
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 125-02-PLAN.md — Four ADR amendments, behaviour document 39 (BEH-QD-994 to 1017), INV-QD-490 to 496, the two expected surface files
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 125-03-PLAN.md — `Pins.ts`: the pin schema, `PinStorage` seam, `decodeStoredPins`/`encodeStoredPins`, `makePin`
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 125-04-PLAN.md — `PinSession.ts`: rows, tally, badges, re-run by policy hash, write-or-hold storage, sealed runs
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 125-05-PLAN.md — `PinsText`, `DockText.pins`, and the 20 pin names published
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 125-06-PLAN.md — `DockModel.pins`, the pins bounds rows, pin commands, the `pins` agreement member
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 125-07-PLAN.md — The island's `PinStorage.ts` (second key, localStorage eager / sessionStorage on-demand) and hostile-store tests
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 125-08-PLAN.md — The `Pins` tab: `PinsView`, `PinsPanel`, status strip, styles, nine-tab pins updated
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 125-09-PLAN.md — `Pin question` in the Simulator, the Inspector and the lens popover
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 125-10-PLAN.md — `ExportTest.ts`: the template, literal emitter, `NotExportable`, catalog form, first goldens
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 125-11-PLAN.md — Export placeholders and reproduce-or-skip, parse and no-leak properties, the negative type pins
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 125-12-PLAN.md — Thirteen export goldens, `ExportTestText`, the `exportTest` agreement member, 9 names published
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 125-13-PLAN.md — The Inspector's `Test` sub-view, Pins-tab export, and the sixteenth mount option `testExport`
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 125-14-PLAN.md — `ChunkedRun.ts` and the `policyDiff` tracer with its plan and bound
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 125-15-PLAN.md — `OutcomeChange.ts` shared with the timeline diff; fields, obligations, failures, grouping, structural changes
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 125-16-PLAN.md — `DiffQuestions.ts`: the question set in order, and the remedies grant gating strengthenings
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 125-17-PLAN.md — Corpus arbitraries, property tests P1 and P2, and the `policyDiff` agreement member
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 125-18-PLAN.md — `PolicyDiffSession` (stated, cancellable) and `PolicyDiffText` with `DockText.diff`
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 125-19-PLAN.md — `ExplorerView` gains `Diff`, `DockModel.policyDiff`, its bounds row, 14 diff names published
+
+**Wave 20** *(blocked on Wave 19 completion)*
+- [ ] 125-20-PLAN.md — The Diff view: `Tree | JSON | Diff` segment, `DiffPanel`, both explanations, the grant shown and refused
+
+**Wave 21** *(blocked on Wave 20 completion)*
+- [ ] 125-21-PLAN.md — `Coverage.ts`: counted from timeline accepts, per revision, through eviction, bounded, pins source
+
+**Wave 22** *(blocked on Wave 21 completion)*
+- [ ] 125-22-PLAN.md — `neverAsked`, `CoverageText`, `DockText.coverage`, 9 coverage names published
+
+**Wave 23** *(blocked on Wave 22 completion)*
+- [ ] 125-23-PLAN.md — The coverage overlay and row, the Roles tab's never-asked section, and the plain-page toolbar height pin
+
+**Wave 24** *(blocked on Wave 23 completion)*
+- [ ] 125-24-PLAN.md — The replay-source spike: candidate source, ground truth, S1 to S5 measured into `results.json`
+
+**Wave 25** *(blocked on Wave 24 completion)*
+- [ ] 125-25-PLAN.md — The spike's verdict by script, the ADR's `Measured` addendum, the spike deleted, the stop on a miss
+
+**Wave 26** *(blocked on Wave 25 completion)*
+- [ ] 125-26-PLAN.md — (only if the spike ships) `ReplaySeed.ts` and `ImpactReplay.ts`: two passes, every refusal, sealed
+
+**Wave 27** *(blocked on Wave 26 completion)*
+- [ ] 125-27-PLAN.md — (only if the spike ships) `ImpactReplaySession`, `ImpactReplayText`, bounds row, `impactReplay` agreement member
+
+**Wave 28** *(blocked on Wave 27 completion)*
+- [ ] 125-28-PLAN.md — (only if the spike ships) Seed upgrades for pins, export and the diff; 12 replay names and probes
+
+**Wave 29** *(blocked on Wave 28 completion)*
+- [ ] 125-29-PLAN.md — (only if the spike ships) The replay section of the Diff view, its scope always shown
+
+**Wave 30** *(blocked on Wave 29 completion)*
+- [ ] 125-30-PLAN.md — Gate-14 probes for every new value and `testExport`, and both devtools mutation runs
+
+**Wave 31** *(blocked on Wave 30 completion)*
+- [ ] 125-31-PLAN.md — Effect UI newsroom end-to-end proof, and the Next newsroom's specs from a 3299/3298 throwaway config
+
+**Wave 32** *(blocked on Wave 31 completion)*
+- [ ] 125-32-PLAN.md — Records as built: behaviour 39, invariants, traceability, moved counts, devtools screens, AGENTS.md 13/13b
+
+**Wave 33** *(blocked on Wave 32 completion)*
+- [ ] 125-33-PLAN.md — READMEs with compiled examples and two changesets with inline upgrade notes
+
+**Wave 34** *(blocked on Wave 33 completion)*
+- [ ] 125-34-PLAN.md — Close: surface compare by the spike's path, re-verify phases 120 to 124, every gate step, mutation
 **UI hint**: yes
 
 ### Phase 126: Exploring
