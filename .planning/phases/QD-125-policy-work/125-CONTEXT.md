@@ -641,6 +641,8 @@ All decisions below were made autonomously on 2026-12-08 under the owner's stand
 (4) pins persist under a second island storage key (`localStorage` under the development mount, `sessionStorage` under the on-demand mount), so ADR-QD-242's "one key the island owns" wording and its tests change.
 A plan `<precondition>` that waits on one of these approvals is satisfied by this record. Any OTHER pre-phase expectation change still needs the owner first. Items 7 (a spike miss stops back to the owner) and 8 (the remedies permission gates the diff's synthesised questions) stand as decided.
 
+**Owner approval, second round (2026-12-08, after the UI contract):** the owner approved the two further pre-phase expectation changes 125-UI-SPEC.md needs: (5) the Inspector gains a fifth sub-view, `Test`, so every test that lists the four sub-views (`Why not`, `Explanation`, `Trace`, `Raw JSON`) gains it, and the sub-view tablist scrolls in its own box; (6) the Policies explorer's single Tree/JSON toggle becomes a `Tree | JSON | Diff` segment, so every test that pins that toolbar button changes. A plan `<precondition>` that waits on one of these is satisfied by this record.
+
 </specifics>
 
 <deferred>
