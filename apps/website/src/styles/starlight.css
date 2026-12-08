@@ -183,13 +183,12 @@ header.header::after {
 }
 
 /*
- * Matches the marketing nav's own translucent-gradient, blurred bar
- * (src/pages/index.astro) rather than Starlight's flat --sl-color-bg-nav
- * fill — one visual identity across both the marketing and docs chrome.
+ * Matches the marketing nav's own near-opaque gradient bar (SiteNav.astro)
+ * rather than Starlight's flat --sl-color-bg-nav fill — one visual identity
+ * across both the marketing and docs chrome. No backdrop blur, as there.
  */
 header.header {
-  background: linear-gradient(180deg, oklch(0.15 0.013 260 / 0.94), oklch(0.17 0.014 260 / 0.78));
-  backdrop-filter: blur(16px) saturate(1.3);
+  background: linear-gradient(180deg, oklch(0.15 0.013 260 / 0.97), oklch(0.17 0.014 260 / 0.92));
 }
 
 /*

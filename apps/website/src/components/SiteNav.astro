@@ -93,8 +93,9 @@ const Shell = chrome ? "header" : Fragment;
     justify-content: space-between;
     gap: 16px;
     padding: 12px 20px;
-    background: linear-gradient(180deg, oklch(0.15 0.013 260 / 0.94), oklch(0.17 0.014 260 / 0.78));
-    backdrop-filter: blur(16px) saturate(1.3);
+    /* No backdrop blur: re-blurring the page under a sticky bar on every scrolled frame made the landing stutter, so the
+       gradient is near-opaque instead and the page under it stays muted without one. */
+    background: linear-gradient(180deg, oklch(0.15 0.013 260 / 0.97), oklch(0.17 0.014 260 / 0.92));
   }
 
   #scroll-progress {
@@ -286,11 +287,9 @@ const Shell = chrome ? "header" : Fragment;
       padding: 16px 20px 24px;
       background: oklch(0.17 0.014 260);
     }
-    /* A backdrop filter makes the bar the containing block of its fixed descendants, which would put the panel's
-       `inset` inside the 68px bar. The bar is opaque while the panel is open, so it and the panel read as one. */
+    /* The bar is opaque while the panel is open, so it and the panel read as one. */
     .site-nav:has(.nav-links.nav-open),
     :global(header.header:has(.nav-links.nav-open)) {
-      backdrop-filter: none;
       background: oklch(0.17 0.014 260);
     }
     /* The page behind an open menu does not scroll. A class, so no style attribute is written from script. */

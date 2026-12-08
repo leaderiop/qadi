@@ -228,7 +228,7 @@ Angular only. The system's one recurring geometric form is an eight-point star (
 Every homepage section opens with the same ornament instead of a plain rule: two gradient hairlines (fading from the page edge toward the center) meeting a static outlined eight-point star flanked by two small 45°-rotated gold diamonds. This replaces a conventional `<hr>` or `border-top` everywhere on the homepage — it is the system's signature transition, not a one-off flourish.
 
 ### Navigation
-- **Style:** a sticky glass bar (blurred, semi-transparent Ink-to-Chamber gradient) with a thin teal-to-gold scroll-progress line along its very top edge and a gold-fading-to-teal hairline along its bottom edge.
+- **Style:** a sticky bar (a near-opaque Ink-to-Chamber gradient, 0.97 to 0.92, with no backdrop blur: re-blurring the page under it on every scrolled frame made the landing stutter) with a thin teal-to-gold scroll-progress line along its very top edge and a gold-fading-to-teal hairline along its bottom edge.
 - **Typography:** mono, 13px, Footnote-gray at rest.
 - **Active/hover state:** the current section (via scroll-spy) or a hovered link turns Seal-Gold-tinted Parchment and draws its underline; nothing else changes.
 - **One header, every page:** the same 68px bar on the landing, the standalone pages and the docs. It holds one link list in one order (Home, Docs, Playground, Compare, Blog, Compliance), then Search, then GitHub; the brand links to `/` everywhere, docs included. The current page's link carries `aria-current="page"`, Parchment text and its underline drawn at rest; Features, Models and Packages are active nowhere.
