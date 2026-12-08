@@ -8,10 +8,12 @@
 import { expect, test } from "tstyche";
 import type * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
+import type * as Layer from "effect/Layer";
 import { definePolicies, hasRole, makeGateRegistry } from "@qadi/core";
 import type { Policy, PolicyCatalog } from "@qadi/core";
 import type { DockModelInputs } from "@qadi/devtools";
-import { devtoolsMount } from "../src/effect-ui/index.ts";
+import { devtoolsMount, devtoolsTimeTravel } from "../src/effect-ui/index.ts";
+import type { TimeTravelOptions } from "../src/effect-ui/index.ts";
 import { mountDevtools } from "../src/index.ts";
 import { QadiDevtools } from "../src/react/index.ts";
 import type { QadiDevtoolsProps } from "../src/react/index.ts";
@@ -153,4 +155,10 @@ test("devtoolsMount is issued with no arg, with a few, and with any PolicyCatalo
   expect(devtoolsMount).type.toBeCallableWith({ url: "/api", subjectKey: "alice" });
   expect(devtoolsMount).type.toBeCallableWith({ shell: { placement: "right" } });
   expect(devtoolsMount).type.toBeCallableWith({ gates: makeGateRegistry(), catalog: definePolicies({ canRead: hasRole("Editor") }) });
+});
+
+test("devtoolsTimeTravel is a layer that provides nothing the host must name, whichever condition resolves it (ADR-QD-246)", () => {
+  expect<ReturnType<typeof devtoolsTimeTravel>>().type.toBe<Layer.Layer<never>>();
+  expect<Parameters<typeof devtoolsTimeTravel>>().type.toBe<[options?: TimeTravelOptions | undefined]>();
+  expect<TimeTravelOptions>().type.toBe<{ readonly size?: number | undefined }>();
 });

@@ -12,7 +12,8 @@
  * time, which is what this list catches and that script cannot.
  *
  * The root's list is the one mount: `mountDevtools`, the island's mount bound to the renderer the spike's
- * verdict chose. Each wrapper subpath is one value, `QadiDevtools` and `devtoolsMount`, listed beside it.
+ * verdict chose. The React wrapper is one value, `QadiDevtools`; the Effect UI wrapper is `devtoolsMount` and the
+ * time-travel layer's `DevtoolsTimeTravel` and `devtoolsTimeTravel` (ADR-QD-246), listed beside it.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as EffectUi from "../src/effect-ui/index.ts";
@@ -21,7 +22,7 @@ import * as React from "../src/react/index.ts";
 
 const ROOT_VALUES: ReadonlyArray<string> = ["mountDevtools"];
 const REACT_VALUES: ReadonlyArray<string> = ["QadiDevtools"];
-const EFFECT_UI_VALUES: ReadonlyArray<string> = ["devtoolsMount"];
+const EFFECT_UI_VALUES: ReadonlyArray<string> = ["DevtoolsTimeTravel", "devtoolsMount", "devtoolsTimeTravel"];
 
 describe("@qadi/devtools-ui's root", () => {
   it("exports exactly these runtime values", () => {

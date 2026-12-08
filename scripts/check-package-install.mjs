@@ -920,8 +920,8 @@ try {
 // DVPRE-03).
 //
 // The renderer writes one string, `qadi-dock-renderer`, into the DOM it builds, so a file that holds it holds
-// the dock. Over the packed `lib`, the static closure of every `exports` entry's `import` file and of `#mount`'s
-// `default` file holds no such file, and the closure of the one string-literal `import()` in the on-demand mount
+// the dock. Over the packed `lib`, the static closure of every `exports` entry's `import` file and of `#mount`'s and `#timeTravel`'s
+// `default` files holds no such file, and the closure of the one string-literal `import()` in the on-demand mount
 // holds exactly one, so a sentinel that no file holds cannot pass. Then the island is imported twice behind a resolve
 // hook that records what it resolved: the default conditions load the on-demand mount, `development` the eager one.
 // The scan reads specifiers with comments blanked; its planted cases run first, every time.
@@ -968,8 +968,10 @@ await import("./k.js");
   else {
     const packed = JSON.parse(readFileSync(join(island.target, "package.json"), "utf8"));
     const mountDefault = packed.imports?.["#mount"]?.default;
+    const timeTravelDefault = packed.imports?.["#timeTravel"]?.default;
     const entries = Object.values(packed.exports ?? {}).map((entry) => entry.import);
     if (typeof mountDefault !== "string") fail("@qadi/devtools-ui declares no `#mount` default target");
+    else if (typeof timeTravelDefault !== "string") fail("@qadi/devtools-ui declares no `#timeTravel` default target");
     else if (entries.length === 0 || entries.some((entry) => typeof entry !== "string")) {
       fail("@qadi/devtools-ui declares an exports entry with no `import` file");
     } else {
@@ -991,6 +993,8 @@ await import("./k.js");
           }
           for (const specifier of staticSpecifiers(readFileSync(path, "utf8"))) {
             if (specifier === "#mount") queue.push(rel(mountDefault));
+            // `#timeTravel`'s default is the empty layer: the recorder is a development-only file no static chain reaches (ADR-QD-246).
+            else if (specifier === "#timeTravel") queue.push(rel(timeTravelDefault));
             else if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
             // Any other way into the island is one this walk does not follow, so a sentinel reached through it would pass.
             else if (specifier.startsWith("#") || specifier.startsWith("@qadi/devtools-ui")) {
@@ -1064,6 +1068,68 @@ console.log(JSON.stringify(seen));
       }
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Check 3g — time travel is real under `development` and empty under every other condition (ADR-QD-246, INV-QD-489,
+// T-124-12).
+//
+// `#timeTravel` is resolved by the packed `imports` map as `#mount` is, so the one probe builds `devtoolsTimeTravel()`
+// from the packed Effect UI entry under each condition, in a child process of its own, behind a resolve hook that records
+// which time-travel file was loaded. The default conditions must load `TimeTravelOff.js` alone and provide no
+// `DevtoolsTimeTravel` and an off message log; `--conditions=development` must load `TimeTravelLive.js` alone and provide
+// both, the log enabled. A production bundle that carried the recorder would fail the first.
+// ---------------------------------------------------------------------------
+
+writeFileSync(
+  join(SANDBOX, "probe-time-travel.mjs"),
+  `import { registerHooks } from "node:module";
+const seen = [];
+registerHooks({
+  resolve(specifier, context, next) {
+    const resolved = next(specifier, context);
+    seen.push(resolved.url);
+    return resolved;
+  },
+});
+const { DevtoolsTimeTravel, devtoolsTimeTravel } = await import("@qadi/devtools-ui/effect-ui");
+const Context = await import("effect/Context");
+const Effect = await import("effect/Effect");
+const Layer = await import("effect/Layer");
+const { MessageLog } = await import("effect/ui");
+const context = await Effect.runPromise(Effect.scoped(Layer.build(devtoolsTimeTravel())));
+console.log(
+  JSON.stringify({
+    service: Context.getOrUndefined(context, DevtoolsTimeTravel) !== undefined,
+    logEnabled: Context.get(context, MessageLog.MessageLog).enabled,
+    files: seen.filter((url) => url.includes("/@qadi/devtools-ui/lib/effect-ui/TimeTravel")).map((url) => url.split("/").at(-1)),
+  }),
+);
+process.exit(0);
+`,
+);
+try {
+  const timeTravelOf = (flags) =>
+    JSON.parse(
+      execFileSync("node", [...flags, "probe-time-travel.mjs"], { cwd: SANDBOX, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS })
+        .trim()
+        .split("\n")
+        .at(-1) ?? "{}",
+    );
+  const off = timeTravelOf([]);
+  const live = timeTravelOf(["--conditions=development"]);
+  const loads = (probe) => (probe.files ?? []).filter((file) => file !== "TimeTravel.js" && file !== "TimeTravelService.js").join(", ");
+  if (loads(off) !== "TimeTravelOff.js" || off.service !== false || off.logEnabled !== false) {
+    fail(`the default conditions loaded [${loads(off)}] with service ${off.service} and log enabled ${off.logEnabled}, wanted TimeTravelOff.js alone, no service and an off log`);
+  }
+  if (loads(live) !== "TimeTravelLive.js" || live.service !== true || live.logEnabled !== true) {
+    fail(`--conditions=development loaded [${loads(live)}] with service ${live.service} and log enabled ${live.logEnabled}, wanted TimeTravelLive.js alone, the service and an enabled log`);
+  }
+  if (loads(off) === "TimeTravelOff.js" && loads(live) === "TimeTravelLive.js" && off.service === false && live.service === true) {
+    console.log("time travel: the default conditions load TimeTravelOff.js and provide nothing, --conditions=development loads TimeTravelLive.js and provides the service and an enabled log");
+  }
+} catch (error) {
+  fail(`resolving the packed time-travel layer under each condition failed:\n${why(error)}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -2764,9 +2830,17 @@ const REACT_WRAPPER_CONSUMER = `import { QadiDevtools } from "@qadi/devtools-ui/
 // The whole client setup of a React host: one element, which reads a QadiProvider's feed when it sits inside one.
 export const element = <QadiDevtools url="/api" />;
 `;
-const EFFECT_UI_WRAPPER_CONSUMER = `import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
+const EFFECT_UI_WRAPPER_CONSUMER = `import { DevtoolsTimeTravel, devtoolsMount, devtoolsTimeTravel } from "@qadi/devtools-ui/effect-ui";
+import type { TimeTravelOptions } from "@qadi/devtools-ui/effect-ui";
 import { Html } from "effect/ui/html";
 import { Schema } from "effect";
+import type * as Layer from "effect/Layer";
+
+// The time-travel layer is one value whichever condition resolves it, and its service is a keyed \`Context.Service\`;
+// check 3g runs it under both conditions, so this compile holds the types a host writes against.
+const timeTravelOptions: TimeTravelOptions = { size: 500 };
+export const timeTravel: Layer.Layer<never> = devtoolsTimeTravel(timeTravelOptions);
+export const timeTravelKey: string = DevtoolsTimeTravel.key;
 
 // The mount is issued with the one option a host writes and given to an element's \`onMount\`, which types its node.
 export const Page = Html.component({

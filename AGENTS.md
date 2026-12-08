@@ -1113,7 +1113,7 @@ stream it reads is guarded where it is served (ADR-QD-242, BEH-QD-933 to BEH-QD-
 like §13a, so no later section renumbers.
 
 - **Imports are a closed set, enforced, one row per directory.** In `packages/devtools-ui/src`: `state/` and `lens/` reach neither
-  `react*` nor `effect/ui*`; `react/` reaches `react` and `@qadi/react` only; `effect-ui/` reaches `effect/ui` only, imported by name (§1), and no React; and
+  `react*` nor `effect/ui*`; `react/` reaches `react` and `@qadi/react` only; `effect-ui/` reaches `effect/ui`, imported by name (§1), and `effect/ui/html`, imported as a namespace (the time-travel layer's one reach, ADR-QD-246; `effect/ui/html/testing` and every other `effect/ui/*` path stay refused there), and no React; and
   every other file reaches neither. `dock/`, the renderer, is the one other row: `react` and `react-dom/client` and nothing else of
   either package (no `react-dom/server`, no `react-dom` itself, no `react/jsx-runtime` written by hand), and no `effect/ui*`. Three test
   directories have a row of their own, because a test of a wrapper drives its framework: `test/react/` reaches `react`,
@@ -1123,6 +1123,11 @@ like §13a, so no later section renumbers.
   neither React, `effect/ui*` nor `@testing-library/*`, and no test outside `test/effect-ui/` and `test/host-kinds/` reaches `effect/ui/testing`
   or `effect/ui/html*`. A specifier that is not a string literal is refused in every row. The house-style rule is `devtools-ui-imports`, which
   reads each file's syntax tree and plants its own violations on every run.
+- **Time travel resolves through `#timeTravel`, to the real layer only under `development`, and is Effect UI only.** `devtoolsTimeTravel`
+  (`@qadi/devtools-ui/effect-ui`, ADR-QD-246) is bound by the package `imports` condition `#timeTravel` as the mount is bound by `#mount`:
+  `TimeTravelLive.ts` under `development` (and bun's), `TimeTravelOff.ts`, an empty layer of the same type, under every other condition, so a
+  production bundle holds no recorder (INV-QD-489). The page it pauses is the host's own: a React host gets no pause. The layer is the
+  one module of `src/effect-ui/` that reads `effect/ui/html`; `src/dock/` and the framework-free `PagePause.ts` never do.
 - **The renderer is React, as the spike's verdict chose.** The verdict is recorded in ADR-QD-242, and `src/dock/` is the only directory
   that holds it: a second renderer replaces that directory and nothing else, which is why `state/` and `lens/` import no framework.
 - **Styling lives in the shadow root and goes through the CSSOM.** The island's CSS is one constant text adopted into each root (or put in

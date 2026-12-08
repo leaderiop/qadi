@@ -87,7 +87,8 @@
  * **`devtools-ui-imports`** reads every module reach of `packages/devtools-ui/{src,test}` from the same
  * syntax tree and holds each directory of the island to its own import set, so the headless state and
  * lens code reaches neither React nor `effect/ui*`, the React wrapper reaches `react` only, the Effect UI
- * wrapper reaches `effect/ui` only, and every other file reaches neither. The rows are matched
+ * wrapper reaches `effect/ui` and, as a namespace import for the time-travel layer, `effect/ui/html` (ADR-QD-246),
+ * and every other file reaches neither. The rows are matched
  * first-match-wins from the longest path prefix, a specifier is compared whole, and a specifier that is
  * not a string literal is refused in every row. It fails when its walk of `src` finds no file or its scan
  * cannot run, and it carries planted self-tests in both directions (BEH-QD-935, INV-QD-478, AGENTS.md
@@ -4913,8 +4914,9 @@ const DEVTOOLS_UI_ROWS = [
   },
   {
     prefix: `${DEVTOOLS_UI_SRC}effect-ui/`,
-    description: "effect/ui only among effect/ui*, no react*",
-    refuses: (specifier) => underReact(specifier) || (underEffectUi(specifier) && specifier !== "effect/ui"),
+    description: "effect/ui and effect/ui/html only among effect/ui*, no react*",
+    refuses: (specifier) =>
+      underReact(specifier) || (underEffectUi(specifier) && specifier !== "effect/ui" && specifier !== "effect/ui/html"),
   },
   // The renderer's row, from the spike's verdict (react): `react` and `react-dom/client` only, no
   // `effect/ui*`. More specific than the general `src/` row, so it wins for `src/dock/` and its tests.
@@ -5023,7 +5025,10 @@ const devtoolsUiImportPlants = [
   { what: "`react-dom` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { createRoot } from \"react-dom\";\n", refused: true },
   { what: "`effect/ui` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { Query } from \"effect/ui\";\n", refused: true },
   { what: "`effect/ui` import in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: false },
-  { what: "`effect/ui/kit` import in src/effect-ui, where only `effect/ui` is allowed", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Button } from \"effect/ui/kit\";\n", refused: true },
+  { what: "`effect/ui/kit` import in src/effect-ui, where only `effect/ui` and `effect/ui/html` are allowed", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Button } from \"effect/ui/kit\";\n", refused: true },
+  { what: "`effect/ui/html` namespace import in src/effect-ui, the time-travel layer's reach (ADR-QD-246)", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import * as UiHtml from \"effect/ui/html\";\n", refused: false },
+  { what: "`effect/ui/html/testing` import in src/effect-ui, which stays refused", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Ssr } from \"effect/ui/html/testing\";\n", refused: true },
+  { what: "`effect/ui/html` import in src/state, where no `effect/ui*` is allowed", rel: "packages/devtools-ui/src/state/P.ts", text: "import * as UiHtml from \"effect/ui/html\";\n", refused: true },
   { what: "`react` import in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
   { what: "`react` import in src, outside every named directory", rel: "packages/devtools-ui/src/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
   { what: "`effect/ui` import in src, where the same import in src/effect-ui stands", rel: "packages/devtools-ui/src/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
