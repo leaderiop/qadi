@@ -69,6 +69,11 @@ const timelineStore = (start: Timeline) => {
       shown.set(next);
     },
     setLive: live.set,
+    clear: () => {
+      const empty = emptyTimeline({ capacity: live.getSnapshot().capacity });
+      live.set(empty);
+      shown.set(empty);
+    },
     showLive: () => shown.set(live.getSnapshot()),
   };
 };
@@ -148,6 +153,20 @@ describe("the Changes view's cards (BEH-QD-988)", () => {
     timeline.set(ingestAll(first, [allowed("ev-c", 3)]));
 
     expect(cardTitle(changes.view.getSnapshot())).toBe("Point B has scrolled out of the log.");
+  });
+
+  it("clears both points with the view, so the tab reads no comparison and not a log-bound card", () => {
+    const first = timelineOf([denied("ev-a", 1), allowed("ev-b", 2)]);
+    const { changes, points, timeline } = open(first);
+    points.mark(keyOf(first, "ev-a"));
+    points.compare(keyOf(first, "ev-b"));
+    expect(diffOf(changes.view.getSnapshot()).changed.length).toBe(1);
+
+    changes.clearView();
+
+    expect(timeline.getSnapshot().entries).toEqual([]);
+    expect(points.points.getSnapshot()).toEqual({ a: undefined, b: undefined });
+    expect(changes.view.getSnapshot()).toEqual(ChangesView.Card({ card: NO_COMPARISON }));
   });
 
   it("reads SamePoint when both points are one row, which the session never makes but a store can hold", () => {

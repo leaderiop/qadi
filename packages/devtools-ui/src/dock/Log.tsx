@@ -134,7 +134,7 @@ function PointControl(props: {
 }
 
 function LogToolbar(props: Pick<LogProps, "model" | "points" | "changes" | "announce" | "focusPanel" | "titleId">): ReactElement {
-  const { model, points, announce, titleId } = props;
+  const { model, points, changes, announce, titleId } = props;
   const dock = useStore(model.dock);
   const marked = useStore(points.points);
   const selected = dock.selectedKey;
@@ -171,8 +171,8 @@ function LogToolbar(props: Pick<LogProps, "model" | "points" | "changes" | "anno
       <button className="qd-button" type="button" aria-pressed={paused} onClick={() => model.timeline.setPaused(!paused)}>
         {paused ? "paused" : "live"}
       </button>
-      {/* Clears the view; it deliberately does not reach back to any sink's own log. */}
-      <button className="qd-button" type="button" onClick={() => model.timeline.clear()}>
+      {/* Clears the view and the points; it deliberately does not reach back to any sink's own log. */}
+      <button className="qd-button" type="button" onClick={() => changes.clearView()}>
         clear view
       </button>
       {/* The whole timeline's counts, never the filtered rows': a filter does not move them. */}

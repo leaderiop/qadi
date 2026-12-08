@@ -206,7 +206,7 @@ export interface CompareResult {
  * is stamped when it arrives.
  */
 export interface ChangesModel {
-  readonly timeline: Pick<TimelineStore, "getSnapshot" | "live" | "subscribe">;
+  readonly timeline: Pick<TimelineStore, "clear" | "getSnapshot" | "live" | "subscribe">;
   readonly drops: ReadableStore<DropLedger>;
   readonly dock: { readonly setTab: (tab: TabId) => void };
 }
@@ -221,6 +221,11 @@ export interface ChangesSession {
   readonly compare: (key: string) => CompareResult;
   /** Clears both points and answers what to announce. */
   readonly clear: () => string;
+  /**
+   * Empties the Log's view and the two points with it: a point names a row of the view, so a cleared view leaves
+   * none, and the tab reads `No comparison yet.` and not a card that blames the log's bound for a row the reader removed.
+   */
+  readonly clearView: () => void;
 }
 
 /**
@@ -300,6 +305,11 @@ export const makeChangesSession = Effect.fn("qadi.devtoolsUi.makeChangesSession"
     clear: () => {
       points.clear();
       return announcements.cleared;
+    },
+    clearView: () => {
+      // The points first, so no refresh reads a point whose row is gone.
+      points.clear();
+      model.timeline.clear();
     },
   };
   return session;

@@ -83,6 +83,19 @@ const compared = async (records: ReadonlyArray<ReturnType<typeof decisionRecord>
   return dock;
 };
 
+describe("clear view clears the comparison with the rows (BEH-QD-988)", () => {
+  it("leaves the Changes tab reading no comparison, not a card that blames the log's bound", async () => {
+    const dock = await compared(deniedThenAllowed());
+
+    await goTo(dock, /^Log/);
+    await inAct(() => dock.within.getByRole("button", "clear view").click());
+    await goTo(dock, /^Changes/);
+
+    expect(dock.root.querySelector("[data-testid=qadi-changes-empty] .qd-card-title")?.textContent).toBe("No comparison yet.");
+    expect(dock.within.getByRole("tabpanel").textContent).not.toContain("scrolled out of the log");
+  });
+});
+
 describe("every state the Changes tab can be in (BEH-QD-988, DVEXP-05)", () => {
   it("shows the empty card with its title, body and fix while no point A is marked", async () => {
     const dock = await mountOpen(deniedThenAllowed());
