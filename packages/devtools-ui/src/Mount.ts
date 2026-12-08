@@ -437,8 +437,17 @@ export const mountIsland = (
       if (next.subjectKey === self.options.subjectKey) {
         const target = pollTargetOf(next);
         const restarts = !samePollTarget(self.poll?.target, target);
-        // The model refuses inputs before anything moves, so a refused configure leaves the poll as it was.
-        self.model.configure(inputsFor(self, next, restarts ? undefined : self.polled));
+        const held = self.grant;
+        // Another server is another grant, from the first `configure` that names it: the model must not hear the new
+        // target while the old server's answer still stands.
+        if (restarts) self.grant = undefined;
+        try {
+          // The model refuses inputs before anything moves, so a refused configure leaves the poll as it was.
+          self.model.configure(inputsFor(self, next, restarts ? undefined : self.polled));
+        } catch (refused) {
+          self.grant = held;
+          throw refused;
+        }
         self.options = next;
         if (restarts) startPoll(self, target);
       } else {

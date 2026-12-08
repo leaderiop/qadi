@@ -134,6 +134,52 @@ describe("a grant belongs to its run (ADR-QD-246, DVEXP-02)", () => {
   });
 });
 
+describe("a poll restart within one subject is another server's grant (ADR-QD-246, DVEXP-02)", () => {
+  it("a new url reads NotGranted at once, not the old server's Granted until the new one answers", async () => {
+    const asked: Array<string> = [];
+    stubFetch(() => Promise.resolve(new Response(null, { status: 204 })));
+    const stubbed = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: URL | string, init?: RequestInit): Promise<Response> => {
+      const url = new URL(String(input));
+      asked.push(url.pathname);
+      // The second server's own probe is held, so its store is read before its answer lands.
+      if (url.pathname === "/other/__remedies") return new Promise<Response>(() => {});
+      if (url.pathname.startsWith("/other/")) return stubbed(new URL(url.pathname.replace("/other", "/api"), url.origin), init);
+      return stubbed(input, init);
+    });
+    const options = { url: "/api", diagnostics: { intervalMillis: 20 } };
+    const dock = await mountedRebuildable(options);
+    await until(() => expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted"));
+    const model = dock.latest();
+
+    // Read at once, before the new poll's first reading can reconfigure the model: the grant is withdrawn by this call.
+    dock.handle.configure({ ...options, url: "/other" });
+
+    // The model is the same one (no rebuild), and it heard the new target with the old server's grant already gone.
+    expect(dock.latest()).toBe(model);
+    expect(model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+    await until(() => expect(asked).toContain("/other/__remedies"));
+    expect(model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+  });
+});
+
+describe("a refused configure leaves the grant as it was (ADR-QD-246, DVEXP-02)", () => {
+  it("a new url the model refuses keeps the old server's Granted", async () => {
+    stubFetch(() => Promise.resolve(new Response(null, { status: 204 })));
+    const options = { url: "/api", diagnostics: { intervalMillis: 20 } };
+    const dock = await mountedRebuildable(options);
+    await until(() => expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted"));
+
+    // A capacity the timeline refuses throws from the model before anything moves.
+    expect(() => dock.handle.configure({ ...options, url: "/other", capacity: -1 })).toThrow();
+
+    expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted");
+    // The poll is still the old server's, so the next configure on it still carries the grant.
+    await inAct(() => dock.handle.configure({ ...options }));
+    expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted");
+  });
+});
+
 describe("an in-process mount is granted as its read side is (ADR-QD-246, DVEXP-02)", () => {
   it("with no url the model reads Granted and no request is made", async () => {
     const fetched = vi.fn(() => Promise.reject(new TypeError("no request expected")));
