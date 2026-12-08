@@ -129,8 +129,8 @@ so in the logs on every request.
 ## The devtools routes
 
 **The default is the preset.** `devtoolsServer` from `@qadi/devtools/server` mounts the stream, the
-backlog, the permission registry and the diagnostics route behind one guard, and in production only the
-routes the host names. Use the constructors below when a host guards its routes differently.
+backlog, the permission registry and the diagnostics route behind one guard (and, given a `remedies`
+option, the remedies route behind its own), and in production only the routes the host names. Use the constructors below when a host guards its routes differently.
 
 The decision stream (`/__decisions`), its backlog and the permission registry take
 `{ prefix }` and answer at `devtoolsPath(route, prefix)`. `devtoolsRoutes(permission,
@@ -141,6 +141,43 @@ Build your client's URL with the same function and prefix, never by hand:
 devtoolsRoutes(readDevtools, canReadDevtools, log, { prefix: "/devtools" });
 sourceFromStream({ url: devtoolsPath("decisions", "/devtools"), httpClient: FetchHttpClient.layer }); // @qadi/devtools
 ```
+
+### The remedies route
+
+`remediesRoute(permission, policy, options?)` mounts `GET /__remedies` (`devtoolsPath("remedies", prefix)`)
+behind its own guard, and it is how the dock learns whether a viewer may see remedies, which are recipes for
+gaining access. A permitted subject gets exactly `204` with no body, `cache-control: private, no-store` and
+`vary: Cookie`; a denied or anonymous request is the guard's `403`, and only `GET` is served. It lists itself in
+`/__permissions` like every guarded route. `DevtoolsRoute`, the union `devtoolsPath` and `devtoolsCors` take,
+is `"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies"`.
+
+`devtoolsRoutes` mounts it only when given the `remedies` option, `{ permission, policy? }` (the policy
+defaulting to `hasPermission(permission)`), and the read permission never grants it. Give it a policy that
+requires both permissions, so a viewer who may not read the decisions is never told they may see remedies:
+
+```typescript
+import { allOf, hasPermission, labeled, permission } from "@qadi/core";
+import type { DecisionLog } from "@qadi/core";
+import { devtoolsRoutes, remediesRoute } from "@qadi/http";
+
+const viewer = permission("devtools", "read");
+const verifier = permission("devtools", "remedies");
+const mayVerify = labeled("may verify fixes for denials", allOf([hasPermission(viewer), hasPermission(verifier)]));
+
+// The three routes for a viewer, and `/devtools/__remedies` for a viewer who holds both.
+export const routes = (log: DecisionLog) =>
+  devtoolsRoutes(viewer, hasPermission(viewer), log, {
+    prefix: "/devtools",
+    remedies: { permission: verifier, policy: mayVerify },
+  });
+
+// Or the route alone, behind a guard of its own.
+export const grant = remediesRoute(verifier, mayVerify, { prefix: "/devtools" });
+```
+
+`devtoolsServer` from `@qadi/devtools/server` takes the same `remedies` option, and in production mounts the
+route only when `allowInProduction` names `"remedies"` as well. The `cors` option's preflight answers the route's
+path like the others.
 
 ## Answering ports for a remote client
 
