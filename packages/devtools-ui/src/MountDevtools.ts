@@ -1,5 +1,5 @@
 import { mountDevtools as mount } from "#mount";
-import type { IslandOptions } from "./Mount.ts";
+import type { IslandOptions } from "./IslandOptions.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
 
 /**

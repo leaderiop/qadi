@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import { dockRenderer } from "../dock/Renderer.tsx";
 import { mountIsland, nextFrame, SELECTED_TAB } from "../Mount.ts";
-import type { IslandOptions } from "../Mount.ts";
+import type { IslandOptions } from "../IslandOptions.ts";
 import type { OpenedMount } from "../MountRecord.ts";
 import type { DevtoolsHandle } from "../Options.ts";
 

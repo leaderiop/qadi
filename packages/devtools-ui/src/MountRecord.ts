@@ -7,7 +7,7 @@
  * types below are what the on-demand mount knows of the eager one: it loads that module with a
  * dynamic `import()` and must name nothing of it statically.
  */
-import type { IslandOptions } from "./Mount.ts";
+import type { IslandOptions } from "./IslandOptions.ts";
 import type { DevtoolsHandle } from "./Options.ts";
 
 /** The handle of every element that is mounted now. */

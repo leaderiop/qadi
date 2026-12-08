@@ -33,12 +33,12 @@ import { fetchRemediesGrant, makeDockModel, makeExternalStore, RemediesGrant } f
 import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore, Source, TabId } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
+import type { IslandOptions } from "./IslandOptions.ts";
 import { MOUNTED } from "./MountRecord.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
-import type { DevtoolsHandle, MountDevtoolsOptions, ToggleKey } from "./Options.ts";
+import type { DevtoolsHandle, ToggleKey } from "./Options.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
 import type { Preferences } from "./Preferences.ts";
-import type { PagePause } from "./PagePause.ts";
 import { makePresetSource, pollReading, pollTargetOf, samePollTarget } from "./Preset.ts";
 import type { PollTarget } from "./Preset.ts";
 import { makePageSession } from "./state/PageSession.ts";
@@ -48,6 +48,8 @@ import type { ShellSessions } from "./state/Shell.ts";
 import { adoptIslandStyles } from "./styles/Stylesheet.ts";
 import { bindTheme } from "./styles/Theme.ts";
 import { toggleListener } from "./ToggleKey.ts";
+
+export type { IslandOptions } from "./IslandOptions.ts";
 
 /** What the renderer shares across its screens; plans that add a member add it here. */
 export interface IslandSessions {
@@ -80,26 +82,6 @@ export interface IslandSessions {
    * focuses its panel, and the panel exists only after React has drawn the tab.
    */
   readonly panelFocus: { readonly requests: ReadableStore<number>; readonly request: () => void };
-}
-
-/**
- * What `mountIsland` takes: the public options plus the two inputs only the preset and the tests fill.
- *
- * Package-private (ADR-QD-245): `reading` is what the preset's poll hands the model, and `unknownParents` is
- * what the mount resolves from the catalogue, so neither is a host's option. A `MountDevtoolsOptions` is an
- * `IslandOptions`, so `mountDevtools` narrows nothing.
- */
-export interface IslandOptions extends MountDevtoolsOptions {
-  /** A reading taken elsewhere; takes the place of what `diagnostics` samples, field by field. */
-  readonly reading?: DockModelInputs["reading"];
-  /** Parent names the Roles tab says were dropped; when given, the mount does not resolve the catalogue's roles. */
-  readonly unknownParents?: ReadonlyArray<string> | undefined;
-  /**
-   * The page's pause, read once from a mount's first options and never changed by a `configure` (ADR-QD-246).
-   *
-   * Only the Effect UI wrapper fills it, through `mountDevtoolsWith`, so it is no host option and no model input.
-   */
-  readonly page?: PagePause | undefined;
 }
 
 /** `DevtoolsHandle` with a `configure` that takes the island's own inputs; a `DevtoolsHandle` is what a host sees. */

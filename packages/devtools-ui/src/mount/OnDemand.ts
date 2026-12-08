@@ -23,7 +23,7 @@ import * as Scope from "effect/Scope";
 import { fetchDiagnostics } from "@qadi/devtools";
 import type { RemoteDiagnostics } from "@qadi/devtools";
 import { devtoolsPath } from "@qadi/http";
-import type { IslandOptions } from "../Mount.ts";
+import type { IslandOptions } from "../IslandOptions.ts";
 import { MOUNTED } from "../MountRecord.ts";
 import type { OpenedHandle, OpenedMount } from "../MountRecord.ts";
 import { DEFAULT_SHELL, DevtoolsLoad, validateMountOptions } from "../Options.ts";
