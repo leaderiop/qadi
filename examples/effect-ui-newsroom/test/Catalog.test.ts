@@ -15,6 +15,7 @@ import {
   karimPoliticsDraft,
   longTitleArticle,
   nadiaCanaryDraft,
+  pausePoliticsDraft,
 } from "../src/domain/articles.ts";
 import type { Article } from "../src/domain/articles.ts";
 import { catalog } from "../src/domain/policies.ts";
@@ -159,6 +160,12 @@ describe("the fixtures", () => {
         [karimPoliticsDraft.status, karimPoliticsDraft.authorId, karimPoliticsDraft.desk],
         ["draft", "karim", "politics"],
       );
+      assert.strictEqual(findArticle(pausePoliticsDraft.id), pausePoliticsDraft);
+      assert.deepStrictEqual(
+        [pausePoliticsDraft.status, pausePoliticsDraft.authorId, pausePoliticsDraft.desk],
+        ["draft", "karim", "politics"],
+      );
+      assert.notStrictEqual(pausePoliticsDraft.id, karimPoliticsDraft.id);
       assert.strictEqual(findArticle(nadiaCanaryDraft.id), nadiaCanaryDraft);
       assert.deepStrictEqual([nadiaCanaryDraft.status, nadiaCanaryDraft.authorId], ["draft", "nadia"]);
       assert.strictEqual(findArticle(longTitleArticle.id), longTitleArticle);

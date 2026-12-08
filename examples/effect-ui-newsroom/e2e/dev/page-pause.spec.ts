@@ -6,15 +6,25 @@
  * and nothing the painted copy shows can act: no request leaves the page from the pause to the resume, whatever is
  * clicked. `Resume page` brings the live page back, showing the publish.
  *
- * This spec publishes the draft on the development server, so it runs after the specs that read the same draft's denial
- * (Playwright runs a project's files in name order, and one worker).
+ * The spec publishes a draft of its own, `pausePoliticsDraft`, which no other spec reads, so it holds in any order, alone,
+ * and beside the others under any worker count. It publishes once per server: a second run on the same server finds the
+ * draft published, and `playwright test` starts a fresh server for each run.
  */
 import { DECISIONS_ROUTE_PATH } from "@qadi/core";
+import { devtoolsPath } from "@qadi/http";
+import type { DevtoolsRoute } from "@qadi/http";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import { karimPoliticsDraft } from "../../src/domain/articles.ts";
+import { pausePoliticsDraft } from "../../src/domain/articles.ts";
 
-const ARTICLE = `/articles/${karimPoliticsDraft.id}`;
+const ARTICLE = `/articles/${pausePoliticsDraft.id}`;
+
+/** The dock's own reads of the server's devtools routes: the dock's requests, not the painted page's. */
+const DOCK_ROUTES: ReadonlySet<string> = new Set(
+  (["decisions", "backlog", "permissions", "diagnostics", "remedies"] satisfies ReadonlyArray<DevtoolsRoute>).map((route) =>
+    devtoolsPath(route),
+  ),
+);
 
 /** The text a paused strip leads with, and the time that follows it. */
 const PAUSED_STRIP = /page paused at \d{2}:\d{2}:\d{2}\.\d{3}/;
@@ -62,7 +72,7 @@ test("the editor pauses the page at a row before the publish, nothing acts while
 
   // A decision the server records now, while the page shows the draft: it reaches the dock live, so the dock stamps it
   // with the page's position as it is now, before the publish.
-  expect((await page.request.get(`/api/articles/${karimPoliticsDraft.id}`)).status()).toBe(200);
+  expect((await page.request.get(`/api/articles/${pausePoliticsDraft.id}`)).status()).toBe(200);
   await expect.poll(rowCount, { timeout: 15_000 }).toBeGreaterThan(known);
   const recorded = await quiet();
 
@@ -77,11 +87,10 @@ test("the editor pauses the page at a row before the publish, nothing acts while
   await expect(pause).toBeVisible();
 
   const requests: Array<string> = [];
-  // The dock's own reads of the server's devtools routes (`/__decisions`, `/__remedies`, …) are the dock's, not the page's;
-  // the decisions route the page asks (`/__decide`) is the page's.
+  // Only the dock's own routes are the dock's; every other request, a `/__*` path included, is the page's.
   page.on("request", (request) => {
     const { pathname } = new URL(request.url());
-    if (pathname === DECISIONS_ROUTE_PATH || !pathname.startsWith("/__")) requests.push(`${request.method()} ${request.url()}`);
+    if (pathname === DECISIONS_ROUTE_PATH || !DOCK_ROUTES.has(pathname)) requests.push(`${request.method()} ${request.url()}`);
   });
   await pause.click();
 
@@ -92,16 +101,16 @@ test("the editor pauses the page at a row before the publish, nothing acts while
   await expect(dock.getByText(PAUSED_STRIP)).toBeVisible();
   await expect(dock.locator('button[data-focus="lens"]')).toHaveAttribute("aria-disabled", "true");
 
-  // Nothing acts: a person clicks the painted copy where its publish control and its article are, with the real mouse, and
-  // no request leaves the page.
-  let clicked = 0;
-  for (const target of [page.locator('[data-testid="publish-button"]:visible'), page.locator("article:visible")]) {
-    const box = await target.first().boundingBox();
-    if (box === null) continue;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    clicked += 1;
-  }
-  expect(clicked, "the painted copy was clicked").toBeGreaterThan(0);
+  // Nothing acts: a person clicks the painted copy where its publish control and then its article are, with the real
+  // mouse, and no request leaves the page. The publish control is required: it is the one click that would send a POST.
+  const paintedPublish = page.locator('[data-testid="publish-button"]:visible');
+  await expect(paintedPublish).toHaveCount(1);
+  const publishBox = await paintedPublish.boundingBox();
+  if (publishBox === null) throw new Error("the painted publish control has no box");
+  await page.mouse.click(publishBox.x + publishBox.width / 2, publishBox.y + publishBox.height / 2);
+  const articleBox = await page.locator("article:visible").first().boundingBox();
+  if (articleBox === null) throw new Error("the painted article has no box");
+  await page.mouse.click(articleBox.x + articleBox.width / 2, articleBox.y + articleBox.height / 2);
   await page.waitForTimeout(1_000);
   expect(requests, "requests from the pause to the resume").toEqual([]);
 
