@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-25-PLAN.md
-last_updated: "2026-12-08T02:05:22.458Z"
+stopped_at: Completed 124-26-PLAN.md
+last_updated: "2026-12-08T02:13:14.766Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: fccfaa4c9b29d273930f48ac2dc4b815e83d8bbe
+state_head: 9492b4e8a363c824ed6aeeb662fab0036ae078df
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 117
+  completed_plans: 118
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 24 of 28
+Plan: 25 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 116/122 planned plans executed (phase 124: 22/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 117/122 planned plans executed (phase 124: 23/28)
 
 
 ## Performance Metrics
@@ -1173,6 +1173,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase QD-124 P23 | 40 min | 3 tasks | 17 files |
 | Phase 124 P24 | 1h 15m | 2 tasks | 3 files |
 | Phase 124 P25 | long | 2 tasks | 11 files |
+| Phase QD-124 P26 | 12 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -2224,6 +2225,8 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase QD-124]: 124-23: the remedies policy label avoids the word remedies (the Simulator's policy menu shows it to every devtools reader); the Next newsroom's reader-only viewer is Leila; the Next dev spec browses localhost (next dev blocks 127.0.0.1 client resources); the Next denial is a permission check because a relationship policy cannot calibrate
 - [Phase 124]: 124-24: gate 14 probes dropsBetween too (a value in 124-surface-expected.txt, absent from the plan's list); mutation runs were scoped first, then run in full (island 92.41, model 94.98)
 - [Phase 124]: Plan 25: the explaining behaviours are written as built with twelve compiled fences; the time-travel sections stay as decided until plan 28 or the deferral
+- [Phase QD-124]: 124-26: AgreementFeature (a test-corpus union, not a shipped export) and whatIf's onRun parameter (not exported) are not named in the changesets or the upgrade guide; only DevtoolsRoute and TabId are given as widened unions
+- [Phase QD-124]: 124-26: every remedies example guards /__remedies with a policy requiring both the read and the remedies permission (T-124-47), and no record names time travel; plan 28 adds it when it ships
 
 ### Pending Todos
 
@@ -2353,8 +2356,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-08T02:05:21.601Z
-Stopped at: Completed 124-25-PLAN.md
+Last session: 2026-12-08T02:13:14.307Z
+Stopped at: Completed 124-26-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
