@@ -2330,7 +2330,6 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 122] `scripts/check-dod-table.mjs` cannot catch a paragraph that names both the right and the wrong step, nor a step range.
 - [Phase 123] Review closed: 0 critical, 4 warnings and 10 info all fixed over two iterations (18 commits); regression at 7b092ec05: every `pnpm check` step exit 0, nine mutation runs 92.02–98.97; verification passed 5/5; security 52/52 closed; validation compliant; UI review 20/24 (raw `16px` pill inset, 10-frame focus cap, for Phase 128).
 - [Phase 123] IN-10 has no dedicated test; the plain-page example builds its gate registry in every build mode (its production globals check passes).
-- 124-27: four plain-page e2e expectations (a11y.spec.ts x2, isolation.spec.ts, keyboard.spec.ts) fail after the Inspector sub-view tablist and Log changes; owner approval needed to update them. All else in the merge gate and all nine mutation runs pass.
 
 ### Roadmap Evolution
 

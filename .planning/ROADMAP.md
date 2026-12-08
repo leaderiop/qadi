@@ -799,7 +799,7 @@ Plans:
 **Notes**:
   - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
   - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
-**Plans**: 27/28 plans executed
+**Plans**: 28/28 plans executed
 **UI hint**: yes
 
 Plans:
@@ -866,7 +866,7 @@ Plans:
 - [x] 124-28-PLAN.md (W17): The page pause on the Effect UI newsroom, and its spec, docs and changeset as built.
 
 **Wave 18** *(blocked on Wave 17 completion)*
-- [ ] 124-27-PLAN.md (W18): The surface compare against the list for the path the unit took, the re-verify of phases 120 to 123, and the merge gate.
+- [x] 124-27-PLAN.md (W18): The surface compare against the list for the path the unit took, the re-verify of phases 120 to 123, and the merge gate.
 
 ### Phase 125: Policy work
 
@@ -944,7 +944,7 @@ Plans:
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
-| 124. Explaining | 27/28 | In Progress | - |
+| 124. Explaining | 28/28 | In Progress | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
