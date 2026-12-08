@@ -126,8 +126,11 @@ const why = (error) => failureCause(error, CHILD_TIMEOUT_MS);
  * of the gates probe.
  */
 const TYPE_ONLY_PROBES = [
+  "CalibrationRefusal",
   "CallsView",
   "CardTone",
+  "ChangeKind",
+  "ChangedQuestion",
   "ConnectionView",
   "DecisionCacheShape",
   "DecisionRecordOutcome",
@@ -140,10 +143,13 @@ const TYPE_ONLY_PROBES = [
   "DevtoolsServerOptions",
   "DiagnosticsReadOptions",
   "DiagnosticsRouteOptions",
+  "DiffVerdict",
   "DisplayState",
   "DockExplanation",
   "DockPlacement",
   "DroppedRecords",
+  "EvaluateAllOutcome",
+  "EvaluationRow",
   "ExplanationText",
   "ExternalStore",
   "FetchDiagnosticsOptions",
@@ -158,13 +164,21 @@ const TYPE_ONLY_PROBES = [
   "HydrationDropsView",
   "MountDevtoolsOptions",
   "NotRetainedReason",
+  "PolicyComparison",
+  "PortCallOutcome",
   "PortCardRow",
   "PortDescription",
   "PortFixtureData",
   "PortSpanName",
   "ProvidedDevtoolsFeed",
+  "RawRecordJson",
   "Redaction",
+  "RemediesGrant",
+  "RemediesRouteOptions",
+  "RemedyReport",
+  "RemedyResult",
   "RemoteDiagnostics",
+  "SequenceMessage",
   "ShellOptions",
   "SourceConnection",
   "StopLedger",
@@ -172,8 +186,21 @@ const TYPE_ONLY_PROBES = [
   "StreamSourceOptions",
   "SubjectAttributesRedaction",
   "ThemeChoice",
+  "TimedTrace",
+  "TimelineDiff",
+  "TimelineDiffText",
   "ToggleKey",
+  "TraceCall",
+  "TraceText",
+  "TraceView",
   "UndeterminedChanged",
+  "VerifiedRemedy",
+  "WhyNot",
+  "WhyNotBlocker",
+  "WhyNotBranch",
+  "WhyNotSession",
+  "WhyNotState",
+  "WhyNotText",
   "WithheldKept",
 ];
 
@@ -195,6 +222,7 @@ const RUNTIME_PROBES = [
   "NO_DROPS",
   "NO_REDACTION",
   "PORT_NAMES",
+  "PortReply",
   "ResourceRedaction",
   "WIRE_VERSIONS",
   "Withheld",
@@ -230,16 +258,29 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "DisconnectCause",
   "DockExplanation",
   "DropTotal",
+  "EvaluateAllOutcome",
   "FAILURE_IS_NOT_A_DENIAL",
   "GateDecisionLink",
   "GatesView",
   "HydrationDropsView",
   "LensSnapshot",
+  "PolicyComparison",
+  "PortCallOutcome",
   "QuestionsView",
+  "RawRecordJson",
   "RecordCalls",
+  "RemediesGrant",
+  "RemedyReport",
+  "RemedyResult",
+  "SequenceMessage",
   "SourceState",
   "StoppedFeed",
   "StoreBound",
+  "TimelineDiff",
+  "TraceView",
+  "WhyNot",
+  "WhyNotBlocker",
+  "WhyNotState",
   "announcesStop",
   "callsOf",
   "decodeDiagnostics",
@@ -248,12 +289,15 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "displayOfNodeStatus",
   "displayOfVerdict",
   "dropTotal",
+  "dropsBetween",
   "erasedInputOf",
+  "erasedText",
   "explanationAlert",
   "explanationFix",
   "explanationText",
   "explanationTopOf",
   "fetchDiagnostics",
+  "fetchRemediesGrant",
   "gateDecisionLink",
   "gateLinkReason",
   "grantPath",
@@ -269,23 +313,31 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "noStops",
   "pickedOf",
   "policyLabel",
+  "rawRecordJson",
   "readOutcome",
   "recordStop",
   "redecidedGates",
   "roleSummary",
+  "sequenceOf",
   "sourceFromStream",
   "stoppedKey",
+  "timelineDiff",
+  "timelineDiffText",
+  "traceText",
+  "traceView",
   "unwiredHydration",
+  "whyNot",
+  "whyNotText",
   "withheldSentence",
 ];
 
 /**
  * The `@qadi/http` values check 4's consumer must use when it runs, wrapped by the module hook the way
  * `DEVTOOLS_RUNTIME_PROBES` are: `@qadi/http` has no feeds, so these are its whole list, and the same absent
- * and unused checks hold. `devtoolsCors` and `diagnosticsRoute` are served over a real round trip, so a
+ * and unused checks hold. `devtoolsCors`, `diagnosticsRoute` and `remediesRoute` are served over a real round trip, so a
  * default or a header a build drops fails there as well as here.
  */
-const HTTP_RUNTIME_PROBES = ["DEFAULT_REAUTH_INTERVAL", "devtoolsCors", "diagnosticsRoute"];
+const HTTP_RUNTIME_PROBES = ["DEFAULT_REAUTH_INTERVAL", "devtoolsCors", "diagnosticsRoute", "remediesRoute"];
 
 /**
  * The `@qadi/devtools/server` values check 4's consumer must call when it runs, wrapped by the module hook like
@@ -1105,6 +1157,7 @@ for (const status of [403, 200]) {
 // ---------------------------------------------------------------------------
 
 const FIXTURE = `import * as Cause from "effect/Cause";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
@@ -1195,6 +1248,7 @@ import {
   policyHashOf,
   PORT_FIXTURES,
   PORT_NAMES,
+  PortReply,
   type PortDescription,
   type PortFixtureData,
   PORTS,
@@ -1212,6 +1266,7 @@ import {
   type ServiceOf,
   type ShapeOf,
   SignatureHistoryNone,
+  scriptedPort,
   signatureHistoryPort,
   type SignatureOutcome,
   signatureOutcomeFromSignatures,
@@ -1241,9 +1296,12 @@ import {
 } from "@qadi/react";
 import {
   announcesStop,
+  type CalibrationRefusal,
   CallsView,
   callsOf,
   type CardTone,
+  type ChangeKind,
+  type ChangedQuestion,
   ConnectionView,
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
   decodeDiagnostics,
@@ -1253,6 +1311,7 @@ import {
   DiagnosticsWire,
   DisconnectCause,
   describeDrops,
+  type DiffVerdict,
   displayOfGateState,
   displayOfNodeStatus,
   displayOfVerdict,
@@ -1265,8 +1324,13 @@ import {
   type DropLedger,
   DropTotal,
   dropTotal,
+  dropsBetween,
   emptyTimeline,
+  entryKey,
   erasedInputOf,
+  erasedText,
+  EvaluateAllOutcome,
+  type EvaluationRow,
   explanationAlert,
   explanationFix,
   type ExplanationText,
@@ -1277,6 +1341,7 @@ import {
   FAILURE_IS_NOT_A_DENIAL,
   fetchDiagnostics,
   type FetchDiagnosticsOptions,
+  fetchRemediesGrant,
   GateDecisionLink,
   gateDecisionLink,
   type GateGroup,
@@ -1309,19 +1374,28 @@ import {
   noStops,
   type NotRetainedReason,
   pickedOf,
+  PolicyComparison,
   policyLabel,
+  PortCallOutcome,
   type PortCallLog,
   type PortCardRow,
   type QuestionRow,
   type QuestionsSnapshot,
   QuestionsView,
+  RawRecordJson,
+  rawRecordJson,
   readOutcome,
   type ReadableStore,
   RecordCalls,
   recordStop,
   redecidedGates,
+  RemediesGrant,
+  RemedyReport,
+  RemedyResult,
   type RemoteDiagnostics,
   roleSummary,
+  sequenceOf,
+  SequenceMessage,
   type ServicesView,
   type SourceConnection,
   sourceFromRecords,
@@ -1332,9 +1406,28 @@ import {
   StoppedFeed,
   StoreBound,
   type StreamSourceOptions,
+  type TimedTrace,
+  TimelineDiff,
+  timelineDiff,
+  type TimelineDiffText,
+  timelineDiffText,
   type TimelineFeedOptions,
+  type TraceCall,
+  traceText,
+  type TraceText,
+  TraceView,
+  traceView,
   unwiredHydration,
   verdictOf,
+  type VerifiedRemedy,
+  WhyNot,
+  whyNot,
+  WhyNotBlocker,
+  type WhyNotBranch,
+  type WhyNotSession,
+  WhyNotState,
+  type WhyNotText,
+  whyNotText,
   WiringRead,
   withheldSentence,
 } from "@qadi/devtools";
@@ -1367,6 +1460,8 @@ import {
   type DiagnosticsRouteOptions,
   diagnosticsRoute,
   PermissionRegistryLive,
+  remediesRoute,
+  type RemediesRouteOptions,
   RequiredPermission,
   RequirePermission,
   guardApi,
@@ -1400,6 +1495,12 @@ const expect = (label: string, actual: unknown, wanted: unknown) => {
   if (actual !== wanted) {
     throw new Error(\`consumer: \${label} was \${String(actual)}, wanted \${String(wanted)}\`);
   }
+};
+
+// A value the run needs to read next, or the failure that names what was missing.
+const required = <T>(value: T | undefined, what: string): T => {
+  if (value === undefined) throw new Error(\`consumer: \${what} was missing\`);
+  return value;
 };
 
 // The Effect path: a held permission allows, an unheld one denies.
@@ -1539,6 +1640,45 @@ expect("devtools timeline", timeline.entries.length, 1);
 expect("devtools verdict", only === undefined ? "missing" : verdictOf(only), "Allow");
 expect("a verdict is displayed as itself", displayOfVerdict("Deny"), "Deny");
 
+// A denial reads as one: \`whyNot\` answers from the recorded trace alone and runs nothing, so a packed consumer reads a
+// denial's branches and a decision that allowed reads as no denial.
+const deniedDecision = await decide(hasPermission(write));
+const deniedStored = new StoredRecord({
+  environment: "Server",
+  record: new DecisionRecord({
+    evaluationId: deniedDecision.evaluationId,
+    at: 1,
+    subjectId: deniedDecision.subjectId,
+    policy: hasPermission(write),
+    outcome: new Decided({ decision: deniedDecision }),
+  }),
+});
+const [deniedEntry] = ingest(emptyTimeline(), deniedStored).entries;
+if (deniedEntry === undefined || only === undefined) throw new Error("consumer: the timeline holds no entry to read");
+const deniedReading: WhyNot = whyNot(deniedEntry);
+expect("a denied decision reads as a denial", deniedReading._tag, "Denied");
+expect("a reading is told from the others by its tag", WhyNot.$is("Denied")(deniedReading) && WhyNot.$is("NotADenial")(whyNot(only)), true);
+expect("an allowed decision reads as no denial", whyNot(only)._tag, "NotADenial");
+if (deniedReading._tag !== "Denied") throw new Error("consumer: a denied decision did not read as a denial");
+const closest: WhyNotBranch = required(deniedReading.branches[0], "a branch of the denial");
+expect("a denial's closest branch is ranked first", closest.rank, 1);
+expect("a denial's summary is worded", whyNotText.summary(deniedReading).length > 0, true);
+expect("a branch line leads with its rank", whyNotText.branchLine(closest).startsWith("1."), true);
+const wording: WhyNotText = whyNotText;
+const undeterminedRow: WhyNotBlocker = WhyNotBlocker.DenyRowUndetermined({ path: "rules[0]", label: "a deny row" });
+expect("a deny row that could not be established is worded as a warning", wording.blocker(undeterminedRow).startsWith("!"), true);
+expect("a blocker is told from the others by its tag", WhyNotBlocker.$is("DenyRowUndetermined")(undeterminedRow), true);
+const calibrationRefusal: CalibrationRefusal = { simulated: "Allow", recorded: "Deny", unseeded: ["clearance"] };
+const notCalibrated: EvaluateAllOutcome = EvaluateAllOutcome.NotCalibrated({ refusal: calibrationRefusal });
+const evaluatedAll: EvaluateAllOutcome = EvaluateAllOutcome.Evaluated({ whyNot: deniedReading });
+expect("a run that was not calibrated carries its refusal, worded", EvaluateAllOutcome.$is("NotCalibrated")(notCalibrated) && wording.calibrationRefusal(calibrationRefusal).fix.startsWith("Fix:"), true);
+expect("a run that evaluated carries the reading", EvaluateAllOutcome.$is("Evaluated")(evaluatedAll), true);
+const remedySuffices: RemedyResult = RemedyResult.VerifiedAllow();
+const verifiedRemedy: VerifiedRemedy = { kind: "single", branchRank: undefined, label: "grant document:write", edits: [], result: remedySuffices };
+const remedyReport: RemedyReport = RemedyReport.Verified({ remedies: [verifiedRemedy], skipped: [] });
+expect("a verified remedy is worded", wording.remedyResult(remedySuffices).length > 0, true);
+expect("a report lists the remedies it verified", RemedyReport.$is("Verified")(remedyReport) && remedyReport.remedies.length === 1, true);
+
 // The feeds are the headless interface (ADR-QD-099's closed map still reaches them from the root). A feed only
 // forks its read, and \`Reading\` is also what a feed that read nothing says, so the entry is asserted too:
 // the fiber is let run for fixed turns (no clock), the way the devtools suite's \`settleTurns\` does.
@@ -1592,11 +1732,13 @@ const modelRead = await Effect.runPromise(
   Effect.scoped(
     Effect.gen(function* () {
       const model = yield* makeDockModel(modelOptions);
-      model.configure({ ...modelInputs, source: sourceFromRecords([stored]) });
+      model.configure({ ...modelInputs, source: sourceFromRecords([stored]), remediesGrant: RemediesGrant.Granted() });
       for (let i = 0; i < 20; i++) yield* Effect.yieldNow;
       const dock: DockSession = model.dock;
       const explorer: ExplorerSession = model.explorer;
       const lens: LensSession = model.lens;
+      const whyNotSession: WhyNotSession = model.whyNot;
+      const whyNotState: WhyNotState = whyNotSession.getSnapshot();
       const questions: ReadableStore<QuestionsSnapshot> = model.questions;
       const services: ReadableStore<ServicesView> = model.services;
       const hydration: ReadableStore<HydrationView> = model.hydration;
@@ -1616,6 +1758,8 @@ const modelRead = await Effect.runPromise(
         gatesAbsent: GatesView.$is("Absent")(questions.getSnapshot().gates),
         questionsAbsent: QuestionsView.$is("Absent")(questions.getSnapshot().questions),
         members: [dock, explorer, services, hydration].length + rows.length + groups.length,
+        granted: RemediesGrant.$is("Granted")(model.remediesGrant.getSnapshot()),
+        noDenial: WhyNotState.$is("NoDenial")(whyNotState),
       };
     }),
   ),
@@ -1629,6 +1773,8 @@ expect("a pick leaves the lens idle", modelRead.idle, true);
 expect("a packed model with no registry says its gates are absent", modelRead.gatesAbsent, true);
 expect("a packed model with no thunk says its questions are absent", modelRead.questionsAbsent, true);
 expect("a packed model's members are nameable", modelRead.members, 4);
+expect("a packed model holds the remedies grant it was configured with", modelRead.granted, true);
+expect("a packed model with nothing selected has no denial to explain", modelRead.noDenial, true);
 expect("a packed model's roles are a held-choice store", rolesAreAHeldChoiceStore, true);
 
 // Both readers of a decision stream bound their live half by \`capacity\` and never the prelude, and refuse a
@@ -2026,6 +2172,18 @@ expect("host cache lookups", cacheOutcomes.join(), "miss,hit");
 expect("host cache walked once", resolverCalls, 1);
 expect("host cache holds one entry", cached.size, 1);
 
+// A scripted reply may wait before it answers: \`PortReply.after\` delays the reply by a duration, so a simulation or a test can
+// state a slow port. The evaluation still allows once the wait is over, and the double saw exactly one request.
+const slowAttributes = scriptedPort(attributeResolverPort, () => PortReply.after(Duration.millis(1), PortReply.answer(5)));
+const waited = await Effect.runPromise(
+  evaluate(needsLookup).pipe(
+    Effect.provide(currentSubjectLayer(alice)),
+    Effect.provide(Layer.mergeAll(slowAttributes.layer, CustomPredicateNone, DecisionHistoryUnknown, EvaluationIdLive, RelationshipResolverNever, SignatureHistoryNone)),
+  ),
+);
+expect("a scripted reply that waits answers once it has waited", waited._tag, "Allow");
+expect("the port that waited was asked once", slowAttributes.calls.length, 1);
+
 // @qadi/core's port registry. Each description states its span and its fixture, so one built from the shipped
 // AttributeResolver description is typed by the whole PortDescription, its last two type arguments the port's span
 // literal and fixture data.
@@ -2370,6 +2528,90 @@ expect("a seen evaluation that asked no port has an empty list of calls", Record
 const reason: NotRetainedReason = "CacheHit";
 expect("a not-retained reason is one of four", ["CacheHit", "Coalesced", "Evicted", "NotCollected"].includes(reason), true);
 
+// The trace of a record: its calls placed on the evaluation's own timeline, the same numbers as a sequence, and the words
+// for both. A record the collector never saw reads as not retained, never as a trace of no calls.
+const answeredOutcome: PortCallOutcome = PortCallOutcome.Answered();
+const evaluationRow: EvaluationRow = { spanId: "span-1", at: 1, durationMillis: 6, outcome: answeredOutcome };
+const timedLog: PortCallLog = {
+  calls: [
+    {
+      _tag: "AttributeResolver",
+      span: "qadi.attribute",
+      traceId: "trace-1",
+      spanId: "call-1",
+      parentSpanId: "span-1",
+      interpreter: undefined,
+      at: 3,
+      durationMillis: 2,
+      outcome: answeredOutcome,
+      subjectId: "alice",
+      attribute: "clearance",
+      resolved: true,
+    },
+  ],
+  dropped: 0,
+  capacity: 200,
+  evaluations: [evaluationRow],
+};
+const seenEntry = required(ingest(emptyTimeline(), new StoredRecord({ environment: "Server", record: seenRecord })).entries[0], "the seen record's entry");
+const timedView: TraceView = traceView(seenEntry, timedLog);
+if (timedView._tag !== "Timed") throw new Error("consumer: a record whose calls were seen did not read as a timed trace");
+const timedTrace: TimedTrace = timedView;
+const placedCall: TraceCall = required(timedTrace.calls[0], "the trace's call");
+expect("a call is placed on its evaluation's own timeline", placedCall.offsetMillis, 2);
+const sequence = sequenceOf(timedTrace);
+expect("a finished call is a call and a return", sequence.messages.map((message) => message._tag).join(), "Call,Return");
+const goingOut: SequenceMessage = required(sequence.messages[0], "the sequence's first message");
+expect("the sequence opens with the call going out", SequenceMessage.$is("Call")(goingOut), true);
+const traceWords: TraceText = traceText;
+expect("a trace is summarised in words", traceWords.summary(timedTrace).endsWith("1 port call"), true);
+expect("a trace's first row is the evaluation", traceWords.evaluateRow(timedTrace).step, "evaluate");
+expect("a record no collector saw reads as not retained", TraceView.$is("NotRetained")(traceView(only, noCalls)), true);
+
+// The raw record is the sink's canonical JSON text, or says why there is none; what a redaction erased is one sentence.
+const rawJson: RawRecordJson = rawRecordJson(only);
+expect("a decision's raw record encodes to JSON text", RawRecordJson.$is("Encoded")(rawJson) && rawJson.text.startsWith("{"), true);
+expect("a redaction's erasure is worded", erasedText(redacted._tag === "Decision" ? redacted.erased : undefined)?.includes("the resource id"), true);
+expect("a record that erased nothing says nothing", erasedText(undefined), undefined);
+
+// Two points of one log compared: the verdict that turned between them, which policy it was, and what the log dropped
+// meanwhile. A pair is never an empty diff when the comparison could not be made.
+const laterDecision = await decide(hasPermission(read));
+const laterStored = new StoredRecord({
+  environment: "Server",
+  record: new DecisionRecord({
+    evaluationId: laterDecision.evaluationId,
+    at: 5,
+    subjectId: laterDecision.subjectId,
+    policy: hasPermission(read),
+    outcome: new Withheld({ kept: "Deny" }),
+  }),
+});
+const comparedLog = ingest(ingest(emptyTimeline(), stored), laterStored);
+const comparedA = required(comparedLog.entries[0], "the earlier point");
+const comparedB = required(comparedLog.entries[1], "the later point");
+const nothingLost: DropLedger = {
+  serverQueue: GapCount.Exact({ count: 0 }),
+  disconnectGap: GapCount.Exact({ count: 0 }),
+  clientRing: GapCount.Exact({ count: 0 }),
+  backgrounded: GapCount.Exact({ count: 0 }),
+};
+const droppedBetween = dropsBetween(dropTotal(nothingLost), dropTotal(unsizedGap));
+expect("a gap of unknown size between two points is at least, never exact", DropTotal.$is("AtLeast")(droppedBetween), true);
+const comparison: TimelineDiff = timelineDiff(comparedLog, entryKey(comparedA), entryKey(comparedB), droppedBetween);
+if (comparison._tag !== "Diff") throw new Error("consumer: two points of one log did not compare");
+const turned: ChangedQuestion = required(comparison.changed[0], "the question that changed");
+const verdictBefore: DiffVerdict = turned.before;
+const changeKind: ChangeKind = turned.kind;
+const samePolicy: PolicyComparison = turned.comparison;
+expect("an allow that was then withheld is a change of verdict", [verdictBefore, turned.after, changeKind].join(), "Allow,Withheld,verdict");
+expect("a question whose policy did not change is compared as one", PolicyComparison.$is("SamePolicy")(samePolicy), true);
+expect("a comparison of a row with itself is no diff", TimelineDiff.$is("SamePoint")(timelineDiff(comparedLog, entryKey(comparedA), entryKey(comparedA), droppedBetween)), true);
+expect("a point the log no longer holds is named", TimelineDiff.$is("PointEvicted")(timelineDiff(comparedLog, "gone", entryKey(comparedB), droppedBetween)), true);
+const diffWords: TimelineDiffText = timelineDiffText;
+expect("a changed question is worded by its subject", diffWords.question(turned).startsWith("alice"), true);
+expect("a diff is summarised in words", diffWords.summary(comparison).length > 0, true);
+
 const unavailable = SourceState.Disconnected({ cause: DisconnectCause.Status({ status: 503 }) });
 expect("a source state says why it disconnected", SourceState.$is("Disconnected")(unavailable) && DisconnectCause.$is("Status")(unavailable.cause) ? unavailable.cause.status : 0, 503);
 const connection: SourceConnection = { current: Effect.succeed(SourceState.Connecting()), changes: Stream.empty };
@@ -2410,13 +2652,22 @@ expect("a diagnostics body that is not JSON is refused", Result.isFailure(decode
 const answering = (status: number, body: string) =>
   Layer.succeed(
     HttpClient.HttpClient,
-    HttpClient.make((request) => Effect.sync(() => HttpClientResponse.fromWeb(request, new Response(body, { status })))),
+    HttpClient.make((request) => Effect.sync(() => HttpClientResponse.fromWeb(request, new Response(status === 204 ? null : body, { status })))),
   );
 const remoteOptions: FetchDiagnosticsOptions = { url: "http://localhost/__diagnostics", httpClient: answering(200, diagnosticsBody) };
 const remoteRead: RemoteDiagnostics = await Effect.runPromise(fetchDiagnostics(remoteOptions));
 expect("a decodable 200 from the diagnostics route is a reading", remoteRead._tag, "Read");
 const remoteRefused: RemoteDiagnostics = await Effect.runPromise(fetchDiagnostics({ ...remoteOptions, httpClient: answering(403, "") }));
 expect("a 403 from the diagnostics route is a refusal that names the status", remoteRefused._tag === "Refused" ? remoteRefused.status : -1, 403);
+// \`fetchRemediesGrant\` grants only for the exact 204 the remedies route answers its permission's holder with; every other
+// answer, a 200 that is some other page included, grants nothing.
+const grantOptions: FetchDiagnosticsOptions = { url: "http://localhost/__remedies", httpClient: answering(204, "") };
+const grantedRead: RemediesGrant = await Effect.runPromise(fetchRemediesGrant(grantOptions));
+expect("an exact 204 from the remedies route grants", RemediesGrant.$is("Granted")(grantedRead), true);
+for (const status of [200, 403, 404]) {
+  const refusedRead: RemediesGrant = await Effect.runPromise(fetchRemediesGrant({ ...grantOptions, httpClient: answering(status, "") }));
+  expect(\`a \${status} from the remedies route grants nothing\`, RemediesGrant.$is("NotGranted")(refusedRead), true);
+}
 const loaded: DevtoolsLoad = { _tag: "Refused", status: 403 };
 expect("a load outcome names the status a refusal was answered", loaded._tag === "Refused" ? loaded.status : -1, 403);
 
@@ -2447,6 +2698,27 @@ const diagnosticsStranger = await diagnosticsHandler(
 expect("another origin gets no access-control header", diagnosticsStranger.headers.get("access-control-allow-origin"), null);
 expect("the diagnostics route refuses an anonymous request", (await diagnosticsHandler(new Request("http://localhost/__diagnostics"))).status, 403);
 expect("a decision stream re-checks its reader every minute", DEFAULT_REAUTH_INTERVAL, "1 minute");
+
+// The remedies route answers a subject its permission names with an empty 204 that no shared cache keeps, and everyone else
+// with the guard's 403: a second mount, behind a permission alice lacks, is the refused viewer.
+const remediesOptions: RemediesRouteOptions = {};
+const RemediesFixtureLayer = Layer.mergeAll(
+  remediesRoute(read, hasPermission(read), remediesOptions),
+  remediesRoute(write, hasPermission(write), { prefix: "/other" }),
+).pipe(
+  Layer.provideMerge(PermissionRegistryLive),
+  Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+  Layer.provideMerge(services),
+  Layer.provideMerge(HttpServer.layerServices),
+);
+const { handler: remediesHandler } = HttpRouter.toWebHandler(RemediesFixtureLayer);
+const remediesGranted = await remediesHandler(new Request("http://localhost/__remedies", { headers: { authorization: "Bearer any" } }));
+expect("the remedies route grants its permission's holder with a 204", remediesGranted.status, 204);
+expect("the grant is one viewer's and no cache keeps it", remediesGranted.headers.get("cache-control"), "private, no-store");
+expect("the grant carries no body", await remediesGranted.text(), "");
+const remediesRefused = await remediesHandler(new Request("http://localhost/other/__remedies", { headers: { authorization: "Bearer any" } }));
+expect("the remedies route refuses a subject without its permission", remediesRefused.status, 403);
+expect("the remedies route refuses an anonymous request", (await remediesHandler(new Request("http://localhost/__remedies"))).status, 403);
 
 // The server preset (\`@qadi/devtools/server\`): one call, and its routes are guarded by the permission it was given.
 const presetDeployment: DevtoolsDeployment = { deployment: "development" };
