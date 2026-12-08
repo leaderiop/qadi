@@ -154,6 +154,7 @@ export type {
   DockModelOptions,
   DockSession,
   DockSnapshot,
+  DockText,
   DraftOrigin,
   DropLedger,
   DropTotal,

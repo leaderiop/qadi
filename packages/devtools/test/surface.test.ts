@@ -75,6 +75,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "displayOfGateState",
   "displayOfNodeStatus",
   "displayOfVerdict",
+  "dockText",
   "dropTotal",
   "dropsBetween",
   "emptyTimeline",

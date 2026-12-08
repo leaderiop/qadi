@@ -1,0 +1,167 @@
+/**
+ * The dock's own words: the labels, sentences and cards the island paints that no decision, trace or diff states.
+ *
+ * They are here and not in `@qadi/devtools-ui` so a second reader of the same views, the CLI or an MCP server
+ * (phase 127), prints the same words (UI-SPEC rule 1, ADR-QD-246, CCR-QD-558). The island's `state/` modules
+ * re-export each of them under the name its tests and panels already use, and its components paint them as
+ * text nodes. A sentence is built from the values it is given and nothing else, so a time arrives already
+ * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
+ *
+ * Only what the Changes tab, the mark and compare controls, the Raw JSON view, the page pause and the trace
+ * columns say is here. The Why not, Simulator and shell labels stay with the island's views of them.
+ */
+import type { TimelineDiffCard } from "./TimelineDiffText.ts";
+
+/** The point a Changes explanation is taken at. */
+type Point = "A" | "B";
+
+/** How a copy of the raw JSON ended, one sentence per way. */
+interface CopySentences {
+  readonly copied: string;
+  readonly unavailable: string;
+  readonly refused: string;
+}
+
+export interface DockText {
+  readonly changes: {
+    /** The card shown with no point A marked. */
+    readonly noComparison: TimelineDiffCard;
+    /** The word a flipped node carries beside its row, in both trees. */
+    readonly flipped: string;
+    /** What a row is when it is an outcome record with no decision. */
+    readonly orphanRow: string;
+    /** The card that says point A is marked, naming its row and evaluation. */
+    readonly marked: (row: string, evaluationId: string) => TimelineDiffCard;
+    /** The disclosure button of a changed question: it hides the two explanations while they show. */
+    readonly disclosure: (open: boolean) => string;
+    readonly openInInspector: (point: Point) => string;
+    readonly clearPoints: string;
+    /** The heading over the scope lines. */
+    readonly scopeHeading: string;
+    /** The accessible name of the two explanations together. */
+    readonly bothExplanations: string;
+    /** The heading of one side's explanation. */
+    readonly at: (point: Point) => string;
+  };
+  readonly points: {
+    /** What the polite region says of a mark or a refused compare. */
+    readonly announcements: {
+      readonly marked: string;
+      readonly cleared: string;
+      readonly needsA: string;
+      readonly otherThanA: string;
+    };
+    /** The reasons a toolbar button cannot act, short enough to share one line with the buttons. */
+    readonly reasons: {
+      readonly noRow: string;
+      readonly needsA: string;
+      readonly otherThanA: string;
+    };
+    /** The mark button's label: it clears point A on the row that is point A. */
+    readonly markLabel: (isPointA: boolean) => string;
+    readonly compareLabel: string;
+  };
+  readonly rawJson: {
+    readonly lead: string;
+    /** The accessible name of the block that holds the text. */
+    readonly blockLabel: string;
+    /** What the view says in place of the block when a record has no encoding. */
+    readonly notEncodable: (reason: string) => string;
+    readonly copyButton: string;
+    readonly selectButton: string;
+    /** What a copy's result says, visible beside the button and announced. */
+    readonly copy: CopySentences;
+  };
+  readonly page: {
+    /** The Inspector's button label, and the strip's. */
+    readonly pause: string;
+    readonly resume: string;
+    /** Said in place of the button for a row whose page state was not kept. */
+    readonly notRecorded: string;
+    /** The lens toggle's reason while the page is paused. */
+    readonly lensPaused: string;
+    /** What the polite region says when the page resumes. */
+    readonly resumed: string;
+    /** `1,000 components could not be shown as they were`, and `1 component could not be shown as it was` for one. */
+    readonly fallback: (unshown: number) => string;
+    /** What the polite region says when the page pauses at `time`: the unshown clause follows when any component fell back. */
+    readonly paused: (time: string, unshown: number) => string;
+    /** What sits under the Inspector's button, and in the polite region, when the page could not be paused. */
+    readonly failed: (reason: string) => string;
+  };
+  readonly trace: {
+    /** The waterfall's column headers, in `traceText`'s row order. */
+    readonly columns: readonly [string, string, string, string];
+  };
+}
+
+/** `one` for exactly one, else `many`. */
+const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
+
+/** The first line of a reason, which can carry a whole cause. */
+const firstLine = (reason: string): string => reason.split("\n", 1)[0]?.trim() ?? "";
+
+const fallback = (unshown: number): string =>
+  `${unshown.toLocaleString("en-US")} ${plural(unshown, "component could", "components could")} not be shown as ${plural(unshown, "it", "they")} ${plural(unshown, "was", "were")}`;
+
+export const dockText: DockText = {
+  changes: {
+    noComparison: {
+      title: "No comparison yet.",
+      body: "Mark one log row as point A, then compare a later row with it. Every question whose decision changed between the two points is listed here, with both explanations.",
+      fix: "Fix: in the Log, focus a row and press m to mark it as point A, then focus a later row and press c to compare. The Mark as point A and Compare with A buttons do the same.",
+    },
+    flipped: "flipped",
+    orphanRow: "an obligation outcome with no decision",
+    marked: (row, evaluationId) => ({
+      title: "Point A is marked.",
+      body: `Point A is ${row}, evaluation ${evaluationId}.`,
+      fix: "Fix: select a later row in the Log and press c, or choose Compare with A.",
+    }),
+    disclosure: (open) => (open ? "Hide both explanations" : "Show both explanations"),
+    openInInspector: (point) => `Open ${point} in inspector`,
+    clearPoints: "Clear points",
+    scopeHeading: "what this covers",
+    bothExplanations: "Both explanations",
+    at: (point) => `At ${point}`,
+  },
+  points: {
+    announcements: {
+      marked: "Point A marked.",
+      cleared: "Point A cleared.",
+      needsA: "Mark a row as point A first.",
+      otherThanA: "Select a row other than point A.",
+    },
+    reasons: {
+      noRow: "Select a row first.",
+      needsA: "Mark point A first.",
+      otherThanA: "Select another row.",
+    },
+    markLabel: (isPointA) => (isPointA ? "Clear point A" : "Mark as point A"),
+    compareLabel: "Compare with A",
+  },
+  rawJson: {
+    lead: "The record exactly as this dock's sink received it, after its redaction.",
+    blockLabel: "Raw JSON of this record",
+    notEncodable: (reason) => `This record cannot be encoded: ${reason}.`,
+    copyButton: "Copy raw JSON",
+    selectButton: "Select JSON",
+    copy: {
+      copied: "Raw JSON copied.",
+      unavailable: "Copying is not available on this page. Select JSON, then copy it with your keyboard or menu.",
+      refused: "The browser refused the copy. Select JSON, then copy it with your keyboard or menu.",
+    },
+  },
+  page: {
+    pause: "Pause page here",
+    resume: "Resume page",
+    notRecorded:
+      "The page's state was not recorded for this row: it arrived before recording started, or its state was dropped to make room.",
+    lensPaused: "The page is paused. Resume it to use the lens.",
+    resumed: "Page resumed.",
+    fallback,
+    paused: (time, unshown) => `Page paused at ${time}${unshown > 0 ? `; ${fallback(unshown)}` : ""}.`,
+    failed: (reason) => `The page could not be paused: ${firstLine(reason)}.`,
+  },
+  trace: { columns: ["step", "starts", "takes", "outcome"] },
+};

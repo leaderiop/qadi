@@ -22,6 +22,7 @@ import {
   DropTotal,
   FAILURE_IS_NOT_A_DENIAL,
   TimelineDiff,
+  dockText,
   dropTotal,
   dropsBetween,
   entryKey,
@@ -70,30 +71,22 @@ export type ChangesView = Data.TaggedEnum<{
 export const ChangesView = Data.taggedEnum<ChangesView>();
 
 /** What the panel draws with no point A marked. */
-export const NO_COMPARISON: ChangesCard = Object.freeze({
-  title: "No comparison yet.",
-  body: "Mark one log row as point A, then compare a later row with it. Every question whose decision changed between the two points is listed here, with both explanations.",
-  fix: "Fix: in the Log, focus a row and press m to mark it as point A, then focus a later row and press c to compare. The Mark as point A and Compare with A buttons do the same.",
-});
+export const NO_COMPARISON: ChangesCard = dockText.changes.noComparison;
 
 /** The word a flipped node carries beside its row, in both trees. */
-export const FLIPPED_WORD = "flipped";
+export const FLIPPED_WORD = dockText.changes.flipped;
 
 const NO_DIFF_CARD = ChangesView.Card({ card: NO_COMPARISON });
 
 /** The question a row names, `{subject} · {action} · {resource}`, or what an outcome record without a decision is. */
 const rowWords = (entry: TimelineEntry): string => {
-  if (entry._tag === "TimelineOrphan") return "an obligation outcome with no decision";
+  if (entry._tag === "TimelineOrphan") return dockText.changes.orphanRow;
   const { subjectId, action, resource } = entry.decision;
   return `${subjectId} · ${action ?? "no action"} · ${resource === undefined ? "none" : resourceText(resource)}`;
 };
 
 /** The card that says point A is marked and what it is. */
-const markedCard = (entry: TimelineEntry): ChangesCard => ({
-  title: "Point A is marked.",
-  body: `Point A is ${rowWords(entry)}, evaluation ${entry.evaluationId}.`,
-  fix: "Fix: select a later row in the Log and press c, or choose Compare with A.",
-});
+const markedCard = (entry: TimelineEntry): ChangesCard => dockText.changes.marked(rowWords(entry), entry.evaluationId);
 
 const cardOf: (diff: Exclude<TimelineDiff, ShownDiff>) => ChangesCard = Match.type<
   Exclude<TimelineDiff, ShownDiff>

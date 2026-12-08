@@ -10,7 +10,7 @@
  */
 import { useMemo, useState } from "react";
 import type { ReactElement } from "react";
-import { entryKey, timelineDiffText } from "@qadi/devtools";
+import { dockText, entryKey, timelineDiffText } from "@qadi/devtools";
 import type { ChangedQuestion, DiffVerdict, DockModel, TimelineDecision } from "@qadi/devtools";
 import {
   ChangesView,
@@ -52,14 +52,15 @@ function VerdictWord({ verdict, point }: { readonly verdict: DiffVerdict; readon
 
 /** One side of an open card: the entry's explanation at that point, the flipped node marked. */
 function Side(props: {
-  readonly heading: "At A" | "At B";
+  readonly point: "A" | "B";
   readonly entry: TimelineDecision;
   readonly flippedPath: string | undefined;
 }): ReactElement {
-  const { heading, entry, flippedPath } = props;
+  const { point, entry, flippedPath } = props;
+  const heading = dockText.changes.at(point);
   const explanation = useMemo(() => explanationOf(entry), [entry]);
   return (
-    <section className="qd-compare-col" aria-label={heading} data-testid={heading === "At A" ? "qadi-compare-a" : "qadi-compare-b"}>
+    <section className="qd-compare-col" aria-label={heading} data-testid={point === "A" ? "qadi-compare-a" : "qadi-compare-b"}>
       <div className="qd-compare-head">{heading}</div>
       {Explanation.$match(explanation, {
         Tree: ({ node }) => (
@@ -100,21 +101,21 @@ function ChangedCard(props: {
       </div>
       <div className="qd-changed-actions">
         <button className="qd-button" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-          {open ? "Hide both explanations" : "Show both explanations"}
+          {dockText.changes.disclosure(open)}
         </button>
         <button className="qd-button" type="button" onClick={() => openIn(sides.a.entry)}>
-          Open A in inspector
+          {dockText.changes.openInInspector("A")}
         </button>
         <button className="qd-button" type="button" onClick={() => openIn(sides.b.entry)}>
-          Open B in inspector
+          {dockText.changes.openInInspector("B")}
         </button>
       </div>
       {open && (
-        <div id={id} className="qd-compare" role="group" aria-label="Both explanations">
+        <div id={id} className="qd-compare" role="group" aria-label={dockText.changes.bothExplanations}>
           {note.line !== undefined && <p className="qd-compare-line">{note.line}</p>}
           <div className="qd-compare-cols">
-            <Side heading="At A" entry={sides.a.entry} flippedPath={note.flippedPath} />
-            <Side heading="At B" entry={sides.b.entry} flippedPath={note.flippedPath} />
+            <Side point="A" entry={sides.a.entry} flippedPath={note.flippedPath} />
+            <Side point="B" entry={sides.b.entry} flippedPath={note.flippedPath} />
           </div>
         </div>
       )}
@@ -139,11 +140,11 @@ function DiffView(props: ChangesPanelProps & { readonly diff: ShownDiff }): Reac
             focusPanel();
           }}
         >
-          Clear points
+          {dockText.changes.clearPoints}
         </button>
       </div>
       <section className="qd-insp-panel" data-testid="qadi-changes-scope">
-        <div className="qd-insp-heading">what this covers</div>
+        <div className="qd-insp-heading">{dockText.changes.scopeHeading}</div>
         {scopeLines(diff).map(({ text, warn }) => (
           <p key={text} className={warn ? "qd-changes-scope-line qd-ink--error" : "qd-changes-scope-line qd-muted"}>
             {text}

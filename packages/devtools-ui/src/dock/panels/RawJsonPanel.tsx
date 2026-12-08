@@ -12,7 +12,7 @@
 import * as Effect from "effect/Effect";
 import { useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { RawRecordJson, rawRecordJson } from "@qadi/devtools";
+import { RawRecordJson, dockText, rawRecordJson } from "@qadi/devtools";
 import type { TimelineEntry } from "@qadi/devtools";
 import { copyText } from "../../Clipboard.ts";
 import type { CopyResult } from "../../Clipboard.ts";
@@ -71,10 +71,10 @@ function Encoded({ text, announce }: { readonly text: string; readonly announce:
       <p className="qd-muted qd-insp-lead">{RAW_JSON_LEAD}</p>
       <div className="qd-raw-json-actions">
         <button className="qd-button" type="button" data-testid="qadi-raw-json-copy" onClick={copy}>
-          Copy raw JSON
+          {dockText.rawJson.copyButton}
         </button>
         <button className="qd-button" type="button" data-testid="qadi-raw-json-select" onClick={select}>
-          Select JSON
+          {dockText.rawJson.selectButton}
         </button>
         {view !== undefined && (
           <span className={TONE_CLASS[view.tone]} data-testid="qadi-raw-json-result">

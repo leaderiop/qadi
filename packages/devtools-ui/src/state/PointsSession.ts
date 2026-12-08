@@ -4,11 +4,11 @@
  * Point A and point B are entry keys, never row indices: an index moves under a row every time a record
  * arrives, a key does not. The session holds nothing else and writes no sink, cache or timeline, so marking
  * and clearing change what the dock draws and nothing a decision was made from (T-124-42). It imports neither
- * React nor Effect UI; the words a reader hears and the buttons' labels and reasons live here so the renderer
- * writes none of its own (INV-QD-478).
+ * React nor Effect UI; the words a reader hears and the buttons' labels and reasons are `dockText`'s, re-exported
+ * here, so the renderer writes none of its own (INV-QD-478).
  */
 import * as Effect from "effect/Effect";
-import { makeExternalStore } from "@qadi/devtools";
+import { dockText, makeExternalStore } from "@qadi/devtools";
 import type { ReadableStore } from "@qadi/devtools";
 
 /** The two marked rows by entry key; `undefined` for a point not marked. */
@@ -21,22 +21,13 @@ export interface Points {
 export const NO_POINTS: Points = Object.freeze({ a: undefined, b: undefined });
 
 /** What the polite region says of a mark or a refused compare. */
-export const announcements = {
-  marked: "Point A marked.",
-  cleared: "Point A cleared.",
-  needsA: "Mark a row as point A first.",
-  otherThanA: "Select a row other than point A.",
-} as const;
+export const announcements = dockText.points.announcements;
 
 /**
  * The reasons a toolbar button cannot act, short enough to share one line with the buttons: the toolbar says the one
  * that applies once, beside both. The polite region says the longer sentences above when a key is refused.
  */
-export const REASONS = {
-  noRow: "Select a row first.",
-  needsA: "Mark point A first.",
-  otherThanA: "Select another row.",
-} as const;
+export const REASONS = dockText.points.reasons;
 
 /** What a toolbar button says: its label, and the reason it cannot act, or `undefined` when it can. */
 export interface PointButton {
@@ -66,7 +57,7 @@ export const pointsReason = (points: Points, selected: string | undefined): stri
 
 /** The mark button for the `selected` row: it clears point A on the row that is point A. */
 export const markButton = (points: Points, selected: string | undefined): PointButton => ({
-  label: selected !== undefined && selected === points.a ? "Clear point A" : "Mark as point A",
+  label: dockText.points.markLabel(selected !== undefined && selected === points.a),
   reason: selected === undefined ? REASONS.noRow : undefined,
 });
 
@@ -75,7 +66,7 @@ export const markButton = (points: Points, selected: string | undefined): PointB
  * one rule (`PointsSession.compare`): a row, then point A, then a row other than point A.
  */
 export const compareButton = (points: Points, selected: string | undefined): PointButton => ({
-  label: "Compare with A",
+  label: dockText.points.compareLabel,
   reason: pointsReason(points, selected),
 });
 

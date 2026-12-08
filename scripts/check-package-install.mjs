@@ -147,6 +147,7 @@ const TYPE_ONLY_PROBES = [
   "DisplayState",
   "DockExplanation",
   "DockPlacement",
+  "DockText",
   "DroppedRecords",
   "EvaluateAllOutcome",
   "EvaluationRow",
@@ -288,6 +289,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "displayOfGateState",
   "displayOfNodeStatus",
   "displayOfVerdict",
+  "dockText",
   "dropTotal",
   "dropsBetween",
   "erasedInputOf",
@@ -1387,6 +1389,8 @@ import {
   type DockModelInputs,
   type DockModelOptions,
   type DockSession,
+  type DockText,
+  dockText,
   type DropLedger,
   DropTotal,
   dropTotal,
@@ -2674,6 +2678,9 @@ expect("an allow that was then withheld is a change of verdict", [verdictBefore,
 expect("a question whose policy did not change is compared as one", PolicyComparison.$is("SamePolicy")(samePolicy), true);
 expect("a comparison of a row with itself is no diff", TimelineDiff.$is("SamePoint")(timelineDiff(comparedLog, entryKey(comparedA), entryKey(comparedA), droppedBetween)), true);
 expect("a point the log no longer holds is named", TimelineDiff.$is("PointEvicted")(timelineDiff(comparedLog, "gone", entryKey(comparedB), droppedBetween)), true);
+const dockWords: DockText = dockText;
+expect("the dock's own words say how a pause ends", dockWords.page.resumed, "Page resumed.");
+expect("a mark button names the row it clears", dockWords.points.markLabel(true), "Clear point A");
 const diffWords: TimelineDiffText = timelineDiffText;
 expect("a changed question is worded by its subject", diffWords.question(turned).startsWith("alice"), true);
 expect("a diff is summarised in words", diffWords.summary(comparison).length > 0, true);

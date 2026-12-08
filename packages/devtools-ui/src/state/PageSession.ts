@@ -15,11 +15,10 @@ import * as Data from "effect/Data";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Semaphore from "effect/Semaphore";
-import { entryKey, makeExternalStore } from "@qadi/devtools";
+import { dockText, entryKey, makeExternalStore } from "@qadi/devtools";
 import type { ReadableStore, TimelineStore } from "@qadi/devtools";
 import { PauseFailed } from "../PagePause.ts";
 import type { LogPositions, PagePause } from "../PagePause.ts";
-import { formatCount, plural } from "./Words.ts";
 
 /** Where the page is: live, being paused, paused at a row's arrival time, or unable to be paused at a row. */
 export type PauseState = Data.TaggedEnum<{
@@ -60,18 +59,17 @@ export const NO_PAGE: { readonly state: ReadableStore<PauseState>; readonly stam
 };
 
 /** The Inspector's button label, and the strip's. */
-export const PAUSE_LABEL = "Pause page here";
-export const RESUME_LABEL = "Resume page";
+export const PAUSE_LABEL = dockText.page.pause;
+export const RESUME_LABEL = dockText.page.resume;
 
 /** Said in place of the button for a row whose page state was not kept. */
-export const NOT_RECORDED =
-  "The page's state was not recorded for this row: it arrived before recording started, or its state was dropped to make room.";
+export const NOT_RECORDED = dockText.page.notRecorded;
 
 /** The lens toggle's reason while the page is paused: the painted copy has no gate to outline. */
-export const LENS_PAUSED = "The page is paused. Resume it to use the lens.";
+export const LENS_PAUSED = dockText.page.lensPaused;
 
 /** What the polite region says when the page resumes. */
-export const RESUMED = "Page resumed.";
+export const RESUMED = dockText.page.resumed;
 
 const two = (n: number): string => String(n).padStart(2, "0");
 
@@ -86,18 +84,13 @@ export const pageTime = (millis: number): string => {
 };
 
 /** `{n} components could not be shown as they were`, `1 component could not be shown as it was` for one. */
-export const fallbackSentence = (unshown: number): string =>
-  `${formatCount(unshown)} ${plural(unshown, "component could", "components could")} not be shown as ${plural(unshown, "it", "they")} ${plural(unshown, "was", "were")}`;
+export const fallbackSentence = dockText.page.fallback;
 
 /** What the polite region says when the page pauses at `at`: the unshown clause follows when any component fell back. */
-export const pausedSentence = (at: number, unshown: number): string =>
-  `Page paused at ${pageTime(at)}${unshown > 0 ? `; ${fallbackSentence(unshown)}` : ""}.`;
-
-/** The first line of a reason, which can carry a whole cause. */
-const firstLine = (reason: string): string => reason.split("\n", 1)[0]?.trim() ?? "";
+export const pausedSentence = (at: number, unshown: number): string => dockText.page.paused(pageTime(at), unshown);
 
 /** What sits under the Inspector's button, and in the polite region, when the page could not be paused. */
-export const failedSentence = (reason: string): string => `The page could not be paused: ${firstLine(reason)}.`;
+export const failedSentence = dockText.page.failed;
 
 /** What the Inspector shows in its actions row for one row. */
 export type PageControl = Data.TaggedEnum<{

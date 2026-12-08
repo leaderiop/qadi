@@ -9,7 +9,7 @@
  *
  * The header's words are `@qadi/devtools`' (`erasedText`) or one literal here; the component paints them.
  */
-import { erasedText, whyNot } from "@qadi/devtools";
+import { dockText, erasedText, whyNot } from "@qadi/devtools";
 import type { TimelineEntry } from "@qadi/devtools";
 import type { CopyResult } from "../Clipboard.ts";
 import { inOrder } from "./Words.ts";
@@ -63,13 +63,13 @@ export const subViewKey = (key: string, current: SubView, available: ReadonlyArr
 };
 
 /** The Raw JSON view's lead. */
-export const RAW_JSON_LEAD = "The record exactly as this dock's sink received it, after its redaction.";
+export const RAW_JSON_LEAD = dockText.rawJson.lead;
 
 /** The accessible name of the block that holds the text. */
-export const RAW_JSON_BLOCK_LABEL = "Raw JSON of this record";
+export const RAW_JSON_BLOCK_LABEL = dockText.rawJson.blockLabel;
 
 /** What the Raw JSON view says in place of the block when a record has no encoding. */
-export const notEncodableText = (reason: string): string => `This record cannot be encoded: ${reason}.`;
+export const notEncodableText = dockText.rawJson.notEncodable;
 
 /** How a copy's result reads: its sentence, visible beside the button and announced, and the ink it is drawn in. */
 export interface CopyView {
@@ -79,12 +79,9 @@ export interface CopyView {
 
 /** One closed row per copy result, so a result the clipboard gains is a compile error until it has words. */
 export const COPY_VIEWS: Readonly<Record<CopyResult, CopyView>> = Object.freeze({
-  Copied: { sentence: "Raw JSON copied.", tone: "muted" },
-  Unavailable: {
-    sentence: "Copying is not available on this page. Select JSON, then copy it with your keyboard or menu.",
-    tone: "warn",
-  },
-  Refused: { sentence: "The browser refused the copy. Select JSON, then copy it with your keyboard or menu.", tone: "warn" },
+  Copied: { sentence: dockText.rawJson.copy.copied, tone: "muted" },
+  Unavailable: { sentence: dockText.rawJson.copy.unavailable, tone: "warn" },
+  Refused: { sentence: dockText.rawJson.copy.refused, tone: "warn" },
 });
 
 /** The ids a sub-view's tab and the one panel carry, derived from the dock's minted panel id so they are unique per mount. */

@@ -9,6 +9,7 @@
  */
 import { useMemo } from "react";
 import type { ReactElement } from "react";
+import { dockText } from "@qadi/devtools";
 import type { DockModel, TimelineEntry } from "@qadi/devtools";
 import {
   SEQUENCE_SCROLLER_LABEL,
@@ -29,7 +30,7 @@ export interface TracePanelProps {
 }
 
 /** The column headers, in `traceText`'s row order. */
-const HEADERS: ReadonlyArray<string> = ["step", "starts", "takes", "outcome"];
+const HEADERS = dockText.trace.columns;
 
 const BAR_CLASS: Readonly<Record<BarKind, string>> = {
   evaluate: "qd-trace-bar qd-trace-bar--evaluate",

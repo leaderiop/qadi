@@ -52,6 +52,8 @@ export type { DiagnosticsReadOptions } from "./model/DiagnosticsWire.ts";
 export { makeDockModel } from "./model/DockModel.ts";
 export type { DockModel, DockModelInputs, DockModelOptions } from "./model/DockModel.ts";
 export type { DockSession, DockSnapshot, TabId } from "./model/DockSession.ts";
+export { dockText } from "./model/DockText.ts";
+export type { DockText } from "./model/DockText.ts";
 export { DropTotal, describeDrops, dropTotal } from "./model/DropLedger.ts";
 export type { DropLedger } from "./model/DropLedger.ts";
 export {
