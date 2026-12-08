@@ -415,6 +415,79 @@ describe("makeTimelineStore", () => {
   });
 });
 
+describe("makeTimelineStore: the live timeline", () => {
+  it("hears an accept while the view is paused, which the shown timeline does not", () => {
+    const store = makeTimelineStore();
+    store.accept(decisionRecord({ evaluationId: "a", at: 100 }));
+    store.setPaused(true);
+    let shown = 0;
+    const heard: Array<number> = [];
+    store.subscribe(() => void (shown += 1));
+    store.live.subscribe(() => void heard.push(store.live.getSnapshot().entries.length));
+    const frozen = store.getSnapshot();
+
+    store.accept(decisionRecord({ evaluationId: "b", at: 200 }));
+
+    assert.deepStrictEqual(heard, [2]);
+    assert.strictEqual(shown, 0);
+    assert.strictEqual(store.getSnapshot(), frozen);
+    assert.strictEqual(store.live.getSnapshot().entries.length, 2);
+  });
+
+  it("tells the live timeline before the shown one, so a stamp is taken before the rows are read", () => {
+    const store = makeTimelineStore();
+    const order: Array<string> = [];
+    store.subscribe(() => void order.push("shown"));
+    store.live.subscribe(() => void order.push("live"));
+
+    store.accept(decisionRecord({ evaluationId: "a", at: 100 }));
+
+    assert.deepStrictEqual(order, ["live", "shown"]);
+  });
+
+  it("moves the shown timeline whatever a live listener throws", () => {
+    const store = makeTimelineStore();
+    store.live.subscribe(() => {
+      throw new Error("host");
+    });
+
+    assert.throws(() => store.accept(decisionRecord({ evaluationId: "a", at: 100 })), "host");
+
+    assert.strictEqual(store.getSnapshot().entries.length, 1);
+    assert.strictEqual(store.live.getSnapshot(), store.getSnapshot());
+  });
+
+  it("publishes a clear and a resize on both, and holds the empty timeline in both", () => {
+    const store = makeTimelineStore();
+    store.accept(decisionRecord({ evaluationId: "a", at: 100 }));
+    store.setPaused(true);
+    let live = 0;
+    store.live.subscribe(() => void (live += 1));
+
+    store.clear();
+    assert.strictEqual(live, 1);
+    assert.strictEqual(store.live.getSnapshot().entries.length, 0);
+
+    store.accept(decisionRecord({ evaluationId: "b", at: 200 }));
+    assert.isTrue(store.resize(5));
+    assert.strictEqual(live, 3);
+    assert.strictEqual(store.live.getSnapshot(), store.getSnapshot());
+    assert.strictEqual(store.live.getSnapshot().capacity, 5);
+  });
+
+  it("is never replaced by a no-op: a duplicate record tells the live timeline nothing", () => {
+    const store = makeTimelineStore();
+    const record = decisionRecord({ evaluationId: "a", at: 100 });
+    store.accept(record);
+    let live = 0;
+    store.live.subscribe(() => void (live += 1));
+
+    store.accept(record);
+
+    assert.strictEqual(live, 0);
+  });
+});
+
 describe("runSource", () => {
   it.effect("drains a backlog into the store", () =>
     Effect.gen(function* () {

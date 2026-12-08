@@ -65,19 +65,32 @@ const keysOf = (timeline: Timeline): ReadonlyArray<string> => timeline.entries.m
 /** A session over a timeline this test grows, with the polite region's words collected. */
 const fixture = (page: PagePause, initial: Timeline = timelineOf(0, 100)) =>
   Effect.gen(function* () {
-    const timeline = makeExternalStore<Timeline>(initial);
+    const shown = makeExternalStore<Timeline>(initial);
+    const live = makeExternalStore<Timeline>(initial);
+    // The store's shape: the live timeline moves with every arrival, the shown one only while the Log is not paused.
+    const timeline = { subscribe: shown.subscribe, getSnapshot: shown.getSnapshot, live: { subscribe: live.subscribe, getSnapshot: live.getSnapshot } };
     const said: Array<string> = [];
     const session = yield* makePageSession(timeline, page);
-    const arrive = (...ids: ReadonlyArray<string>): ReadonlyArray<string> => {
-      timeline.set(
+    const fold = (store: typeof live, ids: ReadonlyArray<string>): void =>
+      store.set(
         ingestAll(
-          timeline.getSnapshot(),
+          store.getSnapshot(),
           ids.map((id) => stored(id, 0)),
         ),
       );
-      return keysOf(timeline.getSnapshot());
+    const arrive = (...ids: ReadonlyArray<string>): ReadonlyArray<string> => {
+      fold(live, ids);
+      fold(shown, ids);
+      return keysOf(shown.getSnapshot());
     };
-    return { session, timeline, said, announce: (text: string) => void said.push(text), arrive };
+    // Arrivals under a paused Log: the live timeline moves and the shown one stands still.
+    const arriveFrozen = (...ids: ReadonlyArray<string>): ReadonlyArray<string> => {
+      fold(live, ids);
+      return keysOf(live.getSnapshot());
+    };
+    // The Log resumes: the shown timeline catches up with the live one.
+    const resumeLog = (): void => shown.set(live.getSnapshot());
+    return { session, timeline, said, announce: (text: string) => void said.push(text), arrive, arriveFrozen, resumeLog };
   });
 
 /** The row the page is paused at, or `undefined` for a page that is not paused. */
@@ -170,6 +183,39 @@ describe("makePageSession: stamps (BEH-QD-992, ADR-QD-246)", () => {
       // Holding it again after the page has recorded does not stamp it: it was held before recording.
       arrive("later");
       assert.isUndefined(stampOf(session, early ?? ""));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("stamps an entry that arrives under a paused Log when it arrives, not when the Log resumes", () =>
+    Effect.gen(function* () {
+      const { page, setLatest } = fakePage({ latest: 3 });
+      yield* TestClock.setTime(AT_14_03);
+      const { session, arrive, arriveFrozen, resumeLog } = yield* fixture(page);
+      arrive("shown");
+
+      setLatest(8);
+      yield* TestClock.adjust("2 seconds");
+      const [, late = ""] = arriveFrozen("late");
+      // The page moves on while the Log stays paused, and the Log is then resumed.
+      setLatest(20);
+      yield* TestClock.adjust("30 seconds");
+      resumeLog();
+
+      assert.deepStrictEqual(stampOf(session, late), { positions: positionsOf(8), at: AT_14_03 + 2000 });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps the stamp of a row the paused Log still shows after the live timeline evicted it", () =>
+    Effect.gen(function* () {
+      const { page } = fakePage({ latest: 1 });
+      const { session, arrive, arriveFrozen, resumeLog } = yield* fixture(page, emptyTimeline({ capacity: 2 }));
+      const [first = ""] = arrive("a");
+      arrive("b");
+      // Two more arrivals under the pause push `a` out of the live timeline; the shown one still holds it.
+      arriveFrozen("c", "d");
+      assert.isDefined(stampOf(session, first));
+      resumeLog();
+      assert.isUndefined(stampOf(session, first));
     }).pipe(Effect.scoped),
   );
 

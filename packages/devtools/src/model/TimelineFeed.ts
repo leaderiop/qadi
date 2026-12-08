@@ -192,6 +192,7 @@ export function effectiveCapacity(capacity: number | undefined): number {
  */
 export const idleTimeline: TimelineStore = {
   ...idleStore(EMPTY_AT_DEFAULT_BOUND),
+  live: idleStore(EMPTY_AT_DEFAULT_BOUND),
   paired: () => NO_PAIRED_ROWS,
   pairCount: () => 0,
   accept: () => {},

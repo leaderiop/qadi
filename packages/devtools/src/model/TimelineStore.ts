@@ -22,7 +22,7 @@ import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import type { Source, SourceConnection } from "./Source.ts";
-import { makeExternalStore } from "./ExternalStore.ts";
+import { makeExternalStore, type ReadableStore } from "./ExternalStore.ts";
 import { applyChange, emptyPairIndex, indexedCount, pairedRows } from "./PairIndex.ts";
 import type { PairedEntry } from "./Pairing.ts";
 import { emptyTimeline, ingestMany, type Timeline } from "./Timeline.ts";
@@ -38,6 +38,17 @@ export interface TimelineStore {
    * identity and would otherwise re-render on every replayed frame.
    */
   readonly getSnapshot: () => Timeline;
+  /**
+   * The live timeline: what `getSnapshot` holds while the view is not paused, and what has arrived so far
+   * while it is.
+   *
+   * A reader that records the moment an entry arrived (a stamp of the page's log position, of the drop
+   * ledger) listens here: the shown timeline stands still under a pause, so an entry that arrives meanwhile
+   * would be first seen when the pause ends, and stamped with that later moment. It publishes before the shown
+   * timeline does, so a stamp is taken before any reader of the shown timeline looks for it, and it changes with
+   * every accept, `clear` and `resize` the shown timeline does.
+   */
+  readonly live: ReadableStore<Timeline>;
   /**
    * The rows of `getSnapshot()`, each told what else shares its evaluation (DVMOD-01).
    *
@@ -122,6 +133,8 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
   let lost = 0;
   // What is rendered: the live timeline, or the one the pause froze.
   const view = makeExternalStore<Timeline>(timeline);
+  // The live timeline, whatever a pause shows: told before `view`, so a reader stamps before the rows are read.
+  const arrivals = makeExternalStore<Timeline>(timeline);
 
   const acceptMany = (records: ReadonlyArray<StoredRecord>): void => {
     const change = ingestMany(timeline, records);
@@ -131,15 +144,22 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
     if (change.timeline === timeline) return;
     index = applyChange(index, change);
     timeline = change.timeline;
-    if (frozen !== undefined) return;
-    liveRows = pairedRows(index, timeline);
-    view.set(timeline);
+    const shown = frozen === undefined;
+    if (shown) liveRows = pairedRows(index, timeline);
+    try {
+      arrivals.set(timeline);
+    } finally {
+      // A listener that throws on the arrival stops no one: the shown timeline still moves.
+      if (shown) view.set(timeline);
+    }
   };
 
   return {
     subscribe: view.subscribe,
 
     getSnapshot: view.getSnapshot,
+
+    live: { subscribe: arrivals.subscribe, getSnapshot: arrivals.getSnapshot },
 
     paired: () => frozen?.rows ?? liveRows,
 
@@ -156,7 +176,11 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
       index = emptyPairIndex;
       liveRows = NO_PAIRED_ROWS;
       frozen = undefined;
-      view.publish(timeline);
+      try {
+        arrivals.publish(timeline);
+      } finally {
+        view.publish(timeline);
+      }
     },
 
     resize: (capacity) => {
@@ -167,7 +191,11 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
       liveRows = NO_PAIRED_ROWS;
       frozen = undefined;
       // `publish`, not `set`: a capacity change notifies whatever the value's identity.
-      view.publish(next);
+      try {
+        arrivals.publish(next);
+      } finally {
+        view.publish(next);
+      }
       return true;
     },
 

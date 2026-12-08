@@ -8,12 +8,12 @@
  * a trace, writes the timeline or a sink, or matches a record the diff left unkeyed (T-124-43, T-124-44). The
  * session imports neither React nor Effect UI.
  *
- * **What the diff says was dropped.** A reading of the ledger is taken when the dock first holds an entry: each
- * entry the timeline newly holds is stamped with the ledger's total at that moment, so the records lost between
- * two points is the later stamp less the earlier (`dropsBetween`). An entry the dock already held when the
- * session started is stamped `AtLeast` the count then, because what was lost before it is not known. Stamps are
- * kept only for entries the timeline still holds, so they are bounded by the timeline and not by how long the
- * dock stays open.
+ * **What the diff says was dropped.** A reading of the ledger is taken when an entry arrives: each entry the live
+ * timeline newly holds is stamped with the ledger's total at that moment, whether or not the Log is paused, so the
+ * records lost between two points is the later stamp less the earlier (`dropsBetween`). An entry the dock already
+ * held when the session started is stamped `AtLeast` the count then, because what was lost before it is not known.
+ * Stamps are kept only for entries the live or the shown timeline still holds, so they are bounded by the timeline
+ * and not by how long the dock stays open.
  */
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
@@ -42,6 +42,7 @@ import type {
   Timeline,
   TimelineDecision,
   TimelineEntry,
+  TimelineStore,
 } from "@qadi/devtools";
 import { announcements } from "./PointsSession.ts";
 import type { PointsSession } from "./PointsSession.ts";
@@ -201,10 +202,11 @@ export interface CompareResult {
  * What the session reads of the dock model: the shown timeline, the drop ledger and the tab it switches.
  *
  * The model satisfies it as it is; naming only these three keeps a test from building a whole model to
- * script a ledger.
+ * script a ledger. The timeline's live store is where a stamp is taken, so a row that arrives under a paused Log
+ * is stamped when it arrives.
  */
 export interface ChangesModel {
-  readonly timeline: ReadableStore<Timeline>;
+  readonly timeline: Pick<TimelineStore, "getSnapshot" | "live" | "subscribe">;
   readonly drops: ReadableStore<DropLedger>;
   readonly dock: { readonly setTab: (tab: TabId) => void };
 }
@@ -232,19 +234,23 @@ export const makeChangesSession = Effect.fn("qadi.devtoolsUi.makeChangesSession"
 ) {
   const stamps = new Map<string, DropTotal>();
 
-  const stampAll = (timeline: Timeline, held: boolean): void => {
+  // Stamps the entries of the live timeline not yet stamped with the ledger's total now, and keeps a stamp for the
+  // entries the live or the shown timeline holds: a row the paused Log still shows keeps its stamp.
+  const stampAll = (held: boolean): void => {
     const total = dropTotal(model.drops.getSnapshot());
     // Held before the session started: what was lost before it is not known, so the stamp is a lower bound.
     const stamp = held ? DropTotal.AtLeast({ count: total.count }) : total;
     const present = new Set<string>();
-    for (const entry of timeline.entries) {
-      const key = entryKey(entry);
-      present.add(key);
-      if (!stamps.has(key)) stamps.set(key, stamp);
+    for (const timeline of [model.timeline.live.getSnapshot(), model.timeline.getSnapshot()]) {
+      for (const entry of timeline.entries) {
+        const key = entryKey(entry);
+        present.add(key);
+        if (!stamps.has(key)) stamps.set(key, stamp);
+      }
     }
     for (const key of stamps.keys()) if (!present.has(key)) stamps.delete(key);
   };
-  stampAll(model.timeline.getSnapshot(), true);
+  stampAll(true);
 
   const stampOf = (key: string): DropTotal => stamps.get(key) ?? DropTotal.AtLeast({ count: 0 });
 
@@ -273,8 +279,10 @@ export const makeChangesSession = Effect.fn("qadi.devtoolsUi.makeChangesSession"
   const store = makeExternalStore<ChangesView>(viewOf());
   const refresh = (): void => store.set(viewOf());
   const releases = [
+    // An arrival is stamped as it happens, shown or not; the shown timeline moving is what the diff is redrawn for.
+    model.timeline.live.subscribe(() => stampAll(false)),
     model.timeline.subscribe(() => {
-      stampAll(model.timeline.getSnapshot(), false);
+      stampAll(false);
       refresh();
     }),
     points.points.subscribe(refresh),

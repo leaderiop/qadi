@@ -16,7 +16,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Semaphore from "effect/Semaphore";
 import { entryKey, makeExternalStore } from "@qadi/devtools";
-import type { ReadableStore, Timeline } from "@qadi/devtools";
+import type { ReadableStore, TimelineStore } from "@qadi/devtools";
 import { PauseFailed } from "../PagePause.ts";
 import type { LogPositions, PagePause } from "../PagePause.ts";
 import { formatCount, plural } from "./Words.ts";
@@ -139,12 +139,13 @@ export interface PageSession {
 /**
  * Builds the session in the caller's scope; closing the scope resumes a paused page, once.
  *
- * Stamps follow the timeline: an entry first held while the page had recorded nothing has none, and one that
- * leaves the timeline loses its stamp. Pause and resume are serialised, so a resume asked for during a pause
- * runs after it and the page is never left painted behind a state that says it is live.
+ * Stamps follow the timeline and are taken at arrival: an entry first held while the page had recorded nothing
+ * has none, one that arrives while the Log is paused is stamped then and not when the Log resumes, and one that
+ * leaves both the live and the shown timeline loses its stamp. Pause and resume are serialised, so a resume asked
+ * for during a pause runs after it and the page is never left painted behind a state that says it is live.
  */
 export const makePageSession = Effect.fn("qadi.devtoolsUi.makePageSession")(function* (
-  timeline: ReadableStore<Timeline>,
+  timeline: Pick<TimelineStore, "getSnapshot" | "live" | "subscribe">,
   page: PagePause,
 ) {
   const clock = yield* Clock.Clock;
@@ -158,23 +159,33 @@ export const makePageSession = Effect.fn("qadi.devtoolsUi.makePageSession")(func
   let resuming = false;
 
   const sync = (): void => {
-    const positions = page.latest();
     const now = clock.currentTimeMillisUnsafe();
+    // Read lazily: the log is scanned only when an entry arrived, not on every publish.
+    let positions: LogPositions | undefined;
+    const fresh = (): Stamp | undefined => {
+      positions ??= page.latest();
+      return positions.size === 0 ? undefined : { positions, at: now };
+    };
     const next = new Map<string, Stamp | undefined>();
     const stamped = new Map<string, Stamp>();
-    for (const entry of timeline.getSnapshot().entries) {
-      const key = entryKey(entry);
-      const stamp = held.has(key) ? held.get(key) : positions.size === 0 ? undefined : { positions, at: now };
-      next.set(key, stamp);
-      if (stamp !== undefined) stamped.set(key, stamp);
+    // The live timeline is read first and is where a stamp is taken: an entry that arrives under a paused Log is
+    // stamped now, not when the Log resumes. The shown timeline keeps its entries stamped while it still shows them.
+    for (const source of [timeline.live.getSnapshot(), timeline.getSnapshot()]) {
+      for (const entry of source.entries) {
+        const key = entryKey(entry);
+        if (next.has(key)) continue;
+        const stamp = held.has(key) ? held.get(key) : fresh();
+        next.set(key, stamp);
+        if (stamp !== undefined) stamped.set(key, stamp);
+      }
     }
     held = next;
     const before = stamps.getSnapshot();
     if (stamped.size !== before.size || [...stamped].some(([key, stamp]) => before.get(key) !== stamp)) stamps.set(stamped);
   };
   sync();
-  const release = timeline.subscribe(sync);
-  yield* Effect.addFinalizer(() => Effect.sync(release));
+  const releases = [timeline.live.subscribe(sync), timeline.subscribe(sync)];
+  yield* Effect.addFinalizer(() => Effect.sync(() => releases.forEach((release) => release())));
   yield* Effect.addFinalizer(() =>
     pausing || PauseState.$is("Paused")(state.getSnapshot())
       ? turn.withPermits(1)(page.resume).pipe(Effect.andThen(Effect.sync(() => state.set(LIVE))))

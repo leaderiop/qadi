@@ -54,11 +54,31 @@ const ledgerOf = (clientRing: number): DropLedger => ({
 });
 
 /**
+ * The timeline store's shape over two stores: `set` moves the shown and the live timeline together, as an
+ * accept does while the Log is not paused, and `setLive` moves only the live one, as an accept does under a pause.
+ */
+const timelineStore = (start: Timeline) => {
+  const shown = makeExternalStore<Timeline>(start);
+  const live = makeExternalStore<Timeline>(start);
+  return {
+    subscribe: shown.subscribe,
+    getSnapshot: shown.getSnapshot,
+    live: { subscribe: live.subscribe, getSnapshot: live.getSnapshot },
+    set: (next: Timeline) => {
+      live.set(next);
+      shown.set(next);
+    },
+    setLive: live.set,
+    showLive: () => shown.set(live.getSnapshot()),
+  };
+};
+
+/**
  * A session over a scripted model: the shown timeline and the ledger are stores the test sets, `tabs` records each
  * switch, and `points` is the real points session unless the test hands it a store of its own.
  */
 const open = (start: Timeline = timelineOf([])) => {
-  const timeline = makeExternalStore<Timeline>(start);
+  const timeline = timelineStore(start);
   const drops = makeExternalStore<DropLedger>(ledgerOf(0));
   const tabs: Array<TabId> = [];
   const scope = Scope.makeUnsafe();
@@ -132,7 +152,7 @@ describe("the Changes view's cards (BEH-QD-988)", () => {
 
   it("reads SamePoint when both points are one row, which the session never makes but a store can hold", () => {
     const base = timelineOf([denied("ev-a", 1)]);
-    const timeline = makeExternalStore<Timeline>(base);
+    const timeline = timelineStore(base);
     const pointStore = makeExternalStore<Points>({ a: keyOf(base, "ev-a"), b: keyOf(base, "ev-a") });
     const scope = Scope.makeUnsafe();
     const session = Effect.runSync(
@@ -324,6 +344,22 @@ describe("what was dropped between the two points (BEH-QD-988, INV-QD-470)", () 
     const diff = diffOf(steps.changes.view.getSnapshot());
     expect(diff.earlier).toBe("B");
     expect(diff.dropped).toMatchObject({ _tag: "Exact", count: 1 });
+  });
+
+  it("stamps an entry that arrives under a paused Log when it arrives, so the loss between two rows is exact", () => {
+    const steps = run(({ timeline, drops }) => {
+      drops.set(ledgerOf(2));
+      timeline.setLive(ingestAll(timeline.getSnapshot(), [allowed("ev-b", 2)]));
+      drops.set(ledgerOf(7));
+      timeline.setLive(ingestAll(timeline.live.getSnapshot(), [allowed("ev-c", 3)]));
+      // Records are lost after both arrived, and then the Log is resumed: those are not lost between them.
+      drops.set(ledgerOf(40));
+      timeline.showLive();
+    });
+    steps.points.mark(keyOf(steps.timeline.getSnapshot(), "ev-b"));
+    steps.changes.compare(keyOf(steps.timeline.getSnapshot(), "ev-c"));
+
+    expect(diffOf(steps.changes.view.getSnapshot()).dropped).toMatchObject({ _tag: "Exact", count: 5 });
   });
 
   it("forgets the stamp of an entry the timeline evicted, so one held again is stamped afresh", () => {
