@@ -22,6 +22,14 @@
  * The body reads `DevtoolsTimeTravel` with `Effect.serviceOption` in its own context and, when `devtoolsTimeTravel()`
  * was provided, mounts with the page's pause (ADR-QD-246, BEH-QD-992). The pause is fixed at mount, so a host that
  * adds the layer later remounts the dock; it is no arg and no `MountDevtoolsOptions` field.
+ *
+ * **The dock belongs in a root of its own.** A pause hides every root registered with the page, so a dock inside
+ * one is hidden with its own Resume control. The usage above is therefore for a second root, mounted with
+ * `BrowserHost.Controllables` overridden by a no-op and `MessageLog` by `MessageLog.noop`, and sharing the one
+ * `devtoolsTimeTravel()` value the app's root was built with: a second call builds a second, unrelated log, and
+ * every row would read "not recorded". A pause that would leave the dock unseen is undone and fails with that
+ * reason (the dock's own node is checked after the pause). The README's Effect UI time-travel section shows the
+ * whole arrangement.
  */
 import { GatePolicy, gateKeyOf } from "@qadi/core";
 import type { GateRegistry, Policy, PolicyCatalog } from "@qadi/core";
@@ -33,6 +41,8 @@ import * as Stream from "effect/Stream";
 import { Component, Mount } from "effect/ui";
 import { mountDevtoolsWith } from "../MountDevtools.ts";
 import type { MountDevtoolsOptions } from "../Options.ts";
+import { PauseFailed } from "../PagePause.ts";
+import type { PagePause } from "../PagePause.ts";
 import { DevtoolsTimeTravel } from "./TimeTravelService.ts";
 
 /** What the questions derivation reads of a catalog: any `PolicyCatalog`, whatever policies it names, is one. */
@@ -100,6 +110,29 @@ const sameArgs = (a: object, b: object): boolean => {
   return before.length === after.size && before.every(([key, value]) => after.has(key) && Object.is(after.get(key), value));
 };
 
+/**
+ * The page's pause for a dock on `node`: a pause that leaves the dock itself unseen is undone and refused.
+ *
+ * `pauseAt` hides every root registered with the page, and a dock mounted inside one of them is hidden with
+ * its own Resume control, so the page would stay painted with nothing on screen to bring it back. Such a pause
+ * is resumed at once and fails with the reason, which the dock shows under its Pause button.
+ */
+const guarded = (node: Element, page: PagePause): PagePause => ({
+  ...page,
+  pauseAt: (at) =>
+    page.pauseAt(at).pipe(
+      Effect.flatMap((report) =>
+        node.isConnected && node.checkVisibility()
+          ? Effect.succeed(report)
+          : page.resume.pipe(
+              Effect.andThen(
+                Effect.fail(new PauseFailed({ reason: "the dock is inside the page it pauses; mount it in a root of its own" })),
+              ),
+            ),
+      ),
+    ),
+});
+
 /** The mount that puts the Qadi devtools dock on the element it is given to. */
 export const devtoolsMount = Mount.make(
   "QadiDevtools",
@@ -108,7 +141,7 @@ export const devtoolsMount = Mount.make(
     Effect.gen(function* () {
       const page = Option.getOrUndefined(yield* Effect.serviceOption(DevtoolsTimeTravel))?.page;
       const handle = yield* Effect.acquireRelease(
-        Effect.sync(() => mountDevtoolsWith(node, { ...optionsOf(args), page })),
+        Effect.sync(() => mountDevtoolsWith(node, { ...optionsOf(args), page: page === undefined ? undefined : guarded(node, page) })),
         (mounted) => Effect.sync(() => mounted.unmount()),
       );
       // `changes` starts a reader with the args of now, which the island was just handed.
