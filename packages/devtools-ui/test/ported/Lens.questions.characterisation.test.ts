@@ -173,6 +173,8 @@ describe("the lens over the questions store, through the dock", () => {
     assert.deepStrictEqual(held, mounted, "across the highlight, the publishes and picking");
 
     dock.handle.unmount();
+    // The React root is unmounted a microtask after the scope closes, out of any host's commit.
+    await inAct(() => Promise.resolve());
     assert.deepStrictEqual(held, { lens: 0, questions: 0 }, "after unmount");
   });
 });

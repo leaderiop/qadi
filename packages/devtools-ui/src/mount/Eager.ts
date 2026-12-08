@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import { hostedDockRenderer } from "../dock/Renderer.tsx";
+import { dockRenderer } from "../dock/Renderer.tsx";
 import { mountIsland, nextFrame, SELECTED_TAB } from "../Mount.ts";
 import type { IslandOptions } from "../IslandOptions.ts";
 import type { OpenedMount } from "../MountRecord.ts";
@@ -14,7 +14,7 @@ import type { DevtoolsHandle } from "../Options.ts";
  * `@qadi/devtools-ui` resolves it under the `development` condition (ADR-QD-245, DVPRE-03).
  */
 export const mountDevtools = (element: Element, options: IslandOptions): DevtoolsHandle =>
-  mountIsland(element, options, hostedDockRenderer);
+  mountIsland(element, options, dockRenderer);
 
 // shortcut: a dock that has drawn no tab after this many frames is left unfocused; raise it if a slow first draw is measured.
 const FOCUS_FRAMES = 10;
@@ -32,7 +32,7 @@ export const mountOpened: OpenedMount = (element, options, focusIf) => {
   const handle = mountIsland(element, options, {
     render: (input) => {
       root = input.root;
-      return hostedDockRenderer.render(input);
+      return dockRenderer.render(input);
     },
   });
   handle.open();

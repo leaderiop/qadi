@@ -37,15 +37,15 @@ const viewportOf = (root: ShadowRoot): ViewportStores => {
 };
 
 /**
- * The dock's renderer; `hosted` says the island's unmount may run inside a host's own React commit.
+ * The dock's renderer, the one every mount binds the island to.
  *
  * A host's React refuses (and in development logs) a synchronous unmount of another root while it is committing, which
- * is where a wrapper's layout-effect cleanup and a subject change's `configure` run. A hosted renderer unmounts its React
- * root once that commit is done and releases everything else at once, so the host and the container are gone
- * synchronously and a StrictMode remount finds a fresh host. The other unmounts the root in the finalizer, for a caller
- * that is outside any commit and reads the dock gone when `unmount` returns.
+ * is where a wrapper's layout-effect cleanup and a subject change's `configure` run. So the React root is unmounted
+ * once that commit is done, and everything else is released at once: the host and the container are gone
+ * synchronously and a StrictMode remount finds a fresh host. A caller that reads the dock's subscriptions gone
+ * waits one microtask after `unmount`.
  */
-const rendererOf = (hosted: boolean): IslandRenderer => ({
+export const dockRenderer: IslandRenderer = {
   render: Effect.fn("qadi.devtoolsUi.render")(function* ({ root, model, sessions }: IslandInput) {
     const announcer = yield* makeAnnouncer(model);
     const ids: ShellIds = {
@@ -80,13 +80,7 @@ const rendererOf = (hosted: boolean): IslandRenderer => ({
         react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} points={points} changes={changes} />);
         return react;
       }),
-      (react) => Effect.sync(() => (hosted ? queueMicrotask(() => react.unmount()) : react.unmount())),
+      (react) => Effect.sync(() => queueMicrotask(() => react.unmount())),
     );
   }),
-});
-
-/** The renderer the harness and the package's own tests bind the island to: the root goes with the scope. */
-export const dockRenderer: IslandRenderer = rendererOf(false);
-
-/** The renderer the public mounts bind the island to: a host may unmount the dock from inside its own commit. */
-export const hostedDockRenderer: IslandRenderer = rendererOf(true);
+};
