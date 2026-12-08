@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-28-PLAN.md
-last_updated: "2026-12-08T03:41:59.736Z"
+stopped_at: "124-27 partial: surface compare equal (42), gate green except 4 plain-page e2e expectations awaiting owner"
+last_updated: "2026-12-08T05:00:37.662Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 2c479a82553b1fba58d3be5fe7d437ae1126cb93
+state_head: f9a609bf19837faf65f3c86d2c98992a05a7fabf
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 121
+  completed_plans: 122
   percent: 44
 ---
 
@@ -34,7 +34,7 @@ Plan: 28 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 120/122 planned plans executed (phase 124: 26/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 121/122 planned plans executed (phase 124: 27/28)
 
 
 ## Performance Metrics
@@ -2330,6 +2330,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 122] `scripts/check-dod-table.mjs` cannot catch a paragraph that names both the right and the wrong step, nor a step range.
 - [Phase 123] Review closed: 0 critical, 4 warnings and 10 info all fixed over two iterations (18 commits); regression at 7b092ec05: every `pnpm check` step exit 0, nine mutation runs 92.02–98.97; verification passed 5/5; security 52/52 closed; validation compliant; UI review 20/24 (raw `16px` pill inset, 10-frame focus cap, for Phase 128).
 - [Phase 123] IN-10 has no dedicated test; the plain-page example builds its gate registry in every build mode (its production globals check passes).
+- 124-27: four plain-page e2e expectations (a11y.spec.ts x2, isolation.spec.ts, keyboard.spec.ts) fail after the Inspector sub-view tablist and Log changes; owner approval needed to update them. All else in the merge gate and all nine mutation runs pass.
 
 ### Roadmap Evolution
 
@@ -2363,8 +2364,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-08T03:41:59.296Z
-Stopped at: Completed 124-28-PLAN.md
+Last session: 2026-12-08T05:00:37.078Z
+Stopped at: 124-27 partial: surface compare equal (42), gate green except 4 plain-page e2e expectations awaiting owner
 Resume file: None
 
 ## Operator Next Steps
