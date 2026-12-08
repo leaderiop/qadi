@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-22-PLAN.md
-last_updated: "2026-12-08T02:49:06.238Z"
+stopped_at: Completed 124-28-PLAN.md
+last_updated: "2026-12-08T03:41:59.736Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 4eadaf83d770c8b1b044d26668a29108167f60ce
+state_head: 2c479a82553b1fba58d3be5fe7d437ae1126cb93
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 120
+  completed_plans: 121
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 27 of 28
+Plan: 28 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 119/122 planned plans executed (phase 124: 25/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 120/122 planned plans executed (phase 124: 26/28)
 
 
 ## Performance Metrics
@@ -1176,6 +1176,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase QD-124 P26 | 12 min | 2 tasks | 12 files |
 | Phase 124 P21 | 12 min | 3 tasks | 20 files |
 | Phase 124 P22 | 22 min | 3 tasks | 18 files |
+| Phase 124 P28 | 62 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -2232,6 +2233,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: 124-21: the time-travel canary passed against effect 4.2.0, so the deferral unit ships; recordedAt folds queries by name; a paused root reads only its own session's entries; gate 14 proves #timeTravel's two resolutions in check 3g (decided autonomously)
 - [Phase 124]: The page pause is read once from a mount's first options and never from a later configure; a pause that moves another keeps Paused at the old row until the new one lands; pause and resume run under one Semaphore turn so a resume during a pause runs after it and a closing scope waits for it — ADR-QD-246, 124-22: a paused page never outlives the reviewer's session (T-124-17)
 - [Phase 124]: Plan 28: a dock mounted inside a paused Effect UI root is hidden with that root's container, so the dock must sit in a root the time travel does not register — 124-22 tracer mounts the dock on a page of its own; an element onMount inside the paused page vanishes on the first pause
+- [Phase 124]: 124-28: the Effect UI newsroom's development dock mounts in a root of its own (DevtoolsApart) so a page pause, which hides the paused root's container, never hides the dock; devtoolsTimeTravel is Layer.Layer<never> in the spec
 
 ### Pending Todos
 
@@ -2361,8 +2363,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-08T02:49:01.593Z
-Stopped at: Completed 124-22-PLAN.md
+Last session: 2026-12-08T03:41:59.296Z
+Stopped at: Completed 124-28-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
