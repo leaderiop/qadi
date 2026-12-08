@@ -7,6 +7,7 @@ import {
   clampSize,
   dragSize,
   lensControl,
+  lensLeaves,
   makeShellSessions,
   nextTheme,
   placeShell,
@@ -226,5 +227,28 @@ describe("lensControl (DVISL-07, INV-QD-478)", () => {
       title: "No gate registry was handed to the dock, so there is nothing to pick.",
       action: "None",
     });
+  });
+});
+
+describe("lensControl and lensLeaves while the page is paused (DVEXP-06, BEH-QD-992, T-124-45)", () => {
+  const REASON = "The page is paused. Resume it to use the lens.";
+
+  it("disables the lens with the paused reason, whether it was picking, showing a popover or idle", () => {
+    for (const [picking, popover] of [[false, false], [true, false], [false, true]] as const) {
+      expect(lensControl(true, picking, popover, true)).toMatchObject({ disabled: true, title: REASON, action: "None" });
+    }
+  });
+
+  it("keeps the unhanded registry's reason first, and an unpaused page as it was", () => {
+    expect(lensControl(false, false, false, true).title).toBe("No gate registry was handed to the dock, so there is nothing to pick.");
+    expect(lensControl(true, false, false, false)).toEqual(lensControl(true, false, false));
+  });
+
+  it("leaves a picking lens, else closes an open popover, and does nothing for a page that is not paused", () => {
+    expect(lensLeaves(true, true, false)).toBe("Toggle");
+    expect(lensLeaves(true, true, true)).toBe("Toggle");
+    expect(lensLeaves(true, false, true)).toBe("ClosePopover");
+    expect(lensLeaves(true, false, false)).toBe("None");
+    expect(lensLeaves(false, true, true)).toBe("None");
   });
 });

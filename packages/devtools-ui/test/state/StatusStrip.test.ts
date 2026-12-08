@@ -14,7 +14,9 @@ import {
 } from "@qadi/devtools";
 import type { Diagnostics, DropLedger, PortReport, WiringReport } from "@qadi/devtools";
 import { decisionRecord } from "../support/records.ts";
+import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vitest";
+import { LIVE, PauseState } from "../../src/state/PageSession.ts";
 import { stripInputOf, stripItems } from "../../src/state/StatusStrip.ts";
 import type { StripInput, StripItem } from "../../src/state/StatusStrip.ts";
 
@@ -225,5 +227,58 @@ describe("stripInputOf: what the model hands the strip (DVISL-06, BEH-QD-948)", 
     expect(off).toMatchObject({ wiring: undefined, portCallsCollected: undefined, guards: 3, erased: undefined });
     expect(stripInputOf({ ...sources({ status: DiagnosticsStatus.Off(), reading: reading({}) }), gates: GatesView.Failed({ reason: "x" }) }).guards).toBeUndefined();
     expect(stripInputOf({ ...sources({ status: DiagnosticsStatus.Off(), reading: reading({}) }), gates: GatesView.Absent() }).guards).toBeUndefined();
+  });
+});
+
+describe("stripItems: a paused page leads the strip (DVEXP-06, BEH-QD-992, ADR-QD-246)", () => {
+  // The page's own zone reads 14:03:07.120 at this instant, whatever zone the suite runs in.
+  const at = DateTime.toEpochMillis(
+    DateTime.makeZonedUnsafe(
+      { year: 2026, month: 1, day: 15, hour: 14, minute: 3, second: 7, millisecond: 120 },
+      { timeZone: DateTime.zoneMakeLocal(), adjustForTimeZone: true },
+    ),
+  );
+  const paused = (unshown: number): StripInput => ({ ...base, page: PauseState.Paused({ entryKey: "k", at, unshown }) });
+  const live = stripItems(base).map(({ id }) => id);
+
+  it("leads with `page paused at {time}` in the warn tone, and nothing else is added when no component fell back", () => {
+    const items = stripItems(paused(0));
+
+    expect(items[0]).toEqual({ id: "pause", text: "page paused at 14:03:07.120", tone: "Warn" });
+    expect(items.slice(1).map(({ id }) => id)).toEqual(live);
+  });
+
+  it("adds the fallback item second, only when a component fell back, agreeing in number", () => {
+    expect(stripItems(paused(1)).slice(0, 2)).toEqual([
+      { id: "pause", text: "page paused at 14:03:07.120", tone: "Warn" },
+      { id: "pauseFallbacks", text: "1 component could not be shown as it was", tone: "Warn" },
+    ]);
+    expect(item(paused(3), "pauseFallbacks").text).toBe("3 components could not be shown as they were");
+    expect(stripItems(paused(0)).some(({ id }) => id === "pauseFallbacks")).toBe(false);
+  });
+
+  it("leaves the live order untouched for a live page, one being paused, one that failed, and a dock with no page", () => {
+    for (const page of [undefined, LIVE, PauseState.Pausing({ entryKey: "k" }), PauseState.Failed({ entryKey: "k", reason: "boom" })]) {
+      expect(stripItems({ ...base, page }).map(({ id }) => id)).toEqual(live);
+    }
+  });
+
+  it("carries the page's state from the model's sources into the strip's input", () => {
+    const state = PauseState.Paused({ entryKey: "k", at, unshown: 0 });
+    const sources = {
+      connection: base.connection,
+      timeline: base.timeline,
+      drops: base.drops,
+      gates: GatesView.Listed(),
+      guardCount: 0,
+      diagnostics: {
+        status: DiagnosticsStatus.Off(),
+        reading: { wiring: WiringRead.NotHanded(), activity: [], hydration: undefined, portCalls: undefined },
+      },
+      entries: [],
+    };
+
+    expect(stripInputOf({ ...sources, page: state }).page).toBe(state);
+    expect(stripInputOf(sources).page).toBeUndefined();
   });
 });
