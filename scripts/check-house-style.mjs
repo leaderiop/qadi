@@ -5239,7 +5239,8 @@ const rendererSinkPlants = [
 // `@qadi/devtools-ui` that walks policy tags or trace tags could become one. The six names that
 // walk (`foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases`,
 // `childrenOf`) are counted per file, read from the syntax tree
-// (`scripts/lib/policy-walk-scan.mjs`) so a comment or a string names nothing, and allowed only
+// (`scripts/lib/policy-walk-scan.mjs`) so a comment or a string names nothing (a string used as an
+// element index, `core["childrenOf"]`, is the one string that does), and allowed only
 // where AGENTS.md section 6's table lists the file with a reason. Checked in both directions;
 // every run plants one violation per name and form into a scratch copy and requires the reading
 // to count each (`[policy-walk-self-check]`).
@@ -5277,6 +5278,9 @@ const policyWalkPlants = [
   { what: "`foldTraceCases` call", rel: POLICY_WALK_PLANT, text: "export const n = foldTraceCases(t, cases);\n", name: "foldTraceCases" },
   { what: "`TraceCases` type annotation", rel: POLICY_WALK_PLANT, text: "export const c: TraceCases<number> = cases;\n", name: "TraceCases" },
   { what: "`childrenOf` call in a `.tsx` file under devtools-ui's dock", rel: POLICY_WALK_PLANT_DOCK, text: "export const v = <ul>{childrenOf(p).map(render)}</ul>;\n", name: "childrenOf" },
+  { what: "a string-literal element access that names a walk", rel: POLICY_WALK_PLANT, text: 'export const n = core["childrenOf"](p);\n', name: "childrenOf" },
+  { what: "a template-literal element access that names a walk", rel: POLICY_WALK_PLANT, text: "export const n = core[`foldPolicyCases`](p, cases);\n", name: "foldPolicyCases" },
+  { what: "an element access that names no walk", rel: POLICY_WALK_PLANT, text: 'export const n = core["other"](p) + words["childrenOf is a name"];\n', name: null },
   { what: "a line comment that names every walk", rel: POLICY_WALK_PLANT, text: "// foldPolicyCases PolicyCases POLICY_TAGS foldTraceCases TraceCases childrenOf\nexport const a = 1;\n", name: null },
   { what: "a doc comment and a string that name every walk", rel: POLICY_WALK_PLANT, text: '/** childrenOf(p) and foldPolicyCases(p, c) */\nexport const w = "foldTraceCases TraceCases POLICY_TAGS";\nexport const t = `PolicyCases`;\n', name: null },
 ];

@@ -659,16 +659,19 @@ reviewed edit to the budget and this table together.
 walks policy tags or trace tags could become a second evaluator (ADR-QD-004). In
 `packages/devtools/src` and `packages/devtools-ui/src`, every identifier `foldPolicyCases`,
 `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` and `childrenOf` is counted per
-file, read from the syntax tree (`scripts/lib/policy-walk-scan.mjs`, through `typescript`'s
-own parse), so a comment, a doc comment or a string names nothing, and allowed only in the
+file, and so is a string-literal element index that spells one (`core["childrenOf"]`), read from
+the syntax tree (`scripts/lib/policy-walk-scan.mjs`, through `typescript`'s own parse), so a
+comment, a doc comment or any other string names nothing, and allowed only in the
 files below, checked in both directions (`[policy-walk]`): a name in any other file fails,
 and so does a count silently moving. The declarations each count belongs to are checked to
 exist (`[policy-walk-names]`), this table is checked against the budget
 (`[policy-walk-table]`), and every run plants one violation per name, and one in a `.tsx`
 file under the dock, into a scratch copy and requires the reading to count each
-(`[policy-walk-self-check]`). Not read: a `Match.tags*` over a policy-typed value, which
-needs type information the scan does not have; the `whyNot` agreement member checks those
-results instead. A new row is a reviewed edit to the budget and this table together.
+(`[policy-walk-self-check]`). Not read: a `Match.tags*` over a policy-typed value, and a
+comparison of a `_tag` with a policy tag written as a string (`policy._tag === "AllOf"` with
+`policy.policies`), which both need type information the scan does not have, because a trace or
+an inspected node shares some of those words; the `whyNot` agreement member checks the results
+of a walk instead. A new row is a reviewed edit to the budget and this table together.
 
 | Policy walk | Count | Why |
 | ----------- | ----- | --- |

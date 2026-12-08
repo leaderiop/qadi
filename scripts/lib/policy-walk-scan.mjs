@@ -6,7 +6,8 @@
  * Reads each `<dir>/<file>` with TypeScript's own parse, through the `tsconfig.json` the parent
  * wrote into `<dir>`, and prints one line of JSON: for every file, in the order given,
  * `{ "file", "count", "names", "declared" }`. `count` is the number of identifiers that spell one of
- * the six walk names (an import binding, a type reference, a call and a property name all count);
+ * the six walk names (an import binding, a type reference, a call and a property name all count) and of
+ * string-literal element indexes that spell one (`core["childrenOf"]`, which names no identifier);
  * `names` lists each as `{ "line", "name" }`; `declared` lists the top-level `const`, `let`, `var`
  * and `function` declarations of the file, so the parent can check that a count's reason names a
  * declaration that still exists. A comment, a doc comment or a string is not an identifier, so it
@@ -33,12 +34,23 @@ try {
   const { API } = await import("typescript/unstable/sync");
   const { SyntaxKind } = await import("typescript/unstable/ast");
 
+  const isStringy = (node) =>
+    node !== undefined && (node.kind === SyntaxKind.StringLiteral || node.kind === SyntaxKind.NoSubstitutionTemplateLiteral);
+
   const read = (name, file) => {
     const names = [];
     const declared = [];
+    const add = (node, text) =>
+      names.push({ line: file.text.slice(0, node.getStart(file)).split("\n").length, name: text });
     const visit = (node) => {
       if (node.kind === SyntaxKind.Identifier && WALK_NAMES.has(node.text)) {
-        names.push({ line: file.text.slice(0, node.getStart(file)).split("\n").length, name: node.text });
+        add(node, node.text);
+      } else if (
+        node.kind === SyntaxKind.ElementAccessExpression &&
+        isStringy(node.argumentExpression) &&
+        WALK_NAMES.has(node.argumentExpression.text)
+      ) {
+        add(node.argumentExpression, node.argumentExpression.text);
       }
       node.forEachChild(visit);
     };

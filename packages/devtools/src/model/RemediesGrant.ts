@@ -25,13 +25,13 @@ export type RemediesGrant = Data.TaggedEnum<{
 
 export const RemediesGrant = Data.taggedEnum<RemediesGrant>();
 
+const probeRemedies = Effect.fn("qadi.devtools.fetchRemediesGrant")(function* (
+  options: FetchDiagnosticsOptions,
+): Effect.fn.Return<RemediesGrant> {
+  const answer = yield* getOnce(options, (response) => Effect.succeed(response.status === 204));
+  return Result.isSuccess(answer) && answer.success ? RemediesGrant.Granted() : RemediesGrant.NotGranted();
+});
+
 /** Probes the remedies route once; `options.url` is that route's own URL. Never fails. */
 export const fetchRemediesGrant = (options: FetchDiagnosticsOptions): Effect.Effect<RemediesGrant> =>
-  neverFailing<RemediesGrant>(
-    getOnce(options, (response) => Effect.succeed(response.status === 204)).pipe(
-      Effect.map((answer) =>
-        Result.isSuccess(answer) && answer.success ? RemediesGrant.Granted() : RemediesGrant.NotGranted(),
-      ),
-    ),
-    RemediesGrant.NotGranted(),
-  );
+  neverFailing<RemediesGrant>(probeRemedies(options), RemediesGrant.NotGranted());
