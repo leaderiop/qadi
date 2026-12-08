@@ -15,3 +15,9 @@ export const readSource = permission("source", "read");
 
 /** What `/__decisions` and `/__permissions` are guarded by. Not a debug flag. */
 export const readDevtools = permission("devtools", "read");
+
+/**
+ * What `/__remedies` is guarded by: the second, narrower grant under `devtools:read`. A viewer who holds it sees the
+ * remedies under the dock's Why not view; one who holds `devtools:read` alone sees why a decision was denied and no remedy.
+ */
+export const readRemedies = permission("devtools", "remedies");

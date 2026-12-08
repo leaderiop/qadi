@@ -90,3 +90,15 @@ describe("DVPRE-04: the preset's routes through the example's router", () => {
     expect(seen).toContain('"environment":"Edge"');
   });
 });
+
+describe("the remedies route (ADR-QD-246)", () => {
+  it("answers 204 to the chief editor, who holds the remedies grant, and 403 to the legal reviewer, who reads devtools without it", async () => {
+    const granted = await get("/__remedies", "hakim");
+    expect(granted.status).toBe(204);
+    expect(granted.headers.get("cache-control")).toBe("private, no-store");
+    expect((await get("/__remedies", "leila")).status).toBe(403);
+    expect((await get("/__remedies", "yasmine")).status).toBe(403);
+    // Leila reads the other routes, so her refusal here is the remedies grant alone.
+    expect((await get("/__diagnostics", "leila")).status).toBe(200);
+  });
+});

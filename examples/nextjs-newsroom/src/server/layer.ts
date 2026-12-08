@@ -31,8 +31,8 @@ import "server-only";
 import * as Layer from "effect/Layer";
 import { decisionCacheLayer, EvaluationIdLive, NO_REDACTION } from "@qadi/core";
 import { devtoolsServer } from "@qadi/devtools/server";
-import { canReadDevtools } from "../domain/policies.ts";
-import { readDevtools } from "../domain/permissions.ts";
+import { canReadDevtools, canReadRemedies } from "../domain/policies.ts";
+import { readDevtools, readRemedies } from "../domain/permissions.ts";
 import { devtoolsOnce } from "./processGlobal.ts";
 import { ports } from "./ports.ts";
 
@@ -54,6 +54,7 @@ export const devtools = devtoolsOnce(() =>
     redact: NO_REDACTION,
     permission: readDevtools,
     policy: canReadDevtools,
+    remedies: { permission: readRemedies, policy: canReadRemedies },
     ...deployment,
   }),
 );

@@ -38,6 +38,7 @@ import {
   publishArticle,
   readArticle,
   readDevtools,
+  readRemedies,
   readSource,
   writeArticle,
 } from "./permissions.ts";
@@ -166,6 +167,12 @@ export const inGoodStanding: Policy = labeled(
 export const canReadDevtools: Policy = labeled(
   "may read this deployment's decisions",
   hasPermission(readDevtools),
+);
+
+/** What guards `/__remedies`: `devtools:read` and the remedies grant, which the chief editor holds and the legal reviewer does not. */
+export const canReadRemedies: Policy = labeled(
+  "may verify fixes for this deployment's denials",
+  allOf([hasPermission(readDevtools), hasPermission(readRemedies)]),
 );
 
 /** Draft editing. Not wired to a route — exists for the catalogue and Policy explorer only. */
