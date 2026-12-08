@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-247                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-08                                                         |
 > | Status         | Accepted — amends ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-055, ADR-QD-094, ADR-QD-146, ADR-QD-234, ADR-QD-235 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
+> | Change History | 1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
 
 ---
 
@@ -468,9 +468,46 @@ the diff's synthesised questions stand as decided.
 
 ## Pre-registered criteria
 
-The replay source's criteria S1 to S5 and the decision rule are stated here by the next task of the plan that opens this record,
-and the same criteria are committed in `.planning/phases/QD-125-policy-work/spike/criteria.json` before any file under
-`packages/devtools/spike/` exists.
+These criteria judge the replay source of d. (`replaySeed`: the base seed, the seed from recorded leaf verdicts, calibration and
+the draft run). They are committed here and in `.planning/phases/QD-125-policy-work/spike/criteria.json` before any file under
+`packages/devtools/spike/` exists; git order is the proof. They are judged in Node on the macOS dev host, with the repository's
+pinned versions only (no bump), and every generator is seeded with the seeds in `criteria.json` (`20261208`, `125`, `4099`). The
+harness writes `results.json`; `verdict.mjs` computes the verdict from the two files, and nobody reads it off a chart. A measure
+with no value is a miss, bounds are inclusive, and a `records` entry is printed and never judged. All five are hard.
+
+**S1, soundness.** Ground truth: every agreement-corpus question with its full input, plus 2,000 generated `(policy, input)`
+pairs from the corpus arbitraries, each run through `evaluate` with a capturing sink under an identity redaction to produce its
+record. For each record, five drafts from the closed generator of D-19's P2 (`drop-allOf-part`, `add-anyOf-part`,
+`rename-role-or-permission`, `widen-or-remove-fields`, `drop-obligation`, `remove-not`, `permit-before-deny`) plus
+`replace-leaf` (with another corpus leaf) and `negate-leaf`. For every `(record, draft)` the source's answer is compared with
+`evaluate(draft)` on the record's true input. 100 erased and 50 withheld records are generated as well. Pass: `misclassified_pairs
+== 0` (no pair where the source answers `Same` or `Changed` and its classification differs from the truth) and
+`answered_on_refused_records == 0` (no `Same` or `Changed` answer for a withheld, failed or erased record).
+
+**S2, calibration honesty.** Every record whose calibration trace differs from its recorded trace is `Unreplayable {
+DoesNotReproduce }`, with zero exceptions: `uncalibrated_answered == 0`. At least 100 generated records are built to fail
+calibration (a denied `HasAttribute` under `not`, a `HasCustom` leaf), and each of them is counted:
+`built_to_fail_counted >= 100`.
+
+**S3, usefulness.** With the draft equal to the record's own policy, `calibrated_share >= 0.6` over all generated records; and
+for each leaf tag of `HasPermission`, `HasRole`, `HasAction`, `HasRelationship`, `HasActed`, `HasNotActed`, `HasSignature` and
+`HasResourceAttribute`, `calibrated_share >= 0.9` over that tag's single-leaf corpus questions, the allowed and the denied
+variant both. Over all `(record, draft)` pairs, `answered_share >= 0.3` (answered `Same` or `Changed`). The calibrated shares of
+`HasAttribute` and `HasCustom` are measured and recorded, not judged.
+
+**S4, no second evaluator.** The source's module, scanned by `scripts/lib/policy-walk-scan.mjs`, counts zero identifiers
+(`policy_walk_identifiers == 0`); every verdict the harness reports is the return of `simulate`, and the harness imports no
+`evaluate` outside its ground-truth file (`evaluate_imports_outside_ground_truth == 0`).
+
+**S5, cost.** 5,000 records against one draft, both passes: `end_to_end_median_ms <= 10000` (median of 3 runs) and
+`chunk_p95_ms <= 50` (the slowest chunk at p95), with the chunk size (at most 100 records) chosen by the harness and recorded
+(`chunk_size`, recorded and not judged).
+
+**The decision rule.** The source ships if and only if S1 to S5 all pass. Any miss is a stop back to the owner: the spike's
+results and verdict go to the owner with the measured numbers, the impact replay plans are not executed, DVPOL-04 stays Pending,
+and nothing replaces the source (no other source, no partial replay, no silent drop of the requirement) without the owner's
+decision. **No criterion is retuned after a measurement.** Everything else in the phase is ordered before the spike, so a stop
+leaves pins, export, the diff and coverage complete.
 
 ## Surface
 
