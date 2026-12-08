@@ -38,9 +38,9 @@ const openDock = async (page: Page): Promise<Locator> => {
   return dock;
 };
 
-/** Selects the recorded denial of the reader's publish: the first DENY row of the Log. */
+/** Selects the recorded denial of the reader's publish: the reader's first DENY row of the Log. */
 const selectDenial = async (dock: Locator): Promise<Locator> => {
-  const row = dock.locator('[role="row"]', { hasText: "DENY" }).first();
+  const row = dock.locator('[role="row"]', { hasText: /yasmine.*DENY/ }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.click();
   return dock.getByRole("tabpanel", { name: "Inspector" });

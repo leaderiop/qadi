@@ -186,7 +186,7 @@ test.describe("remedies on the production build (ADR-QD-246)", () => {
     await expect(page.getByTestId("publish-button")).toBeVisible();
     await openDock(page);
 
-    const row = dock(page).locator('[role="row"]', { hasText: "DENY" }).first();
+    const row = dock(page).locator('[role="row"]', { hasText: /yasmine.*DENY/ }).first();
     await expect(row).toBeVisible({ timeout: 15_000 });
     await row.click();
     await expect(dock(page).getByRole("tab", { name: "Why not", selected: true })).toBeVisible();
