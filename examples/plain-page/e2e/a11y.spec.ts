@@ -59,6 +59,15 @@ const INCOMPLETE_ACCEPTED: ReadonlyArray<{
       "text ratio to judge, and its tone is one of the dock's token colours, whose pairs `theme.contrast.test.ts` computes.",
   },
   {
+    rule: "color-contrast",
+    target: ".qd-ink--deny",
+    summary: /partially obscured/,
+    reason:
+      "The Why not list of an inspected denial runs past the bottom of the dock body's scrolling area, so axe cannot resolve the " +
+      "background of a line the scroll edge cuts and reports it partially obscured; nothing overlaps it. Its tone is one of the " +
+      "dock's token colours, whose pairs `theme.contrast.test.ts` computes, and the lines in view are decided by this same scan.",
+  },
+  {
     rule: "label-content-name-mismatch",
     target: 'button[aria-label="Collapse to pill"]',
     summary: /visible text is part of the accessible name/,
@@ -125,7 +134,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       // A decision to inspect, so the Inspector tab has something to show.
       await grid(page).locator('[role="row"]', { hasText: "long-resource-" }).first().focus();
       await page.keyboard.press("Enter");
-      const tabs = dock(page).getByRole("tab");
+      const tabs = dock(page).getByRole("tablist", { name: "Qadi devtools sections" }).getByRole("tab");
       await expect(tabs).toHaveCount(8);
       for (let index = 0; index < 8; index += 1) {
         const tab = tabs.nth(index);

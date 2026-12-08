@@ -62,7 +62,7 @@ test.describe("the tablist, the grid and the ring on every keyboard stop (DVISL-
 
     await page.keyboard.press("ArrowRight");
     expect(await focusedTab(page)).toMatch(/^Inspector/);
-    await expect(dock(page).getByRole("tab", { selected: true })).toHaveText(/^Inspector/);
+    await expect(dock(page).getByRole("tablist", { name: "Qadi devtools sections" }).getByRole("tab", { selected: true })).toHaveText(/^Inspector/);
     await expectRing(page, "the Inspector tab after ArrowRight");
     await page.keyboard.press("ArrowLeft");
     expect(await focusedTab(page)).toMatch(/^Log/);
@@ -84,8 +84,9 @@ test.describe("the tablist, the grid and the ring on every keyboard stop (DVISL-
     const entered = await focusedInDock(page);
     expect(entered?.role, `a row of the grid is reached within ${String(stops + 1)} stops`).toBe("row");
 
-    // The grid follows its newest row and Tab lands on it, so Home goes to the oldest before ArrowDown has room to move.
-    await page.keyboard.press("Home");
+    // The grid follows its newest row and Tab lands on it, so Ctrl+Home goes to the oldest before ArrowDown has room to move
+    // (plain Home goes to the first row in view, which leaves room only for as many rows as the view shows).
+    await page.keyboard.press("Control+Home");
     const first = await focusedInDock(page);
     expect(first?.role).toBe("row");
     const start = Number(first?.rowindex);
@@ -97,7 +98,7 @@ test.describe("the tablist, the grid and the ring on every keyboard stop (DVISL-
     await expectRing(page, "the roving row after five ArrowDown");
 
     await page.keyboard.press("Enter");
-    await expect(dock(page).getByRole("tab", { selected: true })).toHaveText(/^Inspector/);
+    await expect(dock(page).getByRole("tablist", { name: "Qadi devtools sections" }).getByRole("tab", { selected: true })).toHaveText(/^Inspector/);
   });
 
   test("Escape leaves the lens and returns focus to the Lens toggle, ringed", async ({ page }) => {

@@ -40,7 +40,7 @@ const readDock = async (page: Page): Promise<Record<string, Record<string, strin
   await expect(row.first()).toBeVisible();
   return {
     pill: collapsed,
-    tab: await read(dock(page).getByRole("tab", { selected: true })),
+    tab: await read(dock(page).getByRole("tablist", { name: "Qadi devtools sections" }).getByRole("tab", { selected: true })),
     row: await read(row),
     strip: await read(dock(page).locator(".qd-strip")),
   };
@@ -112,7 +112,7 @@ test.describe("at a 320 px viewport nothing but the tablist scrolls sideways (DV
   test("on each of the eight tabs, with a 300-character resource id in the log", async ({ page }) => {
     await page.goto("/");
     await openDock(page);
-    const tabs = dock(page).getByRole("tab");
+    const tabs = dock(page).getByRole("tablist", { name: "Qadi devtools sections" }).getByRole("tab");
     await expect(tabs).toHaveCount(8);
     // The log holds records whose resource id is 300 characters, so wrapping is exercised and not assumed.
     await expect(grid(page)).toContainText("long-resource-");
@@ -120,7 +120,7 @@ test.describe("at a 320 px viewport nothing but the tablist scrolls sideways (DV
     // width the dock's own toolbars leave the grid a sliver that the page's own pointer targets sit over.
     await grid(page).locator('[role="row"]', { hasText: "long-resource-" }).first().focus();
     await page.keyboard.press("Enter");
-    await expect(dock(page).getByRole("tab", { selected: true })).toHaveText(/^Inspector/);
+    await expect(dock(page).getByRole("tablist", { name: "Qadi devtools sections" }).getByRole("tab", { selected: true })).toHaveText(/^Inspector/);
 
     const names: Array<string> = [];
     for (let index = 0; index < 8; index += 1) {

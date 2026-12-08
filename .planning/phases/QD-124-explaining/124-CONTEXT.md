@@ -478,6 +478,8 @@ All decisions below were made autonomously on 2026-12-07 under the owner's stand
 
 **Owner approval, sixth round (2026-12-08):** the owner answered "Add it" to H: `packages/devtools-ui/test/host-kinds/HostKinds.test.tsx`'s case for `src/effect-ui/DevtoolsMount.ts` (phase 123) admits `./TimeTravelService.ts` in its allowed set and names it in its title, because the wrapper reads `DevtoolsTimeTravel` with `Effect.serviceOption` (plan 22). The pin still lists every module the wrapper reaches.
 
+**Owner approval, seventh round (2026-12-08):** for the plain-page e2e specs that existed at phase base and failed in plan 27's gate, the owner answered "Scope to sections" to I: `a11y.spec.ts` and `isolation.spec.ts` (and the same selected-tab locator in `keyboard.spec.ts`) read tabs only inside the tablist named "Qadi devtools sections", so the Inspector's four sub-view tabs no longer count as sections; "Ctrl+Home + fix wrap" to J: `keyboard.spec.ts` presses Ctrl+Home (the oldest row) before its five ArrowDown presses, and the Log toolbar's wrap onto two lines at the plain page's width (72px, leaving the grid about four rows) goes to the close-out UI fixes; and "Accept, with reason" to K: `a11y.spec.ts`'s `INCOMPLETE_ACCEPTED` gains a `color-contrast` row for `.qd-ink--deny` ("partially obscured"), because the Why not list of an inspected denial runs past the dock body's scroll edge.
+
 **Flagged for the owner (approved, see above):**
 1. **D-24, a denied row opens on Why not.** Existing island tests that select a denied row and read the explanation tree
    as the first visible panel would change. Recommended: approve; those tests select the Explanation sub-view first.
