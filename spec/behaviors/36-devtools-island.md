@@ -1,16 +1,16 @@
-# 36 — The Devtpols Island
+# 36 — The Devtools Island
 
 > **Document Control**
 >
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -361,7 +361,7 @@ minimum, both themes), `packages/devtools-ui/test/styles/Stylesheet.test.ts` ("l
 in both directions", "applies the light set under prefers-color-scheme"), `packages/devtools-ui/test/Mount.test.ts`
 ("sets data-theme on the host for light and dark and removes it for system") and `examples/plain-page/e2e/a11y.spec.ts`
 (axe, scoped into the dock's roots at four WCAG tags, passes in the light and the dark scheme with the dock collapsed or
-open on each of its seven tabs and with the pick's popover open). Specified in ADR-QD-242.
+open on each of its eight tabs and with the pick's popover open; the scan covers the eight section tabs and not the Inspector's four sub-views, which phase 128 scans). Specified in ADR-QD-242.
 
 ## BEH-QD-941: The tabs are a `tablist` with roving focus and arrow keys
 
@@ -388,7 +388,7 @@ REQUIREMENT: The `Guards` tab is the tab that was named `React`. Where the tabli
 Pinned by `packages/devtools-ui/test/state/Tabs.test.ts` (the order, the labels, the wrap and the end keys over the closed
 `TabId`), `packages/devtools-ui/test/dock/Shell.test.ts` ("the tablist": roles, names, roving `tabindex`, selection
 following focus, the panel's labelling) and `examples/plain-page/e2e/keyboard.spec.ts` ("the tablist and the grid answer
-their keys"). The 320 px rule is measured in `examples/plain-page/e2e/isolation.spec.ts` ("on each of the seven tabs").
+their keys"). The 320 px rule is measured in `examples/plain-page/e2e/isolation.spec.ts` ("on each of the eight tabs").
 Specified in ADR-QD-242.
 
 ## BEH-QD-942: The log is a virtualized `grid` with one tab stop, keyed by entry
@@ -438,8 +438,9 @@ outlined, from one map (`src/state/VerdictTreatment.ts`, BEH-QD-429) so a Deny a
 
 The Log toolbar holds the filter input (`Filter decisions`), the environment and verdict segments (`All` and `Any`, the
 verdicts `Allow`, `Deny`, `Error` and `Unknown`), the `live` and `paused` toggle, `clear view` (the dock's view only, never
-a sink's log) and a muted counts line, `N decisions · N denied · N errors` with `· N unattached` only when an outcome has
-no decision, read from the whole timeline and not the filtered rows. When records exist and the filter hides them all,
+a sink's log), the `Mark as point A` and `Compare with A` buttons with one shared muted reason beside them while either cannot
+act, and under the log a muted counts line, `N decisions · N denied · N errors` with `· N unattached` only when an outcome has
+no decision, read from the whole timeline and not the filtered rows. The toolbar fits one line at a 320 px dock. When records exist and the filter hides them all,
 the grid is replaced by `No decision matches this filter.` and a `Clear filters` button.
 
 Pinned by `packages/devtools-ui/test/state/Grid.test.ts` and `packages/devtools-ui/test/state/Grid.property.test.ts` (the

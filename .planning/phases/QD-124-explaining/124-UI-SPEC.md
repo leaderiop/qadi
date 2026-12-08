@@ -496,9 +496,10 @@ keyboard user). The full ids, ref and erased parts are also in the Inspector hea
 
 **Marking.** Point A is view state in `src/state/` keyed by `entryKey` (never by index). Marking a new A clears B and the
 diff. The marked rows carry the tags; nothing else in the row changes (selection and focus cues stay 122's). In the Log
-toolbar, after the counts line: `Mark as point A` / `Clear point A` and `Compare with A`, 32px `.qd-button`s with
-`aria-keyshortcuts="m"` and `"c"`; each acts on the **selected** row; when it cannot act it is `aria-disabled` with its
-reason as visible muted text beside it and as its description (122: never a disabled button with no reason). The keys act on
+toolbar, after the filter, segments, live toggle and `clear view` (the counts line sits under the log): `Mark as point A` /
+`Clear point A` and `Compare with A`, 32px `.qd-button`s with `aria-keyshortcuts="m"` and `"c"`; each acts on the **selected**
+row; when it cannot act it is `aria-disabled` with one shared reason as visible muted text beside the buttons and as its
+description (122: never a disabled button with no reason). The keys act on
 the **focused** row (the roving one), as Enter and `p` do.
 
 ### Changes tab (D-17)
