@@ -70,6 +70,7 @@ describe("a selected denial opens on Why not (ADR-QD-246, DVEXP-01)", () => {
     expect(byId(dock, "qadi-whynot-unmeasured")).toBeNull();
     expect(branchLines(dock, "qadi-whynot-measured").length).toBe(2);
     expect(byId(dock, "qadi-whynot-evaluated-tag")?.textContent).toBe(whyNotText.evaluatedOnRequest());
+    expect(byId(dock, "qadi-whynot-evaluated-tag")?.classList.contains("qd-tag--muted")).toBe(true);
     expect(dock.root.activeElement?.id).toBe(byId(dock, "qadi-whynot-measured")?.querySelector(".qd-insp-heading")?.id);
   });
 });
@@ -179,6 +180,7 @@ describe("what a finished or refused evaluate-all shows and announces (ADR-QD-24
 
     const card = dock.within.getByRole("region", "The simulation does not reproduce this decision.");
     expect(card.textContent).toContain(whyNotText.calibrationRefusal(REFUSAL).fix);
+    expect(card.querySelector(".qd-stop-lead")?.classList.contains("qd-card-title")).toBe(true);
     expect(politeOf(dock)).toBe("The simulation does not reproduce this decision.");
 
     await inAct(() => button(dock, "Open in Simulator").click());

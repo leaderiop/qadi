@@ -15,7 +15,7 @@ import type { ReactElement, RefObject } from "react";
 import type { DockModel } from "@qadi/devtools";
 import { announcementAfter, focusAfter, whyNotIds, whyNotLayout } from "../../state/WhyNotView.ts";
 import type { BranchList, FocusTarget, Line, RefusalCard, RunBlock, Tone, WhyNotLayout } from "../../state/WhyNotView.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusAndHoldRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 
 /** What the Why not view is drawn from. */
@@ -73,7 +73,7 @@ function Branches(props: {
               {branch.tag === undefined ? null : (
                 <>
                   {" "}
-                  <span className="qd-tag" data-testid="qadi-whynot-evaluated-tag">
+                  <span className="qd-tag qd-tag--muted" data-testid="qadi-whynot-evaluated-tag">
                     {branch.tag}
                   </span>
                 </>
@@ -99,7 +99,7 @@ function Refusal(props: { readonly card: RefusalCard; readonly id: string; reado
   const { card, id, onOpen } = props;
   return (
     <section className="qd-stop qd-whynot-card" role="region" aria-labelledby={id} data-testid="qadi-whynot-refusal">
-      <div className="qd-stop-lead" id={id}>
+      <div className="qd-stop-lead qd-card-title" id={id}>
         {card.title}
       </div>
       <p className="qd-stop-text">{card.body}</p>
@@ -176,7 +176,7 @@ export function WhyNotPanel({ model, idBase, announce, onOpenSimulator }: WhyNot
     if (before === state) return;
     const target = focusAfter(before, state);
     const node = target === undefined ? undefined : targets.current.get(target);
-    if (node !== undefined) focusWithRing(node);
+    if (node !== undefined) focusAndHoldRing(node);
     const said = announcementAfter(before, state);
     if (said !== undefined) announce(said);
   }, [state, announce]);
