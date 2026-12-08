@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-20-PLAN.md
-last_updated: "2026-12-07T23:59:39.213Z"
+stopped_at: Completed 124-23-PLAN.md
+last_updated: "2026-12-08T00:32:46.241Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 8bb91141583dbce2554e626799203608ffc673c4
+state_head: f7062eb9694c82faa878ec17b0b2f8c7c7dbd34d
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 114
+  completed_plans: 115
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 21 of 28
+Plan: 22 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 113/122 planned plans executed (phase 124: 19/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 114/122 planned plans executed (phase 124: 20/28)
 
 
 ## Performance Metrics
@@ -1170,6 +1170,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 124 P18 | 8 min | 2 tasks | 4 files |
 | Phase 124 P19 | 25min | 3 tasks | 18 files |
 | Phase 124 P20 | 40 min | 3 tasks | 22 files |
+| Phase QD-124 P23 | 40 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2218,6 +2219,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: 124-19: the id column class is qd-col-id; a row that is both points reads A; Compare's reason order is no selection, no point A, selected is A
 - [Phase 124]: Plan 20: the c key and the Compare button share one rule in PointsSession.compare; Compare goes through ChangesSession, which switches to Changes and answers the announcement
 - [Phase 124]: Plan 20: a drop stamp is the ledger total read when the dock first holds an entry; entries held at session start are stamped AtLeast
+- [Phase QD-124]: 124-23: the remedies policy label avoids the word remedies (the Simulator's policy menu shows it to every devtools reader); the Next newsroom's reader-only viewer is Leila; the Next dev spec browses localhost (next dev blocks 127.0.0.1 client resources); the Next denial is a permission check because a relationship policy cannot calibrate
 
 ### Pending Todos
 
@@ -2347,8 +2349,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-07T23:59:38.737Z
-Stopped at: Completed 124-20-PLAN.md
+Last session: 2026-12-08T00:32:45.773Z
+Stopped at: Completed 124-23-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
