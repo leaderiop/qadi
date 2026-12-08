@@ -227,6 +227,61 @@ describe("verifyRemedies calibrates first", () => {
     }));
 });
 
+describe("verifyRemedies runs every remedy under the session's source (INV-QD-488)", () => {
+  it.effect("a combined fix and a single remedy are measured against the live answer, not the fixtures' default", () =>
+    Effect.gen(function* () {
+      // `not` is never descended, so no remedy edits the attribute: only the source decides it. The live port says
+      // the subject is banned; the fixtures, which hold no such attribute, would let the remedy allow.
+      const policy = allOf([hasRole("editor"), not(hasAttribute("banned", eq(literal(true))))]);
+      const entry = yield* recorded(policy, holding());
+      const port = scriptedPort(attributeResolverPort, () => PortReply.answer(true));
+
+      const live = yield* verifyRemedies(entry, deniedOf(entry), roleless, liveOver(port));
+      const fixtures = yield* verifyRemedies(entry, deniedOf(entry), roleless, fixturesSource);
+
+      assert.deepStrictEqual(listed(live), [
+        ["combined", 1, "with role editor", "DoesNotSuffice"],
+        ["single", undefined, "with role editor", "DoesNotSuffice"],
+      ]);
+      assert.deepStrictEqual(listed(fixtures), [
+        ["combined", 1, "with role editor", "VerifiedAllow"],
+        ["single", undefined, "with role editor", "VerifiedAllow"],
+      ]);
+    }));
+
+  it.effect("the replay that calibrates the run reads the same source: a live answer the record saw calibrates", () =>
+    Effect.gen(function* () {
+      // The record was denied by the banned attribute; only the live answer reproduces that denial.
+      const policy = allOf([not(hasAttribute("banned", eq(literal(true))))]);
+      const entry = yield* recorded(policy, makeSubject({ id: "alice", attributes: { banned: true } }));
+      const port = scriptedPort(attributeResolverPort, () => PortReply.answer(true));
+
+      const live = yield* verifyRemedies(entry, deniedOf(entry), roleless, liveOver(port));
+      const fixtures = yield* verifyRemedies(entry, deniedOf(entry), roleless, fixturesSource);
+
+      assert.strictEqual(live._tag, "Verified");
+      assert.strictEqual(fixtures._tag, "NotCalibrated");
+    }));
+
+  it.effect("a requirement two branches both skip is listed once, and a different one beside it is kept", () =>
+    Effect.gen(function* () {
+      // No resource id, so a relationship has no edit: each branch skips `owner`, and the second skips `viewer` too.
+      const policy = anyOf([
+        allOf([hasRole("a"), hasRelationship("owner")]),
+        allOf([hasRole("b"), hasRelationship("owner"), hasRelationship("viewer")]),
+      ]);
+      const entry = yield* recorded(policy, holding());
+
+      const report = yield* verifyRemedies(entry, deniedOf(entry), roleless, fixturesSource);
+
+      if (report._tag !== "Verified") return assert.fail(`expected Verified, got ${report._tag}`);
+      assert.deepStrictEqual(
+        report.skipped.map((one) => one.requirement),
+        ["relationship owner", "relationship viewer"],
+      );
+    }));
+});
+
 describe("verifyRemedies never reads a blocker as satisfied", () => {
   const blocked = (policy: Policy, who: AuthSubject, input: SimulationInput) =>
     Effect.gen(function* () {
