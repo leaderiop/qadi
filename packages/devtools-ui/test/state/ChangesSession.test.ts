@@ -247,7 +247,7 @@ describe("the diff the session holds (BEH-QD-988, DVEXP-05)", () => {
     const diff = diffOf(changes.view.getSnapshot());
     expect(diff.unkeyable).toBe(1);
     expect(scopeLines(diff).map((line) => line.text)).toContain(
-      "1 record could not be keyed because its resource id was erased; it is counted, never matched.",
+      "1 record could not be keyed: its resource or policy could not be identified; it is counted, never matched.",
     );
     expect(diff.changed.map((changed) => changed.atEarlier.evaluationId)).not.toContain("ev-e");
   });
@@ -346,7 +346,7 @@ describe("what was dropped between the two points (BEH-QD-988, INV-QD-470)", () 
   it("warns on the dropped line unless the ledger was exact and lost nothing, whatever other lines it has", () => {
     const sample = (dropped: DropTotal, unkeyable: number): ReadonlyArray<boolean> =>
       scopeLines(
-        TimelineDiff.Diff({ earlier: "A", changed: [], firstAskedAfter: 1, unkeyable, dropped, omitted: 0, bound: 200 }),
+        TimelineDiff.Diff({ earlier: "A", changed: [], firstAskedAfter: 1, unkeyable, crossEnvironment: undefined, dropped, omitted: 0, bound: 200 }),
       ).map((line) => line.warn);
 
     expect(sample(DropTotal.Exact({ count: 0 }), 0)).toEqual([false, false]);

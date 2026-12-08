@@ -99,6 +99,12 @@ export type TimelineDiff = Data.TaggedEnum<{
     readonly firstAskedAfter: number;
     /** Decision records between the points that could not be keyed; counted, never matched. */
     readonly unkeyable: number;
+    /**
+     * The environments of the two marked points, when they are one question asked in two of them.
+     * The key keeps environments apart, so nothing is compared and the diff would otherwise read
+     * "no change" beside a log that marks the pair as differing.
+     */
+    readonly crossEnvironment: { readonly a: string; readonly b: string } | undefined;
     /** What the log dropped between the points, as the caller measured it (see {@link dropsBetween}). */
     readonly dropped: DropTotal;
     /** Changed questions beyond {@link TIMELINE_DIFF_BOUND}, which `changed` leaves out. */
@@ -168,6 +174,8 @@ const canonical = (value: unknown): Result.Result<string, "Unkeyable"> =>
 /** What a question's key and its words are made of. */
 interface QuestionKey {
   readonly key: string;
+  /** What the key holds but the environment: the same for one question asked in two environments. */
+  readonly beyondEnvironment: string;
   readonly resource: string;
   readonly policyName: string;
 }
@@ -215,17 +223,15 @@ const resourcePart = (record: DecisionRecord): Result.Result<readonly [string, s
 const questionKeyOf = (entry: TimelineDecision): Result.Result<QuestionKey, "Unkeyable"> => {
   const record = entry.decision;
   return Result.flatMap(policyPart(record), (policy) =>
-    Result.map(resourcePart(record), (resource) => ({
-      key: JSON.stringify([
-        entry.environment,
-        record.subjectId,
-        policy,
-        record.action ?? null,
-        resource,
-      ]),
-      resource: resource[1],
-      policyName: policyNameOf(record) ?? "inline",
-    })),
+    Result.map(resourcePart(record), (resource) => {
+      const beyond = [record.subjectId, policy, record.action ?? null, resource];
+      return {
+        key: JSON.stringify([entry.environment, ...beyond]),
+        beyondEnvironment: JSON.stringify(beyond),
+        resource: resource[1],
+        policyName: policyNameOf(record) ?? "inline",
+      };
+    }),
   );
 };
 
@@ -311,6 +317,21 @@ const comparisonOf = (earlier: TimelineDecision, later: TimelineDecision): Polic
   return Option.isSome(hashes[0]) && Option.isSome(hashes[1]) && hashes[0].value === hashes[1].value
     ? PolicyComparison.SamePolicy({ flipped: flippedOf(earlier, later) })
     : PolicyComparison.PolicyChanged({ from: refOf(earlier.decision), to: refOf(later.decision) });
+};
+
+/** The environments of two marked entries when they are one question asked in two environments. */
+const crossEnvironmentOf = (
+  a: TimelineEntry,
+  b: TimelineEntry,
+): { readonly a: string; readonly b: string } | undefined => {
+  if (a._tag !== "TimelineDecision" || b._tag !== "TimelineDecision" || a.environment === b.environment) {
+    return undefined;
+  }
+  const keyA = questionKeyOf(a);
+  const keyB = questionKeyOf(b);
+  return Result.isSuccess(keyA) && Result.isSuccess(keyB) && keyA.success.beyondEnvironment === keyB.success.beyondEnvironment
+    ? { a: a.environment, b: b.environment }
+    : undefined;
 };
 
 /** A decision in effect at a point, with where it sits in the timeline and what keyed it. */
@@ -427,6 +448,7 @@ export const timelineDiff = (
     })),
     firstAskedAfter,
     unkeyable,
+    crossEnvironment: crossEnvironmentOf(pointA, pointB),
     dropped,
     omitted: differing.length - listed.length,
     bound: TIMELINE_DIFF_BOUND,

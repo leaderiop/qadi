@@ -47,6 +47,7 @@ const diff = (overrides?: {
   readonly earlier?: "A" | "B";
   readonly firstAskedAfter?: number;
   readonly unkeyable?: number;
+  readonly crossEnvironment?: { readonly a: string; readonly b: string };
   readonly dropped?: DropTotal;
 }): Diff =>
   TimelineDiff.Diff({
@@ -54,6 +55,7 @@ const diff = (overrides?: {
     changed: Array.from({ length: overrides?.changed ?? 0 }, () => row()),
     firstAskedAfter: overrides?.firstAskedAfter ?? 0,
     unkeyable: overrides?.unkeyable ?? 0,
+    crossEnvironment: overrides?.crossEnvironment,
     dropped: overrides?.dropped ?? DropTotal.Exact({ count: 0 }),
     omitted: overrides?.omitted ?? 0,
     bound: 200,
@@ -99,7 +101,7 @@ describe("timelineDiffText.scope", () => {
       [
         "Only what the log still holds between the two points.",
         "3 questions were first asked after A, so they have nothing to compare against.",
-        "2 records could not be keyed because their resource id was erased; they are counted, never matched.",
+        "2 records could not be keyed: their resource or policy could not be identified; they are counted, never matched.",
         "5 records were dropped between the two points.",
       ],
     );
@@ -111,8 +113,19 @@ describe("timelineDiffText.scope", () => {
       [
         "Only what the log still holds between the two points.",
         "1 question was first asked after A, so it has nothing to compare against.",
-        "1 record could not be keyed because its resource id was erased; it is counted, never matched.",
+        "1 record could not be keyed: its resource or policy could not be identified; it is counted, never matched.",
         "1 record was dropped between the two points.",
+      ],
+    );
+  });
+
+  it("says two points asked in two environments are different questions, right after the first line", () => {
+    assert.deepStrictEqual(
+      timelineDiffText.scope(diff({ crossEnvironment: { a: "Server", b: "Client" }, firstAskedAfter: 1 })),
+      [
+        "Only what the log still holds between the two points.",
+        "A and B were asked in different environments (Server, Client), so they are different questions here; the Log's pair cue compares them.",
+        "1 question was first asked after A, so it has nothing to compare against.",
       ],
     );
   });

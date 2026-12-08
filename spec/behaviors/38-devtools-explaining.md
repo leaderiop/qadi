@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-38                                    |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
+> | Change History | 1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
 
 _Previous: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -909,6 +909,7 @@ export type TimelineDiff = Data.TaggedEnum<{
     readonly changed: ReadonlyArray<ChangedQuestion>;
     readonly firstAskedAfter: number;
     readonly unkeyable: number;
+    readonly crossEnvironment: { readonly a: string; readonly b: string } | undefined; // the two points are one question in two environments
     readonly dropped: DropTotal;
     readonly omitted: number;
     readonly bound: number;
@@ -936,8 +937,10 @@ REQUIREMENT: `a` and `b` MUST be the `entryKey`s of the marked entries, in the o
 
 REQUIREMENT: The value MUST state its own scope: `firstAskedAfter` (questions decided at the later point and not at the earlier
              one), `unkeyable` (decision records from the earlier point to the later one inclusive that could not be keyed,
-             BEH-QD-983), `dropped` (what the log dropped between the points, carried and not derived) and that the diff
-             covers only what the timeline still holds. At most `TIMELINE_DIFF_BOUND` (200) changed questions MUST be
+             BEH-QD-983), `crossEnvironment` (the environments of the two marked points when they differ only by environment,
+             which the key keeps apart: the scope MUST then say the points are different questions here, so "no decision
+             changed" never contradicts the Log's pair cue), `dropped` (what the log dropped between the points, carried
+             and not derived) and that the diff covers only what the timeline still holds. At most `TIMELINE_DIFF_BOUND` (200) changed questions MUST be
              listed, in timeline order of their later decision, with the rest counted in `omitted`. Equal points MUST answer
              `SamePoint` and a point the timeline no longer holds `PointEvicted`, never an empty `Diff`: an empty diff says
              nothing changed, which a comparison that could not be made does not.

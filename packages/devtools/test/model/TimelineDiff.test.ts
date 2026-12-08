@@ -267,6 +267,51 @@ describe("timelineDiff: what is one question", () => {
     assert.strictEqual(diff.firstAskedAfter, 1);
   });
 
+  it("states that the two points were asked in different environments when only the environment differs", () => {
+    const timeline = fold([
+      record({ evaluationId: "e-1", at: 100, outcome: decided(allow({ evaluationId: "e-1" })), environment: "Server" }),
+      record({ evaluationId: "e-1", at: 200, outcome: decided(deny({ evaluationId: "e-1" })), environment: "Client" }),
+    ]);
+
+    const diff = diffOf(timeline, 0, 1);
+    const reversed = diffOf(timeline, 1, 0);
+
+    assert.deepStrictEqual(diff.changed, []);
+    assert.deepStrictEqual(diff.crossEnvironment, { a: "Server", b: "Client" });
+    assert.deepStrictEqual(reversed.crossEnvironment, { a: "Client", b: "Server" });
+  });
+
+  it("states nothing for one environment, for another question, or for a point that could not be keyed", () => {
+    const sameEnvironment = fold([
+      record({ evaluationId: "e-1", at: 100, outcome: decided(allow({ evaluationId: "e-1" })) }),
+      record({ evaluationId: "e-2", at: 200, outcome: decided(deny({ evaluationId: "e-2" })) }),
+    ]);
+    const anotherQuestion = fold([
+      record({ evaluationId: "e-1", at: 100, outcome: decided(allow({ evaluationId: "e-1" })), environment: "Server" }),
+      record({
+        evaluationId: "e-2",
+        at: 200,
+        outcome: decided(deny({ evaluationId: "e-2" })),
+        environment: "Client",
+        resource: { id: "doc-2" },
+      }),
+    ]);
+    const erased = fold([
+      record({ evaluationId: "e-1", at: 100, outcome: decided(allow({ evaluationId: "e-1" })), environment: "Server" }),
+      record({
+        evaluationId: "e-2",
+        at: 200,
+        outcome: decided(deny({ evaluationId: "e-2" })),
+        environment: "Client",
+        erased: { resourceId: 1 },
+      }),
+    ]);
+
+    assert.isUndefined(diffOf(sameEnvironment, 0, 1).crossEnvironment);
+    assert.isUndefined(diffOf(anotherQuestion, 0, 1).crossEnvironment);
+    assert.isUndefined(diffOf(erased, 0, 1).crossEnvironment);
+  });
+
   it("does not compare another subject, action or resource", () => {
     const timeline = fold([
       record({ evaluationId: "e-1", at: 100, outcome: decided(deny({ evaluationId: "e-1" })) }),
