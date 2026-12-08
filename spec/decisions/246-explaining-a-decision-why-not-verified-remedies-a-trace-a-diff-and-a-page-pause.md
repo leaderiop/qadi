@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -125,7 +125,7 @@ allow" and "does not suffice". `VerifiedRemedy` and `RemedyReport` are the membe
 **The grant is a server answer, behind its own permission, on its own route.**
 
 - Server: `devtoolsServer` and `devtoolsRoutes` gain `remedies?: { readonly permission: Permission; readonly policy?: Policy }`
-  (policy defaulting to `hasPermission(permission)`, as the read side does). Given, it mounts a `remedies` route; absent, no route.
+  (policy defaulting to `allOf([readPolicy, hasPermission(permission)])`: the read side's policy and the remedies permission together, so a holder of the remedies permission who may not read the decisions is never granted). Given, it mounts a `remedies` route; absent, no route.
   `DevtoolsRoute` becomes `"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies"`, with the route's path segment
   `__remedies`, so `allowInProduction` can name it and a production server mounts it only then (ADR-QD-245). A production server
   that names `"remedies"` in `allowInProduction` without a `remedies` option is **refused at the call**, like every other

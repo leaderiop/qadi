@@ -2393,7 +2393,7 @@ What breaks is small and mostly type-level: three closed unions gain a member, o
 
 Before, a viewer who could read the dock saw remedies. After, a remedy is a second permission, on a fifth route, `/__remedies`, which answers an exact `204` to a holder and `403` to everyone else. The route exists only when the server is given `remedies`; without it the dock of that server shows no remedy.
 
-Guard the route with a policy that requires the read permission as well, so a viewer who may not read the decisions is never told they may see how to change them. In production, name `"remedies"` in `allowInProduction` as well: a route a production server does not name answers 404, and naming it without the `remedies` option throws at the call.
+The route's default policy requires the read policy as well as the remedies permission, so a viewer who may not read the decisions is never told they may see how to change them; a `policy` of your own replaces that default. In production, name `"remedies"` in `allowInProduction` as well: a route a production server does not name answers 404, and naming it without the `remedies` option throws at the call.
 
 ```typescript
 import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";

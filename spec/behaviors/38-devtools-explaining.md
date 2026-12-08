@@ -466,7 +466,8 @@ REQUIREMENT: `remediesRoute` MUST mount `GET` at `devtoolsPath("remedies", prefi
              `POST` MUST NOT be answered 204.
 
 REQUIREMENT: `devtoolsServer` and `devtoolsRoutes` MUST mount the route only when given `remedies: { permission, policy? }`,
-             the policy defaulting to `hasPermission(permission)`, and the read permission MUST never grant remedies.
+             the policy defaulting to the read policy and `hasPermission(permission)` together (`allOf`), so the read permission MUST never
+             grant remedies and the remedies permission MUST never grant a viewer who may not read the decisions.
              A production server MUST mount it only when `allowInProduction` names `"remedies"` as well, and naming it
              without the `remedies` option MUST throw at the call. The same CORS allowlist MUST answer its preflight
              (`devtoolsCors` over the route list that includes `remedies`), and an origin off the list MUST NOT.

@@ -151,9 +151,10 @@ gaining access. A permitted subject gets exactly `204` with no body, `cache-cont
 `/__permissions` like every guarded route. `DevtoolsRoute`, the union `devtoolsPath` and `devtoolsCors` take,
 is `"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies"`.
 
-`devtoolsRoutes` mounts it only when given the `remedies` option, `{ permission, policy? }` (the policy
-defaulting to `hasPermission(permission)`), and the read permission never grants it. Give it a policy that
-requires both permissions, so a viewer who may not read the decisions is never told they may see remedies:
+`devtoolsRoutes` mounts it only when given the `remedies` option, `{ permission, policy? }`. The policy defaults
+to the read policy and `hasPermission(permission)` together, so the read permission never grants it and a viewer
+who may not read the decisions is never told they may see remedies. A policy of your own replaces that default;
+this one gives it a label:
 
 ```typescript
 import { allOf, hasPermission, labeled, permission } from "@qadi/core";

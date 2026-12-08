@@ -69,8 +69,9 @@ holder of that permission and `403` to everyone else. Without the option there i
 shows no remedy at all: not a disabled button, no section, no text.
 
 The read permission never grants remedies, and the remedies permission is a grant on top of reading, not a way
-to read: guard the route with a policy that requires **both**, as the example does, so that a viewer who may
-not read the decisions is never told they may see how to change them.
+to read: the route's default policy requires **both**, the read policy and the remedies permission, so that a
+viewer who may not read the decisions is never told they may see how to change them. A `policy` of your own
+replaces that default; the example gives one only to label it.
 
 ```typescript
 import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";

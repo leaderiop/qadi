@@ -267,8 +267,8 @@ says the viewer may: with `url`, the mount probes `url`'s `/__remedies` route on
 `subjectKey`, and only an exact `204` grants. Without the grant there is no remedy section, button or text in
 the page (not hidden, absent), in Why not or in the Simulator's what-if. The route exists only when the host
 gives `devtoolsServer` a `remedies` option, which is its own permission, separate from the one that reads the
-dock. Guard it with a policy that requires both, so a viewer who may not read decisions is never told they may
-see how to change them:
+dock. Its default policy requires both, the read policy and the remedies permission, so a viewer who may not
+read decisions is never told they may see how to change them. A policy of your own replaces it:
 
 ```typescript
 import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";

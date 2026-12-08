@@ -32,9 +32,17 @@ const readPermission = permission("devtools", "read");
 const alice = makeSubject({ id: "alice", permissions: [permissionKey(readPermission)] });
 const bob = makeSubject({ id: "bob" });
 const remediesPermission = permission("devtools", "remedies");
-const carol = makeSubject({ id: "carol", permissions: [permissionKey(remediesPermission)] });
+/** Holds both permissions, which the remedies route's default policy requires. */
+const carol = makeSubject({
+  id: "carol",
+  permissions: [permissionKey(readPermission), permissionKey(remediesPermission)],
+});
+/** Holds the remedies permission alone: a viewer who may not read the decisions. */
+const dave = makeSubject({ id: "dave", permissions: [permissionKey(remediesPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
-  Effect.succeed(token === "alice-token" ? alice : token === "carol-token" ? carol : bob);
+  Effect.succeed(
+    token === "alice-token" ? alice : token === "carol-token" ? carol : token === "dave-token" ? dave : bob,
+  );
 
 const BASE = { environment: "Server", redact: NO_REDACTION, permission: readPermission };
 
@@ -196,7 +204,7 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
     }),
   );
 
-  it.effect("remedies given: the holder of its permission is answered 204 with no body, a reader and an anonymous viewer 403", () =>
+  it.effect("remedies given: the holder of both permissions is answered 204 with no body; a reader, a remedies-only holder and an anonymous viewer 403", () =>
     Effect.gen(function* () {
       const { handler, dispose } = webHandler(
         devtoolsServer({ ...development(), remedies: { permission: remediesPermission } }),
@@ -208,6 +216,7 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
       assert.strictEqual(granted.headers.get("vary"), "Cookie");
       assert.strictEqual(yield* Effect.promise(() => granted.text()), "");
       assert.strictEqual((yield* get(handler, "/__remedies", "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__remedies", "dave-token")).status, 403);
       assert.strictEqual((yield* get(handler, "/__remedies")).status, 403);
       yield* Effect.promise(dispose);
     }),
@@ -252,7 +261,7 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
         }),
       );
       assert.strictEqual((yield* get(handler, "/__remedies", "alice-token")).status, 204);
-      assert.strictEqual((yield* get(handler, "/__remedies", "carol-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__remedies", "dave-token")).status, 403);
       yield* Effect.promise(dispose);
     }),
   );

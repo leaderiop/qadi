@@ -20,7 +20,7 @@ import type * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
-import { hasPermission, makeDecisionLog } from "@qadi/core";
+import { allOf, hasPermission, makeDecisionLog } from "@qadi/core";
 import type { DecisionSink, Permission, Policy, Redaction, SinkRecord } from "@qadi/core";
 import {
   decisionBacklogRoute,
@@ -62,8 +62,9 @@ interface DevtoolsServerBase {
   /** Where the routes are mounted, as `devtoolsPath` takes it. */
   readonly prefix?: `/${string}` | undefined;
   /**
-   * The remedies grant (ADR-QD-246): the permission that lets a viewer see remedies, its policy (absent,
-   * `hasPermission(permission)`), and with them the `/__remedies` route. Absent, no such route exists.
+   * The remedies grant (ADR-QD-246): the permission that lets a viewer see remedies, its policy (absent, the
+   * read policy and `hasPermission(permission)` together), and with them the `/__remedies` route. Absent, no
+   * such route exists.
    */
   readonly remedies?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
   /** The origins that may read the routes from another origin. Absent, no CORS header is sent. */
@@ -227,7 +228,11 @@ export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer =
         remedies: () =>
           remedies === undefined
             ? Layer.empty
-            : remediesRoute(remedies.permission, remedies.policy ?? hasPermission(remedies.permission), routeOptions),
+            : remediesRoute(
+              remedies.permission,
+              remedies.policy ?? allOf([policy, hasPermission(remedies.permission)]),
+              routeOptions,
+            ),
       };
       const guarded = mounted.reduce<Layer.Layer<never, never, RouteRequirements>>(
         (merged, route) => Layer.merge(merged, byName[route]()),

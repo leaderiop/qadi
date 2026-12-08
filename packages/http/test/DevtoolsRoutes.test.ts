@@ -33,9 +33,17 @@ const readPolicy = hasPermission(readPermission);
 const alice = makeSubject({ id: "alice", permissions: [permissionKey(readPermission)] });
 const bob = makeSubject({ id: "bob" });
 const remediesPermission = permission("devtools", "remedies");
-const carol = makeSubject({ id: "carol", permissions: [permissionKey(remediesPermission)] });
+/** Holds both permissions, which the remedies route's default policy requires. */
+const carol = makeSubject({
+  id: "carol",
+  permissions: [permissionKey(readPermission), permissionKey(remediesPermission)],
+});
+/** Holds the remedies permission alone: a viewer who may not read the decisions. */
+const dave = makeSubject({ id: "dave", permissions: [permissionKey(remediesPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
-  Effect.succeed(token === "alice-token" ? alice : token === "carol-token" ? carol : bob);
+  Effect.succeed(
+    token === "alice-token" ? alice : token === "carol-token" ? carol : token === "dave-token" ? dave : bob,
+  );
 
 const PREFIX = "/x/devtools";
 const ROUTES: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions"];
@@ -208,12 +216,13 @@ describe("devtoolsRoutes", () => {
       );
     }));
 
-  it.effect("remedies given: /__remedies is served behind its own permission, 204 to its holder only", () =>
+  it.effect("remedies given: /__remedies is served behind the read and remedies permissions together, 204 to a holder of both only", () =>
     Effect.gen(function* () {
       const { handler } = yield* surface({ prefix: PREFIX, remedies: { permission: remediesPermission } });
       const path = devtoolsPath("remedies", PREFIX);
       assert.strictEqual((yield* get(handler, path, "carol-token")).status, 204);
       assert.strictEqual((yield* get(handler, path, "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path, "dave-token")).status, 403);
       assert.strictEqual((yield* get(handler, path)).status, 403);
     }));
 
@@ -223,7 +232,7 @@ describe("devtoolsRoutes", () => {
         remedies: { permission: remediesPermission, policy: readPolicy },
       });
       assert.strictEqual((yield* get(handler, "/__remedies", "alice-token")).status, 204);
-      assert.strictEqual((yield* get(handler, "/__remedies", "carol-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__remedies", "dave-token")).status, 403);
     }));
 
   it.effect("remedies absent: /__remedies is 404", () =>

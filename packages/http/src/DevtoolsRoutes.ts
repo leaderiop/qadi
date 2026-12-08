@@ -12,7 +12,7 @@
 import * as Layer from "effect/Layer";
 import type * as Effect from "effect/Effect";
 import type * as Schema from "effect/Schema";
-import { hasPermission } from "@qadi/core";
+import { allOf, hasPermission } from "@qadi/core";
 import type { DecisionLog, Permission, Policy } from "@qadi/core";
 import { decisionBacklogRoute } from "./DecisionBacklogRoute.ts";
 import { decisionStreamRoute } from "./DecisionStreamRoute.ts";
@@ -36,9 +36,10 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
    */
   readonly diagnostics?: Effect.Effect<Schema.Json>;
   /**
-   * The remedies grant (ADR-QD-246): its own permission and policy (absent, `hasPermission(permission)`),
-   * served at `devtoolsPath("remedies", prefix)` as `remediesRoute` answers. Absent, no remedies route is
-   * mounted. It is guarded by this permission alone: the read permission never grants remedies.
+   * The remedies grant (ADR-QD-246): its own permission and policy (absent, the read `policy` and
+   * `hasPermission(permission)` together), served at `devtoolsPath("remedies", prefix)` as `remediesRoute`
+   * answers. Absent, no remedies route is mounted. The default requires both, so the read permission never
+   * grants remedies and the remedies permission never grants a viewer who may not read.
    */
   readonly remedies?: { readonly permission: Permission; readonly policy?: Policy | undefined };
   /**
@@ -78,7 +79,11 @@ export const devtoolsRoutes = <P extends Permission>(
     ? withDiagnostics
     : Layer.merge(
         withDiagnostics,
-        remediesRoute(remedies.permission, remedies.policy ?? hasPermission(remedies.permission), options),
+        remediesRoute(
+          remedies.permission,
+          remedies.policy ?? allOf([policy, hasPermission(remedies.permission)]),
+          options,
+        ),
       );
   if (options?.cors === undefined) return served;
   const mounted: ReadonlyArray<DevtoolsRoute> = [
