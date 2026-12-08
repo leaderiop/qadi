@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EvaluateAllOutcome, RemedyReport, RemedyResult, WhyNotState, entryKey, makeExternalStore, whyNot, whyNotText } from "@qadi/devtools";
 import type { CalibrationRefusal, WhyNotSession } from "@qadi/devtools";
+import { anyOf, hasRole, not } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { declarationsOf } from "../styles/cssRule.ts";
@@ -15,7 +16,7 @@ import { inAct } from "./act.ts";
 import { mountOpen, openDock, sourceOf } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
-import { deniedRecord } from "../support/denials.ts";
+import { deniedRecord, evaluatedRecord } from "../support/denials.ts";
 
 beforeEach(() => localStorage.clear());
 
@@ -268,5 +269,21 @@ describe("the panel's rules (ADR-QD-246)", () => {
     expect(rule(".qd-whynot").get("gap")).toBe("var(--qd-space-lg)");
     expect(rule(".qd-whynot").get("min-width")).toBe("0");
     expect(rule(".qd-whynot-leaves").get("padding")).toBe("0 0 0 var(--qd-space-md)");
+  });
+});
+
+describe("a requirement a policy repeats is two lines, not one key twice (ADR-QD-246, DVEXP-01)", () => {
+  it("draws both blockers of a policy that holds the same negation twice, with no duplicate-key error", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const policy = anyOf([not(hasRole("banned")), not(hasRole("banned"))]);
+      const dock = await selectedDock([await evaluatedRecord(policy, ["banned"], 100)]);
+
+      const blockers = Array.from(dock.root.querySelectorAll("[data-testid=qadi-whynot-blockers] li"));
+      expect(blockers).toHaveLength(2);
+      expect(error.mock.calls.filter((call) => /same key/.test(String(call[0])))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
   });
 });

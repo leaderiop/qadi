@@ -81,8 +81,9 @@ function Branches(props: {
             </div>
             {branch.note === undefined ? null : <p className="qd-muted qd-whynot-note">{branch.note}</p>}
             <ul className="qd-whynot-leaves">
-              {branch.leaves.map((leaf) => (
-                <li key={leaf.text} className={TONE_CLASS[leaf.tone]}>
+              {branch.leaves.map((leaf, index) => (
+                // A leaf is worded by its label alone, so a requirement a branch repeats reads the same twice: position keys it.
+                <li key={index} className={TONE_CLASS[leaf.tone]}>
                   {leaf.text}
                 </li>
               ))}
@@ -153,8 +154,8 @@ function RunControls(props: {
           {block.refusal}
         </p>
       )}
-      {block.notes.map((note) => (
-        <Said key={note.text} line={note} />
+      {block.notes.map((note, index) => (
+        <Said key={index} line={note} />
       ))}
       {block.card === undefined ? null : <Refusal card={block.card} id={cardId} onOpen={onOpenSimulator} />}
     </div>
@@ -201,8 +202,8 @@ export function WhyNotPanel({ model, idBase, announce, onOpenSimulator }: WhyNot
             {layout.blockers.heading}
           </div>
           <ul className="qd-whynot-leaves">
-            {layout.blockers.lines.map((blocker) => (
-              <li key={blocker.text} className={TONE_CLASS[blocker.tone]}>
+            {layout.blockers.lines.map((blocker, index) => (
+              <li key={index} className={TONE_CLASS[blocker.tone]}>
                 {blocker.text}
               </li>
             ))}
@@ -262,8 +263,8 @@ export function WhyNotPanel({ model, idBase, announce, onOpenSimulator }: WhyNot
               {remedies.results.skipped === undefined ? null : (
                 <div data-testid="qadi-whynot-skipped">
                   <div className="qd-insp-heading">{remedies.results.skipped.heading}</div>
-                  {remedies.results.skipped.lines.map((skipped) => (
-                    <div key={skipped} className="qd-muted qd-small qd-wrap">
+                  {remedies.results.skipped.lines.map((skipped, index) => (
+                    <div key={index} className="qd-muted qd-small qd-wrap">
                       {skipped}
                     </div>
                   ))}
