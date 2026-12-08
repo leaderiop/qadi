@@ -203,6 +203,26 @@ test.describe("remedies on the production build (ADR-QD-246)", () => {
   });
 });
 
+test.describe("the page pause on the production build (ADR-QD-246, DVEXP-06)", () => {
+  test("the editor's dock, on a selected row, has no Pause page here and no page paused strip item", async ({ page }) => {
+    await signIn(page, "editor");
+    await page.goto(ARTICLE);
+    await expect(page.getByTestId("publish-button")).toBeVisible();
+    await openDock(page);
+
+    // A row is selected, so the Inspector's actions row is drawn: it is where the pause would be.
+    const row = dock(page).locator('[role="rowgroup"] [role="row"]').first();
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await row.click();
+    await expect(dock(page).getByRole("tabpanel", { name: "Inspector" })).toBeVisible();
+
+    // Time travel is added by the development build only, so a production dock offers no pause, and says none.
+    await expect(dock(page).getByRole("button", { name: "Pause page here" })).toHaveCount(0);
+    await expect(dock(page).getByRole("button", { name: "Resume page" })).toHaveCount(0);
+    await expect(dock(page).getByText(/page paused/)).toHaveCount(0);
+  });
+});
+
 test.describe("what the network and the page's globals see on the production build (DVPRE-04, DVPRE-03)", () => {
   test("Dormant at load, with no pill, no region and no shadow root, and the chord then shows the region for the editor", async ({
     page,

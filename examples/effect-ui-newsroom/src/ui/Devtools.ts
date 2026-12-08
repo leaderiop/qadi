@@ -22,26 +22,43 @@ import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
 import type { DevtoolsArgs } from "../client/devtools.ts";
 
 let held: DevtoolsArgs | undefined;
+let apart = false;
 
-/** Hands the dock its args; called by the browser entry before the app mounts. */
-export const holdDevtoolsArgs = (args: DevtoolsArgs): void => {
+/**
+ * Hands the dock its args; called by the browser entry before the app mounts.
+ *
+ * `apart` says the dock is mounted in a root of its own (`DevtoolsApart`), so this in-app host stays bare. A development
+ * build that pauses its page needs that: pausing hides the paused root's container, and a dock inside it would vanish
+ * with it.
+ */
+export const holdDevtoolsArgs = (args: DevtoolsArgs, options?: { readonly apart?: boolean }): void => {
   held = args;
+  apart = options?.apart === true;
 };
 
-export const Devtools = EffectHtml.Html.component({
-  name: "Devtools",
-  props: Schema.Struct({}),
-  model: Schema.Struct({}),
-  message: Schema.Never,
-  reads: qadiReads,
-}).make({
-  init: () => ({}),
-  update: ($) => $.model,
-  view: (h) => {
-    const host = h.div.attr("data-testid", "devtools-host");
-    const subjectKey = h.reads.qadiSubject?.key;
-    return held === undefined
-      ? host
-      : host.onMount(devtoolsMount({ ...held, ...(subjectKey === undefined ? {} : { subjectKey }) }));
-  },
-});
+/** A component that is one empty `div` and, when `argsOf` answers args, carries the dock's mount on it. */
+const hostComponent = (name: string, testId: string, argsOf: () => DevtoolsArgs | undefined) =>
+  EffectHtml.Html.component({
+    name,
+    props: Schema.Struct({}),
+    model: Schema.Struct({}),
+    message: Schema.Never,
+    reads: qadiReads,
+  }).make({
+    init: () => ({}),
+    update: ($) => $.model,
+    view: (h) => {
+      const host = h.div.attr("data-testid", testId);
+      const args = argsOf();
+      const subjectKey = h.reads.qadiSubject?.key;
+      return args === undefined
+        ? host
+        : host.onMount(devtoolsMount({ ...args, ...(subjectKey === undefined ? {} : { subjectKey }) }));
+    },
+  });
+
+/** The host inside the app: it carries the dock unless the dock was held `apart`. */
+export const Devtools = hostComponent("Devtools", "devtools-host", () => (apart ? undefined : held));
+
+/** The host of a root of its own, which `main.ts` mounts beside the app and which always carries the dock once args are held. */
+export const DevtoolsApart = hostComponent("DevtoolsApart", "devtools-apart-host", () => held);
