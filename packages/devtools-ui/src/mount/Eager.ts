@@ -1,8 +1,9 @@
 import * as Effect from "effect/Effect";
 import { dockRenderer } from "../dock/Renderer.tsx";
 import { mountIsland, nextFrame, SELECTED_TAB } from "../Mount.ts";
+import type { IslandOptions } from "../Mount.ts";
 import type { OpenedMount } from "../MountRecord.ts";
-import type { DevtoolsHandle, MountDevtoolsOptions } from "../Options.ts";
+import type { DevtoolsHandle } from "../Options.ts";
 
 /**
  * Mounts the Qadi devtools dock into `element` and returns its handle: the eager mount.
@@ -12,7 +13,7 @@ import type { DevtoolsHandle, MountDevtoolsOptions } from "../Options.ts";
  * (INV-QD-479): the host decides whether to mount it, and the dock reads only what the host hands it.
  * `@qadi/devtools-ui` resolves it under the `development` condition (ADR-QD-245, DVPRE-03).
  */
-export const mountDevtools = (element: Element, options: MountDevtoolsOptions): DevtoolsHandle =>
+export const mountDevtools = (element: Element, options: IslandOptions): DevtoolsHandle =>
   mountIsland(element, options, dockRenderer);
 
 // shortcut: a dock that has drawn no tab after this many frames is left unfocused; raise it if a slow first draw is measured.

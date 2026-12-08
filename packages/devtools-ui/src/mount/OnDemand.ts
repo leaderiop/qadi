@@ -23,10 +23,11 @@ import * as Scope from "effect/Scope";
 import { fetchDiagnostics } from "@qadi/devtools";
 import type { RemoteDiagnostics } from "@qadi/devtools";
 import { devtoolsPath } from "@qadi/http";
+import type { IslandOptions } from "../Mount.ts";
 import { MOUNTED } from "../MountRecord.ts";
 import type { OpenedHandle, OpenedMount } from "../MountRecord.ts";
 import { DEFAULT_SHELL, DevtoolsLoad, validateMountOptions } from "../Options.ts";
-import type { DevtoolsHandle, MountDevtoolsOptions } from "../Options.ts";
+import type { DevtoolsHandle } from "../Options.ts";
 import { pollTargetOf } from "../Preset.ts";
 import type { PollTarget } from "../Preset.ts";
 import { toggleListener } from "../ToggleKey.ts";
@@ -63,12 +64,14 @@ const refusalOf: (answer: RemoteDiagnostics) => DevtoolsLoad | undefined = Match
  */
 export const makeOnDemandMount =
   (load: () => Promise<EagerModule>) =>
-  (element: Element, initial: MountDevtoolsOptions): DevtoolsHandle => {
+  (element: Element, initial: IslandOptions): DevtoolsHandle => {
     if (MOUNTED.has(element)) {
       throw new Error(`mountDevtools: ${element.tagName} already holds a mounted dock; unmount it first`);
     }
     validateMountOptions(initial);
-    let options = initial;
+    let options: IslandOptions = initial;
+    // The island's own input, read once from the first options: a `configure` hands none, and a re-opened dock keeps it.
+    const page = initial.page;
     // Dormant, Probing, Loading or Loaded; only a Dormant mount reacts to the chord.
     let state: "Dormant" | "Probing" | "Loading" | "Loaded" = "Dormant";
     let dead = false;
@@ -107,7 +110,7 @@ export const makeOnDemandMount =
       Effect.try(() => {
         disarm();
         MOUNTED.delete(element);
-        inner = eager.mountOpened(element, options, focusIf);
+        inner = eager.mountOpened(element, { ...options, page }, focusIf);
       }).pipe(
         Effect.onError(() =>
           Effect.sync(() => {

@@ -7,7 +7,8 @@
  * types below are what the on-demand mount knows of the eager one: it loads that module with a
  * dynamic `import()` and must name nothing of it statically.
  */
-import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
+import type { IslandOptions } from "./Mount.ts";
+import type { DevtoolsHandle } from "./Options.ts";
 
 /** The handle of every element that is mounted now. */
 export const MOUNTED = new WeakMap<Element, DevtoolsHandle>();
@@ -22,4 +23,4 @@ export interface OpenedHandle extends DevtoolsHandle {
  *
  * The one entry the on-demand mount loads (`Eager.ts`' `mountOpened`).
  */
-export type OpenedMount = (element: Element, options: MountDevtoolsOptions, focusIf: () => boolean) => OpenedHandle;
+export type OpenedMount = (element: Element, options: IslandOptions, focusIf: () => boolean) => OpenedHandle;

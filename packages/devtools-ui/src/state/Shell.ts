@@ -15,6 +15,7 @@ import type { ReadableStore } from "@qadi/devtools";
 import { DEFAULT_SHELL } from "../Options.ts";
 import type { DockPlacement, ShellOptions, ThemeChoice, ToggleKey } from "../Options.ts";
 import type { Preferences } from "../Preferences.ts";
+import { LENS_PAUSED } from "./PageSession.ts";
 
 /** The shell's open state: starts `Collapsed`, and an `Open` shell knows where it sits and how large it is. */
 export type ShellState = Data.TaggedEnum<{
@@ -196,13 +197,22 @@ export interface LensControl {
   readonly action: LensAction;
 }
 
-/** The `Lens` button for a dock whose registry was (`handed`) or was not handed, with the lens picking or a popover open. */
-export const lensControl = (handed: boolean, picking: boolean, popoverOpen: boolean): LensControl => ({
+/**
+ * The `Lens` button for a dock whose registry was (`handed`) or was not handed, with the lens picking or a popover open.
+ *
+ * A paused page disables it with its reason: the painted copy has no gate to outline, so a lens pointed at it would
+ * act on a copy (T-124-45). The reason of an unhanded registry stays first, being the older fact.
+ */
+export const lensControl = (handed: boolean, picking: boolean, popoverOpen: boolean, paused = false): LensControl => ({
   pressed: picking || popoverOpen,
-  disabled: !handed,
-  title: handed ? undefined : "No gate registry was handed to the dock, so there is nothing to pick.",
-  action: !handed ? "None" : popoverOpen ? "ClosePopover" : "Toggle",
+  disabled: !handed || paused,
+  title: handed ? (paused ? LENS_PAUSED : undefined) : "No gate registry was handed to the dock, so there is nothing to pick.",
+  action: !handed || paused ? "None" : popoverOpen ? "ClosePopover" : "Toggle",
 });
+
+/** What leaves the lens when the page pauses under it: stop picking, else close the open popover, else nothing. */
+export const lensLeaves = (paused: boolean, picking: boolean, popoverOpen: boolean): LensAction =>
+  !paused ? "None" : picking ? "Toggle" : popoverOpen ? "ClosePopover" : "None";
 
 const NEXT_THEME: Readonly<Record<ThemeChoice, ThemeChoice>> = { system: "light", light: "dark", dark: "system" };
 

@@ -1,4 +1,5 @@
 import { mountDevtools as mount } from "#mount";
+import type { IslandOptions } from "./Mount.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
 
 /**
@@ -14,3 +15,11 @@ import type { DevtoolsHandle, MountDevtoolsOptions } from "./Options.ts";
  * see the dock (INV-QD-479).
  */
 export const mountDevtools: (element: Element, options: MountDevtoolsOptions) => DevtoolsHandle = mount;
+
+/**
+ * `mountDevtools` with the island's own inputs: the page's pause, which only the Effect UI wrapper hands it.
+ *
+ * Package-private and out of the barrel (ADR-QD-246, BEH-QD-992): the same `#mount` binding under a type that
+ * admits `IslandOptions`, so `page` reaches the island without becoming an option a host can name.
+ */
+export const mountDevtoolsWith: (element: Element, options: IslandOptions) => DevtoolsHandle = mount;

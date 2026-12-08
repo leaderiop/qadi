@@ -16,7 +16,7 @@
  * after the children's stalled the first render for seconds in the spike. Every string reaches the
  * DOM as a text node.
  */
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactElement } from "react";
 import { dropTotal, isPicking } from "@qadi/devtools";
 import type { DockModel, TabId } from "@qadi/devtools";
@@ -27,8 +27,10 @@ import type { ChangesSession } from "../state/ChangesSession.ts";
 import { changedCount } from "../state/ChangesSession.ts";
 import type { GridSession } from "../state/GridSession.ts";
 import type { PointsSession } from "../state/PointsSession.ts";
+import { NO_PAGE, PauseState, RESUME_LABEL } from "../state/PageSession.ts";
+import type { PageSession } from "../state/PageSession.ts";
 import { pillView } from "../state/Pill.ts";
-import { ShellState, dragSize, lensControl, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
+import { ShellState, dragSize, lensControl, lensLeaves, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
 import type { LensAction } from "../state/Shell.ts";
 import type { Viewport } from "../state/Shell.ts";
 import { stripInputOf, stripItems } from "../state/StatusStrip.ts";
@@ -200,12 +202,20 @@ function Toolbar(props: {
   const questions = useStore(model.questions);
   const picking = isPicking(useStore(sessions.lens.snapshot));
   const popover = useStore(sessions.lens.popover);
-  const lens = lensControl(questions.gates._tag !== "Absent", picking, popover !== undefined);
+  const paused = PauseState.$is("Paused")(useStore(sessions.page?.state ?? NO_PAGE.state));
+  const lens = lensControl(questions.gates._tag !== "Absent", picking, popover !== undefined, paused);
   const lensCommands: { readonly [A in LensAction]: () => void } = {
     Toggle: () => sessions.lens.toggle(),
     ClosePopover: () => sessions.lens.closePopover(),
     None: () => undefined,
   };
+  // The painted copy has no gate to outline, so a lens that was picking when the page paused leaves.
+  const leaves = lensLeaves(paused, picking, popover !== undefined);
+  useEffect(() => {
+    if (leaves === "Toggle") sessions.lens.toggle();
+    else if (leaves === "ClosePopover") sessions.lens.closePopover();
+  }, [leaves, sessions.lens]);
+  const [lensReasonId] = useState(() => sessions.ids("lens-reason"));
   const tabRefs = useRef(new Map<TabId, HTMLButtonElement>());
   return (
     <div className="qd-toolbar">
@@ -259,13 +269,18 @@ function Toolbar(props: {
         data-focus="lens"
         aria-pressed={lens.pressed}
         aria-disabled={lens.disabled ? true : undefined}
-        aria-describedby={lens.disabled ? ids.guards : undefined}
+        aria-describedby={paused ? lensReasonId : lens.disabled ? ids.guards : undefined}
         title={lens.title}
         onClick={lensCommands[lens.action]}
       >
         <span aria-hidden="true">⌖ </span>
         Lens
       </button>
+      {paused && (
+        <span className="qd-visually-hidden" id={lensReasonId}>
+          {lens.title}
+        </span>
+      )}
       <button className="qd-button" type="button" onClick={() => sessions.shell.cycleTheme()}>
         {`Theme: ${theme}`}
       </button>
@@ -285,20 +300,54 @@ function Toolbar(props: {
   );
 }
 
-function Strip({ model, guardsId }: Pick<DockProps, "model"> & { readonly guardsId: string }): ReactElement {
+/** The strip's Resume button: when the page resumes from elsewhere while it holds focus, focus moves to the tabpanel. */
+function ResumeButton(props: {
+  readonly root: ShadowRoot;
+  readonly page: PageSession;
+  readonly announce: (text: string) => void;
+  readonly focusPanel: () => void;
+}): ReactElement {
+  const { root, page, announce, focusPanel } = props;
+  const node = useRef<HTMLButtonElement>(null);
+  // Runs on unmount only, while the button is still attached: a focused control that goes leaves focus on nothing.
+  useLayoutEffect(
+    () => () => {
+      if (node.current !== null && root.activeElement === node.current) focusPanel();
+    },
+    [root, focusPanel],
+  );
+  return (
+    <button ref={node} className="qd-button qd-strip-resume" type="button" data-testid="qadi-strip-resume" onClick={() => page.resume(announce)}>
+      {RESUME_LABEL}
+    </button>
+  );
+}
+
+function Strip(props: {
+  readonly root: ShadowRoot;
+  readonly model: DockModel;
+  readonly sessions: IslandSessions;
+  readonly guardsId: string;
+  readonly announce: (text: string) => void;
+}): ReactElement {
+  const { root, model, sessions, guardsId, announce } = props;
   const connection = useStore(model.connection);
   const timeline = useStore(model.timelineStatus);
   const drops = useStore(model.drops);
   const { gates, instances } = useStore(model.questions);
   const diagnostics = useStore(model.diagnostics);
   const { entries } = useStore(model.timeline);
-  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries }));
+  const page = useStore(sessions.page?.state ?? NO_PAGE.state);
+  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page }));
   return (
     <div className="qd-strip">
       {items.map((item) => (
         <span key={item.id} className="qd-strip-item" id={item.id === "guards" ? guardsId : undefined}>
           <span className={`qd-strip-dot ${DOT_CLASS[item.tone]}`} aria-hidden="true" />
           {item.text}
+          {item.id === "pause" && sessions.page !== undefined && (
+            <ResumeButton root={root} page={sessions.page} announce={announce} focusPanel={sessions.panelFocus.request} />
+          )}
         </span>
       ))}
     </div>
@@ -327,7 +376,7 @@ function OpenDock(props: {
     <div className={`qd-dock qd-dock--${placement}`} role="region" aria-label="Qadi devtools" style={geometry}>
       <div className="qd-dock-body">
         <Toolbar placement={placement} model={model} sessions={sessions} ids={ids} changes={changes} />
-        <Strip model={model} guardsId={ids.guards} />
+        <Strip root={root} model={model} sessions={sessions} guardsId={ids.guards} announce={announce} />
         <div
           className="qd-panel"
           role="tabpanel"
@@ -349,7 +398,9 @@ function OpenDock(props: {
               focusPanel={sessions.panelFocus.request}
             />
           )}
-          {tab === "inspector" && <Inspector model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />}
+          {tab === "inspector" && (
+            <Inspector model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} page={sessions.page} />
+          )}
           {tab === "changes" && (
             <ChangesPanel model={model} changes={changes} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />
           )}
@@ -393,6 +444,11 @@ export function Dock(props: DockProps): ReactElement {
     if (was === undefined || was === shell._tag) return;
     root.querySelector<HTMLElement>(FOCUS_ON_ARRIVAL[shell._tag])?.focus();
   }, [shell._tag, root]);
+
+  // A collapsed dock leaves no page painted behind it: the pill has no Resume to press.
+  useLayoutEffect(() => {
+    if (shell._tag === "Collapsed") sessions.page?.resume(announcer.announce);
+  }, [shell._tag, sessions.page, announcer]);
 
   // A request for the tabpanel's focus (a popover action that selected a tab) is served after the commit that draws it, and after
   // the arrival focus above, so the panel wins where the same commit opened the dock.

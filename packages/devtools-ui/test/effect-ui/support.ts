@@ -7,6 +7,7 @@
  */
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { Mount } from "effect/ui";
@@ -39,14 +40,18 @@ export interface MountedPage {
   readonly end: Effect.Effect<void>;
 }
 
-/** Mounts a page carrying `mount` into a fresh container of the document; `end` closes the page's scope. */
-export const mountPage = (mount: DivMount): Effect.Effect<MountedPage, never, Scope.Scope> =>
+/**
+ * Mounts a page carrying `mount` into a fresh container of the document; `end` closes the page's scope.
+ *
+ * `extra` is what the page's context holds besides the browser host, for a mount body that reads a service.
+ */
+export const mountPage = (mount: DivMount, extra: Layer.Layer<never> = Layer.empty): Effect.Effect<MountedPage, never, Scope.Scope> =>
   Effect.gen(function* () {
     const container = document.createElement("div");
     document.body.appendChild(container);
     const scope = yield* Scope.make();
     const root = yield* EffectHtml.BrowserHost.mountEffect(MountPage, { mount }, container).pipe(
-      Effect.provide(EffectHtml.BrowserHost.layer()),
+      Effect.provide(Layer.merge(EffectHtml.BrowserHost.layer(), extra)),
       Scope.provide(scope),
     );
     yield* settle;

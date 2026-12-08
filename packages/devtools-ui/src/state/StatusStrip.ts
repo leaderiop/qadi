@@ -11,12 +11,13 @@ import * as Match from "effect/Match";
 import type { DecisionRecord } from "@qadi/core";
 import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal } from "@qadi/devtools";
 import type { ConnectionView, DiagnosticsSnapshot, DropLedger, SourceState, TimelineEntry, WiringReport } from "@qadi/devtools";
+import { PauseState, fallbackSentence, pageTime } from "./PageSession.ts";
 
 /** How an item reads at a glance: a filled green, amber or red dot, or one of two hollow muted ones. */
 export type StripTone = "Healthy" | "Warn" | "Absent" | "NotHanded" | "Muted";
 
 /** Which fact an item states. */
-export type StripItemId = "source" | "sink" | "portCalls" | "guards" | "erases" | "drops";
+export type StripItemId = "pause" | "pauseFallbacks" | "source" | "sink" | "portCalls" | "guards" | "erases" | "drops";
 
 export interface StripItem {
   readonly id: StripItemId;
@@ -39,6 +40,8 @@ export interface StripInput {
   /** The latest record's erased classes; `undefined` when there is no record or it states none. */
   readonly erased: DecisionRecord["erased"];
   readonly drops: DropLedger;
+  /** Where the page is; absent for a dock with no page pause, which reads as live. */
+  readonly page?: PauseState | undefined;
 }
 
 const item = (id: StripItemId, text: string, tone: StripTone): StripItem => ({ id, text, tone });
@@ -101,6 +104,15 @@ const erasesItem = (erased: DecisionRecord["erased"]): StripItem => {
     : item("erases", `erases: ${classes.join(", ")}`, "Warn");
 };
 
+/** The two items of a paused page, first in the strip: when it was paused, and what could not be shown as it was. */
+const pausedItems = (page: PauseState | undefined): ReadonlyArray<StripItem> =>
+  page === undefined || !PauseState.$is("Paused")(page)
+    ? []
+    : [
+        item("pause", `page paused at ${pageTime(page.at)}`, "Warn"),
+        ...(page.unshown > 0 ? [item("pauseFallbacks", fallbackSentence(page.unshown), "Warn")] : []),
+      ];
+
 const dropsItem = (ledger: DropLedger): StripItem => {
   const total = dropTotal(ledger);
   const nothing = DropTotal.$is("Exact")(total) && total.count === 0;
@@ -116,6 +128,8 @@ export interface StripSources {
   readonly guardCount: number;
   readonly diagnostics: DiagnosticsSnapshot;
   readonly entries: ReadonlyArray<TimelineEntry>;
+  /** Where the page is; absent for a dock with no page pause. */
+  readonly page?: PauseState | undefined;
 }
 
 /** The newest decision record's erased classes: the record the strip's redaction item speaks of. */
@@ -141,14 +155,19 @@ export const stripInputOf = (sources: StripSources): StripInput => {
     guards: GatesView.$is("Listed")(sources.gates) || GatesView.$is("Empty")(sources.gates) ? sources.guardCount : undefined,
     erased: newestErased(sources.entries),
     drops: sources.drops,
+    page: sources.page,
   };
 };
 
 /**
  * The strip's items in the order it shows them: source, sink, port calls, guards, erases, drops. The sink and the
  * port calls appear only when the model was handed what says them, so a dock given neither shows four.
+ *
+ * A paused page leads with `page paused at {time}` and, when components fell back, the fallback item, ahead of the
+ * rest: the most consequential state comes first. A live page has neither, so the order above is the whole strip.
  */
 export const stripItems = (input: StripInput): ReadonlyArray<StripItem> => [
+  ...pausedItems(input.page),
   sourceItem(input.connection, input.timeline),
   ...sinkItem(input.wiring),
   ...portCallsItem(input.portCallsCollected),

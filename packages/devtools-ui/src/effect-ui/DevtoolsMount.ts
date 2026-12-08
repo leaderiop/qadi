@@ -18,6 +18,10 @@
  * Given `gates` and `catalog` and no `questions`, the body derives the questions the registered gates
  * ask: the Guards tab lists a guard under its question, and an Effect UI gate has no atom set to read the
  * asked questions from. The body decides nothing about who may see the dock (INV-QD-479).
+ *
+ * The body reads `DevtoolsTimeTravel` with `Effect.serviceOption` in its own context and, when `devtoolsTimeTravel()`
+ * was provided, mounts with the page's pause (ADR-QD-246, BEH-QD-992). The pause is fixed at mount, so a host that
+ * adds the layer later remounts the dock; it is no arg and no `MountDevtoolsOptions` field.
  */
 import { GatePolicy, gateKeyOf } from "@qadi/core";
 import type { GateRegistry, Policy, PolicyCatalog } from "@qadi/core";
@@ -27,8 +31,9 @@ import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Component, Mount } from "effect/ui";
-import { mountDevtools } from "../MountDevtools.ts";
+import { mountDevtoolsWith } from "../MountDevtools.ts";
 import type { MountDevtoolsOptions } from "../Options.ts";
+import { DevtoolsTimeTravel } from "./TimeTravelService.ts";
 
 /** What the questions derivation reads of a catalog: any `PolicyCatalog`, whatever policies it names, is one. */
 type CatalogArg = Pick<PolicyCatalog<Readonly<Record<string, Policy>>>, "resolve">;
@@ -101,8 +106,9 @@ export const devtoolsMount = Mount.make(
   { args: MountArgs },
   (node: Element, args, changes) =>
     Effect.gen(function* () {
+      const page = Option.getOrUndefined(yield* Effect.serviceOption(DevtoolsTimeTravel))?.page;
       const handle = yield* Effect.acquireRelease(
-        Effect.sync(() => mountDevtools(node, optionsOf(args))),
+        Effect.sync(() => mountDevtoolsWith(node, { ...optionsOf(args), page })),
         (mounted) => Effect.sync(() => mounted.unmount()),
       );
       // `changes` starts a reader with the args of now, which the island was just handed.

@@ -38,8 +38,11 @@ import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions, ToggleKey } from "./Options.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
 import type { Preferences } from "./Preferences.ts";
+import type { PagePause } from "./PagePause.ts";
 import { makePresetSource, pollReading, pollTargetOf, samePollTarget } from "./Preset.ts";
 import type { PollTarget } from "./Preset.ts";
+import { makePageSession } from "./state/PageSession.ts";
+import type { PageSession } from "./state/PageSession.ts";
 import { ShellState, makeShellSessions } from "./state/Shell.ts";
 import type { ShellSessions } from "./state/Shell.ts";
 import { adoptIslandStyles } from "./styles/Stylesheet.ts";
@@ -64,6 +67,8 @@ export interface IslandSessions {
   readonly toggleKey: ToggleKey;
   /** The highlight lens: its session, the overlay's popover container and the open popover (DVISL-07). */
   readonly lens: LensSessions;
+  /** The page's pause, a run's: `undefined` for every host that has no time travel (BEH-QD-992). */
+  readonly page: PageSession | undefined;
   /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
   readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
   /** The host's invalidate function as last handed; the Guards tab offers `invalidate all` while it is held. */
@@ -89,6 +94,12 @@ export interface IslandOptions extends MountDevtoolsOptions {
   readonly reading?: DockModelInputs["reading"];
   /** Parent names the Roles tab says were dropped; when given, the mount does not resolve the catalogue's roles. */
   readonly unknownParents?: ReadonlyArray<string> | undefined;
+  /**
+   * The page's pause, read once from a mount's first options and never changed by a `configure` (ADR-QD-246).
+   *
+   * Only the Effect UI wrapper fills it, through `mountDevtoolsWith`, so it is no host option and no model input.
+   */
+  readonly page?: PagePause | undefined;
 }
 
 /** `DevtoolsHandle` with a `configure` that takes the island's own inputs; a `DevtoolsHandle` is what a host sees. */
@@ -149,6 +160,7 @@ const modelInputsOf = ({
   credentials: _c,
   subjectKey: _k,
   onLoad: _l,
+  page: _pg,
   ...inputs
 }: IslandOptions) => inputs;
 
@@ -192,6 +204,8 @@ interface Poll {
 interface Run {
   readonly scope: Scope.Closeable;
   readonly model: DockModel;
+  /** The page's pause for this run, which resumes a paused page when the run's scope closes. */
+  readonly page: PageSession | undefined;
   readonly source: (options: IslandOptions) => Source | undefined;
   options: IslandOptions;
   poll: Poll | undefined;
@@ -257,6 +271,8 @@ export const mountIsland = (
   const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(droppedParentsFor(options));
   const onInvalidate = makeExternalStore<(() => void) | undefined>(options.onInvalidate);
   const panelFocus = makeExternalStore<number>(0);
+  // The first options' pause, kept for every run: a `configure` hands the island no page, and a new subject's dock must still have one.
+  const pause = options.page;
 
   // What the model is told for `next`: the preset's source in place of the host's, and the polled reading while served.
   const inputsFor = (self: Run, next: IslandOptions, reading: DiagnosticsReading | undefined): DockModelInputs => ({
@@ -315,8 +331,9 @@ export const mountIsland = (
   const openRun = (scope: Scope.Closeable, next: IslandOptions): Effect.Effect<Run, ModelRefusedInputs> =>
     Effect.gen(function* () {
       const model = yield* makeDockModel({ nextFrame });
+      const page = pause === undefined ? undefined : yield* makePageSession(model.timeline, pause);
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
-      const self: Run = { scope, model, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grant: undefined, grantProbe: undefined };
+      const self: Run = { scope, model, page, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grant: undefined, grantProbe: undefined };
       yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
       yield* Effect.addFinalizer(() => Effect.sync(() => startPoll(self, undefined)));
       startPoll(self, pollTargetOf(next));
@@ -387,7 +404,7 @@ export const mountIsland = (
       PubSub.publishUnsafe(toggles, undefined);
       shell.toggle();
     }, toggleKey);
-    const sessions: Omit<IslandSessions, "lens"> = {
+    const sessions: Omit<IslandSessions, "lens" | "page"> = {
       ids: (name) => `${name}-${nextId++}`,
       preferences,
       toggles: Stream.fromPubSub(toggles),
@@ -408,7 +425,7 @@ export const mountIsland = (
       Effect.gen(function* () {
         if (carry !== undefined) self.model.dock.setTab(carry.tab);
         const lens = yield* makeLensDriver({ model: self.model, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
-        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens } });
+        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page } });
         drawn = self;
         if (carry?.focused !== true) return;
         yield* nextFrame;

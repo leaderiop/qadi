@@ -44,6 +44,8 @@ import {
   subViewsOf,
 } from "../../state/InspectorView.ts";
 import type { SubView } from "../../state/InspectorView.ts";
+import { NOT_RECORDED, PAUSE_LABEL, PageControl, RESUME_LABEL, controlOf } from "../../state/PageSession.ts";
+import type { PageSession } from "../../state/PageSession.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
@@ -61,6 +63,8 @@ export interface InspectorProps {
   readonly announce: (text: string) => void;
   /** Asks the shell to focus the dock's tabpanel once the tab it switched to is drawn. */
   readonly focusPanel: () => void;
+  /** The page's pause, for an Effect UI host with time travel; absent for every other host, which shows no control. */
+  readonly page?: PageSession | undefined;
 }
 
 /**
@@ -69,7 +73,7 @@ export interface InspectorProps {
  * `replay in simulator` is absent rather than inert on a row that cannot be replayed: a disabled button on
  * an orphan invites a click that explains nothing, where no button at all is answered by the panel beside it.
  */
-export function Inspector({ model, idBase, announce, focusPanel }: InspectorProps): ReactElement {
+export function Inspector({ model, idBase, announce, focusPanel, page }: InspectorProps): ReactElement {
   const { selection } = useStore(model.dock);
   return (
     <Selected
@@ -79,6 +83,7 @@ export function Inspector({ model, idBase, announce, focusPanel }: InspectorProp
       announce={announce}
       onReplay={(entry) => model.dock.replay(entry)}
       focusPanel={focusPanel}
+      page={page}
     />
   );
 }
@@ -90,8 +95,9 @@ function Selected(props: {
   readonly announce: (text: string) => void;
   readonly onReplay: (entry: TimelineEntry) => void;
   readonly focusPanel: () => void;
+  readonly page: PageSession | undefined;
 }): ReactElement {
-  const { model, selection, idBase, announce, onReplay, focusPanel } = props;
+  const { model, selection, idBase, announce, onReplay, focusPanel, page } = props;
   if (selection._tag === "NoSelection") {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-empty">
@@ -117,6 +123,7 @@ function Selected(props: {
       announce={announce}
       onReplay={onReplay}
       focusPanel={focusPanel}
+      page={page}
     />
   );
 }
@@ -128,8 +135,9 @@ function Detail(props: {
   readonly announce: (text: string) => void;
   readonly onReplay: (entry: TimelineEntry) => void;
   readonly focusPanel: () => void;
+  readonly page: PageSession | undefined;
 }): ReactElement {
-  const { model, entry, idBase, announce, onReplay, focusPanel } = props;
+  const { model, entry, idBase, announce, onReplay, focusPanel, page } = props;
   const lines = headerLines(entry);
   const [chosen, setChosen] = useState<SubView>(() => defaultSubView(entry));
   const available = useMemo(() => subViewsOf(entry), [entry]);
@@ -165,6 +173,7 @@ function Detail(props: {
           replay in simulator
         </button>
       )}
+      {page !== undefined && <PagePauseControl page={page} entry={entry} announce={announce} />}
       <div className="qd-subtabs" role="tablist" aria-label={SUB_VIEW_TABLIST_LABEL}>
         {available.map((view) => (
           <button
@@ -216,6 +225,48 @@ function Detail(props: {
       </div>
     </div>
   );
+}
+
+/**
+ * The actions row's page control: `Pause page here` for a row whose page state was recorded, `Resume page` on the row
+ * the page is paused at, and the sentence that says why there is no button for a row that was not recorded.
+ */
+function PagePauseControl(props: { readonly page: PageSession; readonly entry: TimelineEntry; readonly announce: (text: string) => void }): ReactElement {
+  const { page, entry, announce } = props;
+  const key = entryKey(entry);
+  const control = controlOf(useStore(page.state), useStore(page.stamps), key);
+  return PageControl.$match(control, {
+    Pause: ({ busy, failure }) => (
+      <div className="qd-insp-page">
+        <button
+          className="qd-button"
+          type="button"
+          data-testid="qadi-page-pause"
+          aria-disabled={busy ? true : undefined}
+          onClick={() => page.pause(key, announce)}
+        >
+          {PAUSE_LABEL}
+        </button>
+        {failure !== undefined && (
+          <p className="qd-muted qd-insp-note" data-testid="qadi-page-failure">
+            {failure}
+          </p>
+        )}
+      </div>
+    ),
+    Resume: () => (
+      <div className="qd-insp-page">
+        <button className="qd-button" type="button" data-testid="qadi-page-resume" onClick={() => page.resume(announce)}>
+          {RESUME_LABEL}
+        </button>
+      </div>
+    ),
+    NotRecorded: () => (
+      <p className="qd-muted qd-insp-note" data-testid="qadi-page-unrecorded">
+        {NOT_RECORDED}
+      </p>
+    ),
+  });
 }
 
 function OrphanPanel({ entry }: { readonly entry: TimelineOrphan }): ReactElement {
