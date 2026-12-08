@@ -149,6 +149,10 @@ describe("whyNotText.branchLine and branchPath", () => {
   it("the path is muted text after the line", () => {
     assert.strictEqual(whyNotText.branchPath(branch(2, "x", { denied: 1 })), "at $.1");
   });
+
+  it("the root path is the root, not the path expression's own symbol", () => {
+    assert.strictEqual(whyNotText.branchPath({ ...branch(1, "x", { denied: 1 }), path: "$" }), "at the root");
+  });
 });
 
 describe("whyNotText leaves, blockers, omitted and undisclosed", () => {

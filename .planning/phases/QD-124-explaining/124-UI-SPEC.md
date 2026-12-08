@@ -220,7 +220,7 @@ branches, then (granted viewers only) remedies.
 | Blocker: negated requirement held | `✕ A negated requirement held: not {label}` |
 | Blocker: deny row undetermined | `! A deny row could not be established: {row label}` (warn) |
 | Measured group heading | `branches, closest first` |
-| Measured branch line | `{rank}. {k} requirements away: {branch label}` (`1 requirement away`), path muted after it: `at {path}` |
+| Measured branch line | `{rank}. {k} requirements away: {branch label}` (`1 requirement away`), path muted after it: `at {path}`, or `at the root` for the root path `$` |
 | Denied leaf | `✕ denied: {leaf label}` |
 | Unmeasured group heading | `not fully measured` |
 | Unmeasured branch line | `{rank}. {d} denied, {u} never asked: {branch label}` · with undetermined leaves: `{d} denied, {u} could not be established: {branch label}` · both: `{d} denied, {u} never asked, {x} could not be established: …` |

@@ -19,7 +19,7 @@ export interface WhyNotText {
   readonly summary: (denied: Denied) => string;
   /** `{rank}. {k} requirements away: {label}`, or what an unmeasured branch did not measure. */
   readonly branchLine: (branch: WhyNotBranch) => string;
-  /** The muted `at {path}` after a branch line. */
+  /** The muted `at {path}` after a branch line, `at the root` for the root path. */
   readonly branchPath: (branch: WhyNotBranch) => string;
   readonly denied: (leaf: InspectNode) => string;
   readonly neverAsked: (leaf: InspectNode) => string;
@@ -137,7 +137,7 @@ export const whyNotText: WhyNotText = {
         ? `${counted(branch.denied.length, "requirement", "requirements")} away`
         : unmeasuredLine(branch)
     }: ${branch.label}`,
-  branchPath: (branch) => `at ${branch.path}`,
+  branchPath: (branch) => (branch.path === "$" ? "at the root" : `at ${branch.path}`),
   denied: (leaf) => `✕ denied: ${leaf.label}`,
   neverAsked: (leaf) => `○ never asked: ${leaf.label}`,
   undetermined: (leaf) => `! could not be established: ${leaf.label}`,
