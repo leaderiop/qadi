@@ -186,6 +186,40 @@ describe("devtoolsTimeTravel mounted under a page", () => {
     }).pipe(Effect.provide(devtoolsTimeTravel())),
   );
 
+  it.effect("leaves the page live when a move fails: the roots it repainted and the ones it had paused are resumed (WR-12)", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      let failNext = false;
+      const painted: UiHtml.BrowserHost.Painted = { fellBack: [], fallbacks: [], skipped: [], topLayer: false };
+      const root = (name: string): UiHtml.BrowserHost.Controllable => ({
+        session: name,
+        path: "/" + name,
+        pause: () =>
+          Effect.suspend(() => {
+            calls.push(`pause ${name}`);
+            return failNext && name === "b" ? Effect.die("boom") : Effect.succeed(painted);
+          }),
+        resume: Effect.sync(() => void calls.push(`resume ${name}`)),
+        instance: () => undefined,
+      });
+      const controllables = yield* UiHtml.BrowserHost.Controllables;
+      controllables.register(root("a"));
+      controllables.register(root("b"));
+      const page = Option.getOrThrow(yield* Effect.serviceOption(DevtoolsTimeTravel)).page;
+      const at = new Map([["a", 1], ["b", 1]]);
+
+      yield* page.pauseAt(at);
+      failNext = true;
+      const result = yield* Effect.result(page.pauseAt(at));
+      assert.isTrue(Result.isFailure(result));
+      assert.deepStrictEqual(calls, ["pause a", "pause b", "pause a", "pause b", "resume a", "resume b"]);
+
+      // Nothing is left to resume: the page is live.
+      yield* page.resume;
+      assert.strictEqual(calls.length, 6);
+    }).pipe(Effect.provide(devtoolsTimeTravel())),
+  );
+
   it.effect("counts each unshown path once across the three lists and resumes each paused root once", () =>
     Effect.gen(function* () {
       const calls: Array<string> = [];

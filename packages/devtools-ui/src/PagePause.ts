@@ -28,7 +28,7 @@ export interface PauseReport {
 /** The newest log position of each session a page has recorded, by session; a session with no entry has no position. */
 export type LogPositions = ReadonlyMap<string, number>;
 
-/** A pause that could not be made, with the reason a root gave; every root already paused was resumed. */
+/** A pause that could not be made, with the reason a root gave; the page is live again, every root it had paused resumed. */
 export class PauseFailed extends Data.TaggedError("PauseFailed")<{ readonly reason: string }> {}
 
 /** The page's pause, as the dock drives it. */

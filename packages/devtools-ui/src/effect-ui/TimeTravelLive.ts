@@ -52,6 +52,7 @@ const makePage = (size: number): readonly [MessageLog.Memory, UiHtml.BrowserHost
 
   const pauseAt = Effect.fn("qadi.devtools.timeTravel.pauseAt")(function* (at: LogPositions) {
     const entries = log.entries();
+    const held = paused;
     const done: Array<Controllable> = [];
     let unshown = 0;
     let topLayer = false;
@@ -62,7 +63,9 @@ const makePage = (size: number): readonly [MessageLog.Memory, UiHtml.BrowserHost
       const own = entries.filter((entry) => entry.session === root.session);
       const exit = yield* Effect.exit(root.pause(seq === undefined ? () => undefined : recordedAt(own, seq)));
       if (Exit.isFailure(exit)) {
-        yield* Effect.forEach(done, (p) => p.resume, { discard: true });
+        // A failed pause leaves the page live: the roots this call repainted and the ones a move found paused (not
+        // yet reached, or the failing one itself) are all resumed, so none is left painted with nothing to resume it.
+        yield* Effect.forEach(new Set([...done, ...held]), (p) => p.resume, { discard: true });
         paused = [];
         return yield* new PauseFailed({ reason: Cause.pretty(exit.cause) });
       }

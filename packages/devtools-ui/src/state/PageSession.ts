@@ -128,7 +128,8 @@ export interface PageSession {
   readonly stamps: ReadableStore<Stamps>;
   /**
    * Pauses the page at the row `key`'s stamp; a row with no stamp, or a pause already being made, changes nothing.
-   * Pausing while paused moves the pause. `announce` is told the result.
+   * Pausing while paused moves the pause; a pause that fails, a move included, leaves the page live (the `PagePause`
+   * contract), which is what `Failed` says. `announce` is told the result.
    */
   readonly pause: (key: string, announce: (text: string) => void) => void;
   /** Resumes a paused page (or one being paused); a live page changes nothing. `announce` is told `Page resumed.` */
