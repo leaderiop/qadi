@@ -50,7 +50,7 @@ describe("switching user from the toolbar", () => {
             assert.isTrue(picker instanceof HTMLSelectElement && picker.value === "editor");
             assert.deepStrictEqual(
               Array.from(picker?.querySelectorAll("option") ?? [], (option) => option.value),
-              ["editor", "reporter", "reader"],
+              ["editor", "reporter", "reader", "auditor"],
             );
             // A half-made choice changes nothing: the page is still the editor's.
             yield* handle.choose(SELECT, "reporter");

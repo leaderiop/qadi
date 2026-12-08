@@ -6,14 +6,16 @@
  * `anonymous`, a known state that holds nothing, not a missing one.
  *
  * Authentication is outside Qadi: a persona is an unsigned selector, as in the
- * Next.js newsroom. Only the editor holds `devtools:read`, which the dock's decision stream asks for.
+ * Next.js newsroom. The editor and the auditor hold `devtools:read`, which the dock's decision stream asks
+ * for; only the editor also holds `devtools:remedies`, so the auditor is the reader-only viewer: it sees why a
+ * decision was denied and is shown no remedy.
  */
 import { makeSubject, permissionKey } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
 import * as Schema from "effect/Schema";
-import { readDevtools } from "./devtools.ts";
+import { readDevtools, readRemedies } from "./devtools.ts";
 
-export const Persona = Schema.Literals(["editor", "reporter", "reader"]);
+export const Persona = Schema.Literals(["editor", "reporter", "reader", "auditor"]);
 export type Persona = typeof Persona.Type;
 
 export interface DemoUser {
@@ -29,7 +31,7 @@ const demoUsers: Readonly<Record<Persona, DemoUser>> = {
     subject: makeSubject({
       id: "omar",
       roles: ["editor"],
-      permissions: [permissionKey(readDevtools)],
+      permissions: [permissionKey(readDevtools), permissionKey(readRemedies)],
       attributes: { desk: "politics" },
     }),
   },
@@ -42,6 +44,13 @@ const demoUsers: Readonly<Record<Persona, DemoUser>> = {
     persona: "reader",
     label: "Yasmine — Reader",
     subject: makeSubject({ id: "yasmine", roles: ["reader"] }),
+  },
+  // Read-only: `devtools:read` and nothing else. Not `karim`, the staff author id `listing.ts` uses, which is
+  // no demo user: a demo user named so would own that author's articles.
+  auditor: {
+    persona: "auditor",
+    label: "Hana — Auditor",
+    subject: makeSubject({ id: "hana", roles: ["auditor"], permissions: [permissionKey(readDevtools)] }),
   },
 };
 

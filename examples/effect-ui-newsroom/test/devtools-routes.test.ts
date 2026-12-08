@@ -9,16 +9,22 @@
 import { decodeStoredRecord } from "@qadi/core";
 import { decodeDiagnostics } from "@qadi/devtools";
 import { assert, describe, it } from "@effect/vitest";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import { devtoolsPath } from "@qadi/http";
 import type { Persona } from "../src/domain/users.ts";
+import { appLayer } from "../src/server/app.ts";
+import { SESSION_COOKIE } from "../src/server/session.ts";
 import { makeHarness } from "./support/Harness.ts";
 
 const BACKLOG = devtoolsPath("backlog");
 const STREAM = devtoolsPath("decisions");
 const PERMISSIONS = devtoolsPath("permissions");
 const DIAGNOSTICS = devtoolsPath("diagnostics");
+const REMEDIES = devtoolsPath("remedies");
 const ARTICLE = "/api/articles/a-017";
 
 /** A harness whose browser is signed in as `persona`, or as nobody. */
@@ -76,6 +82,57 @@ describe("the devtools routes are guarded by devtools:read", () => {
       const reader = yield* signedIn("reader");
       const refused = yield* reader.request(DIAGNOSTICS, { method: "GET" });
       assert.strictEqual(refused.status, 403);
+    }),
+  );
+});
+
+describe("the remedies route answers only the viewer who holds devtools:remedies (ADR-QD-246)", () => {
+  it.effect("in development the editor is answered 204, and the auditor, the reporter and the reader are refused 403", () =>
+    Effect.gen(function* () {
+      for (const [persona, status] of [
+        ["editor", 204],
+        ["auditor", 403],
+        ["reporter", 403],
+        ["reader", 403],
+      ] as const) {
+        const harness = yield* signedIn(persona);
+        const answer = yield* harness.request(REMEDIES, { method: "GET" });
+        assert.strictEqual(answer.status, status, persona);
+        // A refusal never reaches the handler, so only the grant carries the one viewer's no-store answer.
+        if (status === 204) assert.strictEqual(answer.headers.get("cache-control"), "private, no-store", persona);
+      }
+    }),
+  );
+
+  it.effect("the auditor reads the other devtools routes, so a refusal here is the remedies grant alone", () =>
+    Effect.gen(function* () {
+      const harness = yield* signedIn("auditor");
+      assert.strictEqual((yield* harness.request(DIAGNOSTICS, { method: "GET" })).status, 200);
+      assert.strictEqual((yield* harness.request(BACKLOG, { method: "GET" })).status, 200);
+    }),
+  );
+
+  it.effect("in production the route is not served, even to the editor", () =>
+    Effect.gen(function* () {
+      // The harness answers `NODE_ENV` with its default (development), so this builds the production handler itself.
+      const { handler, dispose } = HttpRouter.toWebHandler(
+        appLayer().pipe(
+          Layer.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: "production-route-test", NODE_ENV: "production" }),
+            ),
+          ),
+        ),
+        { disableLogger: true },
+      );
+      yield* Effect.addFinalizer(() => Effect.promise(dispose));
+      const ask = (path: string) =>
+        Effect.promise(() =>
+          handler(new Request(`https://newsroom.test${path}`, { headers: { cookie: `${SESSION_COOKIE}=editor` } })),
+        );
+      assert.strictEqual((yield* ask(DIAGNOSTICS)).status, 200, "production still serves diagnostics to the editor");
+      const answer = yield* ask(REMEDIES);
+      assert.notStrictEqual(answer.status, 204, "no grant is answered in production");
     }),
   );
 });
