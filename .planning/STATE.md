@@ -22,7 +22,7 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-07)
+See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** An authorization decision is never wrong and never silent.
 **Current focus:** Phase 124 — Explaining
@@ -2331,6 +2331,9 @@ Progress: [██████░░░░] 5/9 phases (56%), 122/122 planned pla
 - [Phase 122] `scripts/check-dod-table.mjs` cannot catch a paragraph that names both the right and the wrong step, nor a step range.
 - [Phase 123] Review closed: 0 critical, 4 warnings and 10 info all fixed over two iterations (18 commits); regression at 7b092ec05: every `pnpm check` step exit 0, nine mutation runs 92.02–98.97; verification passed 5/5; security 52/52 closed; validation compliant; UI review 20/24 (raw `16px` pill inset, 10-frame focus cap, for Phase 128).
 - [Phase 123] IN-10 has no dedicated test; the plain-page example builds its gate registry in every build mode (its production globals check passes).
+- [Phase 124 transition]: Why not, verified remedies behind a guarded `/__remedies` route (default read AND remedies, ADR-QD-246 rev 1.5), the Trace and Sequence views, Changes between two log points, Effect UI time travel per recorded root, and `dockText` in `@qadi/devtools`
+- [Phase 124] Review closed: 1 critical, 23 warnings, 22 info; 45 fixed in three fixer passes, IN-03 no change (necessity); owner rounds H to M approved six pre-phase expectation changes; regression at 8e2517aeb's parent d6d991181: every `pnpm check` step exit 0, nine mutation runs 92.19–98.97; verification 7/7, owner validation passed (Sequence view with port calls, 280 px lens popover and calibration-refusal title not checked by eye); security 50/50 closed; validation compliant; UI review 17/24, its nine fixes applied.
+- [Phase 124] Commit 7627a54e5 does not compile on its own (the helper lands in the next commit); the Next e2e in `pnpm check` runs on the committed ports 3211/3212, so run the gate only while the owner's tunnel is down.
 
 ### Roadmap Evolution
 
