@@ -41,14 +41,31 @@ MCP server in Phase 127 render one value.
 > **Invariant:** [INV-QD-486](../invariants.md#inv-qd-486-every-verdict-and-re-run-in-qadidevtools-and-qadidevtools-ui-comes-from-cores-evaluate-through-simulate)
 
 ```ts
-// packages/devtools/src/model/WhyNot.ts, from "@qadi/devtools"
-export type WhyNot = NotADenial | Undisclosed | Denied;
-export interface Denied {
-  readonly _tag: "Denied";
-  readonly branches: ReadonlyArray<WhyNotBranch>; // closest first
-  readonly blockers: ReadonlyArray<WhyNotBlocker>;
-  readonly omitted: number;
-  readonly bound: number;
+// packages/devtools/src/model/WhyNot.ts, public from "@qadi/devtools"
+export type WhyNot = Data.TaggedEnum<{
+  NotADenial: { readonly reason: "Allowed" | "Failed" | "Withheld" | "Orphan" };
+  Undisclosed: {};
+  Denied: {
+    readonly branches: ReadonlyArray<WhyNotBranch>; // closest first
+    readonly blockers: ReadonlyArray<WhyNotBlocker>;
+    readonly omitted: number;
+    readonly bound: number;
+  };
+}>;
+export type WhyNotBlocker = Data.TaggedEnum<{
+  DenyRowMatched: { readonly path: string; readonly label: string };
+  NegatedHeld: { readonly path: string; readonly label: string };
+  DenyRowUndetermined: { readonly path: string; readonly label: string };
+}>;
+export interface WhyNotBranch {
+  readonly rank: number; // 1-based over the list as returned
+  readonly path: string;
+  readonly label: string;
+  readonly measured: boolean; // no leaf never asked and none unestablished
+  readonly denied: ReadonlyArray<InspectNode>;
+  readonly neverAsked: ReadonlyArray<InspectNode>;
+  readonly undetermined: ReadonlyArray<InspectNode>;
+  readonly evaluatedOnRequest: boolean; // false from `whyNot`; only an evaluate-all run sets it
 }
 export const whyNot: (entry: TimelineEntry) => WhyNot;
 ```
@@ -56,23 +73,91 @@ export const whyNot: (entry: TimelineEntry) => WhyNot;
 ```
 REQUIREMENT: `whyNot(entry)` MUST be built from `inspect(policy, trace)`, so every status is read from the recorded
              trace and the alignment is core's `foldAligned`, and it MUST run nothing. It MUST answer `NotADenial`
-             for an allow, a failure, a withheld record or an orphan, `Undisclosed` for a denial whose trace was
-             truncated, and `Denied` otherwise.
+             for an allow, a failure, a withheld record or an orphan (the `reason` names which), `Undisclosed` for a
+             denial whose trace was truncated below its root, and `Denied` otherwise.
 
-REQUIREMENT: A branch MUST be an alternative that could have allowed: every part of an `Any` and every `Permit` row of a
-             `Table`, with `All`, `Named` and `Owing` descended into. A `Negated` whose inner part allowed, a
-             `Table` row with effect `Deny` that matched and a `Table` row with effect `Deny` that could not be
-             established (denied, with the `Trace.undetermined` mark) MUST be blockers (`NegatedHeld`,
-             `DenyRowMatched`, `DenyRowUndetermined`) and MUST NOT be branches. A branch MUST carry its path, its
-             label and its denied, never-resolved and undetermined leaves.
+REQUIREMENT: A branch MUST be an alternative that could have allowed: every not-allowed part of an `Any` and every
+             not-allowed `Permit` row of a `Table`, with `All`, `Named` and `Owing` descended into. A `Negated`
+             whose inner part allowed, a `Table` row with effect `Deny` that matched and a `Table` row with effect
+             `Deny` that could not be established (denied, with the `Trace.undetermined` mark, ADR-QD-214) MUST be
+             blockers (`NegatedHeld`, `DenyRowMatched`, `DenyRowUndetermined`) and MUST NOT be branches. A branch
+             MUST carry its path, its label and its denied, never-asked and undetermined leaves, and a leaf the
+             trace did not reach MUST be `neverAsked` and never `denied`.
 
-REQUIREMENT: The measured group (no never-resolved and no undetermined leaf) MUST come first, ordered by denied-leaf
-             count then path; the not fully measured group MUST follow, ordered by denied-leaf count, unknown-leaf
-             count, then path, and each MUST say how many requirements were never asked or could not be established.
-             A branch the trace did not measure MUST NOT be ranked as close.
+REQUIREMENT: The ranking MUST be one order over both groups: measured branches first, then by denied-leaf count, then
+             by how many leaves are unknown (never asked plus undetermined), then by path. A branch the trace did
+             not measure MUST NOT be ranked among the measured, and its line MUST say how many requirements were
+             never asked or could not be established.
 ```
 
-Specified in ADR-QD-246. Written as decided; the records plan rewrites it as built.
+`whyNot` is the one reading every consumer takes: the dock's Why not view paints `whyNotText`'s sentences over this value, and the
+CLI and the MCP server of Phase 127 read the same two exports. A reading of an entry is a value and a sentence, with no
+state in either. The example records a real denial and reads it:
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import {
+  Decided,
+  DecisionRecord,
+  EvaluationServicesNone,
+  StoredRecord,
+  allOf,
+  anyOf,
+  currentSubjectLayer,
+  eq,
+  evaluate,
+  fromRoles,
+  hasAttribute,
+  hasRole,
+  literal,
+  makeSubjectId,
+  role,
+} from "@qadi/core";
+import { emptyTimeline, ingestAll, whyNot, whyNotText } from "@qadi/devtools";
+
+// Admin, or an editor of the news desk: alice is a viewer in sales, so both parts deny. The editor part stops
+// at its first leaf, so the desk is never asked.
+const policy = anyOf([
+  hasRole("admin"),
+  allOf([hasRole("editor"), hasAttribute("dept", eq(literal("news")))]),
+]);
+const alice = fromRoles({
+  id: "alice",
+  roles: [role({ name: "viewer", permissions: [] })],
+  attributes: { dept: "sales" },
+});
+
+export const readDenial = Effect.gen(function* () {
+  const decision = yield* evaluate(policy).pipe(
+    Effect.provide(Layer.mergeAll(currentSubjectLayer(alice), EvaluationServicesNone)),
+  );
+  const record = new StoredRecord({
+    environment: "Server",
+    record: new DecisionRecord({
+      evaluationId: decision.evaluationId,
+      at: 1_000,
+      subjectId: makeSubjectId("alice"),
+      policy,
+      outcome: new Decided({ decision }),
+    }),
+  });
+  const [entry] = ingestAll(emptyTimeline(), [record]).entries;
+  const reading = entry === undefined ? undefined : whyNot(entry);
+  // The admin branch is measured (one requirement away); the editor branch stopped at its role, so it is listed
+  // second and says what the trace never asked.
+  return reading?._tag === "Denied"
+    ? [whyNotText.summary(reading), ...reading.branches.map(whyNotText.branchLine)]
+    : [];
+});
+```
+
+The Why not model's tests read real denials: every tree in `WhyNot.test.ts` comes out of `evaluate`, because the claim is that
+the ranking reads what the evaluator measured, and a hand-built trace proves only what its author assumed. Pinned by
+`packages/devtools/test/model/WhyNot.test.ts` (the ranking, the three blockers, a truncated trace, the non-denials),
+`packages/devtools/test/model/WhyNotText.test.ts` (every sentence against UI-SPEC's Why not table), and
+`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` and `packages/devtools-ui/test/state/WhyNotView.test.ts` (the panel's
+markup over a real denial). Specified in ADR-QD-246.
 
 ---
 
