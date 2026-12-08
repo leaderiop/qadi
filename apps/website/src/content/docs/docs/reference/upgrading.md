@@ -2469,7 +2469,7 @@ export const sawEvaluation = (log: PortCallLog, spanId: string): boolean =>
   (log.evaluations ?? []).some((row) => row.spanId === spanId);
 ```
 
-`DockModel` gains the `whyNot` store (a `WhyNotSession`) and the `remediesGrant` store and input, absent reading `NotGranted`. A hand-built `DockModel`, or a test double of one, gains both. `SimulationSession` gains `setRemedies`, `seededFrom` and `prepared`, and its init an optional `remedies` (absent derives remedies, as before).
+`DockModel` gains the `whyNot` store (a `WhyNotSession`) and the `remediesGrant` store and input, absent reading `NotGranted`. A hand-built `DockModel`, or a test double of one, gains both. `SimulationSession` gains `setRemedies`, `seededFrom`, `prepared` and `described`, and its init an optional `remedies` (absent derives remedies, as before).
 
 ### What a host may now use
 

@@ -36,7 +36,7 @@ import { replayInput } from "./Replay.ts";
 import type { Selection } from "./Selection.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import type { SimulationSession, SimulationSnapshot } from "./SimulationSession.ts";
-import type { PreparedSource, SimulationSource, SourceChoice } from "./SimulationSource.ts";
+import type { SimulationSource, SourceChoice, SourceDescription } from "./SimulationSource.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 import { entryKey } from "./Timeline.ts";
 import type { TimelineEntry } from "./Timeline.ts";
@@ -103,7 +103,7 @@ export interface WhyNotSession extends ReadableStore<WhyNotState> {
 /** What the session reads: the dock's selection, the simulation session and the grant store. */
 export interface WhyNotDeps {
   readonly selection: ReadableStore<{ readonly selection: Selection }>;
-  readonly simulation: Pick<SimulationSession, "subscribe" | "getSnapshot" | "seededFrom" | "prepared">;
+  readonly simulation: Pick<SimulationSession, "subscribe" | "getSnapshot" | "seededFrom" | "prepared" | "described">;
   readonly grant: ReadableStore<RemediesGrant>;
 }
 
@@ -120,6 +120,9 @@ interface Measured {
   readonly source: SourceChoice;
   readonly captured: SimulationSnapshot["capture"];
 }
+
+/** Why no run can be had from a source that states neither a source nor a refusal; no source does, so this is a fail-closed floor. */
+const UNAVAILABLE_REASON = "the Simulator's source cannot be had";
 
 /** What a session holds for the selected entry; replaced, never mutated, so a key compares by identity. */
 interface Flow {
@@ -188,12 +191,12 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
   const planOf = (
     reading: DisclosedDenial,
     input: SimulationInput | string,
-    prepared: PreparedSource,
+    { refusal, source }: SourceDescription,
     make: (denied: Denied, input: SimulationInput, source: SimulationSource) => PlannedRun,
   ): PlannedRun => {
     if (reading._tag !== "Denied") return { refused: UNDISCLOSED_REASON };
     if (typeof input === "string") return { refused: input };
-    return prepared._tag === "Refused" ? { refused: prepared.refusal.reason } : make(reading, input, prepared.source);
+    return source === undefined ? { refused: refusal?.reason ?? UNAVAILABLE_REASON } : make(reading, input, source);
   };
 
   const stateOf = ({ entry, grant, flow: held }: Key): WhyNotState => {
@@ -204,14 +207,14 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
     if (held.running !== undefined) {
       return WhyNotState.Running({ entryKey: key, whyNot: reading, ...held.running });
     }
-    const prepared = deps.simulation.prepared();
+    const described = deps.simulation.described();
     const input = inputOf(entry);
     return WhyNotState.Ready({
       entryKey: key,
       whyNot: reading,
-      evaluateAll: planOf(reading, input, prepared, (denied, _input, source) => planEvaluateAll(denied, source)),
+      evaluateAll: planOf(reading, input, described, (denied, _input, source) => planEvaluateAll(denied, source)),
       remedies: RemediesGrant.$is("Granted")(grant)
-        ? planOf(reading, input, prepared, (denied, runInput, source) => planRemedies(entry, denied, runInput, source))
+        ? planOf(reading, input, described, (denied, runInput, source) => planRemedies(entry, denied, runInput, source))
         : undefined,
       evaluated: held.evaluated,
       report: held.report,

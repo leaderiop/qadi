@@ -49,6 +49,19 @@ vi.mock("../../src/model/WhyNotRun.ts", async (importOriginal) => {
   };
 });
 
+// The recorder a `Live` run wraps its ports in, counted: stating a plan builds none.
+const recorders = vi.hoisted(() => ({ made: 0 }));
+vi.mock("../../src/model/Capture.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/model/Capture.ts")>();
+  return {
+    ...original,
+    capturing: (...args: Parameters<typeof original.capturing>) => {
+      recorders.made += 1;
+      return original.capturing(...args);
+    },
+  };
+});
+
 const policy: Policy = anyOf([
   hasRole("admin"),
   allOf([hasRole("editor"), hasAttribute("dept", eq(literal("news")))]),
@@ -529,6 +542,31 @@ describe("a selection store that republishes, a withdrawn grant and a run that d
 
       const ready = readyOf(model);
       assert.deepStrictEqual([ready.stopped, ready.report], ["remedies", undefined]);
+    }));
+});
+
+describe("stating a plan reads the source without preparing it", () => {
+  it.effect("P1 a keystroke in the form builds no recorder, and only a run does", () =>
+    Effect.gen(function* () {
+      const { ports } = slow();
+      const model = yield* makeDockModel();
+      model.configure({ ports });
+      selecting(model, yield* deniedRecord("ev-denied"));
+      const entry = model.timeline.getSnapshot().entries[0];
+      if (entry === undefined) throw new Error("expected the row");
+      model.simulation.replay(entry);
+      model.simulation.chooseSource("Live");
+      recorders.made = 0;
+
+      model.simulation.edit({ subject: { id: "alice", roles: ["a"] } });
+      model.simulation.edit({ subject: { id: "alice", roles: ["a", "b"] } });
+
+      assert.deepStrictEqual(readyOf(model).evaluateAll, { runs: 2, causesIO: true });
+      assert.strictEqual(recorders.made, 0);
+
+      model.whyNot.evaluateAll();
+      yield* settleTurns;
+      assert.isAbove(recorders.made, 0);
     }));
 });
 

@@ -76,6 +76,7 @@ import {
   type PreparedSource,
   type ReadySource,
   type SourceChoice,
+  type SourceDescription,
   type SourceOption,
   type SourceRefusal,
 } from "./SimulationSource.ts";
@@ -267,6 +268,12 @@ export interface SimulationSession {
    * Each call prepares afresh, so a `Live` source gets a recorder of its own and a run never reuses one.
    */
   readonly prepared: () => PreparedSource;
+  /**
+   * The source the Simulator would run against now, as `describeSource` states it: enough to say what a run
+   * would cost (`causesIO`) and why it cannot be had, and building no recorder. A plan reads this on every
+   * keystroke; only a run needs `prepared`.
+   */
+  readonly described: () => SourceDescription;
 }
 
 export interface SimulationSessionInit {
@@ -656,6 +663,8 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     },
 
     prepared: () => prepareSource(sourceChoice, { ports, capture }),
+
+    described: () => describeSource(sourceChoice, { ports, capture }),
   };
 
   return session;
