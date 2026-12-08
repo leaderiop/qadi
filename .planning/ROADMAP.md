@@ -799,7 +799,7 @@ Plans:
 **Notes**:
   - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
   - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
-**Plans**: 22/28 plans executed
+**Plans**: 23/28 plans executed
 **UI hint**: yes
 
 Plans:
@@ -853,7 +853,7 @@ Plans:
 - [x] 124-24-PLAN.md (W13): Gate 14 probes for every new name outside time travel, and the island's mutation scope.
 
 **Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 124-25-PLAN.md (W14): Behaviour 38 as built (all but the time-travel sections), invariants, traceability, the devtools spec and AGENTS.md.
+- [x] 124-25-PLAN.md (W14): Behaviour 38 as built (all but the time-travel sections), invariants, traceability, the devtools spec and AGENTS.md.
 - [ ] 124-26-PLAN.md (W14): READMEs, changesets, website pages and the upgrade section.
 
 **Wave 15** *(blocked on Wave 14 completion; the D-18 deferral unit, plans 21, 22 and 28, starts here)*
@@ -944,7 +944,7 @@ Plans:
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
-| 124. Explaining | 22/28 | In Progress | - |
+| 124. Explaining | 23/28 | In Progress | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
