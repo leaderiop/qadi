@@ -6,10 +6,15 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
+import { MessageLog } from "effect/ui";
 import * as Option from "effect/Option";
 import * as Scope from "effect/Scope";
 import * as UiHtml from "effect/ui/html";
 import { devtoolsTimeTravel } from "../../src/effect-ui/TimeTravelLive.ts";
+import { devtoolsTimeTravel as devtoolsTimeTravelOff } from "../../src/effect-ui/TimeTravelOff.ts";
+import { devtoolsTimeTravel as resolved } from "../../src/effect-ui/TimeTravel.ts";
+import { PauseFailed } from "../../src/PagePause.ts";
 import { DevtoolsTimeTravel } from "../../src/effect-ui/TimeTravelService.ts";
 import { Counter } from "./counter.ts";
 import { settle } from "./support.ts";
@@ -70,5 +75,70 @@ describe("devtoolsTimeTravel mounted under a page", () => {
       const service = yield* Effect.serviceOption(DevtoolsTimeTravel).pipe(Effect.provide(devtoolsTimeTravel()));
       assert.isUndefined(Option.getOrThrow(service).page.latest());
     }),
+  );
+
+  it.effect("offers nothing and installs no log under the off layer", () =>
+    Effect.gen(function* () {
+      const service = yield* Effect.serviceOption(DevtoolsTimeTravel);
+      assert.isTrue(Option.isNone(service));
+      const log = yield* MessageLog.MessageLog;
+      assert.isFalse(log.enabled);
+    }).pipe(Effect.provide(devtoolsTimeTravelOff({ size: 5 }))),
+  );
+
+  it("resolves `#timeTravel` to the real layer under this suite, with the off layer's type", () => {
+    assert.strictEqual(resolved, devtoolsTimeTravel);
+  });
+
+  it.effect("resumes the roots already paused and fails with PauseFailed when a root fails", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      const root = (name: string, pause: Effect.Effect<UiHtml.BrowserHost.Painted>): UiHtml.BrowserHost.Controllable => ({
+        session: name,
+        path: "/" + name,
+        pause: () => Effect.tap(pause, () => Effect.sync(() => void calls.push(`pause ${name}`))),
+        resume: Effect.sync(() => void calls.push(`resume ${name}`)),
+        instance: () => undefined,
+      });
+      const painted: UiHtml.BrowserHost.Painted = { fellBack: ["/a"], fallbacks: ["/a", "/b"], skipped: [], topLayer: true };
+      const controllables = yield* UiHtml.BrowserHost.Controllables;
+      controllables.register(root("ok", Effect.succeed(painted)));
+      controllables.register(root("bad", Effect.die("boom")));
+      const page = Option.getOrThrow(yield* Effect.serviceOption(DevtoolsTimeTravel)).page;
+
+      const result = yield* Effect.result(page.pauseAt(1));
+      assert.isTrue(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        assert.instanceOf(result.failure, PauseFailed);
+        assert.include(result.failure.reason, "boom");
+      }
+      assert.deepStrictEqual(calls, ["pause ok", "resume ok"]);
+    }).pipe(Effect.provide(devtoolsTimeTravel())),
+  );
+
+  it.effect("counts each unshown path once across the three lists and resumes each paused root once", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      const painted: UiHtml.BrowserHost.Painted = { fellBack: ["/a"], fallbacks: ["/a", "/b"], skipped: ["/c"], topLayer: true };
+      const controllables = yield* UiHtml.BrowserHost.Controllables;
+      const unregister = controllables.register({
+        session: "s",
+        path: "/r",
+        pause: () => Effect.succeed(painted),
+        resume: Effect.sync(() => void calls.push("resume")),
+        instance: () => undefined,
+      });
+      const page = Option.getOrThrow(yield* Effect.serviceOption(DevtoolsTimeTravel)).page;
+      assert.deepStrictEqual(yield* page.pauseAt(0), { unshown: 3, topLayer: true });
+      yield* page.resume;
+      yield* page.resume;
+      assert.deepStrictEqual(calls, ["resume"]);
+
+      // A root that unmounted while paused is not resumed: its copy went with it.
+      yield* page.pauseAt(0);
+      unregister();
+      yield* page.resume;
+      assert.deepStrictEqual(calls, ["resume"]);
+    }).pipe(Effect.provide(devtoolsTimeTravel())),
   );
 });

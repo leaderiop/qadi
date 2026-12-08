@@ -27,6 +27,15 @@
       },
       "development": "./lib/mount/Eager.js",
       "default": "./lib/mount/OnDemand.js"
+    },
+    "#timeTravel": {
+      "types": "./src/effect-ui/TimeTravelOff.ts",
+      "bun": {
+        "development": "./src/effect-ui/TimeTravelLive.ts",
+        "default": "./src/effect-ui/TimeTravelOff.ts"
+      },
+      "development": "./lib/effect-ui/TimeTravelLive.js",
+      "default": "./lib/effect-ui/TimeTravelOff.js"
     }
   },
   "exports": {

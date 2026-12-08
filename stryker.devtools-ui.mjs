@@ -6,8 +6,9 @@
  * Everything that decides what the dock shows or does lives in the dock model of `@qadi/devtools`
  * (already under `stryker.devtools.mjs`) or in those files, and a surviving mutant there is a
  * wrong answer on screen: a double mount admitted, an invalid option accepted, a key chord that
- * toggles the wrong thing, a lens box in the wrong place (ADR-QD-242, INV-QD-479). `src/dock/**`
- * and the two wrapper directories are left out on purpose: they are projections of what those
+ * toggles the wrong thing, a lens box in the wrong place (ADR-QD-242, INV-QD-479), and the page state a
+ * time-travel pause paints (`effect-ui/Recorded.ts`, ADR-QD-246). `src/dock/**` and the two wrapper
+ * directories, but for that one pure module, are left out on purpose: they are projections of what those
  * files decided, a branch in them that decides what to show is a review finding, and a mutant
  * there is a rendering difference the end-to-end tests already pin. They stay at the coverage
  * floor in `vitest.config.ts` instead.
@@ -54,6 +55,7 @@ export default {
     "packages/devtools-ui/src/Options.ts",
     "packages/devtools-ui/src/Preferences.ts",
     "packages/devtools-ui/src/ToggleKey.ts",
+    "packages/devtools-ui/src/effect-ui/Recorded.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

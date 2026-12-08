@@ -11,6 +11,8 @@ export default defineConfig({
       "@qadi/react": fileURLToPath(new URL("../react/src/index.ts", import.meta.url)),
       // The suite exercises the eager mount; the on-demand one is tested directly (`test/OnDemand.test.ts`).
       "#mount": fileURLToPath(new URL("./src/mount/Eager.ts", import.meta.url)),
+      // Likewise the real time-travel layer; the empty one is tested directly (`test/effect-ui/TimeTravel.test.ts`).
+      "#timeTravel": fileURLToPath(new URL("./src/effect-ui/TimeTravelLive.ts", import.meta.url)),
     },
   },
   test: {
