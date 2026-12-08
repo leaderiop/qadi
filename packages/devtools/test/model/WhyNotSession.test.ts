@@ -191,12 +191,16 @@ describe("a stop, a selection change and a failed run leave no partial answer an
       const model = yield* makeDockModel();
       model.configure({ ports });
       selecting(model, yield* deniedRecord("ev-denied"));
+      // Both runs are under `Live`: a result is dropped when the source it was measured under changes (INV-QD-488).
+      model.simulation.chooseSource("Live");
       model.whyNot.evaluateAll();
+      yield* settleTurns;
+      yield* TestClock.adjust("10 seconds");
       yield* settledWhyNot(model);
       const before = readyOf(model).evaluated;
       assert.strictEqual(before?._tag, "Evaluated");
+      const finished = tally.finished;
 
-      model.simulation.chooseSource("Live");
       model.whyNot.evaluateAll();
       yield* settleTurns;
       assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
@@ -205,8 +209,11 @@ describe("a stop, a selection change and a failed run leave no partial answer an
       const ready = readyOf(model);
       assert.strictEqual(ready.stopped, "evaluateAll");
       assert.strictEqual(ready.evaluated, before);
-      yield* TestClock.adjust("2 seconds");
-      assert.deepStrictEqual({ finished: tally.finished, interrupted: tally.interrupted }, { finished: 0, interrupted: 1 });
+      yield* TestClock.adjust("10 seconds");
+      assert.deepStrictEqual(
+        { finished: tally.finished - finished, interrupted: tally.interrupted },
+        { finished: 0, interrupted: 1 },
+      );
       assert.strictEqual(readyOf(model).evaluated, before);
     }));
 
@@ -402,6 +409,83 @@ describe("the remedy runner is reached only while the grant reads Granted", () =
       yield* TestClock.adjust("2 seconds");
       assert.strictEqual(tally.finished, 0);
       assert.strictEqual(readyOf(model).report, undefined);
+    }));
+});
+
+describe("a result is shown only under the input and the source it was measured under (INV-QD-488)", () => {
+  /** A subject who holds the admin role: the form says so, and the record's replay does not. */
+  const admin = { subject: { id: "alice", roles: ["admin"] } };
+
+  /** A model whose Simulator was replayed from the selected denial, so the form's input is the run's. */
+  const replayedModel = (options: { readonly granted: boolean }) =>
+    Effect.gen(function* () {
+      const { ports, tally } = slow();
+      const model = yield* makeDockModel();
+      model.configure({ ports, ...(options.granted ? { remediesGrant: RemediesGrant.Granted() } : {}) });
+      selecting(model, yield* deniedRecord("ev-denied"));
+      const entry = model.timeline.getSnapshot().entries[0];
+      if (entry === undefined) throw new Error("expected the row");
+      model.simulation.replay(entry);
+      return { model, ports, tally };
+    });
+
+  it.effect("M1 editing the form drops the evaluate-all result and the verified remedies measured under the old input", () =>
+    Effect.gen(function* () {
+      const { model } = yield* replayedModel({ granted: true });
+      model.whyNot.evaluateAll();
+      yield* settledWhyNot(model);
+      model.whyNot.verifyRemedies();
+      yield* settledWhyNot(model);
+      assert.strictEqual(readyOf(model).evaluated?._tag, "Evaluated");
+      assert.strictEqual(readyOf(model).report?._tag, "Verified");
+
+      model.simulation.edit(admin);
+
+      const ready = readyOf(model);
+      assert.deepStrictEqual([ready.evaluated, ready.report, ready.stopped], [undefined, undefined, undefined]);
+    }));
+
+  it.effect("M2 choosing another source drops the results, and the next run is measured under the new one", () =>
+    Effect.gen(function* () {
+      const { model } = yield* replayedModel({ granted: false });
+      model.whyNot.evaluateAll();
+      yield* settledWhyNot(model);
+      assert.strictEqual(readyOf(model).evaluated?._tag, "Evaluated");
+
+      model.simulation.chooseSource("Live");
+
+      assert.isUndefined(readyOf(model).evaluated);
+      assert.deepStrictEqual(readyOf(model).evaluateAll, { runs: 2, causesIO: true });
+    }));
+
+  it.effect("M3 a Simulator change that moves neither the input nor the source keeps the result", () =>
+    Effect.gen(function* () {
+      const { model } = yield* replayedModel({ granted: false });
+      model.whyNot.evaluateAll();
+      yield* settledWhyNot(model);
+      const before = readyOf(model).evaluated;
+
+      model.simulation.setPairs(true);
+      model.simulation.setClock("live");
+
+      assert.strictEqual(readyOf(model).evaluated, before);
+    }));
+
+  it.effect("M4 a run in flight is interrupted when the form it started under is edited, and states which run stopped", () =>
+    Effect.gen(function* () {
+      const { model, tally } = yield* replayedModel({ granted: false });
+      model.simulation.chooseSource("Live");
+      model.whyNot.evaluateAll();
+      yield* settleTurns;
+      assert.strictEqual(model.whyNot.getSnapshot()._tag, "Running");
+
+      model.simulation.edit(admin);
+
+      const ready = readyOf(model);
+      assert.deepStrictEqual([ready.evaluated, ready.stopped], [undefined, "evaluateAll"]);
+      yield* TestClock.adjust("10 seconds");
+      assert.strictEqual(tally.finished, 0);
+      assert.isUndefined(readyOf(model).evaluated);
     }));
 });
 

@@ -14,6 +14,11 @@
  * report and interrupts a verification in flight, so `WhyNotRun.verifyRemedies` is not reached without it
  * (T-124-32).
  *
+ * **A result is shown only under the input and source it was measured under** (INV-QD-488): the session
+ * records both when a run starts, and a Simulator change to either drops the held results and interrupts a run
+ * in flight, because a verified line beside a plan that now states other data would read as verified against
+ * data it was never run on.
+ *
  * **The input and the source** are the Simulator's where they belong to this row: when the simulation
  * session was last seeded from this entry, the form's input is the run's (a reviewer who supplied the
  * fields a replay leaves out gets a calibrated run), otherwise it is what a replay of the entry gives;
@@ -31,7 +36,7 @@ import { replayInput } from "./Replay.ts";
 import type { Selection } from "./Selection.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import type { SimulationSession, SimulationSnapshot } from "./SimulationSession.ts";
-import type { PreparedSource, SimulationSource } from "./SimulationSource.ts";
+import type { PreparedSource, SimulationSource, SourceChoice } from "./SimulationSource.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 import { entryKey } from "./Timeline.ts";
 import type { TimelineEntry } from "./Timeline.ts";
@@ -105,9 +110,22 @@ export interface WhyNotDeps {
 /** Why no branch of an undisclosed trace can be run. */
 const UNDISCLOSED_REASON = "the trace of this decision was not disclosed below its root, so no branch can be run";
 
+/**
+ * What a run was measured under: the Simulator's input and source choice at the moment it started (INV-QD-488).
+ * A `Snapshot` source is its captured answers; the other two are their choice alone, because a `Live` run's own
+ * capture does not change what `Live` answers.
+ */
+interface Measured {
+  readonly input: SimulationInput | string;
+  readonly source: SourceChoice;
+  readonly captured: SimulationSnapshot["capture"];
+}
+
 /** What a session holds for the selected entry; replaced, never mutated, so a key compares by identity. */
 interface Flow {
   readonly key: string | undefined;
+  /** What the results and the run in flight below were measured under; absent while there are none. */
+  readonly measured: Measured | undefined;
   readonly evaluated: EvaluateAllOutcome | undefined;
   readonly report: RemedyReport | undefined;
   readonly stopped: WhyNotRunKind | undefined;
@@ -116,6 +134,7 @@ interface Flow {
 
 const fresh = (key: string | undefined): Flow => ({
   key,
+  measured: undefined,
   evaluated: undefined,
   report: undefined,
   stopped: undefined,
@@ -157,6 +176,12 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
     if (deps.simulation.seededFrom() === entryKey(entry)) return deps.simulation.getSnapshot().draft;
     const replay = replayInput(entry);
     return replay._tag === "Replayable" ? replay.input : replay.reason;
+  };
+
+  /** What a run started now would be measured under. */
+  const measuredNow = (entry: TimelineEntry): Measured => {
+    const { sourceChoice, capture } = deps.simulation.getSnapshot();
+    return { input: inputOf(entry), source: sourceChoice, captured: sourceChoice === "Snapshot" ? capture : undefined };
   };
 
   /** The plan `make` states for a disclosed denial, or the reason no run can be had. */
@@ -202,13 +227,30 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
     setFlow({ ...flow, running: undefined, stopped: flow.running.run });
   });
 
-  /** A new entry starts with no result and no run, and a withdrawn grant takes the remedies with it. */
+  /**
+   * A new entry starts with no result and no run, a withdrawn grant takes the remedies with it, and a result
+   * or a run measured under another Simulator input or source is dropped: it would read as verified against
+   * data it was never run on (INV-QD-488).
+   */
   const sync = () => {
     const key = selectedKey();
     if (key !== flow.key) {
       runs.stop();
       flow = fresh(key);
       return;
+    }
+    const entry = selectedOf(deps.selection.getSnapshot());
+    if (flow.measured !== undefined && entry !== undefined && !Equal.equals(flow.measured, measuredNow(entry))) {
+      const interrupted = flow.running?.run;
+      if (interrupted !== undefined) runs.stop();
+      flow = {
+        ...flow,
+        measured: undefined,
+        evaluated: undefined,
+        report: undefined,
+        stopped: interrupted ?? flow.stopped,
+        running: undefined,
+      };
     }
     const holdsRemedies =
       flow.report !== undefined || flow.stopped === "remedies" || flow.running?.run === "remedies";
@@ -224,6 +266,7 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
   // Subscribed before the derived store, so it moves first and the store reads the flow it left.
   deps.selection.subscribe(sync);
   deps.grant.subscribe(sync);
+  deps.simulation.subscribe(sync);
 
   const state = yield* makeDerivedStore({
     parents: [deps.selection, deps.simulation, deps.grant],
@@ -257,7 +300,8 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
     const prepared = deps.simulation.prepared();
 
     runs.start({
-      starting: () => setFlow({ ...flow, stopped: undefined, running: { run: kind, done: 0, total: plan.runs } }),
+      starting: () =>
+        setFlow({ ...flow, measured: measuredNow(entry), stopped: undefined, running: { run: kind, done: 0, total: plan.runs } }),
       engine: (live) => {
         const step = live.guard(([done, total]: readonly [number, number]) =>
           setFlow({ ...flow, running: { run: kind, done, total } }),
