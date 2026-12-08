@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-247                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-08                                                         |
 > | Status         | Accepted — amends ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-055, ADR-QD-094, ADR-QD-146, ADR-QD-234, ADR-QD-235 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
+> | Change History | 1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
 
 ---
 
@@ -534,6 +534,12 @@ record.
 **Amended records.** ADR-QD-246 (the remedies grant also gates the diff's strengthenings), ADR-QD-242 (a second island storage key,
 and `sessionStorage` under the on-demand mount), ADR-QD-241 (the model's new stores and bounds) and ADR-QD-245 (the `testExport`
 mount option). Each gets a dated note naming this record, written by the plan that builds the change.
+
+**The one identity change (the assumption-delta record).** The island owns two page-storage keys, `qadi:devtools-ui:preferences`
+(placement, size and theme) and `qadi:devtools-ui:pins`, added alongside rather than merged, because a refused pin list must not
+take the preferences with it (D-02). The storage backend is chosen by the mount (`localStorage` under the development mount,
+`sessionStorage` under the on-demand mount), never read from an environment (D-03). A third key would be the point to replace the
+per-key modules with one storage seam owning a closed set of keys.
 
 **What a pin and a tally do not do** (T-125-20): a pin's expectation and the tally are presentation. Enforcement stays
 `addGuardedRoute` and `guardApi`, which re-evaluate per request (AGENTS.md section 13a). Only the exported test, run in CI, is an
