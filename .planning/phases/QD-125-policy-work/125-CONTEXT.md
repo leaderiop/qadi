@@ -634,6 +634,13 @@ All decisions below were made autonomously on 2026-12-08 under the owner's stand
    recorded for the owner because it narrows what DVPOL-03's "names the subjects each widening affects" can show without
    the grant. Recommended: approve.
 
+**Owner approval, first round (2026-12-08, before planning):** the owner approved all four groups of pre-phase expectation changes this design needs:
+(1) the dock's tab list gains a `Pins` tab and `ExplorerView` gains `"Diff"`, so every test and e2e locator that pins the tab list or the explorer's exhaustive views is updated;
+(2) the new model stores and bounds join the store-name pins, and the agreement corpus gains `pins`, `exportTest`, `policyDiff` and `impactReplay`;
+(3) the `testExport` mount option makes sixteen options, so phase 123's "fifteen options" type pins become sixteen;
+(4) pins persist under a second island storage key (`localStorage` under the development mount, `sessionStorage` under the on-demand mount), so ADR-QD-242's "one key the island owns" wording and its tests change.
+A plan `<precondition>` that waits on one of these approvals is satisfied by this record. Any OTHER pre-phase expectation change still needs the owner first. Items 7 (a spike miss stops back to the owner) and 8 (the remedies permission gates the diff's synthesised questions) stand as decided.
+
 </specifics>
 
 <deferred>
