@@ -18,7 +18,7 @@ import { copyText } from "../../Clipboard.ts";
 import type { CopyResult } from "../../Clipboard.ts";
 import { COPY_VIEWS, RAW_JSON_BLOCK_LABEL, RAW_JSON_LEAD, notEncodableText } from "../../state/InspectorView.ts";
 import type { CopyView } from "../../state/InspectorView.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusAndHoldRing } from "../Focus.ts";
 
 /** What the Raw JSON view is drawn from. */
 export interface RawJsonPanelProps {
@@ -64,7 +64,7 @@ function Encoded({ text, announce }: { readonly text: string; readonly announce:
     const pre = block.current;
     if (pre === null) return;
     globalThis.getSelection()?.selectAllChildren(pre);
-    focusWithRing(pre);
+    focusAndHoldRing(pre);
   };
   return (
     <>
