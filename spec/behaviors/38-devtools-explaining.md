@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-38                                    |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
+> | Change History | 1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
 
 _Previous: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -21,10 +21,8 @@ between two points in time ([ADR-QD-246](../decisions/246-explaining-a-decision-
 branches, remedies and their permission, the trace and its sequence view, the timeline diff, the raw record and the log rows, the
 inspector's views, and pausing an Effect UI page at a past log point.
 
-**This document states the behaviour as built**, from the code and its tests and not from the plans, as file 37 does, except the
-two sections on time travel (BEH-QD-991 and BEH-QD-992). Those belong to the one unit the phase may defer: they stay as decided, in
-`ts` fences that are not compiled, until the plan that builds the unit writes them as built, or until the unit's deferral removes
-them with a dated addendum to the ADR. Everywhere else a `typescript` fence is a runnable example, compiled by
+**This document states the behaviour as built**, from the code and its tests and not from the plans, as file 37 does. A
+`typescript` fence is a runnable example, compiled by
 `pnpm spec:examples`, and a `ts` fence is a signature listing or states why nothing can run: the island's own state and its DOM are
 internal to `@qadi/devtools-ui`, so what they do is pinned by the tests each section names.
 
@@ -1270,22 +1268,51 @@ sentence beside the button, the announcement, the Select JSON path). Specified i
 > **Requirement:** DVEXP-06 ·
 > **Invariant:** [INV-QD-489](../invariants.md#inv-qd-489-a-paused-page-runs-no-command-query-fetch-subscription-or-mount-and-registers-no-gate)
 
-```ts
-// packages/devtools-ui/src/effect-ui/TimeTravel.ts, from "@qadi/devtools-ui/effect-ui"
-export const devtoolsTimeTravel: (options?: TimeTravelOptions) => Layer.Layer<DevtoolsTimeTravel>;
-export const TIME_TRAVEL_LOG_SIZE = 1000;
+```typescript
+import * as Layer from "effect/Layer";
+import { MessageLog } from "effect/ui";
+import { devtoolsTimeTravel } from "@qadi/devtools-ui/effect-ui";
+
+// The host's own log, a ring buffer the host reads (a test handle, a console panel).
+export const hostLog = MessageLog.makeMemory({ size: 10_000 });
+
+// `fanout` sends each entry to the host's log and to the layer's own, and registers every mounted root with the layer's
+// `Controllables`, so the host keeps its log and the dock can pause the page. `devtoolsTimeTravel()` is
+// `Layer.Layer<never>` in both resolutions: the service it provides reaches the dock through `Effect.serviceOption`.
+export const pageLogs: Layer.Layer<never> = MessageLog.fanout([
+  Layer.succeed(MessageLog.MessageLog, hostLog),
+  devtoolsTimeTravel(),
+]);
 ```
 
 ```
-REQUIREMENT: `devtoolsTimeTravel` MUST provide a bounded `MessageLog.makeMemory({ size: TIME_TRAVEL_LOG_SIZE })` (1,000),
-             a `BrowserHost.Controllables` registry and a `DevtoolsTimeTravel` service that `devtoolsMount` reads
-             from its own context, and MUST leave `devtoolsMount`'s args unchanged. The layer MUST resolve through
-             the package `imports` condition `#timeTravel` to the real layer under `development` and to `Layer.empty`
-             under every other condition. A React host MUST render no pause control, and the control MUST render only
-             when the host provides the layer. This section belongs to the deferrable unit.
+REQUIREMENT: `devtoolsTimeTravel` MUST provide a bounded `MessageLog.makeMemory({ size })` (1,000 by default), a
+             `BrowserHost.Controllables` registry that every root the host mounts registers with, and a
+             `DevtoolsTimeTravel` service whose `page` is the pause the dock drives (`latest`, `pauseAt`, `resume`), and MUST
+             leave `devtoolsMount`'s args unchanged: `devtoolsMount` reads the service with `Effect.serviceOption` in its own
+             context. The layer MUST resolve through the package `imports` condition `#timeTravel` to the real layer under
+             `development` and to `Layer.empty` under every other condition, and MUST be typed `Layer.Layer<never>` under
+             both, so the two resolutions share one type and a host composes it whichever it gets. A React host MUST render
+             no pause control (`QadiDevtools` reads no such service), and the control MUST render only when the host
+             provides the layer.
+
+REQUIREMENT: A host that pauses its page MUST mount the dock in a root that registers nothing with that `Controllables`
+             registry. Pausing paints each registered root from the log and Effect UI hides a paused root's container, so a
+             dock mounted inside the page it pauses disappears on the first pause. The dock's root shares only
+             `DevtoolsTimeTravel` and records nothing in the page's log.
 ```
 
-Specified in ADR-QD-246. Written as decided; the records plan rewrites it as built.
+The built type is `Layer.Layer<never>`, not `Layer.Layer<DevtoolsTimeTravel>`: a layer's output is contravariant, so the empty
+resolution can be typed as the real one with no cast, and nothing in a host's program asks for the service by type, because the
+dock reads it optionally. The log is a ring buffer of 1,000 entries, so a long session cannot grow it, and an entry the buffer
+dropped offers no pause. The Effect UI newsroom adds the layer in its development build only, fanned out with its own log, and mounts
+the dock in a root of its own (`examples/effect-ui-newsroom/src/client/main.ts`, `src/ui/Devtools.ts`). Pinned by
+`packages/devtools-ui/test/effect-ui/TimeTravel.canary.test.ts` (the Effect UI shapes the layer uses, at the installed version),
+`packages/devtools-ui/test/effect-ui/TimeTravel.test.ts` (a counter paused at an earlier click, a click on the copy, resume),
+`packages/devtools-ui/test/effect-ui/Recorded.test.ts` (the recorded state of a path at a log position),
+`scripts/check-package-install.mjs` (check 3g: the packed layer under each condition), and
+`examples/effect-ui-newsroom/e2e/dev/page-pause.spec.ts` with `examples/effect-ui-newsroom/e2e/devtools.spec.ts` (the layer on a
+real host, and its absence from the production build). Specified in ADR-QD-246.
 
 ---
 
@@ -1296,22 +1323,45 @@ Specified in ADR-QD-246. Written as decided; the records plan rewrites it as bui
 > **Invariant:** [INV-QD-489](../invariants.md#inv-qd-489-a-paused-page-runs-no-command-query-fetch-subscription-or-mount-and-registers-no-gate)
 
 ```ts
-// packages/devtools-ui/src/effect-ui/, internal to the island
-// pause point: the page's MessageLog position when the dock first held the entry
+// packages/devtools-ui/src/PagePause.ts and state/PageSession.ts, internal to the island
+export interface PagePause {
+  readonly latest: () => number | undefined; // the newest log position the page recorded
+  readonly pauseAt: (seq: number) => Effect.Effect<PauseReport, PauseFailed>;
+  readonly resume: Effect.Effect<void>;
+}
+export interface PauseReport { readonly unshown: number; readonly topLayer: boolean }
+export interface Stamp { readonly seq: number; readonly at: number } // the page's log position and the page clock's time
+export interface PageSession { /* state, stamps, pause(key, announce), resume(announce?) */ }
 ```
 
 ```
 REQUIREMENT: An entry's pause point MUST be the page's `MessageLog` position when the dock first held it, stamped as
-             records arrive and bounded by the timeline's capacity; a record's own `at` MUST NOT be used, and an entry
-             held before recording started MUST offer no pause. Pausing MUST paint a frozen copy through
-             `BrowserHost.Controllable.pause`; the copy MUST run no Command, query, fetch, subscription or element
-             mount and MUST register no gate. There MUST be one pause at a time, resumed by the dock's Resume, a
-             collapse, an unmount and a `subjectKey` change; while paused the status strip MUST say so with the
-             point's time and a Resume control, and MUST show "N components could not be shown as they were" for
-             what `pause` reports it could not paint. This section belongs to the deferrable unit.
+             records arrive (with the page clock's time, `HH:MM:SS.mmm` in 24-hour form) and kept only while the entry is in
+             the timeline; a record's own `at` MUST NOT be used, and an entry held before the page recorded anything MUST offer
+             no pause and say "The page's state was not recorded for this row: it arrived before recording started, or its
+             state was dropped to make room." Pausing MUST paint a frozen copy through `BrowserHost.Controllable.pause`: the
+             copy runs no Command, query, fetch, subscription or element mount and registers no gate, so nothing a painted
+             copy shows can send a request. A pause that fails MUST resume every root it had already paused and say "The page
+             could not be paused: {first line of the reason}." under the button.
+
+REQUIREMENT: There MUST be one pause at a time: pausing at another row moves it, and a second press while one is being made
+             changes nothing. The page MUST resume on the dock's Resume (the Inspector's and the strip's), on a collapse, on
+             an unmount and on a `subjectKey` change, each exactly once, and a resume asked for during a pause MUST run after
+             it. While paused the status strip MUST lead with "page paused at {time}" and a "Resume page" button and, when
+             the report is non-zero, "N components could not be shown as they were" (agreeing in number); the lens MUST be
+             disabled with "The page is paused. Resume it to use the lens." and an open lens MUST leave. The polite region
+             MUST say "Page paused at {time}." (with the same clause) and "Page resumed.".
 ```
 
-Specified in ADR-QD-246. Written as decided; the records plan rewrites it as built.
+The pause is read once from a mount's first options and never from a later `configure`, so a dock rebuilt for a new subject still
+holds it. The behaviour is a session over an injected handle and the DOM that draws it, so the `ts` fence lists the two types a
+test reads and nothing here can run. Pinned by `packages/devtools-ui/test/state/PageSession.test.ts` (the stamps, one pause at a time,
+every resume path, the failures, the words), `packages/devtools-ui/test/state/StatusStrip.test.ts` (the strip's paused items),
+`packages/devtools-ui/test/state/Shell.test.ts` (the lens control and its leaving), `packages/devtools-ui/test/effect-ui/PagePause.test.ts`
+(the tracer: an Effect UI page paused at an earlier row from the Inspector and resumed from the strip),
+`packages/devtools-ui/test/dock/PagePause.test.ts` (the Inspector's control, the strip, the lens, the collapse) and
+`examples/effect-ui-newsroom/e2e/dev/page-pause.spec.ts` (a real page: paused before a publish, no request while paused, resumed).
+Specified in ADR-QD-246.
 
 ---
 

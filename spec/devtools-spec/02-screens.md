@@ -144,6 +144,10 @@ and the lens popover of a denied gate states its closest branch
 ([BEH-QD-989](../behaviors/38-devtools-explaining.md#beh-qd-989-the-lens-popover-shows-a-denied-gates-closest-branch-and-never-a-remedy)).
 Every verdict stays core's `evaluate` through `simulate`
 ([BEH-QD-993](../behaviors/38-devtools-explaining.md#beh-qd-993-policy_walk_budget-keeps-every-verdict-in-devtools-cores-evaluate-and-the-whynot-agreement-member-holds-it)).
+An Effect UI host that adds `devtoolsTimeTravel()` in its development build gets a page pause: the Inspector's `Pause page here` paints the
+page as it was at a log row, the status strip leads with `page paused at {time}` and a Resume button, and the lens is disabled until the page
+resumes ([BEH-QD-991 and BEH-QD-992](../behaviors/38-devtools-explaining.md#beh-qd-992-pausing-at-a-past-log-point-paints-the-recorded-page-inert-one-pause-at-a-time-and-resumes-on-four-triggers),
+[ADR-QD-246](../decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md)); a React host and a production build have no pause.
 
 **Cache hit/miss is now per decision.** A `DecisionRecord` carries `cache`:
 `"hit"`, `"coalesced"`, `"miss"`, or absent when no cache was consulted at all
