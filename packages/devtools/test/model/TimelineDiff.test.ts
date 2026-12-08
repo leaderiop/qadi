@@ -10,8 +10,11 @@ import * as FastCheck from "fast-check";
 import {
   Decided,
   DecisionRecord,
+  eq,
   Failed,
+  hasAttribute,
   hasRole,
+  literal,
   makeSubjectId,
   MissingResource,
   obligation,
@@ -28,7 +31,7 @@ import {
   TimelineDiff,
   timelineDiff,
 } from "../../src/model/TimelineDiff.ts";
-import { allow, deny, readPolicy } from "../helpers.ts";
+import { allow, deny, obligationRecord, readPolicy } from "../helpers.ts";
 
 const NO_DROPS = DropTotal.Exact({ count: 0 });
 
@@ -165,6 +168,57 @@ describe("timelineDiff: what changed", () => {
 
     assert.strictEqual(diffOf(timeline, 0, 1).changed.length, 0);
     assert.strictEqual(diffOf(timeline, 1, 2).changed[0]?.kind, "obligations");
+  });
+
+  it("reads a duty with no canonical text as changed, against any other set and against itself", () => {
+    // A function has no canonical text, so equality with it can never be shown: a change that cannot be ruled out is shown.
+    const opaque = obligation("audit", { sink: () => 1 });
+    const plain = obligation("audit", { level: 1 });
+    const timeline = fold([
+      record({ evaluationId: "e-1", at: 100, outcome: decided(allow({ evaluationId: "e-1", obligations: [opaque] })) }),
+      record({ evaluationId: "e-2", at: 200, outcome: decided(allow({ evaluationId: "e-2", obligations: [plain] })) }),
+      record({ evaluationId: "e-3", at: 300, outcome: decided(allow({ evaluationId: "e-3", obligations: [plain] })) }),
+      record({ evaluationId: "e-4", at: 400, outcome: decided(allow({ evaluationId: "e-4", obligations: [opaque] })) }),
+    ]);
+
+    assert.strictEqual(diffOf(timeline, 0, 1).changed[0]?.kind, "obligations");
+    assert.strictEqual(diffOf(timeline, 2, 3).changed[0]?.kind, "obligations");
+    assert.strictEqual(diffOf(timeline, 0, 3).changed[0]?.kind, "obligations");
+    assert.strictEqual(diffOf(timeline, 1, 2).changed.length, 0);
+  });
+
+  it("skips an obligation outcome whose decision never arrived when it sits between the two points", () => {
+    const timeline = fold([
+      record({ evaluationId: "e-1", at: 100, outcome: decided(deny({ evaluationId: "e-1" })) }),
+      obligationRecord({ evaluationId: "e-orphan", at: 150 }),
+      record({ evaluationId: "e-2", at: 200, outcome: decided(allow({ evaluationId: "e-2" })) }),
+    ]);
+
+    const diff = diffOf(timeline, 0, 2);
+
+    assert.strictEqual(timeline.entries[1]?._tag, "TimelineOrphan");
+    assert.strictEqual(diff.changed.length, 1);
+    assert.strictEqual(diff.unkeyable, 0);
+  });
+
+  it("compares two policies with no content hash as two policies, never as one, even under one declared ref", () => {
+    const unhashable: Policy = hasAttribute("tier", eq(literal(() => 1)));
+    const timeline = fold([
+      record({ evaluationId: "e-1", at: 100, outcome: decided(deny({ evaluationId: "e-1" })), policy: unhashable, policyRef: "docs#h1" }),
+      record({ evaluationId: "e-2", at: 200, outcome: decided(allow({ evaluationId: "e-2" })), policy: unhashable, policyRef: "docs#h1" }),
+      record({ evaluationId: "e-3", at: 300, outcome: decided(deny({ evaluationId: "e-3" })), policy: readPolicy, policyRef: "docs#h2" }),
+    ]);
+
+    assert.deepStrictEqual(diffOf(timeline, 0, 1).changed[0]?.comparison, {
+      _tag: "PolicyChanged",
+      from: "docs#h1",
+      to: "docs#h1",
+    });
+    assert.deepStrictEqual(diffOf(timeline, 1, 2).changed[0]?.comparison, {
+      _tag: "PolicyChanged",
+      from: "docs#h1",
+      to: "docs#h2",
+    });
   });
 
   it("reads a failed evaluation after a deny as Deny to Error, which is a change", () => {

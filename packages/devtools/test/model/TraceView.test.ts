@@ -22,6 +22,7 @@ import {
   CustomPredicateNone,
   decisionCacheLayer,
   DecisionHistoryUnknown,
+  Decided,
   DecisionRecord,
   DecisionSink,
   evaluate,
@@ -39,6 +40,7 @@ import {
   scriptedPort,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
+import { allow } from "../helpers.ts";
 import { collectPortCalls, PortCallOutcome } from "../../src/model/PortCalls.ts";
 import type { PortCall, PortCallLog, PortCallPort } from "../../src/model/PortCalls.ts";
 import { TimelineDecision, TimelineOrphan } from "../../src/model/Timeline.ts";
@@ -168,12 +170,13 @@ describe("the other states of a record's trace (DVEXP-03)", () => {
   it.effect("a withheld record keeps its verdict or its error's tag, and takes its time from the collector", () =>
     Effect.gen(function* () {
       const { record, log } = yield* runDelayed;
-      const withheld = (kept: "Allow" | "AttributeResolveError") =>
+      const withheld = (kept: "Allow" | "Deny" | "AttributeResolveError") =>
         timedOf(
           traceView(timelineOf(new DecisionRecord({ ...record, outcome: new Withheld({ kept }) })), log),
         ).evaluate;
 
       assert.deepStrictEqual(withheld("Allow"), { durationMillis: 25, outcome: "Decided", cache: "none" });
+      assert.deepStrictEqual(withheld("Deny"), { durationMillis: 25, outcome: "Decided", cache: "none" });
       assert.deepStrictEqual(withheld("AttributeResolveError"), {
         durationMillis: 25,
         outcome: "Failed",
@@ -536,6 +539,17 @@ describe("a trace built from calls written by hand (DVEXP-03, DVEXP-04)", () => 
     assert.notProperty(partial ?? {}, "durationMillis");
     assert.notProperty(partial ?? {}, "outcome");
     assert.notProperty(partial ?? {}, "attempts");
+  });
+
+  it("a decided record keeps its own duration, whatever the collector's row of its span says", () => {
+    const decided = new DecisionRecord({
+      ...handRecord,
+      outcome: new Decided({ decision: allow({ durationMillis: 25 }) }),
+    });
+
+    const view = timedOf(traceView(timelineOf(decided), handLog([{ spanId: "span-1", at: 100, durationMillis: 99 }])));
+
+    assert.strictEqual(view.evaluate.durationMillis, 25);
   });
 
   it("a call with an outcome and no duration is in flight too, in the waterfall and in the sequence", () => {
