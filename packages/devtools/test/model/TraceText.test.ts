@@ -59,11 +59,15 @@ describe("the summary line", () => {
     );
   });
 
-  it("counts an interrupted call among the ones that did not answer", () => {
+  it("counts an interrupted call apart from a failed one, as its row words it", () => {
     const interrupted: TraceCall = { ...relationship, outcome: failed("Interrupted") };
     assert.strictEqual(
       traceText.summary(timed([attribute, interrupted, relationship])),
-      "evaluate 25 ms · cache miss · 3 port calls · 2 failed",
+      "evaluate 25 ms · cache miss · 3 port calls · 1 failed · 1 interrupted",
+    );
+    assert.strictEqual(
+      traceText.summary(timed([attribute, interrupted])),
+      "evaluate 25 ms · cache miss · 2 port calls · 1 interrupted",
     );
   });
 

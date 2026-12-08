@@ -532,9 +532,27 @@ describe("a trace built from calls written by hand (DVEXP-03, DVEXP-04)", () => 
     for (const key of ["durationMillis", "outcome", "attempts"]) {
       assert.notProperty(inFlight ?? {}, key);
     }
-    assert.strictEqual(partial?.durationMillis, 1);
+    // A duration without an outcome has not returned: it is in flight in the waterfall as in the sequence.
+    assert.notProperty(partial ?? {}, "durationMillis");
     assert.notProperty(partial ?? {}, "outcome");
     assert.notProperty(partial ?? {}, "attempts");
+  });
+
+  it("a call with an outcome and no duration is in flight too, in the waterfall and in the sequence", () => {
+    const log: PortCallLog = {
+      calls: [attributeCall({ spanId: "c4", at: 106, outcome: PortCallOutcome.Answered() })],
+      dropped: 0,
+      capacity: 200,
+      evaluations: vouching,
+    };
+    const timed = timedOf(traceView(timelineOf(handRecord), log));
+
+    assert.notProperty(timed.calls[0] ?? {}, "durationMillis");
+    assert.notProperty(timed.calls[0] ?? {}, "outcome");
+    assert.deepStrictEqual(sequenceOf(timed).messages, [
+      SequenceMessage.Call({ port: "AttributeResolver", atMillis: 6 }),
+      SequenceMessage.InFlight({ port: "AttributeResolver" }),
+    ]);
   });
 
   it("a call's fields are the port's own question, never who asked or which interpreter", () => {

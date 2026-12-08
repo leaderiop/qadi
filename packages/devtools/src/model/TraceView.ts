@@ -104,14 +104,21 @@ const byStart: Order.Order<PortCall> = Order.combine(
   Order.mapInput(Order.String, (call: PortCall) => call.spanId),
 );
 
-const callOf = (record: DecisionRecord) => (call: PortCall): TraceCall => ({
-  port: call._tag,
-  offsetMillis: call.at - record.at,
-  ...(call.durationMillis === undefined ? {} : { durationMillis: call.durationMillis }),
-  ...(call.outcome === undefined ? {} : { outcome: call.outcome }),
-  ...(call.attempts === undefined ? {} : { attempts: call.attempts }),
-  fields: fieldsOf(call),
-});
+/**
+ * A call has returned only when the row holds both its duration and its outcome, which are
+ * independently optional on the wire. Either alone is a call in flight, here and in `sequenceOf`, so
+ * the waterfall and the sequence can never disagree about whether it finished.
+ */
+const callOf = (record: DecisionRecord) => (call: PortCall): TraceCall => {
+  const { durationMillis, outcome } = call;
+  return {
+    port: call._tag,
+    offsetMillis: call.at - record.at,
+    ...(durationMillis !== undefined && outcome !== undefined ? { durationMillis, outcome } : {}),
+    ...(call.attempts === undefined ? {} : { attempts: call.attempts }),
+    fields: fieldsOf(call),
+  };
+};
 
 /**
  * The evaluation's own outcome as the trace words it.

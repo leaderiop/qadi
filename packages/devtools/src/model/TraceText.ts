@@ -89,12 +89,15 @@ const message: (message: SequenceMessage) => string = SequenceMessage.$match({
 
 export const traceText: TraceText = {
   summary: ({ evaluate, calls }) => {
-    const failed = calls.filter((call) => call.outcome?._tag === "Failed").length;
+    const failures = calls.flatMap((call) => (call.outcome?._tag === "Failed" ? [call.outcome.kind] : []));
+    const failed = failures.filter((kind) => kind !== "Interrupted").length;
+    const interrupted = failures.length - failed;
     return [
       evaluate.durationMillis === undefined ? "evaluate" : `evaluate ${ms(evaluate.durationMillis)}`,
       CACHE_WORDS[evaluate.cache],
       counted(calls.length, "port call", "port calls"),
       ...(failed === 0 ? [] : [`${failed} failed`]),
+      ...(interrupted === 0 ? [] : [`${interrupted} interrupted`]),
     ].join(" · ");
   },
   clockNote: (environment) =>
