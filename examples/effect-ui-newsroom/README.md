@@ -15,7 +15,7 @@ pnpm --filter @qadi/example-effect-ui check         # step 16 of `pnpm check`
 `dev` is a development-mode build (`NODE_ENV=development`, so the bundler resolves the `development` import
 condition and the dock is the eager one) followed by the server started with `NODE_ENV=development`
 (`PORT` overrides 3221; the Next.js newsroom uses 3211), so the dock is the eager one with the
-gate registry, and the server mounts all four devtools routes. `pnpm build` and `start` are the
+gate registry, and the server mounts all five devtools routes. `pnpm build` and `start` are the
 production pair. The example consumes `@qadi/*` through their `exports`
 maps against the emitted `lib/`, as any other consumer does, so `pnpm build` comes
 first.
@@ -121,8 +121,9 @@ state's own key, so a subject switch reconfigures the dock, and the Guards tab's
 
 - **`deployment` from `NODE_ENV`.** The server reads `NODE_ENV` through `Config` (default `development`):
   `production` mounts only `allowInProduction: ["decisions", "diagnostics"]`, and anything else mounts all
-  four routes. Each mounted route still re-authorizes `devtools:read` on every request; the list names
-  exposure and relaxes no guard. So in production `/__decisions/backlog` and `/__permissions` are `404`,
+  five routes (the fifth, `remedies`, because the newsroom passes that option). Each mounted route still
+  re-authorizes on every request, each its own policy: `devtools:read` for the first four, read and remedies for
+  `/__remedies`; the list names exposure and relaxes no guard. So in production `/__decisions/backlog` and `/__permissions` are `404`,
   and `/__decisions` and `/__diagnostics` answer `200` to the editor persona and `403` to the reporter, the
   reader and a request with no session (`test/devtools-routes.test.ts`). The guard is only as strong as the
   session: the personas are an unsigned selector, so the demo grants `devtools:read` to any visitor who

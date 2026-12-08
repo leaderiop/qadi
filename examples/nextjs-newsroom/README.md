@@ -47,7 +47,7 @@ const devtools = devtoolsServer({
 ```
 
 - **`deployment` comes from `NODE_ENV`**, chosen here in the host and never by the library. In development the
-  preset serves all four routes; in production it serves only the ones `allowInProduction` names, each still
+  preset serves all five routes (the fifth, `remedies`, because the newsroom passes that option); in production it serves only the ones `allowInProduction` names, each still
   guarded by `devtools:read`, and it refuses to be built in production with none named.
 - **`allowInProduction`** is that statement: the routes a production build may expose. The newsroom names
   `decisions` and `diagnostics`; `backlog` and `permissions` answer 404 there.
@@ -70,7 +70,7 @@ const devtools = devtoolsServer({
 | Path | What it is |
 | ---- | ---------- |
 | `app/api/[[...route]]/route.ts` | The whole Effect HTTP surface, in a dozen lines. `HttpRouter.toWebHandler` returns `(Request) => Promise<Response>`; a Route Handler *is* that. |
-| `src/server/api.ts` | Guarded routes, the devtools surface mounted by one `devtools.routes` (the preset's guarded routes under `/api`: `/__diagnostics`, `/__decisions` (SSE: the log's backlog, `synced`, then live), and in development `/__decisions/backlog` and `/__permissions`), the edge aggregator's ingest through `devtools.ingest(record, "Edge")`, and the three port endpoints. Ordinary Effect that would run unchanged behind `HttpServer.serve`. |
+| `src/server/api.ts` | Guarded routes, the devtools surface mounted by one `devtools.routes` (the preset's guarded routes under `/api`: `/__diagnostics`, `/__decisions` (SSE: the log's backlog, `synced`, then live), and in development `/__decisions/backlog`, `/__permissions` and `/__remedies`), the edge aggregator's ingest through `devtools.ingest(record, "Edge")`, and the three port endpoints. Ordinary Effect that would run unchanged behind `HttpServer.serve`. |
 | `src/server/layer.ts` | **One devtools preset per process**: `devtoolsServer({ ... })` is the one call that makes the decision log (sink, backlog and live stream in one value, labelled `Server` there and nowhere else), the port-call collector and the guarded routes, with `deployment` chosen from `process.env.NODE_ENV` and `permission: readDevtools`. `processGlobal.ts` pins it to `globalThis`. The browser has its own log, labelled `Client` in `src/client/atoms.ts`. |
 | `src/server/runtime.ts` | One `ManagedRuntime` per process, pinned to `globalThis`. |
 | `src/server/decide.ts` | Name the questions, decide them in one pass, project the answers. |
