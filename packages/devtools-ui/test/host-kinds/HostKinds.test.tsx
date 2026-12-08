@@ -143,7 +143,7 @@ describe("each wrapper imports only its framework, the one mount and the option 
     assert.isTrue(own.some(({ specifier }) => specifier === "../MountDevtools.ts"));
   });
 
-  it("src/effect-ui/DevtoolsMount.ts reaches `effect/ui`, the effect modules its body is written in, `@qadi/core`, ../MountDevtools.ts and types of ../Options.ts", () => {
+  it("src/effect-ui/DevtoolsMount.ts reaches `effect/ui`, the effect modules its body is written in, `@qadi/core`, ../MountDevtools.ts, ./TimeTravelService.ts and types of ../Options.ts", () => {
     const own = reaches[1] ?? [];
     const framework = new Set([
       "effect/ui",
@@ -153,6 +153,7 @@ describe("each wrapper imports only its framework, the one mount and the option 
       "effect/Schema",
       "effect/Stream",
       "@qadi/core",
+      "./TimeTravelService.ts",
     ]);
 
     assert.deepStrictEqual(strays(own, framework), []);

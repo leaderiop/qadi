@@ -476,6 +476,8 @@ All decisions below were made autonomously on 2026-12-07 under the owner's stand
 
 **Owner approval, fifth round (2026-12-08):** the owner answered "Follow the spec" to G: the Log erased mark's `title` mirrors `erasedText` (UI-SPEC), so `packages/devtools-ui/test/ported/DecisionLog.test.ts`'s title expectation changes from "2 resource fields erased by this record's redaction" to "erased by this record's redaction: 2 resource fields" (plan 19).
 
+**Owner approval, sixth round (2026-12-08):** the owner answered "Add it" to H: `packages/devtools-ui/test/host-kinds/HostKinds.test.tsx`'s case for `src/effect-ui/DevtoolsMount.ts` (phase 123) admits `./TimeTravelService.ts` in its allowed set and names it in its title, because the wrapper reads `DevtoolsTimeTravel` with `Effect.serviceOption` (plan 22). The pin still lists every module the wrapper reaches.
+
 **Flagged for the owner (approved, see above):**
 1. **D-24, a denied row opens on Why not.** Existing island tests that select a denied row and read the explanation tree
    as the first visible panel would change. Recommended: approve; those tests select the Explanation sub-view first.
