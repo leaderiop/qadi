@@ -1,5 +1,5 @@
 /**
- * The why-not session (BEH-QD-972, BEH-QD-973, DVEXP-01, DVEXP-02, ADR-QD-246): the selected denial as one
+ * The why-not session (BEH-QD-974 to BEH-QD-978, DVEXP-01, DVEXP-02, ADR-QD-246): the selected denial as one
  * store of the dock model, with the cost of each run said before it, one run at a time, interruptible, and
  * the remedy runner gated by the grant.
  *

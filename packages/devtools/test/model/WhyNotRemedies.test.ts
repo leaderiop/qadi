@@ -1,5 +1,5 @@
 /**
- * Verified remedies (BEH-QD-973, DVEXP-02, ADR-QD-246): every remedy a reviewer is shown was run on
+ * Verified remedies (BEH-QD-975, BEH-QD-976, DVEXP-02, ADR-QD-246): every remedy a reviewer is shown was run on
  * the whole policy, after the replay of that policy reproduced the recorded decision.
  *
  * Every recorded decision comes out of `evaluate`, so calibration compares the simulator with the
