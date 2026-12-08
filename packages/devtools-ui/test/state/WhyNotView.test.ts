@@ -44,9 +44,15 @@ const ready = (reading: WhyNot, over: Partial<Extract<WhyNotState, { readonly _t
   });
 };
 
-const running = (reading: WhyNot, run: "evaluateAll" | "remedies", done = 1, total = 3): WhyNotState => {
+const running = (
+  reading: WhyNot,
+  run: "evaluateAll" | "remedies",
+  done = 1,
+  total = 3,
+  evaluated: EvaluateAllOutcome | undefined = undefined,
+): WhyNotState => {
   if (reading._tag === "NotADenial") throw new Error("not a denial");
-  return WhyNotState.Running({ entryKey: "k", whyNot: reading, run, done, total });
+  return WhyNotState.Running({ entryKey: "k", whyNot: reading, evaluateAll: PLAN, evaluated, run, done, total });
 };
 
 const REFUSAL: CalibrationRefusal = { simulated: "Allow", recorded: "Deny", unseeded: ["roles", "attributes"] };
@@ -198,10 +204,22 @@ describe("remedies as the layout states them (DVEXP-02)", () => {
     expect(layout?.remedies?.results).toBeUndefined();
   });
 
-  it("are verifying while a run is in flight, and show nothing while the other run is", async () => {
+  it("are verifying while a run is in flight, and the evaluate-all block waits beside it with its button held", async () => {
     const reading = await denied();
     expect(whyNotLayout(running(reading, "remedies", 2, 5))?.remedies?.running).toEqual({ line: "Verifying 2 of 5.", stop: "Stop verifying" });
-    expect(whyNotLayout(running(reading, "remedies", 2, 5))?.evaluateAll).toBeUndefined();
+    const waiting = whyNotLayout(running(reading, "remedies", 2, 5))?.evaluateAll;
+    expect(waiting?.button).toEqual({ label: "Evaluate all branches", disabled: true });
+    expect(waiting?.running).toBeUndefined();
+  });
+
+  it("keep the evaluated branches in the measured list for the length of a remedies run", async () => {
+    const reading = await denied();
+    const evaluated = EvaluateAllOutcome.Evaluated({ whyNot: measuredOnRequest(reading) });
+    const before = whyNotLayout(ready(reading, { evaluated, remedies: PLAN }));
+    const during = whyNotLayout(running(reading, "remedies", 1, 3, evaluated));
+    expect(during?.measured).toEqual(before?.measured);
+    expect(during?.unmeasured).toBeUndefined();
+    expect(during?.evaluateAll).toBeUndefined();
   });
 
   it("list results in the model's order, each in its class's ink, with a combined fix led by its branch", async () => {

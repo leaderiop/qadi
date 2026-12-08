@@ -125,7 +125,7 @@ const scripted = async (): Promise<Scripted> => {
       ...over,
     });
   const running = (run: "evaluateAll" | "remedies", done: number, total: number): WhyNotState =>
-    WhyNotState.Running({ entryKey: key, whyNot: reading, run, done, total });
+    WhyNotState.Running({ entryKey: key, whyNot: reading, evaluateAll: { runs: 2, causesIO: false }, evaluated: undefined, run, done, total });
   await set(ready());
   await inAct(() => dock.model.dock.select(key));
   return { dock, calls, ready, running, set };

@@ -66,7 +66,8 @@ export type PlannedRun =
  *
  * `NoDenial` is any selection that is not a recorded denial. `Ready` holds the reading, both plans
  * (`remedies` absent unless the grant reads `Granted`), the last results for this entry and which run
- * was stopped. `Running` holds the run in flight and how many of its evaluations have finished.
+ * was stopped. `Running` holds the run in flight and how many of its evaluations have finished, and keeps what
+ * `Ready` showed beside it (the evaluate-all plan and its last result), so a view does not reshuffle for the run's length.
  */
 export type WhyNotState = Data.TaggedEnum<{
   NoDenial: {};
@@ -82,6 +83,8 @@ export type WhyNotState = Data.TaggedEnum<{
   Running: {
     readonly entryKey: string;
     readonly whyNot: DisclosedDenial;
+    readonly evaluateAll: PlannedRun;
+    readonly evaluated: EvaluateAllOutcome | undefined;
     readonly run: WhyNotRunKind;
     readonly done: number;
     readonly total: number;
@@ -204,15 +207,16 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
     const reading = readingOf(entry);
     if (reading._tag === "NotADenial") return WhyNotState.NoDenial();
     const key = entryKey(entry);
-    if (held.running !== undefined) {
-      return WhyNotState.Running({ entryKey: key, whyNot: reading, ...held.running });
-    }
     const described = deps.simulation.described();
     const input = inputOf(entry);
+    const evaluateAll = planOf(reading, input, described, (denied, _input, source) => planEvaluateAll(denied, source));
+    if (held.running !== undefined) {
+      return WhyNotState.Running({ entryKey: key, whyNot: reading, evaluateAll, evaluated: held.evaluated, ...held.running });
+    }
     return WhyNotState.Ready({
       entryKey: key,
       whyNot: reading,
-      evaluateAll: planOf(reading, input, described, (denied, _input, source) => planEvaluateAll(denied, source)),
+      evaluateAll,
       remedies: RemediesGrant.$is("Granted")(grant)
         ? planOf(reading, input, described, (denied, runInput, source) => planRemedies(entry, denied, runInput, source))
         : undefined,

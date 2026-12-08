@@ -180,7 +180,7 @@ const NO_BLOCK: RunBlock = { plan: undefined, button: undefined, refusal: undefi
 
 /** The reading the panel paints: a finished evaluate-all's, else the decision's. */
 const paintedOf = (state: Exclude<WhyNotState, { readonly _tag: "NoDenial" }>, reading: Denied): Denied =>
-  state._tag === "Ready" && EvaluateAllOutcome.$is("Evaluated")(state.evaluated) ? state.evaluated.whyNot : reading;
+  EvaluateAllOutcome.$is("Evaluated")(state.evaluated) ? state.evaluated.whyNot : reading;
 
 /** The block of a run that has not started or has ended: the plan, the button and what the last run said. */
 const idleBlock = (
@@ -194,13 +194,16 @@ const idleBlock = (
 
 const evaluateAllBlock = (state: Exclude<WhyNotState, { readonly _tag: "NoDenial" }>): RunBlock | undefined => {
   if (state._tag === "Running") {
-    return state.run === "evaluateAll"
-      ? {
-          ...NO_BLOCK,
-          button: { label: BUTTON_LABELS.evaluateAll, disabled: true },
-          running: { line: whyNotText.evaluating(state.done, state.total), stop: BUTTON_LABELS.stopEvaluating },
-        }
-      : undefined;
+    // A remedies run leaves this block as it was, its button held disabled, so the content above the reader does not move.
+    if (EvaluateAllOutcome.$is("Evaluated")(state.evaluated)) return undefined;
+    return {
+      ...NO_BLOCK,
+      button: { label: BUTTON_LABELS.evaluateAll, disabled: true },
+      running:
+        state.run === "evaluateAll"
+          ? { line: whyNotText.evaluating(state.done, state.total), stop: BUTTON_LABELS.stopEvaluating }
+          : undefined,
+    };
   }
   const last = state.evaluated;
   if (EvaluateAllOutcome.$is("Evaluated")(last)) return undefined;

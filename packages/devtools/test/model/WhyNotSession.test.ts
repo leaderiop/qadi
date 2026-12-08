@@ -378,6 +378,31 @@ describe("the remedy runner is reached only while the grant reads Granted", () =
       assert.strictEqual(remedyRuns.calls, 0);
     }));
 
+  it.effect("G1b a remedies run in flight keeps the evaluate-all plan and its last result beside it", () =>
+    Effect.gen(function* () {
+      remedyRuns.calls = 0;
+      const model = yield* makeDockModel();
+      model.configure({ remediesGrant: RemediesGrant.Granted() });
+      selecting(model, yield* deniedRecord("ev-denied"));
+      model.whyNot.evaluateAll();
+      yield* settledWhyNot(model);
+      const evaluated = readyOf(model).evaluated;
+      assert.strictEqual(evaluated?._tag, "Evaluated");
+      const running: Array<WhyNotState> = [];
+      model.whyNot.subscribe(() => {
+        const state = model.whyNot.getSnapshot();
+        if (state._tag === "Running") running.push(state);
+      });
+
+      model.whyNot.verifyRemedies();
+      yield* settledWhyNot(model);
+
+      const [first] = running;
+      assert.strictEqual(first?._tag === "Running" ? first.run : undefined, "remedies");
+      assert.strictEqual(first?._tag === "Running" ? first.evaluated : undefined, evaluated);
+      assert.deepStrictEqual(first?._tag === "Running" ? first.evaluateAll : undefined, { runs: 2, causesIO: false });
+    }));
+
   it.effect("G2 granted, the remedies are planned and verifyRemedies ends with a Verified report", () =>
     Effect.gen(function* () {
       remedyRuns.calls = 0;
