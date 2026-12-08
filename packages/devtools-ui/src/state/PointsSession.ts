@@ -28,6 +28,16 @@ export const announcements = {
   otherThanA: "Select a row other than point A.",
 } as const;
 
+/**
+ * The reasons a toolbar button cannot act, short enough to share one line with the buttons: the toolbar says the one
+ * that applies once, beside both. The polite region says the longer sentences above when a key is refused.
+ */
+export const REASONS = {
+  noRow: "Select a row first.",
+  needsA: "Mark point A first.",
+  otherThanA: "Select another row.",
+} as const;
+
 /** What a toolbar button says: its label, and the reason it cannot act, or `undefined` when it can. */
 export interface PointButton {
   readonly label: string;
@@ -40,27 +50,33 @@ export const pointTag = (points: Points, key: string): "A" | "B" | undefined => 
   return points.b === key ? "B" : undefined;
 };
 
+/**
+ * What would let the compare button act, in the order a reader meets it: a row, then point A, then a row other than
+ * point A; `undefined` when it can act. The mark button needs only a row, so this reason is its too whenever it
+ * has none selected.
+ */
+export const pointsReason = (points: Points, selected: string | undefined): string | undefined =>
+  selected === undefined
+    ? REASONS.noRow
+    : points.a === undefined
+      ? REASONS.needsA
+      : selected === points.a
+        ? REASONS.otherThanA
+        : undefined;
+
 /** The mark button for the `selected` row: it clears point A on the row that is point A. */
 export const markButton = (points: Points, selected: string | undefined): PointButton => ({
   label: selected !== undefined && selected === points.a ? "Clear point A" : "Mark as point A",
-  reason: selected === undefined ? "Select a row to mark." : undefined,
+  reason: selected === undefined ? REASONS.noRow : undefined,
 });
 
 /**
- * The compare button for the `selected` row. Its reason names what would let it act, in the order a reader
- * meets them: a row, then point A, then a row other than point A. The key differs on purpose: `c` on point A
- * sets point B to it, and the Changes tab says the two are the same row.
+ * The compare button for the `selected` row, with `pointsReason` as its reason. The `c` key and this button share
+ * one rule (`PointsSession.compare`): a row, then point A, then a row other than point A.
  */
 export const compareButton = (points: Points, selected: string | undefined): PointButton => ({
   label: "Compare with A",
-  reason:
-    selected === undefined
-      ? "Select a row to compare."
-      : points.a === undefined
-        ? announcements.needsA
-        : selected === points.a
-          ? announcements.otherThanA
-          : undefined,
+  reason: pointsReason(points, selected),
 });
 
 /** What a renderer reads and commands. */

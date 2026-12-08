@@ -140,20 +140,24 @@ describe("marking points from the Log (BEH-QD-988)", () => {
     expect(mark().getAttribute("aria-keyshortcuts")).toBe("m");
     expect(compare().getAttribute("aria-keyshortcuts")).toBe("c");
     expect(mark().getAttribute("aria-disabled")).toBe("true");
-    expect(dock.root.querySelector(`#${mark().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Select a row to mark.");
-    expect(dock.root.querySelector(`#${compare().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Select a row to compare.");
+    // One reason serves both buttons, so the toolbar carries one line of it and not one beside each.
+    const reasonOf = (button: HTMLElement) => dock.root.querySelector(`#${button.getAttribute("aria-describedby") ?? ""}`);
+    expect(reasonOf(mark())?.textContent).toBe("Select a row first.");
+    expect(reasonOf(compare())).toBe(reasonOf(mark()));
+    expect(dock.root.querySelectorAll(".qd-points-reason").length).toBe(1);
 
     await click(rowOf(bodyRows(dock), "ev-rich"));
     await goTo(dock, /^Log/);
     expect(mark().getAttribute("aria-disabled")).toBe("false");
     expect(compare().getAttribute("aria-disabled")).toBe("true");
-    expect(dock.root.querySelector(`#${compare().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Mark a row as point A first.");
+    expect(dock.root.querySelector(`#${compare().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Mark point A first.");
+    expect(mark().getAttribute("aria-describedby")).toBeNull();
 
     await click(mark());
     expect(status(dock)).toBe("Point A marked.");
     expect(mark().textContent).toBe("Clear point A");
     expect(compare().getAttribute("aria-disabled")).toBe("true");
-    expect(dock.root.querySelector(`#${compare().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Select a row other than point A.");
+    expect(dock.root.querySelector(`#${compare().getAttribute("aria-describedby") ?? ""}`)?.textContent).toBe("Select another row.");
 
     await click(mark());
     expect(status(dock)).toBe("Point A cleared.");

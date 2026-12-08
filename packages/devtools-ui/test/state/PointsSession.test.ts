@@ -6,6 +6,7 @@ import {
   NO_POINTS,
   announcements,
   compareButton,
+  pointsReason,
   makePointsSession,
   markButton,
   pointTag,
@@ -60,7 +61,7 @@ describe("the two log points (BEH-QD-988)", () => {
     expect(session.points.getSnapshot()).toEqual({ a: "k1", b: "k2" });
   });
 
-  it("`c` on point A refuses with the sentence the compare button gives as its reason, and changes nothing", () => {
+  it("`c` on point A refuses with a sentence, and the compare button's shorter reason says the same, and nothing changes", () => {
     const { session } = open();
     session.mark("k1");
     session.compare("k2");
@@ -68,7 +69,7 @@ describe("the two log points (BEH-QD-988)", () => {
 
     expect(session.compare("k1")).toBe(announcements.otherThanA);
     expect(session.points.getSnapshot()).toBe(before);
-    expect(compareButton(before, "k1").reason).toBe(announcements.otherThanA);
+    expect(compareButton(before, "k1").reason).toBe("Select another row.");
   });
 
   it("does not notify when `c` names the row that is already point B", () => {
@@ -110,13 +111,28 @@ describe("the toolbar buttons' labels and reasons (BEH-QD-988)", () => {
     expect(markButton(NO_POINTS, "k1")).toEqual({ label: "Mark as point A", reason: undefined });
     expect(markButton({ a: "k1", b: undefined }, "k1")).toEqual({ label: "Clear point A", reason: undefined });
     expect(markButton({ a: "k1", b: undefined }, "k2")).toEqual({ label: "Mark as point A", reason: undefined });
-    expect(markButton(NO_POINTS, undefined)).toEqual({ label: "Mark as point A", reason: "Select a row to mark." });
+    expect(markButton(NO_POINTS, undefined)).toEqual({ label: "Mark as point A", reason: "Select a row first." });
   });
 
   it("the compare button gives each reason: no selection, no point A, and the selection is point A", () => {
-    expect(compareButton({ a: "k1", b: undefined }, undefined).reason).toBe("Select a row to compare.");
-    expect(compareButton(NO_POINTS, "k2").reason).toBe("Mark a row as point A first.");
-    expect(compareButton({ a: "k1", b: undefined }, "k1").reason).toBe("Select a row other than point A.");
+    expect(compareButton({ a: "k1", b: undefined }, undefined).reason).toBe("Select a row first.");
+    expect(compareButton(NO_POINTS, "k2").reason).toBe("Mark point A first.");
+    expect(compareButton({ a: "k1", b: undefined }, "k1").reason).toBe("Select another row.");
     expect(compareButton({ a: "k1", b: undefined }, "k2")).toEqual({ label: "Compare with A", reason: undefined });
+  });
+});
+
+describe("the one reason both toolbar buttons share (BEH-QD-988)", () => {
+  it("is the compare button's reason, and the mark button's only when no row is selected", () => {
+    const marked = { a: "k1", b: undefined };
+    for (const [points, selected] of [
+      [NO_POINTS, undefined],
+      [NO_POINTS, "k2"],
+      [marked, "k1"],
+      [marked, "k2"],
+    ] as const) {
+      expect(pointsReason(points, selected)).toBe(compareButton(points, selected).reason);
+      expect(markButton(points, selected).reason).toBe(selected === undefined ? pointsReason(points, selected) : undefined);
+    }
   });
 });

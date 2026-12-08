@@ -34,7 +34,7 @@ import {
 import type { ChangesSession } from "../state/ChangesSession.ts";
 import type { GridSession } from "../state/GridSession.ts";
 import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView } from "../state/LogRow.ts";
-import { compareButton, markButton, pointTag } from "../state/PointsSession.ts";
+import { compareButton, markButton, pointTag, pointsReason } from "../state/PointsSession.ts";
 import type { PointButton, Points, PointsSession } from "../state/PointsSession.ts";
 import { stopCardOf } from "../state/StopCard.ts";
 import type { LogRowView } from "../state/LogRow.ts";
@@ -102,7 +102,7 @@ function Segment<A extends string>(props: {
   );
 }
 
-/** A toolbar button that acts on the selected row; when it cannot, it says why beside itself and as its description. */
+/** A toolbar button that acts on the selected row; when it cannot, the toolbar's one reason is its description. */
 function PointControl(props: {
   readonly button: PointButton;
   readonly shortcut: string;
@@ -111,25 +111,18 @@ function PointControl(props: {
 }): ReactElement {
   const { button, shortcut, reasonId, onAct } = props;
   return (
-    <>
-      <button
-        className="qd-button"
-        type="button"
-        aria-keyshortcuts={shortcut}
-        aria-disabled={button.reason !== undefined}
-        aria-describedby={button.reason === undefined ? undefined : reasonId}
-        onClick={() => {
-          if (button.reason === undefined) onAct();
-        }}
-      >
-        {button.label}
-      </button>
-      {button.reason !== undefined && (
-        <span className="qd-muted" id={reasonId}>
-          {button.reason}
-        </span>
-      )}
-    </>
+    <button
+      className="qd-button"
+      type="button"
+      aria-keyshortcuts={shortcut}
+      aria-disabled={button.reason !== undefined}
+      aria-describedby={button.reason === undefined ? undefined : reasonId}
+      onClick={() => {
+        if (button.reason === undefined) onAct();
+      }}
+    >
+      {button.label}
+    </button>
   );
 }
 
@@ -140,6 +133,8 @@ function LogToolbar(props: Pick<LogProps, "model" | "points" | "changes" | "anno
   const selected = dock.selectedKey;
   const paused = useSyncExternalStore(model.timeline.subscribe, model.timeline.isPaused);
   const { filters, environments } = dock;
+  const reason = pointsReason(marked, selected);
+  const reasonId = `${titleId}-points`;
   const current = (): typeof filters => model.dock.getSnapshot().filters;
   return (
     <div className="qd-log-toolbar">
@@ -175,23 +170,25 @@ function LogToolbar(props: Pick<LogProps, "model" | "points" | "changes" | "anno
       <button className="qd-button" type="button" onClick={() => changes.clearView()}>
         clear view
       </button>
-      {/* The whole timeline's counts, never the filtered rows': a filter does not move them. */}
-      <span className="qd-muted" data-testid="qadi-counts">
-        {countsLine(dock.counts)}
-      </span>
       {/* Each acts on the selected row; the keys act on the focused one. */}
       <PointControl
         button={markButton(marked, selected)}
         shortcut={MARK_KEY}
-        reasonId={`${titleId}-mark`}
+        reasonId={reasonId}
         onAct={() => selected !== undefined && announce(points.mark(selected))}
       />
       <PointControl
         button={compareButton(marked, selected)}
         shortcut={COMPARE_KEY}
-        reasonId={`${titleId}-compare`}
+        reasonId={reasonId}
         onAct={() => selected !== undefined && compareRow(props, selected)}
       />
+      {/* One reason for both, the line's one shrinking item: a long one is cut with an ellipsis and kept whole in its title. */}
+      {reason !== undefined && (
+        <span className="qd-muted qd-points-reason" id={reasonId} title={reason}>
+          {reason}
+        </span>
+      )}
     </div>
   );
 }
@@ -480,6 +477,10 @@ export function Log(props: LogProps): ReactElement {
           </>
         ),
       })}
+      {/* The whole timeline's counts, never the filtered rows': a filter does not move them. */}
+      <span className="qd-muted qd-log-counts" data-testid="qadi-counts">
+        {countsLine(dock.counts)}
+      </span>
     </div>
   );
 }
