@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 124
 current_phase_name: Explaining
 status: executing
-stopped_at: Completed 124-26-PLAN.md
-last_updated: "2026-12-08T02:13:14.766Z"
+stopped_at: Completed 124-21-PLAN.md
+last_updated: "2026-12-08T02:26:12.307Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 124 execution started
-state_head: 9492b4e8a363c824ed6aeeb662fab0036ae078df
+state_head: abb6a330f3ece8b7ae0abb647cbec660574fc8f9
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 122
-  completed_plans: 118
+  completed_plans: 119
   percent: 44
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 124 (Explaining) — EXECUTING
-Plan: 25 of 28
+Plan: 26 of 28
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 124 execution started
 
-Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 117/122 planned plans executed (phase 124: 23/28)
+Progress: [████░░░░░░] 4/9 phases ([████░░░░░░] 44%), 118/122 planned plans executed (phase 124: 24/28)
 
 
 ## Performance Metrics
@@ -1174,6 +1174,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 | Phase 124 P24 | 1h 15m | 2 tasks | 3 files |
 | Phase 124 P25 | long | 2 tasks | 11 files |
 | Phase QD-124 P26 | 12 min | 2 tasks | 12 files |
+| Phase 124 P21 | 12 min | 3 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -2227,6 +2228,7 @@ Progress: [████░░░░░░] 4/9 phases ([████░░░░
 - [Phase 124]: Plan 25: the explaining behaviours are written as built with twelve compiled fences; the time-travel sections stay as decided until plan 28 or the deferral
 - [Phase QD-124]: 124-26: AgreementFeature (a test-corpus union, not a shipped export) and whatIf's onRun parameter (not exported) are not named in the changesets or the upgrade guide; only DevtoolsRoute and TabId are given as widened unions
 - [Phase QD-124]: 124-26: every remedies example guards /__remedies with a policy requiring both the read and the remedies permission (T-124-47), and no record names time travel; plan 28 adds it when it ships
+- [Phase 124]: 124-21: the time-travel canary passed against effect 4.2.0, so the deferral unit ships; recordedAt folds queries by name; a paused root reads only its own session's entries; gate 14 proves #timeTravel's two resolutions in check 3g (decided autonomously)
 
 ### Pending Todos
 
@@ -2356,8 +2358,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-08T02:13:14.307Z
-Stopped at: Completed 124-26-PLAN.md
+Last session: 2026-12-08T02:26:11.238Z
+Stopped at: Completed 124-21-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

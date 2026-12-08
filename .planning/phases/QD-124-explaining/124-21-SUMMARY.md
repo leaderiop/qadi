@@ -66,7 +66,7 @@ plan_head_after: 95ecc24882626fbbead868b2fdacb4398e5442a3
 
 ## Canary outcome
 
-PASSED. `test/effect-ui/TimeTravel.canary.test.ts` pins `MessageLog.makeMemory`, `Memory.entries`, `fanout`, `BrowserHost.Controllables`, `Controllable.session`/`path`/`pause`/`resume`, `Painted`'s exactly four fields, the entry tags read (`Mounted`, `Update`) and `seq`, against the installed `effect@4.2.0`, by mounting a real counter under happy-dom. No `124-21-DEFERRAL.md` was written. Plans 22 and 28 run, and plan 27 compares against `124-surface-expected.txt` (the three names are its lines 38 to 40).
+PASSED. `test/effect-ui/TimeTravel.canary.test.ts` pins `MessageLog.makeMemory`, `Memory.entries`, `fanout`, `BrowserHost.Controllables`, `Controllable.session`/`path`/`pause`/`resume`, `Painted`'s exactly four fields, the entry tags read (`Mounted`, `Update`) and `seq`, against the installed `effect@4.2.0`, by mounting a real counter under happy-dom. No `124-21-DEFERRAL.md` was written. Plans 22 and 28 run, and plan 27 compares against `124-surface-expected.txt` (the three names are its lines 38 to 40; it has 42 lines).
 
 ## Accomplishments
 
@@ -105,7 +105,7 @@ None.
 
 - Plan 28 (dock control): the dock reads `DevtoolsTimeTravel` with `Effect.serviceOption` and drives `page.latest()`, `page.pauseAt(seq)` and `page.resume`. `latest()` is the newest recorded entry's `seq`, and a session numbers its own `seq`, so with several roots the position is per session (each root is painted from its own session's entries). `devtoolsMount` does not read the service yet.
 - Plan 28 also updates the one sentence in `spec/behaviors/38-devtools-explaining.md`'s intro that names BEH-QD-991, BEH-QD-992 and INV-QD-489 as the exception (124-25-SUMMARY), and rewrites those sections and traceability rows from "Written as decided / planned" to as built. BEH-QD-991's `ts` fence says `Layer.Layer<DevtoolsTimeTravel>`; the built type is `Layer.Layer<never>` (the service still reaches `Effect.serviceOption`).
-- Plan 27 compares against `124-surface-expected.txt`, the 39-line list.
+- Plan 27 compares against `124-surface-expected.txt`, the 42-line list.
 
 ## Threat Flags
 

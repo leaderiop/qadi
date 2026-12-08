@@ -799,7 +799,7 @@ Plans:
 **Notes**:
   - Pure models first (WhyNot, TraceView, TimelineDiff), views after, so the island, CLI and MCP render the same value. No second evaluator: nothing pattern-matches policy tags to compute a verdict.
   - Standard patterns; no research. DVEXP-06 is Effect UI–host-only and the first thing to defer if schedule pressure appears (keep the diff).
-**Plans**: 24/28 plans executed
+**Plans**: 25/28 plans executed
 **UI hint**: yes
 
 Plans:
@@ -857,7 +857,7 @@ Plans:
 - [x] 124-26-PLAN.md (W14): READMEs, changesets, website pages and the upgrade section.
 
 **Wave 15** *(blocked on Wave 14 completion; the D-18 deferral unit, plans 21, 22 and 28, starts here)*
-- [ ] 124-21-PLAN.md (W15): The time-travel canary, then the development-only layer, `Recorded`, the `#timeTravel` condition and its public names; or the deferral record and the spec put in the deferred state.
+- [x] 124-21-PLAN.md (W15): The time-travel canary, then the development-only layer, `Recorded`, the `#timeTravel` condition and its public names; or the deferral record and the spec put in the deferred state.
 
 **Wave 16** *(blocked on Wave 15 completion; skipped if `124-21-DEFERRAL.md` exists)*
 - [ ] 124-22-PLAN.md (W16): Pausing an Effect UI page at a past log row, and every resume path.
@@ -944,7 +944,7 @@ Plans:
 | 121. Model | 20/20 | Complete    | 2026-12-05 |
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
-| 124. Explaining | 24/28 | In Progress | - |
+| 124. Explaining | 25/28 | In Progress | - |
 | 125. Policy work | 0/TBD | Not started | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
