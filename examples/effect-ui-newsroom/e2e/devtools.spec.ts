@@ -9,6 +9,9 @@
  * decision stream for a subject who holds `devtools:read`, a subject who does not gets no dock and no dock code
  * (DVPRE-03), and the page's globals are the same before the chord and after the load or the refusal.
  *
+ * A production server mounts no remedies route (its `allowInProduction` names the decisions and the diagnostics only,
+ * ADR-QD-246), so even the editor, who holds the grant, is shown no remedy on a production page.
+ *
  * A production build makes no gate registry, so the Guards tab says there is none; an Effect UI gate is headless,
  * and a development build's registry lists each one as not locatable, which `packages/devtools-ui` pins.
  *
@@ -18,6 +21,7 @@ import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { karimPoliticsDraft } from "../src/domain/articles.ts";
 import type { Persona } from "../src/domain/users.ts";
+import { REMEDY_STRINGS } from "./remedyStrings.ts";
 
 const ARTICLE = `/articles/${karimPoliticsDraft.id}`;
 
@@ -169,6 +173,33 @@ test.describe("the dock in the Effect UI newsroom", () => {
     await dock(page).getByRole("button", { name: "Lens" }).click({ force: true });
     await expect(dock(page).getByRole("button", { name: "Lens" })).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator(".qd-lens-host")).toHaveCount(0);
+  });
+});
+
+test.describe("remedies on the production build (ADR-QD-246)", () => {
+  test("the editor's dock, opened on a recorded denial, shows Why not and holds no remedy text", async ({ page }) => {
+    // The reader's refused publish is the denial on record.
+    await signIn(page, "reader");
+    expect((await page.request.post(`/api/articles/${karimPoliticsDraft.id}/publish`)).status()).toBe(403);
+    await signIn(page, "editor");
+    await page.goto(ARTICLE);
+    await expect(page.getByTestId("publish-button")).toBeVisible();
+    await openDock(page);
+
+    const row = dock(page).locator('[role="row"]', { hasText: "DENY" }).first();
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await row.click();
+    await expect(dock(page).getByRole("tab", { name: "Why not", selected: true })).toBeVisible();
+    await expect(dock(page).getByTestId("qadi-whynot-summary")).toBeVisible();
+    await expect(dock(page).getByTestId("qadi-whynot-remedies")).toHaveCount(0);
+
+    // The probe was answered by no remedies route, so the dock never held the grant. Give a late one its time to arrive.
+    await page.waitForTimeout(500);
+    const text = await dock(page).evaluate((region) => {
+      const root = region.getRootNode();
+      return root instanceof ShadowRoot ? (root.textContent ?? "") : (region.textContent ?? "");
+    });
+    for (const remedy of REMEDY_STRINGS) expect(text, `the production dock holds "${remedy}"`).not.toContain(remedy);
   });
 });
 

@@ -50,7 +50,7 @@ secure never stores them, and every gate reads `Pending`.
 
 ## The session is an unsigned demo selector
 
-`qadi_session` holds a persona name (`editor`, `reporter` or `reader`). It is
+`qadi_session` holds a persona name (`editor`, `reporter`, `reader` or `auditor`). It is
 **unsigned**: authentication is outside Qadi, and a real application puts its own
 session, a signed cookie or a token, behind `SubjectExtractor` instead. Copying this
 cookie into production would let any visitor name themselves an editor. A missing,
@@ -101,6 +101,7 @@ const devtools = devtoolsServer({
   redact: NO_REDACTION,
   permission: readDevtools,
   policy: canReadDevtools,
+  remedies: { permission: readRemedies, policy: canReadRemedies }, // see "Remedies", below
   ...deployment, // from NODE_ENV, below
 });
 // provide devtools.layer where the evaluations record, and mount devtools.routes
@@ -127,6 +128,18 @@ state's own key, so a subject switch reconfigures the dock, and the Guards tab's
   session: the personas are an unsigned selector, so the demo grants `devtools:read` to any visitor who
   posts `{"user":"editor"}`, and `/__decisions` then serves every recorded decision, other subjects' ids and
   resources included. A real app puts authentication in front of it.
+- **Remedies are a second grant, and the auditor is the reader-only viewer.** Why not (the dock's view of why a
+  decision was denied) is shown to every viewer who reads the decisions; the remedies under it, which edit the
+  denied input until it would allow and verify the result against the live policy, are shown only to a viewer
+  who also holds `devtools:remedies`. The `remedies` option mounts one more route, `/__remedies`, which answers
+  `204` to a viewer who holds both permissions and `403` to any other; the dock treats nothing but an exact
+  `204` as the grant, and without it draws no remedy heading, button, row or text. The editor holds both. The
+  `auditor` persona (Hana, `id: "hana"`) holds `devtools:read` and nothing else: its dock lists the denial and
+  its branches and offers no remedy, which `e2e/dev/explaining.spec.ts` scans for seven remedy strings, in Why not
+  and in the Simulator. A host enables remedies by naming `remedies: { permission, policy }` in `devtoolsServer`
+  (the policy defaults to `hasPermission(permission)`); a production server mounts the route only when
+  `allowInProduction` names `"remedies"` as well, and this one does not, so a production page's dock holds no
+  remedy even for the editor (`e2e/devtools.spec.ts`, `test/devtools-routes.test.ts`).
 - **The gate registry, in development only.** The client makes one `makeGateRegistry()` and hands it to
   `decisionLayer({ gates })` and to the dock only when `import.meta.env.DEV` is true, so `pnpm dev` lists
   every mounted `Can` in the Guards tab and a production build makes no registry and says
@@ -184,7 +197,7 @@ Open the dock with `Alt+Shift+Q`, or from its pill once it has loaded.
 | `src/client/start.ts` | `readPageState`, then `Adopt` hydrates and `Fresh` empties the container and mounts. |
 | `src/ui/` | The components: `Desk`, `Article`, `Toolbar`, and `App`, whose subscriptions re-read the cookie on `pageshow`, `visibilitychange` and `focus`. |
 | `src/ui/Devtools.ts`, `src/client/devtools.ts` | The dock's host element and the args the browser hands `devtoolsMount`: the base url, the gate registry (development only) and the catalog. |
-| `src/domain/` | The catalog, the `devtools:read` permission, the 200 deterministic articles and the three demo users. |
+| `src/domain/` | The catalog, the `devtools:read` and `devtools:remedies` permissions, the 200 deterministic articles and the four demo users. |
 
 ---
 
