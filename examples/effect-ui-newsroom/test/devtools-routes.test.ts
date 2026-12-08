@@ -132,7 +132,7 @@ describe("the remedies route answers only the viewer who holds devtools:remedies
         );
       assert.strictEqual((yield* ask(DIAGNOSTICS)).status, 200, "production still serves diagnostics to the editor");
       const answer = yield* ask(REMEDIES);
-      assert.notStrictEqual(answer.status, 204, "no grant is answered in production");
+      assert.strictEqual(answer.status, 404, "production mounts no remedies route");
     }),
   );
 });

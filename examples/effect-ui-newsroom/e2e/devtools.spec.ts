@@ -182,6 +182,7 @@ test.describe("remedies on the production build (ADR-QD-246)", () => {
     await signIn(page, "reader");
     expect((await page.request.post(`/api/articles/${karimPoliticsDraft.id}/publish`)).status()).toBe(403);
     await signIn(page, "editor");
+    const probed = page.waitForResponse((response) => new URL(response.url()).pathname === "/__remedies");
     await page.goto(ARTICLE);
     await expect(page.getByTestId("publish-button")).toBeVisible();
     await openDock(page);
@@ -193,8 +194,8 @@ test.describe("remedies on the production build (ADR-QD-246)", () => {
     await expect(dock(page).getByTestId("qadi-whynot-summary")).toBeVisible();
     await expect(dock(page).getByTestId("qadi-whynot-remedies")).toHaveCount(0);
 
-    // The probe was answered by no remedies route, so the dock never held the grant. Give a late one its time to arrive.
-    await page.waitForTimeout(500);
+    // The probe was answered by no remedies route (production mounts none), so the dock never held the grant.
+    expect((await probed).status()).toBe(404);
     const text = await dock(page).evaluate((region) => {
       const root = region.getRootNode();
       return root instanceof ShadowRoot ? (root.textContent ?? "") : (region.textContent ?? "");

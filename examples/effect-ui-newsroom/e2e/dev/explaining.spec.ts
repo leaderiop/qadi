@@ -75,14 +75,15 @@ test.describe("the explaining dock on the Effect UI newsroom's development build
     await signIn(page, "auditor");
     // The server's own answer to the dock's probe: the reader-only viewer is refused.
     expect((await page.request.get("/__remedies")).status()).toBe(403);
+    // The dock's own probe is the one answered 403 before the absence is asserted.
+    const probed = page.waitForResponse((response) => new URL(response.url()).pathname === "/__remedies");
     const dock = await openDock(page);
     const inspector = await selectDenial(dock);
 
     await expect(dock.getByRole("tab", { name: "Why not", selected: true })).toBeVisible();
     await expect(inspector.getByTestId("qadi-whynot-summary")).toBeVisible();
     await expect(inspector.getByTestId("qadi-whynot-measured")).toBeVisible();
-    // Give a late grant its time to arrive, then read the whole root.
-    await page.waitForTimeout(500);
+    expect((await probed).status()).toBe(403);
     await expect(inspector.getByTestId("qadi-whynot-remedies")).toHaveCount(0);
     const inWhyNot = await dockText(dock);
     for (const text of REMEDY_STRINGS) expect(inWhyNot, `Why not holds "${text}"`).not.toContain(text);
@@ -92,7 +93,7 @@ test.describe("the explaining dock on the Effect UI newsroom's development build
     const simulator = dock.getByRole("tabpanel", { name: "Simulator" });
     await expect(simulator).toBeVisible();
     await simulator.getByTestId("qadi-simulator-sweep").click();
-    await page.waitForTimeout(1_000);
+    await expect(simulator.getByTestId("qadi-whatif")).toBeVisible();
     const inSimulator = await dockText(dock);
     for (const text of REMEDY_STRINGS) expect(inSimulator, `the Simulator holds "${text}"`).not.toContain(text);
   });
