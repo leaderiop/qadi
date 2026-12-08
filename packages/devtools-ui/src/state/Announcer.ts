@@ -164,13 +164,17 @@ export const makeAnnouncer = Effect.fn("qadi.devtoolsUi.makeAnnouncer")(function
   };
 
   // A region whose text is unchanged is not announced again, so a sentence equal to the last one is
-  // set after the region was emptied, a beat apart.
+  // set after the region was emptied, a beat apart. Each write takes a number, so a sentence said during
+  // that beat is not overwritten when it ends.
+  let latest = 0;
   const say = Effect.fn("qadi.devtoolsUi.say")(function* (text: string) {
+    latest += 1;
+    const mine = latest;
     if (polite.getSnapshot() === text) {
       polite.set("");
       yield* Effect.sleep(REANNOUNCE_GAP);
     }
-    polite.set(text);
+    if (latest === mine) polite.set(text);
   });
 
   const tick = Effect.gen(function* () {
@@ -194,7 +198,10 @@ export const makeAnnouncer = Effect.fn("qadi.devtoolsUi.makeAnnouncer")(function
     alert: { subscribe: alert.subscribe, getSnapshot: alert.getSnapshot },
     announce: (text) => {
       if (polite.getSnapshot() === text) run(say(text));
-      else polite.set(text);
+      else {
+        latest += 1;
+        polite.set(text);
+      }
     },
   };
   return announcer;

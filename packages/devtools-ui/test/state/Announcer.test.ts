@@ -479,4 +479,17 @@ describe("an action result in the polite region (DVEXP-07)", () => {
       assert.strictEqual(announcer.polite.getSnapshot(), "Raw JSON copied.");
     }),
   );
+
+  it.effect("a sentence said during the beat is not overwritten when the beat ends", () =>
+    Effect.gen(function* () {
+      const { model } = fixture();
+      const announcer = yield* makeAnnouncer(model);
+      yield* started;
+      announcer.announce("Raw JSON copied.");
+      announcer.announce("Raw JSON copied.");
+      announcer.announce("Point A marked.");
+      yield* TestClock.adjust("250 millis");
+      assert.strictEqual(announcer.polite.getSnapshot(), "Point A marked.");
+    }),
+  );
 });
