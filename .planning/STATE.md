@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 11
+current_plan: 12
 status: executing
-stopped_at: Completed 125-10-PLAN.md
-last_updated: "2026-12-09T01:54:23.425Z"
+stopped_at: Completed 125-11-PLAN.md
+last_updated: "2026-12-09T02:13:46.647Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 7ecef378201179188f70fb4433a3f86ed0d6daa7
+state_head: 268aa3daec245a0113376a1b9c6d6651c938f3cb
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 132
+  completed_plans: 133
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 11
+Current Plan: 12
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-09 — Completed 125-06 (the pin session joins the dock model: pins member, bounds rows, origin commands, pins agreement member)
 
-Progress: [██████░░░░] 5/9 phases (56%), 132/156 planned plans executed (phase 125: 10/34)
+Progress: [██████░░░░] 5/9 phases (56%), 133/156 planned plans executed (phase 125: 11/34)
 
 
 ## Performance Metrics
@@ -1190,6 +1190,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 132/156 planned pla
 | Phase QD-125 P08 | 80min | 3 tasks | 22 files |
 | Phase 125 P09 | 40 min | 2 tasks | 11 files |
 | Phase 125 P10 | 62 min | 3 tasks | 7 files |
+| Phase 125 P11 | 18 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2259,6 +2260,8 @@ Progress: [██████░░░░] 5/9 phases (56%), 132/156 planned pla
 - [Phase 125]: 125-09: Pin question on a decision row follows replay in simulator's presence rule exactly; after Update pin focus moves to Pin question; the popover speaks through an announce field on PopoverInput
 - [Phase 125]: Export writes a pin fixture through core fixture builders (attributeResolverFromRecord and kin) over the pin data, not scriptedPort rows; scriptedPort stays the form for a failing port. BEH-QD-1001 rewritten as built by plan 32.
 - [Phase 125]: Export catalog form resolves with catalog.resolve(catalog.ref(name)): resolve takes a name#hash ref, ref is the live policy ref. A Failed record is exportable only when the fixtures reproduce its error tag, else FailedWithoutTrace.
+- [Phase 125]: 125-11: every Decision export carries a stand-in for each of the seven unseeded replay fields; an erased resource field (the record's erased.paths) is a string stand-in; both are named stand_in_N in file order
+- [Phase 125]: 125-11: the parse property reads exported text through typescript 7's unstable/sync API over a virtual file system (no createSourceFile exists); a record-path comment is a // line, never a block comment
 
 ### Pending Todos
 
@@ -2391,8 +2394,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T01:54:08.350Z
-Stopped at: Completed 125-10-PLAN.md
+Last session: 2026-12-09T02:13:45.249Z
+Stopped at: Completed 125-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
