@@ -364,16 +364,10 @@ export const accessMatrix = Effect.fn("qadi.devtools.accessMatrix")(function* (
   return { entries, measured, completed: entries.every((entry) => !unanswered(entry.cell)) };
 });
 
-/** One candidate and the cells of its row. */
-export interface MatrixRow<C> {
-  readonly candidate: CandidateSubject;
-  readonly cells: ReadonlyArray<C>;
-}
-
 /** The matrix for one resource: a row for each candidate and a column for each action, in the question's order. */
 export interface SubjectsByActions {
   readonly actions: ReadonlyArray<string>;
-  readonly rows: ReadonlyArray<MatrixRow<MatrixCell>>;
+  readonly rows: ReadonlyArray<{ readonly candidate: CandidateSubject; readonly cells: ReadonlyArray<MatrixCell> }>;
 }
 
 /** What one field is to one candidate: shown, withheld, or not asked because the action is not allowed or not answered. */
@@ -391,7 +385,7 @@ export const FieldCell = Data.taggedEnum<FieldCell>();
 /** One action on one resource: a column for each field, a row for each candidate. */
 export interface FieldsBySubjects {
   readonly fields: ReadonlyArray<string>;
-  readonly rows: ReadonlyArray<MatrixRow<FieldCell>>;
+  readonly rows: ReadonlyArray<{ readonly candidate: CandidateSubject; readonly cells: ReadonlyArray<FieldCell> }>;
 }
 
 /** The cells of the result for one resource, as a row of cells for each candidate in each action, or none for a resource it does not hold. */
