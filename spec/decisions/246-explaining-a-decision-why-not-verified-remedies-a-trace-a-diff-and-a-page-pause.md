@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.6                                                                |
+> | Revision       | 1.7                                                                |
 > | Effective Date | 2026-12-07                                                         |
-> | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026; amended 2026-12-08 (ADR-QD-247: the remedies grant also gates the diff's strengthened questions) |
+> | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026; amended 2026-12-08 (ADR-QD-247: the remedies grant also gates the diff's strengthened questions); amended 2026-12-09 (ADR-QD-248: one `Grant` and `fetchGrant` replace `RemediesGrant`) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.7 (2026-12-09): Amendment: the remedies grant is one capability of `Grant`, read through `fetchGrant`, and `RemediesGrant` and `fetchRemediesGrant` are removed (ADR-QD-248, CCR-QD-565)<br>1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -154,6 +154,20 @@ grants itself is not one; a server route that computes remedies, because the ser
 labels to branch leaves, because labels are prose and the sub-policy run needs no matching; unverified "suggestions"; leaving the
 Simulator ungated, which would make the permission cosmetic; putting the closest path behind the remedies permission, because the
 closest path is a reading of data the viewer already holds, while the recipe and its verification are not.
+
+**Amendment (2026-12-09, ADR-QD-248): the grant is one capability of `Grant`.** Phase 126 adds a second server-granted capability,
+who-can, with the same route shape (an exact 204 from a guarded `GET`, a default policy of `allOf([readPolicy, hasPermission(...)])`,
+absent means absent). Two grant types and two fetchers would be two readings of one concept, so the remedies grant is now one member
+of a closed union: `DevtoolsCapability = "remedies" | "whoCan"`, `Grant = Granted | NotGranted`, `Grants = { readonly [C in
+DevtoolsCapability]: Grant }` (a mapped type over the closed union) and `fetchGrant(capability, options)`, which grants on an exact
+204 only. `RemediesGrant` and `fetchRemediesGrant` are **removed** (breaking, with a changeset and an upgrade note);
+`DockModelInputs.remediesGrant` and the `remediesGrant` store become `grants` (a `Fixed` bound), and the island probes every
+capability once per poll. Each session that consumes a grant (remedies, the diff's strengthenings, who-can, directory candidates)
+records it in `measuredUnder`, and a withdrawal clears what it produced before the new input is applied. The route, its path segment
+`__remedies`, its default policy and "not granted means absent" are unchanged. Rejected: a `WhoCanGrant` copied from `RemediesGrant`.
+
+> Superseded, kept as written: "`fetchRemediesGrant` makes the one request, and its answer is the closed union `RemediesGrant =
+> Granted | NotGranted`; the model gains a closed `remediesGrant` store holding it."
 
 ### c. The trace and its sequence view (decisions D-11 to D-14)
 
