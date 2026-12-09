@@ -16,7 +16,7 @@
  * string reaches the DOM as a text node.
  */
 import * as Match from "effect/Match";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { EvaluationClock, EvaluationError, EvaluationOutcome } from "@qadi/core";
 import { FAILURE_IS_NOT_A_DENIAL, verdictOfOutcome, withheldSentence } from "@qadi/devtools";
@@ -26,6 +26,7 @@ import type {
   RecordOutcome,
   RunState,
   SimulationField,
+  PinSession,
   SimulationSession,
   SimulationSnapshot,
   SourceChoice,
@@ -33,6 +34,8 @@ import type {
   SourceRefusal,
   UnseededField,
 } from "@qadi/devtools";
+import { pinAnnouncement, simulatorPinControls, updateAnnouncement } from "../../state/PinsView.ts";
+import type { SimulatorPinButton } from "../../state/PinsView.ts";
 import { durationText, inOrder } from "../../state/Words.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
@@ -44,6 +47,10 @@ import { WhatIfTable } from "./WhatIfTable.tsx";
 export interface SimulatorProps {
   /** The dock's session, so the form, the capture and the result outlive a tab switch. */
   readonly session: SimulationSession;
+  /** The dock's pin session: what `Pin question` and `Update pin` write, and the pin the form was opened from. */
+  readonly pins: PinSession;
+  /** Says a command's result in the dock's polite region. */
+  readonly announce: (text: string) => void;
 }
 
 const CLOCKS: ReadonlyArray<EvaluationClock> = inOrder<EvaluationClock>({ live: 0, deterministic: 1 });
@@ -241,7 +248,56 @@ function SourceSelector({
   );
 }
 
-function Controls({ snapshot, session }: { readonly snapshot: SimulationSnapshot; readonly session: SimulationSession }): ReactElement {
+/**
+ * `Update pin` (only while the form was opened from a pin) and `Pin question`, `aria-disabled` while a run is in flight.
+ * Both stay in the tab order, so focus stays on the button pressed; after an update that button is gone and focus goes to
+ * `Pin question`.
+ */
+function PinButtons(props: {
+  readonly buttons: ReadonlyArray<SimulatorPinButton>;
+  readonly pins: PinSession;
+  readonly announce: (text: string) => void;
+}): ReactElement {
+  const { buttons, pins, announce } = props;
+  const pin = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    pin.current?.focus();
+  });
+  return (
+    <>
+      {buttons.map(({ kind, text, disabled }) => (
+        <button
+          key={kind}
+          ref={kind === "pin" ? pin : undefined}
+          className="qd-button"
+          type="button"
+          aria-disabled={disabled ? true : undefined}
+          data-testid={kind === "pin" ? "qadi-simulator-pin" : "qadi-simulator-update-pin"}
+          onClick={() => {
+            if (disabled) return;
+            const said = kind === "pin" ? pinAnnouncement(pins.pinSimulator()) : updateAnnouncement(pins.updateFromSimulator());
+            if (said !== undefined) announce(said);
+            if (kind === "update") refocus.current = true;
+          }}
+        >
+          {text}
+        </button>
+      ))}
+    </>
+  );
+}
+
+function Controls(props: {
+  readonly snapshot: SimulationSnapshot;
+  readonly session: SimulationSession;
+  readonly buttons: ReadonlyArray<SimulatorPinButton>;
+  readonly pins: PinSession;
+  readonly announce: (text: string) => void;
+}): ReactElement {
+  const { snapshot, session, buttons, pins, announce } = props;
   const running = snapshot.run._tag === "Running";
   const { policyMenu, cost } = snapshot;
   return (
@@ -309,6 +365,7 @@ function Controls({ snapshot, session }: { readonly snapshot: SimulationSnapshot
       >
         what if
       </button>
+      <PinButtons buttons={buttons} pins={pins} announce={announce} />
 
       {/* Before the sweep, never after it: a count discovered afterwards is not a warning. And it is the count the sweep runs. */}
       <span className={cost.warns ? "qd-small qd-ink--error" : "qd-muted qd-small"} data-testid="qadi-simulator-cost">
@@ -484,8 +541,9 @@ function FixturesCard({ snapshot, session }: CardProps): ReactElement {
 }
 
 /** The Simulator tab: controls, the form, the result, the baseline and the sweep. */
-export function Simulator({ session }: SimulatorProps): ReactElement {
+export function Simulator({ session, pins, announce }: SimulatorProps): ReactElement {
   const snapshot = useStore(session);
+  const pinning = simulatorPinControls(useStore(pins), snapshot.run._tag === "Running");
   const { policy } = snapshot;
 
   if (policy._tag === "Empty") {
@@ -501,7 +559,12 @@ export function Simulator({ session }: SimulatorProps): ReactElement {
 
   return (
     <div className="qd-sim" data-testid="qadi-simulator">
-      <Controls snapshot={snapshot} session={session} />
+      {pinning.editing === undefined ? null : (
+        <p className="qd-muted" data-testid="qadi-simulator-editing">
+          {pinning.editing}
+        </p>
+      )}
+      <Controls snapshot={snapshot} session={session} buttons={pinning.buttons} pins={pins} announce={announce} />
       <SubjectCard snapshot={snapshot} session={session} />
       <CheckCard snapshot={snapshot} session={session} />
       <FixturesCard snapshot={snapshot} session={session} />

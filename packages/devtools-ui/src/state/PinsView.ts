@@ -248,3 +248,34 @@ export const refusalAnnouncement: (result: PinCommandResult | undefined) => stri
 /** What the polite region says of a rename: the pin's new label, or the refusal; nothing when the label was already that. */
 export const renameAnnouncement = (result: PinCommandResult | undefined): string | undefined =>
   refusalAnnouncement(result) ?? (result?._tag === "Pinned" ? pinsText.announce.renamed(result.pin.label) : undefined);
+
+/** What the polite region says of a pin command: the refusal, or the pinned sentence (naming the captured source for a live or snapshot run). */
+export const pinAnnouncement = (result: PinCommandResult | undefined): string | undefined =>
+  refusalAnnouncement(result) ?? (result?._tag === "Pinned" ? pinsText.announce.pinned(result.pin.label, result.pin.capturedFrom) : undefined);
+
+/** What the polite region says of an update of the pin the Simulator was opened from: the new label's sentence, or the refusal. */
+export const updateAnnouncement = (result: PinCommandResult | undefined): string | undefined =>
+  refusalAnnouncement(result) ?? (result?._tag === "Pinned" ? pinsText.announce.updated(result.pin.label) : undefined);
+
+/** One of the Simulator's two pin buttons. */
+export interface SimulatorPinButton {
+  readonly kind: "update" | "pin";
+  readonly text: string;
+  /** `aria-disabled`: a run is in flight, and a pin made now would read a form the run is still using. */
+  readonly disabled: boolean;
+}
+
+/** What the Simulator's controls row adds for pins: the muted line when it was opened from a pin, then `Update pin` (only then) and `Pin question`. */
+export interface SimulatorPinControls {
+  readonly editing: string | undefined;
+  readonly buttons: ReadonlyArray<SimulatorPinButton>;
+}
+
+/** The Simulator's pin controls for `pins`, disabled while a run is in flight (`running`), as `run` is. */
+export const simulatorPinControls = (pins: PinsSnapshot, running: boolean): SimulatorPinControls => {
+  const update: ReadonlyArray<SimulatorPinButton> = pins.editing === undefined ? [] : [{ kind: "update", text: dockText.pins.updatePin, disabled: running }];
+  return {
+    editing: pins.editing === undefined ? undefined : dockText.pins.editing(pins.editing.label),
+    buttons: [...update, { kind: "pin", text: dockText.pins.pinQuestion, disabled: running }],
+  };
+};

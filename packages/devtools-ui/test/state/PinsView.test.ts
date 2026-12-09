@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PinBadge, PinOrigin, PinPolicy, PinStorageRead, PinStorageRefusal, PinUnresolvedReason, dockText, pinsText } from "@qadi/devtools";
 import type { Pin, PinRow, PinSession, PinStorageMode, PinTally, PinsSnapshot } from "@qadi/devtools";
-import { noPinsView, pinsView, refusalAnnouncement, renameAnnouncement } from "../../src/state/PinsView.ts";
+import { noPinsView, pinAnnouncement, pinsView, refusalAnnouncement, renameAnnouncement, simulatorPinControls, updateAnnouncement } from "../../src/state/PinsView.ts";
 import type { PinsViewState } from "../../src/state/PinsView.ts";
 import { aPin } from "../support/pinFixtures.ts";
 
@@ -292,5 +292,51 @@ describe("what a refused pin command says", () => {
     expect(renameAnnouncement(pinned("docs reader"))).toBe(pinsText.announce.renamed("docs reader"));
     expect(renameAnnouncement(tooLong(5))).toBe(pinsText.announce.tooLong(5));
     expect(renameAnnouncement(undefined)).toBeUndefined();
+  });
+});
+
+describe("the Simulator's pin controls", () => {
+  const editing = { id: 1, label: "pin 1" };
+
+  it("shows only Pin question, with no editing line, while the form was not opened from a pin", () => {
+    expect(simulatorPinControls(snapshot([]), false)).toEqual({
+      editing: undefined,
+      buttons: [{ kind: "pin", text: dockText.pins.pinQuestion, disabled: false }],
+    });
+  });
+
+  it("shows the Editing pin line and Update pin before Pin question while the form was opened from a pin", () => {
+    expect(simulatorPinControls(snapshot([row(1)], { editing }), false)).toEqual({
+      editing: dockText.pins.editing("pin 1"),
+      buttons: [
+        { kind: "update", text: dockText.pins.updatePin, disabled: false },
+        { kind: "pin", text: dockText.pins.pinQuestion, disabled: false },
+      ],
+    });
+  });
+
+  it("disables both buttons while a run is in flight, as run is", () => {
+    const { buttons } = simulatorPinControls(snapshot([row(1)], { editing }), true);
+
+    expect(buttons.map(({ disabled }) => disabled)).toEqual([true, true]);
+  });
+});
+
+describe("what a pin command announces", () => {
+  const pinned = (over: Partial<Pin> = {}) => ({ _tag: "Pinned" as const, pin: pinOf(1, over) });
+
+  it("says Pinned: {label}, and adds that fixtures are pinned for a live or snapshot capture", () => {
+    expect(pinAnnouncement(pinned())).toBe(pinsText.announce.pinned("pin 1", undefined));
+    expect(pinAnnouncement(pinned({ capturedFrom: "Snapshot" }))).toBe("Pinned: pin 1. Its fixtures are pinned, not the captured answers.");
+  });
+
+  it("says the refusal for a full list, and nothing for a command that changed nothing", () => {
+    expect(pinAnnouncement({ _tag: "Full", bound: 200 })).toBe("Not pinned: the pin list is full at 200 pins. Remove one first.");
+    expect(pinAnnouncement(undefined)).toBeUndefined();
+  });
+
+  it("says Pin updated: {label} for an update", () => {
+    expect(updateAnnouncement(pinned())).toBe("Pin updated: pin 1.");
+    expect(updateAnnouncement({ _tag: "Full", bound: 200 })).toBe(pinsText.announce.full(200));
   });
 });

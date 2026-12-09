@@ -11,7 +11,9 @@ import * as Stream from "effect/Stream";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_DROPS } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
+import { dockText, pinsText } from "@qadi/devtools";
 import type { Source } from "@qadi/devtools";
+import { goTo } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { stored } from "../support/timelines.ts";
@@ -136,5 +138,90 @@ describe("a policy the log has seen (DVISL-05)", () => {
 
     expect(one(dock, "qadi-roles").textContent).toContain("admin");
     expect(one(dock, "qadi-roles").querySelector("button")?.getAttribute("aria-label")).toBe("Remove admin");
+  });
+});
+
+describe("pinning from the Simulator (ADR-QD-247, DVPOL-01)", () => {
+  const polite = (dock: MountedDock): string => dock.root.querySelector("[role=status]")?.textContent ?? "";
+
+  const buttonNamed = (dock: MountedDock, name: string): HTMLButtonElement => {
+    const found = Array.from(dock.root.querySelectorAll<HTMLButtonElement>("button")).filter((one) => one.textContent?.trim() === name);
+    const [only] = found;
+    if (found.length !== 1 || only === undefined) throw new Error(`expected one button ${name}, found ${String(found.length)}`);
+    return only;
+  };
+
+  it("puts Pin question after what if, pins the form on a press, announces it and lists it in the Pins tab", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    const order = Array.from(one(dock, "qadi-simulator").querySelectorAll("button")).map((node) => node.textContent);
+    expect(order.indexOf(dockText.pins.pinQuestion)).toBe(order.indexOf("what if") + 1);
+    expect(maybe(dock, "qadi-simulator-editing")).toBeNull();
+    expect(maybe(dock, "qadi-simulator-update-pin")).toBeNull();
+
+    await press(one(dock, "qadi-simulator-pin"));
+
+    const [pinned] = dock.model.pins.getSnapshot().rows;
+    expect(pinned).toBeDefined();
+    expect(polite(dock)).toBe(pinsText.announce.pinned(pinned?.pin.label ?? "", undefined));
+    await goTo(dock, /^Pins/);
+    expect(dock.root.querySelectorAll("[data-testid=qadi-pin]")).toHaveLength(1);
+    expect(dock.root.querySelector("[data-testid=qadi-pin] .qd-strong")?.textContent).toBe(pinned?.pin.label);
+  });
+
+  it("says the fixtures are pinned, not the captured answers, for a pin made from a run that captured", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    await inAct(() => dock.model.simulation.chooseSource("Live"));
+    expect(dock.model.simulation.getSnapshot().sourceChoice).toBe("Live");
+
+    await press(one(dock, "qadi-simulator-pin"));
+
+    const [pinned] = dock.model.pins.getSnapshot().rows;
+    expect(pinned?.pin.capturedFrom).toBe("Live");
+    expect(polite(dock)).toBe(`Pinned: ${pinned?.pin.label ?? ""}. Its fixtures are pinned, not the captured answers.`);
+  });
+
+  it("refuses a pin the list cannot hold, says so, and keeps focus on the button", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    const bound = 200;
+    for (let at = 0; at < bound; at += 1) expect(dock.model.pins.pinSimulator()?._tag).toBe("Pinned");
+    const control = one(dock, "qadi-simulator-pin");
+    await inAct(() => control.focus());
+
+    await press(control);
+
+    expect(polite(dock)).toBe(pinsText.announce.full(bound));
+    expect(dock.model.pins.getSnapshot().rows).toHaveLength(bound);
+    expect(dock.root.activeElement).toBe(control);
+  });
+
+  it("opens from a pin with Editing pin and Update pin before Pin question, and writes the edit back", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    await press(one(dock, "qadi-simulator-pin"));
+    const [before] = dock.model.pins.getSnapshot().rows;
+    if (before === undefined) throw new Error("no pin");
+    await goTo(dock, /^Pins/);
+
+    await inAct(() => buttonNamed(dock, dockText.pins.openInSimulator).click());
+
+    expect(dock.within.getByRole("tab", /^Simulator/).getAttribute("aria-selected")).toBe("true");
+    expect(one(dock, "qadi-simulator-editing").textContent).toBe(dockText.pins.editing(before.pin.label));
+    const labels = Array.from(one(dock, "qadi-simulator").querySelectorAll("button")).map((node) => node.textContent);
+    expect(labels.indexOf(dockText.pins.updatePin)).toBe(labels.indexOf(dockText.pins.pinQuestion) - 1);
+
+    await inAct(() => {
+      const action = one(dock, "qadi-action");
+      if (!(action instanceof HTMLInputElement)) throw new Error("expected an input");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(action, "write");
+      action.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await press(one(dock, "qadi-simulator-update-pin"));
+
+    expect(polite(dock)).toBe(pinsText.announce.updated(before.pin.label));
+    expect(maybe(dock, "qadi-simulator-editing")).toBeNull();
+    expect(maybe(dock, "qadi-simulator-update-pin")).toBeNull();
+    expect(dock.model.pins.getSnapshot().rows.map(({ pin }) => pin.input.action)).toEqual(["write"]);
+    expect(dock.root.activeElement).toBe(one(dock, "qadi-simulator-pin"));
+    await goTo(dock, /^Pins/);
+    expect(dock.root.querySelectorAll("[data-testid=qadi-pin]")).toHaveLength(1);
   });
 });
