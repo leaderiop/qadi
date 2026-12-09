@@ -111,17 +111,25 @@ export interface TimelineChange {
    * already held and a record that repeats a held slot are not counted.
    */
   readonly lost: number;
+  /**
+   * The batch's records that took a slot: every one but a repeat of a slot the timeline, or an earlier record of the
+   * batch, already held. One the bound evicted before the batch ended is still admitted, so a reader that counts what
+   * arrived (the coverage store) never counts a replayed backlog twice, and never misses what the ring dropped.
+   */
+  readonly admitted: ReadonlyArray<StoredRecord>;
 }
 
 const NO_ENTRIES: ReadonlyArray<TimelineEntry> = Object.freeze([]);
+const NO_RECORDS: ReadonlyArray<StoredRecord> = Object.freeze([]);
 const NO_REPLACED: ReadonlyArray<readonly [TimelineEntry, TimelineEntry]> = Object.freeze([]);
 
-const unchanged = (timeline: Timeline, lost: number): TimelineChange => ({
+const unchanged = (timeline: Timeline, lost: number, admitted: ReadonlyArray<StoredRecord>): TimelineChange => ({
   timeline,
   removed: NO_ENTRIES,
   added: NO_ENTRIES,
   replaced: NO_REPLACED,
   lost,
+  admitted,
 });
 
 /** One evaluation's entries in one environment, each kind in timeline order. */
@@ -149,7 +157,7 @@ interface Family {
  * nothing for it (ADR-QD-191).
  */
 export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>): TimelineChange => {
-  if (records.length === 0) return unchanged(self, 0);
+  if (records.length === 0) return unchanged(self, 0, NO_RECORDS);
 
   const families = new Map<string, Map<string, Family>>();
   const touch = (environment: string, evaluationId: string): Family => {
@@ -185,6 +193,7 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
   // already held stands for none, so its eviction is the bound working and counts nothing.
   const weights = new Map<TimelineEntry, number>();
   let lost = 0;
+  const admitted: Array<StoredRecord> = [];
 
   const isAfterAt = (index: number, entry: TimelineEntry): boolean => {
     const held = list[index];
@@ -234,7 +243,8 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
     }
   };
 
-  for (const { environment, record } of records) {
+  for (const stored of records) {
+    const { environment, record } = stored;
     const family = touch(environment, record.evaluationId);
     if (record._tag === "Decision") {
       // Identity is (environment, id, at). Not the id alone: a server decision and its client
@@ -242,6 +252,7 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
       // them here would erase it. Not the whole record either: a structural comparison would
       // cost a deep walk of a policy tree to answer a question these three fields already do.
       if (family.decisions.some((held) => held.at === record.at)) continue;
+      admitted.push(stored);
       // An outcome that arrived before its decision is waiting for exactly this.
       const orphan = family.orphans[0];
       if (orphan !== undefined) {
@@ -269,6 +280,7 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
     if (target === undefined) {
       // No decision shares this evaluation, so anything matching the slot is already an orphan.
       if (family.orphans.some((held) => held.at === record.at)) continue;
+      admitted.push(stored);
       const entry = new TimelineOrphan({
         evaluationId: record.evaluationId,
         environment,
@@ -286,6 +298,7 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
     // In place: the outcome does not move the row it belongs to.
     const at = positionOf(target);
     if (at === -1) continue;
+    admitted.push(stored);
     const merged = new TimelineDecision({ ...target, obligations: record });
     list.splice(at, 1, merged);
     weights.set(merged, 1 + (weights.get(target) ?? 0));
@@ -296,7 +309,7 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
 
   const entries = head === 0 ? list : list.slice(head);
   // A batch can lose records and still leave the entries as they were: all sorted below a full ring's window.
-  if (sameElements(entries, self.entries)) return unchanged(self, lost);
+  if (sameElements(entries, self.entries)) return unchanged(self, lost, admitted);
 
   const kept = new Set(entries);
   const replaced: Array<readonly [TimelineEntry, TimelineEntry]> = [];
@@ -309,6 +322,7 @@ export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>)
     added: entries.filter((entry) => !retained.has(entry) && !replacedNew.has(entry)),
     replaced,
     lost,
+    admitted,
   };
 };
 

@@ -9,6 +9,7 @@ import * as Effect from "effect/Effect";
 import { allOf, hasPermission, hasRole, permission, permissionKey, role } from "@qadi/core";
 import type { Permission, StoredRecord } from "@qadi/core";
 import { Coverage, NeverAsked, neverAsked } from "../../src/model/Coverage.ts";
+import { DropTotal } from "../../src/model/DropLedger.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import { recordedAt } from "../coverageFixtures.ts";
@@ -64,8 +65,8 @@ describe("never asked this session", () => {
       const counted = yield* coverageOf([yield* asking(read)]);
 
       assert.deepStrictEqual(neverAsked(counted, []), NeverAsked.NoDeclaredRoles());
-      assert.deepStrictEqual(neverAsked(Coverage.NoDecision({ source: "Recorded" }), [editor]), NeverAsked.NoDecision());
-      assert.deepStrictEqual(neverAsked(Coverage.NoDecision({ source: "Recorded" }), []), NeverAsked.NoDeclaredRoles());
+      assert.deepStrictEqual(neverAsked(Coverage.NoDecision({ source: "Recorded", lost: DropTotal.Exact({ count: 0 }) }), [editor]), NeverAsked.NoDecision());
+      assert.deepStrictEqual(neverAsked(Coverage.NoDecision({ source: "Recorded", lost: DropTotal.Exact({ count: 0 }) }), []), NeverAsked.NoDeclaredRoles());
     }),
   );
 

@@ -13,8 +13,6 @@ import type { Coverage } from "@qadi/devtools";
 import { coverageOverlay, coverageRow, neverAskedView } from "../../src/state/CoverageView.ts";
 import { allThreeAllowed, auditorRole, editorAllowed, editorOrAdmin, editorRole, wideAllowed } from "../support/coverageFixtures.ts";
 
-const NO_DROPS = DropTotal.Exact({ count: 0 });
-
 /** The coverage a model holds once it has counted `records`. */
 const readingOf = (records: ReadonlyArray<StoredRecord>): Effect.Effect<Coverage> =>
   Effect.gen(function* () {
@@ -60,7 +58,7 @@ describe("coverageRow", () => {
   it.effect("names the revision's reached nodes, its decisions and the window's start, and offers the reset", () =>
     Effect.gen(function* () {
       const coverage = yield* readingOf([editorAllowed()]);
-      const row = coverageRow(coverage, editorOrAdmin, NO_DROPS, false);
+      const row = coverageRow(coverage, editorOrAdmin, false);
 
       assert.match(row.summary, /^This session: 4 of 5 nodes of .+ reached by 1 decision since \d\d:\d\d:\d\d\.\d{3}\.$/);
       assert.deepStrictEqual(row.sources, [
@@ -75,7 +73,7 @@ describe("coverageRow", () => {
   it.effect("a pending reset swaps the button for the confirm sentence, the destructive button and the keep button", () =>
     Effect.gen(function* () {
       const coverage = yield* readingOf([editorAllowed()]);
-      const { reset } = coverageRow(coverage, editorOrAdmin, NO_DROPS, true);
+      const { reset } = coverageRow(coverage, editorOrAdmin, true);
 
       if (reset?.confirming !== true) throw new Error("expected the confirmation");
       assert.match(reset.sentence, /^Reset coverage\? The counts since .+ are discarded and cannot be rebuilt from the log\.$/);
@@ -87,7 +85,7 @@ describe("coverageRow", () => {
   it.effect("with no decision there is nothing to reset, and the row says so", () =>
     Effect.gen(function* () {
       const coverage = yield* readingOf([]);
-      const row = coverageRow(coverage, editorOrAdmin, NO_DROPS, true);
+      const row = coverageRow(coverage, editorOrAdmin, true);
       assert.strictEqual(row.reset, undefined);
       assert.strictEqual(row.summary, coverageText.noDecision);
     }),
@@ -96,9 +94,9 @@ describe("coverageRow", () => {
   it.effect("a drop ledger that says something adds the drops line; an exact zero adds none", () =>
     Effect.gen(function* () {
       const coverage = yield* readingOf([editorAllowed()]);
-      const lost = coverageRow(coverage, editorOrAdmin, DropTotal.Exact({ count: 3 }), false);
+      const lost = coverageRow({ ...coverage, lost: DropTotal.Exact({ count: 3 }) }, editorOrAdmin, false);
       assert.deepStrictEqual(lost.lines, [{ id: "drops", text: coverageText.drops(DropTotal.Exact({ count: 3 })), warn: false }]);
-      const unknown = coverageRow(coverage, editorOrAdmin, DropTotal.AtLeast({ count: 0 }), false);
+      const unknown = coverageRow({ ...coverage, lost: DropTotal.AtLeast({ count: 0 }) }, editorOrAdmin, false);
       assert.strictEqual(unknown.lines[0]?.text, "records lost this session: unknown; their nodes may read unreached.");
     }),
   );

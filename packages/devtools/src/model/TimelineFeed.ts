@@ -221,23 +221,29 @@ export const idleTimelineStatus: TimelineStatusReadout = {
  * it, and a listener that throws on a flush ends the read as it does on any other record.
  */
 export const makeTimelineFeed = (options?: TimelineFeedOptions): Effect.Effect<TimelineFeed, never, Scope.Scope> =>
-  makeObservedTimelineFeed(options, () => {}, () => {});
+  makeObservedTimelineFeed(options, () => {}, { accept: () => {}, carry: () => {} });
 
 /**
  * The feed, and a call to `moved` whenever something the model's `bounds` counts moves without a
  * publish of any store it listens to: the pending batch emptied by a restart or a flush, and the
  * pair index folded while the view is paused. The dock model passes its `bounds` refresh, which
  * reads plain counts and publishes nothing when they match, so a fold that publishes anyway costs
- * one comparison. `coverage` is handed every batch the timeline folds, just before the fold, so a record is
- * counted when it arrives and one the ring evicts stays counted (ADR-QD-247, INV-QD-496). Package-private
+ * one comparison. `coverage` is handed the records each fold admitted as new slots, just before the fold publishes, so a
+ * record is counted once when it arrives and one the ring evicts stays counted, and the ledger of each read that ends
+ * (ADR-QD-247, INV-QD-496). Package-private
  * (ADR-QD-099): the public builder passes nothing for either.
  */
 export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(function* (
   options: TimelineFeedOptions | undefined,
   moved: () => void,
-  coverage: (records: ReadonlyArray<StoredRecord>) => void,
+  coverage: {
+    readonly accept: (records: ReadonlyArray<StoredRecord>) => void;
+    /** Told the ledger of the read that is ending, as the next one begins, so its losses outlive it. */
+    readonly carry: (ledger: DropLedger) => void;
+  },
 ): Effect.fn.Return<TimelineFeed, never, Scope.Scope> {
-  const timeline = makeTimelineStore();
+  // Coverage counts what the fold admitted, so a backlog a restart delivers again adds nothing (INV-QD-496).
+  const timeline = makeTimelineStore({ admitted: coverage.accept });
   const nextFrame = options?.nextFrame;
   const batch = nextFrame === undefined ? undefined : makeFrameBatchUnsafe(DEFAULT_TIMELINE_CAPACITY);
 
@@ -270,6 +276,8 @@ export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFee
       overflowBase = batch?.overflow() ?? 0;
       callAll(
         [
+          // The ledger of the read that ends goes to the coverage window before it is reset: the window outlives the read.
+          () => coverage.carry(drops.getSnapshot()),
           () => drops.set(NO_LEDGER),
           () => status.set(READING),
           () =>
@@ -291,9 +299,9 @@ export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFee
         const before = timeline.lost();
         callAll(
           [
-            // Before the fold, so the one `bounds` recompute the fold's publish causes already reads the new counts and
-            // a batch is still one publish of it; what the ring keeps and later evicts does not change what was counted.
-            () => coverage(records),
+            // The store tells `coverage` which records took a slot, just before it publishes, so the one `bounds`
+            // recompute the fold's publish causes already reads the new counts and a batch is still one publish of
+            // it; what the ring keeps and later evicts does not change what was counted.
             () => timeline.acceptMany(records),
             () => {
               if (current()) lostToRing += timeline.lost() - before;

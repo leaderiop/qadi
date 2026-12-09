@@ -43,7 +43,7 @@ describe("a dock model's coverage", () => {
   it.effect("a model that has seen no decision reads NoDecision from the recorded source", () =>
     Effect.gen(function* () {
       const model = yield* makeDockModel();
-      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded" });
+      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded", lost: { _tag: "Exact", count: 0 } });
     }),
   );
 });

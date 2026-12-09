@@ -7,6 +7,9 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { allOf, anyOf, hasAction, hasPermission, hasRole, labeled, permission, permissionKey, toJson, Withheld } from "@qadi/core";
 import type { Policy, StoredRecord } from "@qadi/core";
+import * as Stream from "effect/Stream";
+import { GapCount, NO_DROPS } from "@qadi/core";
+import type { Source } from "../../src/model/Source.ts";
 import { COVERAGE_NODE_BOUND, COVERAGE_REVISION_BOUND } from "../../src/model/Coverage.ts";
 import type { Coverage } from "../../src/model/Coverage.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
@@ -73,6 +76,26 @@ describe("session coverage", () => {
     }),
   );
 
+  it.effect("a backlog the source delivers again counts once: only the records the timeline admitted are counted", () =>
+    Effect.gen(function* () {
+      const all = yield* Effect.forEach(Array.from({ length: 5 }, (_, index) => index), (index) =>
+        recordedAt(editorMayRead, editorReads, { at: 1_000 + index, evaluationId: `ev-${index}` }),
+      );
+      const model = yield* modelOf(all);
+      assert.strictEqual(counted(model.coverage.getSnapshot()).revisions[0]?.decisions, 5);
+
+      // An equal but new source object re-reads the backlog; the ring already holds every slot.
+      model.configure({ source: sourceFromRecords([...all]) });
+      yield* settleTurns;
+      assert.strictEqual(model.timeline.getSnapshot().entries.length, 5);
+      assert.strictEqual(counted(model.coverage.getSnapshot()).revisions[0]?.decisions, 5);
+      assert.deepStrictEqual(
+        [...(counted(model.coverage.getSnapshot()).revisions[0]?.nodes.values() ?? [])].map(({ reached }) => reached),
+        [5, 5, 5],
+      );
+    }),
+  );
+
   it.effect("a node an allOf never examined is not reached, and a denied node counts as denied", () =>
     Effect.gen(function* () {
       // The subject holds no role, so the first part denies and the second is never examined.
@@ -122,7 +145,7 @@ describe("session coverage", () => {
       ]);
 
       assert.strictEqual(model.timeline.getSnapshot().entries.length, 3);
-      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded" });
+      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded", lost: { _tag: "Exact", count: 0 } });
     }),
   );
 
@@ -146,7 +169,7 @@ describe("session coverage", () => {
       yield* untilDiff(model, (state) => state._tag !== "Planned" && state._tag !== "Running");
       assert.strictEqual(model.policyDiff.getSnapshot()._tag, "Done");
 
-      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded" });
+      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded", lost: { _tag: "Exact", count: 0 } });
     }),
   );
 
@@ -157,7 +180,7 @@ describe("session coverage", () => {
       assert.strictEqual(counted(model.coverage.getSnapshot()).windowStart, 4_000);
 
       model.coverage.reset();
-      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded" });
+      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded", lost: { _tag: "Exact", count: 0 } });
       assert.deepStrictEqual(
         [model.bounds.getSnapshot().coverage, model.bounds.getSnapshot().coverageNodes],
         [
@@ -186,7 +209,7 @@ describe("session coverage", () => {
       yield* settleTurns;
 
       model.coverage.setSource("Pins");
-      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Pins" });
+      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Pins", lost: { _tag: "Exact", count: 0 } });
 
       model.pins.expect(asserted.pin.id, "Allow");
       yield* settleTurns;
@@ -197,11 +220,11 @@ describe("session coverage", () => {
       // Removing the pin takes its count away: the reading is computed, never accumulated.
       model.pins.unpin(asserted.pin.id);
       yield* settleTurns;
-      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Pins" });
+      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Pins", lost: { _tag: "Exact", count: 0 } });
 
       // The recorded window was not touched by any of it.
       model.coverage.setSource("Recorded");
-      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded" });
+      assert.deepStrictEqual(model.coverage.getSnapshot(), { _tag: "NoDecision", source: "Recorded", lost: { _tag: "Exact", count: 0 } });
     }),
   );
 
@@ -221,6 +244,62 @@ describe("session coverage", () => {
         capacity: COVERAGE_REVISION_BOUND,
         occupancy: COVERAGE_REVISION_BOUND,
       });
+    }),
+  );
+
+  it.effect("the bound drops the least recently counted revision, and a revision that comes back is not counted as shed twice", () =>
+    Effect.gen(function* () {
+      const revision = (index: number, at: number) =>
+        recordedAt(labeled(`policy.${index}`, hasRole("editor")), editorReads, { at, evaluationId: `ev-${at}` });
+      const first = yield* Effect.forEach(Array.from({ length: COVERAGE_REVISION_BOUND }, (_, index) => index), (index) =>
+        revision(index, 1_000 + index),
+      );
+      // policy.0 is the oldest created, and the busiest: it is counted again after all the others.
+      const busy = yield* revision(0, 2_000);
+      const arriving = yield* revision(COVERAGE_REVISION_BOUND, 2_001);
+      const model = yield* modelOf([...first, busy, arriving], 200);
+
+      const read = counted(model.coverage.getSnapshot());
+      const identities = read.revisions.map(({ identity }) => identity);
+      assert.isTrue(identities.includes("policy.0"));
+      assert.isFalse(identities.includes("policy.1"));
+      assert.strictEqual(read.omittedRevisions, 1);
+
+      // policy.1 returns and the least recently counted one (policy.2) goes: one revision is not tracked, not two.
+      const back = yield* revision(1, 3_000);
+      model.configure({ source: sourceFromRecords([...first, busy, arriving, back]) });
+      yield* settleTurns;
+      const again = counted(model.coverage.getSnapshot());
+      assert.isTrue(again.revisions.some(({ identity }) => identity === "policy.1"));
+      assert.isFalse(again.revisions.some(({ identity }) => identity === "policy.2"));
+      assert.strictEqual(again.omittedRevisions, 1);
+    }),
+  );
+
+  it.effect("what a read lost stays in the window when the next read begins, and a reset drops it", () =>
+    Effect.gen(function* () {
+      const all = yield* Effect.forEach([0, 1, 2], (index) =>
+        recordedAt(editorMayRead, editorReads, { at: 1_000 + index, evaluationId: `ev-${index}` }),
+      );
+      const droppingTwo: Source = {
+        read: Effect.succeed({ backlog: all, live: Stream.empty, dropped: Effect.succeed({ serverQueue: 2, disconnectGap: GapCount.Exact({ count: 0 }) }) }),
+      };
+      const droppingNone: Source = {
+        read: Effect.succeed({ backlog: all, live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
+      };
+      const model = yield* makeDockModel();
+      model.configure({ source: droppingTwo });
+      yield* settleTurns;
+      assert.deepStrictEqual(counted(model.coverage.getSnapshot()).lost, { _tag: "Exact", count: 2 });
+
+      // A new read begins with a clean ledger of its own, and the window still says what the earlier read lost.
+      model.configure({ source: droppingNone });
+      yield* settleTurns;
+      assert.deepStrictEqual(model.drops.getSnapshot().serverQueue, GapCount.Exact({ count: 0 }));
+      assert.deepStrictEqual(counted(model.coverage.getSnapshot()).lost, { _tag: "Exact", count: 2 });
+
+      model.coverage.reset();
+      assert.deepStrictEqual(model.coverage.getSnapshot().lost, { _tag: "Exact", count: 0 });
     }),
   );
 

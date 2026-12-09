@@ -495,7 +495,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   const timelineFeed = yield* makeObservedTimelineFeed(
     options,
     () => bounds.refresh(),
-    (records) => coverage.accept(records),
+    { accept: (records) => coverage.accept(records), carry: (ledger) => coverage.carry(ledger) },
   );
   const timeline = timelineFeed.timeline;
   // The sightings rail, a function of the shown timeline and the held catalogue. Built right
@@ -549,10 +549,11 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   };
 
   // After the pins it reads for its second source; the recorded source is fed by the timeline feed above. It is no parent of
-  // `bounds`: the feed counts a batch before it folds it, so the fold's own publish reads the new counts, and a reset calls `moved`.
+  // `bounds`: the feed counts a batch as it folds it, so the fold's own publish reads the new counts, and a reset calls `moved`.
   const coverage = yield* makeCoverageStore({
     declared: () => held.catalogue?.policies,
     pins,
+    drops: timelineFeed.drops,
     moved: () => bounds.refresh(),
   });
 

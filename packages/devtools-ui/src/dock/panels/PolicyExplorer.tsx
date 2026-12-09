@@ -14,7 +14,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, RefObject } from "react";
 import type { Policy } from "@qadi/core";
-import { coverageText, dockText, dropTotal, inspect } from "@qadi/devtools";
+import { coverageText, dockText, inspect } from "@qadi/devtools";
 import type { DockModel, ExplorerSession, ExplorerSnapshot } from "@qadi/devtools";
 import { canReset, coverageOverlay, coverageRow } from "../../state/CoverageView.ts";
 import type { CoverageRowView } from "../../state/CoverageView.ts";
@@ -258,7 +258,6 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyEx
   const session = model.explorer;
   const snapshot = useStore(session);
   const coverage = useStore(model.coverage);
-  const ledger = useStore(model.drops);
   const root = useFocusLeavingDiff(snapshot._tag === "Showing" ? snapshot.view : undefined, focusPanel);
 
   // Coverage is a lens on the tree and not a preference: it is the panel's own state, off on every return to the tab.
@@ -305,7 +304,7 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyEx
     }
     setCoverageOn(!coverageOn);
   };
-  const row = showCoverage ? coverageRow(coverage, snapshot.tree, dropTotal(ledger), confirming && resettable) : undefined;
+  const row = showCoverage ? coverageRow(coverage, snapshot.tree, confirming && resettable) : undefined;
 
   return (
     <div className="qd-explorer" data-testid="qadi-policies" ref={root}>

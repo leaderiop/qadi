@@ -1314,27 +1314,33 @@ export interface RevisionCoverage {
   readonly omittedNodes: number;
 }
 export type Coverage = Data.TaggedEnum<{
-  NoDecision: { readonly source: CoverageSource };
-  Counted: { readonly source: CoverageSource; readonly windowStart: number | undefined; readonly revisions: ReadonlyArray<RevisionCoverage>; readonly omittedRevisions: number };
+  NoDecision: { readonly source: CoverageSource; readonly lost: DropTotal }; // lost: what the window's reads lost, an earlier read's included
+  Counted: { readonly source: CoverageSource; readonly windowStart: number | undefined; readonly revisions: ReadonlyArray<RevisionCoverage>; readonly omittedRevisions: number; readonly lost: DropTotal };
 }>;
 export interface CoverageStore extends ReadableStore<Coverage> {
   readonly reset: () => void; // a new window: the recorded counts drop to zero, the pins' reading is not touched
   readonly setSource: (source: CoverageSource) => void;
 }
-// package-private: COVERAGE_REVISION_BOUND = 50, COVERAGE_NODE_BOUND = 2_000, makeCoverageStore, CoverageAccumulator (accept, occupancy)
+// package-private: COVERAGE_REVISION_BOUND = 50, COVERAGE_NODE_BOUND = 2_000, makeCoverageStore, CoverageAccumulator (accept, carry, occupancy)
 ```
 
 ```
-REQUIREMENT: Coverage MUST be accumulated as records arrive, counted by the timeline feed before it folds them (the accept step), per
-             policy identity and revision hash, so an evicted record has already been counted and eviction never un-reaches a
-             node. A record MUST add to the node counts of `Allowed`, `Denied` and reached for each node its explanation tree
+REQUIREMENT: Coverage MUST be accumulated as records arrive, counted when the timeline's fold admits them as new slots
+             (`TimelineChange.admitted`, told to the store just before the fold publishes), per policy identity and revision hash,
+             so an evicted record has already been counted and eviction never un-reaches a node. A record MUST add to the node counts of `Allowed`, `Denied` and reached for each node its explanation tree
              (`inspect`, through core's `foldAligned`) holds; a failed, withheld or orphan record has no trace to read and MUST
-             add nothing, and a node whose trace is absent was short-circuited and is not reached. A record sent twice is counted
-             twice (the feed does not deduplicate). A node no record's trace holds MUST read unreached.
+             add nothing, and a node whose trace is absent was short-circuited and is not reached. A record the timeline already
+             holds, sent again (a reconnecting source re-reads its backlog), MUST NOT be counted again. A record the ring no longer
+             holds that a source sends again is a new slot to the timeline and counts again (a stated limit). A node no record's trace
+             holds MUST read unreached.
 
-REQUIREMENT: The store MUST be bounded by `COVERAGE_REVISION_BOUND` (the oldest revision dropped first, counted in `omittedRevisions`)
+REQUIREMENT: The store MUST be bounded by `COVERAGE_REVISION_BOUND` (the least recently counted revision dropped first, counted in
+             `omittedRevisions`, each shed revision once however often it returns and is dropped again)
              and `COVERAGE_NODE_BOUND` (the nodes of a larger revision beyond it counted in `omittedNodes` and given no mark),
              with a `ModelBounds` row for each (`coverage` Ring 50, `coverageNodes` Ring 2000), never truncated silently.
+             The window outlives a restart of the read, so `lost` MUST carry what every earlier read of the window lost (the feed
+             hands each ended read's ledger to the store before the next begins) together with the current read's, never a zero for
+             a count that is unknown; `reset` drops the carried total.
              `reset` MUST start a new window: the counts drop to zero and its start is the `at` of the next counted record, on
              the records' own clock because the model reads no wall clock. "Reset coverage" MUST be confirmed in two steps
              that say the counts cannot be rebuilt from the log, and MUST be absent while the window counted nothing and under the

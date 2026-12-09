@@ -156,7 +156,7 @@ export const canReset = (coverage: Coverage): boolean =>
  * `confirming` is whether `Reset coverage` has been pressed and not yet answered; it reads as pressed only while a
  * reset is possible.
  */
-export const coverageRow = (coverage: Coverage, policy: Policy, drops: DropTotal, confirming: boolean): CoverageRowView => {
+export const coverageRow = (coverage: Coverage, policy: Policy, confirming: boolean): CoverageRowView => {
   const revision = revisionOf(coverage, policy);
   const start = coverage._tag === "Counted" && coverage.windowStart !== undefined ? pageTime(coverage.windowStart) : undefined;
   const reset: ResetView | undefined = !canReset(coverage)
@@ -164,7 +164,7 @@ export const coverageRow = (coverage: Coverage, policy: Policy, drops: DropTotal
     : confirming && start !== undefined
       ? { confirming: true, sentence: coverageText.reset.confirm(start), confirm: dockText.coverage.reset, keep: dockText.coverage.keep }
       : { confirming: false, text: dockText.coverage.reset };
-  const lost = coverage.source === "Recorded" ? dropsLine(drops) : undefined;
+  const lost = coverage.source === "Recorded" ? dropsLine(coverage.lost) : undefined;
   return {
     sourceLabel: dockText.coverage.sourceGroup,
     sources: SOURCES.map(({ source, text }) => ({ source, text, pressed: source === coverage.source })),

@@ -22,10 +22,10 @@ import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import type { Source, SourceConnection } from "./Source.ts";
-import { makeExternalStore, type ReadableStore } from "./ExternalStore.ts";
+import { callAll, makeExternalStore, type ReadableStore } from "./ExternalStore.ts";
 import { applyChange, emptyPairIndex, indexedCount, pairedRows } from "./PairIndex.ts";
 import type { PairedEntry } from "./Pairing.ts";
-import { emptyTimeline, ingestMany, type Timeline } from "./Timeline.ts";
+import { emptyTimeline, ingestMany, type Timeline, type TimelineChange } from "./Timeline.ts";
 
 export interface TimelineStore {
   /** Registers a listener, and returns the function that removes it. */
@@ -123,7 +123,15 @@ Object.freeze(EMPTY_AT_DEFAULT_BOUND);
 /** The rows of an empty timeline: one value, for the store before it holds anything and the idle one. */
 export const NO_PAIRED_ROWS: ReadonlyArray<PairedEntry> = Object.freeze([]);
 
-export const makeTimelineStore = (options?: { readonly capacity?: number }): TimelineStore => {
+/**
+ * `admitted` is told the records a fold took as new slots (`TimelineChange.admitted`), just before the fold publishes, so
+ * a reader that counts what arrived counts it once however often a source replays it. Package-private: the public
+ * builders pass none.
+ */
+export const makeTimelineStore = (options?: {
+  readonly capacity?: number;
+  readonly admitted?: ((records: ReadonlyArray<StoredRecord>) => void) | undefined;
+}): TimelineStore => {
   let timeline = options?.capacity === undefined ? EMPTY_AT_DEFAULT_BOUND : emptyTimeline(options);
   // The pair index follows the live timeline, and moves in the step that moves it: a publish
   // between the two would show a pair whose partner is gone.
@@ -136,9 +144,7 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
   // The live timeline, whatever a pause shows: told before `view`, so a reader stamps before the rows are read.
   const arrivals = makeExternalStore<Timeline>(timeline);
 
-  const acceptMany = (records: ReadonlyArray<StoredRecord>): void => {
-    const change = ingestMany(timeline, records);
-    lost += change.lost;
+  const foldIn = (change: TimelineChange): void => {
     // A batch of duplicates returns the identical timeline, which changes nothing and costs no
     // render for a replaying feed.
     if (change.timeline === timeline) return;
@@ -152,6 +158,21 @@ export const makeTimelineStore = (options?: { readonly capacity?: number }): Tim
       // A listener that throws on the arrival stops no one: the shown timeline still moves.
       if (shown) view.set(timeline);
     }
+  };
+
+  const acceptMany = (records: ReadonlyArray<StoredRecord>): void => {
+    const change = ingestMany(timeline, records);
+    lost += change.lost;
+    // Both steps run whatever the other throws: a reader of the admitted records that throws stops no fold.
+    callAll(
+      [
+        () => {
+          if (change.admitted.length > 0) options?.admitted?.(change.admitted);
+        },
+        () => foldIn(change),
+      ],
+      "More than one step of the timeline store's fold threw.",
+    );
   };
 
   return {

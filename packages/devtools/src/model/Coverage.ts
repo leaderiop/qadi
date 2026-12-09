@@ -14,12 +14,15 @@
  * `foldAligned`) with how many decisions reached each, and how many of those allowed and denied it: a node
  * whose trace is absent was short-circuited and is not reached (INV-QD-005).
  *
- * **Bounded** (T-125-64): `COVERAGE_REVISION_BOUND` revisions, the oldest dropped first and counted in
- * `omittedRevisions`, and `COVERAGE_NODE_BOUND` nodes per revision, the rest counted in `omittedNodes`. A
- * failed, a withheld and an orphan record carry no trace to read and add nothing.
+ * **Bounded** (T-125-64): `COVERAGE_REVISION_BOUND` revisions, the least recently counted one dropped first
+ * and counted in `omittedRevisions` (each revision once, however often it comes back and is dropped again), and
+ * `COVERAGE_NODE_BOUND` nodes per revision, the rest counted in `omittedNodes`. A failed, a withheld and an
+ * orphan record carry no trace to read and add nothing.
  *
  * **A window.** `reset` starts a new one: the counts drop to zero and its start is the `at` of the first
- * record counted after it, on the records' own clock, because the model reads no wall clock.
+ * record counted after it, on the records' own clock, because the model reads no wall clock. The window
+ * outlives a restart of the read, so what the reads lost is kept with it (`lost`): the feed hands each
+ * ended read's ledger to `carry`, and a reading states the carried total with the read's own.
  *
  * **A second source.** `Pins` reads what the asserted pins' last runs reached instead, computed from the
  * pins' snapshot every time it changes and never accumulated, so a pin that is removed or edited stops
@@ -46,11 +49,13 @@ import type { PermissionKey, Policy, RequirementKind, Role, StoredRecord, Trace 
 import { policyLabel, policyNameOf } from "./Catalogue.ts";
 import { callAll, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
+import { DropTotal, dropTotal } from "./DropLedger.ts";
+import type { DropLedger } from "./DropLedger.ts";
 import { flattenTree, inspect } from "./Inspect.ts";
 import type { InspectNode } from "./Inspect.ts";
 import type { PinsSnapshot } from "./PinSession.ts";
 
-/** How many policy revisions a window keeps; the oldest goes first when another arrives. */
+/** How many policy revisions a window keeps; the least recently counted goes first when another arrives. */
 export const COVERAGE_REVISION_BOUND = 50;
 
 /** How many nodes of one revision are tracked; the nodes of a larger policy beyond it are counted, not tracked. */
@@ -105,15 +110,19 @@ export interface RevisionCoverage {
  *
  * `NoDecision` is the reading before any record is counted, after `reset`, and for the `Pins` source while
  * no asserted pin has run. `windowStart` is the `at` of the window's first counted record, and absent for the
- * `Pins` source, which has no window. Constructors stay private; the type is public (ADR-QD-247).
+ * `Pins` source, which has no window. `lost` is what the window's reads lost, an earlier read's included, and
+ * never a zero for a count that is unknown; the `Pins` source has no reads and says `Exact 0`. `omittedRevisions`
+ * counts distinct revisions the bound shed and that are not tracked now. Constructors stay private; the type is
+ * public (ADR-QD-247).
  */
 export type Coverage = Data.TaggedEnum<{
-  NoDecision: { readonly source: CoverageSource };
+  NoDecision: { readonly source: CoverageSource; readonly lost: DropTotal };
   Counted: {
     readonly source: CoverageSource;
     readonly windowStart: number | undefined;
     readonly revisions: ReadonlyArray<RevisionCoverage>;
     readonly omittedRevisions: number;
+    readonly lost: DropTotal;
   };
 }>;
 
@@ -148,8 +157,10 @@ export interface CoverageStore extends ReadableStore<Coverage> {
 
 /** The store as the model builds it: what a host may call, and what only the timeline feed and the bounds may. */
 export interface CoverageAccumulator extends CoverageStore {
-  /** Counts the decisions of these records, after the timeline has folded them. */
+  /** Counts the decisions of these records, which the timeline's fold admitted as new slots. */
   readonly accept: (records: ReadonlyArray<StoredRecord>) => void;
+  /** Keeps the ledger of a read that has ended, so its losses stay in the window's `lost` when the next read begins. */
+  readonly carry: (ledger: DropLedger) => void;
   /** What the recorded window holds now: its revisions, and the nodes of its largest. */
   readonly occupancy: () => { readonly revisions: number; readonly nodes: number };
 }
@@ -158,6 +169,8 @@ export interface CoverageAccumulator extends CoverageStore {
 export interface CoverageDeps {
   readonly declared: () => Readonly<Record<string, Policy>> | undefined;
   readonly pins: ReadableStore<PinsSnapshot>;
+  /** The current read's ledger: its losses are part of the window's, and the read's end is told through `carry`. */
+  readonly drops: ReadableStore<DropLedger>;
   readonly moved: () => void;
 }
 
@@ -176,6 +189,8 @@ interface Slot {
   readonly nodes: Map<string, Counts>;
   readonly totalNodes: number;
   decisions: number;
+  /** When it was last counted, as a sequence number: the least recently counted slot is the one the bound drops. */
+  touched: number;
   view: RevisionCoverage | undefined;
 }
 
@@ -224,10 +239,27 @@ const flatTreeOf = (policy: Policy, trace: Trace): ReadonlyArray<InspectNode> | 
     onSuccess: (flat) => flat,
   });
 
+/** How many shed revisions the window remembers, to count each once. */
+const SHED_BOUND = 20 * COVERAGE_REVISION_BOUND;
+
+const revisionKey = (identity: string, hash: string | undefined): string => `${identity}\u0000${hash ?? ""}`;
+
+/** The sum of two drop totals: exact only while both are. */
+const addTotals = (a: DropTotal, b: DropTotal): DropTotal =>
+  DropTotal.$is("Exact")(a) && DropTotal.$is("Exact")(b)
+    ? DropTotal.Exact({ count: a.count + b.count })
+    : DropTotal.AtLeast({ count: a.count + b.count });
+
+const NOTHING_LOST: DropTotal = DropTotal.Exact({ count: 0 });
+
 /** One window of counts: the revisions, what the bound dropped, and `add` for one decision. */
 const makeTally = (declared: () => Readonly<Record<string, Policy>> | undefined) => {
   const slots: Array<Slot> = [];
-  let omittedRevisions = 0;
+  // The revisions the bound shed and nothing tracks now: one entry each, so a revision that comes back and is shed again
+  // is one revision. shortcut: past `SHED_BOUND` keys the oldest is forgotten, so a window that has shed more than that
+  // counts the latest of them; upgrade when a host is shown to churn that many distinct revisions in one window.
+  const shed = new Set<string>();
+  let sequence = 0;
 
   const slotFor = (policy: Policy, flat: ReadonlyArray<InspectNode>): Slot => {
     const hash = Option.getOrUndefined(policyHashOf(policy));
@@ -240,17 +272,34 @@ const makeTally = (declared: () => Readonly<Record<string, Policy>> | undefined)
           ? slot.hash === hash
           : slot.hash === hash && Equal.equals(slot.policy, policy)),
     );
-    if (found !== undefined) return found;
-    if (slots.length >= COVERAGE_REVISION_BOUND) {
-      slots.shift();
-      omittedRevisions += 1;
+    sequence += 1;
+    if (found !== undefined) {
+      found.touched = sequence;
+      return found;
     }
+    if (slots.length >= COVERAGE_REVISION_BOUND) {
+      let leastRecent = 0;
+      for (let index = 1; index < slots.length; index += 1) {
+        if ((slots[index]?.touched ?? 0) < (slots[leastRecent]?.touched ?? 0)) leastRecent = index;
+      }
+      const [dropped] = slots.splice(leastRecent, 1);
+      if (dropped !== undefined) {
+        shed.add(revisionKey(dropped.identity, dropped.hash));
+        if (shed.size > SHED_BOUND) {
+          for (const oldest of shed) {
+            shed.delete(oldest);
+            break;
+          }
+        }
+      }
+    }
+    shed.delete(revisionKey(identity, hash));
     const nodes = new Map<string, Counts>();
     for (const node of flat) {
       if (nodes.size >= COVERAGE_NODE_BOUND) break;
       nodes.set(node.path, { reached: 0, allowed: 0, denied: 0, requirement: undefined });
     }
-    const made: Slot = { identity, hash, policy, nodes, totalNodes: flat.length, decisions: 0, view: undefined };
+    const made: Slot = { identity, hash, policy, nodes, totalNodes: flat.length, decisions: 0, touched: sequence, view: undefined };
     slots.push(made);
     return made;
   };
@@ -276,10 +325,10 @@ const makeTally = (declared: () => Readonly<Record<string, Policy>> | undefined)
     },
     clear: (): void => {
       slots.length = 0;
-      omittedRevisions = 0;
+      shed.clear();
     },
     revisions: (): ReadonlyArray<RevisionCoverage> => slots.map(viewOf),
-    omittedRevisions: (): number => omittedRevisions,
+    omittedRevisions: (): number => shed.size,
     occupancy: () => ({ revisions: slots.length, nodes: slots.reduce((top, { nodes }) => Math.max(top, nodes.size), 0) }),
   };
 };
@@ -297,25 +346,29 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
   const recorded = makeTally(deps.declared);
   let windowStart: number | undefined;
   let recordedReading: Coverage | undefined;
+  // What the reads that have ended lost; the read in flight's ledger is the feed's, read when the reading is made.
+  let carried: DropTotal = NOTHING_LOST;
 
   const recordedCoverage = (): Coverage => {
     if (recordedReading !== undefined) return recordedReading;
     const revisions = recorded.revisions();
+    const lost = addTotals(carried, dropTotal(deps.drops.getSnapshot()));
     recordedReading =
       windowStart === undefined && revisions.length === 0
-        ? Coverage.NoDecision({ source: "Recorded" })
+        ? Coverage.NoDecision({ source: "Recorded", lost })
         : Coverage.Counted({
             source: "Recorded",
             windowStart,
             revisions,
             omittedRevisions: recorded.omittedRevisions(),
+            lost,
           });
     return recordedReading;
   };
 
   // Computed from the pins' snapshot and kept for as long as that snapshot is the one shown.
   let pinsFor: PinsSnapshot | undefined;
-  let pinsReading: Coverage = Coverage.NoDecision({ source: "Pins" });
+  let pinsReading: Coverage = Coverage.NoDecision({ source: "Pins", lost: NOTHING_LOST });
   const pinsCoverage = (): Coverage => {
     const now = deps.pins.getSnapshot();
     if (now === pinsFor) return pinsReading;
@@ -329,12 +382,13 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
     pinsFor = now;
     pinsReading =
       counted === 0
-        ? Coverage.NoDecision({ source: "Pins" })
+        ? Coverage.NoDecision({ source: "Pins", lost: NOTHING_LOST })
         : Coverage.Counted({
             source: "Pins",
             windowStart: undefined,
             revisions: tally.revisions(),
             omittedRevisions: tally.omittedRevisions(),
+            lost: NOTHING_LOST,
           });
     return pinsReading;
   };
@@ -346,6 +400,15 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
   const releases = [
     deps.pins.subscribe(() => {
       if (source === "Pins") publish();
+    }),
+    // The read's own ledger moved: the reading is made again, and it is published only when its `lost` is not the one shown.
+    deps.drops.subscribe(() => {
+      recordedReading = undefined;
+      if (source !== "Recorded") return;
+      const next = recordedCoverage();
+      const shown = store.getSnapshot();
+      if (!Equal.equals(next.lost, shown.lost)) store.set(next);
+      else recordedReading = shown;
     }),
   ];
   yield* Effect.addFinalizer(() =>
@@ -359,8 +422,10 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
     subscribe: store.subscribe,
     getSnapshot: store.getSnapshot,
     accept: (records) => {
-      // shortcut: a record a source sends twice (a reconnecting stream re-reads its backlog) is counted twice, because
-      // the timeline's own slot check sees only what the ring still holds; dedupe by (environment, id, at) in a bounded set when a stream is shown to replay.
+      // The timeline hands over only the records its fold admitted, so a backlog a reconnecting source sends again adds nothing.
+      // shortcut: a record the ring no longer holds (a capacity change emptied it, or newer traffic evicted it) that a source sends
+      // again is a new slot to the timeline and counts again; upgrade with a bounded set of counted slots and its `ModelBounds` row
+      // when a host is shown to re-read a backlog after its ring has turned.
       let counted = false;
       for (const { record } of records) {
         if (record._tag !== "Decision" || record.outcome._tag !== "Decided") continue;
@@ -373,8 +438,12 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
       // The feed reads the bounds again after the fold, so a batch is one publish of them (BEH-QD-700).
       publish();
     },
+    carry: (ledger) => {
+      carried = addTotals(carried, dropTotal(ledger));
+    },
     reset: () => {
       recorded.clear();
+      carried = NOTHING_LOST;
       windowStart = undefined;
       recordedReading = undefined;
       afterReset();
