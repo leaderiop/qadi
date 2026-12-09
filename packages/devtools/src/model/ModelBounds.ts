@@ -26,6 +26,7 @@ import * as Data from "effect/Data";
 import type { ReadableStore } from "./ExternalStore.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND } from "./Pins.ts";
 import { COVERAGE_NODE_BOUND, COVERAGE_REVISION_BOUND } from "./Coverage.ts";
+import { REPLAY_FLIP_BOUND } from "./ImpactReplay.ts";
 import { DIFF_QUESTION_BOUND } from "./PolicyDiff.ts";
 import { WHY_NOT_BRANCH_BOUND } from "./WhyNot.ts";
 
@@ -85,6 +86,7 @@ export type ModelStoreName =
   | "whyNot"
   | "pins"
   | "policyDiff"
+  | "impactReplay"
   | "coverage"
   | "bounds"
   | ModelAccumulatorName;
@@ -125,6 +127,8 @@ export interface BoundsKey {
   readonly storedText: number;
   /** The questions the policy diff holds: the plan's candidates while planned or running, the ones a reading covers after. */
   readonly diffCandidates: number;
+  /** The changed decisions the replay's report lists, which `REPLAY_FLIP_BOUND` bounds; the counts beside them are exact. */
+  readonly replayFlips: number;
   /** The policy revisions the recorded coverage window holds, and the nodes of the largest. */
   readonly coverageRevisions: number;
   readonly coverageNodes: number;
@@ -152,6 +156,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   whyNot: StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: key.whyNotBranches }),
   pins: StoreBound.Ring({ capacity: PIN_BOUND, occupancy: key.pins }),
   policyDiff: StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: key.diffCandidates }),
+  impactReplay: StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: key.replayFlips }),
   coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: key.coverageRevisions }),
   bounds: FIXED,
   pendingBatch:

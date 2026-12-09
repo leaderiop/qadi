@@ -88,6 +88,11 @@ import {
 } from "./Gates.ts";
 import { DEFAULT_QUESTIONS_INTERVAL_MILLIS, makeGatesFeed, type GatesFeedInputs } from "./GatesFeed.ts";
 import { makeHeldChoiceStore, type HeldChoiceStore } from "./HeldChoice.ts";
+import {
+  makeImpactReplaySession,
+  type ImpactReplaySession,
+  type ImpactReplayState,
+} from "./ImpactReplaySession.ts";
 import { checkedIntervalMillis } from "./IntervalBound.ts";
 import { hydrationView, type HydrationInput, type HydrationView } from "./HydrationView.ts";
 import { makeLensSession, type LensSession } from "./LensSession.ts";
@@ -356,6 +361,12 @@ export interface DockModel {
    */
   readonly policyDiff: PolicyDiffSession;
   /**
+   * The impact replay (ADR-QD-247): the recorded decisions of the policy the explorer's draft would replace, run through the
+   * draft in two stated passes, with the scope that says what the answer covers. `Unavailable` while the explorer holds no draft,
+   * `Empty` when the timeline holds none of the base, and a result never outlives the draft or the base it was measured on.
+   */
+  readonly impactReplay: ImpactReplaySession;
+  /**
    * Session coverage (ADR-QD-247): which nodes of each policy revision the recorded decisions reached, counted when a
    * record arrives so an evicted one stays counted, or what the asserted pins' last runs reach under `setSource("Pins")`.
    * `reset` starts a new window. A simulation never counts, and a model that has seen no decision reads `NoDecision`.
@@ -417,6 +428,10 @@ const diffCandidatesOf = (state: PolicyDiffState): number =>
       RunFailed: () => 0,
     }),
   );
+
+/** How many changed decisions the replay lists in this state: those its report holds, else none. */
+const replayFlipsOf = (state: ImpactReplayState): number =>
+  state._tag === "Done" ? state.report.flips.length : 0;
 
 /** The two things the sightings rail is computed from, compared by identity. */
 interface RailKey {
@@ -549,6 +564,15 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     frame: options?.nextFrame,
   });
 
+  // After the explorer and the timeline it reads, and with the timeline feed's drops: the scope it states is the ledger's own.
+  const impactReplay = yield* makeImpactReplaySession({
+    explorer,
+    timeline,
+    drops: timelineFeed.drops,
+    declared: () => held.catalogue?.policies,
+    frame: options?.nextFrame,
+  });
+
   // Forks the poll and never waits on it, so an asynchronous layer leaves it `Starting` after the build.
   const diagnosticsFeed = yield* makeDiagnosticsFeed();
   const shownReading = yield* makeDerivedStore({
@@ -661,7 +685,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // Built last, so it follows every store it reports: the rail moves before it on a timeline publish.
   // Each parent publishes once per change, so this is computed once per publish and never per pending record.
   const bounds = yield* makeDerivedStore({
-    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot, pins, policyDiff],
+    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot, pins, policyDiff, impactReplay],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
       const log = shownReading.getSnapshot().reading.portCalls;
@@ -685,6 +709,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         pins: listed.length,
         storedText: storedTextOf(listed),
         diffCandidates: diffCandidatesOf(policyDiff.getSnapshot()),
+        replayFlips: replayFlipsOf(impactReplay.getSnapshot()),
         coverageRevisions: coverage.occupancy().revisions,
         coverageNodes: coverage.occupancy().nodes,
       };
@@ -757,6 +782,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     whyNot,
     pins,
     policyDiff,
+    impactReplay,
     coverage: {
       subscribe: coverage.subscribe,
       getSnapshot: coverage.getSnapshot,

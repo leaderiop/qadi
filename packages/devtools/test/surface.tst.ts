@@ -128,6 +128,8 @@ import {
   type WhyNotSession,
   type WhyNotState,
 } from "../src/index.ts";
+// The replay session's name joins the barrel with the other replay names; until then the pin reads it from its module.
+import type { ImpactReplaySession } from "../src/model/ImpactReplaySession.ts";
 import type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "../src/server/index.ts";
 import type {
   AskedQuestionLike as ReactAskedQuestionLike,
@@ -696,6 +698,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "whyNot"
     | "pins"
     | "policyDiff"
+    | "impactReplay"
     | "coverage"
     | "bounds"
     | "pendingBatch"
@@ -745,6 +748,7 @@ test("every member of the model is a public type, so a host names what it reads 
   expect<DockModel["whyNot"]>().type.toBe<WhyNotSession>();
   expect<DockModel["pins"]>().type.toBe<PinSession>();
   expect<DockModel["policyDiff"]>().type.toBe<PolicyDiffSession>();
+  expect<DockModel["impactReplay"]>().type.toBe<ImpactReplaySession>();
 });
 
 test("a model's coverage is a store with a reset and a choice of source, and no way to count a record", () => {

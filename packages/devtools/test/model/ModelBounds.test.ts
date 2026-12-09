@@ -24,6 +24,7 @@ import type { DockModel } from "../../src/model/DockModel.ts";
 import { StoreBound } from "../../src/model/ModelBounds.ts";
 import { COVERAGE_NODE_BOUND, COVERAGE_REVISION_BOUND } from "../../src/model/Coverage.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND, encodeStoredPins } from "../../src/model/Pins.ts";
+import { REPLAY_FLIP_BOUND } from "../../src/model/ImpactReplay.ts";
 import { DIFF_QUESTION_BOUND } from "../../src/model/PolicyDiff.ts";
 import type {
   ModelAccumulatorName,
@@ -72,6 +73,9 @@ const noDenialRow = StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy:
 /** The diff row of a model with nothing to compare: the question bound with nothing planned. */
 const noDiffRow = StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 });
 
+/** The replay row of a model with no result: the listed-flip bound with nothing listed. */
+const noReplayRow = StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: 0 });
+
 /** The coverage rows of a model that has counted no decision: both rings at their bounds with nothing in them. */
 const noCoverageRows = {
   coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: 0 }),
@@ -104,6 +108,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "whyNot",
   "pins",
   "policyDiff",
+  "impactReplay",
   "coverage",
   "bounds",
   "pendingBatch",
@@ -197,6 +202,7 @@ describe("the model's bounds", () => {
         ...fixedRows,
         whyNot: noDenialRow,
         policyDiff: noDiffRow,
+        impactReplay: noReplayRow,
         ...noPinRows,
         // The three records are one policy's one revision, whose tree is one node.
         coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: 1 }),
@@ -251,6 +257,7 @@ describe("the model's bounds", () => {
         ...fixedRows,
         whyNot: noDenialRow,
         policyDiff: noDiffRow,
+        impactReplay: noReplayRow,
         ...noPinRows,
         ...noCoverageRows,
         timeline: StoreBound.Ring({ capacity: 7, occupancy: 0 }),
