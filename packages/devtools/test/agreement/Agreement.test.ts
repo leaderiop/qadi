@@ -29,6 +29,7 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   exportTest: { runner: runners.exportTest, comparisons: 17 },
   policyDiff: { runner: runners.policyDiff, comparisons: 34 },
   impactReplay: { runner: runners.impactReplay, comparisons: 22 },
+  matrix: { runner: runners.matrix, comparisons: 20 },
 };
 
 /** Each row of `runner` over `questions` (`CORPUS` unless given), in order, that disagrees with `evaluate`, and how many rows there were. */

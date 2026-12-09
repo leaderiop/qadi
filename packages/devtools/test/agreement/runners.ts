@@ -13,6 +13,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as Predicate from "effect/Predicate";
 import * as FastCheck from "fast-check";
 import {
   anyOf,
@@ -27,6 +28,7 @@ import {
   makeSubject,
 } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Obligation } from "@qadi/core";
+import { CandidateSubject } from "../../src/model/Candidates.ts";
 import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import { singleEdits } from "../../src/model/Edits.ts";
 import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
@@ -34,6 +36,8 @@ import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { replayAgainst } from "../../src/model/ImpactReplay.ts";
 import { inspectEntry } from "../../src/model/Inspect.ts";
+import { accessMatrix } from "../../src/model/Matrix.ts";
+import type { MatrixCell } from "../../src/model/Matrix.ts";
 import { changesOf } from "../../src/model/OutcomeChange.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import { makePinSession, memoryPinStorage } from "../../src/model/PinSession.ts";
@@ -91,32 +95,36 @@ export const verdictOf: (outcome: EvaluationOutcome) => Verdict = Match.type<Eva
   }),
 );
 
+/** The ports a question is answered from: its own, else the fixtures its input carries. */
+const portsOfQuestion = (question: Question) =>
+  question.ports ??
+  fixturePortsLayer({
+    AttributeResolver: { answers: question.input.attributes },
+    RelationshipResolver: { answers: question.input.relationships },
+    DecisionHistory: { answers: question.input.history },
+    SignatureHistory: { answers: question.input.signatures },
+  });
+
+/** The subject a question asks as. */
+const subjectOfQuestion = ({ input: { subject } }: Question) =>
+  makeSubject({
+    id: subject.id,
+    roles: subject.roles ?? [],
+    permissions: subject.permissions ?? [],
+    attributes: subject.attributes ?? {},
+  });
+
 /** What `evaluate` decides for a question, through the sealed environment: the decision or the failure. */
 const evaluated = (question: Question) => {
-  const { subject, resource, action } = question.input;
-  const ports =
-    question.ports ??
-    fixturePortsLayer({
-      AttributeResolver: { answers: question.input.attributes },
-      RelationshipResolver: { answers: question.input.relationships },
-      DecisionHistory: { answers: question.input.history },
-      SignatureHistory: { answers: question.input.signatures },
-    });
+  const { resource, action } = question.input;
   return evaluate(question.policy, {
     ...(resource === undefined ? {} : { resource }),
     ...(action === undefined ? {} : { action }),
   }).pipe(
     Effect.provide(
       Layer.merge(
-        currentSubjectLayer(
-          makeSubject({
-            id: subject.id,
-            roles: subject.roles ?? [],
-            permissions: subject.permissions ?? [],
-            attributes: subject.attributes ?? {},
-          }),
-        ),
-        evaluationEnvironment({ ports, idPrefix: "ref", clock: Layer.empty, shadow: "sealed" }),
+        currentSubjectLayer(subjectOfQuestion(question)),
+        evaluationEnvironment({ ports: portsOfQuestion(question), idPrefix: "ref", clock: Layer.empty, shadow: "sealed" }),
       ),
     ),
     Effect.result,
@@ -540,6 +548,55 @@ const impactReplayRows: Runner = (question) =>
 
 const witnessOf = (row: DiffRow) => ({ input: row.witness.input, loaded: row.loaded, draft: row.draft });
 
+/** What a matrix cell says a question decides: the held decision, or the failure's tag. */
+const cellVerdict: (cell: MatrixCell) => Verdict = Match.type<MatrixCell>().pipe(
+  Match.tagsExhaustive({
+    Allow: ({ decision }) => decided(decision),
+    AllowWithObligation: ({ decision }) => decided(decision),
+    Deny: ({ decision }) => decided(decision),
+    Failed: ({ error }) => ({
+      decision: undefined,
+      failure: Predicate.hasProperty(error, "_tag") ? String(error._tag) : "untagged",
+      obligations: [],
+    }),
+    // A source that answers every request never raises it, so it is a row `evaluate` cannot agree with.
+    NotCaptured: ({ port }) => ({ decision: undefined, failure: `NotCaptured ${port}`, obligations: [] }),
+  }),
+);
+
+/** What a matrix asks where the corpus question names no action or no resource: a matrix has no way to ask without either. */
+const MATRIX_FILL = { action: "matrix-action", resource: { id: "matrix-resource" } };
+
+/**
+ * The question asked as a one-cell matrix over the question's own ports, as a `Live` source: the matrix has no fixture form,
+ * so the same ports `evaluate` is given reach it as the host's. A question that names no action or no resource is asked with
+ * a stated one, and the row answers that question, which is the one `evaluate` is then asked.
+ */
+const matrixRows: Runner = (question) =>
+  Effect.gen(function* () {
+    const asked: Question = {
+      ...question,
+      input: {
+        ...question.input,
+        action: question.input.action ?? MATRIX_FILL.action,
+        resource: question.input.resource ?? MATRIX_FILL.resource,
+      },
+    };
+    const { action, resource } = asked.input;
+    if (action === undefined || resource === undefined) return [];
+    const result = yield* accessMatrix(
+      {
+        policy: asked.policy,
+        candidates: [CandidateSubject.Typed({ subject: subjectOfQuestion(asked) })],
+        actions: [action],
+        resources: [resource],
+        source: live(portsOfQuestion(asked)),
+      },
+      { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() } },
+    );
+    return result.entries.map((entry) => ({ name: "cell", question: asked, verdict: cellVerdict(entry.cell) }));
+  });
+
 export const runners: Record<AgreementFeature, Runner> = {
   simulation,
   whatIf: whatIfRows,
@@ -550,4 +607,5 @@ export const runners: Record<AgreementFeature, Runner> = {
   exportTest: exportTestRows,
   policyDiff: policyDiffRows,
   impactReplay: impactReplayRows,
+  matrix: matrixRows,
 };
