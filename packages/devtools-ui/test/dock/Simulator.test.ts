@@ -221,7 +221,26 @@ describe("pinning from the Simulator (ADR-QD-247, DVPOL-01)", () => {
     expect(maybe(dock, "qadi-simulator-update-pin")).toBeNull();
     expect(dock.model.pins.getSnapshot().rows.map(({ pin }) => pin.input.action)).toEqual(["write"]);
     expect(dock.root.activeElement).toBe(one(dock, "qadi-simulator-pin"));
+    // The move shows the focus ring, as every programmatic move of the dock does.
+    expect(one(dock, "qadi-simulator-pin").hasAttribute("data-programmatic-focus")).toBe(true);
     await goTo(dock, /^Pins/);
     expect(dock.root.querySelectorAll("[data-testid=qadi-pin]")).toHaveLength(1);
+  });
+
+  it("keeps focus on Update pin when the update is refused, and says so", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    await press(one(dock, "qadi-simulator-pin"));
+    await goTo(dock, /^Pins/);
+    await inAct(() => buttonNamed(dock, dockText.pins.openInSimulator).click());
+    // A question the store cannot carry is refused, whatever the reason.
+    await inAct(() => dock.model.simulation.edit({ subject: { id: "alice" }, action: "x".repeat(1_000_001) }));
+
+    const update = one(dock, "qadi-simulator-update-pin");
+    await inAct(() => update.focus());
+    await press(update);
+
+    expect(polite(dock)).toMatch(/^Not pinned: /);
+    expect(maybe(dock, "qadi-simulator-update-pin")).toBe(update);
+    expect(dock.root.activeElement).toBe(update);
   });
 });

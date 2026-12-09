@@ -37,6 +37,7 @@ import type {
 import { pinAnnouncement, simulatorPinControls, updateAnnouncement } from "../../state/PinsView.ts";
 import type { SimulatorPinButton } from "../../state/PinsView.ts";
 import { durationText, inOrder } from "../../state/Words.ts";
+import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
@@ -250,8 +251,8 @@ function SourceSelector({
 
 /**
  * `Update pin` (only while the form was opened from a pin) and `Pin question`, `aria-disabled` while a run is in flight.
- * Both stay in the tab order, so focus stays on the button pressed; after an update that button is gone and focus goes to
- * `Pin question`.
+ * Both stay in the tab order, so focus stays on the button pressed; after an update that was written that button is gone
+ * and focus goes to `Pin question`, with the ring.
  */
 function PinButtons(props: {
   readonly buttons: ReadonlyArray<SimulatorPinButton>;
@@ -264,7 +265,7 @@ function PinButtons(props: {
   useLayoutEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
-    pin.current?.focus();
+    if (pin.current !== null) focusWithRing(pin.current);
   });
   return (
     <>
@@ -278,9 +279,11 @@ function PinButtons(props: {
           data-testid={kind === "pin" ? "qadi-simulator-pin" : "qadi-simulator-update-pin"}
           onClick={() => {
             if (disabled) return;
-            const said = kind === "pin" ? pinAnnouncement(pins.pinSimulator()) : updateAnnouncement(pins.updateFromSimulator());
+            const result = kind === "pin" ? pins.pinSimulator() : pins.updateFromSimulator();
+            const said = kind === "pin" ? pinAnnouncement(result) : updateAnnouncement(result);
             if (said !== undefined) announce(said);
-            if (kind === "update") refocus.current = true;
+            // Only an update that was written takes `Update pin` away; a refused one leaves it, and focus on it.
+            if (kind === "update" && result?._tag === "Pinned") refocus.current = true;
           }}
         >
           {text}
