@@ -13,15 +13,18 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import {
+  anyOf,
   currentSubjectLayer,
   Decided,
   evaluate,
   evaluationEnvironment,
   fixturePortsLayer,
+  hasRole,
   isAllowed,
   makeSubject,
 } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Obligation } from "@qadi/core";
+import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
@@ -29,12 +32,16 @@ import { inspectEntry } from "../../src/model/Inspect.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import { makePinSession, memoryPinStorage } from "../../src/model/PinSession.ts";
 import type { PinBadge } from "../../src/model/Pins.ts";
+import { policyDiff } from "../../src/model/PolicyDiff.ts";
+import type { DiffRow } from "../../src/model/PolicyDiff.ts";
 import { remedyEdits } from "../../src/model/Remedies.ts";
+import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import { FIELD_ORDER, SIMULATION_FIELDS } from "../../src/model/SimulationFields.ts";
 import type { SimulationOptions } from "../../src/model/Simulation.ts";
 import { applyEdits } from "../../src/model/SimulationEdit.ts";
+import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { live, prepareSource } from "../../src/model/SimulationSource.ts";
 import { whatIf } from "../../src/model/WhatIf.ts";
@@ -374,6 +381,52 @@ const exportTestRows: Runner = (question) =>
     return [{ name: "export", question: { ...question, input: written }, verdict: verdictOf(outcome) }];
   });
 
+/**
+ * A diff of the corpus policy against a fixed weakening of it, every question it reports re-asked of
+ * `evaluate`. The draft adds the role `contractor` as another way in, and the question set holds the
+ * question as asked, a copy of it whose subject also holds that role (so the draft has someone to let
+ * in), and the weakenings of each. A reported question is a widening's witness, a narrowing's or a
+ * failure's, and gives two rows: the loaded outcome, the question under the loaded policy, and the draft
+ * outcome, the same question under the draft. A diff runs under fixtures, so a question on replaced ports
+ * has no row, as for a pin.
+ */
+const policyDiffRows: Runner = (question) =>
+  Effect.gen(function* () {
+    if (question.ports !== undefined) return [];
+    const draft = anyOf([question.policy, hasRole("contractor")]);
+    const { subject } = question.input;
+    const withRole: SimulationInput = {
+      ...question.input,
+      subject: { ...subject, roles: [...(subject.roles ?? []), "contractor"] },
+    };
+    const set = diffQuestions({
+      simulator: question.input,
+      pins: [{ input: withRole }],
+      records: [],
+      loaded: question.policy,
+      draft,
+      grant: RemediesGrant.NotGranted(),
+    });
+    const result = yield* policyDiff(question.policy, draft, set.questions, { limits: set.limits });
+    if (result._tag !== "Diffed") return yield* Effect.die(`${question.name}: the diff read as ${result._tag}`);
+    const reported = [
+      ...result.widenings.map((row) => ({ name: `widening ${row.kind} ${row.path}`, ...witnessOf(row) })),
+      ...result.narrowings.map((row) => ({ name: `narrowing ${row.kind} ${row.path}`, ...witnessOf(row) })),
+      ...result.failures.map((failure, index) => ({
+        name: `failure ${index}`,
+        input: failure.question.input,
+        loaded: failure.loaded,
+        draft: failure.draft,
+      })),
+    ];
+    return reported.flatMap(({ name, input, loaded, draft: drafted }): ReadonlyArray<Row> => [
+      { name: `${name}, loaded`, question: { ...question, input }, verdict: verdictOf(loaded) },
+      { name: `${name}, draft`, question: { ...question, policy: draft, input }, verdict: verdictOf(drafted) },
+    ]);
+  });
+
+const witnessOf = (row: DiffRow) => ({ input: row.witness.input, loaded: row.loaded, draft: row.draft });
+
 export const runners: Record<AgreementFeature, Runner> = {
   simulation,
   whatIf: whatIfRows,
@@ -382,4 +435,5 @@ export const runners: Record<AgreementFeature, Runner> = {
   whyNot: whyNotRows,
   pins,
   exportTest: exportTestRows,
+  policyDiff: policyDiffRows,
 };

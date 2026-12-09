@@ -15,5 +15,15 @@
  * - `pins`: a pin's badge for one corpus question, run through the pin session under fixtures.
  * - `exportTest`: the decision `simulate` records for a question, exported as a test that reproduces it;
  *   the question the text writes is asked of `evaluate`.
+ * - `policyDiff`: the loaded and the draft outcome of each question a diff reports (its witnesses and its
+ *   failures), each re-asked of `evaluate` under its own policy.
  */
-export type AgreementFeature = "simulation" | "whatIf" | "replay" | "remedies" | "whyNot" | "pins" | "exportTest";
+export type AgreementFeature =
+  | "simulation"
+  | "whatIf"
+  | "replay"
+  | "remedies"
+  | "whyNot"
+  | "pins"
+  | "exportTest"
+  | "policyDiff";
