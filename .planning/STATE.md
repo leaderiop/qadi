@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 9
+current_plan: 10
 status: executing
-stopped_at: Completed 126-08-PLAN.md
-last_updated: "2026-12-09T22:31:16.206Z"
+stopped_at: Completed 126-09-PLAN.md
+last_updated: "2026-12-09T22:51:00.230Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: e81d10c24f12c71133e84101eaba6a965db1b4d8
+state_head: 32d1f65a4254dc72936dc4ab17710a9d4d180559
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 164
+  completed_plans: 165
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 9
+Current Plan: 10
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1223,6 +1223,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P06 | 9 min | 3 tasks | 27 files |
 | Phase 126 P07 | 35min | 3 tasks | 17 files |
 | Phase 126 P08 | 7 min | 3 tasks | 7 files |
+| Phase 126 P09 | 14min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2334,6 +2335,11 @@ Progress: [███████░░░] 67%
 - [Phase 126]: DirectoryState's failure member is DirectoryFailed { cause }, as BEH-QD-1021 and ADR-QD-248 state it, not the plan's Failed
 - [Phase 126]: candidatesOf takes the whole DirectoryState and reads only Loaded, so the directory read's omitted count joins the candidate set's; NoRole is a candidate only when a role is declared
 - [Phase 126]: catalogueHashOf hashes each role by value, so a role whose permissions changed marks a result stale
+- [Phase 126]: Matrix policy is a Policy body not a PinPolicy: matrixPlan is pure and a pin name is resolved before the question is asked
+- [Phase 126]: A snapshot miss is NotCaptured only when the port error tag and the unseenReply words both match, so a captured outage stays Failed
+- [Phase 126]: Matrix candidates are the chunk unit with one sealed environment each; progress counts cells
+- [Phase 126]: fieldsBySubjects columns come from the allows of the chosen action and resource; an unrestricted allow adds the policy's declared fields
+- [Phase 126]: subjectsByActions and fieldsBySubjects take the question's own Resource by identity so no ResourceKey joins the surface
 
 ### Pending Todos
 
@@ -2466,8 +2472,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T22:31:14.762Z
-Stopped at: Completed 126-08-PLAN.md
+Last session: 2026-12-09T22:50:59.276Z
+Stopped at: Completed 126-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
