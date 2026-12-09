@@ -7,8 +7,8 @@
  * text nodes. A sentence is built from the values it is given and nothing else, so a time arrives already
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
- * Only what the Changes tab, the mark and compare controls, the Raw JSON view, the page pause and the trace
- * columns say is here. The Why not, Simulator and shell labels stay with the island's views of them.
+ * Only what the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
+ * columns and the Pins tab's labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
  */
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 
@@ -93,6 +93,39 @@ export interface DockText {
     /** The waterfall's column headers, in `traceText`'s row order. */
     readonly columns: readonly [string, string, string, string];
   };
+  /** The Pins tab's labels and fixed sentences, which no model value changes (ADR-QD-247, BEH-QD-999). */
+  readonly pins: {
+    /** The tab's label; the pin count that follows it is the view's. */
+    readonly tab: string;
+    readonly pinQuestion: string;
+    readonly updatePin: string;
+    /** The muted line above the Simulator's controls while it holds a pin's question. */
+    readonly editing: (label: string) => string;
+    readonly openInSimulator: string;
+    readonly copyAsTest: string;
+    readonly renamePin: string;
+    readonly removePin: string;
+    /** The rename input's label. */
+    readonly pinLabel: string;
+    readonly saveLabel: string;
+    readonly keepOldLabel: string;
+    /** The expectation segment's group label, then its three buttons. */
+    readonly expectation: string;
+    readonly none: string;
+    readonly allow: string;
+    readonly deny: string;
+    readonly exportPins: string;
+    readonly clearStored: string;
+    readonly keepStored: string;
+    /** The sentence that replaces `Clear stored pins` until it is confirmed or kept. */
+    readonly clearConfirm: string;
+    /** The reasons a button cannot act, visible and described by the disabled control. */
+    readonly reasons: {
+      readonly exportDisabled: string;
+      readonly blankLabel: string;
+      readonly notExportable: string;
+    };
+  };
 }
 
 /** `one` for exactly one, else `many`. */
@@ -164,4 +197,30 @@ export const dockText: DockText = {
     failed: (reason) => `The page could not be paused: ${firstLine(reason)}.`,
   },
   trace: { columns: ["step", "starts", "takes", "outcome"] },
+  pins: {
+    tab: "Pins",
+    pinQuestion: "Pin question",
+    updatePin: "Update pin",
+    editing: (label) => `Editing pin: ${label}`,
+    openInSimulator: "Open in Simulator",
+    copyAsTest: "Copy as test",
+    renamePin: "Rename pin",
+    removePin: "Remove pin",
+    pinLabel: "Pin label",
+    saveLabel: "Save label",
+    keepOldLabel: "Keep old label",
+    expectation: "Expectation",
+    none: "None",
+    allow: "Allow",
+    deny: "Deny",
+    exportPins: "Export pins",
+    clearStored: "Clear stored pins",
+    keepStored: "Keep stored pins",
+    clearConfirm: "Clear the stored pins? This deletes them from this browser and cannot be undone.",
+    reasons: {
+      exportDisabled: "No pin has an expectation yet. Set one to Allow or Deny to export it.",
+      blankLabel: "A pin needs a label.",
+      notExportable: "This pin cannot be exported: its policy is not resolved.",
+    },
+  },
 };

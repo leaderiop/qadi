@@ -1,5 +1,5 @@
 /**
- * The dock's own words (DVEXP-05, DVEXP-06, DVEXP-07, ADR-QD-246).
+ * The dock's own words (DVEXP-05, DVEXP-06, DVEXP-07, ADR-QD-246, DVPOL-01, ADR-QD-247).
  *
  * The island's tests pin what the panels paint; these pin the sentences that are built from a value, so a plural,
  * a first line or a disclosure's two states cannot drift where only a CLI or an MCP server would read them.
@@ -36,5 +36,55 @@ describe("the dock's own words are built from the values they are given", () => 
   it("a record with no encoding says why, and the trace columns keep traceText's row order", () => {
     expect(dockText.rawJson.notEncodable("a cycle")).toBe("This record cannot be encoded: a cycle.");
     expect(dockText.trace.columns).toEqual(["step", "starts", "takes", "outcome"]);
+  });
+
+  it("the Pins tab's labels are the UI-SPEC's words, verbs and nouns, and a pin's label is the only thing it builds", () => {
+    const { pins } = dockText;
+    expect([
+      pins.tab,
+      pins.pinQuestion,
+      pins.updatePin,
+      pins.openInSimulator,
+      pins.copyAsTest,
+      pins.renamePin,
+      pins.removePin,
+      pins.pinLabel,
+      pins.saveLabel,
+      pins.keepOldLabel,
+      pins.expectation,
+      pins.none,
+      pins.allow,
+      pins.deny,
+      pins.exportPins,
+      pins.clearStored,
+      pins.keepStored,
+    ]).toEqual([
+      "Pins",
+      "Pin question",
+      "Update pin",
+      "Open in Simulator",
+      "Copy as test",
+      "Rename pin",
+      "Remove pin",
+      "Pin label",
+      "Save label",
+      "Keep old label",
+      "Expectation",
+      "None",
+      "Allow",
+      "Deny",
+      "Export pins",
+      "Clear stored pins",
+      "Keep stored pins",
+    ]);
+    expect(pins.editing("alice · read · doc-1")).toBe("Editing pin: alice · read · doc-1");
+  });
+
+  it("the Pins tab's confirm sentence and disabled reasons are the UI-SPEC's", () => {
+    const { pins } = dockText;
+    expect(pins.clearConfirm).toBe("Clear the stored pins? This deletes them from this browser and cannot be undone.");
+    expect(pins.reasons.exportDisabled).toBe("No pin has an expectation yet. Set one to Allow or Deny to export it.");
+    expect(pins.reasons.blankLabel).toBe("A pin needs a label.");
+    expect(pins.reasons.notExportable).toBe("This pin cannot be exported: its policy is not resolved.");
   });
 });
