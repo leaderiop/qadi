@@ -45,7 +45,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import type * as Scope from "effect/Scope";
-import type { GateRegistry, Role } from "@qadi/core";
+import type { GateRegistry, Policy, Role } from "@qadi/core";
 import { catalogueOf, type Catalogue, type PolicySighting } from "./Catalogue.ts";
 import {
   isUnsampled,
@@ -377,6 +377,11 @@ export interface DockModel {
    * when either changes identity, once per change.
    */
   readonly sightings: () => ReadonlyArray<PolicySighting>;
+  /**
+   * The policies the held catalogue declares, by name, as of this call; `undefined` with no catalogue. A function and not
+   * a store: it moves with the rail, and the island reads it when an export starts, as it reads the export's own catalogue.
+   */
+  readonly declared: () => Readonly<Record<string, Policy>> | undefined;
   /**
    * Applies the inputs.
    *
@@ -790,6 +795,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
       setSource: coverage.setSource,
     },
     sightings: () => rail.getSnapshot(),
+    declared: () => held.catalogue?.policies,
     configure,
   };
 });

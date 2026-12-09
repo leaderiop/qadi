@@ -207,6 +207,22 @@ const assertedPins = Effect.sync(() => {
   });
 });
 
+/**
+ * A pin named by the host's catalogue: it holds no body, so the export resolves it through the declared policies, runs it
+ * and imports it by name at the resolved hash, as a logged decision of a declared policy is imported.
+ */
+const namedPin = Effect.sync(() =>
+  ExportSource.Pin({
+    pin: {
+      ...pinOf(1, {
+        ...partsOf(notSuspended, "notSuspended", { subject: { id: "bob" }, action: "read" }),
+        label: "bob is not suspended",
+      }),
+      expectation: "Allow",
+    },
+  }),
+);
+
 /** Every golden, in the order the files are listed. */
 export const GOLDENS: ReadonlyArray<Golden> = [
   { file: "decision-has-role.test.ts", source: Effect.map(decisionHasRole, (entry) => ExportSource.Decision({ entry })), reproduces: true },
@@ -222,6 +238,12 @@ export const GOLDENS: ReadonlyArray<Golden> = [
   { file: "erased-resource-field.test.ts", source: erasedResourceField, reproduces: false },
   { file: "unseeded-grants.test.ts", source: unseededGrants, reproduces: false },
   { file: "asserted-pins.test.ts", source: assertedPins, reproduces: true },
+  {
+    file: "named-pin-catalog-form.test.ts",
+    source: namedPin,
+    options: { catalog: CATALOG, declared: { notSuspended } },
+    reproduces: true,
+  },
 ];
 
 /** The export a golden is regenerated from. */

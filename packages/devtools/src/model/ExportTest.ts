@@ -35,6 +35,7 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import type { PortName, PortServices, EvaluationOutcome, Policy } from "@qadi/core";
 import {
@@ -45,12 +46,14 @@ import {
   decisionHistoryPort,
   encodeResourceWire,
   isAllowed,
+  policyHashOf,
   relationshipResolverPort,
   sameVisibleFields,
   scriptedPort,
   signatureHistoryPort,
   toJsonValue,
 } from "@qadi/core";
+import { policyNamed } from "./Catalogue.ts";
 import { unseededByReplay } from "./Replay.ts";
 import { replaySeed } from "./ReplaySeed.ts";
 import { FIELD_ORDER, FIXTURE_DATA, SIMULATION_FIELDS, fixtureData } from "./SimulationFields.ts";
@@ -106,6 +109,11 @@ export type ExportedTest = Data.TaggedEnum<{
     readonly left: { readonly noExpectation: number; readonly unresolved: number };
     /** Whether the written question gave the outcome the text asserts. */
     readonly reproduces: boolean;
+    /** How each case reaches its policy, in case order: the view words it from here and restates no rule. */
+    readonly policies: ReadonlyArray<
+      | { readonly _tag: "Embedded" }
+      | { readonly _tag: "Declared"; readonly module: string; readonly name: string; readonly hash: string | undefined }
+    >;
   };
   NotExportable: { readonly reason: NotExportableReason };
 }>;
@@ -558,12 +566,16 @@ const caseLines = (self: Case, holes: ReadonlyArray<NamedHole>, imports: Imports
     `  // ${self.note}`,
     ...(self.reproduces
       ? []
-      : [
-          "  // The dock's own run of this question did not give that outcome, so the case is skipped, never asserted:",
-          holes.length === 0
-            ? "  // fill in what the record could not carry (the subject's grants and the ports' answers), then remove .skip."
-            : `  // fill in ${holes.map((hole) => hole.name).join(", ")} (the placeholders above), then remove .skip.`,
-        ]),
+      : holes.length === 0
+        ? [
+            // Nothing is missing from the question: the expectation is what does not hold.
+            "  // The dock's own run of this exact question did not give the outcome asserted here, so the case is skipped, never asserted:",
+            "  // check the expectation against the policy, then remove .skip.",
+          ]
+        : [
+            "  // The dock's own run of this question did not give that outcome, so the case is skipped, never asserted:",
+            `  // fill in ${holes.map((hole) => hole.name).join(", ")} (the placeholders above), then remove .skip.`,
+          ]),
     `  ${self.reproduces ? "it.effect" : "it.effect.skip"}(${stringLiteral(self.title)}, () =>`,
     "    Effect.gen(function* () {",
     ...body.flatMap((line) => line.split("\n").map((part) => `      ${part}`)),
@@ -654,6 +666,11 @@ const exported = (
     placeholders: named.flat().map(({ name, path, kind, json }) => ({ name, path, kind, json })),
     left,
     reproduces: cases.every((self) => self.reproduces),
+    policies: cases.map(({ policy }) =>
+      policy._tag === "Embedded"
+        ? { _tag: "Embedded" }
+        : { _tag: "Declared", module: policy.catalog.module, name: policy.name, hash: policy.hash },
+    ),
   });
 };
 
@@ -730,10 +747,18 @@ const decisionCase = Effect.fn("qadi.devtools.exportTest.decision")(function* (
 const expectationOf = (pin: Pin): Expected =>
   pin.expectation === undefined ? Expected.Nothing() : pin.expectation === "Allow" ? Expected.Allow({ detail: undefined }) : Expected.Deny();
 
-/** A pin as a case, or the reason it has none. A named pin holds no body, so it needs the host's catalog. */
+/**
+ * A pin as a case, or the reason it has none.
+ *
+ * A named pin holds no body, so it is resolved through the host's declared policies, the resolution its badge
+ * takes (`policyNamed`), and from there is an inline pin: it runs through `simulate` and states whether it
+ * reproduces. A name the declared policies lack has no policy to run and is `PolicyUnresolved`, with a catalogue
+ * or without one. With a catalogue the case imports the policy by name at the resolved body's hash.
+ */
 const pinCase = Effect.fn("qadi.devtools.exportTest.pin")(function* (
   pin: Pin,
   catalog: TestExportCatalog | undefined,
+  declared: Readonly<Record<string, Policy>> | undefined,
 ) {
   const expected = expectationOf(pin);
   const title = pin.label;
@@ -742,30 +767,19 @@ const pinCase = Effect.fn("qadi.devtools.exportTest.pin")(function* (
       ? "This pin has no expectation, so the test only checks that its question can be evaluated."
       : `Pinned expectation: ${verdictWord(expected)}.`;
   const { input, holes } = filled(pin.input, [], pin.unseeded ?? []);
-  if (pin.policy._tag === "Named") {
-    if (catalog === undefined) return refuse("PolicyUnresolved");
-    // A named pin holds no body, so the dock cannot run it here and cannot say it reproduces.
-    return Result.succeed({
-      self: {
-        title,
-        note,
-        policy: PolicyForm.Declared({ catalog, name: pin.policy.name, hash: HASH.test(pin.policy.pinnedAt) ? pin.policy.pinnedAt : undefined }),
-        input,
-        holes,
-        expected,
-        failing: undefined,
-        reproduces: false,
-      },
-    });
-  }
-  const encoded = yield* Effect.result(toJsonValue(pin.policy.policy));
+  const resolved = pin.policy._tag === "Named" ? policyNamed(declared, pin.policy.name) : pin.policy.policy;
+  if (resolved === undefined) return refuse("PolicyUnresolved");
+  const encoded = yield* Effect.result(toJsonValue(resolved));
   if (Result.isFailure(encoded)) return refuse("PolicyUnresolved");
-  const simulated = yield* simulate(pin.policy.policy, input, { source: fixtures, clock: "deterministic" });
+  const simulated = yield* simulate(resolved, input, { source: fixtures, clock: "deterministic" });
   return Result.succeed({
     self: {
       title,
       note,
-      policy: PolicyForm.Embedded({ json: encoded.success }),
+      policy:
+        pin.policy._tag === "Named" && catalog !== undefined
+          ? PolicyForm.Declared({ catalog, name: pin.policy.name, hash: Option.getOrUndefined(policyHashOf(resolved)) })
+          : PolicyForm.Embedded({ json: encoded.success }),
       input,
       holes,
       expected,
@@ -780,7 +794,7 @@ const NOTHING_LEFT = { noExpectation: 0, unresolved: 0 };
 /**
  * The test a source becomes, or why it has none.
  *
- * A pure function of its source and the host's catalog, run through `simulate` once per case so
+ * A pure function of its source, the host's catalog and its declared policies, run through `simulate` once per case so
  * `reproduces` states what the dock's own run gave. A single decision or pin is one `it.effect`; `Pins`
  * writes one for each pin with an expectation, in the order given, and counts the rest in `left`.
  */
@@ -789,6 +803,7 @@ export const exportTest = Effect.fn("qadi.devtools.exportTest")(function* (
   options?: ExportTestOptions,
 ) {
   const catalog = options?.catalog;
+  const declared = options?.declared;
   if (catalog !== undefined && !usableExportName(catalog.exportName)) return notExportable("CatalogNameNotIdentifier");
   return yield* ExportSource.$match(source, {
     Decision: ({ entry }) =>
@@ -799,7 +814,7 @@ export const exportTest = Effect.fn("qadi.devtools.exportTest")(function* (
         }),
       ),
     Pin: ({ pin }) =>
-      Effect.map(pinCase(pin, catalog), (built) =>
+      Effect.map(pinCase(pin, catalog, declared), (built) =>
         Result.match(built, {
           onFailure: notExportable,
           onSuccess: ({ self }) => exported("exported pin", [self], NOTHING_LEFT),
@@ -808,7 +823,7 @@ export const exportTest = Effect.fn("qadi.devtools.exportTest")(function* (
     Pins: ({ pins }) =>
       Effect.gen(function* () {
         const asserted = pins.filter((pin) => pin.expectation !== undefined);
-        const built = yield* Effect.forEach(asserted, (pin) => pinCase(pin, catalog));
+        const built = yield* Effect.forEach(asserted, (pin) => pinCase(pin, catalog, declared));
         const cases = built.flatMap((one) => (Result.isSuccess(one) ? [one.success.self] : []));
         return exported("exported pins", cases, {
           noExpectation: pins.length - asserted.length,

@@ -15,7 +15,7 @@ import { makePinSession } from "../../src/model/PinSession.ts";
 import type { PinSession } from "../../src/model/PinSession.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { settleTurns } from "../helpers.ts";
-import { canRead, canReadRevised, canWrite, memoryStorage, named, partsOf } from "../pinSessionFixtures.ts";
+import { canRead, canReadRevised, canWrite, declaredFrom, memoryStorage, named, partsOf } from "../pinSessionFixtures.ts";
 
 const runSpans = (spans: ReadonlyArray<Tracer.Span>): number =>
   spans.filter(({ name }) => name === "qadi.devtools.pins.run").length;
@@ -34,7 +34,7 @@ const settled = (initial: ReadonlyArray<PolicySighting>) =>
     const rail = makeExternalStore(initial);
     const explorer = makeExplorerSession({ sightings: initial });
     const simulation = yield* makeSimulationSession({ sightings: initial });
-    const session: PinSession = yield* makePinSession({ storage: memoryStorage().storage, sightings: rail, explorer, simulation }).pipe(
+    const session: PinSession = yield* makePinSession({ storage: memoryStorage().storage, sightings: rail, explorer, simulation, declared: declaredFrom(rail) }).pipe(
       Effect.provide(collectingTracer(spans)),
     );
     const ids: Array<number> = [];

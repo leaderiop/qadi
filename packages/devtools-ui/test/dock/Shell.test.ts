@@ -571,7 +571,7 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
     const grid = Effect.runSync(makeGridSession(dock.model.timeline, makeExternalStore<Filters>(noFilters)).pipe(Scope.provide(scope)));
     const points = Effect.runSync(makePointsSession().pipe(Scope.provide(scope)));
     const changes = Effect.runSync(makeChangesSession(dock.model, points).pipe(Scope.provide(scope)));
-    const exporter = Effect.runSync(makeTestExportSession({ catalog: () => undefined }).pipe(Scope.provide(scope)));
+    const exporter = Effect.runSync(makeTestExportSession({ catalog: () => undefined, declared: () => undefined }).pipe(Scope.provide(scope)));
     await inAct(() =>
       react.render(
         createElement(Dock, {

@@ -26,6 +26,11 @@ export const question: SimulationInput = {
 
 export const named = (name: string, policy: Policy): PolicySighting => ({ ...sighting(policy), label: name });
 
+/** What a host's catalogue declares when the rail lists these sightings by name: each label is a declared name. */
+export const declaredFrom =
+  (rail: { readonly getSnapshot: () => ReadonlyArray<PolicySighting> }) => (): Readonly<Record<string, Policy>> =>
+    Object.fromEntries(rail.getSnapshot().map(({ label, policy }) => [label, policy]));
+
 export const partsOf = (policy: Policy, name: string | undefined, input: SimulationInput = question): PinParts => ({
   policy,
   input,

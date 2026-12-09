@@ -271,14 +271,21 @@ describe("an exported text parses to the template for any input (INV-QD-492)", (
       const samples = FastCheck.sample(pins, { numRuns: RUNS, seed: SEED });
       const made = samples.flatMap(([s, label, expectation, named, unseeded, exportName, module]) => {
         const pin = pinOf(s, label, expectation, named, unseeded);
-        return pin === undefined ? [] : [{ pin, catalog: { module, exportName } }];
+        // A named pin is resolved through the host's declared policies; the catalogue declares what the pin names.
+        const declared: Record<string, Policy> = Object.fromEntries([[s.c, questionOf(s).policy]]);
+        return pin === undefined ? [] : [{ pin, catalog: { module, exportName }, declared }];
       });
       assert.isAtLeast(made.length, RUNS * 0.8, "most hostile pins are pinnable");
-      const single = yield* Effect.forEach(made, ({ pin, catalog }) => exportTest(ExportSource.Pin({ pin }), { catalog }));
+      const single = yield* Effect.forEach(made, ({ pin, catalog, declared }) =>
+        exportTest(ExportSource.Pin({ pin }), { catalog, declared }),
+      );
       const lists = yield* Effect.forEach(
         [0, 1, 2, 3, 4].map((at) => made.slice(at * 8, at * 8 + 8)),
         (group) =>
-          exportTest(ExportSource.Pins({ pins: group.map(({ pin }) => pin) }), { catalog: group[0]?.catalog ?? { module: "./c.ts", exportName: "c" } }),
+          exportTest(ExportSource.Pins({ pins: group.map(({ pin }) => pin) }), {
+            catalog: group[0]?.catalog ?? { module: "./c.ts", exportName: "c" },
+            declared: Object.fromEntries(group.flatMap(({ declared }) => Object.entries(declared))),
+          }),
       );
       const texts = textsOf([...single, ...lists]);
       assert.isAtLeast(texts.length, RUNS * 0.5, "most hostile pins are exportable");

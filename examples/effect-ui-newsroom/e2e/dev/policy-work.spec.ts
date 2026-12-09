@@ -22,8 +22,8 @@ const PUBLISHED = articles.find((article) => article.status === "published")?.id
 
 /**
  * The text `Copy as test` writes for the pin `pinEditorPublish` makes and `Allow` expects, written by hand from the catalog form
- * `packages/devtools/test/exported/catalog-form.test.ts` holds. A pin of a named policy is exported skipped (the dock holds no
- * body to run it against), which is why the golden's case is `it.effect.skip` and carries the comment that says so.
+ * `packages/devtools/test/exported/named-pin-catalog-form.test.ts` holds. The dock resolves the pin's name through the
+ * catalogue it was handed and runs the question, so the case reproduces and the golden's case is a running `it.effect`.
  */
 const PIN_EXPORT = readFileSync(new URL("./golden/pin-export.txt", import.meta.url), "utf8");
 

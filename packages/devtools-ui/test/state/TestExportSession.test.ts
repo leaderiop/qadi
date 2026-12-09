@@ -5,8 +5,11 @@
 import { describe, expect, it, vi } from "vitest";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Option from "effect/Option";
 import * as Scope from "effect/Scope";
 import { ExportSource, ExportedTest, PinBadge, PinUnresolvedReason, emptyTimeline, exportTest, exportTestText, ingestAll } from "@qadi/devtools";
+import { hasRole, policyHashOf } from "@qadi/core";
+import type { Policy } from "@qadi/core";
 import type { TestExportCatalog, TimelineEntry } from "@qadi/devtools";
 import {
   BlockView,
@@ -33,11 +36,15 @@ const entryOf = (...records: Parameters<typeof ingestAll>[1]): TimelineEntry => 
 const CATALOG: TestExportCatalog = { module: "./policies.ts", exportName: "policies" };
 
 /** A session in its own scope, closed after `body`. */
-const withSession = <A>(catalog: () => TestExportCatalog | undefined, body: (session: TestExportSession) => Promise<A>): Promise<A> =>
+const withSession = <A>(
+  catalog: () => TestExportCatalog | undefined,
+  body: (session: TestExportSession) => Promise<A>,
+  declared: () => Readonly<Record<string, Policy>> | undefined = () => undefined,
+): Promise<A> =>
   Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
-        const session = yield* makeTestExportSession({ catalog });
+        const session = yield* makeTestExportSession({ catalog, declared });
         return yield* Effect.promise(() => body(session));
       }),
     ),
@@ -83,6 +90,25 @@ describe("the export session (DVPOL-02)", () => {
     );
   });
 
+  it("reads the declared policies when an export starts, so a named pin is written once its name resolves", async () => {
+    const pin = aPin();
+    const body = pin.policy._tag === "Inline" ? pin.policy.policy : hasRole("a");
+    const named = ExportSource.Pin({ pin: { ...pin, expectation: "Allow" as const, policy: { _tag: "Named" as const, name: "docs", pinnedAt: "0123abcd" } } });
+    let declared: Readonly<Record<string, Policy>> | undefined = undefined;
+    await withSession(
+      () => CATALOG,
+      async (session) => {
+        session.request(named);
+        await vi.waitFor(() => expect(session.state.getSnapshot().phase._tag).toBe("Ready"));
+        expect(ready(session.state.getSnapshot())).toEqual({ _tag: "NotExportable", reason: "PolicyUnresolved" });
+        declared = { docs: body };
+        session.request(named);
+        await vi.waitFor(() => expect(ready(session.state.getSnapshot())._tag).toBe("Exported"));
+      },
+      () => declared,
+    );
+  });
+
   it("replaces the export in flight: only the last request's source is ever held as answered", async () => {
     const first = ExportSource.Decision({ entry: entryOf(decisionRecord({ evaluationId: "ev-first" })) });
     const second = ExportSource.Decision({ entry: entryOf(decisionRecord({ evaluationId: "ev-second" })) });
@@ -125,7 +151,7 @@ describe("the export session (DVPOL-02)", () => {
     const session = await Effect.runPromise(
       Effect.gen(function* () {
         const scope = yield* Scope.make();
-        const made = yield* Scope.provide(makeTestExportSession({ catalog: () => undefined }), scope);
+        const made = yield* Scope.provide(makeTestExportSession({ catalog: () => undefined, declared: () => undefined }), scope);
         yield* Scope.close(scope, Exit.void);
         return made;
       }),
@@ -173,7 +199,7 @@ describe("what the block shows (DVPOL-02)", () => {
     expect(view.blockLabel).toBe("Exported test for this decision");
     expect(view.text).toBe(exported.text);
     expect(view.reproduces).toEqual(
-      exported.reproduces ? { text: exportTestText.reproduces("allow"), tone: "muted" } : { text: exportTestText.skipped("allow"), tone: "warn" },
+      exported.reproduces ? { text: exportTestText.reproduces("allow"), tone: "muted" } : { text: exportTestText.skipped("allow", exported.placeholders.length > 0), tone: "warn" },
     );
   });
 
@@ -193,27 +219,36 @@ describe("what the block shows (DVPOL-02)", () => {
     const source = ExportSource.Decision({ entry: entryOf(failedRecord()) });
     const exported: ExportedTest = exportedWith(false);
     const held: HeldExport = { source, catalog: undefined, phase: TestExportPhase.Ready({ exported }) };
-    expect(blockView(held, source, "failure")).toMatchObject({ reproduces: { text: exportTestText.skipped("failure"), tone: "warn" } });
+    expect(blockView(held, source, "failure")).toMatchObject({ reproduces: { text: exportTestText.skipped("failure", false), tone: "warn" } });
     expect(blockView(held, source, undefined)).toMatchObject({ reproduces: undefined });
   });
 });
 
 /** An export answer with nothing in it but whether it reproduces; the block reads only those fields. */
 const exportedWith = (reproduces: boolean, left = { noExpectation: 0, unresolved: 0 }): ExportedTest =>
-  ExportedTest.Exported({ text: "text", placeholders: [], left, reproduces });
+  ExportedTest.Exported({ text: "text", placeholders: [], left, reproduces, policies: [] });
 
 describe("how the policy is reached (DVPOL-02)", () => {
   const entryWith = (policyRef?: string): ExportSource =>
     ExportSource.Decision({ entry: entryOf(decisionRecord(policyRef === undefined ? {} : { policyRef })) });
 
-  it("says embedded for a decision with no catalogue, or no name and hash in its ref", () => {
-    expect(policyLines(entryWith("docs#0123abcd"), undefined)).toEqual([exportTestText.embeddedPolicy]);
-    expect(policyLines(entryWith(), CATALOG)).toEqual([exportTestText.embeddedPolicy]);
-    expect(policyLines(entryWith("docs#not-a-hash"), CATALOG)).toEqual([exportTestText.embeddedPolicy]);
+  /** The lines the block states for an export of `source`, read from exportTest's own answer. */
+  const linesOf = async (source: ExportSource, options?: Parameters<typeof exportTest>[1]): Promise<ReadonlyArray<string>> => {
+    const exported = await Effect.runPromise(exportTest(source, options));
+    if (exported._tag !== "Exported") throw new Error("expected an export");
+    return policyLines(exported);
+  };
+
+  it("says embedded for a decision with no catalogue, or no name and hash in its ref", async () => {
+    expect(await linesOf(entryWith("docs#0123abcd"))).toEqual([exportTestText.embeddedPolicy]);
+    expect(await linesOf(entryWith(), { catalog: CATALOG })).toEqual([exportTestText.embeddedPolicy]);
+    expect(await linesOf(entryWith("docs#not-a-hash"), { catalog: CATALOG })).toEqual([exportTestText.embeddedPolicy]);
   });
 
-  it("says imported by name, with the revision, for a decision whose ref carries a name and hash and a catalogue", () => {
-    expect(policyLines(entryWith("docs#0123abcd"), CATALOG)).toEqual([exportTestText.declaredPolicy("./policies.ts", "docs", "0123abcd")]);
+  it("says imported by name, with the revision, for a decision whose ref carries a name and hash and a catalogue", async () => {
+    expect(await linesOf(entryWith("docs#0123abcd"), { catalog: CATALOG })).toEqual([
+      exportTestText.declaredPolicy("./policies.ts", "docs", "0123abcd"),
+    ]);
   });
 
   it("agrees with the text exportTest writes: the catalogue line exactly when the text imports from the catalogue's module", async () => {
@@ -223,29 +258,39 @@ describe("how the policy is reached (DVPOL-02)", () => {
       [undefined, CATALOG],
       ["docs#zzzz", CATALOG],
     ] as const) {
-      const source = entryWith(ref);
-      const exported = await Effect.runPromise(exportTest(source, { catalog }));
+      const exported = await Effect.runPromise(exportTest(entryWith(ref), { catalog }));
       if (exported._tag !== "Exported") throw new Error("expected an export");
-      const [line] = policyLines(source, catalog);
+      const [line] = policyLines(exported);
       expect(line === exportTestText.embeddedPolicy).toBe(!exported.text.includes(`from "${CATALOG.module}"`));
     }
   });
 
-  it("names a pin by what it holds: an inline body is embedded, and a named pin is imported when a catalogue is given", () => {
-    const pin = aPin();
-    expect(policyLines(ExportSource.Pin({ pin }), CATALOG)).toEqual([exportTestText.embeddedPolicy]);
+  it("names a pin by what its export did: an inline body is embedded, and a named pin is imported when a catalogue is given", async () => {
+    const pin = { ...aPin(), expectation: "Allow" as const };
+    expect(await linesOf(ExportSource.Pin({ pin }), { catalog: CATALOG })).toEqual([exportTestText.embeddedPolicy]);
     const named = { ...pin, policy: { _tag: "Named" as const, name: "docs", pinnedAt: "0123abcd" } };
-    expect(policyLines(ExportSource.Pin({ pin: named }), CATALOG)).toEqual([exportTestText.declaredPolicy("./policies.ts", "docs", "0123abcd")]);
-    expect(policyLines(ExportSource.Pin({ pin: named }), undefined)).toEqual([]);
+    const declared = { docs: pin.policy._tag === "Inline" ? pin.policy.policy : hasRole("a") };
+    const hash = Option.getOrThrow(policyHashOf(declared.docs));
+    expect(await linesOf(ExportSource.Pin({ pin: named }), { catalog: CATALOG, declared })).toEqual([
+      exportTestText.declaredPolicy("./policies.ts", "docs", hash),
+    ]);
+    // With no catalogue the resolved body is embedded, and a name the declared policies lack has no export to word.
+    expect(await linesOf(ExportSource.Pin({ pin: named }), { declared })).toEqual([exportTestText.embeddedPolicy]);
+    const refused = await Effect.runPromise(exportTest(ExportSource.Pin({ pin: named }), { catalog: CATALOG }));
+    expect(refused).toEqual({ _tag: "NotExportable", reason: "PolicyUnresolved" });
   });
 
-  it("names each distinct form of a suite once, over the asserted pins only", () => {
+  it("names each distinct form of a suite once, over the asserted pins only", async () => {
     const pin = { ...aPin(), expectation: "Allow" as const };
+    const body = pin.policy._tag === "Inline" ? pin.policy.policy : hasRole("a");
     const named = { ...pin, id: 2, policy: { _tag: "Named" as const, name: "docs", pinnedAt: "0123abcd" } };
     const { expectation: _none, ...bare } = aPin();
     const unasserted = { ...bare, id: 3, policy: { _tag: "Named" as const, name: "other", pinnedAt: "89abcdef" } };
-    const lines = policyLines(ExportSource.Pins({ pins: [pin, { ...pin, id: 4 }, named, unasserted] }), CATALOG);
-    expect(lines).toEqual([exportTestText.embeddedPolicy, exportTestText.declaredPolicy("./policies.ts", "docs", "0123abcd")]);
+    const lines = await linesOf(ExportSource.Pins({ pins: [pin, { ...pin, id: 4 }, named, unasserted] }), {
+      catalog: CATALOG,
+      declared: { docs: body, other: body },
+    });
+    expect(lines).toEqual([exportTestText.embeddedPolicy, exportTestText.declaredPolicy("./policies.ts", "docs", Option.getOrThrow(policyHashOf(body)))]);
   });
 });
 

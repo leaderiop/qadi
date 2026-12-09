@@ -64,8 +64,12 @@ export const dockRenderer: IslandRenderer = {
     const grid = yield* makeGridSession(model.timeline, filters);
     const points = yield* makePointsSession();
     const changes = yield* makeChangesSession(model, points);
-    // The host's catalogue is read when an export starts, so a `configure` that names another is used by the next one.
-    const exporter = yield* makeTestExportSession({ catalog: () => sessions.testExport.getSnapshot()?.catalog });
+    // The host's catalogue and the policies it declares are read when an export starts, so a `configure` that names
+    // another is used by the next one.
+    const exporter = yield* makeTestExportSession({
+      catalog: () => sessions.testExport.getSnapshot()?.catalog,
+      declared: model.declared,
+    });
     const viewport = viewportOf(root);
     const container = yield* Effect.acquireRelease(
       Effect.sync(() => {

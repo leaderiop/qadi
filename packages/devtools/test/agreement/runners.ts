@@ -337,6 +337,7 @@ const pins: Runner = (corpus) => {
         sightings: makeExternalStore(sightings),
         explorer: makeExplorerSession({ sightings }),
         simulation: yield* makeSimulationSession({ sightings }),
+        declared: () => ({ [question.name]: question.policy }),
       });
       const made = session.pin({
         policy: question.policy,

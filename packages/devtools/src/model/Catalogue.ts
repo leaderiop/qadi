@@ -90,6 +90,18 @@ export const policyNameOf = (
   (policy._tag === "Labeled" ? policy.label : undefined);
 
 /**
+ * The policy the catalogue declares under `name`: the inverse of {@link policyNameOf}'s declared half.
+ *
+ * The one resolution a named pin takes (its badge, its export and its replay), so the three cannot disagree
+ * about what a name means (ADR-QD-247). An own-property lookup, so a name such as `toString` is never an
+ * inherited member.
+ */
+export const policyNamed = (
+  declared: Readonly<Record<string, Policy>> | undefined,
+  name: string,
+): Policy | undefined => (declared !== undefined && Object.hasOwn(declared, name) ? declared[name] : undefined);
+
+/**
  * The sighting to hold for a chosen policy.
  *
  * The listed element when the rail has one (the list's own object, so its tally

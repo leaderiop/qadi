@@ -16,6 +16,7 @@ import * as Fiber from "effect/Fiber";
 import * as Predicate from "effect/Predicate";
 import { ExportSource, exportTest, exportTestText, makeExternalStore, verdictOf } from "@qadi/devtools";
 import type { ExportPlaceholder, ExportedTest, Pin, PinBadge, ReadableStore, TestExportCatalog, TimelineEntry } from "@qadi/devtools";
+import type { Policy } from "@qadi/core";
 import type { CopyResult } from "../Clipboard.ts";
 import { COPY_VIEWS } from "./InspectorView.ts";
 import type { CopyView } from "./InspectorView.ts";
@@ -44,9 +45,13 @@ export interface TestExportSession {
   readonly request: (source: ExportSource) => void;
 }
 
-/** What the session needs of its mount: the catalogue as the host last handed it, read when an export starts. */
+/**
+ * What the session needs of its mount: the catalogue as the host last handed it and the policies it declares, both read
+ * when an export starts. A named pin resolves through `declared`, as its badge does.
+ */
 export interface TestExportOptions {
   readonly catalog: () => TestExportCatalog | undefined;
+  readonly declared: () => Readonly<Record<string, Policy>> | undefined;
 }
 
 const NOTHING_HELD: HeldExport = Object.freeze({ source: undefined, catalog: undefined, phase: TestExportPhase.Preparing() });
@@ -72,13 +77,14 @@ export const makeTestExportSession = Effect.fn("qadi.devtoolsUi.makeTestExportSe
       if (closed) return;
       stop();
       const catalog = options.catalog();
+      const declared = options.declared();
       held.set({ source, catalog, phase: TestExportPhase.Preparing() });
       // An answer of a request this one has since replaced is not the current source's.
       const settle = (phase: TestExportPhase): void => {
         if (held.getSnapshot().source === source) held.set({ source, catalog, phase });
       };
       running = Effect.runFork(
-        exportTest(source, { catalog }).pipe(
+        exportTest(source, { catalog, declared }).pipe(
           Effect.matchCause({
             onSuccess: (exported) => settle(TestExportPhase.Ready({ exported })),
             onFailure: (cause) => {
@@ -133,44 +139,19 @@ export const BlockView = Data.taggedEnum<BlockView>();
 /** What the polite region and the view say when the export itself failed. */
 export const failedSentence = (reason: string): string => `The test could not be prepared: ${reason}`;
 
-const HASH = /^[0-9a-f]{8}$/;
-
-/** The name and hash a record's `policyRef` carries, as `exportTest` reads them; `undefined` for a ref the catalogue form cannot use. */
-const declaredOf = (ref: string | undefined): { readonly name: string; readonly hash: string } | undefined => {
-  if (ref === undefined) return undefined;
-  const at = ref.lastIndexOf("#");
-  const hash = ref.slice(at + 1);
-  return at > 0 && HASH.test(hash) ? { name: ref.slice(0, at), hash } : undefined;
-};
-
-const pinPolicyLine = (pin: Pin, catalog: TestExportCatalog | undefined): string | undefined =>
-  pin.policy._tag === "Inline"
-    ? exportTestText.embeddedPolicy
-    : catalog === undefined
-      ? undefined
-      : exportTestText.declaredPolicy(catalog.module, pin.policy.name, HASH.test(pin.policy.pinnedAt) ? pin.policy.pinnedAt : undefined);
-
 /**
  * The muted lines that say how the text reaches its policy: embedded as JSON, or imported by name from the host's catalogue.
  *
- * A suite names each distinct form once. The rule is `exportTest`'s own (a name and an eight-hex hash in a record's
- * `policyRef` with a catalogue given; a named pin with one), restated because the answer does not carry it.
+ * Read from the answer, which carries how each case reaches its policy: this restates no rule of `exportTest`'s (INV-QD-478).
+ * A suite names each distinct form once, in case order.
  */
-export const policyLines = (source: ExportSource, catalog: TestExportCatalog | undefined): ReadonlyArray<string> =>
-  ExportSource.$match(source, {
-    Decision: ({ entry }) => {
-      const declared = entry._tag === "TimelineDecision" ? declaredOf(entry.decision.policyRef) : undefined;
-      return [
-        catalog !== undefined && declared !== undefined
-          ? exportTestText.declaredPolicy(catalog.module, declared.name, declared.hash)
-          : exportTestText.embeddedPolicy,
-      ];
-    },
-    Pin: ({ pin }) => [pinPolicyLine(pin, catalog)].filter(Predicate.isNotUndefined),
-    Pins: ({ pins }) => [
-      ...new Set(pins.filter((pin) => pin.expectation !== undefined).flatMap((pin) => [pinPolicyLine(pin, catalog)].filter(Predicate.isNotUndefined))),
-    ],
-  });
+export const policyLines = (exported: Extract<ExportedTest, { readonly _tag: "Exported" }>): ReadonlyArray<string> => [
+  ...new Set(
+    exported.policies.map((form) =>
+      form._tag === "Embedded" ? exportTestText.embeddedPolicy : exportTestText.declaredPolicy(form.module, form.name, form.hash),
+    ),
+  ),
+];
 
 /**
  * What the panel for `source` paints now.
@@ -184,15 +165,15 @@ export const blockView = (held: HeldExport, source: ExportSource, verdict: Verdi
   return TestExportPhase.$match(held.phase, {
     Preparing: () => BlockView.Preparing({ sentence: exportTestText.preparing }),
     Failed: ({ reason }) => BlockView.Failed({ sentence: failedSentence(reason) }),
-    Ready: ({ exported }) => exportedView(exported, source, held.catalog, verdict),
+    Ready: ({ exported }) => exportedView(exported, source, verdict),
   });
 };
 
-const exportedView = (exported: ExportedTest, source: ExportSource, catalog: TestExportCatalog | undefined, verdict: VerdictWord | undefined): BlockView => {
+const exportedView = (exported: ExportedTest, source: ExportSource, verdict: VerdictWord | undefined): BlockView => {
   if (exported._tag === "NotExportable") return BlockView.NotExportable({ sentence: exportTestText.notExportable(source._tag, exported.reason) });
   return BlockView.Block({
     lead: exportTestText.lead(source._tag),
-    policy: policyLines(source, catalog),
+    policy: policyLines(exported),
     placeholders: exported.placeholders.length === 0 ? undefined : exported.placeholders.map((one) => placeholderLine(one)),
     heading: exportTestText.placeholdersHeading,
     reproduces:
@@ -200,7 +181,7 @@ const exportedView = (exported: ExportedTest, source: ExportSource, catalog: Tes
         ? undefined
         : exported.reproduces
           ? { text: exportTestText.reproduces(verdict), tone: "muted" }
-          : { text: exportTestText.skipped(verdict), tone: "warn" },
+          : { text: exportTestText.skipped(verdict, exported.placeholders.length > 0), tone: "warn" },
     blockLabel: exportTestText.blockName(source._tag),
     text: exported.text,
   });

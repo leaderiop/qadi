@@ -237,6 +237,16 @@ describe("a timeline reaches every screen (M1, M2, M3)", () => {
       }
     }));
 
+  it.effect("the declared policies are the held catalogue's, as of the call, and none without one", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      assert.isUndefined(model.declared());
+      model.configure({ catalogue: { policies: { canRead: readPolicy } } });
+      assert.deepStrictEqual(model.declared(), { canRead: readPolicy });
+      model.configure({ catalogue: undefined });
+      assert.isUndefined(model.declared());
+    }));
+
   it.effect("M3: roles come only from the catalogue, never from records", () =>
     Effect.gen(function* () {
       const model = yield* makeDockModel();

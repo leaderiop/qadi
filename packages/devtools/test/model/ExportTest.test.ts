@@ -384,15 +384,14 @@ describe("exportTest catalog form", () => {
     );
   });
 
-  it.effect("a pin whose policy has no body in the export and a catalog is not run, so it does not reproduce", () =>
+  it.effect("a named pin with no declared policies cannot be written: its name resolves to nothing", () =>
     Effect.gen(function* () {
       const named = asserted(pinOf(4, partsOf(canRead, "canRead")), "Allow");
       assert.strictEqual(named.policy._tag, "Named");
       const answer = yield* exportTest(ExportSource.Pin({ pin: named }), {
         catalog: { module: "./catalog.ts", exportName: "newsroomCatalog" },
       });
-      assert.isTrue(answer._tag === "Exported" && !answer.reproduces);
-      assert.include(textOf(answer), 'newsroomCatalog.resolve(newsroomCatalog.ref("canRead"))');
+      assert.deepStrictEqual(answer, { _tag: "NotExportable", reason: "PolicyUnresolved" });
     }),
   );
 });

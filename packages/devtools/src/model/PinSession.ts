@@ -37,7 +37,7 @@ import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { Policy, policyHashOf } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Trace } from "@qadi/core";
-import type { PolicySighting } from "./Catalogue.ts";
+import { policyNamed, type PolicySighting } from "./Catalogue.ts";
 import type { ExplorerSnapshot } from "./ExplorerSession.ts";
 import { callAll, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
@@ -142,7 +142,10 @@ export interface PinSession extends ReadableStore<PinsSnapshot> {
   readonly clearStored: () => void;
 }
 
-/** What the session reads: where the pins live, the policies the dock has seen, and the explorer. */
+/**
+ * What the session reads: where the pins live, the sightings (a move of which is the cue to read the catalogue
+ * again, since the rail is built from it), and the explorer.
+ */
 export interface PinDeps {
   readonly storage: PinStorage;
   readonly sightings: ReadableStore<ReadonlyArray<PolicySighting>>;
@@ -151,7 +154,9 @@ export interface PinDeps {
   readonly simulation: Pick<SimulationSession, "getSnapshot" | "choosePolicy" | "edit" | "chooseSource">;
   /**
    * The policies the host's catalogue declares, by name. A policy one of them names is pinned by that name, so
-   * it follows the name's newest revision; any other is held whole. Absent, every pin holds its body.
+   * it follows the name's newest revision; any other is held whole. A named pin resolves through this and nothing
+   * else (`policyNamed`, the resolution its export takes), so its badge and its export cannot disagree; absent,
+   * every pin holds its body and a named one reads `UnknownName`.
    */
   readonly declared?: () => Readonly<Record<string, Policy>> | undefined;
 }
@@ -210,7 +215,6 @@ interface Job {
 }
 
 interface Now {
-  readonly sightings: ReadonlyArray<PolicySighting>;
   readonly draft: { readonly base: Stamp; readonly stamp: Stamp } | undefined;
 }
 
@@ -368,18 +372,18 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     return { _tag: "Run", stamp: stampOf(found), input: pin.input, expectation: pin.expectation };
   };
 
-  /** What the pin runs against now: a named policy's newest sighting, else its held body. */
-  const wantFor = (pin: Pin, sightings: ReadonlyArray<PolicySighting>): Want => {
+  /** What the pin runs against now: the policy the host's catalogue declares under its name, else its held body. */
+  const wantFor = (pin: Pin): Want => {
     const { policy } = pin;
     if (policy._tag === "Inline") return runnable(pin, policy.policy);
-    const found = sightings.find(({ label }) => label === policy.name);
+    const found = policyNamed(deps.declared?.(), policy.name);
     return found === undefined
       ? { _tag: "Unresolved", reason: PinUnresolvedReason.UnknownName({ name: policy.name }) }
-      : runnable(pin, found.policy);
+      : runnable(pin, found);
   };
 
-  const freshSlot = (pin: Pin, sightings: ReadonlyArray<PolicySighting>): Slot => {
-    const want = wantFor(pin, sightings);
+  const freshSlot = (pin: Pin): Slot => {
+    const want = wantFor(pin);
     return want._tag === "Unresolved"
       ? { pin, want, badge: PinBadge.Unresolved({ reason: want.reason }), done: true, draft: undefined }
       : { pin, want, badge: PinBadge.Pending(), done: false, draft: undefined };
@@ -387,7 +391,7 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
 
   /** The slot as it should stand now: re-keyed when what it is measured under moved, kept as it is when not. */
   const refresh = (slot: Slot, now: Now): Slot => {
-    const moved = freshSlot(slot.pin, now.sightings);
+    const moved = freshSlot(slot.pin);
     const current = sameWant(slot.want, moved.want) ? slot : { ...moved, draft: slot.draft };
     const want = current.want;
     const draftKey: RunKey | undefined =
@@ -399,7 +403,7 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     return { ...current, draft: { want: draftKey, badge: PinBadge.Pending(), done: false } };
   };
 
-  const slots: Array<Slot> = started.map((pin) => freshSlot(pin, deps.sightings.getSnapshot()));
+  const slots: Array<Slot> = started.map((pin) => freshSlot(pin));
   let touched = false;
   /** The policy the explorer showed before its draft, and the draft's, as the last read left them. */
   let base: Policy | undefined;
@@ -417,7 +421,6 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
       draftPolicy = undefined;
     }
     const now: Now = {
-      sightings: deps.sightings.getSnapshot(),
       draft: base !== undefined && draftPolicy !== undefined ? { base: stampOf(base), stamp: stampOf(draftPolicy) } : undefined,
     };
     slots.forEach((slot, index) => {
@@ -583,7 +586,7 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     const refused = refusedLength([...slots.map(({ pin: held }) => held), made.pin]);
     if (refused !== undefined) return refused;
     nextId += 1;
-    slots.push(freshSlot(made.pin, deps.sightings.getSnapshot()));
+    slots.push(freshSlot(made.pin));
     persist();
     reconcile();
     return made;
@@ -662,11 +665,10 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     return made;
   };
 
-  /** What a pin runs against: its held body, or the newest sighting of its name. */
+  /** What a pin runs against: its held body, or the policy its name is declared as. */
   const policyOfPin = (held: Pin): Policy | undefined => {
     if (held.policy._tag === "Inline") return bodyReads(held.policy.policy) ? held.policy.policy : undefined;
-    const { name } = held.policy;
-    return deps.sightings.getSnapshot().find(({ label }) => label === name)?.policy;
+    return policyNamed(deps.declared?.(), held.policy.name);
   };
 
   drain();

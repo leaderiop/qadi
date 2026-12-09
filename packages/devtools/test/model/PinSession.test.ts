@@ -20,7 +20,7 @@ import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { settleTurns } from "../helpers.ts";
 import { decisionRecord, obligationRecord } from "../helpers.ts";
 import { entryOf } from "../simulationFixtures.ts";
-import { canRead, canReadRevised, canWrite, memoryStorage, named, partsOf, pinOf, question } from "../pinSessionFixtures.ts";
+import { canRead, canReadRevised, canWrite, declaredFrom, memoryStorage, named, partsOf, pinOf, question } from "../pinSessionFixtures.ts";
 
 /** A session over a sightings store and a real explorer, its storage a recording stub. */
 const sessionOver = (
@@ -32,7 +32,7 @@ const sessionOver = (
     const explorer = makeExplorerSession({ sightings });
     const { storage, calls } = memoryStorage(...stored);
     const simulation = yield* makeSimulationSession({ sightings });
-    const session = yield* makePinSession({ storage, sightings: rail, explorer, simulation });
+    const session = yield* makePinSession({ storage, sightings: rail, explorer, simulation, declared: declaredFrom(rail) });
     return { session, rail, explorer, simulation, calls };
   });
 

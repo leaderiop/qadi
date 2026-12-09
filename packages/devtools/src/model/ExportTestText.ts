@@ -34,8 +34,11 @@ export interface ExportTestText {
   readonly placeholder: (placeholder: ExportPlaceholder) => string;
   /** The muted line for a case that reproduces its recorded outcome with the stand-ins. */
   readonly reproduces: (verdict: VerdictWord) => string;
-  /** The warning for a case written `it.effect.skip`. */
-  readonly skipped: (verdict: VerdictWord) => string;
+  /**
+   * The warning for a case written `it.effect.skip`. With placeholders it asks for them to be filled; with none the
+   * question was complete and it is the expectation that does not hold, so it says that instead.
+   */
+  readonly skipped: (verdict: VerdictWord, placeholders?: boolean) => string;
   /** What shows while the written question runs through `simulate`. */
   readonly preparing: string;
   /** The block's accessible name. */
@@ -96,8 +99,10 @@ export const exportTestText: ExportTestText = {
       ? `${name}: ${path}, erased by this record's redaction. Replace it with the real value.`
       : `${name}: ${path}, not seeded from the record. Replace it with the real value.`,
   reproduces: (verdict) => `With these stand-ins the case reproduces the recorded ${verdict}.`,
-  skipped: (verdict) =>
-    `This case is written as it.effect.skip: with the stand-ins it does not reproduce the recorded ${verdict}. Fill each placeholder above, then remove .skip.`,
+  skipped: (verdict, placeholders = true) =>
+    placeholders
+      ? `This case is written as it.effect.skip: with the stand-ins it does not reproduce the recorded ${verdict}. Fill each placeholder above, then remove .skip.`
+      : `This case is written as it.effect.skip: the dock's own run of this exact question did not give the ${verdict} it asserts. Check the expectation against the policy, then remove .skip.`,
   preparing: "Preparing the test.",
   blockName,
   copyResult,

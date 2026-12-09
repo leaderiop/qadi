@@ -29,6 +29,8 @@ import {
   catalogueOf,
   policiesSeen,
   policyLabel,
+  policyNamed,
+  policyNameOf,
   sameSighting,
   sightingFor,
   type PolicySighting,
@@ -331,5 +333,21 @@ describe("choosing a sighting", () => {
       errors: 0,
       lastAt: undefined,
     });
+  });
+});
+
+describe("policyNamed", () => {
+  const declared = { canEdit: hasRole("editor") };
+
+  it("is the inverse of policyNameOf over the declared policies", () => {
+    assert.strictEqual(policyNamed(declared, "canEdit"), declared.canEdit);
+    assert.strictEqual(policyNameOf(declared, declared.canEdit), "canEdit");
+  });
+
+  it("answers nothing for a name the catalogue lacks, for no catalogue, and for a name only the prototype has", () => {
+    assert.isUndefined(policyNamed(declared, "canPublish"));
+    assert.isUndefined(policyNamed(undefined, "canEdit"));
+    assert.isUndefined(policyNamed(declared, "toString"));
+    assert.isUndefined(policyNamed(declared, "__proto__"));
   });
 });
