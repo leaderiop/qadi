@@ -5,17 +5,17 @@ milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
 current_plan: 34
-status: executing
-stopped_at: Completed 125-33-PLAN.md
-last_updated: "2026-12-09T10:00:39.865Z"
+status: verifying
+stopped_at: Completed 125-34-PLAN.md
+last_updated: "2026-12-09T13:26:54.756Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 40b4a2c6407d7d18321fbf6c95c7bcef2567cc49
+state_head: e8f637af4144c8f1800e66f28fd0589c595a4a3b
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 155
+  completed_plans: 156
   percent: 56
 ---
 
@@ -33,10 +33,10 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: QD-125 (Policy work) — EXECUTING
 Current Plan: 34
 Total Plans in Phase: 34
-Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-33 (the @qadi/devtools and @qadi/devtools-ui READMEs and the two changesets: pins, export, the diff, coverage and replay as built, with the upgrade notes inline)
+Status: Phase complete — ready for verification
+Last activity: 2026-12-09 — Completed 125-34 (the phase gate: surface 81 ADDED / 0 REMOVED / 0 CHANGED, every merge-gate step, the three examples' e2e and all nine mutation runs pass; ports 3211 and 3212 untouched)
 
-Progress: [██████░░░░] 5/9 phases, 155/156 planned plans executed (phase 125: 33/34)
+Progress: [██████░░░░] 5/9 phases, 156/156 planned plans executed (phase 125: 34/34)
 
 
 ## Performance Metrics
@@ -1213,6 +1213,7 @@ Progress: [██████░░░░] 5/9 phases, 155/156 planned plans exe
 | Phase 125 P31 | 35 min | 3 tasks | 4 files |
 | Phase 125 P32 | 3h | 3 tasks | 13 files |
 | Phase 125 P33 | 25 min | 3 tasks | 4 files |
+| Phase 125 P34 | 3h 23m | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2311,6 +2312,7 @@ Progress: [██████░░░░] 5/9 phases, 155/156 planned plans exe
 - [Phase 125]: 125-31: the replay and coverage e2e read counts from the dock (the log is every spec's); coverage resets its window first, replay flips with not(editor)
 - [Phase 125]: 125-32: the replay sections state the measured reach the owner shipped (a record that does not reproduce reads Unreplayable); the model has 21 stores and 27 bound rows; the two possible defects (a Named pin's export always skipped, a diff witness reading) are written as built and not fixed
 - [Phase 125]: 125-33: replay documented as shipped by the owner override, with its measured reach stated in both READMEs and both changesets; changesets carry no release number in their lead
+- [Phase 125]: 125-34: the phase gate runs stepwise (never check:pr or pnpm example) with the Next e2e on 3299/3298 and mutation per configuration at --concurrency 6; the surface compare reads stdout and stderr together (81 ADDED, 0 REMOVED, 0 CHANGED); a load-induced property-test timeout is fixed with an explicit 60_000, an unrelated predicate-sql timeout under load 245 was rerun not edited
 
 ### Pending Todos
 
@@ -2443,8 +2445,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T10:00:38.683Z
-Stopped at: Completed 125-33-PLAN.md
+Last session: 2026-12-09T13:26:53.423Z
+Stopped at: Completed 125-34-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
