@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 125-02-PLAN.md
-last_updated: "2026-12-09T00:14:48.321Z"
-last_activity: 2026-12-08
+stopped_at: Completed 125-03-PLAN.md
+last_updated: "2026-12-09T00:22:55.322Z"
+last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 106f709dd5d0347987175555fa185c2bbeca0af2
+state_head: f62fd4be4f67de49c6cc0ab6946f8708ec1e90d7
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 124
+  completed_plans: 125
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-02 (behaviours 994-1017, INV-QD-490 to 496, ADR amendments, pre-stated surface)
+Last activity: 2026-12-09 — Completed 125-03 (Pins.ts: the pin schema, makePin, decodeStoredPins and encodeStoredPins)
 
-Progress: [██████░░░░] 5/9 phases (56%), 124/156 planned plans executed (phase 125: 2/34)
+Progress: [██████░░░░] 5/9 phases (56%), 125/156 planned plans executed (phase 125: 3/34)
 
 
 ## Performance Metrics
@@ -1182,6 +1182,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 124/156 planned pla
 | Phase 124 P28 | 62 min | 3 tasks | 13 files |
 | Phase 125 P01 | 20 min | 3 tasks | 7 files |
 | Phase 125 P02 | 35 min | 3 tasks | 13 files |
+| Phase 125 P03 | 9 min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2242,6 +2243,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 124/156 planned pla
 - [Phase 125]: 125-01: ADR-QD-247 fixes the bounds (PIN_BOUND 200, PIN_TEXT_BOUND 1,000,000 chars, DIFF_QUESTION_BOUND 500, COVERAGE_REVISION_BOUND 50, COVERAGE_NODE_BOUND 2,000, REPLAY_FLIP_BOUND 200, replay chunk at most 100), the stand_in_N placeholder alphabet, and diff and replay as two sessions; spike criteria S1 to S5 committed before any spike code
 - [Phase 125]: ExportedTest left counts two causes (no expectation, unresolved policy), apart
 - [Phase 125]: ReplaySeed is Calibrated or Unreplayable: the replay source includes its calibration run
+- [Phase 125]: 125-03: PinPolicy and PinOrigin are the schema Type with Data.taggedEnum constructors over it; OtherVersion comes from untrustedDecoder's prepare step; makePin takes the held count and refuses (NotJson) a pin that would not read back from its own stored text
 
 ### Pending Todos
 
@@ -2374,8 +2376,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T00:14:45.232Z
-Stopped at: Completed 125-02-PLAN.md
+Last session: 2026-12-09T00:22:51.696Z
+Stopped at: Completed 125-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
