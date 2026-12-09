@@ -125,7 +125,7 @@ loads the other.
 
 ## Options
 
-`MountDevtoolsOptions` is fifteen options, all optional:
+`MountDevtoolsOptions` is sixteen options, all optional:
 
 | Option | What it sets |
 | ------ | ------------ |
@@ -141,6 +141,7 @@ loads the other.
 | `shell` | The dock's own options, below |
 | `subjectKey` | An opaque key for who is looking. A `configure` that changes it closes the dock's run and draws the next subject's over a fresh stream, so no record of one subject shows under the next. Key it on the subject's id, never on the subject object |
 | `onLoad` | Told how each attempt to load the dock came out, in production (see below) |
+| `testExport` | `{ catalog: { module, exportName } }`: where your policy catalogue lives, so a test exported from the dock imports a named policy from it instead of embedding its JSON. Host code, never read from the page; a `configure` with another value is used by the next export |
 
 | `shell` field | Default | What it sets |
 | ------------- | ------- | ------------ |

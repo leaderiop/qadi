@@ -85,4 +85,17 @@ describe("validateMountOptions (DVISL-02, ADR-QD-242)", () => {
     }
     expect(() => validateMountOptions({ onLoad: () => {} })).not.toThrow();
   });
+
+  it("refuses a testExport that is no record with a catalog of a module and an export name, naming the field, and accepts one that is (ADR-QD-247, DVPOL-02)", () => {
+    expect(() => validateUntyped({ testExport: "x" })).toThrow(/mountDevtools: testExport must be a record with a catalog/);
+    expect(() => validateUntyped({ testExport: {} })).toThrow(/mountDevtools: testExport.catalog must be a record/);
+    expect(() => validateUntyped({ testExport: { catalog: { module: "", exportName: "policies" } } })).toThrow(
+      /mountDevtools: testExport.catalog.module must be a non-empty string/,
+    );
+    expect(() => validateUntyped({ testExport: { catalog: { module: "./policies.ts", exportName: 3 } } })).toThrow(
+      /mountDevtools: testExport.catalog.exportName must be a non-empty string/,
+    );
+    expect(() => validateMountOptions({ testExport: { catalog: { module: "./policies.ts", exportName: "policies" } } })).not.toThrow();
+    expect(() => validateMountOptions({ testExport: undefined })).not.toThrow();
+  });
 });
