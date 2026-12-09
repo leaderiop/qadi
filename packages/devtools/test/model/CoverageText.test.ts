@@ -40,6 +40,14 @@ describe("coverage text", () => {
       "1 node is not tracked: coverage is bounded at 2,000 nodes per revision.",
     );
     assert.strictEqual(
+      coverageText.revisionsBounded(2, 50),
+      "2 older revisions are not tracked: coverage keeps the latest 50 revisions.",
+    );
+    assert.strictEqual(
+      coverageText.revisionsBounded(1, 50),
+      "1 older revision is not tracked: coverage keeps the latest 50 revisions.",
+    );
+    assert.strictEqual(
       coverageText.drops(DropTotal.AtLeast({ count: 3 })),
       "at least 3 records lost this session; their nodes may read unreached.",
     );
@@ -100,6 +108,7 @@ describe("coverage text", () => {
       coverageText.noDecision,
       coverageText.noPin,
       coverageText.bounded(5, 2000),
+      coverageText.revisionsBounded(2, 50),
       coverageText.drops(DropTotal.AtLeast({ count: 2 })),
       coverageText.drops(DropTotal.Exact({ count: 0 })),
       coverageText.node("Recorded", 0),

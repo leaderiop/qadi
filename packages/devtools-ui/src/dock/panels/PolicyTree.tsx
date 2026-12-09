@@ -15,6 +15,7 @@ import type { ReactElement } from "react";
 import { displayOfNodeStatus } from "@qadi/devtools";
 import type { InspectNode } from "@qadi/devtools";
 import { FLIPPED_WORD } from "../../state/ChangesSession.ts";
+import type { CoverageOverlay } from "../../state/CoverageView.ts";
 import { treatmentOf } from "../../state/VerdictTreatment.ts";
 import type { CustomProperties } from "../Store.ts";
 
@@ -40,18 +41,29 @@ export interface PolicyTreeProps {
    * the two points. The mark is the row's tint and its word, so it does not rest on colour.
    */
   readonly flippedPath?: string | undefined;
+  /**
+   * What coverage says of each node, by path, for the Policies tab's Coverage toggle (ADR-QD-247).
+   *
+   * It is not a verdict: `showStatus` stays false beside it. A marked row has the shade, a swatch and, for a reached
+   * node, its count, and every one of them has its words in visually hidden text, so the shade is never the only signal.
+   * Absent, nothing of coverage renders: no class, no span and no swatch.
+   */
+  readonly coverage?: CoverageOverlay | undefined;
 }
 
 /** One node and, below it, its children. */
-export function PolicyTree({ node, showStatus, depth = 0, flippedPath }: PolicyTreeProps): ReactElement {
+export function PolicyTree({ node, showStatus, depth = 0, flippedPath, coverage }: PolicyTreeProps): ReactElement {
   const display = displayOfNodeStatus(node.status);
   const unreached = showStatus && node.status === "NeverResolved";
   const flipped = flippedPath !== undefined && node.path === flippedPath;
+  const mark = coverage?.get(node.path);
+  const shade = mark === undefined ? "" : mark.reached ? " qd-cov--reached" : " qd-cov--unreached";
   const indent: CustomProperties = { "--qd-depth": String(depth) };
   return (
     <div data-testid="qadi-node" data-path={node.path} {...(showStatus ? { "data-status": node.status } : {})}>
       {/* A node nobody evaluated is dimmed and dotted, never struck through or marked with a cross: it was not rejected, it was not reached. */}
-      <div className={`${unreached ? "qd-node qd-node--unreached" : "qd-node"}${flipped ? " qd-node--flipped" : ""}`} style={indent}>
+      <div className={`${unreached ? "qd-node qd-node--unreached" : "qd-node"}${flipped ? " qd-node--flipped" : ""}${shade}`} style={indent}>
+        {mark === undefined ? null : <span className="qd-cov-swatch" aria-hidden="true" />}
         {showStatus ? (
           <>
             {/* The glyph is a picture of the status; the words come from the same treatment the verdict tags read. */}
@@ -64,6 +76,12 @@ export function PolicyTree({ node, showStatus, depth = 0, flippedPath }: PolicyT
         {node.effect === undefined ? null : <span className="qd-muted qd-node-gap">{node.effect.toLowerCase()} when</span>}
         <span>{node.label}</span>
         {node.detail === undefined ? null : <span className="qd-muted qd-node-after">({node.detail})</span>}
+        {mark?.times === undefined ? null : (
+          <span className="qd-muted qd-node-after" aria-hidden="true">
+            {mark.times}
+          </span>
+        )}
+        {mark === undefined ? null : <span className="qd-visually-hidden">{mark.words}</span>}
         {unreached ? (
           <span className="qd-muted qd-node-after" data-testid="qadi-never-resolved">
             never resolved
@@ -82,7 +100,7 @@ export function PolicyTree({ node, showStatus, depth = 0, flippedPath }: PolicyT
         {flipped ? <span className="qd-node-after qd-strong">{FLIPPED_WORD}</span> : null}
       </div>
       {node.children.map((child) => (
-        <PolicyTree key={child.path} node={child} showStatus={showStatus} depth={depth + 1} flippedPath={flippedPath} />
+        <PolicyTree key={child.path} node={child} showStatus={showStatus} depth={depth + 1} flippedPath={flippedPath} coverage={coverage} />
       ))}
     </div>
   );

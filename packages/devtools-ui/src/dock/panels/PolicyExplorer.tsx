@@ -11,11 +11,15 @@
  * what the JSON pane describes are the session's. Every word is the former `DevtoolsDock`'s, kept, and every string reaches the DOM as
  * a text node.
  */
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, RefObject } from "react";
-import { dockText, inspect } from "@qadi/devtools";
+import type { Policy } from "@qadi/core";
+import { coverageText, dockText, dropTotal, inspect } from "@qadi/devtools";
 import type { DockModel, ExplorerSession, ExplorerSnapshot } from "@qadi/devtools";
+import { canReset, coverageOverlay, coverageRow } from "../../state/CoverageView.ts";
+import type { CoverageRowView } from "../../state/CoverageView.ts";
 import { decisionCountText } from "../../state/Words.ts";
+import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { DiffPanel } from "./DiffPanel.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
@@ -39,14 +43,18 @@ const on = (active: boolean): string => (active ? "qd-button qd-button--on" : "q
 /**
  * The toolbar's three groups, each `nowrap`, so a reason is never separated from the control it explains: the
  * `Policy view` segment with the `Diff` reason beside it, then the kept `simplify` and `apply` controls and their
- * sentence, the one flexible item. The coverage group, between them, is plan 23's.
+ * sentence, the one flexible item. The coverage group sits between them, in the Tree view only, and holds the
+ * `Coverage` toggle alone: its source and reset are in the coverage row under the toolbar, so no control is parted
+ * from its reason (UI-SPEC, Policies tab).
  */
 function Toolbar(props: {
   readonly snapshot: Showing;
   readonly session: ExplorerSession;
   readonly idBase: string;
+  readonly coverageOn: boolean;
+  readonly onCoverage: () => void;
 }): ReactElement {
-  const { snapshot, session, idBase } = props;
+  const { snapshot, session, idBase, coverageOn, onCoverage } = props;
   const { simplification, view, diffAvailable } = snapshot;
   const reasonId = `${idBase}-diff-reason`;
   const effect = simplification.changes
@@ -86,6 +94,14 @@ function Toolbar(props: {
         )}
       </div>
 
+      {view === "Tree" ? (
+        <div className="qd-explorer-group qd-explorer-coverage">
+          <button className={on(coverageOn)} type="button" aria-pressed={coverageOn} data-testid="qadi-coverage-toggle" onClick={onCoverage}>
+            {dockText.coverage.toggle}
+          </button>
+        </div>
+      ) : null}
+
       <div className="qd-explorer-group qd-explorer-simplify">
         {/* Never automatic (ADR-QD-030), and never applied without being shown first: simplification rewrites the tree a reviewer is reading. */}
         <button
@@ -107,6 +123,69 @@ function Toolbar(props: {
           {effect}
         </span>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The coverage row under the toolbar, present only while the toggle is on: the source, the reset with its inline
+ * confirmation, the summary and the bound and drops lines. Every sentence is `coverageText`'s.
+ */
+function CoverageRow(props: {
+  readonly row: CoverageRowView;
+  readonly onSource: (source: "Recorded" | "Pins") => void;
+  readonly onAsk: () => void;
+  readonly onKeep: () => void;
+  readonly onConfirm: () => void;
+  readonly resetRef: RefObject<HTMLButtonElement | null>;
+  readonly keepRef: RefObject<HTMLButtonElement | null>;
+}): ReactElement {
+  const { row, onSource, onAsk, onKeep, onConfirm, resetRef, keepRef } = props;
+  const { reset } = row;
+  return (
+    <div data-testid="qadi-coverage">
+      <div className="qd-coverage-row">
+        <span className="qd-segment" role="group" aria-label={row.sourceLabel}>
+          {row.sources.map(({ source, text, pressed }) => (
+            <button key={source} className={on(pressed)} type="button" aria-pressed={pressed} onClick={() => onSource(source)}>
+              {text}
+            </button>
+          ))}
+        </span>
+        {reset === undefined ? null : reset.confirming ? (
+          <>
+            <span className="qd-coverage-summary" data-testid="qadi-coverage-confirm">
+              {reset.sentence}
+            </span>
+            <span className="qd-explorer-group">
+              <button className="qd-button qd-button--destructive" type="button" onClick={onConfirm}>
+                {reset.confirm}
+              </button>
+              <button className={on(false)} type="button" ref={keepRef} onClick={onKeep}>
+                {reset.keep}
+              </button>
+            </span>
+          </>
+        ) : (
+          <button className={on(false)} type="button" ref={resetRef} onClick={onAsk}>
+            {reset.text}
+          </button>
+        )}
+        {reset?.confirming === true ? null : (
+          <span className="qd-muted qd-coverage-summary" data-testid="qadi-coverage-summary">
+            {row.summary}
+          </span>
+        )}
+      </div>
+      {row.lines.map((line) => (
+        <div
+          key={line.id}
+          className={line.warn ? "qd-ink--error qd-coverage-line" : "qd-muted qd-coverage-line"}
+          data-testid={`qadi-coverage-${line.id}`}
+        >
+          {line.text}
+        </div>
+      ))}
     </div>
   );
 }
@@ -171,11 +250,43 @@ function useFocusLeavingDiff(view: Showing["view"] | undefined, focusPanel: () =
   return root;
 }
 
+/** What the tree is drawn from, and the row's inputs, kept apart from the render so the coverage hooks stay unconditional. */
+const treeOf = (snapshot: ExplorerSnapshot): Policy | undefined => (snapshot._tag === "Showing" ? snapshot.tree : undefined);
+
 /** The policy rail and the shown policy, or the sentence that says where policies come from. */
 export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyExplorerProps): ReactElement {
   const session = model.explorer;
   const snapshot = useStore(session);
+  const coverage = useStore(model.coverage);
+  const ledger = useStore(model.drops);
   const root = useFocusLeavingDiff(snapshot._tag === "Showing" ? snapshot.view : undefined, focusPanel);
+
+  // Coverage is a lens on the tree and not a preference: it is the panel's own state, off on every return to the tab.
+  const [coverageOn, setCoverageOn] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const resetRef = useRef<HTMLButtonElement | null>(null);
+  const keepRef = useRef<HTMLButtonElement | null>(null);
+  const focusAfter = useRef<"keep" | "reset" | "panel" | undefined>(undefined);
+  useLayoutEffect(() => {
+    const wanted = focusAfter.current;
+    if (wanted === undefined) return;
+    const target = wanted === "keep" ? keepRef.current : wanted === "reset" ? resetRef.current : null;
+    // A control that is not there yet waits for the commit that draws it; the tabpanel is always there.
+    if (target !== null) focusWithRing(target);
+    else if (wanted === "panel") focusPanel();
+    else return;
+    focusAfter.current = undefined;
+  });
+  // The Roles tab reads the recorded window, so the pins source never outlives the toggle or the tab.
+  useEffect(() => () => model.coverage.setSource("Recorded"), [model]);
+  // A reset that has nothing left to discard (another reset, a source change) cannot stay half asked.
+  const resettable = canReset(coverage);
+  useEffect(() => {
+    if (!resettable) setConfirming(false);
+  }, [resettable]);
+
+  const tree = treeOf(snapshot);
+  const overlay = useMemo(() => (coverageOn && tree !== undefined ? coverageOverlay(coverage, tree) : undefined), [coverageOn, coverage, tree]);
 
   if (snapshot._tag === "Empty") {
     return (
@@ -185,6 +296,16 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyEx
       </p>
     );
   }
+
+  const showCoverage = coverageOn && snapshot.view === "Tree";
+  const toggle = (): void => {
+    if (coverageOn) {
+      model.coverage.setSource("Recorded");
+      setConfirming(false);
+    }
+    setCoverageOn(!coverageOn);
+  };
+  const row = showCoverage ? coverageRow(coverage, snapshot.tree, dropTotal(ledger), confirming && resettable) : undefined;
 
   return (
     <div className="qd-explorer" data-testid="qadi-policies" ref={root}>
@@ -209,14 +330,36 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyEx
             {snapshot.shown.value.label} is no longer in the log
           </div>
         ) : null}
-        <Toolbar snapshot={snapshot} session={session} idBase={idBase} />
+        <Toolbar snapshot={snapshot} session={session} idBase={idBase} coverageOn={coverageOn} onCoverage={toggle} />
+        {row === undefined ? null : (
+          <CoverageRow
+            row={row}
+            resetRef={resetRef}
+            keepRef={keepRef}
+            onSource={(source) => model.coverage.setSource(source)}
+            onAsk={() => {
+              focusAfter.current = "keep";
+              setConfirming(true);
+            }}
+            onKeep={() => {
+              focusAfter.current = "reset";
+              setConfirming(false);
+            }}
+            onConfirm={() => {
+              model.coverage.reset();
+              announce(coverageText.reset.done);
+              focusAfter.current = "panel";
+              setConfirming(false);
+            }}
+          />
+        )}
         <DepthLine depth={snapshot.depth} />
         {snapshot.view === "Json" ? (
           <JsonView snapshot={snapshot} session={session} />
         ) : snapshot.view === "Diff" ? (
           <DiffPanel model={model} idBase={idBase} announce={announce} />
         ) : (
-          <PolicyTree node={inspect(snapshot.tree, undefined)} showStatus={false} />
+          <PolicyTree node={inspect(snapshot.tree, undefined)} showStatus={false} coverage={overlay} />
         )}
       </div>
     </div>

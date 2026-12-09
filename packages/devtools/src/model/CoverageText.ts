@@ -44,6 +44,8 @@ export interface CoverageText {
   readonly noPin: string;
   /** The nodes the bound left untracked, and the bound. */
   readonly bounded: (omitted: number, bound: number) => string;
+  /** The revisions the bound shed: how many went, and how many it keeps. */
+  readonly revisionsBounded: (omitted: number, kept: number) => string;
   /** The drop short form as replay words it, with `this session`; never a zero for a count that is unknown. */
   readonly drops: (total: DropTotal) => string;
   /** What a node's description says of how often it was reached, for each source. */
@@ -90,6 +92,8 @@ export const coverageText: CoverageText = {
   noPin: "No asserted pin asks about this policy.",
   bounded: (omitted, bound) =>
     `${nodes(omitted)} ${plural(omitted, "is", "are")} not tracked: coverage is bounded at ${nodes(bound)} per revision.`,
+  revisionsBounded: (omitted, kept) =>
+    `${count(omitted)} older ${plural(omitted, "revision", "revisions")} ${plural(omitted, "is", "are")} not tracked: coverage keeps the latest ${count(kept)} ${plural(kept, "revision", "revisions")}.`,
   drops: (total) =>
     total._tag === "Exact"
       ? total.count === 0

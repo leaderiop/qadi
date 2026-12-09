@@ -297,6 +297,17 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-diff-partial { margin-left: var(--qd-space-xs); }`,
   `.qd-diff-node-lines { margin: var(--qd-space-sm) 0; padding: 0; list-style: none; overflow-wrap: anywhere; }`,
   `.qd-explorer-over { margin-left: var(--qd-space-xs); }`,
+  `.qd-coverage-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-sm); }`,
+  `.qd-coverage-row > .qd-explorer-group { flex: none; }`,
+  `.qd-coverage-summary { flex: 1 1 24ch; min-width: 0; overflow-wrap: anywhere; }`,
+  `.qd-coverage-line { margin: 0 0 var(--qd-space-sm); overflow-wrap: anywhere; }`,
+  `.qd-cov--reached { background: var(--qd-reached); }`,
+  `.qd-cov-swatch { display: inline-block; flex: none; width: var(--qd-space-sm); height: var(--qd-space-sm); margin-right: var(--qd-space-xs); vertical-align: baseline; }`,
+  `.qd-cov--reached > .qd-cov-swatch { background: var(--qd-muted); }`,
+  `.qd-cov--unreached > .qd-cov-swatch { border: 1px solid var(--qd-border-strong); background: repeating-linear-gradient(135deg, var(--qd-border-strong) 0 1px, transparent 1px var(--qd-space-xs)); }`,
+  `@media (forced-colors: active) { .qd-cov--reached > .qd-cov-swatch { background: transparent; border: 1px solid CanvasText; } .qd-cov--unreached > .qd-cov-swatch { background: transparent; border: 1px dashed CanvasText; } }`,
+  `.qd-never-asked { margin-top: var(--qd-space-lg); }`,
+  `.qd-never-asked ul { margin: 0 0 var(--qd-space-sm); padding: 0; list-style: none; }`,
   `.qd-explorer-json { width: 100%; min-height: 160px; }`,
   `@container (width < 560px) { .qd-explorer { flex-direction: column; } .qd-rail { width: auto; max-height: 96px; border-right: 0; border-bottom: 1px solid var(--qd-border); } }`,
   // Led by the compare label, not an explorer rule: the rail's own `< 560px` line above is pinned as the only line that starts with one.
@@ -360,9 +371,15 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-stop-reason { margin: var(--qd-space-sm) 0 0; padding: var(--qd-space-sm); max-height: 96px; overflow: auto; background: var(--qd-surface); border: 1px solid var(--qd-border); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.label)}px; white-space: pre-wrap; overflow-wrap: anywhere; }`,
 ];
 
+/**
+ * The shade of a node some decision reached (ADR-QD-247): the text colour at 6% over the surface, declared once on the
+ * root so it follows both themes and the system preference from the tokens it is made of, with no token of its own.
+ */
+const REACHED = `--qd-reached: color-mix(in srgb, var(--qd-text) 6%, var(--qd-surface));`;
+
 /** The one stylesheet: reset, tokens for both themes, the focus ring, wrapping, motion, the shell, the log and the lens. */
 export const ISLAND_CSS: string = [
-  `:host { all: initial; font-family: ${FONT_FAMILY}; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; line-height: 1.5; color: var(--qd-text); box-sizing: border-box; color-scheme: light dark; ${scale} ${sizes} ${declarations(DARK)} }`,
+  `:host { all: initial; font-family: ${FONT_FAMILY}; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; line-height: 1.5; color: var(--qd-text); box-sizing: border-box; color-scheme: light dark; ${scale} ${sizes} ${declarations(DARK)} ${REACHED} }`,
   `*, *::before, *::after { box-sizing: inherit; }`,
   `@media (prefers-color-scheme: light) { ${FOLLOWS_SYSTEM} { ${declarations(LIGHT)} } }`,
   `:host([data-theme="light"]) { color-scheme: light; ${declarations(LIGHT)} }`,
