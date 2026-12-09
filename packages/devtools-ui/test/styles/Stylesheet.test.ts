@@ -217,6 +217,12 @@ describe("the stylesheet's rules (DVISL-03, ADR-QD-242)", () => {
     expect(declarationsOf(ISLAND_CSS, ".qd-pins-draft-tally").get("flex-basis")).toBe("100%");
   });
 
+  it("draws the island's new counts in tabular numerals, so a running count does not jitter", () => {
+    for (const selector of [".qd-pins-tally", ".qd-pins-draft-tally", ".qd-diff-summary", ".qd-diff-run", ".qd-replay", ".qd-coverage-row"]) {
+      expect(declarationsOf(ISLAND_CSS, selector).get("font-variant-numeric"), selector).toBe("tabular-nums");
+    }
+  });
+
   it("draws the destructive button in deny ink and border on the raised fill, and the fail edge after the card's own border", () => {
     const destructive = declarationsOf(ISLAND_CSS, ".qd-button--destructive");
 

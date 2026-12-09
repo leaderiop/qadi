@@ -231,6 +231,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-pins-header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); padding: var(--qd-space-sm); background: var(--qd-raised); border-bottom: 1px solid var(--qd-border); }`,
   `.qd-pins-tally, .qd-pins-draft-tally { margin: 0; }`,
   `.qd-pins-draft-tally { flex-basis: 100%; }`,
+  `.qd-pins-tally, .qd-pins-draft-tally, .qd-diff-summary, .qd-diff-run, .qd-replay, .qd-coverage-row { font-variant-numeric: tabular-nums; }`,
   `.qd-pins-list { margin: 0; padding: 0; list-style: none; }`,
   `.qd-pin { display: flex; flex-direction: column; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-lg); }`,
   `.qd-pin--fail { border-left: 3px solid var(--qd-warn); }`,
