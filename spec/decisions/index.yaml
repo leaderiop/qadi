@@ -814,3 +814,7 @@ entries:
     file: "247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md"
     title: "Policy work: pins, export as a test, a diff witnessed by evaluation, impact replay from recorded leaf verdicts, and session coverage"
     status: "Accepted — amends ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241"
+  - id: "ADR-QD-248"
+    file: "248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md"
+    title: "Exploring: a matrix and who-can in the sealed environment, port faults as scripted doubles, and a development-only sandbox"
+    status: "Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241"
