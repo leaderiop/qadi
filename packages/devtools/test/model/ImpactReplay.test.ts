@@ -5,8 +5,12 @@
  * decisions only.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
+import * as Tracer from "effect/Tracer";
 import {
   Failed,
   MissingResource,
@@ -25,18 +29,24 @@ import {
   policyHashOf,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
+import { collectingTracer } from "@qadi/testing";
 import {
+  REPLAY_CHUNK,
   REPLAY_FLIP_BOUND,
   ReplayResult,
   impactReplay,
   impactReplayPlan,
   replayAgainst,
 } from "../../src/model/ImpactReplay.ts";
+import type { ReplayPass } from "../../src/model/ImpactReplay.ts";
 import { UnreplayableReason, replaySeed } from "../../src/model/ReplaySeed.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { editorReads } from "../coverageFixtures.ts";
 import { decisionRecord, obligationRecord } from "../helpers.ts";
 import { decisionOf, entriesOf, recorded } from "../replayFixtures.ts";
+
+const evaluations = (spans: ReadonlyArray<Tracer.Span>): number =>
+  spans.filter((span) => span.name === "qadi.evaluate").length;
 
 const base: Policy = hasRole("editor");
 
@@ -221,5 +231,92 @@ describe("the report's flips", () => {
       const plan = impactReplayPlan({ policy: base }, []);
       const report = yield* impactReplay(base, plan);
       assert.deepStrictEqual([report.calibrated, report.window], [0, undefined]);
+    }));
+});
+
+describe("the two passes", () => {
+  const many = (count: number) =>
+    Effect.forEach(Array.from({ length: count }, (_, index) => index), (index) =>
+      recorded(base, editorReads, { evaluationId: `ev-${String(index)}`, at: index }),
+    );
+
+  it.effect("calibrates every record before the draft runs on any, reporting each pass's progress per chunk", () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.Span> = [];
+      const plan = impactReplayPlan({ policy: base }, entriesOf(yield* many(120)));
+      const seen: Array<readonly [string, number, number, number]> = [];
+      let frames = 0;
+
+      const report = yield* impactReplay(not(base), plan, {
+        chunk: 50,
+        frame: Effect.sync(() => {
+          frames += 1;
+        }),
+        progress: (pass, done, total) => seen.push([pass, done, total, evaluations(spans)]),
+      }).pipe(Effect.provide(collectingTracer(spans)));
+
+      // Pass one over every record, then pass two over the calibrated count; at pass one's last report
+      // only the 120 calibration runs have happened, and every later one adds draft runs.
+      assert.deepStrictEqual(seen, [
+        ["Calibration", 50, 120, 50],
+        ["Calibration", 100, 120, 100],
+        ["Calibration", 120, 120, 120],
+        ["Replay", 50, 120, 170],
+        ["Replay", 100, 120, 220],
+        ["Replay", 120, 120, 240],
+      ]);
+      assert.strictEqual(frames, 6);
+      assert.deepStrictEqual([report.calibrated, report.changed], [120, 120]);
+    }));
+
+  it.effect("runs pass two over the calibrated records only", () =>
+    Effect.gen(function* () {
+      const gate = not(hasAttribute("clearance", gte(5)));
+      const reproduces = yield* recorded(gate, { subject: { id: "alice" }, action: "read" }, { evaluationId: "ev-ok" });
+      const refused = yield* recorded(gate, { subject: { id: "bob", attributes: { clearance: 1 } }, action: "read" }, { evaluationId: "ev-no" });
+      const plan = impactReplayPlan({ policy: gate }, entriesOf([reproduces, refused]));
+      const seen: Array<readonly [ReplayPass, number, number]> = [];
+
+      yield* impactReplay(gate, plan, { chunk: 1, progress: (pass, done, total) => seen.push([pass, done, total]) });
+
+      assert.deepStrictEqual(seen, [
+        ["Calibration", 1, 2],
+        ["Calibration", 2, 2],
+        ["Replay", 1, 1],
+      ]);
+    }));
+
+  it.effect("chunks by the measured size when none is given", () =>
+    Effect.gen(function* () {
+      const plan = impactReplayPlan({ policy: base }, entriesOf(yield* many(60)));
+      const done: Array<number> = [];
+
+      yield* impactReplay(base, plan, { progress: (pass, count) => (pass === "Calibration" ? done.push(count) : 0) });
+
+      assert.strictEqual(REPLAY_CHUNK, 25);
+      assert.deepStrictEqual(done, [25, 50, 60]);
+    }));
+
+  it.effect("runs no draft once pass one is interrupted after its first chunk", () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.Span> = [];
+      const plan = impactReplayPlan({ policy: base }, entriesOf(yield* many(120)));
+      const atFrame = yield* Deferred.make<void>();
+      const passes: Array<string> = [];
+
+      const run = yield* Effect.forkChild(
+        impactReplay(not(base), plan, {
+          chunk: 50,
+          frame: Deferred.succeed(atFrame, undefined).pipe(Effect.andThen(Effect.never)),
+          progress: (pass) => passes.push(pass),
+        }).pipe(Effect.provide(collectingTracer(spans))),
+      );
+      yield* Deferred.await(atFrame);
+      const exit = yield* Fiber.interrupt(run).pipe(Effect.andThen(Fiber.await(run)));
+
+      assert.isTrue(Exit.isFailure(exit));
+      // One chunk of calibration runs and not one more evaluation: no draft ran.
+      assert.strictEqual(evaluations(spans), 50);
+      assert.deepStrictEqual(passes, ["Calibration"]);
     }));
 });
