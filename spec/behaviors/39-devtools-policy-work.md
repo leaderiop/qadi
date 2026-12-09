@@ -5,28 +5,30 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-39                                    |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-12-08                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
+> | Change History | 1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
 
 _Previous: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
 ---
 
 A policy author can pin the checks they care about, export them as tests, see what a draft would newly allow, replay it against
-recorded decisions, and see what the session never exercised ([ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md)). This document states what Phase 125 builds, in the order its
-plans build it: pins and their storage, badge, assertion and draft badge, the `Pins` tab; export as a test; the semantic policy
+recorded decisions, and see what the session never exercised ([ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md)). This document states what Phase 125 built, in the order its
+plans built it: pins and their storage, badge, assertion and draft badge, the `Pins` tab; export as a test; the semantic policy
 diff; impact replay; and coverage with the roles and permissions never asked about.
 
-**This revision states the behaviour as decided, before any code exists.** The phase's records plan rewrites each section as built,
-from the code and its tests and not from the plans, as file 38 was; until then a signature here is a statement of intent and sits in
-a `ts` fence, which is not compiled, and no `typescript` or `tsx` fence appears before the code it calls exists. The five sections on
-impact replay (BEH-QD-1010 to BEH-QD-1014) and INV-QD-495 belong to the one unit the phase may stop: they are opened by a replay-source
-spike judged against criteria committed before any spike code, and they are rewritten as built only if replay shipped, or marked
-stopped, pending the owner's decision, if a criterion was missed (ADR-QD-247, "Pre-registered criteria").
+**This revision states the behaviour as built**, from the code and its tests and not from the plans, as file 38 does. A fence
+whose example calls the real API is `typescript` and is compiled by `scripts/check-doc-examples.mjs`; a signature listing or a
+fragment stays `ts`. Where the code differs from what the plans decided, this document states the code: the plans' wording survives
+only in the decision record. The five sections on impact replay (BEH-QD-1010 to BEH-QD-1014) and INV-QD-495 were the one unit the
+phase might stop. The replay-source spike missed a pre-registered criterion and its verdict read `stops`, and the owner decided on
+2026-12-09 to ship the replay as measured ([ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md),
+"Owner decision"): so those sections state what shipped, including its measured reach, which is that a record the seed cannot
+reproduce reads `Unreplayable` and is never answered.
 
 **Nothing here computes a verdict.** Every verdict, every re-run and every question the diff and replay ask is core's `evaluate`
 through `simulate` under `Fixtures`, inside the sealed simulation environment
@@ -44,20 +46,20 @@ nothing (INV-QD-478).
 > **Invariant:** [INV-QD-490](../invariants.md#inv-qd-490-the-pin-store-is-read-only-through-untrusteddecoder-and-a-refused-store-is-never-overwritten), [INV-QD-491](../invariants.md#inv-qd-491-pins-the-diff-and-replay-evaluate-only-through-simulate-under-fixtures-no-host-port-is-reached-and-no-sink-or-cache-is-written)
 
 ```ts
-// packages/devtools/src/model/Pins.ts, public from "@qadi/devtools"
+// packages/devtools/src/model/Pins.ts, public from "@qadi/devtools"; `Pin` is the decoded type of the schema `PinWire`
 export interface Pin {
   readonly id: number; // a counter in the pin store, never a random value
-  readonly label: string; // by default `{subject} · {action} · {resource}`
+  readonly label: string; // by default `{subject} · {action} · {resource}`, the resource by its id, else its type
   readonly policy: PinPolicy;
-  readonly input: SimulationInput; // subject id, roles, permissions, attributes, action, resource, fixture rows
+  readonly input: SimulationInput; // as data: subject id, roles, permissions, attributes, action, resource, fixture rows
   readonly expectation?: PinExpectation;
   readonly origin: PinOrigin;
   readonly capturedFrom?: "Live" | "Snapshot"; // the pin holds the form's fixtures, never the captured answers
-  readonly unseeded: ReadonlyArray<string>; // the fields a record's replay left unseeded
+  readonly unseeded?: ReadonlyArray<SimulationField>; // the fields a record's replay left unseeded; absent for a Simulator pin
 }
 export type PinPolicy = Data.TaggedEnum<{
   Named: { readonly name: string; readonly pinnedAt: string }; // the name and the hash it was pinned at, no body
-  Inline: { readonly policy: Policy }; // a policy no catalogue names
+  Inline: { readonly policy: Policy }; // a policy no catalogue declares, or one with no hash
 }>;
 export type PinOrigin = Data.TaggedEnum<{
   Simulator: {};
@@ -65,6 +67,8 @@ export type PinOrigin = Data.TaggedEnum<{
   Lens: { readonly decisionId: string };
 }>;
 export type PinExpectation = "Allow" | "Deny";
+export type PinAssertion = "Pass" | "Fail";
+// package-private: PIN_BOUND = 200, PIN_TEXT_BOUND = 1_000_000, makePin, PinParts, PinCommandResult
 ```
 
 ```
@@ -72,28 +76,41 @@ REQUIREMENT: A `Pin` MUST be a question the Simulator could run plus where it ca
              a core `Question`, an answer a `Live` or `Snapshot` run captured, or the body of a named policy. A pin made from a
              `Live` or `Snapshot` run MUST pin the form's fixtures and MUST say so (`capturedFrom`), in the pin and in the
              announcement. `PinPolicy.Named` MUST hold the name and the hash it was pinned at and no body, because a pin is meant
-             to run against the current revision of its name; `Inline` MUST be used only for a policy no catalogue and no
-             record's `policyRef` names.
+             to run against the current revision of its name, and MUST be made only when the catalogue the host passed declares
+             the policy under a name and the policy has a hash (`policyHashOf`); every other pin MUST be `Inline`.
 
-REQUIREMENT: There MUST be three ways in, each making a pin from a question and not from a result. "Pin" on the Simulator's
-             current question pins it as the form holds it and needs no run. "Pin" on a Log row or its Inspector pins
-             `replayInput(entry)` and MUST state the fields the replay left unseeded (`unseededByReplay`) on the pin; once the
-             replay source lands a record that calibrates is pinned from `replaySeed(entry)` instead, with the unseeded fields
-             that seed leaves. "Pin" in the lens popover pins the gate's linked decision exactly as the Log row does, and a gate
-             with no linked decision MUST offer no pin.
+REQUIREMENT: A pin's input MUST be data. Every attribute and resource value MUST pass `encodeResourceWire`, and a question holding a
+             value JSON cannot carry (a bigint, a non-finite number, a function), or one that would not read back from its own
+             stored text, MUST be refused as `NotJson` and no pin made. A decoded pin's `input` MUST run through `simulate`
+             without conversion.
 
-REQUIREMENT: A pin's id MUST come from a counter in the pin store (no random value, AGENTS.md section 6) and MUST continue past
-             the largest id of the pins read from storage, so two pins never share an id. The pin list MUST be bounded by
-             `PIN_BOUND` (200): a pin past the bound MUST be refused with the bound stated in the announcement, and no existing
+REQUIREMENT: There MUST be three ways in, each making a pin from a question and not from a result, answering `PinCommandResult`
+             (`Pinned`, `Full`, `NotJson` or `TooLong`, a refusal never dropping a pin). `pinSimulator` pins the Simulator's current
+             question as the form holds it, needs no run and answers nothing while the Simulator holds no policy. `pinEntry` pins a
+             Log row's `replayInput(entry)` under origin `Decision`, listing in `unseeded` the fields the replay left unseeded
+             (`unseededByReplay`); the pin MUST exist at once, and when the record's seed then calibrates (BEH-QD-1010) the same
+             pin MUST take the seeded input under the same id, with no `unseeded`, and run again like an edited pin. `pinGate`
+             pins a gate's linked decision exactly as the Log row does, under origin `Lens`; a gate with no linked decision
+             offers no pin.
+
+REQUIREMENT: A pin's id MUST come from a counter in the pin store (no random value, AGENTS.md section 6) and MUST continue past the
+             largest id of the pins read from storage, so two pins never share an id. The list MUST be bounded by `PIN_BOUND`
+             (200): a pin past the bound MUST answer `Full { bound }` with the bound stated in the announcement, and no existing
              pin MUST be dropped to make room.
 
-REQUIREMENT: `PinWire` MUST be the one public codec of a pin, a schema whose decoded type is `Pin`, with a policy body decoded
-             through core's policy schema and never a hand-written reader (AGENTS.md section 7), so Phase 127's pins resource
-             decodes the same value. Nothing in a pin MUST hold a `Question`, and a test MUST pin that by type.
+REQUIREMENT: `PinWire` MUST be the one public codec of a pin, a schema whose decoded type is `Pin` and which is closed at every
+             level, with a policy body decoded through core's policy schema and never a hand-written reader (AGENTS.md section
+             7), so Phase 127's pins resource decodes the same value. Nothing in a pin MUST hold a `Question`: a pin's `input` is typed
+             as, and a test assigns it to, a `SimulationInput`.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+A decoded pin is a plain object, so a test compares pins with `deepStrictEqual` and not `Equal.equals`. The three ways in, the
+`Named` rule (a pin is named only by a catalogue-declared policy), the label, the bound and the refusals are pinned by
+`packages/devtools/test/model/Pins.test.ts` (`makePin`, the default label, the type that a pin's input is a `SimulationInput`),
+`packages/devtools/test/model/PinSession.test.ts` (the commands and the origins, the replay upgrade is
+`packages/devtools/test/model/ReplaySeedUpgrade.test.ts`) and `packages/devtools/test/model/DockModel.pins.test.ts` (a declared policy
+is pinned by its name, any other by its body). The public names are held by `packages/devtools/test/surface.test.ts` and
+`packages/devtools/test/surface.tst.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-995: Pins are stored per origin under one key, read once through `untrustedDecoder`, and a refused store is never overwritten
@@ -104,7 +121,7 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 
 ```ts
 // packages/devtools/src/model/Pins.ts, public from "@qadi/devtools"
-export type PinStorageMode = "Browser" | "Tab"; // localStorage under `development`, sessionStorage under every other `#mount` condition
+export type PinStorageMode = "Browser" | "Tab"; // localStorage under the eager mount, sessionStorage under the on-demand one
 export type PinStorageRead = Data.TaggedEnum<{
   Empty: {};
   Stored: { readonly pins: ReadonlyArray<Pin> };
@@ -121,39 +138,83 @@ export type PinStorageRefusal = Data.TaggedEnum<{
 }>;
 export interface PinStorage {
   readonly mode: PinStorageMode;
-  readonly read: Effect.Effect<PinStorageRead>;
-  readonly write: (pins: ReadonlyArray<Pin>) => Effect.Effect<void>;
-  readonly clear: Effect.Effect<void>;
+  readonly read: () => PinStorageRead; // synchronous, so a model command stays one call
+  readonly write: (pins: ReadonlyArray<Pin>) => PinStorageRead; // stores in the page and holds the list in the mount
+  readonly hold: (pins: ReadonlyArray<Pin>) => void; // holds the list in the mount only
+  readonly held: () => ReadonlyArray<Pin>; // the list last written or held, so a rebuilt model starts from it
+  readonly clear: () => PinStorageRead;
 }
 export const PinWire: Schema.Codec<Pin, PinWireEncoded>;
 export const decodeStoredPins: (text: string | null) => PinStorageRead; // never throws
 export const encodeStoredPins: (pins: ReadonlyArray<Pin>) => string; // the envelope `{ v: 1, pins }`
-// package-private: PIN_BOUND = 200, PIN_TEXT_BOUND = 1_000_000
+// packages/devtools-ui/src/PinStorage.ts, package-private: makePinStorage(mode): Effect<PinStorage>, PINS_KEY = "qadi:devtools-ui:pins"
 ```
 
 ```
-REQUIREMENT: The island MUST keep pins under one key, `qadi:devtools-ui:pins`, separate from the preferences key, as a versioned
-             envelope `{ v: 1, pins }`, written on every pin change and read once at mount. `decodeStoredPins` MUST be the only
-             reader. It MUST check the text length against `PIN_TEXT_BOUND` before any parse (`TooLong`), decode only through
-             core's `untrustedDecoder` with `unknownKeys: "refuse"`, the depth guard and closed literals (`NotJson`, `TooDeep`,
-             `Malformed`, `OtherVersion` for a version other than 1), and check the count against `PIN_BOUND` (`TooMany`). It MUST
-             answer a value and MUST NOT throw, whatever the text.
+REQUIREMENT: The island MUST keep pins under one key, `qadi:devtools-ui:pins`, separate from the preferences key (the island's two
+             keys), as a versioned envelope `{ v: 1, pins }`, written on every pin change and read once at mount.
+             `decodeStoredPins` MUST be the only reader. It MUST answer `Empty` for `null`, check the text length against
+             `PIN_TEXT_BOUND` before any parse (`TooLong`), decode only through core's `untrustedDecoder` with
+             `unknownKeys: "refuse"`, the depth guard and closed literals (`NotJson`, `TooDeep`, `Malformed`, and `OtherVersion`
+             for a version other than 1, answered before the strict decode so a newer build's envelope never reads as
+             malformed), and refuse a list over `PIN_BOUND` whole (`TooMany`), never trimming it. It MUST answer a value and
+             MUST NOT throw, whatever the text, and `__proto__` and `constructor` keys MUST read as `Malformed` and leave
+             `Object.prototype` alone.
 
 REQUIREMENT: A stored value that does not decode MUST be `Unreadable { reason }` and the dock MUST write nothing over it until the
-             viewer chooses "Clear stored pins", so a newer build's pins are not destroyed by an older one. Pins added meanwhile
-             live in memory until the dock closes, and the dock MUST say so.
+             viewer chooses "Clear stored pins", so a newer build's pins are not destroyed by an older one: while the store is
+             `Unreadable` or `Unavailable` a pin change goes to `hold`, and only `clearStored` reaches the page's value (the pins
+             in memory are kept and the next change writes version 1). `write` MUST itself refuse to touch the page in those two
+             states, so the guard does not rest on the session alone. Pins added meanwhile live in memory until the dock closes,
+             and the dock MUST say so. A list whose encoding would pass `PIN_TEXT_BOUND` MUST be refused (`TooLong`) and nothing
+             written, so the writer never stores what `decodeStoredPins` would refuse.
 
-REQUIREMENT: The mount, not the code, MUST choose the backend: `localStorage` under the `development` condition (`Browser`) and
-             `sessionStorage` under every other condition (`Tab`), passed in as a `PinStorage`. Nothing MUST read an environment
-             at run time. Storage access MUST run in `Effect.try`: a blocked or throwing storage MUST read as `Unavailable`,
-             leave an empty and working pin list, and the dock MUST say the pins will not be kept.
+REQUIREMENT: The mount, not the code, MUST choose the backend: `mountIsland` takes it as a required fourth parameter,
+             `mountDevtools` (the eager mount, loaded under the `development` condition) passes `"Browser"`
+             (`localStorage`) and `mountOpened` (the on-demand mount, every other condition) passes `"Tab"`
+             (`sessionStorage`). The storage MUST be built once per mount and handed to every run's `makeDockModel`, so a
+             subject rebuild starts from the list the mount holds. Nothing MUST read an environment at run time. Storage access
+             MUST run in `Effect.try`: a blocked or throwing storage, a missing backend or a rejected write (quota) MUST read as
+             `Unavailable { detail }`, leave a working pin list, and the dock MUST say the pins will not be kept.
 
 REQUIREMENT: No pin MUST be stored under a key derived from the subject, and no pin MUST be stored outside the one key. There MUST
-             be no pins file and no server-side storage in this phase.
+             be no pins file and no server-side storage in this phase. A model built without a `pinStorage` MUST keep its pins
+             in memory (mode `Tab`, reading `Empty`).
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
+```typescript
+import { hasRole } from "@qadi/core";
+import { decodeStoredPins, encodeStoredPins } from "@qadi/devtools";
+import type { Pin } from "@qadi/devtools";
 
+const pin: Pin = {
+  id: 1,
+  label: "alice · edit · doc-1",
+  policy: { _tag: "Inline", policy: hasRole("editor") },
+  input: { subject: { id: "alice", roles: ["editor"] }, action: "edit", resource: { id: "doc-1" } },
+  expectation: "Allow",
+  origin: { _tag: "Simulator" },
+};
+
+// The envelope the island writes, and what reading it back gives: the same pin.
+export const stored = encodeStoredPins([pin]);
+export const read = decodeStoredPins(stored);
+
+// A newer build's envelope is refused by name, never read as malformed and never overwritten.
+export const newer = decodeStoredPins('{"v":2,"pins":[]}');
+export const refusal = newer._tag === "Unreadable" ? newer.reason._tag : "readable";
+```
+
+The decode's refusals (a forged envelope, a deep nest, an oversized text, a `__proto__` key, the bound) are pinned by
+`packages/devtools/test/model/Pins.storage.test.ts`; the write guard, the held list and `clearStored` by
+`packages/devtools/test/model/PinSession.test.ts` (the storage rules, the stored text bound) and
+`packages/devtools/test/model/PinSession.sealed.test.ts`; and the island's storage by `packages/devtools-ui/test/PinStorage.test.ts`
+(hostile, newer and blocked stores, each left byte for byte as it was until cleared), `packages/devtools-ui/test/Mount.test.ts` (a pin
+made in a mounted dock is stored under the key and is there after the next mount, in `localStorage`),
+`packages/devtools-ui/test/OnDemand.test.ts` (the on-demand mount writes `sessionStorage` only) and
+`packages/devtools-ui/test/SubjectRebuild.test.ts` (a rebuild keeps the pins, stored or held). Specified in
+[ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md),
+which amends [ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md)'s one storage key to two.
 ---
 
 ## BEH-QD-996: A pin's badge is one closed state, and only an edit that touches the pin re-runs it, through `simulate` under `Fixtures`
@@ -168,37 +229,51 @@ export type PinBadge = Data.TaggedEnum<{
   Pending: {};
   Allowed: { readonly fields: ReadonlyArray<string> | undefined; readonly obligations: ReadonlyArray<string> };
   Denied: {};
-  Failed: { readonly error: string }; // the error's tag, never a denial
+  Failed: { readonly error: string }; // the error's tag, never a denial; "Defect" for a run that died
   Unresolved: { readonly reason: PinUnresolvedReason };
 }>;
 export type PinUnresolvedReason = Data.TaggedEnum<{
-  UnknownPolicy: { readonly name: string }; // no catalogue or log entry names it yet
-  UndecodablePolicy: { readonly reason: string };
-  CannotRun: { readonly reason: "NoAction" };
+  UnknownName: { readonly name: string }; // no sighting carries a policy of that name yet
+  Undecodable: { readonly detail: string }; // an inline body that no longer reads as a policy
+  CannotRun: { readonly detail: string }; // the question has no action
 }>;
 ```
 
 ```
 REQUIREMENT: A pin MUST run through `simulate` under `Fixtures` with its own input and the `deterministic` clock, never under `Live`
-             and never under `Snapshot`, sequentially, through one stated run owned by the pin store (`makeStatedRun`). It MUST
-             cause no I/O. The badge MUST be exactly one of `Pending`, `Allowed`, `Denied`, `Failed` and `Unresolved`: `Failed`
-             is a failed evaluation and MUST NOT be shown as a denial, and `Unresolved` is a named policy no catalogue or sighting
-             knows yet, an inline body that no longer decodes, or a pin whose question cannot run.
+             and never under `Snapshot`, sequentially, one pin at a time through one stated run (`makeStatedRun`) the pin session
+             owns, each in its own span, and a badge MUST be written only through the run's guard so a run whose scope has ended
+             writes nothing. It MUST cause no I/O. The badge MUST be exactly one of `Pending`, `Allowed`, `Denied`, `Failed` and
+             `Unresolved`: `Failed` is a failed evaluation (its error's tag, or `Defect` for a run that died) and MUST NOT be
+             shown as a denial, and `Unresolved` is a named policy no sighting knows yet (`UnknownName`), an inline body that no
+             longer decodes (`Undecodable`), or a question with no action (`CannotRun`); an unresolved pin MUST be marked done
+             and never run.
 
-REQUIREMENT: Exactly these MUST re-run a pin: the pin itself changing (its input or its expectation); the content of the policy it
-             names changing (the name resolves to a revision whose `policyHashOf` differs from the hash it last ran against,
-             including its first resolution after a reload); and the explorer's draft of that policy changing. A pin on another
-             policy MUST keep its result, and a test MUST count the runs. A source change and hydration MUST re-run nothing,
-             because a pin carries its own subject and runs only against fixtures. A new `subjectKey` closes the run (ADR-QD-245),
-             so the next run's pin session runs each pin once on its first resolution, as after a reload.
+REQUIREMENT: A named pin MUST resolve to the first sighting whose label equals the name, which is the name's newest revision. Exactly
+             these MUST re-run a pin: the pin itself changing (its input or its expectation); the hash `policyHashOf` gives the
+             policy it resolves to differing from the hash it last ran against (including its first resolution after a reload);
+             and the explorer's draft of that policy changing. The run's key is the policy's hash, the pin's input identity and
+             its expectation. A pin on another policy MUST keep its result (its badge object stays the same), and a test
+             MUST count the runs. A sighting tick that leaves a policy's hash alone, a rename, a source change and hydration
+             MUST re-run nothing, because a pin carries its own subject and runs only against fixtures. An edit while a run is
+             in flight needs no restart: the session picks its next pin from the state as it is then, and the result of a pin whose
+             key moved meanwhile is dropped and the pin picked again. A model rebuilt for another subject (ADR-QD-245) starts from
+             the list the mount holds and runs each pin once on its first resolution, as after a reload.
 
 REQUIREMENT: A pin run MUST write no decision and no cache entry and MUST reach no host port: a test MUST run a pin with a real
              sink, a real cache and a counting port layer in scope and find the sink and the cache untouched and no port called.
-             The `AgreementFeature` union MUST gain `pins`, whose runner asserts a pin's badge equals `evaluate` of its question.
+             The `AgreementFeature` union MUST gain `pins`, whose runner asserts a pin's badge equals `evaluate` of its question
+             (18 comparisons: the corpus's 20 questions less the replaced-port ones and the ones that cannot be keyed).
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The re-run rules are pinned by `packages/devtools/test/model/PinSession.runs.test.ts` (a new revision of one policy runs only its
+pins and the other's keep their badge objects; the same hash again, an expectation and a rename; a name no sighting knows; a draft
+runs only the pins it touches, once), the badges and the unresolved reasons by `packages/devtools/test/model/PinSession.test.ts`,
+the sealed run by `packages/devtools/test/model/PinSession.sealed.test.ts` (a real sink and cache and a counting port layer),
+the `pins` agreement member by `packages/devtools/test/agreement/Agreement.test.ts`
+(with `packages/devtools/test/agreement/runners.ts`), and the model's own bounds row by `packages/devtools/test/model/ModelBounds.test.ts`.
+The dock model's stores are counted in [BEH-QD-700](./28-devtools-screens.md#beh-qd-700-the-dock-models-stores-are-listed-once) (`pins` is Ring 200, `storedPins` is Ring 1,000,000).
+Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-997: A pin with an expectation is an assertion, and the tally counts passes, failures, pending, unresolved and unasserted pins
@@ -217,23 +292,31 @@ export interface PinTally {
   readonly unresolved: number;
   readonly unasserted: number;
 }
-// packages/devtools/src/model/PinsText.ts: `pinsText.tally(tally)` is "12 ok · 1 fail" with the other non-zero counts after it
+// packages/devtools/src/model/PinsText.ts: `pinsText.tally(tally)` is "12 ok · 1 fail" with the other non-zero counts after it;
+// `pinsText.assertion(assertion)` is "✓ ok" or "! fail", so a colour is never the only cue
 ```
 
 ```
 REQUIREMENT: A pin with an expectation MUST be an assertion: `Pass` when its badge is the expected verdict (`Allowed` for `Allow`,
-             `Denied` for `Deny`) and `Fail` otherwise. A `Failed` badge MUST be `Fail` with the error stated and MUST NOT be a
-             pass for an expected `Deny`. A pin with no expectation MUST have no assertion and is counted `unasserted`.
+             `Denied` for `Deny`) and `Fail` otherwise. A `Failed` badge MUST be `Fail` with the error stated, for either
+             expectation, and MUST NOT be a pass for an expected `Deny`. A pin with no expectation MUST have no assertion and is
+             counted `unasserted`.
 
 REQUIREMENT: `PinTally` MUST count `passed`, `failed`, `pending`, `unresolved` and `unasserted`, each pin once, so the five add up
              to the pin count. The sentence MUST read "{p} ok · {f} fail" and then each other count, when non-zero, in the order
-             pending, unresolved, not asserted; with no asserted pin it MUST read "{n} pins, none asserted.". The tally MUST be
-             shown in the Pins tab and in the status strip while any pin is asserted, and a pin's expectation and the tally MUST
-             NOT be presented as enforcement: enforcement stays `addGuardedRoute` and `guardApi`.
+             pending, unresolved, not asserted; with no asserted pin it MUST read "{n} pins, none asserted." (singular for one).
+             Counts MUST be read through `toLocaleString("en-US")`, so a host's locale never moves a separator. The tally MUST
+             be shown in the Pins tab and, as one status strip item, only while a pin has an expectation: the item reads
+             `Warn` for any current or draft fail, `Healthy` once something asserted holds and `Muted` while nothing asserted
+             has settled. A pin's expectation and the tally MUST NOT be presented as enforcement: enforcement stays
+             `addGuardedRoute` and `guardApi`.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The assertion and the tally are pinned by `packages/devtools/test/model/PinSession.test.ts` (an expectation, a failed badge,
+a denied pin expected to deny), `packages/devtools/test/model/PinsText.test.ts` (the tally, the strip item and the assertion
+words), `packages/devtools-ui/test/state/StatusStrip.test.ts` (the item's presence and tone) and
+`packages/devtools-ui/test/dock/PinsPanel.test.ts` (an expectation from the segment, a held-back expectation as a fail in words, a
+healthy strip item). Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-998: A held draft gives every pin it touches a second badge marked draft, with its own tally
@@ -249,19 +332,28 @@ export interface PinRow {
   readonly badge: PinBadge;
   readonly assertion?: PinAssertion;
   readonly draft?: { readonly badge: PinBadge; readonly assertion?: PinAssertion }; // present only while a draft touches the pin
+  readonly lastPolicy?: Policy; // the policy the pin last ran against, absent while it has no decided run
+  readonly lastTrace?: Trace; // and the trace that run decided with: the coverage's Pins reading counts these
 }
 ```
 
 ```
-REQUIREMENT: While the explorer holds a draft over a policy, every pin naming that policy, or, for an inline pin, holding a body
-             `Equal` to the policy the draft was made from, MUST run again against the draft and carry a second badge marked
-             "draft" with its own assertion, and the session MUST state a draft tally ("draft: 11 ok · 2 fail"). Dropping the draft
-             MUST drop every draft badge and the draft tally. The draft's badge MUST NOT replace the current badge, because a
-             draft is not the deployed policy. A pin on another policy MUST get no draft badge and MUST NOT re-run.
+REQUIREMENT: The draft's base MUST be the last policy the explorer showed without a draft (the explorer's snapshot states the draft and
+             not its base, so the session keeps it). While the explorer holds a draft, every pin whose resolved policy has the base's
+             hash MUST run again against the draft and carry a second badge marked "draft" with its own assertion, and the session
+             MUST state a draft tally ("draft: 11 ok · 2 fail"), absent, not zero, while no draft touches a pin. Dropping the draft
+             MUST drop every draft badge and the draft tally. The draft's badge MUST NOT replace the current badge, because a draft
+             is not the deployed policy. A pin on another policy MUST get no draft badge and MUST NOT re-run.
+
+REQUIREMENT: `lastPolicy` and `lastTrace` MUST be set only by the pin's own decided run, never by the draft's, so a coverage reading never
+             counts a trace against a policy it was not made from; a pin with no decided run (never run, pending after an edit, failed
+             or unresolved) MUST carry neither.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The draft badge, the draft tally and their removal are pinned by `packages/devtools/test/model/PinSession.test.ts` (a held draft) and
+`packages/devtools/test/model/PinSession.runs.test.ts` (a draft runs only the pins it touches, once), the last run by
+`packages/devtools/test/model/PinSession.test.ts` (a pin's last decided run), and the island's words and strip by
+`packages/devtools-ui/test/state/PinsView.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-999: The `Pins` tab lists each pin with its badge, expectation and actions, and the three Pin entry points make a pin
@@ -276,41 +368,65 @@ export interface PinsSnapshot {
   readonly rows: ReadonlyArray<PinRow>; // the store's order, newest last
   readonly tally: PinTally;
   readonly draftTally?: PinTally;
-  readonly storage: PinStorageRead; // what the store began with; `Empty` after a clear
+  readonly storage: PinStorageRead; // what the store holds now: what it began with, then what each write or clear answered
   readonly mode: PinStorageMode;
+  readonly editing?: { readonly id: number; readonly label: string }; // the pin the Simulator is editing
 }
 export interface PinSession extends ReadableStore<PinsSnapshot> {
-  readonly pin: (input: NewPin) => PinOutcome; // refused at PIN_BOUND, never dropping a pin
-  readonly update: (id: number, input: SimulationInput) => void; // "Update pin" in the Simulator
+  readonly pin: (parts: PinParts) => PinCommandResult; // Pinned | Full | NotJson | TooLong, never dropping a pin
+  readonly pinSimulator: () => PinCommandResult | undefined; // undefined while the Simulator holds no policy
+  readonly pinEntry: (entry: TimelineEntry) => PinCommandResult | undefined; // undefined for a row with no policy to replay
+  readonly pinGate: (entry: TimelineEntry, decisionId: string) => PinCommandResult | undefined;
+  readonly open: (id: number) => boolean; // puts the pin's policy, input and `Fixtures` into the Simulator and marks it edited
+  readonly updateFromSimulator: () => PinCommandResult | undefined; // "Update pin": a refused write leaves `editing` as it was
+  readonly update: (id: number, parts: PinParts) => PinCommandResult | undefined; // keeps label, origin and expectation
   readonly unpin: (id: number) => void;
-  readonly expect: (id: number, expectation: PinExpectation | undefined) => void;
-  readonly rename: (id: number, label: string) => void; // a blank label is refused
+  readonly expect: (id: number, expectation: PinExpectation | undefined) => PinCommandResult | undefined;
+  readonly rename: (id: number, label: string) => PinCommandResult | undefined; // a blank (trimmed) label is refused
   readonly clearStored: () => void;
 }
-// packages/devtools/src/model/PinsText.ts: `pinsText`; `TabId` gains "pins", placed after "simulator"
+// packages/devtools/src/model/PinsText.ts: `pinsText`; labels in `dockText.pins`; `TabId` gains "pins", placed after "simulator"
+// (packages/devtools-ui/src/state/PinsView.ts: `pinsView(snapshot, mode, view)`, the layout the panel paints)
 ```
 
 ```
-REQUIREMENT: `TabId` MUST gain `"pins"`, placed after `simulator`, and the `Pins` tab MUST list each pin in the store's order with
-             its label, its policy line, its origin line, its expectation (`None`, `Allow`, `Deny`), its badge, its assertion and
-             its draft badge, and the actions "Open in Simulator", "Copy as test", "Rename pin" and "Remove pin". "Open in
-             Simulator" MUST reseed the existing simulation session with the pin's policy and input; "Update pin" in the Simulator
-             MUST write the edited question back to that pin. An unresolved pin MUST still open in the Simulator, which states
-             what is missing.
+REQUIREMENT: `TabId` MUST gain `"pins"`, placed after `simulator` (the dock has nine tabs), and the `Pins` tab MUST list each pin in
+             the store's order with its label, its policy line (the name and the hash it was pinned at, or "inline"), its origin
+             line, its expectation (`None`, `Allow`, `Deny`), its badge, its assertion and its draft badge, and the actions "Open
+             in Simulator", "Copy as test", "Rename pin" and "Remove pin"; the tab's own label MUST carry the pin count
+             ("Pins 3"), and none for no pin. "Open in Simulator" MUST reseed the existing simulation session with the pin's policy
+             and input under `Fixtures` and mark the pin as the one edited; "Update pin" in the Simulator MUST write the edited
+             question back to that pin, and the mark ends on a successful update, on removing that pin or on opening another. An
+             unresolved pin MUST still open in the Simulator when its policy can be put there, and the Simulator states what is
+             missing.
 
 REQUIREMENT: With no pin the tab MUST show a card that says how to pin and names the three entry points, never a blank panel. An
              `Unreadable` store MUST show its refusal with its reason, the fix, and a two-step "Clear stored pins" that deletes the
-             stored value only after the second press; an `Unavailable` store MUST show that pins will not be kept. The tab MUST
-             state which storage keeps the pins (this browser for this site, or this tab only).
+             stored value only after the second press; an `Unavailable` store, or a store whose write a page rejected, MUST show that
+             pins will not be kept, with the store's own reason. The tab MUST state which storage keeps the pins (this browser for
+             this site, or this tab only). "Rename pin" MUST be a labelled input with "Save label", which MUST be disabled with its
+             reason for a blank label, and a dropped rename MUST keep the old label and say nothing; removing a pin needs no
+             confirmation, MUST be announced, and MUST move focus to the card that took its place, then to the tabpanel when none
+             is left.
 
-REQUIREMENT: "Pin question" MUST be offered in the Simulator (after "what if", needing no run), on an Inspector row where
-             "replay in simulator" is offered and nowhere else, and in the lens popover for a linked gate only. Removing a pin
-             needs no confirmation and MUST be announced. Every sentence and label MUST be a member of `pinsText` and `dockText`
-             in `@qadi/devtools`; the island decides nothing and paints text nodes.
+REQUIREMENT: "Pin question" MUST be offered in the Simulator (after "what if", needing no run) and in the lens popover for a linked
+             gate only, and on an Inspector row wherever "replay in simulator" is offered, which is every decision row; a decision
+             the model cannot replay (a withheld record) offers neither. Every sentence and label MUST be a member of `pinsText`
+             and `dockText` in `@qadi/devtools`; the island decides nothing and paints text nodes, deciding whether a block, a
+             part or a control shows in `PinsView.ts`, and a control that cannot act carries the reason it cannot.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The tab list is pinned by `packages/devtools-ui/test/state/Tabs.test.ts` and `packages/devtools-ui/test/dock/Shell.test.ts` (nine tabs,
+`Pins` after `Simulator`), the panel by `packages/devtools-ui/test/dock/PinsPanel.test.ts` (the list, the empty card, an
+expectation, the commands, the storage states, the focus moves) and `packages/devtools-ui/test/state/PinsView.test.ts` (the layout
+as values), the entry points by `packages/devtools-ui/test/dock/Simulator.test.ts` (Pin question and Update pin),
+`packages/devtools-ui/test/dock/InspectorViews.test.ts` (the Inspector's Pin question) and `packages/devtools-ui/test/dock/Popover.test.ts`
+(the popover's, in the order `Decision`, `Open in inspector`, `Pin question`, `Close`), and the model's commands by
+`packages/devtools/test/model/PinSession.test.ts`, `packages/devtools/test/model/DockModel.pins.test.ts` and
+`packages/devtools/test/model/PinsText.test.ts`. The dock's end-to-end specs cover the nine tabs
+(`examples/plain-page/e2e/a11y.spec.ts`, `examples/plain-page/e2e/isolation.spec.ts`) and a pin that survives a reload in a real
+browser (`examples/effect-ui-newsroom/e2e/dev/policy-work.spec.ts`). Specified in
+[ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1000: `exportTest` takes a closed `ExportSource` that cannot hold a `Question`, and answers `Exported` or `NotExportable`
