@@ -153,13 +153,13 @@ describe("every shipped sink names itself (EMIT-03)", () => {
       assert.propertyVal(yield* DecisionSink.pipe(Effect.provide(log.layer)), "name", "decisionLog");
     }));
 
-  it.effect("N4: the sinkAndCache shadow names its sink evaluationEnvironment.shadow", () =>
+  it.effect("N4: the sealed shadow names its sink evaluationEnvironment.shadow", () =>
     Effect.gen(function* () {
       const shadow = evaluationEnvironment({
         ports: portsLayer(),
         idPrefix: "x",
         clock: Layer.empty,
-        shadow: "sinkAndCache",
+        shadow: "sealed",
       });
       // `serviceOption`: the environment's declared outputs do not list the sink it shadows with.
       const installed = yield* Effect.serviceOption(DecisionSink).pipe(Effect.provide(shadow));

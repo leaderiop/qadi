@@ -18,8 +18,8 @@ import type {
 } from "../src/index.ts";
 import { evaluationEnvironment, portsLayer } from "../src/index.ts";
 
-test("EvaluationShadowing is exactly none or sinkAndCache", () => {
-  expect<EvaluationShadowing>().type.toBe<"none" | "sinkAndCache">();
+test("EvaluationShadowing is exactly none or sealed", () => {
+  expect<EvaluationShadowing>().type.toBe<"none" | "sealed">();
 });
 
 test("EvaluationClock is exactly live or deterministic", () => {

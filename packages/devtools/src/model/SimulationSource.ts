@@ -17,9 +17,10 @@
  *
  * **All three are sealed the same way.** The seal is stated in `simulationLayer`,
  * not here: it supplies `CurrentSubject` and asks core's `evaluationEnvironment`
- * for `shadow: "sinkAndCache"`, which installs the discarding sink and a private
- * cache in every mode, so no source — `Live` included — can reach the subject a
- * request would use, write a record, or touch the application's cache.
+ * for `shadow: "sealed"`, which installs the discarding sink, a private
+ * cache and metric registry, and turns tracing and logging off in every mode, so no
+ * source — `Live` included — can reach the subject a request would use, write a
+ * record, touch the application's cache, or count, trace or log as host traffic.
  */
 import type * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";

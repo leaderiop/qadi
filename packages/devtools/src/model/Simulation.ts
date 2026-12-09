@@ -60,7 +60,7 @@ export const simulate = (
  *
  * Exported so a test can prove the seal rather than trust it, and so a caller
  * running several simulations under one scope can see exactly what they get.
- * It asks core's environment for `shadow: "sinkAndCache"`, because a simulated
+ * It asks core's environment for `shadow: "sealed"`, because a simulated
  * decision must never reach a real sink or cache (INV-QD-042, ADR-QD-146).
  */
 export const simulationLayer = (
@@ -75,7 +75,7 @@ export const simulationLayer = (
       ports: portsOf(options?.source, input),
       idPrefix: "sim",
       clock: clockLayer(options?.clock ?? "live"),
-      shadow: "sinkAndCache",
+      shadow: "sealed",
     }),
   );
 

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-06                                    |
-> | Revision       | 1.35                                            |
+> | Revision       | 1.36                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.35 (2026-12-07): BEH-QD-310: PortReply gains After(duration, reply), a scripted reply delayed through Effect.sleep (DVEXP-04, ADR-QD-246, CCR-QD-558)<br>1.34 (2026-12-02): BEH-QD-609 restated for the leaf judgement (ARCH-149, CCR-QD-504)<br>1.33 (2026-11-30): BEH-QD-835 new: a fixture judgement asks its port with the members it read and builds no leaf copy; BEH-QD-821's listing restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.32 (2026-11-29): BEH-QD-827 new: a scoped read or judgement whose leaf's name is not a string fails with a MissingResourceId without relation; BEH-QD-410's note, BEH-QD-716, BEH-QD-717 and BEH-QD-824 restated for the keyed read and the name stated once (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.31 (2026-11-28): BEH-QD-821 to BEH-QD-825 new; BEH-QD-410, BEH-QD-716 and BEH-QD-717 restated in place for the outcome judgements and the signature row (ARCH-144, ADR-QD-210, CCR-QD-489)<br>1.30 (2026-11-29): BEH-QD-847: a bigint too long for the limit is refused by its size before its decimal text is written, in the walk and in the question key's encoder (ADR-QD-221, CCR-QD-501)<br>1.29 (2026-11-29): BEH-QD-847: a Set or Map whose size is not the number of members its iterator yields is refused Unkeyable, the question key's fast path handing it to the walk (ADR-QD-221, CCR-QD-501)<br>1.28 (2026-11-29): BEH-QD-847: the question key's fast path answers only where the walk would key the same value to the same text, and the key succeeds only when its text fits, so a container whose claimed length or size is over the bound may be refused (code review, ADR-QD-221, CCR-QD-501)<br>1.27 (2026-11-29): BEH-QD-847: a key name is not written before the budget has room for its own length, an array length is coerced by ToNumber so a bigint is Unreadable, a Date is refused when its own getTime or toISOString disagrees with its intrinsic time, and a changing own-key listing is named a residual (ADR-QD-221, CCR-QD-501)<br>1.26 (2026-11-29): BEH-QD-847: a key name is counted with its escapes, own keys are listed once, an array length is taken as ToLength takes it, arrays and objects close without copying their children, a Set or Map nest costs O(PORT_KEY_BOUND x its depth) as ADR-QD-221 measures, the no-abort requirement names its residuals, and a Date whose time is not a number is refused (code review, ADR-QD-221, CCR-QD-501)<br>1.25 (2026-11-29): BEH-QD-409, BEH-QD-410 and BEH-QD-440 hold within PORT_KEY_BOUND and name requestKey and the TooLarge refusal; BEH-QD-847 added: a port request key over its bound refuses in time proportional to the bound (ADR-QD-221, CCR-QD-501)<br>1.24 (2026-11-23): BEH-QD-716's Pinned-by list names the rows that pin each guarded field's refusal (code review, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member is stated as unreadable or refused by its schema, and an unreadable site keeps the acted leaf's event (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-410 and BEH-QD-716: the refusal covers the list of rows, which is read through readRows (code review iteration 2 WR-01, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member and the cause stated for a value the key admits (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.20 (2026-11-23): BEH-QD-410, BEH-QD-716 and BEH-QD-717: a row, a site subject or a site resource that throws is a typed refusal, through one guarded read (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-717: one check, requireResourceId, that a resource-scoped request has its id, called by readScoped and both judgements (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-716 and BEH-QD-717: the fixture judgements and their one lookup; BEH-QD-410 names the history fixture and the judgements as consumers of the key and notes that the refusal is total (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-22): BEH-QD-681: the one rule covers every value a caller's code threw and every `Cause.pretty` call, and names its exceptions (code review IN-02, ADR-QD-182, CCR-QD-461)<br>1.16 (2026-11-22): BEH-QD-681 and BEH-QD-682: one total rule for a caught value or a cause, and the conversions stated as total; the custom predicate defect through causeMessage (ADR-QD-182, CCR-QD-461)<br>1.15 (2026-11-18): BEH-QD-609 (ARCH-101, CCR-QD-445)<br>1.14 (2026-11-18): BEH-QD-604 added: attributeResolverFromRecord answers undefined for a name its table does not own (ARCH-100, CCR-QD-444)<br>1.13 (2026-11-12): BEH-QD-501..503: one evaluation environment that states its shadowing (ARCH-81, ADR-QD-146, CCR-QD-424)<br>1.12 (2026-11-12): EvaluationServices is declared in EvaluationServices.ts (ARCH-80, CCR-QD-423)<br>1.11 (2026-11-11): the PortDescription listing gains asks and its request and asks type parameters (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.10 (2026-11-11): BEH-QD-409's key law reads over a derived port's wire question; BEH-QD-440 (a derived port states no key and no defect) and BEH-QD-441 (a port's question and span question name every member) (ARCH-69, CCR-QD-411)<br>1.9 (2026-11-10): BEH-QD-409 (a request key agrees with Equal over its domain) and BEH-QD-410 (a request the key refuses fails closed); BEH-QD-310's replyTable requirement matches by key text and fails a refused request with the port's typed error (ARCH-65, CCR-QD-407)<br>1.8 (2026-10-05): BEH-QD-043's listing gains `CustomPredicateNone` and `SignatureHistoryNone`, which it had omitted since both ports shipped, and states that each port's default is derived from its description's `none`; BEH-QD-308 (every port has the standard wrapper set), BEH-QD-309 (an environment names only what it overrides) and BEH-QD-310 (a port can be scripted) added (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-05): BEH-QD-045's reason table is built from the matcher's `Verdict` — an `Eq` or `Dominates` against an unresolved reference reads "has no reference value to compare against" (only `Neq` did), and a value the matcher cannot compare reads "is not a value this matcher can compare" (ADR-QD-091, CCR-QD-173)<br>1.6 (2026-09-19): BEH-QD-044 gained a normative "Trust model" paragraph — `CurrentSubject`'s provenance and what the evaluator does and does not re-verify had no single stated answer anywhere in `spec/` (WD-05)<br>1.5 (2026-09-07): BEH-QD-045's denial reads corrected — "no relationship resolver is wired" claimed a fact only true of `RelationshipResolverNever`, when a wired resolver may answer `"Unknown"` too; the sentence no longer names wiring as the cause (issue 45, CCR-QD-114)<br>1.4 (2026-09-06): BEH-QD-042's table brought current — `CustomPredicate`, `SignatureHistory` and `DecisionSink` had been wired since ADR-QD-055/CCR-QD-087/ADR-QD-044 without ever reaching this table; "the six services, five required" corrected to nine and seven, matching `EvaluationServices` in `Evaluate.ts`. The website's `services-resolvers.md` had already said nine/seven and linked here for "the full service list", landing readers on a table that contradicted the page that sent them (CCR-QD-103)<br>1.3 (2026-08-23): `RelationshipResolver` is three-valued, for the sentence rather than the verdict; BEH-QD-045 added (ADR-QD-040, INV-QD-029, CCR-QD-055)<br>1.2 (2026-07-26): The sixth service, `DecisionCache`; the optionality that hid it recorded (CCR-QD-034)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.36 (2026-12-09): BEH-QD-501 to BEH-QD-503: the shadowing is `none` or `sealed`, and the sealed environment also shadows the metric registry, the tracer and the log level (INV-QD-497, ADR-QD-248, CCR-QD-567)<br>1.35 (2026-12-07): BEH-QD-310: PortReply gains After(duration, reply), a scripted reply delayed through Effect.sleep (DVEXP-04, ADR-QD-246, CCR-QD-558)<br>1.34 (2026-12-02): BEH-QD-609 restated for the leaf judgement (ARCH-149, CCR-QD-504)<br>1.33 (2026-11-30): BEH-QD-835 new: a fixture judgement asks its port with the members it read and builds no leaf copy; BEH-QD-821's listing restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.32 (2026-11-29): BEH-QD-827 new: a scoped read or judgement whose leaf's name is not a string fails with a MissingResourceId without relation; BEH-QD-410's note, BEH-QD-716, BEH-QD-717 and BEH-QD-824 restated for the keyed read and the name stated once (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.31 (2026-11-28): BEH-QD-821 to BEH-QD-825 new; BEH-QD-410, BEH-QD-716 and BEH-QD-717 restated in place for the outcome judgements and the signature row (ARCH-144, ADR-QD-210, CCR-QD-489)<br>1.30 (2026-11-29): BEH-QD-847: a bigint too long for the limit is refused by its size before its decimal text is written, in the walk and in the question key's encoder (ADR-QD-221, CCR-QD-501)<br>1.29 (2026-11-29): BEH-QD-847: a Set or Map whose size is not the number of members its iterator yields is refused Unkeyable, the question key's fast path handing it to the walk (ADR-QD-221, CCR-QD-501)<br>1.28 (2026-11-29): BEH-QD-847: the question key's fast path answers only where the walk would key the same value to the same text, and the key succeeds only when its text fits, so a container whose claimed length or size is over the bound may be refused (code review, ADR-QD-221, CCR-QD-501)<br>1.27 (2026-11-29): BEH-QD-847: a key name is not written before the budget has room for its own length, an array length is coerced by ToNumber so a bigint is Unreadable, a Date is refused when its own getTime or toISOString disagrees with its intrinsic time, and a changing own-key listing is named a residual (ADR-QD-221, CCR-QD-501)<br>1.26 (2026-11-29): BEH-QD-847: a key name is counted with its escapes, own keys are listed once, an array length is taken as ToLength takes it, arrays and objects close without copying their children, a Set or Map nest costs O(PORT_KEY_BOUND x its depth) as ADR-QD-221 measures, the no-abort requirement names its residuals, and a Date whose time is not a number is refused (code review, ADR-QD-221, CCR-QD-501)<br>1.25 (2026-11-29): BEH-QD-409, BEH-QD-410 and BEH-QD-440 hold within PORT_KEY_BOUND and name requestKey and the TooLarge refusal; BEH-QD-847 added: a port request key over its bound refuses in time proportional to the bound (ADR-QD-221, CCR-QD-501)<br>1.24 (2026-11-23): BEH-QD-716's Pinned-by list names the rows that pin each guarded field's refusal (code review, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member is stated as unreadable or refused by its schema, and an unreadable site keeps the acted leaf's event (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-410 and BEH-QD-716: the refusal covers the list of rows, which is read through readRows (code review iteration 2 WR-01, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member and the cause stated for a value the key admits (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.20 (2026-11-23): BEH-QD-410, BEH-QD-716 and BEH-QD-717: a row, a site subject or a site resource that throws is a typed refusal, through one guarded read (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-717: one check, requireResourceId, that a resource-scoped request has its id, called by readScoped and both judgements (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-716 and BEH-QD-717: the fixture judgements and their one lookup; BEH-QD-410 names the history fixture and the judgements as consumers of the key and notes that the refusal is total (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-22): BEH-QD-681: the one rule covers every value a caller's code threw and every `Cause.pretty` call, and names its exceptions (code review IN-02, ADR-QD-182, CCR-QD-461)<br>1.16 (2026-11-22): BEH-QD-681 and BEH-QD-682: one total rule for a caught value or a cause, and the conversions stated as total; the custom predicate defect through causeMessage (ADR-QD-182, CCR-QD-461)<br>1.15 (2026-11-18): BEH-QD-609 (ARCH-101, CCR-QD-445)<br>1.14 (2026-11-18): BEH-QD-604 added: attributeResolverFromRecord answers undefined for a name its table does not own (ARCH-100, CCR-QD-444)<br>1.13 (2026-11-12): BEH-QD-501..503: one evaluation environment that states its shadowing (ARCH-81, ADR-QD-146, CCR-QD-424)<br>1.12 (2026-11-12): EvaluationServices is declared in EvaluationServices.ts (ARCH-80, CCR-QD-423)<br>1.11 (2026-11-11): the PortDescription listing gains asks and its request and asks type parameters (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.10 (2026-11-11): BEH-QD-409's key law reads over a derived port's wire question; BEH-QD-440 (a derived port states no key and no defect) and BEH-QD-441 (a port's question and span question name every member) (ARCH-69, CCR-QD-411)<br>1.9 (2026-11-10): BEH-QD-409 (a request key agrees with Equal over its domain) and BEH-QD-410 (a request the key refuses fails closed); BEH-QD-310's replyTable requirement matches by key text and fails a refused request with the port's typed error (ARCH-65, CCR-QD-407)<br>1.8 (2026-10-05): BEH-QD-043's listing gains `CustomPredicateNone` and `SignatureHistoryNone`, which it had omitted since both ports shipped, and states that each port's default is derived from its description's `none`; BEH-QD-308 (every port has the standard wrapper set), BEH-QD-309 (an environment names only what it overrides) and BEH-QD-310 (a port can be scripted) added (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-05): BEH-QD-045's reason table is built from the matcher's `Verdict` — an `Eq` or `Dominates` against an unresolved reference reads "has no reference value to compare against" (only `Neq` did), and a value the matcher cannot compare reads "is not a value this matcher can compare" (ADR-QD-091, CCR-QD-173)<br>1.6 (2026-09-19): BEH-QD-044 gained a normative "Trust model" paragraph — `CurrentSubject`'s provenance and what the evaluator does and does not re-verify had no single stated answer anywhere in `spec/` (WD-05)<br>1.5 (2026-09-07): BEH-QD-045's denial reads corrected — "no relationship resolver is wired" claimed a fact only true of `RelationshipResolverNever`, when a wired resolver may answer `"Unknown"` too; the sentence no longer names wiring as the cause (issue 45, CCR-QD-114)<br>1.4 (2026-09-06): BEH-QD-042's table brought current — `CustomPredicate`, `SignatureHistory` and `DecisionSink` had been wired since ADR-QD-055/CCR-QD-087/ADR-QD-044 without ever reaching this table; "the six services, five required" corrected to nine and seven, matching `EvaluationServices` in `Evaluate.ts`. The website's `services-resolvers.md` had already said nine/seven and linked here for "the full service list", landing readers on a table that contradicted the page that sent them (CCR-QD-103)<br>1.3 (2026-08-23): `RelationshipResolver` is three-valued, for the sentence rather than the verdict; BEH-QD-045 added (ADR-QD-040, INV-QD-029, CCR-QD-055)<br>1.2 (2026-07-26): The sixth service, `DecisionCache`; the optionality that hid it recorded (CCR-QD-034)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -1120,7 +1120,7 @@ attributes for a full and a sparse request.
 > **Invariant:** [INV-QD-312](../invariants.md#inv-qd-312-every-evaluation-environment-states-its-shadowing-and-the-choice-is-one-of-two)
 
 ```ts
-export type EvaluationShadowing = "none" | "sinkAndCache";
+export type EvaluationShadowing = "none" | "sealed";
 export type EvaluationClock = "live" | "deterministic";
 export interface EvaluationEnvironmentOptions {
   readonly ports: Layer.Layer<PortServices>;
@@ -1136,7 +1136,7 @@ export const evaluationEnvironment: (
 ```
 REQUIREMENT: Every option of `evaluationEnvironment` MUST be required. A call
              that leaves out `shadow`, or passes anything but "none" or
-             "sinkAndCache", MUST be a compile error.
+             "sealed", MUST be a compile error.
 
 REQUIREMENT: `ports` MUST arrive built, as a `Layer<PortServices>`, so that no
              package's fixture vocabulary crosses into `@qadi/core`.
@@ -1157,7 +1157,8 @@ import { evaluationEnvironment, portsLayer } from "@qadi/core";
 import * as Layer from "effect/Layer";
 
 // Every port at its fail-closed default, ids `run-1`, `run-2`, …, the runtime's
-// own clock, and no shadowing: an outer sink and cache stay in effect.
+// own clock, and no shadowing: an outer sink, cache, registry, tracer and
+// logger stay in effect.
 export const environment = evaluationEnvironment({
   ports: portsLayer(),
   idPrefix: "run",
@@ -1172,8 +1173,10 @@ export const environment = evaluationEnvironment({
 
 ```
 REQUIREMENT: Under `shadow: "none"` an outer `DecisionSink` MUST receive every
-             record an evaluation makes, and an outer `DecisionCache` MUST be
-             the one that is filled and read.
+             record an evaluation makes, an outer `DecisionCache` MUST be the
+             one that is filled and read, and the outer `MetricRegistry`,
+             tracer and loggers MUST receive the evaluation's metrics, spans
+             and log lines.
 ```
 
 `qadiReviewLayer` and core's own test helpers are built this way. A test that
@@ -1185,30 +1188,45 @@ vacuously under an environment that swallowed them.
 > **Invariant:** [INV-QD-042](../invariants.md#inv-qd-042-a-simulation-reaches-no-port-it-was-not-given-and-records-nothing)
 
 ```
-REQUIREMENT: Under `shadow: "sinkAndCache"` no outer `DecisionSink` MUST receive
+REQUIREMENT: Under `shadow: "sealed"` no outer `DecisionSink` MUST receive
              a record and no outer `DecisionCache` MUST be read or written.
 
 REQUIREMENT: The sink the environment installs MUST discard what it is handed.
 
 REQUIREMENT: Each build of the environment MUST get a cache of its own, so two
              builds do not share an entry.
-```
 
-The shadowing is a sink that discards and a cache that is private, not an absence:
+REQUIREMENT: Under `shadow: "sealed"` no outer `MetricRegistry` MUST receive a
+             metric, no outer tracer a span and no outer logger a line. The
+             environment installs a fresh `MetricRegistry` per build,
+             `References.TracerEnabled` set to `false` and
+             `References.MinimumLogLevel` set to `"None"`, inside the
+             environment only: the host's tracer and loggers are never
+             replaced, so what the host logs outside the sealed run still
+             reaches them.
+The shadowing is a sink that discards, a cache and a registry that are private, a
+tracer switched off and a log level of `"None"`, not an absence:
 `Effect.provide` adds to a context and cannot remove from one, so there is no way
-to guarantee a simulation writes nothing except to put something in the way.
+to guarantee a simulation writes nothing except to put something in the way. Every
+evaluation metric is written on the evaluating fiber, so the private registry
+receives them; an off-fiber write (the hydration counters) resolves the default
+registry whatever the fiber carries, and nothing off-fiber runs inside an
+evaluation. `EvaluationEnvironment.test.ts` runs a denial, a failing port and a
+timing-out port (driven with `TestClock.adjust`) under both arms and reads an outer
+sink, cache, registry, tracer and logger: all five untouched under `"sealed"`, all
+five written under `"none"` (INV-QD-497, BEH-QD-1019).
 
 ```typescript
 import { evaluationEnvironment, portsLayer } from "@qadi/core";
 import * as Layer from "effect/Layer";
 
 // The simulator's choice: imagined decisions reach neither the application's
-// sink nor its cache.
+// sink, cache and registry, nor its tracer and logger.
 export const sealed = evaluationEnvironment({
   ports: portsLayer(),
   idPrefix: "sim",
   clock: Layer.empty,
-  shadow: "sinkAndCache",
+  shadow: "sealed",
 });
 ```
 
