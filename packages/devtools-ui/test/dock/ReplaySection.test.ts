@@ -6,10 +6,11 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Failed, MissingResource } from "@qadi/core";
-import { DropTotal, ImpactReplayState, dockText } from "@qadi/devtools";
+import { DropTotal, ImpactReplayState, dockText, impactReplayText } from "@qadi/devtools";
 import type { ImpactReplayReport } from "@qadi/devtools";
 import { inAct } from "./act.ts";
 import { button, holdDraft, one, policiesDock, press, widened } from "../support/diffFixtures.ts";
+import { goTo } from "../support/fixtures.ts";
 import { decisionRecord } from "../support/records.ts";
 import { holdFrames, replayBase, replayDock, replayingAs, threeAllows, withoutOwner } from "../support/replayFixtures.ts";
 
@@ -33,7 +34,9 @@ describe("the replay section of the Diff view (ADR-QD-247, DVPOL-04)", () => {
     const summary = one(dock, "qadi-replay-summary");
     expect(text(summary)).toBe("1 changed of 3 compared (33.3%).");
     expect(dock.root.activeElement).toBe(summary);
-    expect(text(dock.root.querySelector("[role=status]"))).toBe("1 changed of 3 compared (33.3%).");
+    // The polite sentence is the UI contract's: the summary without its share.
+    expect(text(dock.root.querySelector("[role=status]"))).toBe(impactReplayText.finishedAnnouncement({ changed: 1, same: 2, calibrated: 3 }));
+    expect(text(dock.root.querySelector("[role=status]"))).toBe("1 changed of 3 compared.");
     // The plan is said before the run and never after it.
     expect(one(dock, "qadi-replay-plan")).toBeNull();
 
@@ -91,12 +94,40 @@ describe("the replay section of the Diff view (ADR-QD-247, DVPOL-04)", () => {
     expect(dock.model.impactReplay.getSnapshot()._tag).toBe("Cancelled");
     expect(text(one(dock, "qadi-replay-status"))).toBe("Cancelled after 3 of 3 in the calibration pass. The counts below are partial.");
     expect(dock.root.activeElement).toBe(button(dock, dockText.replay.run));
-    expect(text(dock.root.querySelector("[role=status]"))).toBe("Cancelled after 3 of 3 in the calibration pass. The counts below are partial.");
+    expect(text(dock.root.querySelector("[role=status]"))).toBe(impactReplayText.cancelledAnnouncement);
     // A cancelled calibration runs no draft: no summary, no flip, and the scope states that nothing was replayed.
     expect(one(dock, "qadi-replay-summary")).toBeNull();
     expect(one(dock, "qadi-replay-flip")).toBeNull();
     expect(text(one(dock, "qadi-replay-scope"))).toContain("Replayed 0 of 3 recorded decisions");
     await frames.release();
+  });
+
+  it("a replay that ends after its panel unmounted is still announced, once, though nothing of the section is on screen", async () => {
+    const dock = await replayDock(await threeAllows(), withoutOwner);
+    const frames = holdFrames();
+    await press(button(dock, dockText.replay.run));
+    await inAct(() => vi.waitFor(() => expect(one(dock, "qadi-replay-status")?.textContent).toBe("Calibrating 3 of 3.")));
+
+    await goTo(dock, /^Pins/);
+    expect(one(dock, "qadi-replay")).toBeNull();
+    expect(text(dock.root.querySelector("[role=status]"))).toBe("");
+
+    await inAct(() =>
+      vi.waitFor(async () => {
+        await frames.release();
+        expect(dock.model.impactReplay.getSnapshot()._tag).toBe("Done");
+      }),
+    );
+
+    expect(text(dock.root.querySelector("[role=status]"))).toBe("1 changed of 3 compared.");
+  });
+
+  it("a run nobody pressed owes no announcement", async () => {
+    const dock = await replayDock(await threeAllows(), withoutOwner);
+    await inAct(() => dock.model.impactReplay.run());
+    await inAct(() => vi.waitFor(() => expect(dock.model.impactReplay.getSnapshot()._tag).toBe("Done")));
+
+    expect(text(dock.root.querySelector("[role=status]"))).toBe("");
   });
 
   it("a record that does not reproduce reads as a disclosure with its count, which opens to its evaluation id", async () => {

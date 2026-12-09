@@ -318,6 +318,15 @@ const changedNodesOf = (diff: DiffResult, view: DiffViewState, compared: Compare
   };
 };
 
+/** The summary of a result: its three counts and how many questions it covers. */
+const summaryOf = (diff: DiffResult): string =>
+  policyDiffText.summary({
+    widenings: diff.widenings.length,
+    narrowings: diff.narrowings.length,
+    failures: diff.failures.length,
+    evaluated: diff.evaluated,
+  });
+
 const resultOf = (diff: DiffResult, base: DiffBase, partial: boolean, view: DiffViewState, context: DiffContext): ResultView => {
   const tag = partial ? policyDiffText.partial : undefined;
   const widenings = diff.widenings.map((row) => rowView("Widening", row, diff.narrowings, base, view, context));
@@ -332,12 +341,7 @@ const resultOf = (diff: DiffResult, base: DiffBase, partial: boolean, view: Diff
     rows,
   });
   return {
-    summary: policyDiffText.summary({
-      widenings: widenings.length,
-      narrowings: narrowings.length,
-      failures: failures.length,
-      evaluated: diff.evaluated,
-    }),
+    summary: summaryOf(diff),
     sections: [
       section(
         "widenings",
@@ -428,3 +432,19 @@ export const diffView = (state: PolicyDiffState, view: DiffViewState, context: D
       }),
     }),
   );
+
+/**
+ * What the polite region says when a run ends: the summary of a finished one, the cancel sentence of a stopped one, and
+ * the failure of one that could not finish; `undefined` for a state that is no end.
+ */
+export const diffAnnouncement: (state: PolicyDiffState) => string | undefined = Match.type<PolicyDiffState>().pipe(
+  Match.tagsExhaustive({
+    Unavailable: () => undefined,
+    Identical: () => undefined,
+    Planned: () => undefined,
+    Running: () => undefined,
+    Cancelled: () => policyDiffText.cancelledAnnouncement,
+    Done: ({ diff }) => summaryOf(diff),
+    RunFailed: ({ error }) => policyDiffText.runFailed(error),
+  }),
+);

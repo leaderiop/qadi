@@ -18,6 +18,7 @@ import { coverageText, dockText, inspect } from "@qadi/devtools";
 import type { DockModel, ExplorerSession, ExplorerSnapshot } from "@qadi/devtools";
 import { canReset, coverageOverlay, coverageRow } from "../../state/CoverageView.ts";
 import type { CoverageRowView } from "../../state/CoverageView.ts";
+import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { decisionCountText } from "../../state/Words.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
@@ -30,8 +31,10 @@ export interface PolicyExplorerProps {
   readonly model: DockModel;
   /** The dock's minted panel id, which the ids of this tab's elements derive from. */
   readonly idBase: string;
-  /** Says a diff run's end in the dock's polite region. */
+  /** Says a coverage reset in the dock's polite region. */
   readonly announce: (text: string) => void;
+  /** What a diff or replay run owes a screen reader, which the mount holds so a run outlives this panel. */
+  readonly runs: RunAnnouncements;
   /** Asks the shell to focus the dock's tabpanel once the commit that changes it is drawn. */
   readonly focusPanel: () => void;
 }
@@ -260,7 +263,7 @@ function useFocusLeavingDiff(view: Showing["view"] | undefined, focusPanel: () =
 const treeOf = (snapshot: ExplorerSnapshot): Policy | undefined => (snapshot._tag === "Showing" ? snapshot.tree : undefined);
 
 /** The policy rail and the shown policy, or the sentence that says where policies come from. */
-export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyExplorerProps): ReactElement {
+export function PolicyExplorer({ model, idBase, announce, focusPanel, runs }: PolicyExplorerProps): ReactElement {
   const session = model.explorer;
   const snapshot = useStore(session);
   const coverage = useStore(model.coverage);
@@ -362,7 +365,7 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyEx
         {snapshot.view === "Json" ? (
           <JsonView snapshot={snapshot} session={session} />
         ) : snapshot.view === "Diff" ? (
-          <DiffPanel model={model} idBase={idBase} announce={announce} />
+          <DiffPanel model={model} idBase={idBase} runs={runs} />
         ) : (
           <PolicyTree node={inspect(snapshot.tree, undefined)} showStatus={false} coverage={overlay} />
         )}

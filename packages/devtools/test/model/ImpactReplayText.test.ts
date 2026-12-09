@@ -99,6 +99,21 @@ describe("the summary shows both numbers, always", () => {
   });
 });
 
+describe("what a screen reader is told when a run ends", () => {
+  it("a stopped run says its counts are partial, in the UI contract's words", () => {
+    assert.strictEqual(text.cancelledAnnouncement, "Replay cancelled. The counts are partial.");
+  });
+
+  it("a finished run says the summary without its share, and never a count of nothing under a count that reproduce", () => {
+    assert.strictEqual(text.finishedAnnouncement({ changed: 1, same: 2, calibrated: 3 }), "1 changed of 3 compared.");
+    assert.strictEqual(text.finishedAnnouncement({ changed: 0, same: 87, calibrated: 90 }), "No recorded decision changed among 87 compared.");
+    assert.strictEqual(
+      text.finishedAnnouncement({ changed: 0, same: 0, calibrated: 27 }),
+      "None of the 27 that reproduce could run under the draft: it asks something the records did not answer.",
+    );
+  });
+});
+
 describe("what this covers", () => {
   it("the scope heading is the dock's label", () => {
     assert.strictEqual(text.scopeHeading, "what this covers");

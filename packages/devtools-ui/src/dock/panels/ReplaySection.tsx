@@ -6,8 +6,9 @@
  * is `impactReplayText`'s or `dockText.replay`'s, and nothing here counts, words or filters (INV-QD-478). A flip's two
  * explanations are the traces the replay already returned, each zipped against its own policy: opening them runs
  * nothing. What the panel holds itself is which disclosures are open, and the focus a press hands on: to the summary
- * when a run it started completes, and to the run button when it stopped one. A run's end is announced once, in the
- * dock's polite region, when the run this panel started ends. Every string reaches the DOM as a text node.
+ * when a run it started completes, and to the run button when it stopped one. The end a run owes a screen reader is not
+ * the panel's: a press records it with `runs`, which says it once whichever panel is mounted when the run ends. Every
+ * string reaches the DOM as a text node.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
@@ -15,6 +16,7 @@ import { dockText } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
 import { Explanation, diffTreatment } from "../../state/ChangesSession.ts";
 import { toggled } from "../../state/DiffView.ts";
+import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { noReplayViewState, replayView } from "../../state/ReplayView.ts";
 import type { FlipView, IdsDisclosure, ReplayViewState } from "../../state/ReplayView.ts";
 import { focusWithRing } from "../Focus.ts";
@@ -26,11 +28,11 @@ export interface ReplaySectionProps {
   readonly model: DockModel;
   /** The dock's minted panel id, which the ids of this section's elements derive from. */
   readonly idBase: string;
-  /** Says a run's end in the dock's polite region. */
-  readonly announce: (text: string) => void;
+  /** Records that a run's end is owed a polite announcement, which the mount says when the run ends. */
+  readonly runs: RunAnnouncements;
 }
 
-/** What the last press on this section expects its run to come to: the focus and the announcement it owes. */
+/** What the last press on this section expects its run to come to: the focus it owes. */
 type Pressed = "run" | "stop";
 
 function VerdictWord({ verdict, label }: { readonly verdict: FlipView["before"]; readonly label: string }): ReactElement {
@@ -111,7 +113,7 @@ function Ids({ line, id, onToggle }: { readonly line: IdsDisclosure; readonly id
   );
 }
 
-export function ReplaySection({ model, idBase, announce }: ReplaySectionProps): ReactElement | null {
+export function ReplaySection({ model, idBase, runs }: ReplaySectionProps): ReactElement | null {
   const session = model.impactReplay;
   const state = useStore(session);
   const explored = useStore(model.explorer);
@@ -128,15 +130,9 @@ export function ReplaySection({ model, idBase, announce }: ReplaySectionProps): 
     pressed.current = undefined;
     if (state._tag === "Done") {
       if (asked === "run") {
-        announce(layout?.summary ?? "");
         if (summary.current !== null) focusWithRing(summary.current);
       } else if (runButton.current !== null) focusWithRing(runButton.current);
-    } else if (state._tag === "Cancelled") {
-      announce(layout?.run?.status?.text ?? "");
-      if (asked === "stop" && runButton.current !== null) focusWithRing(runButton.current);
-    } else if (state._tag === "RunFailed") {
-      announce(layout?.run?.status?.text ?? "");
-    }
+    } else if (state._tag === "Cancelled" && asked === "stop" && runButton.current !== null) focusWithRing(runButton.current);
   });
 
   if (layout === undefined) return null;
@@ -164,6 +160,7 @@ export function ReplaySection({ model, idBase, announce }: ReplaySectionProps): 
             onClick={() => {
               if (run.run.disabled) return;
               pressed.current = "run";
+              runs.owe("replay");
               session.run();
             }}
           >
@@ -176,6 +173,7 @@ export function ReplaySection({ model, idBase, announce }: ReplaySectionProps): 
               data-testid="qadi-replay-stop"
               onClick={() => {
                 pressed.current = "stop";
+                runs.owe("replay");
                 session.stop();
               }}
             >

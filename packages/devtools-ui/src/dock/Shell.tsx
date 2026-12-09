@@ -34,6 +34,7 @@ import { ShellState, dragSize, lensControl, lensLeaves, placementControl, separa
 import type { LensAction } from "../state/Shell.ts";
 import type { Viewport } from "../state/Shell.ts";
 import { stripInputOf, stripItems } from "../state/StatusStrip.ts";
+import type { RunAnnouncements } from "../state/RunAnnouncements.ts";
 import { timelineStopCardAbove } from "../state/StopCard.ts";
 import type { TestExportSession } from "../state/TestExportSession.ts";
 import type { StripTone } from "../state/StatusStrip.ts";
@@ -91,6 +92,8 @@ export interface DockProps {
   readonly changes: ChangesSession;
   /** The export session, built by the renderer: the Inspector's `Test` sub-view and the Pins tab share it. */
   readonly exporter: TestExportSession;
+  /** What a diff or replay run owes a screen reader, built by the renderer: a run outlives the panel that pressed it. */
+  readonly runs: RunAnnouncements;
 }
 
 // What the shell's two states focus when they arrive; a closed row per state.
@@ -372,9 +375,10 @@ function OpenDock(props: {
   readonly points: PointsSession;
   readonly changes: ChangesSession;
   readonly exporter: TestExportSession;
+  readonly runs: RunAnnouncements;
   readonly announce: Announcer["announce"];
 }): ReactElement {
-  const { placement, size, root, model, sessions, ids, viewport, grid, points, changes, exporter, announce } = props;
+  const { placement, size, root, model, sessions, ids, viewport, grid, points, changes, exporter, runs, announce } = props;
   const tab = useStore(model.dock).tab;
   // The timeline's stop is drawn above every timeline screen but the Log; the Log draws its own, and the card is silent.
   const stop = timelineStopCardAbove(tab, useStore(model.explanation));
@@ -412,7 +416,7 @@ function OpenDock(props: {
             <ChangesPanel model={model} changes={changes} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />
           )}
           {tab === "policies" && (
-            <PolicyExplorer model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />
+            <PolicyExplorer model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} runs={runs} />
           )}
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} coverage={model.coverage} />}
           {tab === "services" && <ServicesPanel model={model} />}
@@ -445,7 +449,7 @@ function LiveRegions({ announcer }: Pick<DockProps, "announcer">): ReactElement 
 
 /** The island's root component: the pill or the open dock, and both live regions, present from mount. */
 export function Dock(props: DockProps): ReactElement {
-  const { root, model, sessions, announcer, ids, viewport, grid, points, changes, exporter } = props;
+  const { root, model, sessions, announcer, ids, viewport, grid, points, changes, exporter, runs } = props;
   const shell = useStore(sessions.shell.state);
   const arrivedFrom = useRef<ShellState["_tag"] | undefined>(undefined);
 
@@ -490,6 +494,7 @@ export function Dock(props: DockProps): ReactElement {
             points={points}
             changes={changes}
             exporter={exporter}
+            runs={runs}
             announce={announcer.announce}
           />
         ),

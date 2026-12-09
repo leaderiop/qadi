@@ -7,16 +7,17 @@
  * A widening is a witnessed pair of evaluations, and showing both explanations runs nothing: the two trees are the
  * traces `simulate` already returned, each zipped against its own policy. What the panel holds itself is which
  * disclosures are open, and the focus a press hands on: to the summary when a run it started completes, and to the
- * run button when it stopped one. A result is announced once, in the dock's polite region, when the run this panel
- * started ends. Every string reaches the DOM as a text node. The replay section (`ReplaySection`) is the view's last
+ * run button when it stopped one. The end a run owes a screen reader is not the panel's: a press records it with `runs`,
+ * which says it once whichever panel is mounted when the run ends. Every string reaches the DOM as a text node. The replay section (`ReplaySection`) is the view's last
  * section, after the limits, and is present only while the model holds a draft to replay.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { dockText, policyDiffText } from "@qadi/devtools";
+import { dockText } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
 import { Explanation } from "../../state/ChangesSession.ts";
 import { diffView, noDiffViewState, toggled } from "../../state/DiffView.ts";
+import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import type { ColumnView, DiffViewState, RowView, SectionView } from "../../state/DiffView.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
@@ -28,8 +29,8 @@ export interface DiffPanelProps {
   readonly model: DockModel;
   /** The dock's minted panel id, which the ids of this view's elements derive from. */
   readonly idBase: string;
-  /** Says a run's end in the dock's polite region. */
-  readonly announce: (text: string) => void;
+  /** Records that a run's end is owed a polite announcement, which the mount says when the run ends. */
+  readonly runs: RunAnnouncements;
 }
 
 function Column({ column, path }: { readonly column: ColumnView; readonly path: string | undefined }): ReactElement {
@@ -121,10 +122,10 @@ function Section(props: {
   );
 }
 
-/** What the last press on this panel expects its run to come to: the focus and the announcement it owes. */
+/** What the last press on this panel expects its run to come to: the focus it owes. */
 type Pressed = "run" | "stop";
 
-export function DiffPanel({ model, idBase, announce }: DiffPanelProps): ReactElement {
+export function DiffPanel({ model, idBase, runs }: DiffPanelProps): ReactElement {
   const session = model.policyDiff;
   const state = useStore(session);
   const granted = useStore(model.remediesGrant)._tag === "Granted";
@@ -141,15 +142,9 @@ export function DiffPanel({ model, idBase, announce }: DiffPanelProps): ReactEle
     pressed.current = undefined;
     if (state._tag === "Done") {
       if (asked === "run") {
-        announce(layout.result?.summary ?? "");
         if (summary.current !== null) focusWithRing(summary.current);
       } else if (runButton.current !== null) focusWithRing(runButton.current);
-    } else if (state._tag === "Cancelled") {
-      announce(policyDiffText.cancelledAnnouncement);
-      if (asked === "stop" && runButton.current !== null) focusWithRing(runButton.current);
-    } else if (state._tag === "RunFailed") {
-      announce(layout.run?.status?.text ?? "");
-    }
+    } else if (state._tag === "Cancelled" && asked === "stop" && runButton.current !== null) focusWithRing(runButton.current);
   });
 
   const { run } = layout;
@@ -200,6 +195,7 @@ export function DiffPanel({ model, idBase, announce }: DiffPanelProps): ReactEle
               onClick={() => {
                 if (run.run.disabled) return;
                 pressed.current = "run";
+                runs.owe("diff");
                 session.run();
               }}
             >
@@ -212,6 +208,7 @@ export function DiffPanel({ model, idBase, announce }: DiffPanelProps): ReactEle
                 data-testid="qadi-diff-stop"
                 onClick={() => {
                   pressed.current = "stop";
+                  runs.owe("diff");
                   session.stop();
                 }}
               >
@@ -269,7 +266,7 @@ export function DiffPanel({ model, idBase, announce }: DiffPanelProps): ReactEle
           </section>
         </>
       )}
-      <ReplaySection model={model} idBase={idBase} announce={announce} />
+      <ReplaySection model={model} idBase={idBase} runs={runs} />
     </div>
   );
 }

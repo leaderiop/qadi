@@ -323,3 +323,21 @@ export const replayView = (state: ImpactReplayState, view: ReplayViewState, cont
       }),
     }),
   );
+
+/**
+ * What the polite region says when a replay ends: the result of a finished one, the cancel sentence of a stopped one,
+ * and the failure of one that could not finish; `undefined` for a state that is no end.
+ */
+export const replayAnnouncement: (state: ImpactReplayState) => string | undefined = Match.type<ImpactReplayState>().pipe(
+  Match.tagsExhaustive({
+    Unavailable: () => undefined,
+    Empty: () => undefined,
+    Planned: () => undefined,
+    Calibrating: () => undefined,
+    Replaying: () => undefined,
+    Cancelled: () => impactReplayText.cancelledAnnouncement,
+    Done: ({ report }) =>
+      impactReplayText.finishedAnnouncement({ changed: report.changed, same: report.same, calibrated: report.calibrated }),
+    RunFailed: ({ error }) => impactReplayText.runFailed(error),
+  }),
+);

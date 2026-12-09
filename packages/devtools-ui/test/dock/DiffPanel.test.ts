@@ -150,6 +150,35 @@ describe("the Diff view (ADR-QD-247, DVPOL-03)", () => {
     expect(one(dock, "qadi-diff-limits")).not.toBeNull();
   });
 
+  it("a diff that ends after its panel unmounted is still announced as its summary, once", async () => {
+    const { dock, frames } = await heldRun();
+    await press(button(dock, dockText.diff.run));
+    await goTo(dock, /^Pins/);
+    expect(one(dock, "qadi-diff")).toBeNull();
+    expect(polite(dock)).toBe("");
+
+    await inAct(() =>
+      vi.waitFor(async () => {
+        await frames.release();
+        expect(dock.model.policyDiff.getSnapshot()._tag).toBe("Done");
+      }),
+    );
+
+    const state = dock.model.policyDiff.getSnapshot();
+    if (state._tag !== "Done") throw new Error(`expected Done, read ${state._tag}`);
+    expect(polite(dock)).toBe(policyDiffText.summary({ widenings: 1, narrowings: 0, failures: 0, evaluated: state.diff.evaluated }));
+  });
+
+  it("a run another caller started owes no announcement: only a press on Run the diff does", async () => {
+    const dock = await policiesDock();
+    await holdDraft(dock, widened);
+    await press(button(dock, dockText.diff.diff));
+    await inAct(() => dock.model.policyDiff.run());
+    await inAct(() => vi.waitFor(() => expect(dock.model.policyDiff.getSnapshot()._tag).toBe("Done")));
+
+    expect(polite(dock)).toBe("");
+  });
+
   it("RunFailed says the diff could not finish, keeps the run enabled and announces it", async () => {
     const dock = await policiesDock();
     await holdDraft(dock, widened);

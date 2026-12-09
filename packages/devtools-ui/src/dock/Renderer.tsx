@@ -18,6 +18,7 @@ import { makeAnnouncer } from "../state/Announcer.ts";
 import { makeChangesSession } from "../state/ChangesSession.ts";
 import { makeGridSession } from "../state/GridSession.ts";
 import { makePointsSession } from "../state/PointsSession.ts";
+import { makeRunAnnouncements } from "../state/RunAnnouncements.ts";
 import { makeTestExportSession } from "../state/TestExportSession.ts";
 import { TAB_ORDER } from "../state/Tabs.ts";
 import { mountPopover } from "./Popover.tsx";
@@ -70,6 +71,8 @@ export const dockRenderer: IslandRenderer = {
       catalog: () => sessions.testExport.getSnapshot()?.catalog,
       declared: model.declared,
     });
+    // A diff or replay run outlives the panel that pressed it, so the end it owes is said from here.
+    const runs = yield* makeRunAnnouncements(model, announcer.announce);
     const viewport = viewportOf(root);
     const container = yield* Effect.acquireRelease(
       Effect.sync(() => {
@@ -84,7 +87,7 @@ export const dockRenderer: IslandRenderer = {
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);
-        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} points={points} changes={changes} exporter={exporter} />);
+        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} points={points} changes={changes} exporter={exporter} runs={runs} />);
         return react;
       }),
       (react) => Effect.sync(() => queueMicrotask(() => react.unmount())),

@@ -74,6 +74,10 @@ export interface ImpactReplayText {
    * the heading says why when some reproduced: the draft could not run on any of them.
    */
   readonly summary: (parts: { readonly changed: number; readonly same: number; readonly calibrated: number }) => string;
+  /** What a screen reader is told when a run is stopped: the sentence of the UI contract, with no counts. */
+  readonly cancelledAnnouncement: string;
+  /** What a screen reader is told when a run finishes: `summary` without its share, as the UI contract words it. */
+  readonly finishedAnnouncement: (parts: { readonly changed: number; readonly same: number; readonly calibrated: number }) => string;
   /** The heading over the scope lines. */
   readonly scopeHeading: string;
   readonly scope: {
@@ -127,6 +131,14 @@ const reasonLabel = Match.type<UnreplayableReason["_tag"]>().pipe(
   Match.exhaustive,
 );
 
+/** The result's sentence over the records the draft was compared on; `withShare` appends the share the heading carries. */
+const summaryOf = ({ changed, same, calibrated }: { readonly changed: number; readonly same: number; readonly calibrated: number }, withShare: boolean): string =>
+  changed + same === 0 && calibrated > 0
+    ? `None of the ${count(calibrated)} that reproduce could run under the draft: it asks something the records did not answer.`
+    : changed === 0
+      ? `No recorded decision changed among ${count(same)} compared.`
+      : `${count(changed)} changed of ${count(same + changed)} compared${withShare ? ` (${percent(changed, same + changed)})` : ""}.`;
+
 export const impactReplayText: ImpactReplayText = {
   heading: "replay against recorded decisions",
   plan: ({ name, hash, records: recordCount, maxEvaluations }) =>
@@ -139,12 +151,9 @@ export const impactReplayText: ImpactReplayText = {
     `Cancelled after ${count(done)} of ${count(total)} in the ${pass} pass. The counts below are partial.`,
   runFailed: (error) => `The replay could not finish: ${error}. No result is shown.`,
   calibration: (calibrated, of) => `${count(calibrated)} of ${count(of)} reproduce.`,
-  summary: ({ changed, same, calibrated }) =>
-    changed + same === 0 && calibrated > 0
-      ? `None of the ${count(calibrated)} that reproduce could run under the draft: it asks something the records did not answer.`
-      : changed === 0
-        ? `No recorded decision changed among ${count(same)} compared.`
-        : `${count(changed)} changed of ${count(same + changed)} compared (${percent(changed, same + changed)}).`,
+  summary: (parts) => summaryOf(parts, true),
+  cancelledAnnouncement: "Replay cancelled. The counts are partial.",
+  finishedAnnouncement: (parts) => summaryOf(parts, false),
   scopeHeading: dockText.replay.covers,
   scope: {
     replayed: ({ replayed, of, name, hash, windows }) =>
