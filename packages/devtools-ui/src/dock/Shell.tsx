@@ -411,7 +411,9 @@ function OpenDock(props: {
           {tab === "changes" && (
             <ChangesPanel model={model} changes={changes} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />
           )}
-          {tab === "policies" && <PolicyExplorer session={model.explorer} />}
+          {tab === "policies" && (
+            <PolicyExplorer model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />
+          )}
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} />}
           {tab === "services" && <ServicesPanel model={model} />}
           {tab === "questions" && <QuestionsPanel model={model} sessions={sessions} />}

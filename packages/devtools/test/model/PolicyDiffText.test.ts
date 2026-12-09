@@ -95,6 +95,7 @@ describe("the plan and the run", () => {
       "Cancelled after 50 of 1,200 questions. The lists below are partial.",
     );
     assert.strictEqual(text.partial, "partial");
+    assert.strictEqual(text.cancelledAnnouncement, "Diff cancelled. The lists are partial.");
     assert.strictEqual(text.runFailed("Defect"), "The diff could not finish: Defect. Nothing above was changed.");
   });
 });
@@ -328,6 +329,7 @@ describe("the phrase `no new access` appears in no word of the dock", () => {
     return [
       text.identical,
       text.partial,
+      text.cancelledAnnouncement,
       text.empty,
       text.incomparable,
       text.changedNodesNote,

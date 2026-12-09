@@ -5,6 +5,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import { anyOf, hasRole, labeled, policyHashOf, toJson } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import * as Option from "effect/Option";
@@ -169,6 +170,21 @@ describe("what is compared", () => {
       session.compareWith("not-a-revision");
       const kept = planned(session.getSnapshot()).base;
       assert.strictEqual(kept._tag === "Revisions" ? kept.older : "", middle);
+    }));
+
+  it.effect("policies answers the loaded policy and the draft the state describes, and nothing while nothing is compared", () =>
+    Effect.gen(function* () {
+      const { session, explorer } = yield* rig([sighting(loaded)]);
+      assert.strictEqual(session.policies(), undefined);
+
+      drafting(explorer, widened);
+      const held = session.policies();
+      assert.isTrue(Equal.equals(held?.loaded, loaded));
+      assert.isTrue(Equal.equals(held?.draft, widened));
+
+      const revisions = yield* rig([sighting(revision("c")), sighting(revision("b"))]);
+      assert.isTrue(Equal.equals(revisions.session.policies()?.loaded, revision("b")));
+      assert.isTrue(Equal.equals(revisions.session.policies()?.draft, revision("c")));
     }));
 
   it.effect("a draft equal to its base is Identical, and run does nothing", () =>

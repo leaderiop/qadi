@@ -11,53 +11,102 @@
  * what the JSON pane describes are the session's. Every word is the former `DevtoolsDock`'s, kept, and every string reaches the DOM as
  * a text node.
  */
-import type { ReactElement } from "react";
-import { inspect } from "@qadi/devtools";
-import type { ExplorerSession, ExplorerSnapshot } from "@qadi/devtools";
+import { useLayoutEffect, useRef } from "react";
+import type { ReactElement, RefObject } from "react";
+import { dockText, inspect } from "@qadi/devtools";
+import type { DockModel, ExplorerSession, ExplorerSnapshot } from "@qadi/devtools";
 import { decisionCountText } from "../../state/Words.ts";
 import { useStore } from "../Store.ts";
+import { DiffPanel } from "./DiffPanel.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
 
 /** What the explorer is drawn from. */
 export interface PolicyExplorerProps {
-  /** Owned by the dock, so what this shows survives leaving the tab (INV-QD-107). */
-  readonly session: ExplorerSession;
+  /** Owned by the dock, so what this shows survives leaving the tab (INV-QD-107): the model holds the explorer and the diff session. */
+  readonly model: DockModel;
+  /** The dock's minted panel id, which the ids of this tab's elements derive from. */
+  readonly idBase: string;
+  /** Says a diff run's end in the dock's polite region. */
+  readonly announce: (text: string) => void;
+  /** Asks the shell to focus the dock's tabpanel once the commit that changes it is drawn. */
+  readonly focusPanel: () => void;
 }
 
 type Showing = Extract<ExplorerSnapshot, { readonly _tag: "Showing" }>;
 
 const on = (active: boolean): string => (active ? "qd-button qd-button--on" : "qd-button");
 
-function Toolbar({ snapshot, session }: { readonly snapshot: Showing; readonly session: ExplorerSession }): ReactElement {
-  const { simplification, view } = snapshot;
+/**
+ * The toolbar's three groups, each `nowrap`, so a reason is never separated from the control it explains: the
+ * `Policy view` segment with the `Diff` reason beside it, then the kept `simplify` and `apply` controls and their
+ * sentence, the one flexible item. The coverage group, between them, is plan 23's.
+ */
+function Toolbar(props: {
+  readonly snapshot: Showing;
+  readonly session: ExplorerSession;
+  readonly idBase: string;
+}): ReactElement {
+  const { snapshot, session, idBase } = props;
+  const { simplification, view, diffAvailable } = snapshot;
+  const reasonId = `${idBase}-diff-reason`;
+  const effect = simplification.changes
+    ? "simplification would collapse or flatten this tree"
+    : // `simplify` rewrites two ways, single-child collapse and same-tag flattening; it does NOT eliminate double negation.
+      "already as simple as this policy gets";
   return (
     <div className="qd-explorer-toolbar">
-      <button className={on(view === "Tree")} type="button" onClick={() => session.setView(view === "Tree" ? "Json" : "Tree")}>
-        {view === "Json" ? "JSON" : "Tree"}
-      </button>
+      <div className="qd-explorer-group qd-explorer-views">
+        <span className="qd-segment" role="group" aria-label={dockText.diff.policyView}>
+          <button className={on(view === "Tree")} type="button" aria-pressed={view === "Tree"} onClick={() => session.setView("Tree")}>
+            {dockText.diff.tree}
+          </button>
+          <button className={on(view === "Json")} type="button" aria-pressed={view === "Json"} onClick={() => session.setView("Json")}>
+            {dockText.diff.json}
+          </button>
+          {/* Unavailable stays focusable and says why, rather than vanishing: the reason is described, visible and beside it. */}
+          <button
+            className={on(view === "Diff")}
+            type="button"
+            aria-pressed={view === "Diff"}
+            aria-disabled={diffAvailable ? undefined : true}
+            aria-describedby={diffAvailable ? undefined : reasonId}
+            title={diffAvailable ? undefined : dockText.diff.unavailable.full}
+            data-testid="qadi-view-diff"
+            onClick={() => {
+              if (diffAvailable) session.setView("Diff");
+            }}
+          >
+            {dockText.diff.diff}
+          </button>
+        </span>
+        {diffAvailable ? null : (
+          <span className="qd-muted qd-explorer-reason" id={reasonId} data-testid="qadi-diff-reason">
+            {dockText.diff.unavailable.visible}
+          </span>
+        )}
+      </div>
 
-      {/* Never automatic (ADR-QD-030), and never applied without being shown first: simplification rewrites the tree a reviewer is reading. */}
-      <button
-        className={on(simplification.previewing)}
-        type="button"
-        data-testid="qadi-simplify"
-        onClick={() => session.setPreviewing(!simplification.previewing)}
-      >
-        {simplification.previewing ? "cancel" : "simplify"}
-      </button>
-
-      {simplification.previewing ? (
-        <button className={on(false)} type="button" onClick={() => session.apply()}>
-          apply
+      <div className="qd-explorer-group qd-explorer-simplify">
+        {/* Never automatic (ADR-QD-030), and never applied without being shown first: simplification rewrites the tree a reviewer is reading. */}
+        <button
+          className={on(simplification.previewing)}
+          type="button"
+          data-testid="qadi-simplify"
+          onClick={() => session.setPreviewing(!simplification.previewing)}
+        >
+          {simplification.previewing ? "cancel" : "simplify"}
         </button>
-      ) : null}
 
-      <span className="qd-muted" data-testid="qadi-simplify-effect">
-        {simplification.changes
-          ? "simplification would collapse or flatten this tree"
-          : // `simplify` rewrites two ways, single-child collapse and same-tag flattening; it does NOT eliminate double negation.
-            "already as simple as this policy gets"}
-      </span>
+        {simplification.previewing ? (
+          <button className={on(false)} type="button" onClick={() => session.apply()}>
+            apply
+          </button>
+        ) : null}
+
+        <span className="qd-muted qd-explorer-sentence" data-testid="qadi-simplify-effect" title={effect}>
+          {effect}
+        </span>
+      </div>
     </div>
   );
 }
@@ -104,9 +153,29 @@ function JsonView({ snapshot, session }: { readonly snapshot: Showing; readonly 
   );
 }
 
+/**
+ * Where focus goes when the Diff view leaves while a control inside it had it: the view returns to Tree on its own
+ * when the draft is dropped, and the focused control goes with it (124's rule: the tabpanel).
+ */
+function useFocusLeavingDiff(view: Showing["view"] | undefined, focusPanel: () => void): RefObject<HTMLDivElement | null> {
+  const root = useRef<HTMLDivElement | null>(null);
+  const previous = useRef(view);
+  useLayoutEffect(() => {
+    const was = previous.current;
+    previous.current = view;
+    if (was !== "Diff" || view === "Diff") return;
+    const scope = root.current?.getRootNode();
+    const active = scope !== undefined && "activeElement" in scope ? scope.activeElement : null;
+    if (!(active instanceof HTMLElement) || active === document.body) focusPanel();
+  });
+  return root;
+}
+
 /** The policy rail and the shown policy, or the sentence that says where policies come from. */
-export function PolicyExplorer({ session }: PolicyExplorerProps): ReactElement {
+export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyExplorerProps): ReactElement {
+  const session = model.explorer;
   const snapshot = useStore(session);
+  const root = useFocusLeavingDiff(snapshot._tag === "Showing" ? snapshot.view : undefined, focusPanel);
 
   if (snapshot._tag === "Empty") {
     return (
@@ -118,7 +187,7 @@ export function PolicyExplorer({ session }: PolicyExplorerProps): ReactElement {
   }
 
   return (
-    <div className="qd-explorer" data-testid="qadi-policies">
+    <div className="qd-explorer" data-testid="qadi-policies" ref={root}>
       <div className="qd-rail">
         {snapshot.sightings.map((entry, index) => (
           <button
@@ -140,10 +209,12 @@ export function PolicyExplorer({ session }: PolicyExplorerProps): ReactElement {
             {snapshot.shown.value.label} is no longer in the log
           </div>
         ) : null}
-        <Toolbar snapshot={snapshot} session={session} />
+        <Toolbar snapshot={snapshot} session={session} idBase={idBase} />
         <DepthLine depth={snapshot.depth} />
         {snapshot.view === "Json" ? (
           <JsonView snapshot={snapshot} session={session} />
+        ) : snapshot.view === "Diff" ? (
+          <DiffPanel model={model} idBase={idBase} announce={announce} />
         ) : (
           <PolicyTree node={inspect(snapshot.tree, undefined)} showStatus={false} />
         )}

@@ -115,7 +115,7 @@ describe("the rail", () => {
     assert.strictEqual(rule.get("background"), "var(--qd-raised)");
     assert.strictEqual(rule.get("color"), "var(--qd-text)");
 
-    await click(dock.within.getByRole("button", "Tree"));
+    await click(dock.within.getByRole("button", "JSON"));
     await paste(dock, Effect.runSync(toJson(hasRole("editor"))));
     await click(one(dock, "qadi-policy-load"));
     assert.isFalse(highlighted());
@@ -210,21 +210,21 @@ describe("the JSON view", () => {
   it("the Tree/JSON button switches the view and shows what `toJson` produces", async () => {
     const policy = allOf([hasPermission(read)]);
     const dock = await policiesDock(decided(policy, 1, 1));
-    await click(dock.within.getByRole("button", "Tree"));
+    await click(dock.within.getByRole("button", "JSON"));
 
     const box = one(dock, "qadi-policy-json");
     assert.strictEqual(box instanceof HTMLTextAreaElement ? box.value : undefined, Effect.runSync(toJson(policy)));
-    await click(dock.within.getByRole("button", "JSON"));
+    await click(dock.within.getByRole("button", "Tree"));
     assert.isNull(one(dock, "qadi-policy-json"));
   });
 
   // E2.5
   it("typing and load redraw the tree from a pasted policy", async () => {
     const dock = await policiesDock(decided(hasPermission(read), 1, 1));
-    await click(dock.within.getByRole("button", "Tree"));
+    await click(dock.within.getByRole("button", "JSON"));
     await paste(dock, Effect.runSync(toJson(anyOf([hasRole("editor"), hasRole("admin")]))));
     await click(one(dock, "qadi-policy-load"));
-    await click(dock.within.getByRole("button", "JSON"));
+    await click(dock.within.getByRole("button", "Tree"));
 
     assert.strictEqual(nodes(dock).length, 3);
     assert.include(nodes(dock)[0]?.textContent ?? "", "any of");
@@ -233,7 +233,7 @@ describe("the JSON view", () => {
   // E2.4: the ordinary way to learn a payload is malformed.
   it("a paste that does not decode shows the issue beside the box", async () => {
     const dock = await policiesDock(decided(hasPermission(read), 1, 1));
-    await click(dock.within.getByRole("button", "Tree"));
+    await click(dock.within.getByRole("button", "JSON"));
     await paste(dock, '{"_tag":"NotAPolicy"}');
     await click(one(dock, "qadi-policy-load"));
 

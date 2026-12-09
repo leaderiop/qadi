@@ -258,7 +258,7 @@ describe("screen 5 — the simulator, and the dock around it", () => {
     it("the explorer keeps a pasted draft, its view and an unloaded edit", async () => {
       const dock = await mountCatalogue({ policies: { canRead: hasPermission(read) } });
       await goTo(dock, /^Policies/);
-      await click(dock.within.getByRole("button", "Tree"));
+      await click(dock.within.getByRole("button", "JSON"));
       await typeInto(one(dock, "qadi-policy-json"), '{"_tag":"HasRole","role":"editor"}');
       await click(one(dock, "qadi-policy-load"));
       await typeInto(one(dock, "qadi-policy-json"), "{");
@@ -266,7 +266,7 @@ describe("screen 5 — the simulator, and the dock around it", () => {
 
       const box = one(dock, "qadi-policy-json");
       assert.strictEqual(box instanceof HTMLTextAreaElement ? box.value : undefined, "{");
-      await click(dock.within.getByRole("button", "JSON"));
+      await click(dock.within.getByRole("button", "Tree"));
       assert.include(tree(dock), "editor");
     });
 

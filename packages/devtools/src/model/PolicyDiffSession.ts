@@ -111,6 +111,11 @@ export interface PolicyDiffSession extends ReadableStore<PolicyDiffState> {
   readonly stop: () => void;
   /** Compares with the earlier revision of this hash; a hash that is not among the earlier ones changes nothing. */
   readonly compareWith: (hash: string) => void;
+  /**
+   * The two policies the state describes, the loaded one and the draft, so a view can read each side's own trace
+   * against its own policy; `undefined` while nothing is compared. They are the ones a held result was measured on.
+   */
+  readonly policies: () => { readonly loaded: Policy; readonly draft: Policy } | undefined;
 }
 
 /** What the session reads. */
@@ -462,6 +467,10 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       choice = hash;
       sync();
       state.refresh();
+    },
+    policies: () => {
+      const target = targetOf();
+      return target === undefined ? undefined : { loaded: target.loaded, draft: target.draft };
     },
   };
 });

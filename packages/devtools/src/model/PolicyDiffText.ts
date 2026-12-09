@@ -76,6 +76,8 @@ export interface PolicyDiffText {
   readonly questionsSource: (sources: QuestionSources) => string;
   readonly running: (done: number, total: number) => string;
   readonly cancelled: (done: number, total: number) => string;
+  /** What the polite region says of a cancelled run; the on-screen sentence is `cancelled`'s. */
+  readonly cancelledAnnouncement: string;
   /** The tag every list heading carries after a cancelled run. */
   readonly partial: string;
   readonly runFailed: (error: string) => string;
@@ -267,6 +269,7 @@ export const policyDiffText: PolicyDiffText = {
   running: (done, total) => `Compared ${count(done)} of ${counted(total, "question", "questions")}.`,
   cancelled: (done, total) =>
     `Cancelled after ${count(done)} of ${counted(total, "question", "questions")}. The lists below are partial.`,
+  cancelledAnnouncement: "Diff cancelled. The lists are partial.",
   partial: "partial",
   runFailed: (error) => `The diff could not finish: ${error}. Nothing above was changed.`,
   summary,
