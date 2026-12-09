@@ -875,7 +875,7 @@ Plans:
 **Requirements**: DVPOL-01, DVPOL-02, DVPOL-03, DVPOL-04, DVPOL-05
 **Success Criteria** (what must be TRUE):
   1. A pinned check survives reload per origin, updates its badge on a policy edit, re-runs only when an edit touches it, and with an expectation becomes an assertion counted in a pass/fail tally.
-  2. A decision or the pins export as an `@effect/vitest` test with `scriptedPort` fixtures that compiles in the devtools suite, contains no cast, and writes an erased value as a typed placeholder.
+  2. A decision or the pins export as an `@effect/vitest` test with core fixture builders (and `scriptedPort` for a recorded port failure, ADR-QD-247 rev 1.11) that compiles in the devtools suite, contains no cast, and writes an erased value as a typed placeholder.
   3. A semantic diff of a draft against the loaded policy lists widenings and narrowings separately and names the subjects each widening affects; a property test proves every single-step weakening is reported, the limits are stated, and only evaluation claims new access.
   4. Impact replay of a draft against recorded decisions lists only the flips with the share changed; each result is `Same`, `Changed`, `Unreplayable` or `Failed`, "replayed X of Y" with the window and drop count is always shown, a calibration replay runs first, and the work is chunked and cancellable.
   5. A coverage overlay shades the policy nodes reached this session, hatches the unreached, lists unused roles and permissions, and says "this session".
