@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -1028,7 +1028,7 @@ REQUIREMENT: The matrix and who-can MUST NOT be development-only: they run in pr
 production, settable by any script); a slot on core's `GateRegistry`; a run-time check that skips code instead of a condition that removes it; a
 direct import of a live module.
 
-**Tests.** The `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui` off-module tests (every command refused, no slot), gate 14 under both
+**Tests.** The `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui` off-module tests (every command refused, no slot), gate 14 (`node scripts/check-package-install.mjs`) under both
 conditions for the three packages, the three production-build sentinel checks, the `sandbox-dev-only` rule with its planted violations
 (`scripts/check-house-style.mjs`), and the production e2e. Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).

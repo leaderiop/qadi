@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-248                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-09                                                         |
 > | Status         | Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-017, ADR-QD-050, ADR-QD-094, ADR-QD-217, ADR-QD-228, ADR-QD-234, ADR-QD-235, ADR-QD-239, ADR-QD-240 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
+> | Change History | 1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
 
 ---
 
@@ -295,7 +295,7 @@ variant. `@qadi/devtools-ui`'s `SandboxLive.ts` is the controller, banner and ar
 "NotDevelopment" }` to every command; `@qadi/react`'s `SandboxSeamLive.ts` holds the provider's override slot and
 `SandboxSeamOff.ts` has no slot and ignores any override; `@qadi/effect-ui`'s `SandboxSeamLive.ts` holds `decisionLayer`'s override
 service and `SandboxSeamOff.ts` is `Layer.empty`. In a production bundle the seams are absent from the bindings as well as from the
-island: a script on a production page that reaches the provider's feed finds no slot to set. Checks: gate 14 resolves each packed
+island: a script on a production page that reaches the provider's feed finds no slot to set. Checks: gate 14 (`node scripts/check-package-install.mjs`) resolves each packed
 package under both conditions and checks that the off module is what the default condition gives; a sentinel string in each live
 module is absent from the production builds of the three examples; a new house-style rule, `sandbox-dev-only`, read from the syntax
 tree, plants its own violations on every run and refuses any import of a `Sandbox*Live` module except through the `#sandbox`
@@ -368,7 +368,7 @@ deterministic clock, `Slow` and `Timeout` with `TestClock.adjust`, and property 
 BEH-QD-1042 before the code, INV-QD-497 to INV-QD-504, the surface snapshot and the expected surface; no `src` edit); the seal
 completed in core; grants and the who-can route; candidates and the matrix model; the who-can model; the Access tab with the
 directory option; the faults model; the faults UI; the sandbox seams (the three `#sandbox` conditions, React's override atom set,
-Effect UI's override service, holds, the lane sink and store, "as yourself", the `sandbox-dev-only` rule and gate 14 under both
+Effect UI's override service, holds, the lane sink and store, "as yourself", the `sandbox-dev-only` rule and gate 14 (`node scripts/check-package-install.mjs`) under both
 conditions); the Sandbox tab, banner and lens holds; view-as last; examples and end-to-end proof; and the records last (BEH, INV and
 CCR as built, traceability, `spec/overview.md`, the `spec/devtools-spec/` claims, AGENTS.md, READMEs with compiled examples,
 changesets with upgrade notes, the surface compare, the Stryker scopes, a re-verify of Phases 120 to 125 for every file touched, and
@@ -496,7 +496,7 @@ on the new tabs and a large-matrix benchmark (Phase 128); and the MCP server's `
 the sandbox. `INV-QD-498`: the server tests (read alone gives 403, who-can alone gives 403), the model tests with spies (the runner
 and the directory never called), the DOM absence test and the withdrawal test. `INV-QD-499`: the `Matrix` and `WhoCan` tests over a
 failing port and a snapshot miss, and the sentence tests. `INV-QD-500`: the tests with a counting live port layer and every fault
-armed, and the entry-point type pins. `INV-QD-501`: gate 14 under both conditions for three packages, the three production-build
+armed, and the entry-point type pins. `INV-QD-501`: gate 14 (`node scripts/check-package-install.mjs`) under both conditions for three packages, the three production-build
 sentinels, the `sandbox-dev-only` rule with its planted violations and the route-list test. `INV-QD-502`: the storage byte-identity
 test, the lane tests (coverage, replay, diff questions and the timeline unchanged) and each end path driven. `INV-QD-503`: a
 hydrated-seed test in each binding. `INV-QD-504`: the `measuredUnder` and withdrawal tests. The agreement corpus's four new members
