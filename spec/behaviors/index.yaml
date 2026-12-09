@@ -119,3 +119,6 @@ entries:
   - id: "BEH-QD-994"
     file: "39-devtools-policy-work.md"
     title: "39 — Policy Work"
+  - id: "BEH-QD-1019"
+    file: "40-devtools-exploring.md"
+    title: "40 — Exploring"
