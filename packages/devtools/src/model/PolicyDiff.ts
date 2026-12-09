@@ -10,6 +10,11 @@
  * from a changed node (ADR-QD-247, BEH-QD-1004 to BEH-QD-1008, INV-QD-494). `structural` is the
  * part that reads the trees; its type has no verdict.
  *
+ * **A pair is classified by the timeline diff's own change classes** (`OutcomeChange.ts`): the
+ * verdict, the visible fields and the duties, each with the direction it runs from the loaded
+ * outcome to the draft's. A pair in which only one side failed is a failure and never a verdict, and
+ * an allow where the loaded policy failed is counted apart (`allowedWhereLoadedFailed`, INV-QD-006).
+ *
  * **What it cannot say is part of the answer.** The diff covers the questions it was given and
  * nothing else, so every result carries `limits`, a closed list, and an empty list of widenings
  * reads as "none found among these questions", never as "no new access" (INV-QD-495).
@@ -22,12 +27,16 @@ import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import { isAllowed } from "@qadi/core";
-import type { EvaluationOutcome, Policy } from "@qadi/core";
+import * as Order from "effect/Order";
+import * as Result from "effect/Result";
+import { explain, foldExplanationCases, isAllowed } from "@qadi/core";
+import type { EvaluationOutcome, ExplanationCases, Policy } from "@qadi/core";
 import { runChunked } from "./ChunkedRun.ts";
 import type { ChunkProgress } from "./ChunkedRun.ts";
 import { inspect } from "./Inspect.ts";
 import type { InspectNode } from "./Inspect.ts";
+import { canonical, changesOf } from "./OutcomeChange.ts";
+import type { ChangeKind } from "./OutcomeChange.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
 import { simulate } from "./Simulation.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
@@ -106,6 +115,7 @@ export interface StructuralChange {
 class Row {
   protected readonly sealed = true;
   constructor(
+    readonly kind: ChangeKind,
     readonly path: string,
     readonly witness: DiffQuestion,
     readonly loaded: EvaluationOutcome,
@@ -115,8 +125,8 @@ class Row {
 }
 
 /**
- * One way a draft changes access: the branch's path, one witness question with both outcomes, and
- * every subject the branch reaches among the questions asked.
+ * One way a draft changes access: the class of the change (`kind`), the branch's path, one witness
+ * question with both outcomes, and every subject the branch reaches among the questions asked.
  */
 export type DiffRow = Row;
 
@@ -127,6 +137,8 @@ export type PolicyDiff = Data.TaggedEnum<{
     readonly widenings: ReadonlyArray<DiffRow>;
     readonly narrowings: ReadonlyArray<DiffRow>;
     readonly failures: ReadonlyArray<DiffFailure>;
+    /** Failures where the draft allows and the loaded policy failed: counted, never read as denials. */
+    readonly allowedWhereLoadedFailed: number;
     readonly structural: ReadonlyArray<StructuralChange>;
     readonly limits: ReadonlyArray<DiffLimit>;
     /** Questions evaluated, each under both policies. */
@@ -200,31 +212,47 @@ const wayInOf = (root: InspectNode): string => {
   }
 };
 
-type Classified =
-  | { readonly _tag: "Widening"; readonly path: string }
-  | { readonly _tag: "Narrowing"; readonly path: string }
-  | { readonly _tag: "Failure" };
+interface Found {
+  readonly direction: "Widening" | "Narrowing";
+  readonly kind: ChangeKind;
+  readonly path: string;
+}
 
 /**
- * How one pair differs by verdict, or `undefined` when it does not.
+ * How one pair differs, or no way at all.
  *
  * A failure on either side is never a verdict: it is a `Failure` unless both failed with the same
- * error tag, which is no change.
+ * error tag, which is no change. A pair of decisions yields one `Found` per direction of each
+ * class that differs, so two incomparable field sets are found twice, once each way.
  */
-const classify = (loaded: Policy, draft: Policy, pair: Pair): Classified | undefined => {
+const classify = (
+  loaded: Policy,
+  draft: Policy,
+  pair: Pair,
+): { readonly _tag: "Failure" } | { readonly _tag: "Found"; readonly found: ReadonlyArray<Found> } => {
   if (pair.loaded._tag === "Failed" || pair.draft._tag === "Failed") {
     const same =
       pair.loaded._tag === "Failed" &&
       pair.draft._tag === "Failed" &&
       pair.loaded.error._tag === pair.draft.error._tag;
-    return same ? undefined : { _tag: "Failure" };
+    return same ? { _tag: "Found", found: [] } : { _tag: "Failure" };
   }
-  const before = isAllowed(pair.loaded.decision);
-  const after = isAllowed(pair.draft.decision);
-  if (before === after) return undefined;
-  return after
-    ? { _tag: "Widening", path: wayInOf(inspect(draft, pair.draft.decision.trace)) }
-    : { _tag: "Narrowing", path: wayInOf(inspect(loaded, pair.loaded.decision.trace)) };
+  const changes = changesOf(pair.loaded, pair.draft);
+  const found: Array<Found> = [];
+  // Each branch is read once, and only when some class runs that way.
+  let wideningPath: string | undefined;
+  let narrowingPath: string | undefined;
+  for (const change of changes) {
+    if (change.widens) {
+      wideningPath ??= wayInOf(inspect(draft, pair.draft.decision.trace));
+      found.push({ direction: "Widening", kind: change.kind, path: wideningPath });
+    }
+    if (change.narrows) {
+      narrowingPath ??= wayInOf(inspect(loaded, pair.loaded.decision.trace));
+      found.push({ direction: "Narrowing", kind: change.kind, path: narrowingPath });
+    }
+  }
+  return { _tag: "Found", found };
 };
 
 const affectedOf = (question: DiffQuestion): AffectedSubject =>
@@ -235,23 +263,176 @@ const affectedOf = (question: DiffQuestion): AffectedSubject =>
         from: question.from === "Weakening" ? question.of : question.from,
       });
 
+/** The order a question's origin is listed in: the ones the viewer holds first, a synthesised one last. */
+const ORIGIN_RANK: Record<DiffQuestion["from"], number> = {
+  Simulator: 0,
+  Pin: 1,
+  Recorded: 2,
+  Weakening: 3,
+  Synthesised: 4,
+};
+
+const originOrder: Order.Order<DiffQuestion> = Order.mapInput(
+  Order.Number,
+  (question: DiffQuestion) => ORIGIN_RANK[question.from],
+);
+
+/**
+ * Branch paths in tree order: `$.2` before `$.10`, and a node before its children.
+ *
+ * Compared segment by segment as numbers; plain text would put `$.10` before `$.2`.
+ */
+const pathOrder: Order.Order<string> = (a, b) => {
+  const segmentsA = a.split(".").slice(1);
+  const segmentsB = b.split(".").slice(1);
+  for (let index = 0; index < Math.min(segmentsA.length, segmentsB.length); index += 1) {
+    const order = Order.Number(Number(segmentsA[index]), Number(segmentsB[index]));
+    if (order !== 0) return order;
+  }
+  return Order.Number(segmentsA.length, segmentsB.length);
+};
+
+const KIND_RANK: Record<ChangeKind, number> = { verdict: 0, visibleFields: 1, obligations: 2 };
+
 interface Group {
-  readonly witness: Pair;
-  readonly affected: Array<AffectedSubject>;
+  readonly kind: ChangeKind;
+  readonly path: string;
+  readonly pairs: Array<Pair>;
 }
 
-/** One row per branch, in the order the branches were first met; the first pair is the witness. */
-const rowsOf = (found: ReadonlyArray<readonly [string, Pair]>): ReadonlyArray<DiffRow> => {
+/**
+ * One row per class and branch; rows in path order, then class, then the witness's origin.
+ *
+ * Within a row the pairs run in origin order (the sort is stable, so input order breaks a tie) and
+ * the first is the witness.
+ */
+const rowsOf = (
+  found: ReadonlyArray<{ readonly kind: ChangeKind; readonly path: string; readonly pair: Pair }>,
+): ReadonlyArray<DiffRow> => {
   const groups = new Map<string, Group>();
-  for (const [path, pair] of found) {
-    const group = groups.get(path);
-    if (group === undefined) groups.set(path, { witness: pair, affected: [affectedOf(pair.question)] });
-    else group.affected.push(affectedOf(pair.question));
+  for (const { kind, path, pair } of found) {
+    const key = JSON.stringify([kind, path]);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, { kind, path, pairs: [pair] });
+    else group.pairs.push(pair);
   }
-  return [...groups].map(
-    ([path, { witness, affected }]) =>
-      new Row(path, witness.question, witness.loaded, witness.draft, Arr.dedupe(affected)),
+  const rows = [...groups.values()].map(({ kind, path, pairs }) => {
+    const ordered = Arr.sort(
+      pairs,
+      Order.mapInput(originOrder, (pair: Pair) => pair.question),
+    );
+    // `pairs` is never empty, so the head exists; the guard is for the type checker only.
+    const [witness] = ordered;
+    return witness === undefined
+      ? undefined
+      : new Row(
+          kind,
+          path,
+          witness.question,
+          witness.loaded,
+          witness.draft,
+          Arr.dedupe(ordered.map((pair) => affectedOf(pair.question))),
+        );
+  });
+  return Arr.sort(
+    rows.filter((row) => row !== undefined),
+    Order.combine(
+      Order.mapInput(pathOrder, (row: Row) => row.path),
+      Order.combine(
+        Order.mapInput(Order.Number, (row: Row) => KIND_RANK[row.kind]),
+        Order.mapInput(originOrder, (row: Row) => row.witness),
+      ),
+    ),
   );
+};
+
+/** One node of an explanation as the alignment reads it: where it sits below the root, and what it says. */
+interface Node {
+  readonly rel: string;
+  readonly own: string;
+  readonly custom: boolean;
+}
+
+const under = (index: number, nodes: ReadonlyArray<Node>): ReadonlyArray<Node> =>
+  nodes.map((node) => ({ ...node, rel: `.${index}${node.rel}` }));
+
+const self = (own: string, custom = false): ReadonlyArray<Node> => [{ rel: "", own, custom }];
+
+/**
+ * What each explanation node says of itself and not of its children, with its address relative to
+ * the node: a parent adds `.i` for its `i`th child, so the root's nodes read `$` plus that address,
+ * the same keys `explain`'s trace alignment uses. Adding a part to an `anyOf` therefore changes no
+ * node but the new one.
+ *
+ * A table row's effect is read as part of its condition, so a changed effect is a changed node.
+ */
+const nodeCases: ExplanationCases<ReadonlyArray<Node>> = {
+  Requirement: (node) =>
+    self(
+      `${node.kind} ${node.detail}${node.fields === undefined ? "" : ` fields ${JSON.stringify(node.fields)}`}`,
+      node.kind === "custom",
+    ),
+  All: (node, parts) => [...self(`all ${node.fieldStrategy}`), ...parts.flatMap((part, i) => under(i, part))],
+  Any: (node, parts) => [...self(`any ${node.fieldStrategy}`), ...parts.flatMap((part, i) => under(i, part))],
+  Negated: (_node, part) => [...self("not"), ...under(0, part)],
+  Named: (node, part) => [...self(`named ${node.label}`), ...under(0, part)],
+  Owing: (node, part) => {
+    const text = canonical(node.obligation);
+    // shortcut: an obligation with no canonical text reads as its id alone, so two such duties of
+    // one id compare equal; upgrade when an obligation can carry non-JSON attributes here.
+    return [
+      ...self(`owing ${Result.isSuccess(text) ? text.success : node.obligation.id}`),
+      ...under(0, part),
+    ];
+  },
+  Table: (node, rows) => [
+    ...self(`table ${node.combining}`),
+    ...rows.flatMap(({ row, result }, i) =>
+      under(
+        i,
+        result.map((child) => (child.rel === "" ? { ...child, own: `${row.effect} ${child.own}` } : child)),
+      ),
+    ),
+  ],
+};
+
+const nodesOf = (policy: Policy): ReadonlyMap<string, Node> =>
+  new Map(foldExplanationCases(explain(policy), nodeCases).map((node) => [`$${node.rel}`, node]));
+
+const parentOf = (path: string): string => path.slice(0, path.lastIndexOf("."));
+
+/**
+ * The nodes that differ between two policies' explanations, aligned by path, and whether either
+ * holds a custom predicate.
+ *
+ * A node present on both sides with different words is `Changed`. A node on one side only is
+ * `Added` or `Removed` when its parent is on both (the root of the part that came or went), and a
+ * part's own descendants are not listed again. A part removed from the middle of an `anyOf` shifts
+ * the ones after it, which reads as changes at their paths: the alignment is by path, not by
+ * meaning, and says only what the text of the two trees does at each address. No verdict is
+ * claimed anywhere here (INV-QD-494).
+ */
+const structuralOf = (
+  loaded: Policy,
+  draft: Policy,
+): { readonly structural: ReadonlyArray<StructuralChange>; readonly custom: boolean } => {
+  const before = nodesOf(loaded);
+  const after = nodesOf(draft);
+  const paths = Arr.sort([...new Set([...before.keys(), ...after.keys()])], pathOrder);
+  const structural: Array<StructuralChange> = [];
+  for (const path of paths) {
+    const was = before.get(path);
+    const is = after.get(path);
+    if (was !== undefined && is !== undefined) {
+      if (was.own !== is.own) structural.push({ path, change: "Changed" });
+    } else if (is !== undefined) {
+      if (before.has(parentOf(path))) structural.push({ path, change: "Added" });
+    } else if (after.has(parentOf(path))) {
+      structural.push({ path, change: "Removed" });
+    }
+  }
+  const custom = [...before.values(), ...after.values()].some((node) => node.custom);
+  return { structural, custom };
 };
 
 /**
@@ -284,22 +465,31 @@ export const policyDiff = Effect.fn("qadi.devtools.policyDiff")(function* (
       }),
   );
 
-  const widenings: Array<readonly [string, Pair]> = [];
-  const narrowings: Array<readonly [string, Pair]> = [];
+  const widenings: Array<{ readonly kind: ChangeKind; readonly path: string; readonly pair: Pair }> = [];
+  const narrowings: Array<{ readonly kind: ChangeKind; readonly path: string; readonly pair: Pair }> = [];
   const failures: Array<DiffFailure> = [];
+  let allowedWhereLoadedFailed = 0;
   for (const pair of pairs) {
-    const found = classify(loaded, draft, pair);
-    if (found === undefined) continue;
-    if (found._tag === "Widening") widenings.push([found.path, pair]);
-    else if (found._tag === "Narrowing") narrowings.push([found.path, pair]);
-    else failures.push(pair);
+    const classified = classify(loaded, draft, pair);
+    if (classified._tag === "Failure") {
+      failures.push(pair);
+      if (pair.loaded._tag === "Failed" && pair.draft._tag === "Decided" && isAllowed(pair.draft.decision)) {
+        allowedWhereLoadedFailed += 1;
+      }
+      continue;
+    }
+    for (const { direction, kind, path } of classified.found) {
+      (direction === "Widening" ? widenings : narrowings).push({ kind, path, pair });
+    }
   }
 
+  const { structural, custom } = structuralOf(loaded, draft);
   return PolicyDiff.Diffed({
     widenings: rowsOf(widenings),
     narrowings: rowsOf(narrowings),
     failures,
-    structural: [],
+    allowedWhereLoadedFailed,
+    structural,
     limits: [
       DiffLimit.QuestionsOnly({ evaluated: pairs.length, candidates: plan.candidates }),
       ...(plan.omitted > 0
@@ -308,6 +498,7 @@ export const policyDiff = Effect.fn("qadi.devtools.policyDiff")(function* (
       ...(candidates.every((question) => question.from === "Synthesised")
         ? [DiffLimit.NoBase()]
         : []),
+      ...(custom ? [DiffLimit.CustomAnsweredByDefault()] : []),
       DiffLimit.ClockFixed(),
     ],
     evaluated: pairs.length,

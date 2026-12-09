@@ -22,31 +22,25 @@
  */
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
-import * as Equivalence from "effect/Equivalence";
-import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import {
   flippedAt,
-  isAllowed,
   policyHashOf,
   resourceIdOf,
-  sameVisibleFields,
   sinkRecordOrder,
   tracePathKey,
 } from "@qadi/core";
-import type { Allow, DecisionRecord, DecisionRecordOutcome, Obligation, SinkRecord } from "@qadi/core";
+import type { DecisionRecord, SinkRecord } from "@qadi/core";
 import { DropTotal } from "./DropLedger.ts";
 import { flattenTree, inspect } from "./Inspect.ts";
+import { canonical, changeOf, diffVerdictOfOutcome } from "./OutcomeChange.ts";
+import type { ChangeKind, DiffVerdict } from "./OutcomeChange.ts";
 import { entryKey } from "./Timeline.ts";
 import type { Timeline, TimelineDecision, TimelineEntry } from "./Timeline.ts";
 
-/** What a decision record says, in the four classes a change can run between (INV-QD-006). */
-export type DiffVerdict = "Allow" | "Deny" | "Error" | "Withheld";
-
-/** What differs: the verdict, or, for two allows, the fields a caller may see or the duties it owes. */
-export type ChangeKind = "verdict" | "visibleFields" | "obligations";
+export type { ChangeKind, DiffVerdict } from "./OutcomeChange.ts";
 
 /**
  * How the two policies of a changed question compare.
@@ -141,36 +135,6 @@ export const dropsBetween = (earlier: DropTotal, later: DropTotal): DropTotal =>
     : DropTotal.AtLeast({ count });
 };
 
-/**
- * Text that is the same for two values a reader would call equal: object keys sorted, `undefined`
- * members left out, numbers finite. Throws for what has no such text (a cycle, a function, a
- * bigint, a non-finite number, a class instance), and its callers read that as "no key".
- *
- * Local rather than core's `canonicalKey`, which is package-private to `@qadi/core`: a resource
- * and an obligation here are wire data, so JSON's own shapes are all it has to read.
- */
-const canonicalText = (value: unknown): string => {
-  if (value === null || typeof value === "string" || typeof value === "boolean") {
-    return JSON.stringify(value);
-  }
-  if (typeof value === "number" && Number.isFinite(value)) return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(canonicalText).join(",")}]`;
-  if (typeof value === "object") {
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype === Object.prototype || prototype === null) {
-      const members = Arr.sort(
-        Object.entries(value).filter(([, member]) => member !== undefined),
-        Order.mapInput(Order.String, ([name]: readonly [string, unknown]) => name),
-      );
-      return `{${members.map(([name, member]) => `${JSON.stringify(name)}:${canonicalText(member)}`).join(",")}}`;
-    }
-  }
-  throw new Error("no canonical text");
-};
-
-const canonical = (value: unknown): Result.Result<string, "Unkeyable"> =>
-  Result.try({ try: () => canonicalText(value), catch: () => "Unkeyable" as const });
-
 /** What a question's key and its words are made of. */
 interface QuestionKey {
   readonly key: string;
@@ -235,58 +199,9 @@ const questionKeyOf = (entry: TimelineDecision): Result.Result<QuestionKey, "Unk
   );
 };
 
-const diffVerdictOfOutcome: (outcome: DecisionRecordOutcome) => DiffVerdict = Match.type<
-  DecisionRecordOutcome
->().pipe(
-  Match.tagsExhaustive({
-    Decided: ({ decision }) => (isAllowed(decision) ? ("Allow" as const) : ("Deny" as const)),
-    Failed: () => "Error" as const,
-    Withheld: () => "Withheld" as const,
-  }),
-);
-
-/** The decision at a point, when it is an allow whose fields and duties are held. */
-const allowOf = (entry: TimelineDecision): Allow | undefined => {
-  const outcome = entry.decision.outcome;
-  return outcome._tag === "Decided" && isAllowed(outcome.decision) ? outcome.decision : undefined;
-};
-
-const sameKeys = Equivalence.Array(Equivalence.String);
-
-/** An allow's duties as sorted canonical texts, or `undefined` when one has none. */
-const obligationKeys = (obligations: ReadonlyArray<Obligation>): ReadonlyArray<string> | undefined => {
-  const keys = obligations.map(canonical);
-  return keys.every(Result.isSuccess)
-    ? Arr.sort(
-        keys.map((key) => key.success),
-        Order.String,
-      )
-    : undefined;
-};
-
-/**
- * Whether two duty sets are the same, in any order.
- *
- * A duty that has no canonical text cannot be shown equal to anything, so a set holding one reads
- * as changed: a change that cannot be ruled out is shown, never dropped.
- */
-const sameObligations = (a: ReadonlyArray<Obligation>, b: ReadonlyArray<Obligation>): boolean => {
-  const keysA = obligationKeys(a);
-  const keysB = obligationKeys(b);
-  return keysA !== undefined && keysB !== undefined && sameKeys(keysA, keysB);
-};
-
 /** How two decisions of one question differ, or `undefined` when they do not. */
-const changeOf = (earlier: TimelineDecision, later: TimelineDecision): ChangeKind | undefined => {
-  if (diffVerdictOfOutcome(earlier.decision.outcome) !== diffVerdictOfOutcome(later.decision.outcome)) {
-    return "verdict";
-  }
-  const before = allowOf(earlier);
-  const after = allowOf(later);
-  if (before === undefined || after === undefined) return undefined;
-  if (!sameVisibleFields(before.visibleFields, after.visibleFields)) return "visibleFields";
-  return sameObligations(before.obligations, after.obligations) ? undefined : "obligations";
-};
+const changeOfEntries = (earlier: TimelineDecision, later: TimelineDecision): ChangeKind | undefined =>
+  changeOf(earlier.decision.outcome, later.decision.outcome);
 
 /** The ref a record's policy has, or `inline#` and its hash when no declared catalog names it. */
 const refOf = (record: DecisionRecord): string => {
@@ -421,7 +336,7 @@ export const timelineDiff = (
     if (earlier === undefined) {
       firstAskedAfter += 1;
     } else if (earlier.entry !== later.entry) {
-      const kind = changeOf(earlier.entry, later.entry);
+      const kind = changeOfEntries(earlier.entry, later.entry);
       if (kind !== undefined) differing.push({ key, earlier, later, kind });
     }
   }
