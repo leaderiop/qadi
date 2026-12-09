@@ -116,7 +116,7 @@ const evaluated = (question: Question) => {
             attributes: subject.attributes ?? {},
           }),
         ),
-        evaluationEnvironment({ ports, idPrefix: "ref", clock: Layer.empty, shadow: "sinkAndCache" }),
+        evaluationEnvironment({ ports, idPrefix: "ref", clock: Layer.empty, shadow: "sealed" }),
       ),
     ),
     Effect.result,

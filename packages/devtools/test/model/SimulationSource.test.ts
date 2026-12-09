@@ -5,7 +5,7 @@
  * across all of them: none can reach `CurrentSubject`, `DecisionSink` or
  * `DecisionCache`, because the seal is stated in `simulationLayer` (it supplies
  * `CurrentSubject` and asks core's `evaluationEnvironment` for
- * `shadow: "sinkAndCache"`) rather than in any one source. `Live` is the
+ * `shadow: "sealed"`) rather than in any one source. `Live` is the
  * interesting case — it is the only mode where a panel can cause I/O — and it
  * is still sealed against the three that matter.
  */
