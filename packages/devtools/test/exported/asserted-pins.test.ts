@@ -49,7 +49,7 @@ describe("exported pins", () => {
         Effect.provide(
           Layer.merge(
             currentSubjectLayer(subject),
-            evaluationEnvironment({ ports, idPrefix: "sim", clock: TestClock.layer(), shadow: "sinkAndCache" }),
+            evaluationEnvironment({ ports, idPrefix: "sim", clock: TestClock.layer(), shadow: "sealed" }),
           ),
         ),
       );
@@ -85,7 +85,7 @@ describe("exported pins", () => {
         Effect.provide(
           Layer.merge(
             currentSubjectLayer(subject),
-            evaluationEnvironment({ ports, idPrefix: "sim", clock: TestClock.layer(), shadow: "sinkAndCache" }),
+            evaluationEnvironment({ ports, idPrefix: "sim", clock: TestClock.layer(), shadow: "sealed" }),
           ),
         ),
       );
