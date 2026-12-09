@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: Completed 125-04-PLAN.md
-last_updated: "2026-12-09T00:33:23.993Z"
+stopped_at: Completed 125-05-PLAN.md
+last_updated: "2026-12-09T00:44:00.375Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: ebfedca7b66145bcb66cf130773902fcdd498786
+state_head: 710dc2e8604f5fb4cc5149e252479007f90da04b
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 126
+  completed_plans: 127
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 5
+Current Plan: 6
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-04 (PinSession.ts: the pin session runs each pin through simulate under fixtures)
+Last activity: 2026-12-09 — Completed 125-05 (pinsText, dockText.pins and the 20 pins names published)
 
-Progress: [██████░░░░] 5/9 phases (56%), 126/156 planned plans executed (phase 125: 4/34)
+Progress: [██████░░░░] 5/9 phases (56%), 127/156 planned plans executed (phase 125: 5/34)
 
 
 ## Performance Metrics
@@ -1184,6 +1184,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 126/156 planned pla
 | Phase 125 P02 | 35 min | 3 tasks | 13 files |
 | Phase 125 P03 | 9 min | 3 tasks | 3 files |
 | Phase 125 P04 | 10min | 3 tasks | 5 files |
+| Phase 125 P05 | 7 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2246,6 +2247,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 126/156 planned pla
 - [Phase 125]: ReplaySeed is Calibrated or Unreplayable: the replay source includes its calibration run
 - [Phase 125]: 125-03: PinPolicy and PinOrigin are the schema Type with Data.taggedEnum constructors over it; OtherVersion comes from untrustedDecoder's prepare step; makePin takes the held count and refuses (NotJson) a pin that would not read back from its own stored text
 - [Phase 125]: 125-04: PinsSnapshot names the storage state storage and carries mode; the draft base is tracked in the pin session, ExplorerSession unchanged; draftTally is absent while no draft touches a pin
+- [Phase 125]: pinsText counts an asserted list as passed + failed above zero; the strip's presence and tone stay the view's because PinTally cannot tell a pending asserted pin from a pending unasserted one
 
 ### Pending Todos
 
@@ -2378,8 +2380,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T00:33:23.416Z
-Stopped at: Completed 125-04-PLAN.md
+Last session: 2026-12-09T00:43:59.413Z
+Stopped at: Completed 125-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
