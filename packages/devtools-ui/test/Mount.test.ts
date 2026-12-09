@@ -330,7 +330,7 @@ describe("the mount's sessions: preferences and the toggle (DVISL-02, ADR-QD-242
     handle.unmount();
   });
 
-  it("writes the three preferences to the one key", () => {
+  it("writes the three preferences to the preferences key", () => {
     const { handle, sessions } = mountedWith();
 
     Effect.runSync(sessions.writePreferences({ placement: "right", size: 512, theme: "dark" }));

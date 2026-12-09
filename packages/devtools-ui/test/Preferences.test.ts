@@ -65,7 +65,7 @@ describe("readPreferences (DVISL-02, ADR-QD-242)", () => {
 });
 
 describe("writePreferences (DVISL-02, ADR-QD-242)", () => {
-  it("stores exactly the keys v, placement, size and theme under the one key", () => {
+  it("stores exactly the keys v, placement, size and theme under the preferences key", () => {
     const writes: Array<[string, string]> = [];
     const storage: StorageLike = { getItem: () => null, setItem: (key, value) => void writes.push([key, value]) };
     // A caller handing more than three fields must not leak the rest into storage.

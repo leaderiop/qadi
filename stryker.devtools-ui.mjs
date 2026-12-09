@@ -53,6 +53,7 @@ export default {
     "packages/devtools-ui/src/Clipboard.ts",
     "packages/devtools-ui/src/Mount.ts",
     "packages/devtools-ui/src/Options.ts",
+    "packages/devtools-ui/src/PinStorage.ts",
     "packages/devtools-ui/src/Preferences.ts",
     "packages/devtools-ui/src/ToggleKey.ts",
     "packages/devtools-ui/src/effect-ui/Recorded.ts",

@@ -1,6 +1,7 @@
 /**
- * What the island remembers between page loads: placement, size and theme, in one
- * per-origin `localStorage` key (ADR-QD-242).
+ * What the island remembers between page loads: placement, size and theme, in the
+ * per-origin `localStorage` preferences key, one of the island's two keys (ADR-QD-242,
+ * amended by ADR-QD-247; the other holds the pins, `PinStorage.ts`).
  *
  * Any script on the origin can write that key, so the stored text is untrusted input and is
  * decoded only through `@qadi/core`'s `untrustedDecoder`: a depth bound, a strict key set,
@@ -14,7 +15,7 @@ import * as Schema from "effect/Schema";
 import { untrustedDecoder } from "@qadi/core";
 import type { DockPlacement, ThemeChoice } from "./Options.ts";
 
-/** The one key the island owns in a page's storage. */
+/** The preferences key, one of the island's two keys in a page's storage; the other is the pins key (`PinStorage.ts`). */
 export const PREFERENCES_KEY = "qadi:devtools-ui:preferences";
 
 /** What is restored: where the dock sits, how large it is along that axis, and its colours. */
