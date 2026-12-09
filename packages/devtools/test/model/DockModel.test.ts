@@ -1977,6 +1977,7 @@ describe("the stores of the model", () => {
           "remediesGrant",
           "whyNot",
           "pins",
+          "policyDiff",
           "lens",
           "bounds",
         ]);

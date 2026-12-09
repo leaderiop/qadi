@@ -79,6 +79,7 @@ const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> =
   remediesGrant: model.remediesGrant,
   whyNot: model.whyNot,
   pins: model.pins,
+  policyDiff: model.policyDiff,
   lens: model.lens,
   bounds: model.bounds,
 });
@@ -100,6 +101,7 @@ const storeNames = [
   "remediesGrant",
   "whyNot",
   "pins",
+  "policyDiff",
   "lens",
   "bounds",
 ] as const;
@@ -480,6 +482,7 @@ describe("a dock whose host listener throws", () => {
         remediesGrant: 0,
         whyNot: 0,
         pins: 0,
+        policyDiff: 0,
         lens: 0,
         bounds: 1,
       });

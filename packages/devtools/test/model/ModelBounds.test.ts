@@ -22,6 +22,7 @@ import { makeDockModel } from "../../src/model/DockModel.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import { StoreBound } from "../../src/model/ModelBounds.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND, encodeStoredPins } from "../../src/model/Pins.ts";
+import { DIFF_QUESTION_BOUND } from "../../src/model/PolicyDiff.ts";
 import type {
   ModelAccumulatorName,
   ModelBounds,
@@ -66,6 +67,9 @@ const fixedRows = {
 /** The why-not row of a model with no denial selected: a ring of the branch bound with nothing listed. */
 const noDenialRow = StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: 0 });
 
+/** The diff row of a model with nothing to compare: the question bound with nothing planned. */
+const noDiffRow = StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 });
+
 /** The pin rows of a model with no pin: the list's bound with nothing in it, and the empty envelope's text against its own. */
 const noPinRows = {
   pins: StoreBound.Ring({ capacity: PIN_BOUND, occupancy: 0 }),
@@ -91,6 +95,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "remediesGrant",
   "whyNot",
   "pins",
+  "policyDiff",
   "bounds",
   "pendingBatch",
   "pairIndex",
@@ -181,6 +186,7 @@ describe("the model's bounds", () => {
       assert.deepStrictEqual(model.bounds.getSnapshot(), {
         ...fixedRows,
         whyNot: noDenialRow,
+        policyDiff: noDiffRow,
         ...noPinRows,
         timeline: StoreBound.Ring({ capacity: 5, occupancy: 3 }),
         roles: StoreBound.Mirror({ occupancy: 1 }),
@@ -231,6 +237,7 @@ describe("the model's bounds", () => {
       assert.deepStrictEqual(model.bounds.getSnapshot(), {
         ...fixedRows,
         whyNot: noDenialRow,
+        policyDiff: noDiffRow,
         ...noPinRows,
         timeline: StoreBound.Ring({ capacity: 7, occupancy: 0 }),
         roles: StoreBound.Mirror({ occupancy: 0 }),

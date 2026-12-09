@@ -77,6 +77,19 @@ export const sameSighting = (a: PolicySighting, b: PolicySighting): boolean =>
   Equal.equals(a.policy, b.policy);
 
 /**
+ * The name a policy has: the catalogue's declared name for an equal policy, else a `labeled` root's label.
+ *
+ * The one reading of "this policy has a name", shared by the pins (a named pin follows its name's newest
+ * revision) and the policy diff (two revisions of one name), so the two cannot disagree (ADR-QD-247).
+ */
+export const policyNameOf = (
+  declared: Readonly<Record<string, Policy>> | undefined,
+  policy: Policy,
+): string | undefined =>
+  Object.entries(declared ?? {}).find(([, one]) => Equal.equals(one, policy))?.[0] ??
+  (policy._tag === "Labeled" ? policy.label : undefined);
+
+/**
  * The sighting to hold for a chosen policy.
  *
  * The listed element when the rail has one (the list's own object, so its tally

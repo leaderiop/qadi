@@ -18,6 +18,7 @@ import {
   fromJson,
   hasPermission,
   hasRole,
+  labeled,
   not,
   permission,
   PolicyDecodeTooDeep,
@@ -596,7 +597,7 @@ const alphabet: ReadonlyArray<Policy> = [
 type Command =
   | { readonly kind: "setSightings"; readonly rail: ReadonlyArray<number> }
   | { readonly kind: "choose"; readonly policy: number }
-  | { readonly kind: "setView"; readonly view: "Tree" | "Json" }
+  | { readonly kind: "setView"; readonly view: "Tree" | "Json" | "Diff" }
   | { readonly kind: "editJson"; readonly text: "encoded" | "bad" | "empty"; readonly policy: number }
   | { readonly kind: "load" }
   | { readonly kind: "setPreviewing"; readonly on: boolean }
@@ -607,7 +608,7 @@ const commands: FastCheck.Arbitrary<Command> = FastCheck.oneof(
     (rail): Command => ({ kind: "setSightings", rail }),
   ),
   FastCheck.nat(alphabet.length - 1).map((policy): Command => ({ kind: "choose", policy })),
-  FastCheck.constantFrom<"Tree" | "Json">("Tree", "Json").map(
+  FastCheck.constantFrom<"Tree" | "Json" | "Diff">("Tree", "Json", "Diff").map(
     (view): Command => ({ kind: "setView", view }),
   ),
   FastCheck.tuple(
@@ -687,6 +688,9 @@ describe("any sequence of commands", () => {
           if (snapshot.simplification.previewing) {
             assert.isTrue(Equal.equals(snapshot.tree, simplify(snapshot.policy)));
           }
+          // (b2) `Diff` is offered exactly while a draft is held (no policy here has a name), and a view of `Diff` never outlives it.
+          assert.strictEqual(snapshot.diffAvailable, snapshot.shown._tag === "Draft");
+          if (snapshot.view === "Diff") assert.isTrue(snapshot.diffAvailable);
           // (c) a refusal implies an unloaded edit it refused.
           if (snapshot.json.refusal !== undefined) assert.isTrue(snapshot.json.edited);
           // (d) the unloaded edit is what the reference holds.
@@ -699,5 +703,67 @@ describe("any sequence of commands", () => {
         }
       }),
     );
+  });
+});
+
+describe("the Diff view (ADR-QD-247)", () => {
+  const v1 = labeled("canEdit", hasPermission(read));
+  const v2 = labeled("canEdit", hasPermission(write));
+
+  it("setView Diff does nothing while there is nothing to compare, and is not a notification", () => {
+    const session = makeExplorerSession({ sightings: [sighting(hasPermission(read))] });
+    const seen = watch(session);
+
+    session.setView("Diff");
+
+    assert.strictEqual(showing(session).view, "Tree");
+    assert.isFalse(showing(session).diffAvailable);
+    assert.strictEqual(seen.calls, 0);
+  });
+
+  it("setView Diff on an empty explorer does nothing", () => {
+    const session = makeExplorerSession();
+    session.setView("Diff");
+    session.setSightings([sighting(hasPermission(read))]);
+    assert.strictEqual(showing(session).view, "Tree");
+  });
+
+  it("a held draft makes Diff available, and dropping the draft returns the view to Tree", () => {
+    const session = makeExplorerSession({ sightings: [sighting(hasPermission(read))] });
+    session.editJson(encode(hasRole("editor")));
+    session.load();
+    assert.isTrue(showing(session).diffAvailable);
+
+    session.setView("Diff");
+    assert.strictEqual(showing(session).view, "Diff");
+
+    session.choose(hasPermission(read));
+    assert.strictEqual(showing(session).view, "Tree");
+    assert.isFalse(showing(session).diffAvailable);
+  });
+
+  it("a labeled policy with another revision among the sightings makes Diff available, and the revision leaving the rail returns the view to Tree", () => {
+    const session = makeExplorerSession({ sightings: [sighting(v2), sighting(v1)] });
+    assert.isTrue(showing(session).diffAvailable);
+
+    session.setView("Diff");
+    assert.strictEqual(showing(session).view, "Diff");
+
+    session.setSightings([sighting(v2)]);
+    assert.strictEqual(showing(session).view, "Tree");
+    assert.isFalse(showing(session).diffAvailable);
+  });
+
+  it("a policy another declared name names is not a revision, and a policy with no name has no revisions", () => {
+    const declared = { canEdit: hasPermission(read), canEditNext: hasPermission(write) };
+    const named = makeExplorerSession({
+      sightings: [sighting(declared.canEdit), sighting(hasPermission(write))],
+      declared: () => declared,
+    });
+    // `write` is declared under another name, so it is not a revision of `canEdit`.
+    assert.isFalse(showing(named).diffAvailable);
+
+    const anonymous = makeExplorerSession({ sightings: [sighting(hasPermission(read)), sighting(hasPermission(write))] });
+    assert.isFalse(showing(anonymous).diffAvailable);
   });
 });

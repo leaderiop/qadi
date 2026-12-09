@@ -43,6 +43,7 @@
  */
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as Match from "effect/Match";
 import type * as Scope from "effect/Scope";
 import type { GateRegistry, Role } from "@qadi/core";
 import { catalogueOf, type Catalogue, type PolicySighting } from "./Catalogue.ts";
@@ -101,6 +102,7 @@ import { RemediesGrant } from "./RemediesGrant.ts";
 import { sameRole } from "./RoleTree.ts";
 import { makePinSession, memoryPinStorage, storedLength, type PinSession } from "./PinSession.ts";
 import type { Pin, PinStorage } from "./Pins.ts";
+import { makePolicyDiffSession, type PolicyDiffSession, type PolicyDiffState } from "./PolicyDiffSession.ts";
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
 import type { Source } from "./Source.ts";
@@ -346,6 +348,13 @@ export interface DockModel {
    */
   readonly pins: PinSession;
   /**
+   * The policy diff (ADR-QD-247): what a draft, or two revisions of one name, would change, run over the
+   * Simulator's question, the pins and the recorded decisions, stated before it runs and cancellable.
+   * `Unavailable` while the explorer offers no `Diff` view; `Identical` or `Planned` until `run`, and a
+   * result never outlives the draft or the remedies grant it was measured on.
+   */
+  readonly policyDiff: PolicyDiffSession;
+  /**
    * The rail's snapshot: `catalogueOf` of the shown timeline and the held catalogue, recomputed
    * when either changes identity, once per change.
    */
@@ -387,6 +396,20 @@ interface ShownInput {
 function shownInputOf(snapshot: DiagnosticsSnapshot): ShownInput {
   return { reading: snapshot.reading, unsampled: isUnsampled(snapshot.status) };
 }
+
+/** How many questions the diff holds in this state: the plan's while it waits or runs, those a reading covers once it has one. */
+const diffCandidatesOf = (state: PolicyDiffState): number =>
+  Match.value(state).pipe(
+    Match.tagsExhaustive({
+      Unavailable: () => 0,
+      Identical: () => 0,
+      Planned: ({ plan }) => plan.candidates,
+      Running: ({ plan }) => plan.candidates,
+      Cancelled: ({ partial, done }) => partial?.evaluated ?? done,
+      Done: ({ diff }) => diff.evaluated,
+      RunFailed: () => 0,
+    }),
+  );
 
 /** The two things the sightings rail is computed from, compared by identity. */
 interface RailKey {
@@ -462,7 +485,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
 
   const remediesGrant = makeExternalStore<RemediesGrant>(RemediesGrant.NotGranted());
   const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot(), remedies: false });
-  const explorer = makeExplorerSession({ sightings: rail.getSnapshot() });
+  const explorer = makeExplorerSession({ sightings: rail.getSnapshot(), declared: () => held.catalogue?.policies });
   const roles = makeHeldChoiceStore(NO_ROLES, sameRole);
   const dock = makeDockSession({
     timeline: timeline.getSnapshot(),
@@ -492,6 +515,19 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     storedText = storedLength(listed);
     return storedText;
   };
+
+  // After the explorer, the rail, the Simulator, the pins and the timeline it reads, and with the model's grant store:
+  // the diff never builds its own, so a result is dropped when the grant is (T-125-59).
+  const policyDiff = yield* makePolicyDiffSession({
+    explorer,
+    sightings: rail,
+    simulation,
+    pins,
+    timeline,
+    grant: remediesGrant,
+    declared: () => held.catalogue?.policies,
+    frame: options?.nextFrame,
+  });
 
   // Forks the poll and never waits on it, so an asynchronous layer leaves it `Starting` after the build.
   const diagnosticsFeed = yield* makeDiagnosticsFeed();
@@ -605,7 +641,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // Built last, so it follows every store it reports: the rail moves before it on a timeline publish.
   // Each parent publishes once per change, so this is computed once per publish and never per pending record.
   const bounds = yield* makeDerivedStore({
-    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot, pins],
+    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot, pins, policyDiff],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
       const log = shownReading.getSnapshot().reading.portCalls;
@@ -628,6 +664,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         whyNotBranches: listedBranches(whyNot.getSnapshot()),
         pins: listed.length,
         storedText: storedTextOf(listed),
+        diffCandidates: diffCandidatesOf(policyDiff.getSnapshot()),
       };
     },
     // The return type is a row for every member of the model that is a store: one added without a row does not compile.
@@ -697,6 +734,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     remediesGrant: { subscribe: remediesGrant.subscribe, getSnapshot: remediesGrant.getSnapshot },
     whyNot,
     pins,
+    policyDiff,
     sightings: () => rail.getSnapshot(),
     configure,
   };

@@ -65,6 +65,8 @@ import {
   type DropTotal,
   type ExplanationText,
   type ExplorerSession,
+  type ExplorerSnapshot,
+  type ExplorerView,
   type EvaluationRow,
   type ExportPlaceholder,
   type ExportSource,
@@ -659,6 +661,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "remediesGrant"
     | "whyNot"
     | "pins"
+    | "policyDiff"
     | "bounds"
     | "pendingBatch"
     | "pairIndex"
@@ -666,6 +669,12 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "portCalls"
     | "storedPins"
   >();
+});
+
+test("the explorer's view is exactly the tree, the JSON or the diff, and the diff is offered by a flag the snapshot carries", () => {
+  expect<ExplorerView>().type.toBe<"Tree" | "Json" | "Diff">();
+  expect<ExplorerSession["setView"]>().type.toBe<(view: ExplorerView) => void>();
+  expect<Extract<ExplorerSnapshot, { readonly _tag: "Showing" }>["diffAvailable"]>().type.toBe<boolean>();
 });
 
 test("a dock model is built in a scope from a frame option and fails with nothing", () => {

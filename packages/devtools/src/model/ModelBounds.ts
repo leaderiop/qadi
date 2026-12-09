@@ -25,6 +25,7 @@
 import * as Data from "effect/Data";
 import type { ReadableStore } from "./ExternalStore.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND } from "./Pins.ts";
+import { DIFF_QUESTION_BOUND } from "./PolicyDiff.ts";
 import { WHY_NOT_BRANCH_BOUND } from "./WhyNot.ts";
 
 /**
@@ -76,6 +77,7 @@ export type ModelStoreName =
   | "remediesGrant"
   | "whyNot"
   | "pins"
+  | "policyDiff"
   | "bounds"
   | ModelAccumulatorName;
 
@@ -113,6 +115,8 @@ export interface BoundsKey {
   /** The pins the list holds, and the length of the text they would be stored as. */
   readonly pins: number;
   readonly storedText: number;
+  /** The questions the policy diff holds: the plan's candidates while planned or running, the ones a reading covers after. */
+  readonly diffCandidates: number;
 }
 
 const FIXED = StoreBound.Fixed();
@@ -136,6 +140,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   remediesGrant: FIXED,
   whyNot: StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: key.whyNotBranches }),
   pins: StoreBound.Ring({ capacity: PIN_BOUND, occupancy: key.pins }),
+  policyDiff: StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: key.diffCandidates }),
   bounds: FIXED,
   pendingBatch:
     key.pending === undefined || key.pendingBound === undefined

@@ -30,7 +30,7 @@ import * as Option from "effect/Option";
 import type * as Scope from "effect/Scope";
 import { policyHashOf } from "@qadi/core";
 import type { Policy } from "@qadi/core";
-import type { PolicySighting } from "./Catalogue.ts";
+import { policyNameOf, type PolicySighting } from "./Catalogue.ts";
 import { diffQuestions } from "./DiffQuestions.ts";
 import type { DiffQuestionSet } from "./DiffQuestions.ts";
 import type { DraftOrigin, ExplorerSnapshot } from "./ExplorerSession.ts";
@@ -221,9 +221,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
   };
   trackBase();
 
-  const nameOf = (policy: Policy): string | undefined =>
-    Object.entries(deps.declared?.() ?? {}).find(([, declared]) => Equal.equals(declared, policy))?.[0] ??
-    (policy._tag === "Labeled" ? policy.label : undefined);
+  const nameOf = (policy: Policy): string | undefined => policyNameOf(deps.declared?.(), policy);
 
   /** The sightings that are revisions of one name, newest first, one per hash. */
   const revisionsOf = (name: string): ReadonlyArray<{ readonly hash: string; readonly policy: Policy }> => {
