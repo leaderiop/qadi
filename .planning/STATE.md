@@ -6,16 +6,16 @@ current_phase: 125
 current_phase_name: Policy work
 current_plan: 34
 status: verifying
-stopped_at: Completed 126-04-PLAN.md
-last_updated: "2026-12-09T21:33:51.664Z"
+stopped_at: Completed 126-05-PLAN.md
+last_updated: "2026-12-09T21:52:38.217Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 8af07b1651c72b52c76c45eb4d226133c75ccc5d
+state_head: 88e385f96bca2a6be0d5c8524ee650f682ca1c8c
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 192
-  completed_plans: 160
+  completed_plans: 161
   percent: 56
 ---
 
@@ -1218,6 +1218,7 @@ Progress: [██████░░░░] 56%
 | Phase 126 P02 | 70min | 3 tasks | 9 files |
 | Phase 126 P03 | 25min | 3 tasks | 12 files |
 | Phase 126 P04 | 12 min | 3 tasks | 46 files |
+| Phase 126 P05 | 32 min | 3 tasks | 26 files |
 
 ## Accumulated Context
 
@@ -2323,6 +2324,7 @@ Progress: [██████░░░░] 56%
 - [Phase 126]: Holds run through the sealed environment as a latch and port faults through scriptedPort, because a question that reads no port cannot be held by a port reply (BEH-QD-1036)
 - [Phase 126]: The sealed arm provides its registry with Layer.sync, switches tracing off and sets the log level to None inside the environment only, never replacing the host's loggers — TracerEnabled, MinimumLogLevel and a fresh MetricRegistry each proved necessary by removing it from the five-way test; replacing loggers would silence the host's own lines (T-126-37)
 - [Phase 126]: Plan 04: evaluations are counted at simulate (test/evaluationRuns.ts), not read from answers, so 'no evaluation ran' assertions can fail under the seal
+- [Phase 126]: 126-05: whoCan mounts exactly as remedies does, its default policy is allOf([read, who-can]), and the route list is read from PermissionRegistry so a route outside the closed six fails
 
 ### Pending Todos
 
@@ -2455,8 +2457,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T21:33:50.374Z
-Stopped at: Completed 126-04-PLAN.md
+Last session: 2026-12-09T21:52:37.117Z
+Stopped at: Completed 126-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

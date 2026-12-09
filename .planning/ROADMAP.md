@@ -1000,7 +1000,7 @@ Plans:
   4. Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
 **Notes**:
   - Write a threat model before planning: who-can and why-not are enumeration oracles, and view-as and fault injection must never wrap the live layer. View-as goes last and honours the subject-key rule (INV-QD-463).
-**Plans**: 4/36 plans executed
+**Plans**: 5/36 plans executed
 
 Plans:
 **Wave 1**
@@ -1016,7 +1016,7 @@ Plans:
 - [x] 126-04-PLAN.md — The 19 export goldens, agreement runners and source tests on the new seal; the four span-count tests behind the owner's approval
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 126-05-PLAN.md — `whoCanRoute` and the `"whoCan"` devtools route, `devtoolsServer({ whoCan })`, the packed consumer and the http changeset
+- [x] 126-05-PLAN.md — `whoCanRoute` and the `"whoCan"` devtools route, `devtoolsServer({ whoCan })`, the packed consumer and the http changeset
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 126-06-PLAN.md — `Grants.ts`: one closed grant concept and `fetchGrant` replace `RemediesGrant`; the model's `grants` input and store
@@ -1158,6 +1158,6 @@ Plans:
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 34/34 | In Progress | - |
-| 126. Exploring | 4/36 | In Progress | - |
+| 126. Exploring | 5/36 | In Progress | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
 | 128. Verification | 0/TBD | Not started | - |
