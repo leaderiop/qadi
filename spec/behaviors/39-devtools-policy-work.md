@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-39                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-12-08                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
+> | Change History | 1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
 
 _Previous: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
@@ -739,6 +739,8 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 
 ## BEH-QD-1010: The replay source seeds a record from its recorded leaf verdicts and refuses a record it cannot honestly seed
 
+Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
+
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
 > **Invariant:** [INV-QD-495](../invariants.md#inv-qd-495-a-replay-answers-same-or-changed-only-for-a-calibrated-record-whose-draft-consulted-only-recorded-or-record-determined-leaves-and-its-summary-always-shows-x-of-y-the-window-and-the-drops), [INV-QD-491](../invariants.md#inv-qd-491-pins-the-diff-and-replay-evaluate-only-through-simulate-under-fixtures-no-host-port-is-reached-and-no-sink-or-cache-is-written)
@@ -775,6 +777,8 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 ---
 
 ## BEH-QD-1011: Replay calibrates every record first and runs the draft only on records whose seed reproduces the recorded decision
+
+Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
@@ -820,6 +824,8 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 
 ## BEH-QD-1012: A replay answers `Same`, `Changed`, `Unreplayable` or `Failed` for each record, and a failure is never a denial
 
+Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
+
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
 > **Invariant:** [INV-QD-495](../invariants.md#inv-qd-495-a-replay-answers-same-or-changed-only-for-a-calibrated-record-whose-draft-consulted-only-recorded-or-record-determined-leaves-and-its-summary-always-shows-x-of-y-the-window-and-the-drops)
@@ -858,6 +864,8 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 ---
 
 ## BEH-QD-1013: A replay's summary always shows replayed X of Y, the window, the drops, the other revisions and the timeline's retention
+
+Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
@@ -899,6 +907,8 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 ---
 
 ## BEH-QD-1014: Replay and the diff run in chunks off the paint path through one runner, and Stop interrupts with the partial counts labelled
+
+Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
