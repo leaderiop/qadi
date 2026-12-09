@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-247                                                       |
-> | Revision       | 1.8                                                                |
+> | Revision       | 1.9                                                                |
 > | Effective Date | 2026-12-08                                                         |
 > | Status         | Accepted — amends ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-055, ADR-QD-094, ADR-QD-146, ADR-QD-234, ADR-QD-235 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.8 (2026-12-09): Surface: ten more names the replay unit's public signatures carry (ReplayBase, ReplayPass, ReplayWindow, ImpactReplayOptions, ReplayEnvironment, ReplayScope, ReplayPartial, ReplayPassName, ReplayPlanWords, ReplayedParts), 81 lines in all (CCR-QD-562)<br>1.7 (2026-12-09): Owner decision states the measured reach: allowed HasRelationship and HasActed records reproduce and are answered<br>1.6 (2026-12-09): Owner decision: the replay source ships as measured, overriding the spike's stop (CCR-QD-561)<br>1.5 (2026-12-09): Measured: the replay-source spike's verdict, stops: HasRelationship, HasActed and HasNotActed calibrated_share 0 against >= 0.9; the other 15 measures pass (CCR-QD-561)<br>1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
+> | Change History | 1.9 (2026-12-09): Decided autonomously: a named pin resolves through the declared policies for both its badge and its export, and a diff witness is exactly the question built and run, named by one phrase (CCR-QD-564)<br>1.8 (2026-12-09): Surface: ten more names the replay unit's public signatures carry (ReplayBase, ReplayPass, ReplayWindow, ImpactReplayOptions, ReplayEnvironment, ReplayScope, ReplayPartial, ReplayPassName, ReplayPlanWords, ReplayedParts), 81 lines in all (CCR-QD-562)<br>1.7 (2026-12-09): Owner decision states the measured reach: allowed HasRelationship and HasActed records reproduce and are answered<br>1.6 (2026-12-09): Owner decision: the replay source ships as measured, overriding the spike's stop (CCR-QD-561)<br>1.5 (2026-12-09): Measured: the replay-source spike's verdict, stops: HasRelationship, HasActed and HasNotActed calibrated_share 0 against >= 0.9; the other 15 measures pass (CCR-QD-561)<br>1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
 
 ---
 
@@ -203,6 +203,18 @@ a `hasCustom(` call for a custom leaf); a placeholder helper in `@qadi/testing` 
 typed `const` says); leaving placeholders as a type error (the success criterion requires the output to compile); a file download
 (the clipboard and a selectable block cover it).
 
+**A named pin resolves through the host's declared policies, in its badge and in its export (decided autonomously, CCR-QD-564).**
+A named pin holds a name and a hash and no body, so what runs is the policy the host's catalogue declares under that name. One
+resolver, `policyNamed(declared, name)` in `Catalogue.ts` (the inverse of `policyNameOf`), serves the pin badge, the replay of a
+pin and the export; `PinDeps.declared` and `ExportTestOptions.declared` are how a host states it (`DockModel.declared()` is the
+dock's), and a sighting move is only the cue to read it again. The export therefore runs a named pin through `simulate` like an
+inline one and states `reproduces` from that run, in the declared-catalogue form (the resolved body's `policyHashOf` as the hash
+comment) when the host named a catalogue and embedded otherwise, and `Exported` carries `policies` (one `Embedded` or `Declared`
+entry per case) so the island words its policy lines from the answer and keeps no rule of its own. A name the declared policies
+lack is `PolicyUnresolved` in both places. A skipped case with no placeholder says the dock's own run did not give the asserted
+outcome instead of asking for a placeholder there is none of. Rejected: the export keeping its own label-based lookup over
+sightings (two resolvers that agree only until a label is ambiguous) and always skipping a named pin (the shipped defect).
+
 ### c. The semantic policy diff (D-14 to D-20, D-31, DVPOL-03)
 
 **`policyDiff` runs paired evaluations and never gives a structural verdict (D-14).** `packages/devtools/src/model/PolicyDiff.ts`:
@@ -286,6 +298,18 @@ Rejected: a structural tree diff as the answer (PITFALLS C5: `Not` polarity, `Ru
 misread); a satisfiability engine (an opaque judgement path, a FEATURES anti-feature); exhaustive enumeration of subjects
 (unbounded); strengthenings without the grant (a recipe one click from a reader, the hole Phase 124 closed for the Simulator);
 one session for diff and replay (a spike stop would then leave a half-built session).
+
+**A diff witness is exactly the question built and run, and one phrase names it (decided autonomously, CCR-QD-564).**
+`diffQuestions` builds a recorded question on its calibrated seed (`seedOf`, supplied by `PolicyDiffSession`, which owns one fork
+per decision of the loaded policy and keeps each answer by the record) and builds every question derived from it, its
+weakenings and its strengthenings, from that same input; `policyDiff` runs `input` as given and seeds nothing. A weakening carries
+the grant it drops (`edit`) and a synthesised question the known question it was built on (`of`), so `AffectedSubject.Known` can
+carry `edit` and `Synthesised` a `subjectId`, and `policyDiffText.subject(question)` is the one phrase (`omar`, `omar without
+role editor`, `omar with role reader`, `any subject holding role reader`) the witness, the failure rows and the affected line all
+use. Before this a row named the base subject whose weakened or strengthened question was the one run, which could be a subject
+the loaded policy allows (INV-QD-478: the island paints what the model answered). No new public name. Rejected: a wording-only
+fix in the island (a second rule for naming a subject) and seeding inside `policyDiff` (an effect hidden in the evaluator that a
+witness could not be checked against).
 
 ### d. Impact replay (D-21 to D-33, DVPOL-04)
 

@@ -301,7 +301,7 @@ The voice is 122's: plain, cause first, one fix, no marketing, no exclamation ma
 | Placeholder line, erased | `{identifier}: {path}, erased by this record's redaction. Replace it with the real value.` |
 | Placeholder line, unseeded | `{identifier}: {path}, not seeded from the record. Replace it with the real value.` |
 | Reproduces (muted) | `With these stand-ins the case reproduces the recorded {verdict}.` |
-| Skipped (warn) | `This case is written as it.effect.skip: with the stand-ins it does not reproduce the recorded {verdict}. Fill each placeholder above, then remove .skip.` |
+| Skipped (warn) | `This case is written as it.effect.skip: with the stand-ins it does not reproduce the recorded {verdict}. Fill each placeholder above, then remove .skip.` With no placeholder (a named pin the dock ran whose expectation does not hold): `This case is written as it.effect.skip: the dock's own run of this exact question did not give the {verdict} it asserts. Check the expectation against the policy, then remove .skip.` |
 | Preparing | `Preparing the test.` (the export runs the written question through `simulate` first) |
 | Buttons | `Copy as test`, `Select test` |
 | Block's accessible name | `Exported test for this decision` · `Exported test for this pin` · `Exported tests for the asserted pins` |
@@ -355,9 +355,9 @@ The panel reads top-down:
 | Widening row lead, obligation | `Drops an obligation: {action} on {resource} no longer requires {obligation}.` |
 | Narrowing row lead, mirrors | `No longer allowed: …` · `Sees fewer fields: … now exposes only {fields}.` · `Adds an obligation: … now requires {obligation}.` |
 | Incomparable fields | the row appears in both lists, with the muted note `The field sets differ both ways, so this is listed as a widening and a narrowing.` |
-| Affected subjects | `Reaches {subject} ({pin / Simulator / recorded}), {subject} ({…}) and any subject holding {grant labels}.` Known subjects come first, in the model's order. |
+| Affected subjects | `Reaches {subject} ({pin / Simulator / recorded}), {subject} ({…}) and any subject holding {grant labels}.` Known subjects come first, in the model's order. `{subject}` is the model's one phrase for a question (below): a weakening reads `omar without role editor (pin)`, and a synthesised question built on a known subject reads `omar with role reader` (no origin). |
 | More subjects | after 8 subjects, `and {n} more`, then a disclosure `Show all {total} subjects` / `Hide subjects` |
-| Witness line (muted) | `Witness: {subject} · {action} · {resource}: {loaded verdict} under the loaded policy, {draft verdict} under the draft.` |
+| Witness line (muted) | `Witness: {subject} · {action} · {resource}: {loaded verdict} under the loaded policy, {draft verdict} under the draft.` `{subject}` is `policyDiffText.subject(question)`: the subject's id for a pin, Simulator or recorded question; `{id} without {grant}` for a weakening (`omar without role editor`); `{id} with {grants}` for a synthesised question built on a known subject (`omar with role reader`); `any subject holding {grants}` for one built on the empty subject. The witness, the failure rows and the affected line all use it, so a row never names a subject its question did not ask about. |
 | Disclosure | `Show both explanations` / `Hide both explanations` (124's words) |
 | Column headings when open | `Loaded` and `Draft` (two revisions: `{oldHash}` and `{newHash}`) |
 | Failure row | `{subject} · {action} · {resource}: {failed side} failed ({error tag}), the other side {verdict}. A failure is not a denial.` (warn lead) |

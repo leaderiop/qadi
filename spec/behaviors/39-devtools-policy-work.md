@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-39                                    |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
+> | Change History | 1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
 
 _Previous: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
@@ -233,7 +233,7 @@ export type PinBadge = Data.TaggedEnum<{
   Unresolved: { readonly reason: PinUnresolvedReason };
 }>;
 export type PinUnresolvedReason = Data.TaggedEnum<{
-  UnknownName: { readonly name: string }; // no sighting carries a policy of that name yet
+  UnknownName: { readonly name: string }; // the host's declared policies hold no policy of that name
   Undecodable: { readonly detail: string }; // an inline body that no longer reads as a policy
   CannotRun: { readonly detail: string }; // the question has no action
 }>;
@@ -249,7 +249,10 @@ REQUIREMENT: A pin MUST run through `simulate` under `Fixtures` with its own inp
              longer decodes (`Undecodable`), or a question with no action (`CannotRun`); an unresolved pin MUST be marked done
              and never run.
 
-REQUIREMENT: A named pin MUST resolve to the first sighting whose label equals the name, which is the name's newest revision. Exactly
+REQUIREMENT: A named pin MUST resolve to the policy the host's catalogue declares under its name (`PinDeps.declared`, read through
+             `policyNamed` in `Catalogue.ts`, the inverse of `policyNameOf`), which is the name's newest revision, and the export of that
+             pin MUST resolve through the same function, so a pin's badge and its export agree by construction. A sighting
+             move is only the cue to read the declared policies again. Exactly
              these MUST re-run a pin: the pin itself changing (its input or its expectation); the hash `policyHashOf` gives the
              policy it resolves to differing from the hash it last ran against (including its first resolution after a reload);
              and the explorer's draft of that policy changing. The run's key is the policy's hash, the pin's input identity and
@@ -448,6 +451,11 @@ export type ExportedTest = Data.TaggedEnum<{
     readonly placeholders: ReadonlyArray<ExportPlaceholder>;
     readonly left: { readonly noExpectation: number; readonly unresolved: number }; // pins a `Pins` export left out, by cause
     readonly reproduces: boolean; // whether the written question gave the outcome the text asserts
+    // how each case reaches its policy, in case order: the island words its policy lines from this and restates no rule
+    readonly policies: ReadonlyArray<
+      | { readonly _tag: "Embedded" }
+      | { readonly _tag: "Declared"; readonly module: string; readonly name: string; readonly hash: string | undefined }
+    >;
   };
   NotExportable: { readonly reason: NotExportableReason };
 }>;
@@ -459,6 +467,7 @@ export type NotExportableReason =
   | "CatalogNameNotIdentifier";
 export interface ExportTestOptions {
   readonly catalog?: TestExportCatalog | undefined;
+  readonly declared?: Readonly<Record<string, Policy>> | undefined; // the host's declared policies: what a named pin resolves through
 }
 export interface TestExportCatalog {
   readonly module: string;
@@ -476,7 +485,8 @@ REQUIREMENT: `exportTest` MUST take an `ExportSource` only: a timeline entry, a 
 REQUIREMENT: The result MUST be `Exported` or `NotExportable`, and `NotExportable` MUST produce no text. `Withheld` is a withheld
              record or one whose resource cannot be encoded; `ObligationOnly` is a timeline entry that is not a decision;
              `FailedWithoutTrace` is a recorded failure the fixtures cannot give back; `PolicyUnresolved` is a policy that does not
-             encode to JSON, or a pin that names a catalogue policy when the host gave no catalogue (a named pin holds no body);
+             encode to JSON, or a named pin whose name the declared policies lack, with a catalogue given or without (a named pin
+             holds no body, so the export resolves it through `declared`);
              `CatalogNameNotIdentifier` is a catalogue export name that is not one identifier, a reserved word, or one of the
              template's own names (`stand_in_` and digits included). `Pins` MUST export only the pins that have an expectation,
              one `it.effect` each in the order given; `left.noExpectation` MUST count the others and `left.unresolved` the
@@ -487,8 +497,10 @@ REQUIREMENT: A decision's expectation MUST be its recorded verdict, stated in a 
              because that turns an observation into an assertion silently: a single such pin is written as a case that only
              checks its question can be evaluated, and says so. `exportTest` MUST run the written question (stand-ins filled)
              through `simulate` under `Fixtures` with the `deterministic` clock before it answers, and `reproduces` MUST state
-             whether that run gave the outcome the text asserts, every case of a `Pins` export. A pin that names a catalogue
-             policy holds no body, so the export cannot run it, and its case is written with `reproduces` false (BEH-QD-1002).
+             whether that run gave the outcome the text asserts, every case of a `Pins` export. A named pin MUST be resolved through
+             `declared` (`policyNamed`) and from there runs like an inline pin: through `simulate`, with `reproduces` stated by that
+             run. With a catalogue it is written in the declared form, importing the policy by name with the resolved body's hash
+             as a comment; without one it embeds the resolved body as `decisionCase` does (BEH-QD-1001, BEH-QD-1002).
              The `AgreementFeature` union MUST gain `exportTest`, whose runner asserts a reproducing export's question gives
              `evaluate`'s outcome (17 comparisons over the corpus).
 ```
@@ -519,7 +531,7 @@ export const written = exportTest(ExportSource.Pin({ pin })).pipe(
 );
 ```
 
-The sources, the refusals, the pins export and the catalogue form are pinned by `packages/devtools/test/model/ExportTest.test.ts`, the
+The sources, the refusals, the pins export, the catalogue form and the named pin's resolution are pinned by `packages/devtools/test/model/ExportTest.test.ts` (and its resolver by `packages/devtools/test/model/Catalogue.test.ts`), the
 refusal of a `Question` and a `SimulationQuestion` by `packages/devtools/test/model/ExportTest.tst.ts` (each a
 `NOT_CALLABLE_PIN_BUDGET` row with its positive twin), and the `exportTest` agreement member by
 `packages/devtools/test/agreement/Agreement.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
@@ -552,9 +564,10 @@ REQUIREMENT: The text MUST be an `@effect/vitest` file in house style: `describe
 
 REQUIREMENT: The policy MUST by default be embedded as a JSON value decoded by core's `fromJsonValue`, so it is the one codec's
              output and a `HasCustom` node appears as data and never as a `hasCustom(` call. When the host names its catalogue
-             (`testExport.catalog`) and the policy has a declared name, the text MUST import that catalogue and resolve the policy
-             by name (`catalog.resolve(catalog.ref("name"))`), so the CI test runs against the live policy; the hash it was
-             exported at MUST be a comment. The module specifier MUST be emitted as a `JSON.stringify` literal and the export name
+             (`testExport.catalog`) and the policy has a declared name (a logged decision's `policyRef`, or a named pin the declared
+             policies resolve), the text MUST import that catalogue and resolve the policy by name
+             (`catalog.resolve(catalog.ref("name"))`), so the CI test runs against the live policy; the hash it was exported at
+             (a record's own, or `policyHashOf` of the resolved body) MUST be a comment. The module specifier MUST be emitted as a `JSON.stringify` literal and the export name
              MUST match one identifier pattern, else the result is `NotExportable { CatalogNameNotIdentifier }`.
 
 REQUIREMENT: The subject MUST be `currentSubjectLayer(makeSubject({ ... }))` with the question's subject. Each port MUST be the fixture
@@ -571,7 +584,7 @@ REQUIREMENT: The subject MUST be `currentSubjectLayer(makeSubject({ ... }))` wit
 
 REQUIREMENT: Committed goldens for a closed set of cases (every leaf tag of the corpus, a composite with fields and an obligation, a
              failing port, an erased resource field, a log row with unseeded grants, a `HasCustom` leaf, the declared-catalogue
-             form, and an asserted pins suite) MUST be regenerated by a test and compared byte for byte, and MUST compile, run
+             form, a named pin's catalogue form, and an asserted pins suite) MUST be regenerated by a test and compared byte for byte, and MUST compile, run
              and pass every house-style test-scope rule. They are regenerated with
              `QADI_WRITE_GOLDENS=1 pnpm vitest run --project devtools packages/devtools/test/model/ExportTest.golden.test.ts`.
 ```
@@ -614,16 +627,17 @@ REQUIREMENT: A value the sink's redaction erased (the record's `erased` paths) o
              that does not calibrate MUST carry every unseeded stand-in the replay input lacks, and a pin only those its
              `unseeded` names that its input does not hold. The written question, stand-ins filled, runs through `simulate`:
              a case whose run did not give the asserted outcome MUST be written `it.effect.skip` with a comment naming each
-             placeholder to fill, so a pasted file never asserts a guess. `reproduces` is false for such a case, and
-             as built it is false for every pin that names a catalogue policy (`PinPolicy.Named`), whose body the export does
-             not hold and so cannot run: such a pin is exported as a skipped case in the declared-catalogue form.
+             placeholder to fill, so a pasted file never asserts a guess. `reproduces` is false for such a case. A case with
+             no placeholder at all whose expectation does not hold (a named pin run through its resolved policy, say) MUST
+             say that instead: its comment states that the dock's own run of that exact question did not give the asserted
+             outcome and asks for the expectation to be checked, and never asks for a placeholder there is none of.
 ```
 
 The hostile-value property is `packages/devtools/test/model/ExportTest.parse.property.test.ts`, the no-leak property (the generative erasing-redaction
 test of Phase 120 extended with `exportTest`: no erased value in the text) is `packages/devtools/test/model/ExportTest.noleak.property.test.ts`,
 and the placeholders, skips and the catalogue form are `packages/devtools/test/model/ExportTest.test.ts` and the goldens
-`packages/devtools/test/exported/erased-resource-field.test.ts`, `packages/devtools/test/exported/unseeded-grants.test.ts` and
-`packages/devtools/test/exported/catalog-form.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+`packages/devtools/test/exported/erased-resource-field.test.ts`, `packages/devtools/test/exported/unseeded-grants.test.ts`,
+`packages/devtools/test/exported/catalog-form.test.ts` and `packages/devtools/test/exported/named-pin-catalog-form.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1003: Copy as test and Export pins go through the island's one clipboard module, and the `Test` sub-view shows the exact text
@@ -746,10 +760,9 @@ run (a real sink and cache and a counting port layer in scope) by `packages/devt
 ```ts
 // packages/devtools/src/model/PolicyDiff.ts, public from "@qadi/devtools"
 export type DiffQuestion =
-  | { readonly from: "Pin" | "Simulator"; readonly input: SimulationInput; readonly subjectId: string }
-  | { readonly from: "Recorded"; readonly input: SimulationInput; readonly subjectId: string; readonly record?: TimelineDecision }
-  | { readonly from: "Weakening"; readonly of: KnownOrigin; readonly input: SimulationInput; readonly subjectId: string }
-  | { readonly from: "Synthesised"; readonly grants: ReadonlyArray<string>; readonly input: SimulationInput; readonly subjectId: string };
+  | { readonly from: "Pin" | "Simulator" | "Recorded"; readonly input: SimulationInput; readonly subjectId: string }
+  | { readonly from: "Weakening"; readonly of: KnownOrigin; readonly edit: string; readonly input: SimulationInput; readonly subjectId: string }
+  | { readonly from: "Synthesised"; readonly grants: ReadonlyArray<string>; readonly of: KnownOrigin | undefined; readonly input: SimulationInput; readonly subjectId: string };
 export interface PolicyDiffPlan {
   readonly candidates: number; // at most DIFF_QUESTION_BOUND
   readonly evaluations: number; // twice the candidates
@@ -757,18 +770,22 @@ export interface PolicyDiffPlan {
   readonly causesIO: false;
 }
 export const policyDiffPlan: (questions: ReadonlyArray<DiffQuestion>) => PolicyDiffPlan;
-// packages/devtools/src/model/DiffQuestions.ts, package-private: `diffQuestions({ simulator, pins, records, loaded, draft, grant })`
-// answers { questions, limits }; DIFF_QUESTION_BOUND = 500 is exported for tests only
+// packages/devtools/src/model/DiffQuestions.ts, package-private: `diffQuestions({ simulator, pins, records, loaded, draft, grant, seedOf? })`
+// answers { questions, limits }; `seedOf(record)` is the input the record's calibrated seed gave, when it has landed;
+// DIFF_QUESTION_BOUND = 500 is exported for tests only
 ```
 
 ```
 REQUIREMENT: The base questions MUST be, in this order, the Simulator's current question, every pin's question, and the questions
              replayed from the timeline's decisions of the loaded policy; a question whose input equals an earlier one is dropped,
-             so the first origin wins. A recorded question MUST carry its `record` and be run on the replay seed (`replaySeed`,
+             so the first origin wins. A recorded question MUST be built on the record's calibrated seed (`seedOf`, from `replaySeed`,
              BEH-QD-1010) when the seed reproduces the record, and on `replayInput(entry).input` (subject id, action and resource)
-             otherwise; its weakenings stay on `replayInput`'s input. Their weakenings, `singleEdits(base)`, MUST be added for each
-             (`from: "Weakening"`, with `of` the origin of the question weakened), because they reveal nothing the viewer does not
-             hold, and a weakening that changes nothing is dropped.
+             otherwise, and every question derived from it (its weakenings and its strengthenings) MUST be built from that same
+             input, so a subject the seed shows holding a role is never strengthened as if it held nothing. `policyDiff` runs
+             `input` exactly as given and seeds nothing, so a row's witness is the question that was built and run. Their
+             weakenings, `singleEdits(base)`, MUST be added for each (`from: "Weakening"`, with `of` the origin of the question
+             weakened and `edit` the label of the grant it drops), because they reveal nothing the viewer does not hold, and a
+             weakening that changes nothing is dropped.
 
 REQUIREMENT: Strengthened questions MUST exist only with the remedies grant. The builder takes the `Granted` member of the grant as
              its first parameter and is called only from the branch that matched it; without it `remedyEdits` is never called, the
@@ -776,7 +793,8 @@ REQUIREMENT: Strengthened questions MUST exist only with the remedies grant. The
              no placeholder for the withheld rows. With it, `remedyEdits(draft, base)` and `remedyEdits(loaded, base)` MUST be
              composed as Phase 124 composes them, one question per remedy plus one combined fix per sweep, from each base question
              and from an empty subject (id `synthesised`) with each observed action and resource; each carries `grants`, the edit
-             labels ("with role contractor"). A strengthening built from the loaded policy is a recipe for access, which the
+             labels ("with role contractor"), and `of`, the origin of the base question it was built on (`undefined` for one built
+             on the empty subject, which names nobody). A strengthening built from the loaded policy is a recipe for access, which the
              remedies permission governs.
 
 REQUIREMENT: The candidate questions MUST be bounded by `DIFF_QUESTION_BOUND` (500), keeping the first 500 in the order given,
@@ -785,6 +803,8 @@ REQUIREMENT: The candidate questions MUST be bounded by `DIFF_QUESTION_BOUND` (5
 ```
 
 The question set is pinned by `packages/devtools/test/model/DiffQuestions.test.ts` (the order, the dedupe, the grant gate, the bound),
+the seeded derived questions by `packages/devtools/test/model/ReplaySeedUpgrade.test.ts`, the session's seed cache by
+`packages/devtools/test/model/PolicyDiffSession.test.ts`,
 the strengthenings' source path by `packages/devtools/test/model/RemediesPath.test.ts`, and the grant at the island by
 `packages/devtools-ui/test/dock/DiffGrant.test.ts` (an in-process dock reads `Granted`; a URL dock whose remedies route answers 403 reads
 `NotGranted`, builds no strengthening and shows the withheld limit). Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
@@ -800,8 +820,8 @@ the strengthenings' source path by `packages/devtools/test/model/RemediesPath.te
 // packages/devtools/src/model/PolicyDiff.ts, public from "@qadi/devtools"
 export type KnownOrigin = "Pin" | "Simulator" | "Recorded"; // package-private, as `PolicyDiffOptions` is
 export type AffectedSubject = Data.TaggedEnum<{
-  Known: { readonly subjectId: string; readonly from: KnownOrigin };
-  Synthesised: { readonly grants: ReadonlyArray<string> }; // "any subject holding role contractor"
+  Known: { readonly subjectId: string; readonly from: KnownOrigin; readonly edit?: string }; // `edit`: the grant a weakening drops
+  Synthesised: { readonly grants: ReadonlyArray<string>; readonly subjectId?: string }; // "any subject holding role contractor", or "omar with role contractor" on a known subject
 }>;
 export type DiffRow = Row; // a module-private class: a row is built only from two outcomes `simulate` returned
 // Row: kind: ChangeKind; path: string (the branch); witness: DiffQuestion; loaded: EvaluationOutcome; draft: EvaluationOutcome; affected: ReadonlyArray<AffectedSubject>
@@ -817,9 +837,18 @@ REQUIREMENT: Widenings MUST be grouped by the draft branch that newly allows, as
              allowing branch of an `Any`, the first allowing `Permit` row, a name or a duty, read through `inspect` and its
              node kinds and so with no policy-walk identifier), so one row is one way in; a row's subjects and witness follow
              origin order. Each row MUST list the subjects it reaches: `Known { subjectId, from }` for every base question,
-             or weakening of one, whose subject the row reaches, and `Synthesised { grants }` described by the edit labels for a
-             strengthened witness (a `Synthesised` can appear in a narrowing too). Known subjects MUST come first, in origin
-             order. Narrowings MUST be grouped the same way under the loaded policy's trace.
+             `Known { subjectId, from, edit }` for a weakening of one (the subject WITHOUT the grant it dropped, never the base
+             subject itself), and `Synthesised { grants }` described by the edit labels for a strengthened witness, with the
+             `subjectId` it was built on when it was built on a known subject (a `Synthesised` can appear in a narrowing too).
+             Known subjects MUST come first, in origin order. Narrowings MUST be grouped the same way under the loaded policy's
+             trace.
+
+REQUIREMENT: A question MUST be named by one phrase (`policyDiffText.subject`), and the witness line, the failure rows and the affected
+             line MUST all use it: the subject's id for a pin, Simulator or recorded question; `{id} without {grant}` for a
+             weakening (`omar without role editor`); `{id} with {grants}` for a synthesised question built on a known subject
+             (`omar with role reader`); and `any subject holding {grants}` for one built on the empty subject. A row MUST NOT
+             name a subject its question did not ask about, so a weakened or strengthened question is never read as its base
+             subject. The affected line adds where a known subject came from: `omar without role editor (pin)`.
 
 REQUIREMENT: Each row MUST keep one witness with both outcomes, the two `EvaluationOutcome`s `simulate` returned, so the view opens
              both explanations side by side, each over the trace `simulate` returned. After eight subjects the list MUST say "and
@@ -828,7 +857,7 @@ REQUIREMENT: Each row MUST keep one witness with both outcomes, the two `Evaluat
 
 The grouping, the order of subjects and the witnesses are pinned by `packages/devtools/test/model/PolicyDiff.test.ts` and
 `packages/devtools/test/model/PolicyDiff.classes.test.ts`, the words ("Reaches ..., and {n} more") by
-`packages/devtools/test/model/PolicyDiffText.test.ts`, and the disclosures by `packages/devtools-ui/test/dock/DiffPanel.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+`packages/devtools/test/model/PolicyDiffText.test.ts`, the witness's phrase in the view by `packages/devtools-ui/test/state/DiffView.test.ts`, and the disclosures by `packages/devtools-ui/test/dock/DiffPanel.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1007: A diff's limits are a closed list that is always shown, and no word of the dock says no new access
@@ -953,6 +982,12 @@ REQUIREMENT: A change of the draft, the base or the questions' inputs while resu
              state and discard the results, interrupting a running run. Focus MUST move to the summary when a run completes
              from a press in the panel, which also announces it. Every sentence MUST be a member of `policyDiffText` or
              `dockText.diff`; the island paints them.
+
+REQUIREMENT: The session MUST own the recorded questions' seeds: `replaySeed` is an effect, so it forks one per decision of the loaded
+             policy into a fiber set of its own, keeps each answer by the record (a calibrated input, or none), and recomputes the
+             stated plan once the last pending seed has landed (a seed generation is part of the plan's cache key), so the plan
+             always states the questions that will run. A run started before a seed lands asks that record on the replay's input,
+             and its witnesses are exactly the questions built.
 ```
 
 ```typescript
@@ -1035,8 +1070,8 @@ REQUIREMENT: The source shipped as the spike measured it, by the owner's decisio
              or `HasActed` record and every `HasNotActed` record does not reproduce and MUST read `DoesNotReproduce`; an `Allowed` `HasRelationship` or `HasActed` record reproduces and is
              answered. No tag dispatch forces those records unreplayable, and none MUST be added: the reason is the measurement's.
              Once the source landed, a pin or an export made from a Log row MUST use `replaySeed(entry)` when the record
-             calibrates and `replayInput` otherwise (BEH-QD-994, BEH-QD-1002), and the diff's base questions from records MUST
-             be seeded inputs (BEH-QD-1005).
+             calibrates and `replayInput` otherwise (BEH-QD-994, BEH-QD-1002), and the diff's base questions from records, and every
+             question derived from them, MUST be built on seeded inputs (BEH-QD-1005).
 ```
 
 The refusals, the calibration and the measured reach are pinned by `packages/devtools/test/model/ReplaySeed.test.ts`, the pin that is
