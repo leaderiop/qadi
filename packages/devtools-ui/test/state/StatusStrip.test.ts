@@ -12,7 +12,9 @@ import {
   emptyTimeline,
   ingestAll,
 } from "@qadi/devtools";
-import type { Diagnostics, DropLedger, PortReport, WiringReport } from "@qadi/devtools";
+import { PinBadge, pinsText } from "@qadi/devtools";
+import type { Diagnostics, DropLedger, PinRow, PinTally, PinsSnapshot, PortReport, WiringReport } from "@qadi/devtools";
+import { aPin } from "../support/pinFixtures.ts";
 import { decisionRecord } from "../support/records.ts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vitest";
@@ -280,5 +282,85 @@ describe("stripItems: a paused page leads the strip (DVEXP-06, BEH-QD-992, ADR-Q
 
     expect(stripInputOf({ ...sources, page: state }).page).toBe(state);
     expect(stripInputOf(sources).page).toBeUndefined();
+  });
+});
+
+describe("the pins item (DVPOL-01, ADR-QD-247)", () => {
+  const tally = (counts: Partial<PinTally>): PinTally => ({ passed: 0, failed: 0, pending: 0, unresolved: 0, unasserted: 0, ...counts });
+  const withPins = (counts: Partial<PinTally>, draft?: Partial<PinTally>): StripInput => ({
+    ...base,
+    pins: { tally: tally(counts), draftTally: draft === undefined ? undefined : tally(draft) },
+  });
+  const tone = (input: StripInput) => item(input, "pins").tone;
+
+  it("is absent with no asserted pin, and last in the strip, after the drops item, when there is one", () => {
+    expect(stripItems(base).some(({ id }) => id === "pins")).toBe(false);
+    expect(stripItems({ ...base, pins: undefined }).some(({ id }) => id === "pins")).toBe(false);
+    expect(stripItems(withPins({ passed: 1 })).map(({ id }) => id)).toEqual(["source", "sink", "portCalls", "guards", "erases", "drops", "pins"]);
+  });
+
+  it("says the model's sentence for the tally, and for the draft tally while a draft badge exists", () => {
+    expect(item(withPins({ passed: 2, failed: 1 }), "pins").text).toBe(pinsText.strip(tally({ passed: 2, failed: 1 }), undefined));
+    expect(item(withPins({ passed: 2, failed: 1 }, { passed: 3 }), "pins").text).toBe(
+      pinsText.strip(tally({ passed: 2, failed: 1 }), tally({ passed: 3 })),
+    );
+  });
+
+  it("is a warning for any current or draft fail, whatever else passes", () => {
+    expect(tone(withPins({ passed: 2, failed: 1 }))).toBe("Warn");
+    expect(tone(withPins({ passed: 2 }, { failed: 1 }))).toBe("Warn");
+    expect(tone(withPins({ failed: 1 }))).toBe("Warn");
+  });
+
+  it("is healthy when everything asserted is ok, pending pins aside", () => {
+    expect(tone(withPins({ passed: 2 }))).toBe("Healthy");
+    expect(tone(withPins({ passed: 2, pending: 1 }))).toBe("Healthy");
+    expect(tone(withPins({ passed: 2 }, { passed: 2 }))).toBe("Healthy");
+  });
+
+  it("is muted while nothing asserted has settled", () => {
+    expect(tone(withPins({ pending: 2 }))).toBe("Muted");
+    expect(tone(withPins({ unresolved: 1 }))).toBe("Muted");
+    expect(tone(withPins({}))).toBe("Muted");
+  });
+
+  describe("what the model hands the strip", () => {
+    const row = (expectation: "Allow" | "Deny" | undefined): PinRow => ({
+      pin: { ...aPin(), ...(expectation === undefined ? {} : { expectation }) },
+      badge: PinBadge.Pending(),
+    });
+    const pinsSnapshot = (rows: ReadonlyArray<PinRow>, draftTally?: PinTally): PinsSnapshot => ({
+      rows,
+      tally: tally({ passed: 1 }),
+      ...(draftTally === undefined ? {} : { draftTally }),
+      storage: { _tag: "Empty" },
+      mode: "Tab",
+    });
+    const sources = (pins: PinsSnapshot | undefined) => ({
+      connection: base.connection,
+      timeline: base.timeline,
+      drops: NO_DROPS,
+      gates: GatesView.Listed(),
+      guardCount: 3,
+      diagnostics: {
+        status: DiagnosticsStatus.Off(),
+        reading: { wiring: WiringRead.NotHanded(), activity: [], hydration: undefined, portCalls: undefined },
+      },
+      entries: [],
+      pins,
+    });
+
+    it("is no pins part with no snapshot, no pin, or no pin that has an expectation", () => {
+      expect(stripInputOf(sources(undefined)).pins).toBeUndefined();
+      expect(stripInputOf(sources(pinsSnapshot([]))).pins).toBeUndefined();
+      expect(stripInputOf(sources(pinsSnapshot([row(undefined), row(undefined)]))).pins).toBeUndefined();
+    });
+
+    it("is the tally and the draft tally once any pin has an expectation", () => {
+      const draft = tally({ failed: 1 });
+
+      expect(stripInputOf(sources(pinsSnapshot([row(undefined), row("Deny")]))).pins).toEqual({ tally: tally({ passed: 1 }), draftTally: undefined });
+      expect(stripInputOf(sources(pinsSnapshot([row("Allow")], draft))).pins).toEqual({ tally: tally({ passed: 1 }), draftTally: draft });
+    });
   });
 });

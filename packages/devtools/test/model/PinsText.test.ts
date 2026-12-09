@@ -260,3 +260,12 @@ describe("the polite announcements", () => {
     assert.strictEqual(pinsText.announce.cleared(), "Stored pins cleared.");
   });
 });
+
+describe("the assertion and draft words", () => {
+  it("states ok or fail in words, and the draft's tag, once, for the badge line and the island", () => {
+    assert.strictEqual(pinsText.assertion("Pass"), "✓ ok");
+    assert.strictEqual(pinsText.assertion("Fail"), "! fail");
+    assert.strictEqual(pinsText.draftTag, "draft");
+    assert.strictEqual(pinsText.badgeLine({ pin, badge: allowed, assertion: "Pass", draft: { badge: allowed } }), `ALLOW ${pinsText.assertion("Pass")} ${pinsText.draftTag} ALLOW`);
+  });
+});

@@ -1,0 +1,274 @@
+import { describe, expect, it } from "vitest";
+import { PinBadge, PinOrigin, PinPolicy, PinStorageRead, PinStorageRefusal, PinUnresolvedReason, dockText, pinsText } from "@qadi/devtools";
+import type { Pin, PinRow, PinStorageMode, PinTally, PinsSnapshot } from "@qadi/devtools";
+import { noPinsView, pinsView } from "../../src/state/PinsView.ts";
+import type { PinsViewState } from "../../src/state/PinsView.ts";
+import { aPin } from "../support/pinFixtures.ts";
+
+/**
+ * The Pins tab's layout as values (ADR-QD-247, DVPOL-01, INV-QD-478): every state the UI-SPEC's Pins rows name,
+ * from a snapshot written out by hand over real pins.
+ */
+const tally = (counts: Partial<PinTally> = {}): PinTally => ({ passed: 0, failed: 0, pending: 0, unresolved: 0, unasserted: 0, ...counts });
+
+const allowed = PinBadge.Allowed({ fields: undefined, obligations: [] });
+
+const pinOf = (id: number, over: Partial<Pin> = {}): Pin => ({ ...aPin(), id, label: `pin ${String(id)}`, ...over });
+
+const row = (id: number, over: Partial<PinRow> = {}, pin: Partial<Pin> = {}): PinRow => ({ pin: pinOf(id, pin), badge: allowed, ...over });
+
+const snapshot = (rows: ReadonlyArray<PinRow>, over: Partial<PinsSnapshot> = {}): PinsSnapshot => ({
+  rows,
+  tally: tally({ unasserted: rows.length }),
+  storage: PinStorageRead.Empty(),
+  mode: "Tab",
+  ...over,
+});
+
+const layoutOf = (rows: ReadonlyArray<PinRow>, view: PinsViewState = noPinsView, over: Partial<PinsSnapshot> = {}, mode: PinStorageMode = "Tab") =>
+  pinsView(snapshot(rows, { ...over, mode }), mode, view);
+
+const onlyCard = (rows: ReadonlyArray<PinRow>, view: PinsViewState = noPinsView) => {
+  const [card] = layoutOf(rows, view).cards;
+  if (card === undefined) throw new Error("expected a card");
+  return card;
+};
+
+describe("the panel's blocks", () => {
+  it("shows only the empty card, and the storage note, with no pin", () => {
+    const layout = layoutOf([]);
+
+    expect(layout.empty).toEqual(pinsText.empty);
+    expect(layout.header).toBeUndefined();
+    expect(layout.cards).toEqual([]);
+    expect(layout.refusal).toBeUndefined();
+    expect(layout.blocked).toBeUndefined();
+    expect(layout.note).toBe(pinsText.storageNote("Tab"));
+  });
+
+  it("shows the header and the cards, and no empty card, with a pin", () => {
+    const layout = layoutOf([row(1), row(2)]);
+
+    expect(layout.empty).toBeUndefined();
+    expect(layout.cards.map(({ id }) => id)).toEqual([1, 2]);
+    expect(layout.header?.tally).toBe(pinsText.tally(tally({ unasserted: 2 })));
+  });
+
+  it("words the storage note by where the pins are kept", () => {
+    expect(layoutOf([], noPinsView, {}, "Browser").note).toBe(pinsText.storageNote("Browser"));
+    expect(layoutOf([], noPinsView, {}, "Tab").note).toBe(pinsText.storageNote("Tab"));
+  });
+
+  it("puts the refusal card first for a store that could not be read, with the clear button, above the empty card", () => {
+    const reason = PinStorageRefusal.TooMany({ bound: 200 });
+    const layout = layoutOf([], noPinsView, { storage: PinStorageRead.Unreadable({ reason }) });
+
+    expect(layout.refusal).toMatchObject({ ...pinsText.refusal(reason), clear: { confirming: false, button: dockText.pins.clearStored } });
+    expect(layout.empty).toEqual(pinsText.empty);
+  });
+
+  it("replaces the clear button with the confirm sentence, the destructive button and the keep button while confirming", () => {
+    const reason = PinStorageRefusal.NotJson();
+    const layout = layoutOf([], { ...noPinsView, clearing: true }, { storage: PinStorageRead.Unreadable({ reason }) });
+
+    expect(layout.refusal?.clear).toEqual({
+      confirming: true,
+      sentence: dockText.pins.clearConfirm,
+      confirm: dockText.pins.clearStored,
+      keep: dockText.pins.keepStored,
+    });
+  });
+
+  it("shows the blocked notice, with the store's own reason, for a page whose storage cannot be used", () => {
+    const layout = layoutOf([row(1)], noPinsView, { storage: PinStorageRead.Unavailable({ detail: "QuotaExceededError" }) });
+
+    expect(layout.blocked).toBe(pinsText.blocked("QuotaExceededError"));
+    expect(layout.refusal).toBeUndefined();
+    expect(layoutOf([row(1)]).blocked).toBeUndefined();
+  });
+});
+
+describe("the header", () => {
+  it("says the tally, and the draft tally on its own line only while a draft badge exists", () => {
+    const counts = tally({ passed: 2, failed: 1 });
+    const draft = tally({ passed: 3 });
+
+    expect(layoutOf([row(1)], noPinsView, { tally: counts }).header?.draftTally).toBeUndefined();
+    expect(layoutOf([row(1)], noPinsView, { tally: counts, draftTally: draft }).header).toMatchObject({
+      tally: pinsText.tally(counts),
+      draftTally: pinsText.draftTally(draft),
+    });
+  });
+
+  it("disables Export pins, with its reason, while no pin has an expectation", () => {
+    const none = layoutOf([row(1), row(2)]).header?.export;
+    const some = layoutOf([row(1), row(2, {}, { expectation: "Allow" })]).header?.export;
+
+    expect(none).toEqual({ text: dockText.pins.exportPins, reason: dockText.pins.reasons.exportDisabled });
+    expect(some).toEqual({ text: dockText.pins.exportPins, reason: undefined });
+  });
+});
+
+describe("a pin card", () => {
+  it("is the pin's label, its policy line and its origin line, in the model's words", () => {
+    const named = pinOf(1, { policy: PinPolicy.Named({ name: "docs.edit", pinnedAt: "ab12" }), origin: PinOrigin.Decision({ evaluationId: "e-1" }) });
+    const card = onlyCard([{ pin: named, badge: allowed }]);
+
+    expect(card.label).toBe("pin 1");
+    expect(card.policy).toBe(pinsText.policyLine(named.policy));
+    expect(card.origin).toBe(pinsText.originLine(named.origin));
+    expect(onlyCard([row(1, {}, { origin: PinOrigin.Lens({ decisionId: "d-1" }) })]).origin).toBe(pinsText.originLine(PinOrigin.Lens({ decisionId: "d-1" })));
+  });
+
+  it("holds the expectation segment, None, Allow and Deny, with the pin's own pressed", () => {
+    const texts = [dockText.pins.none, dockText.pins.allow, dockText.pins.deny];
+    const pressedOf = (expectation: Pin["expectation"]) =>
+      onlyCard([row(1, {}, expectation === undefined ? {} : { expectation })]).expectation.options.map(({ pressed }) => pressed);
+
+    const card = onlyCard([row(1)]);
+    expect(card.expectation.group).toBe(dockText.pins.expectation);
+    expect(card.expectation.options.map(({ text }) => text)).toEqual(texts);
+    expect(card.expectation.options.map(({ value }) => value)).toEqual([undefined, "Allow", "Deny"]);
+    expect(pressedOf(undefined)).toEqual([true, false, false]);
+    expect(pressedOf("Allow")).toEqual([false, true, false]);
+    expect(pressedOf("Deny")).toEqual([false, false, true]);
+  });
+
+  it.each([
+    [PinBadge.Allowed({ fields: undefined, obligations: [] }), "ALLOW", "allow"],
+    [PinBadge.Denied(), "DENY", "deny"],
+    [PinBadge.Failed({ error: "AttributeResolveError" }), "ERROR", "error"],
+    [PinBadge.Pending(), "PENDING", "none"],
+    [PinBadge.Unresolved({ reason: PinUnresolvedReason.UnknownName({ name: "x" }) }), "UNRESOLVED", "muted"],
+  ])("draws %j as the tag %s in the %s tone", (badge, text, tone) => {
+    expect(onlyCard([row(1, { badge })]).part.tag).toEqual({ text, tone });
+  });
+
+  it("states ok or fail only for an asserted pin, in words, never as a tone alone", () => {
+    expect(onlyCard([row(1)]).part.mark).toBeUndefined();
+    expect(onlyCard([row(1, { assertion: "Pass" })]).part.mark).toEqual({ text: pinsText.assertion("Pass"), fail: false });
+    expect(onlyCard([row(1, { assertion: "Fail" })]).part.mark).toEqual({ text: pinsText.assertion("Fail"), fail: true });
+    expect(pinsText.assertion("Pass")).toBe("✓ ok");
+    expect(pinsText.assertion("Fail")).toBe("! fail");
+  });
+
+  it("adds the draft part only while a draft badge exists, with the draft tag and its own tag and assertion", () => {
+    expect(onlyCard([row(1)]).draft).toBeUndefined();
+
+    const card = onlyCard([row(1, { assertion: "Pass", draft: { badge: PinBadge.Denied(), assertion: "Fail" } })]);
+
+    expect(card.draft).toEqual({
+      tag: pinsText.draftTag,
+      part: { tag: { text: "DENY", tone: "deny" }, mark: { text: "! fail", fail: true } },
+    });
+    expect(pinsText.draftTag).toBe("draft");
+  });
+
+  it("carries the fail edge for a current fail or a draft fail, and for nothing else", () => {
+    const edge = (over: Partial<PinRow>) => onlyCard([row(1, over)]).failEdge;
+
+    expect(edge({})).toBe(false);
+    expect(edge({ assertion: "Pass" })).toBe(false);
+    expect(edge({ assertion: "Pass", draft: { badge: allowed, assertion: "Pass" } })).toBe(false);
+    expect(edge({ assertion: "Fail" })).toBe(true);
+    expect(edge({ assertion: "Pass", draft: { badge: allowed, assertion: "Fail" } })).toBe(true);
+    expect(edge({ draft: { badge: allowed } })).toBe(false);
+  });
+});
+
+describe("a pin card's detail lines", () => {
+  const linesOf = (over: Partial<PinRow>, pin: Partial<Pin> = {}) => onlyCard([row(1, over, pin)]).lines;
+
+  it("has none for a plain allow", () => {
+    expect(linesOf({})).toEqual([]);
+  });
+
+  it("states a failure in warn ink and never as a denial", () => {
+    expect(linesOf({ badge: PinBadge.Failed({ error: "AttributeResolveError" }), assertion: "Fail" })).toEqual([
+      { text: pinsText.failed("AttributeResolveError"), tone: "warn" },
+    ]);
+    expect(pinsText.failed("AttributeResolveError")).toContain("A failure is not a denial.");
+  });
+
+  it("says why an unresolved pin was not run, in muted ink", () => {
+    const reason = PinUnresolvedReason.CannotRun({ detail: "it has no action" });
+
+    expect(linesOf({ badge: PinBadge.Unresolved({ reason }) })).toEqual([{ text: pinsText.unresolved(reason), tone: "muted" }]);
+  });
+
+  it("states the fields and the obligations of an allow", () => {
+    const badge = PinBadge.Allowed({ fields: ["name"], obligations: ["audit"] });
+
+    expect(linesOf({ badge })).toEqual([{ text: pinsText.allowedDetail(badge), tone: "muted" }]);
+  });
+
+  it("notes a pin made from a live or snapshot run, and the fields a replay did not seed", () => {
+    expect(linesOf({}, { capturedFrom: "Live" })).toEqual([{ text: pinsText.capturedNote("Live"), tone: "muted" }]);
+    expect(linesOf({}, { capturedFrom: "Snapshot" })).toEqual([{ text: pinsText.capturedNote("Snapshot"), tone: "muted" }]);
+    expect(linesOf({}, { unseeded: ["subject"] })).toEqual([{ text: pinsText.unseededNote(["subject"]), tone: "muted" }]);
+    expect(linesOf({}, { unseeded: [] })).toEqual([]);
+  });
+
+  it("orders them failure or reason, then the allow's detail, then the notes", () => {
+    const badge = PinBadge.Allowed({ fields: ["name"], obligations: [] });
+
+    expect(linesOf({ badge }, { capturedFrom: "Live", unseeded: ["subject"] }).map(({ text }) => text)).toEqual([
+      pinsText.allowedDetail(badge),
+      pinsText.capturedNote("Live"),
+      pinsText.unseededNote(["subject"]),
+    ]);
+  });
+});
+
+describe("a pin card's actions", () => {
+  it("always offers Open in Simulator, Rename pin and Remove pin, even for an unresolved pin", () => {
+    const unresolved = PinBadge.Unresolved({ reason: PinUnresolvedReason.UnknownName({ name: "x" }) });
+    const { actions } = onlyCard([row(1, { badge: unresolved })]);
+
+    expect(actions.open).toBe(dockText.pins.openInSimulator);
+    expect(actions.rename).toBe(dockText.pins.renamePin);
+    expect(actions.remove).toBe(dockText.pins.removePin);
+  });
+
+  it("disables Copy as test, with its reason, for an unresolved pin only", () => {
+    const unresolved = PinBadge.Unresolved({ reason: PinUnresolvedReason.UnknownName({ name: "x" }) });
+
+    expect(onlyCard([row(1, { badge: unresolved })]).actions.copy).toEqual({
+      text: dockText.pins.copyAsTest,
+      reason: dockText.pins.reasons.notExportable,
+    });
+    for (const badge of [allowed, PinBadge.Denied(), PinBadge.Pending(), PinBadge.Failed({ error: "x" })]) {
+      expect(onlyCard([row(1, { badge })]).actions.copy).toEqual({ text: dockText.pins.copyAsTest, reason: undefined });
+    }
+  });
+});
+
+describe("renaming a pin", () => {
+  const renaming = (draft: string, id = 1): PinsViewState => ({ ...noPinsView, renaming: { id, draft } });
+
+  it("swaps the label for the Pin label input, with Save label and Keep old label, on the renamed card only", () => {
+    const layout = layoutOf([row(1), row(2)], renaming("new label"));
+    const [first, second] = layout.cards;
+
+    expect(first?.renaming).toEqual({
+      label: dockText.pins.pinLabel,
+      draft: "new label",
+      save: { text: dockText.pins.saveLabel, reason: undefined },
+      keep: dockText.pins.keepOldLabel,
+    });
+    expect(second?.renaming).toBeUndefined();
+  });
+
+  it("disables Save label, with its reason, for a blank label, whitespace included", () => {
+    const reasonOf = (draft: string) => onlyCard([row(1)], renaming(draft)).renaming?.save.reason;
+
+    expect(reasonOf("")).toBe(dockText.pins.reasons.blankLabel);
+    expect(reasonOf("  \t ")).toBe(dockText.pins.reasons.blankLabel);
+    expect(reasonOf("x")).toBeUndefined();
+    expect(reasonOf(" x ")).toBeUndefined();
+  });
+
+  it("draws no rename for a pin the list no longer holds", () => {
+    expect(layoutOf([row(1)], renaming("x", 9)).cards.map(({ renaming: one }) => one)).toEqual([undefined]);
+  });
+});
