@@ -345,3 +345,35 @@ describe("the stored text bound", () => {
       assert.strictEqual(calls.writes.length, 0);
     }));
 });
+
+describe("a pin's last decided run", () => {
+  it.effect("is the policy it ran against and the trace it decided with, and is gone while an edit waits to run again", () =>
+    Effect.gen(function* () {
+      const { session } = yield* sessionOver([]);
+      const made = session.pin(partsOf(canRead, undefined));
+      if (made._tag !== "Pinned") throw new Error("pinned");
+      assert.isUndefined(rowOf(session, made.pin.id).lastTrace);
+      yield* settleTurns;
+
+      const ran = rowOf(session, made.pin.id);
+      assert.strictEqual(ran.lastPolicy, canRead);
+      assert.strictEqual(ran.lastTrace?.allowed, true);
+
+      session.update(made.pin.id, partsOf(canRead, undefined, { ...question, subject: { id: "alice" } }));
+      assert.isUndefined(rowOf(session, made.pin.id).lastTrace);
+      yield* settleTurns;
+      assert.strictEqual(rowOf(session, made.pin.id).lastTrace?.allowed, false);
+    }));
+
+  it.effect("is absent for a pin that cannot run", () =>
+    Effect.gen(function* () {
+      const { session } = yield* sessionOver([]);
+      session.pin(partsOf(canRead, "nobodyKnows"));
+      yield* settleTurns;
+
+      const [row] = session.getSnapshot().rows;
+      assert.strictEqual(row?.badge._tag, "Unresolved");
+      assert.isUndefined(row?.lastPolicy);
+      assert.isUndefined(row?.lastTrace);
+    }));
+});

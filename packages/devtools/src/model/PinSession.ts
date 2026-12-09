@@ -178,11 +178,19 @@ interface DraftPart {
   readonly done: boolean;
 }
 
+/** What a pin's last decided run ran against and decided with. */
+interface LastRun {
+  readonly policy: Policy;
+  readonly trace: Trace;
+}
+
 /** One pin with its badge; replaced, never mutated, so a row cached against it stays right. */
 interface Slot {
   readonly pin: Pin;
   readonly want: Want;
   readonly badge: PinBadge;
+  /** The run `badge` was read from, when it decided; a pin re-keyed or not yet run has none. */
+  readonly last?: LastRun;
   /** Whether the badge was measured under `want`; an unresolved pin is done, a pending one is not. */
   readonly done: boolean;
   readonly draft: DraftPart | undefined;
@@ -421,6 +429,7 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     const row: PinRow = {
       pin: slot.pin,
       ...partOf(slot.badge, slot.pin.expectation),
+      ...(slot.last === undefined ? {} : { lastPolicy: slot.last.policy, lastTrace: slot.last.trace }),
       ...(slot.draft === undefined ? {} : { draft: partOf(slot.draft.badge, slot.pin.expectation) }),
     };
     rows.set(slot, row);
@@ -457,13 +466,14 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
   let running: Job | undefined;
 
   /** Writes a finished run's badge, unless the pin or its key moved while it ran. */
-  const settle = (job: Job, badge: PinBadge): void => {
+  const settle = (job: Job, badge: PinBadge, last?: LastRun): void => {
     const index = slots.findIndex(({ pin }) => pin.id === job.id);
     const slot = slots[index];
     if (slot === undefined) return;
     if (job.kind === "current") {
       if (slot.want !== job.want) return;
-      slots[index] = { ...slot, badge, done: true };
+      const { last: _previous, ...rest } = slot;
+      slots[index] = { ...rest, badge, done: true, ...(last === undefined ? {} : { last }) };
     } else {
       const draft = slot.draft;
       if (draft === undefined || draft.want !== job.want) return;
@@ -493,7 +503,7 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
         Effect.map(
           live.guard((outcome: EvaluationOutcome) => {
             running = undefined;
-            settle(job, badgeOf(outcome));
+            settle(job, badgeOf(outcome), outcome._tag === "Decided" ? { policy: job.want.stamp.policy, trace: outcome.decision.trace } : undefined);
             flush();
           }),
         ),
