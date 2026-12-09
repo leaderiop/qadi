@@ -70,9 +70,9 @@ a mode, not a shell.
 
 - **Toolbar**: product mark, SRV/CLI legend, live/paused indicator,
   element-pick (lens) toggle, clear.
-- **Tabs**: Log · Inspector · Policies · Roles · Services · Simulator · Guards, a `tablist` with roving focus
+- **Tabs**: Log · Inspector · Changes · Policies · Roles · Services · Simulator · Pins · Guards, a `tablist` with roving focus
   ([BEH-QD-941](../behaviors/36-devtools-island.md#beh-qd-941-the-tabs-are-a-tablist-with-roving-focus-and-arrow-keys)).
-  All seven are built.
+  All nine are built.
 
 > Superseded 2026-12-06 (CCR-QD-546): "Tabs: Log · Inspector · Policies · Roles · Simulate · Services · React. Log and
 > Inspector are built; the tab model is data-driven so the rest are additions rather than a rewrite." The seven are

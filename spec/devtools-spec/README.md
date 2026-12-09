@@ -35,7 +35,7 @@ The documents here now describe what exists, and mark every remaining gap
   can supply
 - [`01-shell.md`](./01-shell.md) — dock overlay + element-picking lens, and the
   deployments a dock cannot serve
-- [`02-screens.md`](./02-screens.md) — all seven screens, with the gaps named
+- [`02-screens.md`](./02-screens.md) — all seven screens and the Pins screen, with the gaps named
 - [`adr-draft-devtools-reads-sinks.md`](./adr-draft-devtools-reads-sinks.md) —
   **withdrawn**, superseded by ADR-QD-044; kept because what it got wrong is
   worth knowing
@@ -91,7 +91,7 @@ documents and those disagree, those win.
 and the surface: `@qadi/devtools` ships a headless model — sources, timeline,
 verdicts, pairing, the policy/trace zip, filters, selection, simulation, port
 calls, gate instances and diagnostics sampling — and `@qadi/devtools-ui` draws **all seven
-screens** in a dock island the host mounts (ADR-QD-242). Since phase 123 a team adopts it in
+screens**, and the Pins screen Phase 125 added, in a dock island the host mounts (ADR-QD-242). Since phase 123 a team adopts it in
 **two calls** (ADR-QD-245, [behaviour 37](../behaviors/37-devtools-presets.md)):
 `devtoolsServer` (`@qadi/devtools/server`) on the server owns the log, the port-call collector and
 the guarded routes, and `<QadiDevtools url="/api" />`, `mountDevtools(element, { url })` or

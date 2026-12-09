@@ -1065,14 +1065,17 @@ state-management layer of its own. The rules that keep it that way:
   `lens/Driver.ts` wires `document`'s pointer/click/keydown listeners for the
   pick gesture, inside the mount's scope so an unmounted island leaves none
   behind and a server-rendered host never reaches them. `dock/panels/QuestionsPanel.tsx`
-  makes one `scrollIntoView` call, from a ref, to bring a picked row into view, and
-  `dock/Shell.tsx` makes the other, on a tab's focus, to bring the focused tab into the
-  tablist's view; both are `block: "nearest"`, and a test of the tab's call pins it (§13b states what the island's other
+  makes one `scrollIntoView` call, from a ref, to bring a picked row into view, `dock/Shell.tsx`
+  makes the second, on a tab's focus, to bring the focused tab into the tablist's view, and
+  `dock/panels/Inspector.tsx` makes the third, on a sub-tab's focus, to bring the focused sub-tab into the sub-tablist's
+  view; all three are `block: "nearest"`, and a test of each tab's call pins it (§13b states what the island's other
   directories may reach).
   `dock/panels/RawJsonPanel.tsx` makes one Selection API call, `globalThis.getSelection()?.selectAllChildren(pre)`,
-  so "Select JSON" selects the text it shows where the Clipboard API is refused, and `src/Clipboard.ts` is the one
-  clipboard write, `navigator.clipboard.writeText` inside `Effect.tryPromise`, answering `Copied`, `Unavailable` or
-  `Refused` and called from a click handler only (BEH-QD-990, ADR-QD-246).
+  so "Select JSON" selects the text it shows where the Clipboard API is refused, and `dock/panels/TestExportPanel.tsx`
+  makes the other, `globalThis.getSelection()?.selectAllChildren(node)`, so "Select test" does the same for an exported
+  test. `src/Clipboard.ts` is the one clipboard write, `navigator.clipboard.writeText` inside `Effect.tryPromise`,
+  answering `Copied`, `Unavailable` or `Refused` and called from a click handler only (BEH-QD-990, ADR-QD-246): the raw
+  record's copy and the export's `copyText` both go through it (BEH-QD-1003, ADR-QD-247).
 - **The gate write side imports nothing from React.** Core's `GateRegistry.ts`, the contract and store every binding registers into, react's `GateWriter.ts`, the React-free leaf below the atom set, and effect-ui's `GateRegistration.ts`, the one module a mounted `Can` or `Cannot` registers through (§13a), import nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140, ADR-QD-239, ADR-QD-240).
 
 ## 13a. Effect UI
@@ -1160,6 +1163,12 @@ like §13a, so no later section renumbers.
   explicit option wins), and neither adds a branch that decides what the dock shows or whether it mounts. `test/host-kinds/HostKinds.test.tsx` shows a plain page, a
   React render and an Effect UI element each leave one host through the same mount record, and reads each wrapper's imports so a stray
   reach fails there first (BEH-QD-955, BEH-QD-956).
+- **The island owns two page-storage keys, and the mount chooses the backend.** The preferences key is `qadi:devtools-ui:preferences`
+  (`Preferences.ts`, per-origin `localStorage`) and the pins key is `qadi:devtools-ui:pins` (`PinStorage.ts`), beside it (ADR-QD-247). The
+  eager mount, the development one, keeps pins in `localStorage`, per origin, and the on-demand mount, the production-style one, keeps them
+  in `sessionStorage`, for the tab only; nothing reads an environment variable to choose. The pins' text is read once, at the mount, and
+  only through `@qadi/devtools`' `decodeStoredPins` (§7a), a value that does not decode is never written over (INV-QD-490), and every
+  access runs in `Effect.try`, so a blocked or full store leaves the pins held in the mount.
 - **Roots are open, and an ARIA reference stays inside one.** The dock's and the lens overlay's shadow roots are created
   `{ mode: "open" }`, and an `aria-controls`, `aria-labelledby`, `aria-describedby` or `aria-activedescendant` names an id in its own
   root, minted per mount (INV-QD-476). No house-style rule reads the mode; the mount, overlay and popover tests do.
