@@ -124,8 +124,11 @@ const reachedOf = (revision: RevisionCoverage): number => {
 };
 
 /** The summary sentence of the shown policy's revision under the source the reading is of. */
-const summaryOf = (coverage: Coverage, revision: RevisionCoverage | undefined): string => {
-  if (revision === undefined) return coverage.source === "Recorded" ? coverageText.noDecision : coverageText.noPin;
+const summaryOf = (coverage: Coverage, revision: RevisionCoverage | undefined, draft: boolean): string => {
+  if (revision === undefined) {
+    if (coverage.source !== "Recorded") return coverageText.noPin;
+    return draft ? coverageText.draft : coverageText.noDecision;
+  }
   const named = coverageText.revision(revision.identity, revision.hash);
   if (coverage._tag === "NoDecision") return coverage.source === "Recorded" ? coverageText.noDecision : coverageText.noPin;
   if (coverage.source === "Pins") {
@@ -154,9 +157,9 @@ export const canReset = (coverage: Coverage): boolean =>
  * The row for the policy the tree shows.
  *
  * `confirming` is whether `Reset coverage` has been pressed and not yet answered; it reads as pressed only while a
- * reset is possible.
+ * reset is possible. `draft` is whether the tree shows a draft, which serves no decision and says so.
  */
-export const coverageRow = (coverage: Coverage, policy: Policy, confirming: boolean): CoverageRowView => {
+export const coverageRow = (coverage: Coverage, policy: Policy, confirming: boolean, draft: boolean): CoverageRowView => {
   const revision = revisionOf(coverage, policy);
   const start = coverage._tag === "Counted" && coverage.windowStart !== undefined ? pageTime(coverage.windowStart) : undefined;
   const reset: ResetView | undefined = !canReset(coverage)
@@ -169,7 +172,7 @@ export const coverageRow = (coverage: Coverage, policy: Policy, confirming: bool
     sourceLabel: dockText.coverage.sourceGroup,
     sources: SOURCES.map(({ source, text }) => ({ source, text, pressed: source === coverage.source })),
     reset,
-    summary: summaryOf(coverage, revision),
+    summary: summaryOf(coverage, revision, draft),
     lines: [...boundLines(coverage, revision), ...(lost === undefined ? [] : [lost])],
   };
 };

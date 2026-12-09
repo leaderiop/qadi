@@ -69,15 +69,15 @@ describe("coverage on the policy tree (ADR-QD-247, DVPOL-05)", () => {
     }
   });
 
-  it("with no decision of the shown policy every node reads unreached and the row says no decision was counted", async () => {
+  it("with no decision of the shown policy every node reads unreached and the row says a draft serves none", async () => {
     const dock = await policiesOver([editorAllowed()]);
-    // A draft is another revision: nothing this session counted it.
+    // A draft serves no decisions, and the row says so rather than that none was counted.
     await inAct(() => {
       dock.model.explorer.editJson(JSON.stringify({ _tag: "HasRole", role: "someone" }));
       dock.model.explorer.load();
     });
     await press(button(dock, dockText.coverage.toggle));
-    expect(one(dock, "qadi-coverage-summary")?.textContent).toBe(coverageText.noDecision);
+    expect(one(dock, "qadi-coverage-summary")?.textContent).toBe(coverageText.draft);
     const rows = [...rowsByPath(dock).values()];
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {

@@ -31,6 +31,11 @@ describe("coverage text", () => {
   it("the empty readings, the bound and the drops line are the UI-SPEC's", () => {
     assert.strictEqual(coverageText.noDecision, "No decision of this revision this session.");
     assert.strictEqual(coverageText.noPin, "No asserted pin asks about this policy.");
+    // A draft serves no decision, so its sentence says that and never that a count of none was taken.
+    assert.strictEqual(
+      coverageText.draft,
+      "A draft serves no decisions, so none of its nodes was reached. Choose a loaded revision to see what its decisions reached.",
+    );
     assert.strictEqual(
       coverageText.bounded(100, 2000),
       "100 nodes are not tracked: coverage is bounded at 2,000 nodes per revision.",
@@ -106,6 +111,7 @@ describe("coverage text", () => {
       coverageText.recordedSummary({ reached: 0, total: 3, revision: "billing", decisions: 2, start: "12:00:00" }),
       coverageText.pinsSummary({ reached: 0, total: 3, revision: "billing" }),
       coverageText.noDecision,
+      coverageText.draft,
       coverageText.noPin,
       coverageText.bounded(5, 2000),
       coverageText.revisionsBounded(2, 50),

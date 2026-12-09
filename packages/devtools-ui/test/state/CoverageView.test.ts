@@ -58,7 +58,7 @@ describe("coverageRow", () => {
   it.effect("names the revision's reached nodes, its decisions and the window's start, and offers the reset", () =>
     Effect.gen(function* () {
       const coverage = yield* readingOf([editorAllowed()]);
-      const row = coverageRow(coverage, editorOrAdmin, false);
+      const row = coverageRow(coverage, editorOrAdmin, false, false);
 
       assert.match(row.summary, /^This session: 4 of 5 nodes of .+ reached by 1 decision since \d\d:\d\d:\d\d\.\d{3}\.$/);
       assert.deepStrictEqual(row.sources, [
@@ -73,7 +73,7 @@ describe("coverageRow", () => {
   it.effect("a pending reset swaps the button for the confirm sentence, the destructive button and the keep button", () =>
     Effect.gen(function* () {
       const coverage = yield* readingOf([editorAllowed()]);
-      const { reset } = coverageRow(coverage, editorOrAdmin, true);
+      const { reset } = coverageRow(coverage, editorOrAdmin, true, false);
 
       if (reset?.confirming !== true) throw new Error("expected the confirmation");
       assert.match(reset.sentence, /^Reset coverage\? The counts since .+ are discarded and cannot be rebuilt from the log\.$/);
@@ -85,18 +85,31 @@ describe("coverageRow", () => {
   it.effect("with no decision there is nothing to reset, and the row says so", () =>
     Effect.gen(function* () {
       const coverage = yield* readingOf([]);
-      const row = coverageRow(coverage, editorOrAdmin, true);
+      const row = coverageRow(coverage, editorOrAdmin, true, false);
       assert.strictEqual(row.reset, undefined);
       assert.strictEqual(row.summary, coverageText.noDecision);
+    }),
+  );
+
+  it.effect("a draft says it serves no decisions, instead of the no-decision sentence, and a policy that was counted says what it counted", () =>
+    Effect.gen(function* () {
+      const coverage = yield* readingOf([editorAllowed()]);
+      const draft = coverageRow(coverage, anyOf([hasRole("editor"), hasRole("auditor")]), false, true);
+      assert.strictEqual(draft.summary, coverageText.draft);
+      assert.notStrictEqual(draft.summary, coverageText.noDecision);
+
+      // Counted, the policy is not a draft's: its own reading stands whatever the flag says of other policies.
+      const counted = coverageRow(coverage, editorOrAdmin, false, true);
+      assert.match(counted.summary, /^This session: /);
     }),
   );
 
   it.effect("a drop ledger that says something adds the drops line; an exact zero adds none", () =>
     Effect.gen(function* () {
       const coverage = yield* readingOf([editorAllowed()]);
-      const lost = coverageRow({ ...coverage, lost: DropTotal.Exact({ count: 3 }) }, editorOrAdmin, false);
+      const lost = coverageRow({ ...coverage, lost: DropTotal.Exact({ count: 3 }) }, editorOrAdmin, false, false);
       assert.deepStrictEqual(lost.lines, [{ id: "drops", text: coverageText.drops(DropTotal.Exact({ count: 3 })), warn: false }]);
-      const unknown = coverageRow({ ...coverage, lost: DropTotal.AtLeast({ count: 0 }) }, editorOrAdmin, false);
+      const unknown = coverageRow({ ...coverage, lost: DropTotal.AtLeast({ count: 0 }) }, editorOrAdmin, false, false);
       assert.strictEqual(unknown.lines[0]?.text, "records lost this session: unknown; their nodes may read unreached.");
     }),
   );

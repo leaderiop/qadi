@@ -40,6 +40,11 @@ export interface CoverageText {
   readonly pinsSummary: (parts: PinsSummaryParts) => string;
   /** The recorded source's reading when no decision of the revision was counted. */
   readonly noDecision: string;
+  /**
+   * The recorded source's reading while the tree shows a draft: a draft serves no decision, so none of its nodes was
+   * reached, and the sentence says why rather than leaving every node unreached without a reason.
+   */
+  readonly draft: string;
   /** The pins source's reading when no asserted pin asks about the policy. */
   readonly noPin: string;
   /** The nodes the bound left untracked, and the bound. */
@@ -89,6 +94,8 @@ export const coverageText: CoverageText = {
     `This session: ${count(reached)} of ${nodes(total)} of ${revision} reached by ${count(decisions)} ${plural(decisions, "decision", "decisions")} since ${start}.`,
   pinsSummary: ({ reached, total, revision }) => `The asserted pins reach ${count(reached)} of ${nodes(total)} of ${revision}.`,
   noDecision: "No decision of this revision this session.",
+  draft:
+    "A draft serves no decisions, so none of its nodes was reached. Choose a loaded revision to see what its decisions reached.",
   noPin: "No asserted pin asks about this policy.",
   bounded: (omitted, bound) =>
     `${nodes(omitted)} ${plural(omitted, "is", "are")} not tracked: coverage is bounded at ${nodes(bound)} per revision.`,

@@ -304,7 +304,7 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel }: PolicyEx
     }
     setCoverageOn(!coverageOn);
   };
-  const row = showCoverage ? coverageRow(coverage, snapshot.tree, confirming && resettable) : undefined;
+  const row = showCoverage ? coverageRow(coverage, snapshot.tree, confirming && resettable, snapshot.shown._tag === "Draft") : undefined;
 
   return (
     <div className="qd-explorer" data-testid="qadi-policies" ref={root}>
