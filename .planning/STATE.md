@@ -4,17 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
+current_plan: 3
 status: executing
-stopped_at: Completed 125-01-PLAN.md
-last_updated: "2026-12-08T15:25:54.621Z"
+stopped_at: Completed 125-02-PLAN.md
+last_updated: "2026-12-09T00:14:48.321Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 69089896c952b14cfcb61f6e57158a59894bd31d
+state_head: 106f709dd5d0347987175555fa185c2bbeca0af2
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 123
+  completed_plans: 124
   percent: 56
 ---
 
@@ -30,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 34
-Status: Executing Phase 125 (plan 01 complete)
-Last activity: 2026-12-08 — Completed 125-01 (ADR-QD-247, base sha, surface snapshot, spike criteria)
+Status: Ready to execute
+Last activity: 2026-12-09 — Completed 125-02 (behaviours 994-1017, INV-QD-490 to 496, ADR amendments, pre-stated surface)
 
-Progress: [██████░░░░] 5/9 phases (56%), 123/156 planned plans executed (phase 125: 1/34)
+Progress: [██████░░░░] 5/9 phases (56%), 124/156 planned plans executed (phase 125: 2/34)
 
 
 ## Performance Metrics
@@ -1180,6 +1181,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 123/156 planned pla
 | Phase 124 P22 | 22 min | 3 tasks | 18 files |
 | Phase 124 P28 | 62 min | 3 tasks | 13 files |
 | Phase 125 P01 | 20 min | 3 tasks | 7 files |
+| Phase 125 P02 | 35 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -2238,6 +2240,8 @@ Progress: [██████░░░░] 5/9 phases (56%), 123/156 planned pla
 - [Phase 124]: Plan 28: a dock mounted inside a paused Effect UI root is hidden with that root's container, so the dock must sit in a root the time travel does not register — 124-22 tracer mounts the dock on a page of its own; an element onMount inside the paused page vanishes on the first pause
 - [Phase 124]: 124-28: the Effect UI newsroom's development dock mounts in a root of its own (DevtoolsApart) so a page pause, which hides the paused root's container, never hides the dock; devtoolsTimeTravel is Layer.Layer<never> in the spec
 - [Phase 125]: 125-01: ADR-QD-247 fixes the bounds (PIN_BOUND 200, PIN_TEXT_BOUND 1,000,000 chars, DIFF_QUESTION_BOUND 500, COVERAGE_REVISION_BOUND 50, COVERAGE_NODE_BOUND 2,000, REPLAY_FLIP_BOUND 200, replay chunk at most 100), the stand_in_N placeholder alphabet, and diff and replay as two sessions; spike criteria S1 to S5 committed before any spike code
+- [Phase 125]: ExportedTest left counts two causes (no expectation, unresolved policy), apart
+- [Phase 125]: ReplaySeed is Calibrated or Unreplayable: the replay source includes its calibration run
 
 ### Pending Todos
 
@@ -2370,8 +2374,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-08T15:25:53.637Z
-Stopped at: Completed 125-01-PLAN.md
+Last session: 2026-12-09T00:14:45.232Z
+Stopped at: Completed 125-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

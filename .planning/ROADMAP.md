@@ -882,14 +882,14 @@ Plans:
 **Notes**:
   - Order: pins before export, diff before replay. Impact replay opens with a replay-source spike under pre-registered criteria: seed fixtures from recorded leaf verdicts, evaluate the draft through the real evaluator, count the rest `Unreplayable { reason }` (attribute leaves cannot be rebuilt from spans). A verdict that no usable source exists is a stop back to the owner, not a silent drop of DVPOL-04.
   - Reuse `SimulationSession` for pins and the `Edits` weakening sweep with `FieldLattice` for the diff. Mind `PORT_DOUBLE_BUDGET` and `HAS_CUSTOM_BUDGET` (exported text holds no literal `hasCustom(` token).
-**Plans**: 1/34 plans executed
+**Plans**: 2/34 plans executed
 
 Plans:
 **Wave 1**
 - [x] 125-01-PLAN.md — Base sha and surface snapshot, the CCR ledger, ADR-QD-247 and the spike's pre-registered `criteria.json`
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 125-02-PLAN.md — Four ADR amendments, behaviour document 39 (BEH-QD-994 to 1017), INV-QD-490 to 496, the two expected surface files
+- [x] 125-02-PLAN.md — Four ADR amendments, behaviour document 39 (BEH-QD-994 to 1017), INV-QD-490 to 496, the two expected surface files
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 125-03-PLAN.md — `Pins.ts`: the pin schema, `PinStorage` seam, `decodeStoredPins`/`encodeStoredPins`, `makePin`
@@ -1048,7 +1048,7 @@ Plans:
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
-| 125. Policy work | 1/34 | In Progress | - |
+| 125. Policy work | 2/34 | In Progress | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
 | 128. Verification | 0/TBD | Not started | - |
