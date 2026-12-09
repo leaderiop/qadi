@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 14
+current_plan: 15
 status: executing
-stopped_at: Completed 125-13-PLAN.md
-last_updated: "2026-12-09T02:44:24.982Z"
+stopped_at: Completed 125-14-PLAN.md
+last_updated: "2026-12-09T02:51:33.870Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: edc133e4e74076f74936e8b2b5e09bdc9bb534ac
+state_head: d4102cfb3f8c5ba25151f44988b76a16432747da
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 135
+  completed_plans: 136
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 14
+Current Plan: 15
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-13 (export as a test in the dock: the Inspector's Test sub-view, the Pins tab's Copy as test and Export pins, the sixteenth mount option testExport)
+Last activity: 2026-12-09 — Completed 125-14 (the semantic diff's spine: policyDiff over two sealed simulate runs per question, and runChunked, the one chunk-and-frame runner)
 
-Progress: [██████░░░░] 5/9 phases (56%), 135/156 planned plans executed (phase 125: 13/34)
+Progress: [██████░░░░] 5/9 phases (56%), 136/156 planned plans executed (phase 125: 14/34)
 
 
 ## Performance Metrics
@@ -1193,6 +1193,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 135/156 planned pla
 | Phase 125 P11 | 18 min | 3 tasks | 10 files |
 | Phase 125 P12 | 22 min | 3 tasks | 29 files |
 | Phase 125 P13 | 35 min | 3 tasks | 22 files |
+| Phase 125 P14 | 22 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2266,6 +2267,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 135/156 planned pla
 - [Phase 125]: 125-11: the parse property reads exported text through typescript 7's unstable/sync API over a virtual file system (no createSourceFile exists); a record-path comment is a // line, never a block comment
 - [Phase 125]: 125-12: a failing-port export is derived from the record's own port error tag (scriptedPort, fixed cause string), not a new ExportTestOptions field; NotExportableReason stays a plain string union; exportTestText verdict words are allow, deny, failure
 - [Phase 125]: 125-13: the export session is the run's and the host's testExport option is the mount's; a held export is compared with a panel's source by identity
+- [Phase 125]: 125-14: a widening row groups by the way in (the branch the draft allows through), not the root; DiffQuestion is a union on from so a Weakening carries its known origin and a Synthesised its grants; DiffRow is a nominal type built only in PolicyDiff.ts
 
 ### Pending Todos
 
@@ -2398,8 +2400,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T02:44:24.399Z
-Stopped at: Completed 125-13-PLAN.md
+Last session: 2026-12-09T02:51:33.280Z
+Stopped at: Completed 125-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
