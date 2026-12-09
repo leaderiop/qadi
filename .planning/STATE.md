@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 10
+current_plan: 11
 status: executing
-stopped_at: Completed 125-09-PLAN.md
-last_updated: "2026-12-09T01:37:07.563Z"
+stopped_at: Completed 125-10-PLAN.md
+last_updated: "2026-12-09T01:54:23.425Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 6d5f9edf41b2b4e4f48e0d081ea9a77584f51a21
+state_head: 7ecef378201179188f70fb4433a3f86ed0d6daa7
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 131
+  completed_plans: 132
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 10
+Current Plan: 11
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-09 — Completed 125-06 (the pin session joins the dock model: pins member, bounds rows, origin commands, pins agreement member)
 
-Progress: [██████░░░░] 5/9 phases (56%), 131/156 planned plans executed (phase 125: 9/34)
+Progress: [██████░░░░] 5/9 phases (56%), 132/156 planned plans executed (phase 125: 10/34)
 
 
 ## Performance Metrics
@@ -1189,6 +1189,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 131/156 planned pla
 | Phase QD-125 P07 | 22 min | 3 tasks | 14 files |
 | Phase QD-125 P08 | 80min | 3 tasks | 22 files |
 | Phase 125 P09 | 40 min | 2 tasks | 11 files |
+| Phase 125 P10 | 62 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -2256,6 +2257,8 @@ Progress: [██████░░░░] 5/9 phases (56%), 131/156 planned pla
 - [Phase QD-125]: 125-07: mountIsland's pins mode is a required fourth parameter (Browser for mountDevtools, Tab for mountOpened); PinStorage is built once per mount and shared by every run's model; PinStorage.write also refuses to touch a refused or unavailable store (defence in depth beside the pin session's hold)
 - [Phase QD-125]: 125-08: the strip's pins item exists only while a pin has an expectation; pinsText owns the assertion and draft words
 - [Phase 125]: 125-09: Pin question on a decision row follows replay in simulator's presence rule exactly; after Update pin focus moves to Pin question; the popover speaks through an announce field on PopoverInput
+- [Phase 125]: Export writes a pin fixture through core fixture builders (attributeResolverFromRecord and kin) over the pin data, not scriptedPort rows; scriptedPort stays the form for a failing port. BEH-QD-1001 rewritten as built by plan 32.
+- [Phase 125]: Export catalog form resolves with catalog.resolve(catalog.ref(name)): resolve takes a name#hash ref, ref is the live policy ref. A Failed record is exportable only when the fixtures reproduce its error tag, else FailedWithoutTrace.
 
 ### Pending Todos
 
@@ -2388,8 +2391,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T01:37:06.750Z
-Stopped at: Completed 125-09-PLAN.md
+Last session: 2026-12-09T01:54:08.350Z
+Stopped at: Completed 125-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
