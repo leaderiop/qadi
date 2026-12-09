@@ -547,8 +547,13 @@ const caseLines = (self: Case, holes: ReadonlyArray<NamedHole>, imports: Imports
     ),
   ),
 )`;
+  // An unasserted case binds nothing: no line would read it, and `noUnusedLocals` refuses a binding nothing reads.
   const binding =
-    self.expected._tag === "Fails" ? `const failure = yield* Effect.flip(${run});` : `const decision = yield* ${run};`;
+    self.expected._tag === "Fails"
+      ? `const failure = yield* Effect.flip(${run});`
+      : self.expected._tag === "Nothing"
+        ? `yield* ${run};`
+        : `const decision = yield* ${run};`;
   const body = [
     ...policyLines(self.policy, imports),
     "const ports = mergePorts({",

@@ -207,6 +207,16 @@ const assertedPins = Effect.sync(() => {
   });
 });
 
+/** A pin with no expectation: its test only checks that the question can be evaluated, so it binds and asserts nothing. */
+const unassertedPin = Effect.sync(() =>
+  ExportSource.Pin({
+    pin: pinOf(1, {
+      ...partsOf(canRead, undefined, { subject: { id: "alice", permissions: ["doc:read"] }, action: "read" }),
+      label: "alice's question runs",
+    }),
+  }),
+);
+
 /**
  * A pin named by the host's catalogue: it holds no body, so the export resolves it through the declared policies, runs it
  * and imports it by name at the resolved hash, as a logged decision of a declared policy is imported.
@@ -238,6 +248,7 @@ export const GOLDENS: ReadonlyArray<Golden> = [
   { file: "erased-resource-field.test.ts", source: erasedResourceField, reproduces: false },
   { file: "unseeded-grants.test.ts", source: unseededGrants, reproduces: false },
   { file: "asserted-pins.test.ts", source: assertedPins, reproduces: true },
+  { file: "unasserted-pin.test.ts", source: unassertedPin, reproduces: true },
   {
     file: "named-pin-catalog-form.test.ts",
     source: namedPin,
