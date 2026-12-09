@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 20
+current_plan: 21
 status: executing
-stopped_at: Completed 125-19-PLAN.md
-last_updated: "2026-12-09T03:40:17.049Z"
+stopped_at: Completed 125-20-PLAN.md
+last_updated: "2026-12-09T03:58:46.349Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 1667960db322ddcf025ff35111ef94dd333ae017
+state_head: b3fcd0bc4dbeee5090835ac40bf688ba55768779
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 141
+  completed_plans: 142
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 20
+Current Plan: 21
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-09 — Completed 125-19 (the Diff view joins the model: ExplorerView.Diff, DockModel.policyDiff, its bounds row, the diff names public)
 
-Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 141/156 planned plans executed (phase 125: 19/34)
+Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 142/156 planned plans executed (phase 125: 20/34)
 
 
 ## Performance Metrics
@@ -1199,6 +1199,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 | Phase 125 P17 | 25min | 3 tasks | 6 files |
 | Phase 125 P18 | 14min | 3 tasks | 7 files |
 | Phase 125 P19 | 25 min | 3 tasks | 17 files |
+| Phase 125 P20 | 22 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2277,6 +2278,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 - [Phase 125]: 125-16: diffQuestions builds the strengthened questions only through a builder typed on the Granted member of RemediesGrant; a synthesised question is each single remedy plus one combined fix per sweep, from the draft's and the loaded policy's remedies
 - [Phase 125]: 125-18: PolicyDiffState is Unavailable|Identical|Planned|Running|Cancelled|Done|RunFailed; Cancelled.partial is read again, chunked, from the finished prefix and is absent until it lands
 - [Phase 125]: 125-19: the explorer owns Diff availability (draft held, or the shown policy's name has a sighting with another hash); StructuralChange is a type only and the surface is 71 lines (59 if replay stops); the policyDiff bounds row counts the plan's candidates, or a held reading's evaluated count
+- [Phase 125]: 125-20: the Diff view reads each side's own policy through PolicyDiffSession.policies(); a viewer without the remedies grant is shown no synthesised subject or clause (filtered in diffView as well as never built); a run the panel started owns its focus and announcement
 
 ### Pending Todos
 
@@ -2409,8 +2411,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T03:40:16.484Z
-Stopped at: Completed 125-19-PLAN.md
+Last session: 2026-12-09T03:58:45.620Z
+Stopped at: Completed 125-20-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
