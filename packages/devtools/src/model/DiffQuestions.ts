@@ -28,7 +28,7 @@ import { replayInput } from "./Replay.ts";
 import { composeEdits, editParts } from "./SimulationEdit.ts";
 import type { SimulationEdit } from "./SimulationEdit.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
-import type { TimelineEntry } from "./Timeline.ts";
+import type { TimelineDecision, TimelineEntry } from "./Timeline.ts";
 
 /** The id an empty subject carries; it names nobody, and a row names such a question by its grants. */
 const SYNTHESISED_SUBJECT_ID = "synthesised";
@@ -56,10 +56,18 @@ export interface DiffQuestionSet {
   readonly limits: ReadonlyArray<DiffLimit>;
 }
 
-const known = (from: KnownQuestion["from"], input: SimulationInput): KnownQuestion => ({
+const known = (from: "Pin" | "Simulator", input: SimulationInput): KnownQuestion => ({
   from,
   subjectId: input.subject.id,
   input,
+});
+
+/** A recorded decision's question, carrying the record so the run can try its seed. */
+const recordedQuestion = (record: TimelineDecision, input: SimulationInput): KnownQuestion => ({
+  from: "Recorded",
+  subjectId: input.subject.id,
+  input,
+  record,
 });
 
 /** The question each record of the loaded policy asked; an orphan, or a record of another policy, asks none. */
@@ -67,7 +75,7 @@ const recordedQuestions = (records: ReadonlyArray<TimelineEntry>, loaded: Policy
   records.flatMap((entry) => {
     if (entry._tag !== "TimelineDecision" || !Equal.equals(entry.decision.policy, loaded)) return [];
     const replay = replayInput(entry);
-    return replay._tag === "Replayable" ? [known("Recorded", replay.input)] : [];
+    return replay._tag === "Replayable" ? [recordedQuestion(entry, replay.input)] : [];
   });
 
 /** One weakening per grant the base holds, each naming the base's subject and origin. */

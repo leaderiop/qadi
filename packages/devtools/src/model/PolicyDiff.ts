@@ -38,9 +38,11 @@ import type { InspectNode } from "./Inspect.ts";
 import { canonical, changesOf } from "./OutcomeChange.ts";
 import type { ChangeKind } from "./OutcomeChange.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
+import { replaySeed } from "./ReplaySeed.ts";
 import { simulate } from "./Simulation.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import { fixtures } from "./SimulationSource.ts";
+import type { TimelineDecision } from "./Timeline.ts";
 
 /** Where a known question came from; the subject it names is one the viewer already holds. */
 export type KnownOrigin = "Pin" | "Simulator" | "Recorded";
@@ -53,12 +55,17 @@ interface QuestionOf {
 /**
  * One question the diff asks, and where it came from.
  *
+ * A recorded question names the decision it was made from (`record`), so the run can try that record's seed
+ * (`replaySeed`) before evaluating it and use the seeded input when the seed reproduces the record
+ * (ADR-QD-247, BEH-QD-1010); without one it runs `input` as it is.
+ *
  * A weakening says which known question it weakens (`of`), because the subject it names is that
  * question's, and a synthesised question names the grants that were added to make it
  * (`grants`, the edit labels), because its subject exists nowhere.
  */
 export type DiffQuestion =
-  | (QuestionOf & { readonly from: KnownOrigin })
+  | (QuestionOf & { readonly from: "Pin" | "Simulator" })
+  | (QuestionOf & { readonly from: "Recorded"; readonly record?: TimelineDecision })
   | (QuestionOf & { readonly from: "Weakening"; readonly of: KnownOrigin })
   | (QuestionOf & { readonly from: "Synthesised"; readonly grants: ReadonlyArray<string> });
 
@@ -441,6 +448,17 @@ const structuralOf = (
 };
 
 /**
+ * The question as it is run: a recorded one under its seed when the seed reproduces its record (so a
+ * decision whose subject held what the record never carried is asked as it was answered), as it is otherwise.
+ */
+const seeded = (question: DiffQuestion): Effect.Effect<DiffQuestion> =>
+  question.from === "Recorded" && question.record !== undefined
+    ? Effect.map(replaySeed(question.record), (seed) =>
+        seed._tag === "Calibrated" ? { ...question, input: seed.input } : question,
+      )
+    : Effect.succeed(question);
+
+/**
  * Runs `loaded` and `draft` on every question and reports the widenings, narrowings and failures.
  *
  * `Identical` when the two policies are `Equal`, with no evaluation. Otherwise the first
@@ -464,9 +482,10 @@ export const policyDiff = Effect.fn("qadi.devtools.policyDiff")(function* (
     { chunk: options?.chunk ?? DIFF_CHUNK, frame: options?.frame, progress: options?.progress },
     (question) =>
       Effect.gen(function* () {
-        const before = yield* simulate(loaded, question.input, run);
-        const after = yield* simulate(draft, question.input, run);
-        return { question, loaded: before, draft: after } satisfies Pair;
+        const asked = yield* seeded(question);
+        const before = yield* simulate(loaded, asked.input, run);
+        const after = yield* simulate(draft, asked.input, run);
+        return { question: asked, loaded: before, draft: after } satisfies Pair;
       }),
   );
 

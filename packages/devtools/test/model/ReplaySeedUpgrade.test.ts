@@ -7,13 +7,17 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { gte, hasAttribute, hasRole, not } from "@qadi/core";
+import { gte, hasAction, hasAttribute, hasRole, not } from "@qadi/core";
 import type { Policy } from "@qadi/core";
+import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import { makePinSession } from "../../src/model/PinSession.ts";
+import { policyDiff } from "../../src/model/PolicyDiff.ts";
+import type { DiffQuestion } from "../../src/model/PolicyDiff.ts";
 import { replayInput } from "../../src/model/Replay.ts";
+import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { editorReads } from "../coverageFixtures.ts";
@@ -144,5 +148,49 @@ describe("an export of a log row", () => {
         answer.placeholders.map(({ name, path, kind }) => `${name} ${path} ${kind}`),
         ["stand_in_1 resource.note Erased"],
       );
+    }));
+});
+
+describe("the diff's recorded questions", () => {
+  const loaded: Policy = hasRole("editor");
+  // A draft that drops the role requirement: it allows whoever asks to read.
+  const draft: Policy = hasAction("read");
+
+  const recordedQuestions = Effect.gen(function* () {
+    const seeded = decisionOf(yield* recorded(loaded, editorReads, { evaluationId: "ev-seeded" }));
+    const unseeded = decisionOf(yield* recorded(clearanceBelow, clearanceRead, { evaluationId: "ev-unseeded" }));
+    return { seeded, unseeded };
+  });
+
+  it.effect("asks a seeded one as it was answered, so a draft that drops the requirement is no widening", () =>
+    Effect.gen(function* () {
+      const { seeded } = yield* recordedQuestions;
+      const set = diffQuestions({ simulator: undefined, pins: [], records: [seeded], loaded, draft, grant: RemediesGrant.NotGranted() });
+      const asked = set.questions.filter(({ from }) => from === "Recorded");
+      assert.strictEqual(asked.length, 1);
+      // Without its seed the record's subject holds no role, the loaded policy denies it and the draft appears to widen.
+      const bare = yield* policyDiff(loaded, draft, asked.map(({ subjectId, input }): DiffQuestion => ({ from: "Pin", subjectId, input })));
+      assert.strictEqual(bare._tag === "Diffed" ? bare.widenings.length : -1, 1);
+
+      const result = yield* policyDiff(loaded, draft, asked);
+      if (result._tag !== "Diffed") throw new Error(`expected Diffed, got ${result._tag}`);
+      assert.deepStrictEqual(result.widenings, []);
+      assert.deepStrictEqual(result.narrowings, []);
+      assert.strictEqual(result.evaluated, asked.length);
+    }));
+
+  it.effect("asks an unseeded one on the replay's input, as before, and counts the same questions", () =>
+    Effect.gen(function* () {
+      const { unseeded } = yield* recordedQuestions;
+      const set = diffQuestions({ simulator: undefined, pins: [], records: [unseeded], loaded: clearanceBelow, draft: hasAction("read"), grant: RemediesGrant.NotGranted() });
+      const [question] = set.questions.filter(({ from }) => from === "Recorded");
+      if (question === undefined) throw new Error("expected a recorded question");
+      const replay = replayInput(unseeded);
+      if (replay._tag !== "Replayable") throw new Error("expected Replayable");
+      assert.deepStrictEqual(question.input, replay.input);
+
+      const result = yield* policyDiff(clearanceBelow, hasAction("read"), set.questions);
+      if (result._tag !== "Diffed") throw new Error(`expected Diffed, got ${result._tag}`);
+      assert.strictEqual(result.evaluated, set.questions.length);
     }));
 });
