@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-245                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-07                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-08 (ADR-QD-247: the `testExport` option) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
+> | Change History | 1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
 
 ---
 
@@ -362,3 +362,10 @@ exact-shape type pins and the packed-package probe hold them, one name each. In 
 > diagnostics 200, once per activation and per `subjectKey`, and only an exact 204 grants; a revocation takes effect at the next
 > activation or subject change. This is the "one permission per capability" rule of point a applied to its first later capability.
 > **Breaking** for an exhaustive match over `DevtoolsRoute` and for the exact-shape pins of `DevtoolsServerOptions`.
+
+> **Amended 2026-12-08 by ADR-QD-247 (CCR-QD-561): the `testExport` mount option, the sixteenth.** `MountDevtoolsOptions` gains
+> `testExport?: { catalog: TestExportCatalog }`, where `TestExportCatalog` is `{ module, exportName }`: where the host's policy
+> catalogue lives, so an exported test imports the live policy by name. The option is the only addition to point c's list, which
+> then names sixteen options; Phase 123's fifteen-option pins become sixteen (approved by the owner on 2026-12-08). It decides
+> nothing: it is handed to `exportTest`, which emits the module specifier as a `JSON.stringify` literal and refuses an export name
+> that is not one identifier. See [ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).

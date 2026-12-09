@@ -116,3 +116,6 @@ entries:
   - id: "BEH-QD-972"
     file: "38-devtools-explaining.md"
     title: "38 — Explaining a Decision"
+  - id: "BEH-QD-994"
+    file: "39-devtools-policy-work.md"
+    title: "39 — Policy Work"

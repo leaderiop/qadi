@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.5                                                                |
+> | Revision       | 1.6                                                                |
 > | Effective Date | 2026-12-07                                                         |
-> | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026 |
+> | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026; amended 2026-12-08 (ADR-QD-247: the remedies grant also gates the diff's strengthened questions) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -421,3 +421,11 @@ SUMMARY and edits both files and this section in the same commit.
 [ADR-QD-235](./235-a-record-is-redacted-for-its-audience-at-the-one-delivery.md),
 [ADR-QD-242](./242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md),
 [ADR-QD-245](./245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md).
+
+> **Amended 2026-12-08 by ADR-QD-247 (CCR-QD-561): the remedies grant also gates the policy diff's strengthened questions.** The
+> semantic policy diff (`policyDiff`, Phase 125) builds a strengthened question from `remedyEdits(draft, base)` and
+> `remedyEdits(loaded, base)`; one built from the loaded policy is a recipe for access, so the remedies permission that governs
+> point b's remedy text governs it too. Without the grant no strengthened question is built or run, the remedy builder is never
+> called, and the diff's limits say so (`StrengtheningWithheld`); the diff then compares only the known questions and their
+> weakenings, which reveal nothing the viewer does not already hold. The grant is read exactly as point b reads it (an exact 204,
+> per activation and per `subjectKey`). See [ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
