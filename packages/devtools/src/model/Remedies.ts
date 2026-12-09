@@ -35,6 +35,7 @@ import {
   signatureHistoryPort,
   signatureOutcomeFromSignatures,
   thrownMessage,
+  tracePathKey,
   valueLabel,
 } from "@qadi/core";
 import type {
@@ -107,7 +108,7 @@ export interface RemedySweep {
  */
 export const remedyEdits = (policy: Policy, input: SimulationInput): RemedySweep => {
   const built = requirementsOf(policy)
-    .map((requirement) => remedyGuarded(requirement, input))
+    .map(({ requirement }) => remedyGuarded(requirement, input))
     .filter((one): one is Built => one !== undefined);
 
   return {
@@ -338,12 +339,41 @@ type Requirement =
   | { readonly _tag: "Signature"; readonly leaf: LeafOf["HasSignature"] }
   | { readonly _tag: "Custom"; readonly name: string };
 
-/** Joins requirement lists in order, with a loop so a very wide node is never spread into arguments. */
-const concat = (
-  lists: Iterable<ReadonlyArray<Requirement>>,
-): ReadonlyArray<Requirement> => {
-  const joined: Array<Requirement> = [];
-  for (const list of lists) for (const requirement of list) joined.push(requirement);
+/**
+ * The way from a node down to one of its requirements, as the child indices core's trace paths
+ * are made of, outermost first (`tracePathKey` reads them).
+ *
+ * A linked trail rather than an array or a string: a parent adds its own index in front of every
+ * requirement its children found, and a trail makes that one allocation however long the way
+ * below is, so the fold stays linear in the requirements it moves and stack-safe at any depth.
+ */
+type Trail = { readonly index: number; readonly rest: Trail } | undefined;
+
+/** A requirement and where it sits below the node the fold is at. */
+interface Located {
+  readonly requirement: Requirement;
+  readonly trail: Trail;
+}
+
+/** The requirement a leaf is, at the leaf itself. */
+const atNode = (requirement: Requirement): ReadonlyArray<Located> => [{ requirement, trail: undefined }];
+
+/**
+ * A node's requirements from its children's, each child's index in front of the way below it.
+ *
+ * With a loop so a very wide node is never spread into arguments. A child that is
+ * `[]` (a `Not`, a deny row) still takes its index, so the ones after it keep the position
+ * the trace gives them.
+ */
+const belowChildren = (
+  lists: Iterable<ReadonlyArray<Located>>,
+): ReadonlyArray<Located> => {
+  const joined: Array<Located> = [];
+  let index = 0;
+  for (const list of lists) {
+    for (const { requirement, trail } of list) joined.push({ requirement, trail: { index, rest: trail } });
+    index += 1;
+  }
   return joined;
 };
 
@@ -355,22 +385,21 @@ const concat = (
  * Built once at module scope, per AGENTS.md §5a. `Not` ignores its folded child
  * and `Rules` keeps only the children of `Permit` rows: that is the
  * anti-remedy rule, now applied where the children arrive rather than by not
- * descending.
+ * descending. Each requirement carries the way to it, so `remediesByPath` answers
+ * where a requirement is from the same fold that finds it.
  */
-const requirementCases: PolicyCases<ReadonlyArray<Requirement>> = {
-  HasPermission: (p) => [{ _tag: "Permission" as const, permission: p.permission }],
-  HasRole: (p) => [{ _tag: "Role" as const, role: p.role }],
-  HasAttribute: (p) => [
-    { _tag: "SubjectAttribute" as const, attribute: p.attribute, matcher: p.matcher },
-  ],
-  HasResourceAttribute: (p) => [
-    { _tag: "ResourceAttribute" as const, attribute: p.attribute, matcher: p.matcher },
-  ],
-  HasRelationship: (p) => [{ _tag: "Relationship" as const, relation: p.relation }],
-  HasAction: (p) => [{ _tag: "Action" as const, action: p.action }],
+const requirementCases: PolicyCases<ReadonlyArray<Located>> = {
+  HasPermission: (p) => atNode({ _tag: "Permission" as const, permission: p.permission }),
+  HasRole: (p) => atNode({ _tag: "Role" as const, role: p.role }),
+  HasAttribute: (p) =>
+    atNode({ _tag: "SubjectAttribute" as const, attribute: p.attribute, matcher: p.matcher }),
+  HasResourceAttribute: (p) =>
+    atNode({ _tag: "ResourceAttribute" as const, attribute: p.attribute, matcher: p.matcher }),
+  HasRelationship: (p) => atNode({ _tag: "Relationship" as const, relation: p.relation }),
+  HasAction: (p) => atNode({ _tag: "Action" as const, action: p.action }),
   // The node itself goes to core, which answers whether the form's events meet
   // it at the site (`actedOutcomeFromEvents`), so the remedy reads the port's scoping.
-  HasActed: (p) => [{ _tag: "Acted" as const, leaf: p }],
+  HasActed: (p) => atNode({ _tag: "Acted" as const, leaf: p }),
   // The remedy for "has not acted" is to remove the event, which `singleEdits`
   // already offers for every event the fixtures list.
   HasNotActed: () => [],
@@ -379,12 +408,12 @@ const requirementCases: PolicyCases<ReadonlyArray<Requirement>> = {
   // vocabulary for its answer (ADR-QD-055). It is *named* as skipped rather
   // than passed over, because a requirement no remedy could be built for must
   // be said so (BEH-QD-222).
-  HasCustom: (p) => [{ _tag: "Custom" as const, name: p.name }],
+  HasCustom: (p) => atNode({ _tag: "Custom" as const, name: p.name }),
   // The node itself goes to core, which answers whether the form's rows meet it
   // at the site, so the remedy reads the port's own scoping and match.
-  HasSignature: (p) => [{ _tag: "Signature" as const, leaf: p }],
-  AllOf: (_p, children) => concat(children),
-  AnyOf: (_p, children) => concat(children),
+  HasSignature: (p) => atNode({ _tag: "Signature" as const, leaf: p }),
+  AllOf: (_p, children) => belowChildren(children),
+  AnyOf: (_p, children) => belowChildren(children),
   // Only `Permit` rows: a rule's `condition` is evaluated for applicability,
   // and satisfying a `Deny` row's condition makes *that* row apply, which
   // means denying, not allowing. Descending into it here would offer "grant
@@ -393,18 +422,16 @@ const requirementCases: PolicyCases<ReadonlyArray<Requirement>> = {
   // row is read as evaluated (`effectiveEffect`, ADR-QD-213), so a value outside
   // the closed union is a `Deny` row here as it is to the evaluator.
   Rules: (_p, rows) =>
-    concat(
-      rows
-        .filter(({ rule }) => effectiveEffect(rule.effect) === "Permit")
-        .map(({ result }) => result),
+    belowChildren(
+      rows.map(({ rule, result }) => (effectiveEffect(rule.effect) === "Permit" ? result : [])),
     ),
   Not: () => [],
-  Obliged: (_p, child) => child,
-  Labeled: (_p, child) => child,
+  Obliged: (_p, child) => belowChildren([child]),
+  Labeled: (_p, child) => belowChildren([child]),
 };
 
 /**
- * Every requirement in the tree, outermost first.
+ * Every requirement in the tree, each with the way to it, outermost first.
  *
  * Duplicates are kept here and collapsed by label in `remedyEdits`: two nodes
  * asking for the same role are one remedy, but they are two requirements and
@@ -416,9 +443,57 @@ const requirementCases: PolicyCases<ReadonlyArray<Requirement>> = {
  * 2,000 levels (256 for `Rules`) (ARCH-02 C7). Concatenation copies match the
  * old `flatMap` (O(leaves × nesting depth)), which is not a regression.
  */
-const requirementsOf = (self: Policy): ReadonlyArray<Requirement> =>
-  foldPolicyCases(self, requirementCases);
+const requirementsOf = (self: Policy): ReadonlyArray<Located> => foldPolicyCases(self, requirementCases);
 
+/** The address of a trail below the root, in core's `tracePathKey` form. */
+const keyOf = (trail: Trail): string => {
+  const indices: Array<number> = [];
+  for (let at = trail; at !== undefined; at = at.rest) indices.push(at.index);
+  return tracePathKey(indices);
+};
+
+/**
+ * What the sweep builds for one requirement, and where the requirement is.
+ *
+ * `path` is the key core's `tracePathKey` gives the leaf, the address `inspect` and `diffTraces`
+ * use for it, so a caller holding a trace joins a requirement to its node without comparing
+ * words. `Edit` is the row `remedyEdits` would offer, `Skip` the requirement it names as one no
+ * remedy could be built for, and `Met` one the input already meets, which the sweep leaves out.
+ * Package-private: the replay's seed is the one reader (ADR-QD-247).
+ */
+export type RemedyAt =
+  | {
+      readonly _tag: "Edit";
+      readonly path: string;
+      readonly requirement: string;
+      readonly edit: SimulationEdit;
+    }
+  | {
+      readonly _tag: "Skip";
+      readonly path: string;
+      readonly requirement: string;
+      readonly reason: string;
+    }
+  | { readonly _tag: "Met"; readonly path: string; readonly requirement: string };
+
+/**
+ * Each requirement of the policy, outermost first, with its path and the edit or skip
+ * `remedyEdits` builds for it over this input.
+ *
+ * The same requirements as `remedyEdits` (one fold finds both), the same guarded read of the
+ * form and the same per-requirement builder, and none of its de-duplication: two leaves asking
+ * for the same role are two entries here, because they are two nodes of the trace.
+ */
+export const remediesByPath = (policy: Policy, input: SimulationInput): ReadonlyArray<RemedyAt> =>
+  requirementsOf(policy).map(({ requirement, trail }): RemedyAt => {
+    const path = keyOf(trail);
+    const label = requirementLabel(requirement);
+    const built = remedyGuarded(requirement, input);
+    if (built === undefined) return { _tag: "Met", path, requirement: label };
+    return built._tag === "Edit"
+      ? { _tag: "Edit", path, requirement: label, edit: built.edit }
+      : { _tag: "Skip", path, requirement: label, reason: built.reason };
+  });
 
 // ---------------------------------------------------------------------------
 // Requirement → edit
