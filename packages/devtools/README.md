@@ -97,22 +97,23 @@ export const server = devtoolsServer({
 ```
 
 In production the route is mounted only when `allowInProduction` names `"remedies"` as well, and naming it
-without the `remedies` option throws at the call. The client side is a probe: `fetchRemediesGrant` makes the one
+without the `remedies` option throws at the call. The client side is a probe: `fetchGrant` makes the one
 request the diagnostics read makes, with the host's headers, and answers `Granted` only for an exact `204`.
 Every other answer (a `200` that is some other server's page, a `403`, a `404`, a redirect, a network failure)
-is `NotGranted`, and it never fails. The dock model reads the grant from its `remediesGrant` input, and an
-absent input reads `NotGranted`.
+is `NotGranted`, and it never fails. One concept serves every route that grants a capability: the dock model reads
+a `Grants` row, one `Grant` per `DevtoolsCapability` (`"remedies"` and `"whoCan"`), from its `grants` input, and an
+absent input reads `NotGranted` for each. The island probes every capability once per poll.
 
 ```typescript
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { RemediesGrant, fetchRemediesGrant } from "@qadi/devtools";
+import { Grant, fetchGrant } from "@qadi/devtools";
 
-export const mayShowRemedies = fetchRemediesGrant({
+export const mayShowRemedies = fetchGrant("remedies", {
   url: "/api/__remedies",
   httpClient: FetchHttpClient.layer,
   headers: Effect.succeed({ authorization: "Bearer token" }),
-}).pipe(Effect.map(RemediesGrant.$is("Granted")));
+}).pipe(Effect.map(Grant.$is("Granted")));
 ```
 
 ## Stability

@@ -2582,3 +2582,26 @@ export const server = devtoolsServer({
 ```
 
 Without `policy` the route's default requires the read policy as well as the who-can permission, so a viewer who may not read the decisions is never told who can, and the who-can permission alone grants nothing. The route exists only when the server is given `whoCan`, in production only when `allowInProduction` names it as well, and naming it without the option throws when the preset is built. `devtoolsRoutes` takes the same `whoCan` option, and a host that guards its routes by hand mounts `whoCanRoute`.
+
+## 0.13: one grant concept replaces the remedies grant
+
+The remedies grant and the who-can grant are one concept now, because the dock reads each the same way: one probe of a route, granted on an exact `204` only, withdrawn when the poll's target changes. `@qadi/devtools` removes `RemediesGrant` and `fetchRemediesGrant` and gains `Grant` (`Granted` or `NotGranted`), `Grants` (one `Grant` per capability), `grantsOf`, `DevtoolsCapability` (`"remedies"` or `"whoCan"`), `DEVTOOLS_CAPABILITIES` and `fetchGrant(capability, options)`. `DockModelInputs.remediesGrant` is `DockModelInputs.grants`, and the model's `remediesGrant` store is `grants`; each capability reads `NotGranted` when the input is absent.
+
+What breaks is the three names a host or a test double used for remedies. A host that only mounts the dock needs nothing: the island probes every capability once per poll, at its own route and with the host's headers, and a mount with no `url` reads every capability `Granted`, as it read remedies. No mount option grants anything.
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { Grant, fetchGrant, grantsOf } from "@qadi/devtools";
+
+// Before: `fetchRemediesGrant(options)` and `RemediesGrant.$is("Granted")`. After:
+export const mayShowRemedies = fetchGrant("remedies", {
+  url: "/api/__remedies",
+  httpClient: FetchHttpClient.layer,
+}).pipe(Effect.map(Grant.$is("Granted")));
+
+// Before: `model.configure({ remediesGrant: RemediesGrant.Granted() })`. After, one `Grant` per capability:
+export const everyCapabilityGranted = grantsOf(() => Grant.Granted());
+```
+
+A hand-built `DockModel` or a test double reads `grants.remedies` where it read `remediesGrant`, and a test that gave only remedies passes `grantsOf((capability) => (capability === "remedies" ? Grant.Granted() : Grant.NotGranted()))`.

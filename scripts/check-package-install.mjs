@@ -135,6 +135,7 @@ const TYPE_ONLY_PROBES = [
   "DecisionCacheShape",
   "DecisionRecordOutcome",
   "DeclaredPoliciesShape",
+  "DevtoolsCapability",
   "DevtoolsCorsOptions",
   "DevtoolsDeployment",
   "DevtoolsHandle",
@@ -158,6 +159,8 @@ const TYPE_ONLY_PROBES = [
   "GateDecisionLink",
   "GateHandle",
   "GateInstance",
+  "Grant",
+  "Grants",
   "GateKind",
   "GateRegistry",
   "GateRegistryOptions",
@@ -174,7 +177,6 @@ const TYPE_ONLY_PROBES = [
   "ProvidedDevtoolsFeed",
   "RawRecordJson",
   "Redaction",
-  "RemediesGrant",
   "RemediesRouteOptions",
   "RemedyReport",
   "RemedyResult",
@@ -256,6 +258,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "AffectedSubject",
   "CallsView",
   "ConnectionView",
+  "DEVTOOLS_CAPABILITIES",
   "DiagnosticsWire",
   "DiffBase",
   "DiffLimit",
@@ -268,6 +271,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "FAILURE_IS_NOT_A_DENIAL",
   "GateDecisionLink",
   "GatesView",
+  "Grant",
   "HydrationDropsView",
   "ImpactReplayState",
   "LensSnapshot",
@@ -286,7 +290,6 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "QuestionsView",
   "RawRecordJson",
   "RecordCalls",
-  "RemediesGrant",
   "RemedyReport",
   "RemedyResult",
   "ReplayResult",
@@ -323,10 +326,11 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "exportTest",
   "exportTestText",
   "fetchDiagnostics",
-  "fetchRemediesGrant",
+  "fetchGrant",
   "gateDecisionLink",
   "gateLinkReason",
   "grantPath",
+  "grantsOf",
   "heldIndex",
   "heldValue",
   "impactReplay",
@@ -1422,6 +1426,8 @@ import {
   type Diagnostics,
   type DiagnosticsOptions,
   type DiagnosticsReadOptions,
+  DEVTOOLS_CAPABILITIES,
+  type DevtoolsCapability,
   DiagnosticsWire,
   DisconnectCause,
   describeDrops,
@@ -1465,11 +1471,14 @@ import {
   FAILURE_IS_NOT_A_DENIAL,
   fetchDiagnostics,
   type FetchDiagnosticsOptions,
-  fetchRemediesGrant,
+  fetchGrant,
   GateDecisionLink,
   gateDecisionLink,
   type GateGroup,
   gateLinkReason,
+  Grant,
+  type Grants,
+  grantsOf,
   GatesView,
   grantPath,
   type HeldChoice,
@@ -1535,7 +1544,6 @@ import {
   RecordCalls,
   recordStop,
   redecidedGates,
-  RemediesGrant,
   RemedyReport,
   RemedyResult,
   type RemoteDiagnostics,
@@ -1967,7 +1975,7 @@ const modelRead = await Effect.runPromise(
   Effect.scoped(
     Effect.gen(function* () {
       const model = yield* makeDockModel(modelOptions);
-      model.configure({ ...modelInputs, source: sourceFromRecords([stored]), remediesGrant: RemediesGrant.Granted() });
+      model.configure({ ...modelInputs, source: sourceFromRecords([stored]), grants: grantsOf(() => Grant.Granted()) });
       for (let i = 0; i < 20; i++) yield* Effect.yieldNow;
       const dock: DockSession = model.dock;
       const explorer: ExplorerSession = model.explorer;
@@ -1993,7 +2001,7 @@ const modelRead = await Effect.runPromise(
         gatesAbsent: GatesView.$is("Absent")(questions.getSnapshot().gates),
         questionsAbsent: QuestionsView.$is("Absent")(questions.getSnapshot().questions),
         members: [dock, explorer, services, hydration].length + rows.length + groups.length,
-        granted: RemediesGrant.$is("Granted")(model.remediesGrant.getSnapshot()),
+        granted: Grant.$is("Granted")(model.grants.getSnapshot().remedies),
         noDenial: WhyNotState.$is("NoDenial")(whyNotState),
       };
     }),
@@ -2904,15 +2912,20 @@ const remoteRead: RemoteDiagnostics = await Effect.runPromise(fetchDiagnostics(r
 expect("a decodable 200 from the diagnostics route is a reading", remoteRead._tag, "Read");
 const remoteRefused: RemoteDiagnostics = await Effect.runPromise(fetchDiagnostics({ ...remoteOptions, httpClient: answering(403, "") }));
 expect("a 403 from the diagnostics route is a refusal that names the status", remoteRefused._tag === "Refused" ? remoteRefused.status : -1, 403);
-// \`fetchRemediesGrant\` grants only for the exact 204 the remedies route answers its permission's holder with; every other
-// answer, a 200 that is some other page included, grants nothing.
+// \`fetchGrant\` grants a capability only for the exact 204 its route answers its permission's holder with; every other
+// answer, a 200 that is some other page included, grants nothing, for every capability alike.
 const grantOptions: FetchDiagnosticsOptions = { url: "http://localhost/__remedies", httpClient: answering(204, "") };
-const grantedRead: RemediesGrant = await Effect.runPromise(fetchRemediesGrant(grantOptions));
-expect("an exact 204 from the remedies route grants", RemediesGrant.$is("Granted")(grantedRead), true);
-for (const status of [200, 403, 404]) {
-  const refusedRead: RemediesGrant = await Effect.runPromise(fetchRemediesGrant({ ...grantOptions, httpClient: answering(status, "") }));
-  expect(\`a \${status} from the remedies route grants nothing\`, RemediesGrant.$is("NotGranted")(refusedRead), true);
+for (const capability of DEVTOOLS_CAPABILITIES) {
+  const route: DevtoolsCapability = capability;
+  const grantedRead: Grant = await Effect.runPromise(fetchGrant(route, grantOptions));
+  expect(\`an exact 204 from the \${route} route grants\`, Grant.$is("Granted")(grantedRead), true);
+  for (const status of [200, 403, 404]) {
+    const refusedRead: Grant = await Effect.runPromise(fetchGrant(route, { ...grantOptions, httpClient: answering(status, "") }));
+    expect(\`a \${status} from the \${route} route grants nothing\`, Grant.$is("NotGranted")(refusedRead), true);
+  }
 }
+const grantsRead: Grants = grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted()));
+expect("a grants row is read by its capability", grantsRead.whoCan._tag + grantsRead.remedies._tag, "GrantedNotGranted");
 const loaded: DevtoolsLoad = { _tag: "Refused", status: 403 };
 expect("a load outcome names the status a refusal was answered", loaded._tag === "Refused" ? loaded.status : -1, 403);
 
