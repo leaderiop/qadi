@@ -4,21 +4,28 @@
  * the draft it was measured on.
  */
 import { assert, describe, it } from "@effect/vitest";
+import { vi } from "vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as Tracer from "effect/Tracer";
 import { GapCount, anyOf, hasRole, toJson } from "@qadi/core";
 import type { Policy, StoredRecord } from "@qadi/core";
-import { collectingTracer } from "@qadi/testing";
 import { NO_LEDGER, ledgerOf } from "../../src/model/DropLedger.ts";
 import type { DropLedger } from "../../src/model/DropLedger.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { ImpactReplayState, makeImpactReplaySession } from "../../src/model/ImpactReplaySession.ts";
 import type { Timeline } from "../../src/model/Timeline.ts";
+import { evaluationRuns } from "../evaluationRuns.ts";
 import { settleTurns } from "../helpers.ts";
 import { entriesOf, recorded } from "../replayFixtures.ts";
 import { sighting } from "../simulationFixtures.ts";
+
+// The seal hides the evaluation span, so evaluations are counted at `simulate` (`evaluationRuns.ts`).
+vi.mock("../../src/model/Simulation.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/model/Simulation.ts")>();
+  const { countingSimulate } = await import("../evaluationRuns.ts");
+  return { ...original, simulate: countingSimulate(original.simulate) };
+});
 
 const base: Policy = anyOf([hasRole("editor"), hasRole("owner")]);
 const withoutOwner: Policy = hasRole("editor");
@@ -208,9 +215,6 @@ describe("what a replay covers is stated with every state that has a plan", () =
     }));
 });
 
-const evaluations = (spans: ReadonlyArray<Tracer.Span>): number =>
-  spans.filter((span) => span.name === "qadi.evaluate").length;
-
 /** Sixty allowed records of `base`: three chunks of the default size in each pass. */
 const sixtyRecords = Effect.forEach(Array.from({ length: 60 }, (_, index) => index), (index) =>
   recorded(base, alice, { evaluationId: `ev-${String(index)}`, at: index }),
@@ -229,13 +233,12 @@ const holdingFrame = (block: number) => {
 
 describe("a stopped run states how far it got, and is partial", () => {
   it.effect("stopping in pass one is Cancelled in the calibration pass with no counts of the draft, and no draft ran", () => {
-    const spans: Array<Tracer.Span> = [];
     return Effect.gen(function* () {
       const held = holdingFrame(1);
       const { session, explorer } = yield* rig(yield* sixtyRecords, { frame: held.frame });
       drafting(explorer, withoutOwner);
       // Making the records evaluated their policy too: count from here.
-      const before = evaluations(spans);
+      const before = evaluationRuns.count;
       session.run();
       yield* until(session, (state) => state._tag === "Calibrating" && state.done === 25);
 
@@ -251,8 +254,8 @@ describe("a stopped run states how far it got, and is partial", () => {
       yield* settleTurns;
       assert.strictEqual(session.getSnapshot(), cancelled);
       // One chunk of calibration runs, and not one evaluation of the draft.
-      assert.strictEqual(evaluations(spans) - before, 25);
-    }).pipe(Effect.provide(collectingTracer(spans)));
+      assert.strictEqual(evaluationRuns.count - before, 25);
+    });
   });
 
   it.effect("stopping in pass two is Cancelled in the replay pass with the records that reproduce and those replayed", () =>
@@ -368,23 +371,22 @@ describe("a defect in the replay pass, and a draft edited mid-run (T-125-83)", (
     }));
 
   it.effect("an edited draft interrupts the run: no evaluation of the old draft follows it", () => {
-    const spans: Array<Tracer.Span> = [];
     return Effect.gen(function* () {
       const held = holdingFrame(2);
       const { session, explorer } = yield* rig(yield* sixtyRecords, { frame: held.frame });
       drafting(explorer, withoutOwner);
-      const before = evaluations(spans);
+      const before = evaluationRuns.count;
       session.run();
       yield* until(session, (state) => state._tag === "Calibrating" && state.done === 50);
       drafting(explorer, withoutEditor);
       assert.strictEqual(session.getSnapshot()._tag, "Planned");
-      const at = evaluations(spans);
+      const at = evaluationRuns.count;
 
       yield* held.release;
       yield* settleTurns;
-      assert.strictEqual(evaluations(spans), at);
+      assert.strictEqual(evaluationRuns.count, at);
       assert.isAbove(at, before);
       assert.strictEqual(session.getSnapshot()._tag, "Planned");
-    }).pipe(Effect.provide(collectingTracer(spans)));
+    });
   });
 });

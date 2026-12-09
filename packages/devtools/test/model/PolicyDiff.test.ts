@@ -3,13 +3,22 @@
  * two real evaluations; the run states its cost and its limits; identical policies run nothing.
  */
 import { assert, describe, it } from "@effect/vitest";
+import { vi } from "vitest";
 import * as Effect from "effect/Effect";
-import * as Tracer from "effect/Tracer";
+import type * as Tracer from "effect/Tracer";
 import { anyOf, hasRole, isAllowed } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { collectingTracer } from "@qadi/testing";
 import { AffectedSubject, DIFF_QUESTION_BOUND, policyDiff, policyDiffPlan } from "../../src/model/PolicyDiff.ts";
 import type { DiffQuestion, PolicyDiff } from "../../src/model/PolicyDiff.ts";
+import { evaluationRuns } from "../evaluationRuns.ts";
+
+// The seal hides the evaluation span, so evaluations are counted at `simulate` (`evaluationRuns.ts`).
+vi.mock("../../src/model/Simulation.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/model/Simulation.ts")>();
+  const { countingSimulate } = await import("../evaluationRuns.ts");
+  return { ...original, simulate: countingSimulate(original.simulate) };
+});
 
 const loaded: Policy = hasRole("editor");
 const draft: Policy = anyOf([hasRole("editor"), hasRole("contractor")]);
@@ -24,9 +33,6 @@ const diffed = (self: PolicyDiff) => {
   if (self._tag !== "Diffed") throw new Error(`expected Diffed, got ${self._tag}`);
   return self;
 };
-
-const evaluations = (spans: ReadonlyArray<Tracer.Span>): number =>
-  spans.filter((span) => span.name === "qadi.evaluate").length;
 
 describe("policyDiff", () => {
   it.effect("reports a draft that lets a known subject in as one widening naming them", () =>
@@ -152,24 +158,23 @@ describe("policyDiffPlan", () => {
 describe("policyDiff boundaries", () => {
   it.effect("answers Identical for equal policies and runs no evaluation", () =>
     Effect.gen(function* () {
-      const spans: Array<Tracer.Span> = [];
+      const before = evaluationRuns.count;
 
-      const result = yield* policyDiff(loaded, hasRole("editor"), [carol]).pipe(
-        Effect.provide(collectingTracer(spans)),
-      );
+      const result = yield* policyDiff(loaded, hasRole("editor"), [carol]);
 
       assert.strictEqual(result._tag, "Identical");
-      assert.strictEqual(evaluations(spans), 0);
+      assert.strictEqual(evaluationRuns.count - before, 0);
     }));
 
   it.effect("runs each question under both policies when they differ", () =>
     Effect.gen(function* () {
       const spans: Array<Tracer.Span> = [];
+      const before = evaluationRuns.count;
 
       yield* policyDiff(loaded, draft, [carol]).pipe(Effect.provide(collectingTracer(spans)));
 
       assert.isDefined(spans.find((span) => span.name === "qadi.devtools.policyDiff"));
-      assert.strictEqual(evaluations(spans), 2);
+      assert.strictEqual(evaluationRuns.count - before, 2);
     }));
 
   it.effect("answers Diffed with QuestionsOnly 0 of 0 and NoBase for no question", () =>

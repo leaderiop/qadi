@@ -5,12 +5,12 @@
  * decisions only.
  */
 import { assert, describe, it } from "@effect/vitest";
+import { vi } from "vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
-import * as Tracer from "effect/Tracer";
 import {
   Failed,
   MissingResource,
@@ -29,7 +29,6 @@ import {
   policyHashOf,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
-import { collectingTracer } from "@qadi/testing";
 import {
   REPLAY_CHUNK,
   REPLAY_FLIP_BOUND,
@@ -42,11 +41,16 @@ import type { ReplayPass } from "../../src/model/ImpactReplay.ts";
 import { UnreplayableReason, replaySeed } from "../../src/model/ReplaySeed.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { editorReads } from "../coverageFixtures.ts";
+import { evaluationRuns } from "../evaluationRuns.ts";
 import { decisionRecord, obligationRecord } from "../helpers.ts";
 import { decisionOf, entriesOf, recorded } from "../replayFixtures.ts";
 
-const evaluations = (spans: ReadonlyArray<Tracer.Span>): number =>
-  spans.filter((span) => span.name === "qadi.evaluate").length;
+// The seal hides the evaluation span, so evaluations are counted at `simulate` (`evaluationRuns.ts`).
+vi.mock("../../src/model/Simulation.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/model/Simulation.ts")>();
+  const { countingSimulate } = await import("../evaluationRuns.ts");
+  return { ...original, simulate: countingSimulate(original.simulate) };
+});
 
 const base: Policy = hasRole("editor");
 
@@ -281,18 +285,18 @@ describe("the two passes", () => {
 
   it.effect("calibrates every record before the draft runs on any, reporting each pass's progress per chunk", () =>
     Effect.gen(function* () {
-      const spans: Array<Tracer.Span> = [];
       const plan = impactReplayPlan({ policy: base }, entriesOf(yield* many(120)));
       const seen: Array<readonly [string, number, number, number]> = [];
       let frames = 0;
+      const before = evaluationRuns.count;
 
       const report = yield* impactReplay(not(base), plan, {
         chunk: 50,
         frame: Effect.sync(() => {
           frames += 1;
         }),
-        progress: (pass, done, total) => seen.push([pass, done, total, evaluations(spans)]),
-      }).pipe(Effect.provide(collectingTracer(spans)));
+        progress: (pass, done, total) => seen.push([pass, done, total, evaluationRuns.count - before]),
+      });
 
       // Pass one over every record, then pass two over the calibrated count; at pass one's last report
       // only the 120 calibration runs have happened, and every later one adds draft runs.
@@ -338,8 +342,8 @@ describe("the two passes", () => {
 
   it.effect("runs no draft once pass one is interrupted after its first chunk", () =>
     Effect.gen(function* () {
-      const spans: Array<Tracer.Span> = [];
       const plan = impactReplayPlan({ policy: base }, entriesOf(yield* many(120)));
+      const before = evaluationRuns.count;
       const atFrame = yield* Deferred.make<void>();
       const passes: Array<string> = [];
 
@@ -348,14 +352,14 @@ describe("the two passes", () => {
           chunk: 50,
           frame: Deferred.succeed(atFrame, undefined).pipe(Effect.andThen(Effect.never)),
           progress: (pass) => passes.push(pass),
-        }).pipe(Effect.provide(collectingTracer(spans))),
+        }),
       );
       yield* Deferred.await(atFrame);
       const exit = yield* Fiber.interrupt(run).pipe(Effect.andThen(Fiber.await(run)));
 
       assert.isTrue(Exit.isFailure(exit));
       // One chunk of calibration runs and not one more evaluation: no draft ran.
-      assert.strictEqual(evaluations(spans), 50);
+      assert.strictEqual(evaluationRuns.count - before, 50);
       assert.deepStrictEqual(passes, ["Calibration"]);
     }));
 });

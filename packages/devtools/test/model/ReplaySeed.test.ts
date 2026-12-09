@@ -5,8 +5,8 @@
  * calibrating (the owner shipped the source as measured) read `Unreplayable`, never an answer.
  */
 import { assert, describe, it } from "@effect/vitest";
+import { vi } from "vitest";
 import * as Effect from "effect/Effect";
-import * as Tracer from "effect/Tracer";
 import {
   Decided,
   MissingResource,
@@ -19,16 +19,20 @@ import {
   hasRole,
   not,
 } from "@qadi/core";
-import { collectingTracer } from "@qadi/testing";
 import { replaySeed } from "../../src/model/ReplaySeed.ts";
 import type { ReplaySeed } from "../../src/model/ReplaySeed.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { editorReads } from "../coverageFixtures.ts";
 import { decisionRecord, failedRecord } from "../helpers.ts";
+import { evaluationRuns } from "../evaluationRuns.ts";
 import { decisionOf, recorded } from "../replayFixtures.ts";
 
-const evaluations = (spans: ReadonlyArray<Tracer.Span>): number =>
-  spans.filter((span) => span.name === "qadi.evaluate").length;
+// The seal hides the evaluation span, so evaluations are counted at `simulate` (`evaluationRuns.ts`).
+vi.mock("../../src/model/Simulation.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/model/Simulation.ts")>();
+  const { countingSimulate } = await import("../evaluationRuns.ts");
+  return { ...original, simulate: countingSimulate(original.simulate) };
+});
 
 /** The reason a seed refused with, or a thrown error naming what it was instead. */
 const reasonOf = (seed: ReplaySeed): string => {
@@ -41,19 +45,19 @@ const resourceInput: SimulationInput = { ...editorReads, resource: { id: "doc-1"
 describe("replaySeed refuses before any run", () => {
   it.effect("names a withheld record, a recorded failure and an erased input, and evaluates nothing", () =>
     Effect.gen(function* () {
-      const spans: Array<Tracer.Span> = [];
       const withheld = decisionRecord({ policy: hasRole("editor"), outcome: new Withheld({ kept: "Allow" }) });
       const failed = failedRecord({ error: new MissingResource({ attribute: "level" }) });
       const fields = yield* recorded(hasRole("editor"), resourceInput, { erased: { resourceFields: 1 } });
       const identifier = yield* recorded(hasRole("editor"), resourceInput, { erased: { resourceId: 1 } });
       const whole = yield* recorded(hasRole("editor"), resourceInput, { erased: { total: true } });
 
+      const before = evaluationRuns.count;
       const reasons = yield* Effect.forEach([withheld, failed, fields, identifier, whole], (record) =>
         replaySeed(decisionOf(record)).pipe(Effect.map(reasonOf)),
-      ).pipe(Effect.provide(collectingTracer(spans)));
+      );
 
       assert.deepStrictEqual(reasons, ["Withheld", "RecordedFailure", "Erased", "Erased", "Erased"]);
-      assert.strictEqual(evaluations(spans), 0);
+      assert.strictEqual(evaluationRuns.count - before, 0);
     }));
 
   it.effect("seeds a record whose redaction replaced only text, which changes no input", () =>
