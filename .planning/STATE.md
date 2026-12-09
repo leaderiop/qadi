@@ -6,16 +6,16 @@ current_phase: 125
 current_phase_name: Policy work
 current_plan: 34
 status: verifying
-stopped_at: Completed 125-34-PLAN.md
-last_updated: "2026-12-09T13:26:54.756Z"
+stopped_at: Completed 126-01-PLAN.md
+last_updated: "2026-12-09T20:53:37.042Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: e8f637af4144c8f1800e66f28fd0589c595a4a3b
+state_head: d2ab039d75e048589024c8ba7ade7a0a3998f358
 progress:
   total_phases: 9
   completed_phases: 5
-  total_plans: 156
-  completed_plans: 156
+  total_plans: 192
+  completed_plans: 157
   percent: 56
 ---
 
@@ -36,7 +36,7 @@ Total Plans in Phase: 34
 Status: Phase complete — ready for verification
 Last activity: 2026-12-09 — Completed 125-34 (the phase gate: surface 81 ADDED / 0 REMOVED / 0 CHANGED, every merge-gate step, the three examples' e2e and all nine mutation runs pass; ports 3211 and 3212 untouched)
 
-Progress: [██████░░░░] 5/9 phases, 156/156 planned plans executed (phase 125: 34/34)
+Progress: [██████░░░░] 56%
 
 
 ## Performance Metrics
@@ -1214,6 +1214,7 @@ Progress: [██████░░░░] 5/9 phases, 156/156 planned plans exe
 | Phase 125 P32 | 3h | 3 tasks | 13 files |
 | Phase 125 P33 | 25 min | 3 tasks | 4 files |
 | Phase 125 P34 | 3h 23m | 3 tasks | 4 files |
+| Phase 126 P01 | 25min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2313,6 +2314,9 @@ Progress: [██████░░░░] 5/9 phases, 156/156 planned plans exe
 - [Phase 125]: 125-32: the replay sections state the measured reach the owner shipped (a record that does not reproduce reads Unreplayable); the model has 21 stores and 27 bound rows; the two possible defects (a Named pin's export always skipped, a diff witness reading) are written as built and not fixed
 - [Phase 125]: 125-33: replay documented as shipped by the owner override, with its measured reach stated in both READMEs and both changesets; changesets carry no release number in their lead
 - [Phase 125]: 125-34: the phase gate runs stepwise (never check:pr or pnpm example) with the Next e2e on 3299/3298 and mutation per configuration at --concurrency 6; the surface compare reads stdout and stderr together (81 ADDED, 0 REMOVED, 0 CHANGED); a load-induced property-test timeout is fixed with an explicit 60_000, an unrelated predicate-sql timeout under load 245 was rerun not edited
+- [Phase 126]: ADR-QD-248 bounds: CANDIDATE_BOUND 200, MATRIX_CELL_BOUND 2,000, lane ring 500, chunk 50, fault set fixed at five — Planner choices with reasons in ADR-QD-248 section k.
+- [Phase 126]: Who-can calls decideSubjects once per chunk; the D-25 words scan is the house rule dock-panel-words — The chunk is the frame boundary and cancellation point; a syntax-tree scan plants its own violations
+- [Phase 126]: Effect UI reach is sandboxSeamOf(gates) with @qadi/effect-ui an optional peer of @qadi/devtools-ui — Owner accepted in round 2; a core slot or a DOM channel was rejected as settable in production
 
 ### Pending Todos
 
@@ -2445,8 +2449,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T13:26:53.423Z
-Stopped at: Completed 125-34-PLAN.md
+Last session: 2026-12-09T20:53:35.223Z
+Stopped at: Completed 126-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
