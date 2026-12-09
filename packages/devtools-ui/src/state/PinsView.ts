@@ -84,6 +84,8 @@ export interface PinCardView {
     readonly remove: string;
   };
   readonly renaming: RenameView | undefined;
+  /** Whether this pin's export block is open under it. */
+  readonly exporting: boolean;
 }
 
 /** What `Clear stored pins` shows: the button, or, after the first press, the sentence and its two buttons. */
@@ -104,6 +106,8 @@ export interface HeaderView {
   readonly tally: string;
   readonly draftTally: string | undefined;
   readonly export: ControlView;
+  /** Whether the suite's export block is open under the header. */
+  readonly exporting: boolean;
 }
 
 /** Everything the panel paints, top-down; a block that does not apply is `undefined`. */
@@ -116,13 +120,20 @@ export interface PinsLayout {
   readonly note: string;
 }
 
-/** What the panel itself holds: which card is being renamed, with the text typed so far, and whether a clear is being confirmed. */
+/** Which export block is open: one pin's, or the suite's under the header. At most one is open at a time (UI-SPEC). */
+export type PinsExport = { readonly _tag: "Pin"; readonly id: number } | { readonly _tag: "Suite" };
+
+/**
+ * What the panel itself holds: which card is being renamed, with the text typed so far, whether a clear is being
+ * confirmed, and which export block is open.
+ */
 export interface PinsViewState {
   readonly renaming: { readonly id: number; readonly draft: string } | undefined;
   readonly clearing: boolean;
+  readonly open: PinsExport | undefined;
 }
 
-export const noPinsView: PinsViewState = Object.freeze({ renaming: undefined, clearing: false });
+export const noPinsView: PinsViewState = Object.freeze({ renaming: undefined, clearing: false, open: undefined });
 
 const toneOf: (badge: PinBadge) => PinTone = Match.type<PinBadge>().pipe(
   Match.withReturnType<PinTone>(),
@@ -195,6 +206,7 @@ const cardOf = (row: PinRow, view: PinsViewState): PinCardView => {
       remove: dockText.pins.removePin,
     },
     renaming: view.renaming?.id === pin.id ? renameOf(view.renaming.draft) : undefined,
+    exporting: view.open?._tag === "Pin" && view.open.id === pin.id,
   };
 };
 
@@ -203,17 +215,17 @@ const clearOf = (view: PinsViewState): ClearView =>
     ? { confirming: true, sentence: dockText.pins.clearConfirm, confirm: dockText.pins.clearStored, keep: dockText.pins.keepStored }
     : { confirming: false, button: dockText.pins.clearStored };
 
-const headerOf = (snapshot: PinsSnapshot): HeaderView | undefined =>
-  snapshot.rows.length === 0
-    ? undefined
-    : {
-        tally: pinsText.tally(snapshot.tally),
-        draftTally: snapshot.draftTally === undefined ? undefined : pinsText.draftTally(snapshot.draftTally),
-        export: {
-          text: dockText.pins.exportPins,
-          reason: snapshot.rows.some(({ pin }) => pin.expectation !== undefined) ? undefined : dockText.pins.reasons.exportDisabled,
-        },
-      };
+const headerOf = (snapshot: PinsSnapshot, view: PinsViewState): HeaderView | undefined => {
+  if (snapshot.rows.length === 0) return undefined;
+  const asserted = snapshot.rows.some(({ pin }) => pin.expectation !== undefined);
+  return {
+    tally: pinsText.tally(snapshot.tally),
+    draftTally: snapshot.draftTally === undefined ? undefined : pinsText.draftTally(snapshot.draftTally),
+    export: { text: dockText.pins.exportPins, reason: asserted ? undefined : dockText.pins.reasons.exportDisabled },
+    // A suite of no asserted pin has no block: the button says why, and an open block closes with the last expectation.
+    exporting: asserted && view.open?._tag === "Suite",
+  };
+};
 
 /** The layout of `snapshot`, kept where the page's storage keeps its pins (`mode`). */
 export const pinsView = (snapshot: PinsSnapshot, mode: PinStorageMode, view: PinsViewState): PinsLayout => {
@@ -221,7 +233,7 @@ export const pinsView = (snapshot: PinsSnapshot, mode: PinStorageMode, view: Pin
   return {
     refusal: storage._tag === "Unreadable" ? { ...pinsText.refusal(storage.reason), clear: clearOf(view) } : undefined,
     blocked: storage._tag === "Unavailable" ? pinsText.blocked(storage.detail) : undefined,
-    header: headerOf(snapshot),
+    header: headerOf(snapshot, view),
     empty: snapshot.rows.length === 0 ? pinsText.empty : undefined,
     cards: snapshot.rows.map((row) => cardOf(row, view)),
     note: pinsText.storageNote(mode),

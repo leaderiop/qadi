@@ -340,3 +340,38 @@ describe("what a pin command announces", () => {
     expect(updateAnnouncement({ _tag: "Full", bound: 200 })).toBe(pinsText.announce.full(200));
   });
 });
+
+describe("the open export block (DVPOL-02)", () => {
+  it("opens on no card and not on the suite by default", () => {
+    const layout = layoutOf([row(1), row(2, {}, { expectation: "Allow" })]);
+
+    expect(noPinsView.open).toBeUndefined();
+    expect(layout.cards.map(({ exporting }) => exporting)).toEqual([false, false]);
+    expect(layout.header?.exporting).toBe(false);
+  });
+
+  it("marks only the pin whose block is open, and not the suite", () => {
+    const layout = layoutOf([row(1), row(2)], { ...noPinsView, open: { _tag: "Pin", id: 2 } });
+
+    expect(layout.cards.map(({ exporting }) => exporting)).toEqual([false, true]);
+    expect(layout.header?.exporting).toBe(false);
+  });
+
+  it("marks the suite, and no card, while the suite's block is open", () => {
+    const layout = layoutOf([row(1, {}, { expectation: "Allow" }), row(2)], { ...noPinsView, open: { _tag: "Suite" } });
+
+    expect(layout.header?.exporting).toBe(true);
+    expect(layout.cards.map(({ exporting }) => exporting)).toEqual([false, false]);
+  });
+
+  it("closes the suite's block with the last expectation, so a block of no asserted pin is never drawn", () => {
+    const layout = layoutOf([row(1), row(2)], { ...noPinsView, open: { _tag: "Suite" } });
+
+    expect(layout.header?.export.reason).toBe(dockText.pins.reasons.exportDisabled);
+    expect(layout.header?.exporting).toBe(false);
+  });
+
+  it("marks no card for a pin that is gone", () => {
+    expect(layoutOf([row(1)], { ...noPinsView, open: { _tag: "Pin", id: 9 } }).cards.map(({ exporting }) => exporting)).toEqual([false]);
+  });
+});

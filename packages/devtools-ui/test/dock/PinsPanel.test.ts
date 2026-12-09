@@ -5,7 +5,9 @@
  * them, the commands it forwards and what it announces.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PinPolicy, dockText, encodeStoredPins, pinsText } from "@qadi/devtools";
+import * as Effect from "effect/Effect";
+import { ExportSource, PinPolicy, dockText, encodeStoredPins, exportTest, exportTestText, pinsText } from "@qadi/devtools";
+import type { Pin } from "@qadi/devtools";
 import { PINS_KEY } from "../../src/PinStorage.ts";
 import { inAct } from "./act.ts";
 import { mountDock } from "../support/mountDock.ts";
@@ -13,7 +15,10 @@ import type { MountedDock } from "../support/mountDock.ts";
 import { goTo, openDock } from "../support/fixtures.ts";
 import { aPin, pinOne } from "../support/pinFixtures.ts";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "clipboard");
+});
 
 /** A dock opened on its Pins tab, with `made` questions pinned from the Simulator. */
 const pinsDock = async (made = 1): Promise<MountedDock> => {
@@ -315,5 +320,136 @@ describe("storage states", () => {
     expect(dock.root.getElementById(copy.getAttribute("aria-describedby") ?? "")?.textContent).toBe(dockText.pins.reasons.notExportable);
     expect(card(dock).textContent).toContain(pinsText.unresolved({ _tag: "UnknownName", name: "ghost" }));
     expect(button(card(dock), dockText.pins.openInSimulator).getAttribute("aria-disabled")).toBeNull();
+  });
+});
+
+/** The export blocks the Pins tab has open, with the `data-testid` suffix of the part asked for. */
+const blocks = (dock: MountedDock, part = "text"): ReadonlyArray<HTMLElement> =>
+  Array.from(dock.root.querySelectorAll<HTMLElement>(`[data-testid=qadi-test-export-${part}]`));
+
+const copyOf = (scope: ParentNode): HTMLButtonElement => {
+  const found = scope.querySelector<HTMLButtonElement>("[data-testid=qadi-pin-copy]");
+  if (found === null) throw new Error("expected a card's Copy as test");
+  return found;
+};
+
+const textOf = async (source: ReturnType<typeof ExportSource.Pin> | ReturnType<typeof ExportSource.Pins>): Promise<string> => {
+  const exported = await Effect.runPromise(exportTest(source));
+  if (exported._tag !== "Exported") throw new Error("expected an export");
+  return exported.text;
+};
+
+const pinById = (dock: MountedDock, id: number): Pin => {
+  const found = dock.model.pins.getSnapshot().rows.find(({ pin }) => pin.id === id);
+  if (found === undefined) throw new Error("expected the pin");
+  return found.pin;
+};
+
+describe("Copy as test and Export pins (DVPOL-02)", () => {
+  it("opens the pin's export block under its card, with its words and exactly the export's text, and a stubbed clipboard receives those bytes", async () => {
+    const writeText = vi.fn((_text: string) => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const dock = await pinsDock();
+    const pin = pinById(dock, dock.model.pins.getSnapshot().rows[0]?.pin.id ?? -1);
+    expect(blocks(dock)).toEqual([]);
+
+    await press(copyOf(card(dock)));
+    await inAct(() => vi.waitFor(() => expect(blocks(dock).length).toBe(1)));
+
+    const [block] = blocks(dock);
+    expect(card(dock).contains(block ?? null)).toBe(true);
+    expect(block?.getAttribute("aria-label")).toBe("Exported test for this pin");
+    expect(block?.textContent).toBe(await textOf(ExportSource.Pin({ pin })));
+    expect(text(card(dock), "[data-testid=qadi-test-export-lead]")).toBe(exportTestText.lead("Pin"));
+    expect(writeText).not.toHaveBeenCalled();
+
+    const blockCopy = card(dock).querySelector<HTMLElement>("[data-testid=qadi-test-export-copy]");
+    if (blockCopy === null) throw new Error("expected the block's Copy as test");
+    await press(blockCopy);
+    await inAct(() => vi.waitFor(() => expect(text(card(dock), "[data-testid=qadi-test-export-result]")).toBe("Test copied.")));
+    expect(writeText).toHaveBeenCalledWith(block?.textContent);
+    expect(polite(dock)).toBe("Test copied.");
+  });
+
+  it("keeps one block open at a time: opening another card's closes the first", async () => {
+    const dock = await pinsDock(2);
+    const [first, second] = cards(dock);
+    if (first === undefined || second === undefined) throw new Error("expected two cards");
+
+    await press(copyOf(first));
+    await inAct(() => vi.waitFor(() => expect(first.querySelector("[data-testid=qadi-test-export-text]")).not.toBeNull()));
+    await press(copyOf(second));
+    await inAct(() => vi.waitFor(() => expect(second.querySelector("[data-testid=qadi-test-export-text]")).not.toBeNull()));
+
+    expect(first.querySelector("[data-testid=qadi-test-export]")).toBeNull();
+    expect(blocks(dock).length).toBe(1);
+  });
+
+  it("bounds the block's height in the Pins tab only, and Hide test closes it and returns focus to the button that opened it", async () => {
+    const dock = await pinsDock();
+    await press(copyOf(card(dock)));
+    await inAct(() => vi.waitFor(() => expect(blocks(dock).length).toBe(1)));
+    expect(blocks(dock)[0]?.className).toContain("qd-export-text--bounded");
+
+    await press(button(card(dock), dockText.exportTest.hide));
+
+    expect(blocks(dock)).toEqual([]);
+    expect(dock.root.activeElement).toBe(copyOf(card(dock)));
+  });
+
+  it("opens the suite under the header with its words and the left-out line, for two asserted pins and one not", async () => {
+    const dock = await pinsDock(3);
+    const [one, two] = dock.model.pins.getSnapshot().rows;
+    if (one === undefined || two === undefined) throw new Error("expected pins");
+    await inAct(() => dock.model.pins.expect(one.pin.id, "Allow"));
+    await inAct(() => dock.model.pins.expect(two.pin.id, "Deny"));
+    await settledPins(dock);
+    const header = dock.root.querySelector<HTMLElement>(".qd-pins-header");
+    if (header === null) throw new Error("expected the header");
+    expect(dock.root.querySelector("[data-testid=qadi-pins-left-out]")).toBeNull();
+
+    await press(button(header, dockText.pins.exportPins));
+    await inAct(() => vi.waitFor(() => expect(blocks(dock).length).toBe(1)));
+
+    const [block] = blocks(dock);
+    expect(block?.getAttribute("aria-label")).toBe("Exported tests for the asserted pins");
+    expect(block?.closest(".qd-pins-list")).toBeNull();
+    expect(block?.textContent).toBe(await textOf(ExportSource.Pins({ pins: dock.model.pins.getSnapshot().rows.map(({ pin }) => pin) })));
+    expect(text(dock.root, "[data-testid=qadi-test-export-lead]")).toBe(exportTestText.lead("Pins"));
+    expect(text(header, "[data-testid=qadi-pins-left-out]")).toBe("1 pin has no expectation and was left out.");
+    expect(dock.root.querySelector("[data-testid=qadi-test-export-reproduces]")).toBeNull();
+    expect(pinById(dock, one.pin.id).expectation).toBe("Allow");
+
+    await press(button(dock.root, dockText.exportTest.hide));
+    expect(blocks(dock)).toEqual([]);
+    expect(dock.root.querySelector("[data-testid=qadi-pins-left-out]")).toBeNull();
+    expect(dock.root.activeElement).toBe(button(header, dockText.pins.exportPins));
+  });
+
+  it("does nothing when the disabled Copy as test of an unresolved pin, or the disabled Export pins, is pressed", async () => {
+    sessionStorage.setItem(PINS_KEY, encodeStoredPins([{ ...aPin(), policy: PinPolicy.Named({ name: "ghost", pinnedAt: "0123" }) }]));
+    const dock = await inAct(() => mountDock());
+    await openDock(dock);
+    await goTo(dock, /^Pins/);
+    await settledPins(dock);
+
+    await press(copyOf(card(dock)));
+    await press(button(dock.root, dockText.pins.exportPins));
+
+    expect(blocks(dock)).toEqual([]);
+    expect(dock.root.querySelector("[data-testid=qadi-test-export]")).toBeNull();
+  });
+
+  it("closes a pin's block when the pin is removed, and the block does not come back for another pin", async () => {
+    const dock = await pinsDock(2);
+    const [first] = cards(dock);
+    if (first === undefined) throw new Error("expected a card");
+    await press(copyOf(first));
+    await inAct(() => vi.waitFor(() => expect(blocks(dock).length).toBe(1)));
+
+    await press(button(first, dockText.pins.removePin));
+
+    expect(blocks(dock)).toEqual([]);
+    expect(cards(dock).length).toBe(1);
   });
 });

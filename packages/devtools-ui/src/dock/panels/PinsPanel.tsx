@@ -7,18 +7,23 @@
  * reason the layout gives it, and does nothing when pressed. A command's result is spoken once, in the dock's polite
  * region; an expectation set and a badge change are not, because `aria-pressed` and the tally are visible.
  *
- * What the panel holds itself is `PinsViewState`: which card is being renamed and the text typed so far, and whether
- * a clear is being confirmed. Focus is moved only where a control it pressed is gone: to the renamed card, to the
- * card that took a removed one's place, or to the tabpanel. Every string reaches the DOM as a text node.
+ * What the panel holds itself is `PinsViewState`: which card is being renamed and the text typed so far, whether
+ * a clear is being confirmed, and which export block is open (one at a time, under its card or under the header).
+ * Focus is moved only where a control it pressed is gone: to the renamed card, to the card that took a removed one's
+ * place, to the tabpanel, or back to the button that opened an export block it hid. Every string reaches the DOM as a
+ * text node.
  */
-import { useLayoutEffect, useRef, useState } from "react";
-import type { ReactElement } from "react";
-import { pinsText } from "@qadi/devtools";
-import type { DockModel } from "@qadi/devtools";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { ExportSource, pinsText } from "@qadi/devtools";
+import type { DockModel, PinRow } from "@qadi/devtools";
 import { noPinsView, pinsView, refusalAnnouncement, renameAnnouncement } from "../../state/PinsView.ts";
 import type { ClearView, ControlView, PinCardView, PinPartView, PinTone, PinsViewState } from "../../state/PinsView.ts";
+import { leftOutLine, pinVerdictWord } from "../../state/TestExportSession.ts";
+import type { TestExportSession } from "../../state/TestExportSession.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
+import { TestExportPanel } from "./TestExportPanel.tsx";
 
 /** What the Pins tab is drawn from. */
 export interface PinsPanelProps {
@@ -29,6 +34,8 @@ export interface PinsPanelProps {
   readonly announce: (text: string) => void;
   /** Focuses the tabpanel, after a command moved the dock to another tab. */
   readonly focusPanel: () => void;
+  /** Runs the export blocks. */
+  readonly exporter: TestExportSession;
 }
 
 const TAG_CLASS: Readonly<Record<PinTone, string>> = {
@@ -45,8 +52,10 @@ function Control(props: {
   readonly reasonId: string;
   readonly onPress: () => void;
   readonly className?: string;
+  readonly testId?: string;
+  readonly buttonRef?: (node: HTMLButtonElement | null) => void;
 }): ReactElement {
-  const { control, reasonId, onPress, className } = props;
+  const { control, reasonId, onPress, className, testId, buttonRef } = props;
   const disabled = control.reason !== undefined;
   return (
     <>
@@ -55,6 +64,8 @@ function Control(props: {
         type="button"
         aria-disabled={disabled ? true : undefined}
         aria-describedby={disabled ? reasonId : undefined}
+        data-testid={testId}
+        ref={buttonRef}
         onClick={() => {
           if (!disabled) onPress();
         }}
@@ -67,6 +78,15 @@ function Control(props: {
         </span>
       )}
     </>
+  );
+}
+
+/** What an export left out of the suite, in the sticky header beside the button that made it. */
+function LeftOut({ line }: { readonly line: string | undefined }): ReactElement | null {
+  return line === undefined ? null : (
+    <span className="qd-muted" data-testid="qadi-pins-left-out">
+      {line}
+    </span>
   );
 }
 
@@ -114,10 +134,14 @@ interface CardProps {
   readonly onType: (text: string) => void;
   readonly onSave: () => void;
   readonly onKeep: () => void;
+  readonly onExport: () => void;
+  readonly opener: (node: HTMLButtonElement | null) => void;
+  /** The pin's export block, when open: drawn after the actions row. */
+  readonly exportBlock: ReactNode;
 }
 
 function Card(props: CardProps): ReactElement {
-  const { card, idBase, node, onExpect, onOpen, onRemove, onStartRename, onType, onSave, onKeep } = props;
+  const { card, idBase, node, onExpect, onOpen, onRemove, onStartRename, onType, onSave, onKeep, onExport, opener, exportBlock } = props;
   const { renaming, draft } = card;
   return (
     <li
@@ -170,8 +194,7 @@ function Card(props: CardProps): ReactElement {
         <button className="qd-button" type="button" onClick={onOpen}>
           {card.actions.open}
         </button>
-        {/* The export block of a pin is the next plan's: until it lands the button of a resolved pin has no block to open. */}
-        <Control control={card.actions.copy} reasonId={`${idBase}-pin-${card.id}-copy`} onPress={() => undefined} />
+        <Control control={card.actions.copy} reasonId={`${idBase}-pin-${card.id}-copy`} onPress={onExport} testId="qadi-pin-copy" buttonRef={opener} />
         <button className="qd-button" type="button" onClick={onStartRename}>
           {card.actions.rename}
         </button>
@@ -179,25 +202,53 @@ function Card(props: CardProps): ReactElement {
           {card.actions.remove}
         </button>
       </div>
+      {exportBlock}
     </li>
   );
 }
 
-export function PinsPanel({ model, idBase, announce, focusPanel }: PinsPanelProps): ReactElement {
+/** One pin's export block, its source held by the pin so a re-render asks for the export once. */
+function PinBlock(props: {
+  readonly row: PinRow;
+  readonly exporter: TestExportSession;
+  readonly announce: (text: string) => void;
+  readonly onHide: () => void;
+}): ReactElement {
+  const { row, exporter, announce, onHide } = props;
+  const source = useMemo(() => ExportSource.Pin({ pin: row.pin }), [row.pin]);
+  return <TestExportPanel session={exporter} source={source} verdict={pinVerdictWord(row.pin, row.badge)} announce={announce} onHide={onHide} bounded />;
+}
+
+/** The button an export block was opened from, by the block it opens: `suite`, or `pin-<id>`. */
+const openerKey = (open: { readonly _tag: "Pin"; readonly id: number } | { readonly _tag: "Suite" }): string => (open._tag === "Suite" ? "suite" : `pin-${String(open.id)}`);
+
+export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: PinsPanelProps): ReactElement {
   const snapshot = useStore(model.pins);
+  const held = useStore(exporter.state);
   const [view, setView] = useState<PinsViewState>(noPinsView);
   const layout = pinsView(snapshot, snapshot.mode, view);
   const tallyId = `${idBase}-pins-tally`;
+  const suite = useMemo(() => ExportSource.Pins({ pins: snapshot.rows.map(({ pin }) => pin) }), [snapshot.rows]);
+  // The buttons an export block opens from, kept so `Hide test` can hand focus back to the one that opened it.
+  const openers = useRef(new Map<string, HTMLButtonElement>());
+  const opener = (key: string) => (node: HTMLButtonElement | null) => {
+    if (node === null) openers.current.delete(key);
+    else openers.current.set(key, node);
+  };
 
   // The nodes a command may hand focus to, and the one it asked for: served after the commit that drew it.
   const nodes = useRef(new Map<number, HTMLElement>());
-  const focusAfter = useRef<{ readonly card: number } | { readonly keep: true } | undefined>(undefined);
+  const focusAfter = useRef<{ readonly card: number } | { readonly keep: true } | { readonly opener: string } | undefined>(undefined);
   useLayoutEffect(() => {
     const wanted = focusAfter.current;
     focusAfter.current = undefined;
     if (wanted === undefined) return;
     if ("keep" in wanted) focusPanel();
-    else {
+    else if ("opener" in wanted) {
+      const target = openers.current.get(wanted.opener);
+      if (target !== undefined) focusWithRing(target);
+      else focusPanel();
+    } else {
       const target = nodes.current.get(wanted.card);
       if (target !== undefined) focusWithRing(target);
       else focusPanel();
@@ -209,6 +260,7 @@ export function PinsPanel({ model, idBase, announce, focusPanel }: PinsPanelProp
     const at = layout.cards.findIndex(({ id }) => id === card.id);
     const next = layout.cards[at + 1] ?? layout.cards[at - 1];
     model.pins.unpin(card.id);
+    if (view.open?._tag === "Pin" && view.open.id === card.id) setView({ ...view, open: undefined });
     announce(pinsText.announce.removed(card.label));
     focusAfter.current = next === undefined ? { keep: true } : { card: next.id };
   };
@@ -229,10 +281,21 @@ export function PinsPanel({ model, idBase, announce, focusPanel }: PinsPanelProp
     const refused = refusalAnnouncement(model.pins.expect(card.id, value));
     if (refused !== undefined) announce(refused);
   };
+  // Opening a block closes the one that was open; the pressed button keeps focus, and the block follows it in the DOM.
+  const showExport = (open: NonNullable<PinsViewState["open"]>): void => setView({ ...view, open });
+  const hideExport = (open: NonNullable<PinsViewState["open"]>): void => {
+    focusAfter.current = { opener: openerKey(open) };
+    setView({ ...view, open: undefined });
+  };
   const open = (card: PinCardView): void => {
     if (!model.pins.open(card.id)) return;
     model.dock.setTab("simulator");
     focusPanel();
+  };
+
+  const exportBlockOf = (card: PinCardView): ReactNode => {
+    const row = card.exporting ? snapshot.rows.find(({ pin }) => pin.id === card.id) : undefined;
+    return row === undefined ? null : <PinBlock row={row} exporter={exporter} announce={announce} onHide={() => hideExport({ _tag: "Pin", id: card.id })} />;
   };
 
   return (
@@ -266,8 +329,25 @@ export function PinsPanel({ model, idBase, announce, focusPanel }: PinsPanelProp
             {layout.header.tally}
           </div>
           {layout.header.draftTally === undefined ? null : <div className="qd-muted qd-pins-draft-tally">{layout.header.draftTally}</div>}
-          <Control control={layout.header.export} reasonId={`${idBase}-pins-export`} onPress={() => undefined} />
+          <Control
+            control={layout.header.export}
+            reasonId={`${idBase}-pins-export`}
+            onPress={() => showExport({ _tag: "Suite" })}
+            testId="qadi-pins-export"
+            buttonRef={opener("suite")}
+          />
+          {layout.header.exporting && <LeftOut line={leftOutLine(held, suite)} />}
         </div>
+      )}
+      {layout.header?.exporting === true && (
+        <TestExportPanel
+          session={exporter}
+          source={suite}
+          verdict={undefined}
+          announce={announce}
+          onHide={() => hideExport({ _tag: "Suite" })}
+          bounded
+        />
       )}
       {layout.empty === undefined ? null : (
         <section className="qd-card qd-card--empty">
@@ -294,6 +374,9 @@ export function PinsPanel({ model, idBase, announce, focusPanel }: PinsPanelProp
               onType={(text) => setView({ ...view, renaming: { id: card.id, draft: text } })}
               onSave={() => save(card)}
               onKeep={() => keep(card)}
+              onExport={() => showExport({ _tag: "Pin", id: card.id })}
+              opener={opener(openerKey({ _tag: "Pin", id: card.id }))}
+              exportBlock={exportBlockOf(card)}
             />
           ))}
         </ul>
