@@ -4,9 +4,11 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Tracer from "effect/Tracer";
 import { anyOf, hasRole, isAllowed } from "@qadi/core";
 import type { Policy } from "@qadi/core";
-import { AffectedSubject, policyDiff } from "../../src/model/PolicyDiff.ts";
+import { collectingTracer } from "@qadi/testing";
+import { AffectedSubject, DIFF_QUESTION_BOUND, policyDiff, policyDiffPlan } from "../../src/model/PolicyDiff.ts";
 import type { DiffQuestion, PolicyDiff } from "../../src/model/PolicyDiff.ts";
 
 const loaded: Policy = hasRole("editor");
@@ -22,6 +24,9 @@ const diffed = (self: PolicyDiff) => {
   if (self._tag !== "Diffed") throw new Error(`expected Diffed, got ${self._tag}`);
   return self;
 };
+
+const evaluations = (spans: ReadonlyArray<Tracer.Span>): number =>
+  spans.filter((span) => span.name === "qadi.evaluate").length;
 
 describe("policyDiff", () => {
   it.effect("reports a draft that lets a known subject in as one widening naming them", () =>
@@ -103,5 +108,101 @@ describe("policyDiff", () => {
 
       assert.deepStrictEqual([result.widenings, result.narrowings, result.failures], [[], [], []]);
       assert.strictEqual(result.evaluated, 1);
+    }));
+});
+
+describe("policyDiffPlan", () => {
+  const many = (count: number): ReadonlyArray<DiffQuestion> => Array.from({ length: count }, () => carol);
+
+  it("states 30 questions as 60 evaluations with nothing omitted and no I/O", () => {
+    assert.deepStrictEqual(policyDiffPlan(many(30)), {
+      candidates: 30,
+      evaluations: 60,
+      omitted: 0,
+      causesIO: false,
+    });
+  });
+
+  it("bounds 620 questions to 500 candidates and counts the 120 omitted", () => {
+    assert.strictEqual(DIFF_QUESTION_BOUND, 500);
+    assert.deepStrictEqual(policyDiffPlan(many(620)), {
+      candidates: 500,
+      evaluations: 1000,
+      omitted: 120,
+      causesIO: false,
+    });
+  });
+
+  it.effect("runs the first 500 in order and holds Omitted in the limits", () =>
+    Effect.gen(function* () {
+      const result = diffed(yield* policyDiff(loaded, draft, many(620)));
+
+      assert.strictEqual(result.evaluated, 500);
+      assert.deepStrictEqual(
+        result.limits.filter((limit) => limit._tag === "Omitted"),
+        [{ _tag: "Omitted", omitted: 120, bound: 500 }],
+      );
+      // One row for the one branch, every candidate listed once.
+      assert.strictEqual(result.widenings.length, 1);
+    }));
+});
+
+describe("policyDiff boundaries", () => {
+  it.effect("answers Identical for equal policies and runs no evaluation", () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.Span> = [];
+
+      const result = yield* policyDiff(loaded, hasRole("editor"), [carol]).pipe(
+        Effect.provide(collectingTracer(spans)),
+      );
+
+      assert.strictEqual(result._tag, "Identical");
+      assert.strictEqual(evaluations(spans), 0);
+    }));
+
+  it.effect("runs each question under both policies when they differ", () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.Span> = [];
+
+      yield* policyDiff(loaded, draft, [carol]).pipe(Effect.provide(collectingTracer(spans)));
+
+      assert.isDefined(spans.find((span) => span.name === "qadi.devtools.policyDiff"));
+      assert.strictEqual(evaluations(spans), 2);
+    }));
+
+  it.effect("answers Diffed with QuestionsOnly 0 of 0 and NoBase for no question", () =>
+    Effect.gen(function* () {
+      const result = diffed(yield* policyDiff(loaded, draft, []));
+
+      assert.deepStrictEqual([result.widenings, result.narrowings, result.failures], [[], [], []]);
+      assert.strictEqual(result.evaluated, 0);
+      assert.isTrue(result.limits.some((limit) => limit._tag === "QuestionsOnly" && limit.evaluated === 0 && limit.candidates === 0));
+      assert.isTrue(result.limits.some((limit) => limit._tag === "NoBase"));
+    }));
+
+  it.effect("carries QuestionsOnly and ClockFixed on every Diffed result", () =>
+    Effect.gen(function* () {
+      const result = diffed(yield* policyDiff(loaded, draft, [carol]));
+
+      const tags = result.limits.map((limit) => limit._tag);
+      assert.include(tags, "QuestionsOnly");
+      assert.include(tags, "ClockFixed");
+      assert.notInclude(tags, "NoBase");
+      assert.notInclude(tags, "Omitted");
+    }));
+
+  it.effect("states chunk progress as the questions run", () =>
+    Effect.gen(function* () {
+      const progress: Array<readonly [number, number]> = [];
+
+      yield* policyDiff(loaded, draft, [carol, carol, carol], {
+        chunk: 2,
+        progress: (done, total) => progress.push([done, total]),
+      });
+
+      assert.deepStrictEqual(progress, [
+        [2, 3],
+        [3, 3],
+      ]);
     }));
 });
