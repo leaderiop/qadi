@@ -667,5 +667,3 @@ A plan `<precondition>` that waits on one of these approvals is satisfied by thi
 - If the spike stops: everything DVPOL-04 needs beyond the spike, pending the owner's decision (D-24).
 
 </deferred>
-</content>
-</invoke>

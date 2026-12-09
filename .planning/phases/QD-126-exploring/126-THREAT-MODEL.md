@@ -109,7 +109,3 @@ None of them may wrap the host's live layer, and view-as must honour the subject
 | The banner is visible over host styles and modals, collapsed or open, and Reset works under every fault | `@qadi/devtools-ui` tests; e2e |
 | Every end path (Reset, unmount, `subjectKey` change, reload, finalizer) releases latches and drops the override | `@qadi/devtools-ui` and binding tests, one per path |
 | No sandbox request reaches the decisions route | Effect UI newsroom e2e, counting requests while sandboxed |
-</content>
-</invoke>
-<invoke name="Bash">
-<parameter name="command">cd /Users/mohammadalmechkor/Projects/Perso/qadi && sh /private/tmp/claude-502/s/148556760093/scratchpad/pin-bound.sh; echo "exit=$?"
