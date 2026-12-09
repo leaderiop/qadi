@@ -147,6 +147,15 @@ state's own key, so a subject switch reconfigures the dock, and the Guards tab's
   imports that `catalog` and resolves the pin's policy by name. The pins live in the browser's `localStorage`
   under the development dock (`sessionStorage` under the on-demand one, so a production page keeps none past its
   tab), and `e2e/dev/policy-work.spec.ts` shows one surviving a reload.
+- **Policy work, in a real browser.** `e2e/dev/policy-work.spec.ts` drives the development dock through the rest of
+  it: a pin's draft badge changes when the Policies tab's draft of its policy changes its verdict; `Copy as test`
+  shows the block `e2e/dev/golden/pin-export.txt` holds (a pin of a named policy exports skipped, because the dock holds
+  no body to run it against); a draft that lets the reader publish is listed as a widening that names the reader the
+  Simulator asked about; `Coverage`, after the window is reset and one reader reads a published article, marks the
+  branches of `readArticle` it never reached `not reached this session`; the auditor, who holds `devtools:read`
+  without `devtools:remedies`, reads the diff's sentence that no question was synthesised for it; and `Replay
+  decisions` replays the log's recorded decisions of `publishArticle` through a draft that flips them. The log is
+  every spec's, so a count of recorded decisions is read from the dock and never assumed.
 - **The gate registry, in development only.** The client makes one `makeGateRegistry()` and hands it to
   `decisionLayer({ gates })` and to the dock only when `import.meta.env.DEV` is true, so `pnpm dev` lists
   every mounted `Can` in the Guards tab and a production build makes no registry and says
