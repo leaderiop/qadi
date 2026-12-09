@@ -38,9 +38,13 @@ const DIAGNOSTICS_BODY = JSON.stringify({
   epoch: 7,
 });
 
-/** Stubs `fetch` for the three routes: the stream serves `records`, diagnostics answers 200 and remedies 403. */
+/**
+ * Stubs `fetch` for the routes the dock probes: the stream serves `records`, diagnostics answers 200 and remedies 403;
+ * the who-can route answers 204 when `whoCanGranted` and is not served otherwise.
+ */
 const stubRefusedFetch = (
   records: ReadonlyArray<StoredRecord>,
+  whoCanGranted = false,
 ): { readonly probed: () => number; readonly polled: () => number } => {
   let probes = 0;
   let polls = 0;
@@ -55,6 +59,7 @@ const stubRefusedFetch = (
       probes += 1;
       return Promise.resolve(new Response(null, { status: 403 }));
     }
+    if (pathname === "/api/__who-can" && whoCanGranted) return Promise.resolve(new Response(null, { status: 204 }));
     return Promise.reject(new TypeError(`unexpected request ${pathname}`));
   });
   return { probed: () => probes, polled: () => polls };
@@ -68,14 +73,16 @@ const select = async (dock: MountedDock): Promise<void> => {
 };
 
 /** A dock whose viewer the server refused remedies, with the denial selected. */
-const refusedDock = async (record: StoredRecord): Promise<MountedDock> => {
-  const script = stubRefusedFetch([record]);
+const refusedDock = async (record: StoredRecord, whoCanGranted = false): Promise<MountedDock> => {
+  const script = stubRefusedFetch([record], whoCanGranted);
   const dock = await inAct(() => mountDock({ url: "/api", diagnostics: { intervalMillis: 20 } }));
   await inAct(() => vi.waitFor(() => expect(script.probed()).toBe(1)));
   // Several polls past the probe, counted rather than timed, so "probed once" has had its repeats to fail on.
   await inAct(() => vi.waitFor(() => expect(script.polled()).toBeGreaterThanOrEqual(4)));
   expect(script.probed()).toBe(1);
-  expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+  expect(dock.model.grants.getSnapshot().remedies._tag).toBe("NotGranted");
+  // The who-can probe is made in the same fiber, so by now its answer is held too: wait for it to be read.
+  if (whoCanGranted) await inAct(() => vi.waitFor(() => expect(dock.model.grants.getSnapshot().whoCan._tag).toBe("Granted")));
   await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
   await select(dock);
   return dock;
@@ -126,6 +133,18 @@ describe("a viewer without the remedies grant finds no remedy in the dock (ADR-Q
     expect(dock.root.querySelector("[data-testid=qadi-whatif]")).not.toBeNull();
     expectNoRemedy(dock);
     // A remedy is a strengthening: with none, no row supplies what the policy asks for.
+    expect(directions(dock)).not.toContain("+");
+  });
+});
+
+describe("a viewer granted only who-can still finds no remedy in the dock (ADR-QD-248, DVEXR-02)", () => {
+  it("one grant does not stand for the other: the remedies section and strings stay absent", async () => {
+    const dock = await refusedDock(await deniedRecord(), true);
+
+    expect(dock.model.grants.getSnapshot().whoCan._tag).toBe("Granted");
+    expectNoRemedy(dock);
+    await sweepWhatIf(dock);
+    expectNoRemedy(dock);
     expect(directions(dock)).not.toContain("+");
   });
 });

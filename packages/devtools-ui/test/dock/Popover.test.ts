@@ -220,7 +220,7 @@ describe("the closest line in every popover state (DVEXP-01, DVEXP-02, ADR-QD-24
   it("holds no remedy text with the grant given and a policy that has remedies", async () => {
     const record = await deniedRecord();
     const { page, dock } = await openDock([record]);
-    expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("Granted");
+    expect(dock.model.grants.getSnapshot().remedies._tag).toBe("Granted");
     const guard = marker();
     await inAct(() => page.register("g1", guard, { state: "Denied", kind: "Cannot", decisionId: record.record.evaluationId }));
 

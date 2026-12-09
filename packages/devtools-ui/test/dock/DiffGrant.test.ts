@@ -62,7 +62,7 @@ describe("a viewer the server refused remedies", () => {
     const script = stubRefusedFetch();
     const dock = await inAct(() => mountDock({ url: "/api", diagnostics: { intervalMillis: 20 }, catalogue }));
     await inAct(() => vi.waitFor(() => expect(script.probed()).toBe(1)));
-    expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+    expect(dock.model.grants.getSnapshot().remedies._tag).toBe("NotGranted");
 
     await diffed(dock);
     expect(one(dock, "qadi-diff-source")?.textContent).not.toContain("synthesised");
@@ -81,7 +81,7 @@ describe("a viewer the server refused remedies", () => {
 describe("a viewer with the remedies grant", () => {
   it("is shown the synthesised clause, a subject named by what it holds, and no withheld limit", async () => {
     const dock = await inAct(() => mountDock({ catalogue }));
-    expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("Granted");
+    expect(dock.model.grants.getSnapshot().remedies._tag).toBe("Granted");
 
     await diffed(dock);
     expect(one(dock, "qadi-diff-source")?.textContent).toContain(", and questions synthesised from both policies");

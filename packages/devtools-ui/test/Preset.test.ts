@@ -79,6 +79,7 @@ const API = "/api/__decisions";
 const DIAGNOSTICS = "/api/__diagnostics";
 /** The remedies probe (ADR-QD-246): the stub refuses it as a transport failure, which reads NotGranted. */
 const REMEDIES = "/api/__remedies";
+const WHO_CAN = "/api/__who-can";
 
 /**
  * Stubs `fetch` for the two routes: the stream answers `decisions()` (a pending promise is a server
@@ -122,14 +123,14 @@ const evaluationIds = (dock: MountedDock): ReadonlyArray<string> =>
   dock.model.timeline.getSnapshot().entries.flatMap((entry) => (entry._tag === "TimelineDecision" ? [entry.decision.evaluationId] : []));
 
 describe("one url gives the dock its stream and the server's reading (ADR-QD-245, DVPRE-02)", () => {
-  it("a streamed record is a Log row, the poll's reading is the strip's wiring, and exactly the three routes are requested with the host's header", async () => {
+  it("a streamed record is a Log row, the poll's reading is the strip's wiring, and exactly the four routes are requested with the host's header", async () => {
     const script = stubFetch(() => eventStream([SYNCED, frameOf(decisionRecord({ evaluationId: "streamed" }))]), [OK(true)]);
 
     const dock = await mounted({ url: "/api/", headers: TOKEN, diagnostics: FAST });
     await until(() => expect(bodyRows(dock).length).toBe(1));
     await until(() => expect(strip(dock)).toContain("sink present"));
 
-    expect(new Set(script.seen.map((request) => request.path))).toEqual(new Set([API, DIAGNOSTICS, REMEDIES]));
+    expect(new Set(script.seen.map((request) => request.path))).toEqual(new Set([API, DIAGNOSTICS, REMEDIES, WHO_CAN]));
     for (const request of script.seen) {
       expect(request.search).toBe("");
       expect(request.headers.get("x-test-token")).toBe("t0ken");
@@ -142,13 +143,13 @@ describe("credentials reach every request of the preset (ADR-QD-245, DVPRE-02)",
     const stream = () => eventStream([SYNCED]);
     const withCredentials = stubFetch(stream, [OK(true)]);
     const first = await mounted({ url: "/api", credentials: "include", diagnostics: FAST });
-    await until(() => expect(new Set(withCredentials.seen.map((request) => request.path))).toEqual(new Set([API, DIAGNOSTICS, REMEDIES])));
+    await until(() => expect(new Set(withCredentials.seen.map((request) => request.path))).toEqual(new Set([API, DIAGNOSTICS, REMEDIES, WHO_CAN])));
     expect(withCredentials.seen.map((request) => request.credentials)).toEqual(withCredentials.seen.map(() => "include"));
     first.handle.unmount();
 
     const without = stubFetch(stream, [OK(true)]);
     await mounted({ url: "/api", diagnostics: FAST });
-    await until(() => expect(new Set(without.seen.map((request) => request.path))).toEqual(new Set([API, DIAGNOSTICS, REMEDIES])));
+    await until(() => expect(new Set(without.seen.map((request) => request.path))).toEqual(new Set([API, DIAGNOSTICS, REMEDIES, WHO_CAN])));
     expect(without.seen.every((request) => request.credentials === undefined)).toBe(true);
   });
 });

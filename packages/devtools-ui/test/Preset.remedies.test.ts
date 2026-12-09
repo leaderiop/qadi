@@ -87,7 +87,7 @@ describe("the island probes the remedies route once per run (ADR-QD-246, DVEXP-0
       diagnostics: { intervalMillis: 20 },
       headers: Effect.succeed({ "x-test-token": "t0ken" }),
     });
-    await until(() => expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("Granted"));
+    await until(() => expect(dock.model.grants.getSnapshot().remedies._tag).toBe("Granted"));
     // Several polls later the probe has still been made once.
     // Counted, not timed: the probe is "once" only after the polls that could have repeated it.
     await until(() => expect(script.diagnosticsRequests().length).toBeGreaterThanOrEqual(4));
@@ -114,7 +114,7 @@ describe("every answer but an exact 204 leaves the grant NotGranted (ADR-QD-246,
       await until(() => expect(script.remediesRequests().length).toBe(1));
       await polled(script, 4);
 
-      expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+      expect(dock.model.grants.getSnapshot().remedies._tag).toBe("NotGranted");
       expect(script.remediesRequests().length).toBe(1);
     });
   }
@@ -130,14 +130,14 @@ describe("a grant belongs to its run (ADR-QD-246, DVEXP-02)", () => {
     });
     const options = { url: "/api", subjectKey: "alice", diagnostics: { intervalMillis: 20 } };
     const dock = await mountedRebuildable(options);
-    await until(() => expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted"));
+    await until(() => expect(dock.latest().grants.getSnapshot().remedies._tag).toBe("Granted"));
     const alice = dock.latest();
 
     await inAct(() => dock.handle.configure({ ...options, subjectKey: "bob" }));
 
     await until(() => expect(script.remediesRequests().length).toBe(2));
     expect(dock.latest()).not.toBe(alice);
-    expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+    expect(dock.latest().grants.getSnapshot().remedies._tag).toBe("NotGranted");
   });
 });
 
@@ -156,7 +156,7 @@ describe("a poll restart within one subject is another server's grant (ADR-QD-24
     });
     const options = { url: "/api", diagnostics: { intervalMillis: 20 } };
     const dock = await mountedRebuildable(options);
-    await until(() => expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted"));
+    await until(() => expect(dock.latest().grants.getSnapshot().remedies._tag).toBe("Granted"));
     const model = dock.latest();
 
     // Read at once, before the new poll's first reading can reconfigure the model: the grant is withdrawn by this call.
@@ -164,9 +164,9 @@ describe("a poll restart within one subject is another server's grant (ADR-QD-24
 
     // The model is the same one (no rebuild), and it heard the new target with the old server's grant already gone.
     expect(dock.latest()).toBe(model);
-    expect(model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+    expect(model.grants.getSnapshot().remedies._tag).toBe("NotGranted");
     await until(() => expect(asked).toContain("/other/__remedies"));
-    expect(model.remediesGrant.getSnapshot()._tag).toBe("NotGranted");
+    expect(model.grants.getSnapshot().remedies._tag).toBe("NotGranted");
   });
 });
 
@@ -175,15 +175,15 @@ describe("a refused configure leaves the grant as it was (ADR-QD-246, DVEXP-02)"
     stubFetch(() => Promise.resolve(new Response(null, { status: 204 })));
     const options = { url: "/api", diagnostics: { intervalMillis: 20 } };
     const dock = await mountedRebuildable(options);
-    await until(() => expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted"));
+    await until(() => expect(dock.latest().grants.getSnapshot().remedies._tag).toBe("Granted"));
 
     // A capacity the timeline refuses throws from the model before anything moves.
     expect(() => dock.handle.configure({ ...options, url: "/other", capacity: -1 })).toThrow();
 
-    expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted");
+    expect(dock.latest().grants.getSnapshot().remedies._tag).toBe("Granted");
     // The poll is still the old server's, so the next configure on it still carries the grant.
     await inAct(() => dock.handle.configure({ ...options }));
-    expect(dock.latest().remediesGrant.getSnapshot()._tag).toBe("Granted");
+    expect(dock.latest().grants.getSnapshot().remedies._tag).toBe("Granted");
   });
 });
 
@@ -195,7 +195,7 @@ describe("an in-process mount is granted as its read side is (ADR-QD-246, DVEXP-
     const dock = await mounted({});
     await settle();
 
-    expect(dock.model.remediesGrant.getSnapshot()._tag).toBe("Granted");
+    expect(dock.model.grants.getSnapshot().remedies._tag).toBe("Granted");
     expect(fetched).not.toHaveBeenCalled();
   });
 });
