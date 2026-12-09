@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 22
+current_plan: 23
 status: executing
-stopped_at: Completed 125-21-PLAN.md
-last_updated: "2026-12-09T04:13:57.240Z"
+stopped_at: Completed 125-22-PLAN.md
+last_updated: "2026-12-09T04:25:41.525Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: e3e95d15846e583b7994d27b13a485a59346258b
+state_head: ff6f7e445f48d67e3fd83635525cc67f39a52a8a
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 143
+  completed_plans: 144
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 22
+Current Plan: 23
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-21 (session coverage as a model store: DockModel.coverage fed by the timeline feed, per revision, bounded, resettable, Pins source, PinRow.lastTrace)
+Last activity: 2026-12-09 — Completed 125-22 (neverAsked, coverageText and dockText.coverage, the nine coverage names public)
 
-Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 143/156 planned plans executed (phase 125: 21/34)
+Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 144/156 planned plans executed (phase 125: 22/34)
 
 
 ## Performance Metrics
@@ -1201,6 +1201,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 | Phase 125 P19 | 25 min | 3 tasks | 17 files |
 | Phase 125 P20 | 22 min | 3 tasks | 17 files |
 | Phase 125 P21 | 13 min | 3 tasks | 13 files |
+| Phase 125 P22 | 13 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2283,6 +2284,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 - [Phase 125]: Coverage is counted before the timeline folds a batch and is not a parent of bounds, so a batch stays one publish of bounds; reset refreshes bounds itself
 - [Phase 125]: NodeCoverage.requirement is set only on a leaf some decision reached; Coverage reads NoDecision | Counted with windowStart absent for the Pins source
 - [Phase 125]: PinRow carries lastPolicy beside lastTrace, set only by a decided run of the pin's own question; the Pins coverage is computed from the asserted pins' rows
+- [Phase 125]: 125-22: neverAsked reads only each reached leaf's kept requirement (kind and key); a role is asked by a HasRole leaf or any asked flattened permission; coverage wording says this session and may still be used elsewhere, never unused
 
 ### Pending Todos
 
@@ -2415,8 +2417,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T04:13:56.599Z
-Stopped at: Completed 125-21-PLAN.md
+Last session: 2026-12-09T04:25:40.922Z
+Stopped at: Completed 125-22-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
