@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -201,7 +201,7 @@ test for a refused viewer. Specified in [ADR-QD-248](../decisions/248-exploring-
 ```ts
 // packages/devtools/src/model/Matrix.ts, public from "@qadi/devtools"
 export interface MatrixQuestion {
-  readonly policy: PinPolicy; // a catalogue name or an inline body, resolved as a pin's is
+  readonly policy: Policy; // the body: a pin's name is resolved to its body before the question is asked, so the plan is pure
   readonly candidates: ReadonlyArray<CandidateSubject>;
   readonly actions: ReadonlyArray<string>; // the catalogue's declared actions, then those the viewer typed, in the order given
   readonly resources: ReadonlyArray<Resource>; // typed, or picked from the log's observed resources
@@ -209,14 +209,15 @@ export interface MatrixQuestion {
   readonly faults: FaultSet;
 }
 export type MatrixPlan = Data.TaggedEnum<{
-  Ready: { readonly cells: number; /* the counts, the I/O and the source line */ };
+  Ready: { readonly candidates: number; readonly actions: number; readonly resources: number; readonly cells: number; readonly causesIO: boolean; readonly ports: number; readonly maxPortCalls: number };
   NotReady: { readonly missing: ReadonlyArray<"candidate" | "action" | "resource"> };
   TooLarge: { readonly cells: number; readonly bound: number };
   Refused: { readonly reason: SourceRefusal }; // the source's, and Slow under Live (BEH-QD-1031)
 }>;
 export const MATRIX_CELL_BOUND: number; // 2,000, a ModelBounds row
 export const matrixPlan: (question: MatrixQuestion) => MatrixPlan; // pure, before any evaluation
-export const accessMatrix: (question: MatrixQuestion) => Effect.Effect<MatrixResult, MatrixError>;
+export const accessMatrix: (question: MatrixQuestion, options: MatrixOptions) => Effect.Effect<MatrixResult>; // never fails: a failing row is its own cell
+// MatrixOptions: { catalogue, grants, frame?, progress?, clock?, capturedAt? }; MatrixResult: { entries, measured: MeasuredUnder<MatrixQuestion>, completed }; `completed` is false for an unanswered cell or a question that was not ready
 ```
 
 ```
@@ -257,15 +258,15 @@ Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the
 ```ts
 // packages/devtools/src/model/Matrix.ts, public from "@qadi/devtools"
 export type MatrixCell = Data.TaggedEnum<{
-  Allow: { readonly fields: FieldsView; readonly evaluationId: string };
-  AllowWithObligation: { readonly fields: FieldsView; readonly obligations: ReadonlyArray<Obligation>; readonly evaluationId: string };
-  Deny: { readonly evaluationId: string };
+  Allow: { readonly fields: VisibleFields; readonly evaluationId: string; readonly decision: Allow }; // `undefined` fields are every field
+  AllowWithObligation: { readonly fields: VisibleFields; readonly obligations: ReadonlyArray<Obligation>; readonly evaluationId: string; readonly decision: Allow };
+  Deny: { readonly evaluationId: string; readonly decision: Deny };
   Failed: { readonly error: unknown }; // a port's typed error, or an `InjectedFault`
   NotCaptured: { readonly port: PortName }; // under `Snapshot`, the port's typed error raised by `unseenReply`, read by its tag
 }>;
 export type FieldCell = Data.TaggedEnum<{ Visible: {}; Hidden: {}; NotAllowed: {}; Unanswered: {} }>;
-export const subjectsByActions: (result: MatrixResult, resource: ResourceKey) => SubjectsByActions; // a pure projection
-export const fieldsBySubjects: (result: MatrixResult, action: string, resource: ResourceKey) => FieldsBySubjects; // a pure projection
+export const subjectsByActions: (result: MatrixResult, resource: Resource) => SubjectsByActions; // a pure projection; the resource is one of the question's own, by identity
+export const fieldsBySubjects: (result: MatrixResult, action: string, resource: Resource) => FieldsBySubjects; // a pure projection
 ```
 
 ```
@@ -286,8 +287,9 @@ REQUIREMENT: The result head MUST count the cells by the one shared predicate, a
              part ("never `0 not captured`"). The word "complete" MUST NOT appear in any matrix sentence except inside "incomplete".
 
 REQUIREMENT: `subjectsByActions(result, resource)` and `fieldsBySubjects(result, action, resource)` MUST be pure projections of one
-             result. The fields columns MUST be the union of the field names of every `Allow` in the result, ordered by the policy's
-             field order where it declares one and then by name; each cell MUST be `Visible`, `Hidden`, `NotAllowed` (the action is
+             result. The fields columns MUST be the union of the field names of every `Allow` for that action and resource, ordered by
+             the policy's field order where it declares one and then by name; an `Allow` that shows every field names none, so while one
+             is present the policy's declared fields are columns too and an unrestricted allow never reads as an empty grid; each cell MUST be `Visible`, `Hidden`, `NotAllowed` (the action is
              denied) or `Unanswered` (the decision failed or was not captured), read with `FieldLattice`'s own operations. A matrix with
              no allowed candidate for the action MUST say there are no fields to show and render no grid.
 ```
