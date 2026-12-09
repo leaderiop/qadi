@@ -25,6 +25,7 @@
  * mean writing that phrasing a second time, and a second implementation of
  * anything is what this library exists to remove.
  */
+import type * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
@@ -393,3 +394,28 @@ const shapeOf: (self: Explanation) => Shape = Match.type<Explanation>().pipe(
 
 const statusOf = (trace: Trace | undefined): NodeStatus =>
   trace === undefined ? "NeverResolved" : trace.allowed ? "Allowed" : "Denied";
+
+/**
+ * The branch an allow came in through, as the nodes it passes: from the root, into an `Any`'s or a table's first allowing
+ * way, through a name or a duty, until a node with no such choice.
+ *
+ * The one reading of that branch: the policy diff reads the last node's `path` and who-can words each node's `label`, so the
+ * two cannot disagree about which way in they mean (BEH-QD-1026). A loop, not a recursion, so a deep policy cannot overflow the
+ * stack, and it reads only `InspectNode` kinds, never a policy tag. The root is the first node and the last is the deciding one.
+ */
+export const wayIn = (root: InspectNode): Arr.NonEmptyReadonlyArray<InspectNode> => {
+  const way: [InspectNode, ...Array<InspectNode>] = [root];
+  for (let node = root; ; ) {
+    const next =
+      node.kind === "Any"
+        ? node.children.find((child) => child.status === "Allowed")
+        : node.kind === "Table"
+          ? node.children.find((child) => child.status === "Allowed" && child.effect === "Permit")
+          : node.kind === "Named" || node.kind === "Owing"
+            ? node.children[0]
+            : undefined;
+    if (next === undefined) return way;
+    way.push(next);
+    node = next;
+  }
+};

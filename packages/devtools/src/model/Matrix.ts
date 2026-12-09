@@ -168,20 +168,21 @@ const PORT_OF_KIND: { readonly [K in RequirementKind]: PortName | undefined } = 
 const isRequirementKind = (word: string): word is RequirementKind => Object.hasOwn(PORT_OF_KIND, word);
 
 /**
- * How many distinct ports the policy's requirement kinds can ask.
+ * The distinct ports the policy's requirement kinds can ask.
  *
- * Read from `inspect`'s requirement nodes, as the coverage reads them, and never from a policy walk. shortcut: this counts
- * ports and not the leaves that ask them, so a policy with three attribute leaves counts one port; upgrade when a plan line
- * must bound the calls of one evaluation exactly instead of naming the ports a run reaches.
+ * Read from `inspect`'s requirement nodes, as the coverage reads them, and never from a policy walk. shortcut: this names
+ * ports and not the leaves that ask them, so a policy with three attribute leaves names one port; upgrade when a plan line
+ * must bound the calls of one evaluation exactly instead of naming the ports a run reaches. Package-private: who-can's plan
+ * and its custom-predicate limit read the same set (BEH-QD-1026, BEH-QD-1029).
  */
-const portsAskedBy = (policy: Policy): number => {
+export const askedPortsOf = (policy: Policy): ReadonlySet<PortName> => {
   const ports = new Set<PortName>();
   for (const node of flattenTree(inspect(policy, undefined))) {
     if (node.kind !== "Requirement" || node.detail === undefined || !isRequirementKind(node.detail)) continue;
     const port = PORT_OF_KIND[node.detail];
     if (port !== undefined) ports.add(port);
   }
-  return ports.size;
+  return ports;
 };
 
 /**
@@ -201,7 +202,7 @@ export const matrixPlan = (question: MatrixQuestion): MatrixPlan => {
   const cells = question.candidates.length * question.actions.length * question.resources.length;
   if (cells > MATRIX_CELL_BOUND) return MatrixPlan.TooLarge({ cells, bound: MATRIX_CELL_BOUND });
 
-  const ports = portsAskedBy(question.policy);
+  const ports = askedPortsOf(question.policy).size;
   return MatrixPlan.Ready({
     candidates: question.candidates.length,
     actions: question.actions.length,

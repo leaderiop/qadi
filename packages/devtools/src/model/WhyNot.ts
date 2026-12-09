@@ -11,7 +11,7 @@ import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Order from "effect/Order";
 import { childrenOf, isAllowed } from "@qadi/core";
-import type { Policy } from "@qadi/core";
+import type { Policy, Trace } from "@qadi/core";
 import { inspect, isNeverResolved, isTruncated } from "./Inspect.ts";
 import type { InspectKind, InspectNode } from "./Inspect.ts";
 import type { TimelineEntry } from "./Timeline.ts";
@@ -237,6 +237,15 @@ const denial = (root: InspectNode): WhyNot => {
 };
 
 /**
+ * The reading of one denial: what could have allowed, from a policy and the trace of the evaluation that denied it.
+ *
+ * The one ranking: the timeline's `whyNot(entry)` delegates here and who-can reads a denied row's closest branch from
+ * it, so the two cannot rank differently (BEH-QD-1026). Runs nothing. The caller says the trace is a denial's: this reads
+ * whatever trace it is given as one.
+ */
+export const whyNotOf = (policy: Policy, trace: Trace | undefined): WhyNot => denial(inspect(policy, trace));
+
+/**
  * The reading of one timeline entry: what could have allowed, or why there is nothing to read.
  *
  * Runs nothing: a denial is read from `inspect`, and every other entry is a `NotADenial` the
@@ -253,7 +262,7 @@ export const whyNot: (entry: TimelineEntry) => WhyNot = Match.type<TimelineEntry
           Decided: ({ decision }) =>
             isAllowed(decision)
               ? WhyNot.NotADenial({ reason: "Allowed" })
-              : denial(inspect(record.policy, decision.trace)),
+              : whyNotOf(record.policy, decision.trace),
         }),
       ),
   }),

@@ -33,8 +33,7 @@ import { explain, foldExplanationCases, isAllowed } from "@qadi/core";
 import type { EvaluationOutcome, ExplanationCases, Policy } from "@qadi/core";
 import { runChunked } from "./ChunkedRun.ts";
 import type { ChunkProgress } from "./ChunkedRun.ts";
-import { inspect } from "./Inspect.ts";
-import type { InspectNode } from "./Inspect.ts";
+import { inspect, wayIn } from "./Inspect.ts";
 import { canonical, changesOf } from "./OutcomeChange.ts";
 import type { ChangeKind } from "./OutcomeChange.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
@@ -215,28 +214,6 @@ export interface DiffPair {
 
 type Pair = DiffPair;
 
-/**
- * The branch an allow came in through: from the root, into an `Any`'s or a table's first allowing
- * way, through a name or a duty, until a node with no such choice.
- *
- * A loop, not a recursion, so a deep policy cannot overflow the stack.
- */
-const wayInOf = (root: InspectNode): string => {
-  let node = root;
-  for (;;) {
-    const next =
-      node.kind === "Any"
-        ? node.children.find((child) => child.status === "Allowed")
-        : node.kind === "Table"
-          ? node.children.find((child) => child.status === "Allowed" && child.effect === "Permit")
-          : node.kind === "Named" || node.kind === "Owing"
-            ? node.children[0]
-            : undefined;
-    if (next === undefined) return node.path;
-    node = next;
-  }
-};
-
 interface Found {
   readonly direction: "Widening" | "Narrowing";
   readonly kind: ChangeKind;
@@ -269,11 +246,11 @@ const classify = (
   let narrowingPath: string | undefined;
   for (const change of changes) {
     if (change.widens) {
-      wideningPath ??= wayInOf(inspect(draft, pair.draft.decision.trace));
+      wideningPath ??= Arr.lastNonEmpty(wayIn(inspect(draft, pair.draft.decision.trace))).path;
       found.push({ direction: "Widening", kind: change.kind, path: wideningPath });
     }
     if (change.narrows) {
-      narrowingPath ??= wayInOf(inspect(loaded, pair.loaded.decision.trace));
+      narrowingPath ??= Arr.lastNonEmpty(wayIn(inspect(loaded, pair.loaded.decision.trace))).path;
       found.push({ direction: "Narrowing", kind: change.kind, path: narrowingPath });
     }
   }
