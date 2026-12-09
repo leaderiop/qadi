@@ -139,6 +139,26 @@ export { StoreBound } from "./model/ModelBounds.ts";
 export type { ModelBounds } from "./model/ModelBounds.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";
 export type { PairRole, PairedEntry } from "./model/Pairing.ts";
+export type { PinRow, PinSession, PinsSnapshot } from "./model/PinSession.ts";
+export {
+  PinBadge,
+  PinOrigin,
+  PinPolicy,
+  PinStorageRead,
+  PinStorageRefusal,
+  PinUnresolvedReason,
+  PinWire,
+  decodeStoredPins,
+  encodeStoredPins,
+} from "./model/Pins.ts";
+export type {
+  Pin,
+  PinAssertion,
+  PinExpectation,
+  PinStorage,
+  PinStorageMode,
+  PinTally,
+} from "./model/Pins.ts";
 export { pinsText } from "./model/PinsText.ts";
 export type { PinsText } from "./model/PinsText.ts";
 export {

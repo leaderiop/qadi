@@ -76,6 +76,13 @@ import {
   type LensSession,
   type LensSnapshot,
   type ModelBounds,
+  type PinBadge,
+  type PinOrigin,
+  type PinPolicy,
+  type PinStorageMode,
+  type PinStorageRead,
+  type PinStorageRefusal,
+  type PinUnresolvedReason,
   type PortCallCollector,
   type PortCallLog,
   type PortCallOutcome,
@@ -199,6 +206,23 @@ export type {
   ObligationState,
   PairRole,
   PairedEntry,
+  Pin,
+  PinAssertion,
+  PinBadge,
+  PinExpectation,
+  PinOrigin,
+  PinPolicy,
+  PinRow,
+  PinSession,
+  PinStorage,
+  PinStorageMode,
+  PinStorageRead,
+  PinStorageRefusal,
+  PinTally,
+  PinUnresolvedReason,
+  PinWire,
+  PinsSnapshot,
+  PinsText,
   PolicyChoice,
   PolicyComparison,
   PolicyMenu,
@@ -328,6 +352,12 @@ export { joinQuestions } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { simulate } from "../src/index.ts";
+
+// @ts-expect-error no exported member
+export { makePinSession } from "../src/index.ts";
+
+// @ts-expect-error no exported member
+export { makePin } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { fixtures } from "../src/index.ts";
@@ -808,4 +838,19 @@ test("the raw JSON of a record is encoded or not encodable, and only a timeline 
   expect<RawRecordJson["_tag"]>().type.toBe<"Encoded" | "NotEncodable">();
   expect(rawRecordJson).type.toBeCallableWith(entry);
   expect(rawRecordJson).type.not.toBeCallableWith(question);
+});
+
+test("a pin's badge, policy, origin and unresolved reason are closed tagged unions (DVPOL-01, ADR-QD-247)", () => {
+  expect<PinBadge["_tag"]>().type.toBe<"Pending" | "Allowed" | "Denied" | "Failed" | "Unresolved">();
+  expect<PinPolicy["_tag"]>().type.toBe<"Named" | "Inline">();
+  expect<PinOrigin["_tag"]>().type.toBe<"Simulator" | "Decision" | "Lens">();
+  expect<PinUnresolvedReason["_tag"]>().type.toBe<"UnknownName" | "Undecodable" | "CannotRun">();
+});
+
+test("stored pins are read as nothing, pins, a refusal or an unavailable store, and a refusal is one of six (DVPOL-01, ADR-QD-247)", () => {
+  expect<PinStorageRead["_tag"]>().type.toBe<"Empty" | "Stored" | "Unreadable" | "Unavailable">();
+  expect<PinStorageRefusal["_tag"]>().type.toBe<
+    "OtherVersion" | "NotJson" | "TooDeep" | "TooMany" | "TooLong" | "Malformed"
+  >();
+  expect<PinStorageMode>().type.toBe<"Browser" | "Tab">();
 });
