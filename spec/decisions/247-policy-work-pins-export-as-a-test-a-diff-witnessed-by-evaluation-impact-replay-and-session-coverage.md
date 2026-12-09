@@ -640,7 +640,7 @@ extended with `exportTest`. `INV-QD-494`: the property tests P1 and P2, the `pol
 newsroom end-to-end with a reader-only viewer. `INV-QD-495`: the spike's S1 to S5 judged by `verdict.mjs`, the `impactReplay`
 agreement member kept as a test, and the sentence tests including an empty result and an `AtLeast` total. `INV-QD-496`: the
 coverage test past the timeline's capacity and the sentence tests. `POLICY_WALK_BUDGET` keeps its two files (no second
-evaluator, INV-QD-486), gate 14 resolves the packed packages under both `#mount` conditions, and the surface comparison must
+evaluator, INV-QD-486), gate 14 (`check-package-install.mjs`) resolves the packed packages under both `#mount` conditions, and the surface comparison must
 equal the lines this record pre-states.
 
 ## Related
