@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 126-07-PLAN.md
-last_updated: "2026-12-09T22:20:12.099Z"
+stopped_at: Completed 126-08-PLAN.md
+last_updated: "2026-12-09T22:31:16.206Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 19255bd3001fa2504b6cd970e62fd46a0313d0b0
+state_head: e81d10c24f12c71133e84101eaba6a965db1b4d8
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 163
+  completed_plans: 164
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 8
+Current Plan: 9
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1222,6 +1222,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P05 | 32 min | 3 tasks | 26 files |
 | Phase 126 P06 | 9 min | 3 tasks | 27 files |
 | Phase 126 P07 | 35min | 3 tasks | 17 files |
+| Phase 126 P08 | 7 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -2330,6 +2331,9 @@ Progress: [███████░░░] 67%
 - [Phase 126]: 126-05: whoCan mounts exactly as remedies does, its default policy is allOf([read, who-can]), and the route list is read from PermissionRegistry so a route outside the closed six fails
 - [Phase 126]: 126-06: one closed Grant per DevtoolsCapability; sessions read grants.remedies so a whoCan-only change moves nothing; configure keeps unchanged rows by identity
 - [Phase 126]: 126-07: one probe fiber iterates every DevtoolsCapability per poll; the write is guarded by the poll's own target
+- [Phase 126]: DirectoryState's failure member is DirectoryFailed { cause }, as BEH-QD-1021 and ADR-QD-248 state it, not the plan's Failed
+- [Phase 126]: candidatesOf takes the whole DirectoryState and reads only Loaded, so the directory read's omitted count joins the candidate set's; NoRole is a candidate only when a role is declared
+- [Phase 126]: catalogueHashOf hashes each role by value, so a role whose permissions changed marks a result stale
 
 ### Pending Todos
 
@@ -2462,8 +2466,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T22:20:11.228Z
-Stopped at: Completed 126-07-PLAN.md
+Last session: 2026-12-09T22:31:14.762Z
+Stopped at: Completed 126-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
