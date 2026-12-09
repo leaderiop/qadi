@@ -37,7 +37,7 @@ const TIMELINE_ALERT = "Timeline stopped. The source failed with an unexpected e
 const STOPPED_BODY =
   "The source failed with an unexpected error and is no longer delivering decisions. What it delivered before it stopped is kept, and nothing new will arrive.";
 
-const TABS = ["Log", "Inspector", "Policies", "Roles", "Services", "Simulator", "Guards"] as const;
+const TABS = ["Log", "Inspector", "Policies", "Roles", "Services", "Simulator", "Pins", "Guards"] as const;
 
 /** Dies on its first read; every later read delivers its backlog and stays open. */
 const flaky = (): Source => {
@@ -82,7 +82,7 @@ describe("the timeline notice", () => {
       await goTo(dock, tab);
       assert.strictEqual(dock.within.getByRole("tabpanel").firstElementChild, stopCards(dock)[0], tab);
     }
-    for (const tab of ["Roles", "Services", "Guards"] as const) {
+    for (const tab of ["Roles", "Services", "Pins", "Guards"] as const) {
       await goTo(dock, tab);
       assert.strictEqual(stopCards(dock).length, 0, tab);
       assert.strictEqual(alertCount(dock), 1, `${tab} keeps the root's one alert`);

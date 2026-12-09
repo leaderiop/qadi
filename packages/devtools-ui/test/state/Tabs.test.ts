@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { TAB_LABELS, TAB_ORDER, logTabCount, tabCount, tabKey } from "../../src/state/Tabs.ts";
 
 describe("TAB_ORDER and TAB_LABELS (DVISL-04, ADR-QD-242)", () => {
-  it("lists the eight tabs, Changes third", () => {
-    expect(TAB_ORDER).toEqual(["log", "inspector", "changes", "policies", "roles", "services", "simulator", "questions"]);
+  it("lists the nine tabs, Changes third and Pins after the Simulator", () => {
+    expect(TAB_ORDER).toEqual(["log", "inspector", "changes", "policies", "roles", "services", "simulator", "pins", "questions"]);
   });
 
   it("labels the guards tab Guards and keeps today's other labels", () => {
@@ -16,6 +16,7 @@ describe("TAB_ORDER and TAB_LABELS (DVISL-04, ADR-QD-242)", () => {
       roles: "Roles",
       services: "Services",
       simulator: "Simulator",
+      pins: "Pins",
       questions: "Guards",
     });
   });
@@ -26,9 +27,11 @@ describe("tabKey (DVISL-04)", () => {
     expect(tabKey("ArrowRight", "log")).toBe("inspector");
     expect(tabKey("ArrowRight", "inspector")).toBe("changes");
     expect(tabKey("ArrowRight", "changes")).toBe("policies");
-    expect(tabKey("ArrowRight", "simulator")).toBe("questions");
+    expect(tabKey("ArrowRight", "simulator")).toBe("pins");
+    expect(tabKey("ArrowRight", "pins")).toBe("questions");
     expect(tabKey("ArrowLeft", "inspector")).toBe("log");
-    expect(tabKey("ArrowLeft", "questions")).toBe("simulator");
+    expect(tabKey("ArrowLeft", "questions")).toBe("pins");
+    expect(tabKey("ArrowLeft", "pins")).toBe("simulator");
   });
 
   it("wraps at both ends", () => {
@@ -72,14 +75,21 @@ describe("logTabCount (DVISL-04)", () => {
 
 describe("tabCount (DVISL-04)", () => {
   it("is the Log tab's formatted row count, the Changes tab's changed-question count when a diff is shown, and nothing for any other tab", () => {
-    expect(tabCount("log", { logRows: 5000, changed: undefined })).toBe("5,000");
-    expect(tabCount("log", { logRows: 0, changed: 4 })).toBe("0");
-    expect(tabCount("changes", { logRows: 5000, changed: 4 })).toBe("4");
-    expect(tabCount("changes", { logRows: 5000, changed: 0 })).toBe("0");
-    expect(tabCount("changes", { logRows: 5000, changed: 1234 })).toBe("1,234");
-    expect(tabCount("changes", { logRows: 5000, changed: undefined })).toBeUndefined();
-    for (const tab of TAB_ORDER.filter((candidate) => candidate !== "log" && candidate !== "changes")) {
-      expect(tabCount(tab, { logRows: 5000, changed: 4 })).toBeUndefined();
+    expect(tabCount("log", { logRows: 5000, changed: undefined, pins: 0 })).toBe("5,000");
+    expect(tabCount("log", { logRows: 0, changed: 4, pins: 0 })).toBe("0");
+    expect(tabCount("changes", { logRows: 5000, changed: 4, pins: 0 })).toBe("4");
+    expect(tabCount("changes", { logRows: 5000, changed: 0, pins: 0 })).toBe("0");
+    expect(tabCount("changes", { logRows: 5000, changed: 1234, pins: 0 })).toBe("1,234");
+    expect(tabCount("changes", { logRows: 5000, changed: undefined, pins: 0 })).toBeUndefined();
+    for (const tab of TAB_ORDER.filter((candidate) => !["log", "changes", "pins"].includes(candidate))) {
+      expect(tabCount(tab, { logRows: 5000, changed: 4, pins: 3 })).toBeUndefined();
     }
+  });
+
+  it("is the pin count on the Pins tab once there is a pin, and nothing with none", () => {
+    expect(tabCount("pins", { logRows: 5000, changed: 4, pins: 0 })).toBeUndefined();
+    expect(tabCount("pins", { logRows: 5000, changed: 4, pins: 1 })).toBe("1");
+    expect(tabCount("pins", { logRows: 5000, changed: 4, pins: 3 })).toBe("3");
+    expect(tabCount("pins", { logRows: 5000, changed: 4, pins: 1200 })).toBe("1,200");
   });
 });

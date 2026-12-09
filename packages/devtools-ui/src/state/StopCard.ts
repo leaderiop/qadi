@@ -68,6 +68,7 @@ const SHELL_DRAWS_TIMELINE_STOP: Readonly<Record<TabId, boolean>> = Object.freez
   roles: false,
   services: false,
   simulator: true,
+  pins: false,
   questions: false,
 });
 

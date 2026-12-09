@@ -93,7 +93,7 @@ describe("mountDevtools renders the verdict's shell into the open root (ADR-QD-2
     expect(pills[0]?.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("opens a region named Qadi devtools with a tablist of eight tabs whose last reads Guards when the pill is clicked", async () => {
+  it("opens a region named Qadi devtools with a tablist of nine tabs whose last reads Guards when the pill is clicked", async () => {
     const { container } = await mountPublic();
     const root = container.children[0]?.shadowRoot;
     if (root === null || root === undefined) throw new Error("no open root");
@@ -104,7 +104,7 @@ describe("mountDevtools renders the verdict's shell into the open root (ADR-QD-2
     expect(queries.getByRole("region", "Qadi devtools")).toBeDefined();
     const tabs = queries.queryAllByRole("tab");
     expect(queries.getByRole("tablist", "Qadi devtools sections")).toBeDefined();
-    expect(tabs.length).toBe(8);
+    expect(tabs.length).toBe(9);
     expect(tabs.at(-1)?.textContent).toBe("Guards");
     expect(queries.queryByRole("button", OPEN_PILL)).toBeNull();
   });
@@ -352,7 +352,7 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
     return tab === undefined ? undefined : nameOf(dock.root, tab);
   };
 
-  it("labels the eight tabs Log, Inspector, Changes, Policies, Roles, Services, Simulator and Guards, with roving tabindex", async () => {
+  it("labels the nine tabs Log, Inspector, Changes, Policies, Roles, Services, Simulator, Pins and Guards, with roving tabindex", async () => {
     const dock = await inAct(() => mountDock());
     await open(dock);
 
@@ -364,11 +364,13 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
       "Roles",
       "Services",
       "Simulator",
+      "Pins",
       "Guards",
     ]);
-    expect(tabsOf(dock).map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1, -1]);
+    expect(tabsOf(dock).map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1, -1, -1]);
     expect(tabsOf(dock).map((tab) => tab.getAttribute("aria-selected"))).toEqual([
       "true",
+      "false",
       "false",
       "false",
       "false",
@@ -447,10 +449,10 @@ describe("the tablist (DVISL-04, BEH-QD-941)", () => {
     await open(dock);
     await inAct(() => dock.sessions.shell.place("right"));
     await inAct(() => dock.sessions.shell.resize(320));
-    // The dock is 320 px wide here, and eight tabs do not fit it: the tablist is the box that scrolls.
+    // The dock is 320 px wide here, and nine tabs do not fit it: the tablist is the box that scrolls.
     expect(dock.within.getByRole("region", "Qadi devtools").style.getPropertyValue("--qd-size")).toBe("320px");
     expect(declarationsOf(ISLAND_CSS, ".qd-tablist").get("overflow-x")).toBe("auto");
-    expect(tabsOf(dock).length).toBe(8);
+    expect(tabsOf(dock).length).toBe(9);
 
     await press(dock.within.getByRole("tab", /^Log/), "ArrowRight");
     scroll.mockClear();

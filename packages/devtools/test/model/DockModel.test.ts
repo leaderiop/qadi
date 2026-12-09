@@ -356,6 +356,7 @@ describe("a tab change touches nothing else (M9)", () => {
         "roles",
         "services",
         "simulator",
+        "pins",
         "questions",
         "log",
       ];

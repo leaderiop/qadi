@@ -5,6 +5,7 @@
  * Everything is keyed by the model's closed `TabId`, so a tab the model gains is a compile error
  * here until it has a label, and the key function can only answer a tab that exists.
  */
+import { dockText } from "@qadi/devtools";
 import type { TabId } from "@qadi/devtools";
 import { formatCount } from "./Words.ts";
 
@@ -17,6 +18,7 @@ export const TAB_ORDER: ReadonlyArray<TabId> = Object.freeze([
   "roles",
   "services",
   "simulator",
+  "pins",
   "questions",
 ]);
 
@@ -32,6 +34,7 @@ export const TAB_LABELS: Readonly<Record<TabId, string>> = Object.freeze({
   roles: "Roles",
   services: "Services",
   simulator: "Simulator",
+  pins: dockText.pins.tab,
   questions: "Guards",
 });
 
@@ -56,10 +59,12 @@ export const tabKey = (key: string, current: TabId): TabId | undefined => {
 /** The Log tab's count as the tablist shows it: `0`, `1`, `5,000`. Fixed to en-US, so a host's locale never moves it. */
 export const logTabCount = formatCount;
 
-/** What the tablist's counts are read from: the Log's rows, and the questions a shown diff lists (`undefined` with no diff). */
+/** What the tablist's counts are read from: the Log's rows, the questions a shown diff lists (`undefined` with no diff) and the pins held. */
 export interface TabCounts {
   readonly logRows: number;
   readonly changed: number | undefined;
+  /** How many pins the Pins tab holds. */
+  readonly pins: number;
 }
 
 const TAB_COUNTS: Readonly<Record<TabId, ((counts: TabCounts) => string | undefined) | undefined>> = Object.freeze({
@@ -70,13 +75,15 @@ const TAB_COUNTS: Readonly<Record<TabId, ((counts: TabCounts) => string | undefi
   roles: undefined,
   services: undefined,
   simulator: undefined,
+  pins: ({ pins }) => (pins === 0 ? undefined : formatCount(pins)),
   questions: undefined,
 });
 
 /**
  * The count a tab shows after its label, or `undefined` for a tab that shows none.
  *
- * The Log tab shows its row count and the Changes tab the changed-question count of a shown diff; a closed
+ * The Log tab shows its row count, the Changes tab the changed-question count of a shown diff and the Pins tab its pin count
+ * once there is one; a closed
  * row per tab, so a tab the model gains is a compile error until it says whether it counts.
  */
 export const tabCount = (tab: TabId, counts: TabCounts): string | undefined => TAB_COUNTS[tab]?.(counts);

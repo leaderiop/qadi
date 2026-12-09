@@ -41,6 +41,7 @@ import { Log } from "./Log.tsx";
 import { ChangesPanel } from "./panels/ChangesPanel.tsx";
 import { StoppedBox } from "./panels/StoppedBox.tsx";
 import { Inspector } from "./panels/Inspector.tsx";
+import { PinsPanel } from "./panels/PinsPanel.tsx";
 import { PolicyExplorer } from "./panels/PolicyExplorer.tsx";
 import { RoleViewer } from "./panels/RoleViewer.tsx";
 import { QuestionsPanel } from "./panels/QuestionsPanel.tsx";
@@ -197,6 +198,7 @@ function Toolbar(props: {
   const { placement, model, sessions, ids, changes } = props;
   const dock = useStore(model.dock);
   const changed = changedCount(useStore(changes.view));
+  const pins = useStore(model.pins).rows.length;
   const theme = useStore(sessions.shell.theme);
   const control = placementControl(placement);
   const questions = useStore(model.questions);
@@ -224,7 +226,7 @@ function Toolbar(props: {
       </span>
       <div className="qd-tablist" role="tablist" aria-label="Qadi devtools sections">
         {ids.tabs.map(({ tab: value, id }) => {
-          const count = tabCount(value, { logRows: dock.rows.length, changed });
+          const count = tabCount(value, { logRows: dock.rows.length, changed, pins });
           return (
             <button
               key={value}
@@ -409,6 +411,7 @@ function OpenDock(props: {
           {tab === "services" && <ServicesPanel model={model} />}
           {tab === "questions" && <QuestionsPanel model={model} sessions={sessions} />}
           {tab === "simulator" && <Simulator session={model.simulation} />}
+          {tab === "pins" && <PinsPanel model={model} />}
         </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />

@@ -100,8 +100,8 @@ describe("the loss line of the timeline notice", () => {
     await settle();
     await openDock(dock);
 
-    // The strip is the shell's, so it states the loss on every tab: the four the old line stood on, and the three it did not.
-    for (const tab of ["Log", "Inspector", "Policies", "Simulator", "Roles", "Services", "Guards"]) {
+    // The strip is the shell's, so it states the loss on every tab: the four the old line stood on, and the four it did not.
+    for (const tab of ["Log", "Inspector", "Policies", "Simulator", "Roles", "Services", "Pins", "Guards"]) {
       await goTo(dock, tab);
       assert.include(dropsLine(dock) ?? "", "at least 3 records lost", tab);
     }
