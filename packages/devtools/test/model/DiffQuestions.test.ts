@@ -39,6 +39,9 @@ const sources = (over: Partial<DiffQuestionSources> = {}): DiffQuestionSources =
 
 const origins = (questions: ReadonlyArray<DiffQuestion>) => questions.map((question) => question.from);
 
+/** What a record of `rae` calibrates to: her id, the action and resource, and no more. */
+const raeSeed: SimulationInput = { subject: { id: "rae" }, action: "read", resource: { id: "doc-1" } };
+
 describe("diffQuestions, the known questions and their weakenings", () => {
   it.effect("feeds a pin's question and its weakenings to policyDiff, and the widening names the pin's subject", () =>
     Effect.gen(function* () {
@@ -79,6 +82,7 @@ describe("diffQuestions, the order and the origins", () => {
         simulator,
         pins: [{ input: dana }, { input: simulator }],
         records: [record(loaded, "rae", "ev-1"), record(draft, "other", "ev-2"), record(loaded, "rae", "ev-3")],
+        seedOf: () => raeSeed,
       }),
     );
 
@@ -92,12 +96,34 @@ describe("diffQuestions, the order and the origins", () => {
       ["rae"],
     );
     assert.isFalse(questions.some((question) => question.subjectId === "other"));
-    // A recorded question is replayed as the record's own subject, action and resource.
-    assert.deepStrictEqual(questions.find((question) => question.from === "Recorded")?.input, {
-      subject: { id: "rae" },
-      action: "read",
-      resource: { id: "doc-1" },
+    // A recorded question is built on the record's calibrated seed.
+    assert.deepStrictEqual(questions.find((question) => question.from === "Recorded")?.input, raeSeed);
+  });
+
+  it("a record with no calibrated seed is no recorded question: without the grant it asks nothing, with it a synthesised one with no grants", () => {
+    const records = [record(loaded, "rae", "ev-1")];
+    const withheld = diffQuestions(sources({ records })).questions;
+    assert.deepStrictEqual(origins(withheld), []);
+
+    const { questions } = diffQuestions(sources({ records, grant: RemediesGrant.Granted() }));
+    assert.isFalse(origins(questions).includes("Recorded"));
+    // The record's own subject id, action and resource, on the input the replay reads, and named as built on the record.
+    const bare = questions.find((question) => question.from === "Synthesised" && question.grants.length === 0);
+    assert.deepStrictEqual(bare, {
+      from: "Synthesised",
+      subjectId: "rae",
+      grants: [],
+      of: "Recorded",
+      input: { subject: { id: "rae" }, action: "read", resource: { id: "doc-1" } },
     });
+    // It has no grants to drop, so no weakening is built on it, and its action and resource are asked of the empty subject too.
+    assert.isFalse(origins(questions).includes("Weakening"));
+    assert.isTrue(
+      questions.some(
+        (question) =>
+          question.from === "Synthesised" && question.subjectId === "synthesised" && question.input.action === "read" && question.input.resource?.id === "doc-1",
+      ),
+    );
   });
 
   it("asks no strengthened question without the grant, and a weakening carries its base's origin", () => {
@@ -248,7 +274,15 @@ describe("diffQuestions, with the remedies grant", () => {
       entryOf(decisionRecord({ evaluationId: "ev-1", subjectId: "rae", policy: editorOnly, action: "read" })),
     ];
     const { questions } = diffQuestions(
-      sources({ loaded: editorOnly, draft: contractorOnly, simulator, pins: [{ input: dana }], records, grant: granted }),
+      sources({
+        loaded: editorOnly,
+        draft: contractorOnly,
+        simulator,
+        pins: [{ input: dana }],
+        records,
+        grant: granted,
+        seedOf: () => ({ subject: { id: "rae", roles: ["editor"] }, action: "read" }),
+      }),
     );
 
     const order = origins(questions);

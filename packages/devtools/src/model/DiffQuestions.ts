@@ -9,9 +9,12 @@
  * one is dropped, so the first origin wins.
  *
  * **Every question is built from what the dock can show for its subject.** A recorded question is built from its
- * calibrated seed when one has landed (`seedOf`), else from the replay's input, and the weakenings and strengthenings
- * of it are built from that same input, so a subject the seed shows holding a role is never asked as if it held
- * nothing. A row's witness is exactly the question built here and run by `policyDiff`.
+ * calibrated seed when one has landed (`seedOf`), and the weakenings and strengthenings of it are built from that same
+ * input, so a subject the seed shows holding a role is never asked as if it held nothing. A record with no calibrated
+ * seed (the source cannot reproduce it, or its seed has not landed) is not a recorded question: it is asked only behind
+ * the grant, as a `Synthesised` question carrying `of: "Recorded"` and no grants, on the replay's input (its subject id,
+ * action and resource), so no row names the subject as one the record showed. A row's witness is exactly the question
+ * built here and run by `policyDiff`.
  *
  * **A strengthened question is a recipe for access** (a subject that would be let in, described by
  * the grants that make it so), which the remedies permission governs (INV-QD-485, INV-QD-494). The
@@ -75,18 +78,30 @@ export const recordsOf = (records: ReadonlyArray<TimelineEntry>, loaded: Policy)
     (entry): entry is TimelineDecision => entry._tag === "TimelineDecision" && Equal.equals(entry.decision.policy, loaded),
   );
 
-/** The question each record of the loaded policy asked, on its seed when it has one and on the replay's input otherwise. */
+/**
+ * What each record of the loaded policy asked: a recorded question on its calibrated seed, or, when it has none, the
+ * subject id, action and resource the replay can read, which no row may name as the recorded subject.
+ */
 const recordedQuestions = (
   records: ReadonlyArray<TimelineEntry>,
   loaded: Policy,
   seedOf: DiffQuestionSources["seedOf"],
-): ReadonlyArray<KnownQuestion> =>
-  recordsOf(records, loaded).flatMap((entry) => {
+): { readonly seeded: ReadonlyArray<KnownQuestion>; readonly unseeded: ReadonlyArray<SynthesisTarget> } => {
+  const seeded: Array<KnownQuestion> = [];
+  const unseeded: Array<SynthesisTarget> = [];
+  for (const entry of recordsOf(records, loaded)) {
     const seed = seedOf?.(entry);
-    if (seed !== undefined) return [known("Recorded", seed)];
+    if (seed !== undefined) {
+      seeded.push(known("Recorded", seed));
+      continue;
+    }
     const replay = replayInput(entry);
-    return replay._tag === "Replayable" ? [known("Recorded", replay.input)] : [];
-  });
+    if (replay._tag === "Replayable") {
+      unseeded.push({ subjectId: replay.input.subject.id, of: "Recorded", input: replay.input });
+    }
+  }
+  return { seeded, unseeded };
+};
 
 /** One weakening per grant the base holds, each naming the base's subject and origin and the grant it drops. */
 const weakenings = (bases: ReadonlyArray<KnownQuestion>): ReadonlyArray<DiffQuestion> =>
@@ -106,7 +121,9 @@ const weakenings = (bases: ReadonlyArray<KnownQuestion>): ReadonlyArray<DiffQues
  * The questions with no subject behind them: an empty subject asking each distinct action and
  * resource the known questions asked, or one bare question when there are none.
  */
-const emptySubjectQuestions = (bases: ReadonlyArray<KnownQuestion>): ReadonlyArray<SynthesisTarget> => {
+const emptySubjectQuestions = (
+  bases: ReadonlyArray<{ readonly input: SimulationInput }>,
+): ReadonlyArray<SynthesisTarget> => {
   const asked = Arr.dedupeWith(
     bases.map(({ input }) => ({ action: input.action, resource: input.resource })),
     Equal.equals,
@@ -193,10 +210,11 @@ const distinctInputs = <Q extends { readonly input: SimulationInput }>(
  * diff's own reading of the questions it ran (`policyDiff`), because it depends on the bound.
  */
 export const diffQuestions = ({ simulator, pins, records, loaded, draft, grant, seedOf }: DiffQuestionSources): DiffQuestionSet => {
+  const recorded = recordedQuestions(records, loaded, seedOf);
   const bases: ReadonlyArray<KnownQuestion> = distinctInputs([
     ...(simulator === undefined ? [] : [known("Simulator", simulator)]),
     ...pins.map((pin) => known("Pin", pin.input)),
-    ...recordedQuestions(records, loaded, seedOf),
+    ...recorded.seeded,
   ]);
 
   const base = [...bases, ...weakenings(bases)];
@@ -204,9 +222,13 @@ export const diffQuestions = ({ simulator, pins, records, loaded, draft, grant, 
     return { questions: distinctInputs(base), limits: [DiffLimit.StrengtheningWithheld()] };
   }
   const targets: ReadonlyArray<SynthesisTarget> = bases.map(({ subjectId, from, input }) => ({ subjectId, of: from, input }));
-  const strengthened = strengthenings(grant, loaded, draft, [...targets, ...emptySubjectQuestions(bases)]);
+  const strengthened = strengthenings(grant, loaded, draft, [...targets, ...emptySubjectQuestions([...bases, ...recorded.unseeded])]);
+  // A record without a seed names nobody it could show: asked only behind the grant, as the synthesised question it is.
+  const bare = recorded.unseeded.map(
+    ({ subjectId, of, input }): DiffQuestion => ({ from: "Synthesised", subjectId, input, grants: [], of }),
+  );
   return {
-    questions: distinctInputs([...base, ...strengthened.questions]),
+    questions: distinctInputs([...base, ...bare, ...strengthened.questions]),
     limits: strengthened.skipped.length === 0 ? [] : [DiffLimit.Unsynthesisable({ skipped: strengthened.skipped })],
   };
 };

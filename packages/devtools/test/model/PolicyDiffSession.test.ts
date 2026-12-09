@@ -391,6 +391,8 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
       );
       timeline.set({ entries: entriesOf(records), capacity: 500 });
       drafting(explorer, widened);
+      // A recorded question is built on its calibrated seed, so the plan counts the records once their seeds have landed.
+      yield* settleTurns;
       const omitted = planned(session.getSnapshot()).plan.omitted;
       assert.isAbove(omitted, 0);
 

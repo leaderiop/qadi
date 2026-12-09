@@ -201,7 +201,11 @@ const phraseOf: (subject: AffectedSubject) => string = Match.type<AffectedSubjec
   Match.tagsExhaustive({
     Known: ({ subjectId, edit }) => (edit === undefined ? subjectId : `${subjectId} ${edit}`),
     Synthesised: ({ subjectId, grants }) =>
-      subjectId === undefined ? `any subject holding ${grantsOf(grants)}` : `${subjectId} with ${grantsOf(grants)}`,
+      subjectId === undefined
+        ? `any subject holding ${grantsOf(grants)}`
+        : grants.length === 0
+          ? `${subjectId}, holding nothing the record could show`
+          : `${subjectId} with ${grantsOf(grants)}`,
   }),
 );
 

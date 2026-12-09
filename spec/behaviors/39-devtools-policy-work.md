@@ -781,9 +781,12 @@ export const policyDiffPlan: (questions: ReadonlyArray<DiffQuestion>) => PolicyD
 REQUIREMENT: The base questions MUST be, in this order, the Simulator's current question, every pin's question, and the questions
              replayed from the timeline's decisions of the loaded policy; a question whose input equals an earlier one is dropped,
              so the first origin wins. A recorded question MUST be built on the record's calibrated seed (`seedOf`, from `replaySeed`,
-             BEH-QD-1010) when the seed reproduces the record, and on `replayInput(entry).input` (subject id, action and resource)
-             otherwise, and every question derived from it (its weakenings and its strengthenings) MUST be built from that same
-             input, so a subject the seed shows holding a role is never strengthened as if it held nothing. `policyDiff` runs
+             BEH-QD-1010), and every question derived from it (its weakenings and its strengthenings) MUST be built from that same
+             input, so a subject the seed shows holding a role is never strengthened as if it held nothing. A record whose seed does
+             not calibrate (the source cannot reproduce it, or its seed has not landed) is NOT a recorded question and MUST NOT be
+             named as the recorded subject: only behind the grant it is asked as a `Synthesised` question with `grants: []` and
+             `of: "Recorded"`, on `replayInput(entry).input` (the record's subject id, action and resource), and it is built on no
+             weakening; its action and resource are asked of the empty subject as any known question's are. `policyDiff` runs
              `input` exactly as given and seeds nothing, so a row's witness is the question that was built and run. Their
              weakenings, `singleEdits(base)`, MUST be added for each (`from: "Weakening"`, with `of` the origin of the question
              weakened and `edit` the label of the grant it drops), because they reveal nothing the viewer does not hold, and a
@@ -848,7 +851,8 @@ REQUIREMENT: Widenings MUST be grouped by the draft branch that newly allows, as
 REQUIREMENT: A question MUST be named by one phrase (`policyDiffText.subject`), and the witness line, the failure rows and the affected
              line MUST all use it: the subject's id for a pin, Simulator or recorded question; `{id} without {grant}` for a
              weakening (`omar without role editor`); `{id} with {grants}` for a synthesised question built on a known subject
-             (`omar with role reader`); and `any subject holding {grants}` for one built on the empty subject. A row MUST NOT
+             (`omar with role reader`); `{id}, holding nothing the record could show` for a record's question with no calibrated
+             seed (`Synthesised` with no grants); and `any subject holding {grants}` for one built on the empty subject. A row MUST NOT
              name a subject its question did not ask about, so a weakened or strengthened question is never read as its base
              subject. The affected line adds where a known subject came from: `omar without role editor (pin)`.
 
@@ -1075,8 +1079,9 @@ REQUIREMENT: The source shipped as the spike measured it, by the owner's decisio
              or `HasActed` record and every `HasNotActed` record does not reproduce and MUST read `DoesNotReproduce`; an `Allowed` `HasRelationship` or `HasActed` record reproduces and is
              answered. No tag dispatch forces those records unreplayable, and none MUST be added: the reason is the measurement's.
              Once the source landed, a pin or an export made from a Log row MUST use `replaySeed(entry)` when the record
-             calibrates and `replayInput` otherwise (BEH-QD-994, BEH-QD-1002), and the diff's base questions from records, and every
-             question derived from them, MUST be built on seeded inputs (BEH-QD-1005).
+             calibrates and `replayInput` otherwise (BEH-QD-994, BEH-QD-1002), and the diff's recorded questions, and every question
+             derived from them, MUST be built on seeded inputs; a record that does not calibrate is asked only as the unnamed
+             synthesised question BEH-QD-1005 states, never as the recorded subject.
 ```
 
 The refusals, the calibration and the measured reach are pinned by `packages/devtools/test/model/ReplaySeed.test.ts`, the pin that is

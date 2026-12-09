@@ -60,7 +60,9 @@ interface QuestionOf {
  * A weakening says which known question it weakens (`of`) and which grant it drops (`edit`, the edit's label), because
  * the question is that subject without that grant. A synthesised question names the grants that were added to make it
  * (`grants`, the edit labels) and the known question it was built on (`of`), or `undefined` when it was built on the
- * empty subject and so names nobody.
+ * empty subject and so names nobody. A record whose seed does not calibrate is a synthesised question with no grants and
+ * `of: "Recorded"`: it asks the record's subject id on the replay's input, which holds nothing the record could show, so
+ * it is named as that and never as the recorded subject.
  */
 export type DiffQuestion =
   | (QuestionOf & { readonly from: "Pin" | "Simulator" | "Recorded" })

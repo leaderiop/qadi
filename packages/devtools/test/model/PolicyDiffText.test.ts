@@ -227,6 +227,13 @@ describe("who a question is, in one phrase", () => {
     );
   });
 
+  it("names a record's question with no calibrated seed as holding nothing the record could show, never as the recorded subject", () => {
+    assert.strictEqual(
+      text.subject({ from: "Synthesised", of: "Recorded", grants: [], subjectId: "omar", input }),
+      "omar, holding nothing the record could show",
+    );
+  });
+
   it("names a synthesised question by the subject it was built on and the grants it added, or by the grants alone", () => {
     assert.strictEqual(
       text.subject({ from: "Synthesised", of: "Recorded", grants: ["with role reader"], subjectId: "omar", input }),

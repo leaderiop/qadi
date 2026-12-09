@@ -7,7 +7,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { anyOf, gte, hasAction, hasAttribute, hasRole, not } from "@qadi/core";
+import { allOf, anyOf, gte, hasAction, hasAttribute, hasNotActed, hasRole, not } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
@@ -15,6 +15,7 @@ import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import { makePinSession } from "../../src/model/PinSession.ts";
 import { policyDiff } from "../../src/model/PolicyDiff.ts";
+import { policyDiffText } from "../../src/model/PolicyDiffText.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { replaySeed } from "../../src/model/ReplaySeed.ts";
 import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
@@ -172,11 +173,9 @@ describe("the diff's recorded questions", () => {
           ({ from }) => from === "Recorded",
         );
 
-      // Without its seed the record's subject holds no role, the loaded policy denies it and the draft appears to widen.
-      const bareAsked = on();
-      assert.strictEqual(bareAsked.length, 1);
-      const bare = yield* policyDiff(loaded, draft, bareAsked);
-      assert.strictEqual(bare._tag === "Diffed" ? bare.widenings.length : -1, 1);
+      // Without its seed the record is not a recorded question at all: asked bare, its subject would hold no role and the
+      // draft would appear to widen for a subject the record shows already allowed.
+      assert.deepStrictEqual(on(), []);
 
       // The question is built on the seed, so the question run is the question the row would name.
       const asked = on(() => seed.input);
@@ -189,19 +188,42 @@ describe("the diff's recorded questions", () => {
       assert.strictEqual(result.evaluated, asked.length);
     }));
 
-  it.effect("asks an unseeded one on the replay's input, as before, and counts the same questions", () =>
+  it.effect("asks an unseeded one, behind the grant, as a synthesised question on the replay's input, and counts the same questions", () =>
     Effect.gen(function* () {
       const { unseeded } = yield* recordedQuestions;
-      const set = diffQuestions({ simulator: undefined, pins: [], records: [unseeded], loaded: clearanceBelow, draft: hasAction("read"), grant: RemediesGrant.NotGranted() });
-      const [question] = set.questions.filter(({ from }) => from === "Recorded");
-      if (question === undefined) throw new Error("expected a recorded question");
+      const set = diffQuestions({ simulator: undefined, pins: [], records: [unseeded], loaded: clearanceBelow, draft: hasAction("read"), grant: RemediesGrant.Granted() });
+      const question = set.questions.find((one) => one.from === "Synthesised" && one.grants.length === 0);
+      if (question === undefined) throw new Error("expected the bare synthesised question");
       const replay = replayInput(unseeded);
       if (replay._tag !== "Replayable") throw new Error("expected Replayable");
       assert.deepStrictEqual(question.input, replay.input);
+      assert.isFalse(set.questions.some(({ from }) => from === "Recorded"));
 
       const result = yield* policyDiff(clearanceBelow, hasAction("read"), set.questions);
       if (result._tag !== "Diffed") throw new Error(`expected Diffed, got ${result._tag}`);
       assert.strictEqual(result.evaluated, set.questions.length);
+    }));
+});
+
+describe("a record whose seed does not calibrate is never named as the recorded subject", () => {
+  it.effect("an allowed record the source cannot reproduce reads as the subject holding nothing the record could show", () =>
+    Effect.gen(function* () {
+      const loaded: Policy = allOf([hasRole("editor"), hasNotActed("approve")]);
+      const draft: Policy = anyOf([loaded, hasAction("read")]);
+      const entry = decisionOf(
+        yield* recorded(loaded, { subject: { id: "omar", roles: ["editor"] }, action: "read", resource: { id: "doc-1" }, history: [] }, { evaluationId: "ev-omar" }),
+      );
+      assert.strictEqual((yield* replaySeed(entry))._tag, "Unreplayable");
+
+      const set = diffQuestions({ simulator: undefined, pins: [], records: [entry], loaded, draft, grant: RemediesGrant.Granted(), seedOf: () => undefined });
+      const result = yield* policyDiff(loaded, draft, set.questions, { limits: set.limits });
+      if (result._tag !== "Diffed") throw new Error(`expected Diffed, got ${result._tag}`);
+
+      const words = result.widenings.map((row) => policyDiffText.subject(row.witness));
+      // The row never says omar, who the record shows already allowed, gains access.
+      assert.isFalse(words.includes("omar"));
+      assert.isTrue(words.includes("omar, holding nothing the record could show"));
+      assert.isFalse(result.widenings.some((row) => row.affected.some((one) => one._tag === "Known" && one.subjectId === "omar")));
     }));
 });
 
