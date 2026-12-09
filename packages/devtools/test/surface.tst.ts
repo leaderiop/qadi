@@ -957,6 +957,10 @@ test("stored pins are read as nothing, pins, a refusal or an unavailable store, 
   expect<PinStorageMode>().type.toBe<"Browser" | "Tab">();
 });
 
+test("a pin store says another tab moved the page's value through `changed`, and answers how to stop listening (WR-A-06, ADR-QD-247)", () => {
+  expect<PinStorage["changed"]>().type.toBe<(listener: () => void) => () => void>();
+});
+
 test("an export is a decision, a pin or pins, and writes a test or names why it cannot (DVPOL-02, ADR-QD-247)", () => {
   expect<ExportSource["_tag"]>().type.toBe<"Decision" | "Pin" | "Pins">();
   expect<ExportedTest["_tag"]>().type.toBe<"Exported" | "NotExportable">();

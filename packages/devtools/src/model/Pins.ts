@@ -191,10 +191,16 @@ export const PinStorageRead = Data.taggedEnum<PinStorageRead>();
  * `held` answers the list last written or held within the mount, so a model rebuilt for another
  * subject starts from it while the page's store is refused or unavailable. `write` and `clear`
  * answer the state the store is in afterwards.
+ *
+ * `changed` is how a store tells the session that the page's value moved under it, another tab's write
+ * to a shared backend: the listener then calls `read` again, which answers the new state, and the session
+ * adopts it instead of writing its own list over it. A store with no other writer never calls it.
  */
 export interface PinStorage {
   readonly mode: PinStorageMode;
   readonly read: () => PinStorageRead;
+  /** Registers `listener` for the page's value changing under this store; answers the call that removes it. */
+  readonly changed: (listener: () => void) => () => void;
   readonly write: (pins: ReadonlyArray<Pin>) => PinStorageRead;
   readonly hold: (pins: ReadonlyArray<Pin>) => void;
   readonly held: () => ReadonlyArray<Pin>;

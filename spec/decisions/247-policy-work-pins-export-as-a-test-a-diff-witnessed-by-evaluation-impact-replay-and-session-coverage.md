@@ -70,8 +70,8 @@ definition, the policy body through core's policy schema, and not two descriptio
 
 **The pin store is persisted per origin through one more island storage key, and the trust boundary is the decoder (D-02).**
 `packages/devtools-ui/src/PinStorage.ts` sits beside `Preferences.ts` and reuses its `StorageLike` and `pageStorage` shape. The
-key is `qadi:devtools-ui:pins`; the value is a versioned envelope `{ v: 1, pins }`, written on every pin change and read once at
-mount. `decodeStoredPins` (in `@qadi/devtools`) is the only reader. It checks the text length against `PIN_TEXT_BOUND` **before**
+key is `qadi:devtools-ui:pins`; the value is a versioned envelope `{ v: 1, pins }`, written on every pin change and read at
+mount and again when another tab of the origin changes the key (the `storage` event; two tabs converge, WR-A-06). `decodeStoredPins` (in `@qadi/devtools`) is the only reader. It checks the text length against `PIN_TEXT_BOUND` **before**
 any decode, decodes through core's `untrustedDecoder` with `unknownKeys: "refuse"` and the depth guard, closed literals, and
 checks the count against `PIN_BOUND`. It answers a closed value and never throws:
 

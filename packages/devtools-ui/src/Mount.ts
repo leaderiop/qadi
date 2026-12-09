@@ -377,6 +377,8 @@ export const mountIsland = (
   const program = Effect.gen(function* () {
     yield* Effect.acquireRelease(Effect.void, () => Effect.sync(() => host.remove()));
     const scope = yield* Effect.scope;
+    // Another tab's write to the shared pins key is heard for as long as the mount lives (WR-A-06).
+    yield* pinStorage.follow;
     const first = yield* openRun(yield* Scope.fork(scope), options);
     run = first;
     yield* adoptIslandStyles(root, options.shell?.styleNonce);

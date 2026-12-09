@@ -134,11 +134,13 @@ created: "2026-12-09"
 | T-125-87 | Repudiation | a README or changeset describing a stopped feature as shipped (plan 33) | medium | mitigate | the stop was overridden by the owner; `README.md:351-355` and the changeset state replay as shipped with its measured reach | closed |
 | T-125-88 | Tampering | a surface change hidden by editing the expected file (plan 34) | medium | mitigate | the expected file's last edit is 6f74bee55 (125-28), none in 125-34; the compare re-run gives the same 81 lines; since the snapshot commit 7885d00f2 only `PolicyDiff.property.test.ts` (a timeout) and the export fixes (test and `ExportTest.ts` bodies, no export moved) changed. See N5 | closed |
 | T-125-89 | Denial of Service | the merge gate binding or killing the owner's tunnel ports (plan 34) | high | mitigate | `125-34-SUMMARY.md:23,217-220,317` the gate run stepwise, `pnpm example` replaced, the 3299/3298 copy deleted in the same script, nothing started on 3211 or 3212 | closed |
+| T-125-90 | Tampering (integrity) | two tabs of one origin silently overwrite each other's pins, last writer wins (review fix WR-A-06) | medium | mitigate | `packages/devtools-ui/src/PinStorage.ts` follows the `storage` event for the pins key inside the mount's scope, re-reads through `decodeStoredPins` and tells the model (`PinStorage.changed`); `PinSession.ts` `adopt` takes the list and writes nothing over it; `test/PinStorage.test.ts` ("two tabs of one origin converge"), `packages/devtools/test/model/PinSession.test.ts` (a list another tab wrote is adopted, never written over). Residual accepted: a write made before the asynchronous event arrives can still lose to the other tab's | closed |
 | T-125-SC | Tampering | npm/pip/cargo installs (every plan) | high | mitigate | `git diff aebb04331..HEAD -- pnpm-lock.yaml pnpm-workspace.yaml package.json packages/*/package.json examples/*/package.json apps/*/package.json`: empty; gate 14 installs only the repository's own packed packages (plan 30) | closed |
 
 *Status: open, closed, open below high threshold (non-blocking).*
 *Severity totals: high 41 (T-125-01, 05, 07, 09 to 14, 23, 25, 27 to 29, 32, 33, 38, 39, 41, 42, 44, 49, 53 to 56, 59, 61, 69 to 75, 77, 78, 84, 85, 89, SC), medium 36, low 13.*
 *Dispositions: mitigate 87 (T-125-02 and T-125-03 partial), accept 3 (T-125-19, 20, 21), transfer 0.*
+*Addendum (review fix WR-A-06): T-125-90 was added after the audit and is not in the totals above; it is closed with its residual stated in its row.*
 
 ---
 

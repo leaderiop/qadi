@@ -25,6 +25,11 @@
  * `Unreadable` or `Unavailable` a pin change goes to `storage.hold`, and only `clearStored` reaches
  * the page's value. The list a rebuilt session starts from is then `storage.held()`.
  *
+ * **A write by another tab is adopted, never written over**: the store says when the page's value changed under it
+ * (`PinStorage.changed`), and the session then reads the store again and takes what it answers (`adopt`). A list it
+ * decodes replaces the session's, each pin the session already held, unchanged, keeping its badge; a value this
+ * build cannot read (a newer build's) leaves the list as it is and stops writing, as at the mount.
+ *
  * `makePinSession` and `PinDeps` are package-private (ADR-QD-099); the dock model builds the session.
  */
 import * as Effect from "effect/Effect";
@@ -249,6 +254,8 @@ export const memoryPinStorage = (): PinStorage => {
   return {
     mode: "Tab",
     read: () => PinStorageRead.Empty(),
+    // Nothing else writes memory this model owns.
+    changed: () => () => {},
     write: (pins) => {
       kept = pins;
       return PinStorageRead.Stored({ pins });
@@ -557,7 +564,30 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     }
   };
 
-  const releases = [deps.sightings.subscribe(reconcile), deps.explorer.subscribe(reconcile)];
+  /**
+   * Takes what the store now holds after another tab changed it. A pin that came back byte-for-byte as the session
+   * held it is the same slot, so it keeps its badge and is not run again; an unreadable or unavailable value changes
+   * the stored state and nothing else, so the list stays what it was and is held, never written over.
+   */
+  const adopt = (): void => {
+    storage = deps.storage.read();
+    const next = storage._tag === "Stored" ? storage.pins : storage._tag === "Empty" ? [] : undefined;
+    if (next !== undefined) {
+      const held = new Map(slots.map((slot) => [encodeStoredPins([slot.pin]), slot] as const));
+      const adopted = next.map((pin) => {
+        const text = encodeStoredPins([pin]);
+        const same = held.get(text);
+        held.delete(text);
+        return same ?? freshSlot(pin);
+      });
+      slots.splice(0, slots.length, ...adopted);
+      nextId = Math.max(nextId, next.reduce((top, { id }) => Math.max(top, id), 0) + 1);
+    }
+    touched = true;
+    reconcile();
+  };
+
+  const releases = [deps.sightings.subscribe(reconcile), deps.explorer.subscribe(reconcile), deps.storage.changed(adopt)];
   yield* Effect.addFinalizer(() =>
     Effect.sync(() => callAll(releases, "More than one of the pin session's parent releases threw.")),
   );

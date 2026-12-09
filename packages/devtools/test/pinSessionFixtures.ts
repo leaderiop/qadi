@@ -57,12 +57,18 @@ export interface StorageCalls {
 export const memoryStorage = (
   initial: PinStorageRead = PinStorageRead.Empty(),
   held: ReadonlyArray<Pin> = [],
-): { readonly storage: PinStorage; readonly calls: StorageCalls } => {
+): { readonly storage: PinStorage; readonly calls: StorageCalls; readonly external: (read: PinStorageRead) => void } => {
   const calls: StorageCalls = { writes: [], holds: [], clears: 0 };
   let kept = held;
+  let now = initial;
+  const listeners = new Set<() => void>();
   const storage: PinStorage = {
     mode: "Browser",
-    read: () => initial,
+    read: () => now,
+    changed: (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
     write: (pins) => {
       calls.writes.push(pins);
       kept = pins;
@@ -78,5 +84,10 @@ export const memoryStorage = (
       return PinStorageRead.Empty();
     },
   };
-  return { storage, calls };
+  /** Another tab changed the page's value: the store now reads `read`, and says so. */
+  const external = (read: PinStorageRead): void => {
+    now = read;
+    listeners.forEach((listener) => listener());
+  };
+  return { storage, calls, external };
 };

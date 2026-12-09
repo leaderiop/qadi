@@ -7,6 +7,8 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Scope from "effect/Scope";
 import { hasRelationship, toJson } from "@qadi/core";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
@@ -30,10 +32,10 @@ const sessionOver = (
   Effect.gen(function* () {
     const rail = makeExternalStore(sightings);
     const explorer = makeExplorerSession({ sightings });
-    const { storage, calls } = memoryStorage(...stored);
+    const { storage, calls, external } = memoryStorage(...stored);
     const simulation = yield* makeSimulationSession({ sightings });
     const session = yield* makePinSession({ storage, sightings: rail, explorer, simulation, declared: declaredFrom(rail) });
-    return { session, rail, explorer, simulation, calls };
+    return { session, rail, explorer, simulation, calls, external };
   });
 
 const tagsOf = (rows: PinsSnapshot["rows"]): ReadonlyArray<string> => rows.map(({ badge }) => badge._tag);
@@ -185,6 +187,82 @@ describe("the storage rules", () => {
       assert.strictEqual(calls.writes.length, 1);
       assert.strictEqual(calls.writes[0]?.length, 2);
       yield* settleTurns;
+    }));
+
+  it.effect("a list another tab wrote is adopted, each pin the session still holds keeps its badge, and the session writes nothing over it (WR-A-06)", () =>
+    Effect.gen(function* () {
+      const { session, calls, external } = yield* sessionOver([named("canRead", canRead)]);
+      session.pin(partsOf(canRead, "canRead"));
+      yield* settleTurns;
+      const mine = rowOf(session, 1);
+      assert.strictEqual(mine.badge._tag, "Allowed");
+      const writes = calls.writes.length;
+
+      // The other tab pinned a second question: its stored list holds mine and its own, under the next id.
+      const theirs = pinOf(2, partsOf(canWrite, undefined));
+      external(PinStorageRead.Stored({ pins: [mine.pin, theirs] }));
+      yield* settleTurns;
+
+      assert.deepStrictEqual(session.getSnapshot().rows.map(({ pin }) => pin.id), [1, 2]);
+      assert.strictEqual(rowOf(session, 1), mine);
+      assert.strictEqual(calls.writes.length, writes);
+      assert.strictEqual(session.getSnapshot().storage._tag, "Stored");
+
+      // The next pin takes an id past the adopted list's, and the write carries the adopted pins with it.
+      const made = session.pin(partsOf(canRead, undefined));
+      assert.strictEqual(made._tag === "Pinned" ? made.pin.id : -1, 3);
+      assert.deepStrictEqual(calls.writes.at(-1)?.map(({ id }) => id), [1, 2, 3]);
+      yield* settleTurns;
+    }));
+
+  it.effect("a pin the other tab removed leaves, and a stored key that was removed empties the list", () =>
+    Effect.gen(function* () {
+      const kept = pinOf(1, partsOf(canRead, undefined));
+      const dropped = pinOf(2, partsOf(canWrite, undefined));
+      const { session, external } = yield* sessionOver([], [PinStorageRead.Stored({ pins: [kept, dropped] })]);
+      yield* settleTurns;
+
+      external(PinStorageRead.Stored({ pins: [kept] }));
+      yield* settleTurns;
+      assert.deepStrictEqual(session.getSnapshot().rows.map(({ pin }) => pin.id), [1]);
+
+      external(PinStorageRead.Empty());
+      yield* settleTurns;
+      assert.deepStrictEqual(session.getSnapshot().rows, []);
+      assert.strictEqual(session.getSnapshot().storage._tag, "Empty");
+    }));
+
+  it.effect("a value this build cannot read, written by another tab, keeps the list and is never written over", () =>
+    Effect.gen(function* () {
+      const { session, calls, external } = yield* sessionOver([]);
+      session.pin(partsOf(canRead, undefined));
+      yield* settleTurns;
+      const writes = calls.writes.length;
+
+      external(PinStorageRead.Unreadable({ reason: PinStorageRefusal.OtherVersion() }));
+      assert.deepStrictEqual(session.getSnapshot().rows.map(({ pin }) => pin.id), [1]);
+      assert.strictEqual(session.getSnapshot().storage._tag, "Unreadable");
+
+      session.pin(partsOf(canWrite, undefined));
+      assert.strictEqual(calls.writes.length, writes);
+      assert.strictEqual(calls.holds.length, 1);
+      assert.strictEqual(session.getSnapshot().rows.length, 2);
+      yield* settleTurns;
+    }));
+
+  it.effect("a session whose scope closed hears no further change from the store", () =>
+    Effect.gen(function* () {
+      const scope = yield* Scope.make();
+      const probe = memoryStorage();
+      const rail = makeExternalStore<ReadonlyArray<PolicySighting>>([]);
+      const explorer = makeExplorerSession({ sightings: [] });
+      const simulation = yield* makeSimulationSession({ sightings: [] });
+      const session = yield* makePinSession({ storage: probe.storage, sightings: rail, explorer, simulation, declared: declaredFrom(rail) }).pipe(Scope.provide(scope));
+      yield* Scope.close(scope, Exit.void);
+
+      probe.external(PinStorageRead.Stored({ pins: [pinOf(7, partsOf(canRead, undefined))] }));
+
+      assert.deepStrictEqual(session.getSnapshot().rows, []);
     }));
 
   it.effect("an Unavailable store starts the session from what the mount held", () =>

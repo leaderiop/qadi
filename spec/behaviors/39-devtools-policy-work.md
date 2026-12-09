@@ -140,6 +140,7 @@ export type PinStorageRefusal = Data.TaggedEnum<{
 export interface PinStorage {
   readonly mode: PinStorageMode;
   readonly read: () => PinStorageRead; // synchronous, so a model command stays one call
+  readonly changed: (listener: () => void) => () => void; // the page's value moved under the store (another tab's write); the listener reads again
   readonly write: (pins: ReadonlyArray<Pin>) => PinStorageRead; // stores in the page and holds the list in the mount
   readonly hold: (pins: ReadonlyArray<Pin>) => void; // holds the list in the mount only
   readonly held: () => ReadonlyArray<Pin>; // the list last written or held, so a rebuilt model starts from it
@@ -148,12 +149,13 @@ export interface PinStorage {
 export const PinWire: Schema.Codec<Pin, PinWireEncoded>;
 export const decodeStoredPins: (text: string | null) => PinStorageRead; // never throws
 export const encodeStoredPins: (pins: ReadonlyArray<Pin>) => string; // the envelope `{ v: 1, pins }`
-// packages/devtools-ui/src/PinStorage.ts, package-private: makePinStorage(mode): Effect<PinStorage>, PINS_KEY = "qadi:devtools-ui:pins"
+// packages/devtools-ui/src/PinStorage.ts, package-private: makePinStorage(mode): Effect<IslandPinStorage>, PINS_KEY = "qadi:devtools-ui:pins"
+// IslandPinStorage adds `follow`, the effect that listens for the page's `storage` event while a scope is open
 ```
 
 ```
 REQUIREMENT: The island MUST keep pins under one key, `qadi:devtools-ui:pins`, separate from the preferences key (the island's two
-             keys), as a versioned envelope `{ v: 1, pins }`, written on every pin change and read once at mount.
+             keys), as a versioned envelope `{ v: 1, pins }`, written on every pin change and read at mount and again when another tab changes the key.
              `decodeStoredPins` MUST be the only reader. It MUST answer `Empty` for `null`, check the text length against
              `PIN_TEXT_BOUND` before any parse (`TooLong`), decode only through core's `untrustedDecoder` with
              `unknownKeys: "refuse"`, the depth guard and closed literals (`NotJson`, `TooDeep`, `Malformed`, and `OtherVersion`
@@ -178,6 +180,18 @@ REQUIREMENT: The mount, not the code, MUST choose the backend: `mountIsland` tak
              subject rebuild starts from the list the mount holds. Nothing MUST read an environment at run time. Storage access
              MUST run in `Effect.try`: a blocked or throwing storage, a missing backend or a rejected write (quota) MUST read as
              `Unavailable { detail }`, leave a working pin list, and the dock MUST say the pins will not be kept.
+
+REQUIREMENT: Two tabs of one origin MUST converge on the stored list and neither MUST write over a list it has not seen (WR-A-06).
+             Under `Browser` the backend is shared, so the mount MUST follow the page's `storage` event for the pins key (and a
+             `null` key, the whole area cleared) in its own scope, for a `storageArea` that is its backend only, and stop at
+             unmount. The store re-reads the key, decodes it through `decodeStoredPins` as at the mount, and tells the model
+             through `PinStorage.changed` only when the text is not the one it last read or wrote, so the tab that wrote hears
+             nothing. The pin session MUST then adopt what `read` answers: a list that decodes replaces its own, a pin that came
+             back byte for byte as the session held it keeping its badge and not run again, and the next id past the adopted
+             list's; a value this build cannot read leaves the list in place and the store refused, as at the mount
+             (INV-QD-490), and a readable value after it lifts the refusal. A write made before the event arrives can still lose
+             to the other tab's: the event is asynchronous, and that window is stated rather than closed. `sessionStorage`
+             is per tab, so `Tab` has no other writer.
 
 REQUIREMENT: No pin MUST be stored under a key derived from the subject, and no pin MUST be stored outside the one key. There MUST
              be no pins file and no server-side storage in this phase. A model built without a `pinStorage` MUST keep its pins
@@ -211,7 +225,8 @@ The decode's refusals (a forged envelope, a deep nest, an oversized text, a `__p
 `packages/devtools/test/model/Pins.storage.test.ts`; the write guard, the held list and `clearStored` by
 `packages/devtools/test/model/PinSession.test.ts` (the storage rules, the stored text bound) and
 `packages/devtools/test/model/PinSession.sealed.test.ts`; and the island's storage by `packages/devtools-ui/test/PinStorage.test.ts`
-(hostile, newer and blocked stores, each left byte for byte as it was until cleared), `packages/devtools-ui/test/Mount.test.ts` (a pin
+(hostile, newer and blocked stores, each left byte for byte as it was until cleared, and two tabs converging on the storage event),
+`packages/devtools/test/model/PinSession.test.ts` (a list another tab wrote is adopted, never written over), `packages/devtools-ui/test/Mount.test.ts` (a pin
 made in a mounted dock is stored under the key and is there after the next mount, in `localStorage`),
 `packages/devtools-ui/test/OnDemand.test.ts` (the on-demand mount writes `sessionStorage` only) and
 `packages/devtools-ui/test/SubjectRebuild.test.ts` (a rebuild keeps the pins, stored or held). Specified in

@@ -1166,9 +1166,11 @@ like §13a, so no later section renumbers.
 - **The island owns two page-storage keys, and the mount chooses the backend.** The preferences key is `qadi:devtools-ui:preferences`
   (`Preferences.ts`, per-origin `localStorage`) and the pins key is `qadi:devtools-ui:pins` (`PinStorage.ts`), beside it (ADR-QD-247). The
   eager mount, the development one, keeps pins in `localStorage`, per origin, and the on-demand mount, the production-style one, keeps them
-  in `sessionStorage`, for the tab only; nothing reads an environment variable to choose. The pins' text is read once, at the mount, and
-  only through `@qadi/devtools`' `decodeStoredPins` (§7a), a value that does not decode is never written over (INV-QD-490), and every
-  access runs in `Effect.try`, so a blocked or full store leaves the pins held in the mount.
+  in `sessionStorage`, for the tab only; nothing reads an environment variable to choose. The pins' text is read at the mount and again
+  when another tab of the origin changes the key (the `storage` event, followed inside the mount's scope, which the tab that wrote never
+  hears, so two tabs converge on the list and neither writes over one it has not seen), and only through `@qadi/devtools'`
+  `decodeStoredPins` (§7a), a value that does not decode is never written over (INV-QD-490), and every access runs in `Effect.try`, so a
+  blocked or full store leaves the pins held in the mount.
 - **Roots are open, and an ARIA reference stays inside one.** The dock's and the lens overlay's shadow roots are created
   `{ mode: "open" }`, and an `aria-controls`, `aria-labelledby`, `aria-describedby` or `aria-activedescendant` names an id in its own
   root, minted per mount (INV-QD-476). No house-style rule reads the mode; the mount, overlay and popover tests do.

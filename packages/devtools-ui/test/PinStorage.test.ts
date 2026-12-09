@@ -3,6 +3,8 @@
  * the value read once at the mount, and what a write, a hold and a clear answer.
  */
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Scope from "effect/Scope";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeStoredPins, encodeStoredPins } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
@@ -41,11 +43,14 @@ describe("makePinStorage (ADR-QD-247)", () => {
     expect(tab.read()._tag).toBe("Stored");
   });
 
-  it("reads the stored value once: a later change to the page's key is not seen", () => {
+  it("reads the key at the mount, and a later change to it is seen only through the storage event for that key", () => {
     const first = made("Browser");
+    const heard = vi.fn();
+    first.changed(heard);
     localStorage.setItem(PINS_KEY, '{"v":1,"pins":[]}');
 
     expect(first.read()._tag).toBe("Empty");
+    expect(heard).not.toHaveBeenCalled();
     expect(made("Browser").read()._tag).toBe("Stored");
   });
 
@@ -84,6 +89,142 @@ describe("makePinStorage (ADR-QD-247)", () => {
 
     expect(browser.clear()._tag).toBe("Empty");
     expect(localStorage.getItem(PINS_KEY)).toBeNull();
+  });
+});
+
+/** The event a browser fires in the other tabs of an origin after one tab changed `key` of its `localStorage`. */
+const storageEvent = (key: string | null, area: Storage = localStorage): StorageEvent => new StorageEvent("storage", { key, storageArea: area });
+
+describe("two tabs of one origin converge on the pins (WR-A-06, T-125-90)", () => {
+  /** A store as one tab's mount builds it, listening for as long as the returned scope is open. */
+  const tab = (mode: "Browser" | "Tab" = "Browser") =>
+    Effect.runSync(
+      Effect.gen(function* () {
+        const scope = yield* Scope.make();
+        const storage = yield* makePinStorage(mode);
+        yield* storage.follow.pipe(Scope.provide(scope));
+        return { storage, close: () => Effect.runSync(Scope.close(scope, Exit.void)) };
+      }),
+    );
+  const pin = aPin();
+
+  it("re-reads the key after another tab's write, answers the new list and tells the model; the tab that wrote hears nothing", () => {
+    const a = tab();
+    const b = tab();
+    const heardA = vi.fn();
+    const heardB = vi.fn();
+    a.storage.changed(heardA);
+    b.storage.changed(heardB);
+
+    b.storage.write([pin]);
+    window.dispatchEvent(storageEvent(PINS_KEY));
+
+    expect(heardA).toHaveBeenCalledTimes(1);
+    expect(heardB).not.toHaveBeenCalled();
+    expect(a.storage.read()).toMatchObject({ _tag: "Stored", pins: [{ id: pin.id }] });
+    expect(a.storage.held()).toEqual([pin]);
+    a.close();
+    b.close();
+  });
+
+  it("an event for another key, another area, or one that changed nothing is not a change", () => {
+    const a = tab();
+    const heard = vi.fn();
+    a.storage.changed(heard);
+
+    window.dispatchEvent(storageEvent("another-key"));
+    sessionStorage.setItem(PINS_KEY, encodeStoredPins([pin]));
+    window.dispatchEvent(storageEvent(PINS_KEY, sessionStorage));
+    window.dispatchEvent(storageEvent(PINS_KEY));
+
+    expect(heard).not.toHaveBeenCalled();
+    expect(a.storage.read()._tag).toBe("Empty");
+    a.close();
+  });
+
+  it("an event with no key, the other tab clearing the whole area, reads the key again", () => {
+    const a = tab();
+    a.storage.write([pin]);
+    const heard = vi.fn();
+    a.storage.changed(heard);
+
+    localStorage.clear();
+    window.dispatchEvent(storageEvent(null));
+
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(a.storage.read()._tag).toBe("Empty");
+    expect(a.storage.held()).toEqual([]);
+    a.close();
+  });
+
+  it("a value another tab wrote that this build cannot read stops this tab's writes, and a readable one after it lifts that", () => {
+    const a = tab();
+    localStorage.setItem(PINS_KEY, '{"v":2,"pins":[]}');
+    window.dispatchEvent(storageEvent(PINS_KEY));
+
+    expect(a.storage.read()._tag).toBe("Unreadable");
+    expect(a.storage.write([pin])._tag).toBe("Unreadable");
+    expect(localStorage.getItem(PINS_KEY)).toBe('{"v":2,"pins":[]}');
+
+    localStorage.setItem(PINS_KEY, encodeStoredPins([]));
+    window.dispatchEvent(storageEvent(PINS_KEY));
+    expect(a.storage.read()._tag).toBe("Stored");
+    a.close();
+  });
+
+  it("stops listening when the scope closes", () => {
+    const a = tab();
+    const heard = vi.fn();
+    a.storage.changed(heard);
+    a.close();
+
+    localStorage.setItem(PINS_KEY, encodeStoredPins([pin]));
+    window.dispatchEvent(storageEvent(PINS_KEY));
+
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it("two mounted docks: a pin made in one reaches the other on the event, and the other's next pin keeps it", () => {
+    const models = watchModels();
+    const mount = () => {
+      const element = document.createElement("div");
+      document.body.appendChild(element);
+      const handle = mountDevtools(element, {});
+      return { model: models.latest(), release: () => {
+        handle.unmount();
+        element.remove();
+      } };
+    };
+    const first = mount();
+    const second = mount();
+
+    const made = pinOne(first.model);
+    if (made?._tag !== "Pinned") throw new Error("the pin was refused");
+    expect(second.model.pins.getSnapshot().rows).toEqual([]);
+
+    window.dispatchEvent(storageEvent(PINS_KEY));
+
+    expect(second.model.pins.getSnapshot().rows.map(({ pin: held }) => held.id)).toEqual([made.pin.id]);
+    expect(pinOne(second.model)?._tag).toBe("Pinned");
+    const stored = decodeStoredPins(localStorage.getItem(PINS_KEY));
+    expect(stored._tag === "Stored" ? stored.pins.map(({ id }) => id) : []).toEqual([made.pin.id, made.pin.id + 1]);
+    first.release();
+    second.release();
+  });
+
+  it("an unmounted dock hears no change, so a later event leaves its model as it was", () => {
+    const models = watchModels();
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const handle = mountDevtools(element, {});
+    const model = models.latest();
+    handle.unmount();
+    element.remove();
+
+    localStorage.setItem(PINS_KEY, encodeStoredPins([pin]));
+    window.dispatchEvent(storageEvent(PINS_KEY));
+
+    expect(model.pins.getSnapshot().rows).toEqual([]);
   });
 });
 
