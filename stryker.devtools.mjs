@@ -46,6 +46,11 @@ export default {
 
   mutate: ["packages/devtools/src/model/**/*.ts"],
 
+  // Only the sources Stryker mutates need their type checks disabled. The default also reaches
+  // `test/exported/*.test.ts`, whose committed text `ExportTest.golden.test.ts` compares byte for byte,
+  // and a prepended `// @ts-nocheck` fails that comparison in the initial run (ADR-QD-247, BEH-QD-1001).
+  disableTypeChecks: "packages/devtools/src/**/*.ts",
+
   thresholds: { high: 90, low: 80, break: 80 },
 
   timeoutMS: 20000,
