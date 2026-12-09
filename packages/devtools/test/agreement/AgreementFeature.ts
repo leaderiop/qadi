@@ -13,5 +13,7 @@
  * - `remedies`: the input a remedy edit builds, which the table claims decides Allow.
  * - `whyNot`: a why-not reading's sub-runs and verified remedies, each of which is `evaluate`'s.
  * - `pins`: a pin's badge for one corpus question, run through the pin session under fixtures.
+ * - `exportTest`: the decision `simulate` records for a question, exported as a test that reproduces it;
+ *   the question the text writes is asked of `evaluate`.
  */
-export type AgreementFeature = "simulation" | "whatIf" | "replay" | "remedies" | "whyNot" | "pins";
+export type AgreementFeature = "simulation" | "whatIf" | "replay" | "remedies" | "whyNot" | "pins" | "exportTest";

@@ -74,6 +74,15 @@ export type {
   JsonPane,
   Simplification,
 } from "./model/ExplorerSession.ts";
+export { ExportSource, ExportedTest, exportTest } from "./model/ExportTest.ts";
+export type {
+  ExportPlaceholder,
+  ExportTestOptions,
+  NotExportableReason,
+  TestExportCatalog,
+} from "./model/ExportTest.ts";
+export { exportTestText } from "./model/ExportTestText.ts";
+export type { ExportTestText } from "./model/ExportTestText.ts";
 export { makeExternalStore } from "./model/ExternalStore.ts";
 export type { ExternalStore, ReadableStore } from "./model/ExternalStore.ts";
 export {

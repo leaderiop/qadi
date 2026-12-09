@@ -22,6 +22,7 @@ import {
   makeSubject,
 } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Obligation } from "@qadi/core";
+import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { inspectEntry } from "../../src/model/Inspect.ts";
@@ -31,6 +32,7 @@ import type { PinBadge } from "../../src/model/Pins.ts";
 import { remedyEdits } from "../../src/model/Remedies.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { simulate } from "../../src/model/Simulation.ts";
+import { FIELD_ORDER, SIMULATION_FIELDS } from "../../src/model/SimulationFields.ts";
 import type { SimulationOptions } from "../../src/model/Simulation.ts";
 import { applyEdits } from "../../src/model/SimulationEdit.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
@@ -343,6 +345,35 @@ const pins: Runner = (corpus) => {
   );
 };
 
+/**
+ * The decision `simulate` records for the question, exported as a test. An export that reproduces its
+ * recorded outcome writes a question, and that question is what `evaluate` is asked: the record's own
+ * fields (`replayInput`, a bare subject) with each field a replay cannot seed given the empty stand-in
+ * the text declares, and the verdict is the recorded one. An export that does not reproduce is written
+ * skipped, claims nothing and has no row; an unkeyable subject cannot be logged.
+ */
+const exportTestRows: Runner = (question) =>
+  Effect.gen(function* () {
+    if (question.unkeyable === true) return [];
+    const { subject, action, resource } = question.input;
+    const outcome = yield* simulate(question.policy, question.input, optionsOf(question));
+    const entry = entryOf(
+      decisionRecord({
+        policy: question.policy,
+        subjectId: subject.id,
+        ...(action === undefined ? {} : { action }),
+        ...(resource === undefined ? {} : { resource }),
+        outcome,
+      }),
+    );
+    const exported = yield* exportTest(ExportSource.Decision({ entry }));
+    if (exported._tag !== "Exported" || !exported.reproduces) return [];
+    const replayed = replayInput(entry);
+    if (replayed._tag !== "Replayable") return yield* Effect.die(`${question.name}: a decision record was not replayable`);
+    const written = FIELD_ORDER.reduce((input, field) => SIMULATION_FIELDS[field].write(input, []), replayed.input);
+    return [{ name: "export", question: { ...question, input: written }, verdict: verdictOf(outcome) }];
+  });
+
 export const runners: Record<AgreementFeature, Runner> = {
   simulation,
   whatIf: whatIfRows,
@@ -350,4 +381,5 @@ export const runners: Record<AgreementFeature, Runner> = {
   remedies,
   whyNot: whyNotRows,
   pins,
+  exportTest: exportTestRows,
 };

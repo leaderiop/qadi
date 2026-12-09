@@ -66,6 +66,9 @@ import {
   type ExplanationText,
   type ExplorerSession,
   type EvaluationRow,
+  type ExportPlaceholder,
+  type ExportSource,
+  type ExportedTest,
   type ExternalStore,
   type FetchDiagnosticsOptions,
   type GateDecisionLink,
@@ -76,6 +79,7 @@ import {
   type LensSession,
   type LensSnapshot,
   type ModelBounds,
+  type NotExportableReason,
   type PinBadge,
   type PinOrigin,
   type PinPolicy,
@@ -178,6 +182,11 @@ export type {
   ExplorerShown,
   ExplorerSnapshot,
   ExplorerView,
+  ExportPlaceholder,
+  ExportSource,
+  ExportTestOptions,
+  ExportTestText,
+  ExportedTest,
   ExternalStore,
   FetchDiagnosticsOptions,
   FieldView,
@@ -204,6 +213,7 @@ export type {
   ModelBounds,
   NodeStatus,
   NotComparedCaveat,
+  NotExportableReason,
   NotRetainedReason,
   ObligationState,
   PairRole,
@@ -287,6 +297,7 @@ export type {
   SweepCost,
   SweepPlan,
   TabId,
+  TestExportCatalog,
   TimedTrace,
   Timeline,
   TimelineDiff,
@@ -859,4 +870,14 @@ test("stored pins are read as nothing, pins, a refusal or an unavailable store, 
     "OtherVersion" | "NotJson" | "TooDeep" | "TooMany" | "TooLong" | "Malformed"
   >();
   expect<PinStorageMode>().type.toBe<"Browser" | "Tab">();
+});
+
+test("an export is a decision, a pin or pins, and writes a test or names why it cannot (DVPOL-02, ADR-QD-247)", () => {
+  expect<ExportSource["_tag"]>().type.toBe<"Decision" | "Pin" | "Pins">();
+  expect<ExportedTest["_tag"]>().type.toBe<"Exported" | "NotExportable">();
+  expect<ExportPlaceholder["kind"]>().type.toBe<"Erased" | "Unseeded">();
+  // A reason is a closed union of five words, not a tagged value, so a view maps it with an exhaustive match.
+  expect<NotExportableReason>().type.toBe<
+    "Withheld" | "ObligationOnly" | "FailedWithoutTrace" | "PolicyUnresolved" | "CatalogNameNotIdentifier"
+  >();
 });
