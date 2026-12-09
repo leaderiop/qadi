@@ -56,6 +56,8 @@ import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { live, prepareSource } from "../../src/model/SimulationSource.ts";
 import { whatIf } from "../../src/model/WhatIf.ts";
+import { whoCan } from "../../src/model/WhoCan.ts";
+import type { WhoCan } from "../../src/model/WhoCan.ts";
 import { subPolicyAt, whyNot } from "../../src/model/WhyNot.ts";
 import type { RemedyResult } from "../../src/model/WhyNotRun.ts";
 import { verifyRemedies } from "../../src/model/WhyNotRun.ts";
@@ -597,6 +599,55 @@ const matrixRows: Runner = (question) =>
     return result.entries.map((entry) => ({ name: "cell", question: asked, verdict: cellVerdict(entry.cell) }));
   });
 
+/** What a who-can row says a question decides: the held decision, or the failure's tag. */
+const whoCanVerdict: (row: WhoCan) => Verdict = Match.type<WhoCan>().pipe(
+  Match.tagsExhaustive({
+    Allowed: ({ decision }) => decided(decision),
+    Denied: ({ decision }) => decided(decision),
+    Failed: ({ error }) => ({
+      decision: undefined,
+      failure: Predicate.hasProperty(error, "_tag") ? String(error._tag) : "untagged",
+      obligations: [],
+    }),
+    // A source that answers every request never raises it, so it is a row `evaluate` cannot agree with.
+    NotCaptured: ({ port }) => ({ decision: undefined, failure: `NotCaptured ${port}`, obligations: [] }),
+  }),
+);
+
+/**
+ * The question asked of one `Typed` candidate over the question's own ports, as a `Live` source: who-can has no fixture form,
+ * so the same ports `evaluate` is given reach it as the host's. A question that names no action or no resource is asked with a
+ * stated one, and the row answers that question, which is the one `evaluate` is then asked.
+ */
+const whoCanRows: Runner = (question) =>
+  Effect.gen(function* () {
+    const asked: Question = {
+      ...question,
+      input: {
+        ...question.input,
+        action: question.input.action ?? MATRIX_FILL.action,
+        resource: question.input.resource ?? MATRIX_FILL.resource,
+      },
+    };
+    const { action, resource } = asked.input;
+    if (action === undefined || resource === undefined) return [];
+    const answer = yield* whoCan(
+      {
+        policy: asked.policy,
+        action,
+        resource,
+        candidates: [CandidateSubject.Typed({ subject: subjectOfQuestion(asked) })],
+        source: live(portsOfQuestion(asked)),
+      },
+      { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() } },
+    );
+    return [...answer.allowed, ...answer.denied, ...answer.failed].map((row) => ({
+      name: row._tag,
+      question: asked,
+      verdict: whoCanVerdict(row),
+    }));
+  });
+
 export const runners: Record<AgreementFeature, Runner> = {
   simulation,
   whatIf: whatIfRows,
@@ -608,4 +659,5 @@ export const runners: Record<AgreementFeature, Runner> = {
   policyDiff: policyDiffRows,
   impactReplay: impactReplayRows,
   matrix: matrixRows,
+  whoCan: whoCanRows,
 };

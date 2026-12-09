@@ -30,6 +30,7 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   policyDiff: { runner: runners.policyDiff, comparisons: 34 },
   impactReplay: { runner: runners.impactReplay, comparisons: 22 },
   matrix: { runner: runners.matrix, comparisons: 20 },
+  whoCan: { runner: runners.whoCan, comparisons: 20 },
 };
 
 /** Each row of `runner` over `questions` (`CORPUS` unless given), in order, that disagrees with `evaluate`, and how many rows there were. */
@@ -91,6 +92,22 @@ describe("INV-QD-495 the impactReplay member compares both kinds of answer", () 
       const names = (yield* Effect.forEach(CORPUS, runners.impactReplay)).flat().map((row) => row.name);
       assert.isTrue(names.some((name) => name.endsWith(" Same")));
       assert.isTrue(names.some((name) => name.endsWith(" Changed")));
+    }),
+  );
+});
+
+describe("DVEXR-02 the whoCan member sorts a row into the list its verdict names", () => {
+  it.effect("a failing port and an unkeyable subject are failed rows, a denial is denied and an allow is allowed", () =>
+    Effect.gen(function* () {
+      const rowOf = (question: Question) =>
+        runners.whoCan(question).pipe(Effect.map((rows) => rows.map((row) => row.name)));
+
+      assert.deepStrictEqual(yield* rowOf(FAILED), ["Failed"]);
+      assert.deepStrictEqual(yield* rowOf(UNKEYABLE), ["Failed"]);
+      assert.deepStrictEqual(yield* rowOf(DENIED), ["Denied"]);
+      const names = (yield* Effect.forEach(CORPUS, rowOf)).flat();
+      assert.isTrue(names.includes("Allowed"));
+      assert.isFalse(names.includes("NotCaptured"));
     }),
   );
 });

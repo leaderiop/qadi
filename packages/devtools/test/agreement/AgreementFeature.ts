@@ -21,6 +21,8 @@
  *   or `Changed` answer for five seeded drafts of its policy re-asked of `evaluate` on the question's true input.
  * - `matrix`: each corpus question asked as a one-candidate, one-action, one-resource matrix over the question's own ports,
  *   whose one cell is re-asked of `evaluate` for that candidate, action and resource under the same sealed environment.
+ * - `whoCan`: each corpus question asked of one `Typed` candidate, whose one row, an allow, a denial or a failure, is
+ *   re-asked of `evaluate` for the question's own subject, action and resource.
  */
 export type AgreementFeature =
   | "simulation"
@@ -32,4 +34,5 @@ export type AgreementFeature =
   | "exportTest"
   | "policyDiff"
   | "impactReplay"
-  | "matrix";
+  | "matrix"
+  | "whoCan";
