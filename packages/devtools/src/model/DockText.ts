@@ -8,7 +8,7 @@
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
  * Only what the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns, the Pins tab's labels, the export block's labels and the Diff view's labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s and the diff's are `policyDiffText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
+ * columns, the Pins tab's labels, the export block's labels, the Diff view's labels and the coverage labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s and coverage's are `coverageText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
  */
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 
@@ -161,6 +161,20 @@ export interface DockText {
     readonly loaded: string;
     readonly draft: string;
   };
+  /** The coverage controls' labels and the never-asked heading; its sentences are `coverageText`'s (ADR-QD-247, BEH-QD-1016). */
+  readonly coverage: {
+    /** The toolbar toggle, Tree view only. */
+    readonly toggle: string;
+    /** The source segment's group label, then its two buttons. */
+    readonly sourceGroup: string;
+    readonly recorded: string;
+    readonly pins: string;
+    /** The reset button, and the inline confirmation's button that keeps the counts. */
+    readonly reset: string;
+    readonly keep: string;
+    /** The Roles tab section's heading. */
+    readonly neverAsked: string;
+  };
 }
 
 /** `one` for exactly one, else `many`. */
@@ -284,5 +298,14 @@ export const dockText: DockText = {
     changedNodes: (open, count) => (open ? "Hide changed nodes" : `Show changed nodes (${count.toLocaleString("en-US")})`),
     loaded: "Loaded",
     draft: "Draft",
+  },
+  coverage: {
+    toggle: "Coverage",
+    sourceGroup: "Coverage from",
+    recorded: "Recorded decisions",
+    pins: "Asserted pins",
+    reset: "Reset coverage",
+    keep: "Keep coverage counts",
+    neverAsked: "Never asked this session",
   },
 };

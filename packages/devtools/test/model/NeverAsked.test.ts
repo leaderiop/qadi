@@ -7,7 +7,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { allOf, hasPermission, hasRole, permission, permissionKey, role } from "@qadi/core";
-import type { StoredRecord } from "@qadi/core";
+import type { Permission, StoredRecord } from "@qadi/core";
 import { Coverage, NeverAsked, neverAsked } from "../../src/model/Coverage.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
@@ -31,7 +31,7 @@ const coverageOf = (records: ReadonlyArray<StoredRecord>) =>
   });
 
 /** A decision that reached `hasPermission(p)`, the subject holding it. */
-const asking = (p: typeof read) =>
+const asking = (p: Permission) =>
   recordedAt(hasPermission(p), { subject: { id: "dave", permissions: [permissionKey(p)] }, action: p.action });
 
 describe("never asked this session", () => {
