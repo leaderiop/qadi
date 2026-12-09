@@ -2215,14 +2215,18 @@ const islandTheme: ThemeChoice = "dark";
 const islandKey: ToggleKey = { code: "KeyQ", alt: true, shift: true };
 const islandShell: ShellOptions = { placement: islandPlacement, theme: islandTheme, toggleKey: islandKey };
 const islandOptions: MountDevtoolsOptions = { shell: islandShell };
+// The sixteenth option, ADR-QD-247's test export: a dropped or renamed \`testExport\` is a compile error here.
+const islandExport: MountDevtoolsOptions = { shell: islandShell, testExport: { catalog: { module: "./catalog.ts", exportName: "catalog" } } };
 const islandHandle: DevtoolsHandle = {
   configure: (options) => {
     expect("an island handle is configured with the shell it was given", options.shell, islandShell);
+    expect("an island handle is configured with the catalog it was given", options.testExport?.catalog.exportName ?? "catalog", "catalog");
   },
   open: () => {},
   unmount: () => {},
 };
 islandHandle.configure(islandOptions);
+islandHandle.configure(islandExport);
 // The one runtime value of the island's root is run by the mount probe (check 3d); its declared signature is held here.
 const islandMount: typeof mountDevtools = (_element, options) => {
   islandHandle.configure(options);
