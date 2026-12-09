@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 12
+current_plan: 13
 status: executing
-stopped_at: Completed 125-11-PLAN.md
-last_updated: "2026-12-09T02:13:46.647Z"
+stopped_at: Completed 125-12-PLAN.md
+last_updated: "2026-12-09T02:31:06.180Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 268aa3daec245a0113376a1b9c6d6651c938f3cb
+state_head: 2cd55b29a5a91625ff135a2448ff96dbbdbede88
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 133
+  completed_plans: 134
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 12
+Current Plan: 13
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-06 (the pin session joins the dock model: pins member, bounds rows, origin commands, pins agreement member)
+Last activity: 2026-12-09 — Completed 125-12 (the goldens and the export's words: 16 goldens, exportTestText, the exportTest agreement member, nine public names)
 
-Progress: [██████░░░░] 5/9 phases (56%), 133/156 planned plans executed (phase 125: 11/34)
+Progress: [██████░░░░] 5/9 phases (56%), 134/156 planned plans executed (phase 125: 12/34)
 
 
 ## Performance Metrics
@@ -1191,6 +1191,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 133/156 planned pla
 | Phase 125 P09 | 40 min | 2 tasks | 11 files |
 | Phase 125 P10 | 62 min | 3 tasks | 7 files |
 | Phase 125 P11 | 18 min | 3 tasks | 10 files |
+| Phase 125 P12 | 22 min | 3 tasks | 29 files |
 
 ## Accumulated Context
 
@@ -2262,6 +2263,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 133/156 planned pla
 - [Phase 125]: Export catalog form resolves with catalog.resolve(catalog.ref(name)): resolve takes a name#hash ref, ref is the live policy ref. A Failed record is exportable only when the fixtures reproduce its error tag, else FailedWithoutTrace.
 - [Phase 125]: 125-11: every Decision export carries a stand-in for each of the seven unseeded replay fields; an erased resource field (the record's erased.paths) is a string stand-in; both are named stand_in_N in file order
 - [Phase 125]: 125-11: the parse property reads exported text through typescript 7's unstable/sync API over a virtual file system (no createSourceFile exists); a record-path comment is a // line, never a block comment
+- [Phase 125]: 125-12: a failing-port export is derived from the record's own port error tag (scriptedPort, fixed cause string), not a new ExportTestOptions field; NotExportableReason stays a plain string union; exportTestText verdict words are allow, deny, failure
 
 ### Pending Todos
 
@@ -2394,8 +2396,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T02:13:45.249Z
-Stopped at: Completed 125-11-PLAN.md
+Last session: 2026-12-09T02:31:05.583Z
+Stopped at: Completed 125-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
