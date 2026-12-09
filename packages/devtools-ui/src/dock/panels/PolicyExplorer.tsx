@@ -166,7 +166,7 @@ function useFocusLeavingDiff(view: Showing["view"] | undefined, focusPanel: () =
     if (was !== "Diff" || view === "Diff") return;
     const scope = root.current?.getRootNode();
     const active = scope !== undefined && "activeElement" in scope ? scope.activeElement : null;
-    if (!(active instanceof HTMLElement) || active === document.body) focusPanel();
+    if (!(active instanceof HTMLElement) || !active.isConnected || active === document.body) focusPanel();
   });
   return root;
 }
