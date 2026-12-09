@@ -252,11 +252,16 @@ const encodeEnvelope = Schema.encodeSync(PinsEnvelope);
 export const encodeStoredPins = (pins: ReadonlyArray<Pin>): string =>
   JSON.stringify(encodeEnvelope({ v: 1, pins }));
 
-/** What `makePin` answers: the pin, the refusal that the list is full, or that the question holds a value JSON cannot carry. */
+/**
+ * What a pin command answers: the pin, or the refusal that the list is full, that the question holds a
+ * value JSON cannot carry, or that the list would encode longer than `PIN_TEXT_BOUND` (only the session
+ * knows that, for it holds the list; `makePin` never answers it).
+ */
 export type PinCommandResult = Data.TaggedEnum<{
   Pinned: { readonly pin: Pin };
   Full: { readonly bound: number };
   NotJson: {};
+  TooLong: { readonly bound: number };
 }>;
 export const PinCommandResult = Data.taggedEnum<PinCommandResult>();
 

@@ -24,6 +24,7 @@
  */
 import * as Data from "effect/Data";
 import type { ReadableStore } from "./ExternalStore.ts";
+import { PIN_BOUND, PIN_TEXT_BOUND } from "./Pins.ts";
 import { WHY_NOT_BRANCH_BOUND } from "./WhyNot.ts";
 
 /**
@@ -50,11 +51,11 @@ type StoreShape = Pick<ReadableStore<unknown>, "subscribe" | "getSnapshot">;
  */
 export type StoreMembers<M> = { [K in keyof M]: M[K] extends StoreShape ? K : never }[keyof M];
 
-/** The four accumulators inside the model that report a bound and are not members of it. */
-export type ModelAccumulatorName = "pendingBatch" | "pairIndex" | "sightings" | "portCalls";
+/** The five accumulators inside the model that report a bound and are not members of it. */
+export type ModelAccumulatorName = "pendingBatch" | "pairIndex" | "sightings" | "portCalls" | "storedPins";
 
 /**
- * The name of every store the model reports: each of its members that is a store, and its four
+ * The name of every store the model reports: each of its members that is a store, and its five
  * accumulators.
  */
 export type ModelStoreName =
@@ -74,6 +75,7 @@ export type ModelStoreName =
   | "hydration"
   | "remediesGrant"
   | "whyNot"
+  | "pins"
   | "bounds"
   | ModelAccumulatorName;
 
@@ -108,6 +110,9 @@ export interface BoundsKey {
   readonly roles: number;
   /** The branches the why-not session lists for the selected denial. */
   readonly whyNotBranches: number;
+  /** The pins the list holds, and the length of the text they would be stored as. */
+  readonly pins: number;
+  readonly storedText: number;
 }
 
 const FIXED = StoreBound.Fixed();
@@ -130,6 +135,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   hydration: FIXED,
   remediesGrant: FIXED,
   whyNot: StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: key.whyNotBranches }),
+  pins: StoreBound.Ring({ capacity: PIN_BOUND, occupancy: key.pins }),
   bounds: FIXED,
   pendingBatch:
     key.pending === undefined || key.pendingBound === undefined
@@ -144,4 +150,6 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
     key.portCalls === undefined || key.portCallCapacity === undefined
       ? FIXED
       : StoreBound.Ring({ capacity: key.portCallCapacity, occupancy: key.portCalls }),
+  // The stored text against the bound `decodeStoredPins` refuses past, so a list near it reads as full.
+  storedPins: StoreBound.Ring({ capacity: PIN_TEXT_BOUND, occupancy: key.storedText }),
 });

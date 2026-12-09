@@ -40,22 +40,24 @@ import type { PolicySighting } from "./Catalogue.ts";
 import type { ExplorerSnapshot } from "./ExplorerSession.ts";
 import { callAll, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
-import { PinBadge, PinUnresolvedReason, makePin } from "./Pins.ts";
+import { PIN_TEXT_BOUND, PinBadge, PinCommandResult, PinOrigin, PinStorageRead, PinUnresolvedReason, encodeStoredPins, makePin } from "./Pins.ts";
 import type {
   Pin,
   PinAssertion,
-  PinCommandResult,
   PinExpectation,
   PinParts,
   PinStorage,
   PinStorageMode,
-  PinStorageRead,
   PinTally,
 } from "./Pins.ts";
+import { replayInput } from "./Replay.ts";
+import type { PolicyChoice } from "./SeededChoice.ts";
 import { simulate } from "./Simulation.ts";
+import type { SimulationSession } from "./SimulationSession.ts";
 import { fixtures } from "./SimulationSource.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 import type { RunLive } from "./StatedRun.ts";
+import type { TimelineEntry } from "./Timeline.ts";
 
 /** One part of a row: a badge, and what the pin's expectation makes of it. */
 interface PinPart {
@@ -82,21 +84,47 @@ export interface PinsSnapshot {
   /** What the store holds now: what it began with, then what each write or clear answered. */
   readonly storage: PinStorageRead;
   readonly mode: PinStorageMode;
+  /** The pin the Simulator is editing, from `open` until `updateFromSimulator` or another `open`; absent while none is. */
+  readonly editing?: { readonly id: number; readonly label: string };
 }
 
 /** The commands over the list; the store is read through `subscribe` and `getSnapshot`. */
 export interface PinSession extends ReadableStore<PinsSnapshot> {
-  /** Makes a pin from a question; refused, with nothing dropped, at the bound or for a value JSON cannot carry. */
+  /**
+   * Makes a pin from a question; refused, with nothing dropped, at the bound, for a value JSON cannot
+   * carry or when the list would encode longer than `PIN_TEXT_BOUND`, so the writer never stores what
+   * `decodeStoredPins` would refuse (INV-QD-490).
+   */
   readonly pin: (parts: PinParts) => PinCommandResult;
+  /**
+   * Pins the Simulator's current question, origin `Simulator`, `capturedFrom` when its source is `Live` or
+   * `Snapshot`. `undefined` while the Simulator holds no policy.
+   */
+  readonly pinSimulator: () => PinCommandResult | undefined;
+  /** Pins a logged row's replay, origin `Decision`. `undefined` for a row that carries no policy to replay. */
+  readonly pinEntry: (entry: TimelineEntry) => PinCommandResult | undefined;
+  /** Pins a gate's linked decision the way `pinEntry` does, origin `Lens`. `undefined` for a row with no policy. */
+  readonly pinGate: (entry: TimelineEntry, decisionId: string) => PinCommandResult | undefined;
+  /**
+   * Puts the pin's policy, its input and the `Fixtures` source into the Simulator and marks the pin as the one
+   * being edited. `false` for an id the list does not hold or a pin with no policy to put there.
+   */
+  readonly open: (id: number) => boolean;
+  /**
+   * Writes the Simulator's current question back into the edited pin and ends the edit. `undefined` while no
+   * pin is being edited or the Simulator holds no policy; a refused write leaves the edit as it was.
+   */
+  readonly updateFromSimulator: () => PinCommandResult | undefined;
   /**
    * Writes an edited question back to a pin, which keeps its label, origin and expectation. `undefined` for
    * an id the list does not hold.
    */
   readonly update: (id: number, parts: PinParts) => PinCommandResult | undefined;
   readonly unpin: (id: number) => void;
-  readonly expect: (id: number, expectation: PinExpectation | undefined) => void;
-  /** A blank label is refused. */
-  readonly rename: (id: number, label: string) => void;
+  /** `undefined` when nothing changed: an unknown id or the expectation the pin already has. */
+  readonly expect: (id: number, expectation: PinExpectation | undefined) => PinCommandResult | undefined;
+  /** A blank label is refused. `undefined` when nothing changed. */
+  readonly rename: (id: number, label: string) => PinCommandResult | undefined;
   /** Deletes the stored value, the one command that writes over a refused store. */
   readonly clearStored: () => void;
 }
@@ -106,6 +134,13 @@ export interface PinDeps {
   readonly storage: PinStorage;
   readonly sightings: ReadableStore<ReadonlyArray<PolicySighting>>;
   readonly explorer: ReadableStore<ExplorerSnapshot>;
+  /** The Simulator a pin is made from and opened in: its question in, and a pin's question out. */
+  readonly simulation: Pick<SimulationSession, "getSnapshot" | "choosePolicy" | "edit" | "chooseSource">;
+  /**
+   * The policies the host's catalogue declares, by name. A policy one of them names is pinned by that name, so
+   * it follows the name's newest revision; any other is held whole. Absent, every pin holds its body.
+   */
+  readonly declared?: () => Readonly<Record<string, Policy>> | undefined;
 }
 
 /** A policy and its hash, `undefined` when it has none (a policy carrying a custom predicate). */
@@ -173,6 +208,47 @@ const sameWant = (a: Want, b: Want): boolean =>
     : b._tag === "Unresolved" && Equal.equals(a.reason, b.reason);
 
 const isPolicy = Schema.is(Policy);
+
+/** The length of the text these pins are stored as. A list that cannot be encoded is not stored, so it counts for nothing. */
+export const storedLength = (pins: ReadonlyArray<Pin>): number =>
+  Result.match(Result.try({ try: () => encodeStoredPins(pins).length, catch: () => undefined }), {
+    onFailure: () => 0,
+    onSuccess: (length) => length,
+  });
+
+/**
+ * Pins kept in memory for the model's life, the storage a model built without one gets: nothing is read
+ * at the start, and what is written or held is read back through `held`.
+ */
+export const memoryPinStorage = (): PinStorage => {
+  let kept: ReadonlyArray<Pin> = [];
+  return {
+    mode: "Tab",
+    read: () => PinStorageRead.Empty(),
+    write: (pins) => {
+      kept = pins;
+      return PinStorageRead.Stored({ pins });
+    },
+    hold: (pins) => {
+      kept = pins;
+    },
+    held: () => kept,
+    clear: () => {
+      kept = [];
+      return PinStorageRead.Empty();
+    },
+  };
+};
+
+/** The policy the Simulator would run, or nothing while it holds none. */
+const choicePolicy: (choice: PolicyChoice) => Policy | undefined = Match.type<PolicyChoice>().pipe(
+  Match.tagsExhaustive({
+    Empty: () => undefined,
+    Listed: ({ value }) => value.policy,
+    Evicted: ({ value }) => value.policy,
+    Seeded: ({ policy }) => policy,
+  }),
+);
 
 /** Whether a held body still reads as a policy; a body too deep to check is not one. */
 const readable = (policy: Policy): boolean =>
@@ -344,15 +420,20 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     return row;
   };
 
+  /** The pin the Simulator is editing; a pin removed meanwhile is no longer found, so the edit ends with it (ids are never reused). */
+  let editingId: number | undefined;
+
   const build = (): PinsSnapshot => {
     const listed = slots.map(rowOf);
     const drafts = listed.flatMap(({ draft }) => (draft === undefined ? [] : [draft]));
+    const editing = slots.find(({ pin }) => pin.id === editingId)?.pin;
     return {
       rows: listed,
       tally: tallyOf(listed),
       ...(drafts.length === 0 ? {} : { draftTally: tallyOf(drafts) }),
       storage,
       mode: deps.storage.mode,
+      ...(editing === undefined ? {} : { editing: { id: editing.id, label: editing.label } }),
     };
   };
 
@@ -455,15 +536,81 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     touched = true;
   };
 
-  const replace = (id: number, change: (pin: Pin) => Pin | undefined): void => {
+  /** `TooLong` when these pins would be stored as more text than `decodeStoredPins` reads, else nothing. */
+  const refusedLength = (pins: ReadonlyArray<Pin>): PinCommandResult | undefined =>
+    storedLength(pins) > PIN_TEXT_BOUND ? PinCommandResult.TooLong({ bound: PIN_TEXT_BOUND }) : undefined;
+
+  const replace = (id: number, change: (pin: Pin) => Pin | undefined): PinCommandResult | undefined => {
     const index = slots.findIndex(({ pin }) => pin.id === id);
     const slot = slots[index];
-    if (slot === undefined) return;
+    if (slot === undefined) return undefined;
     const pin = change(slot.pin);
-    if (pin === undefined) return;
+    if (pin === undefined) return undefined;
+    const refused = refusedLength(slots.map(({ pin: held }, at) => (at === index ? pin : held)));
+    if (refused !== undefined) return refused;
     slots[index] = { ...slot, pin };
     persist();
     reconcile();
+    return PinCommandResult.Pinned({ pin });
+  };
+
+  const pin = (parts: PinParts): PinCommandResult => {
+    const made = makePin(nextId, parts, slots.length);
+    if (made._tag !== "Pinned") return made;
+    const refused = refusedLength([...slots.map(({ pin: held }) => held), made.pin]);
+    if (refused !== undefined) return refused;
+    nextId += 1;
+    slots.push(freshSlot(made.pin, deps.sightings.getSnapshot()));
+    persist();
+    reconcile();
+    return made;
+  };
+
+  const update = (id: number, parts: PinParts): PinCommandResult | undefined => {
+    const held = slots.find(({ pin: one }) => one.id === id)?.pin;
+    if (held === undefined) return undefined;
+    const made = makePin(id, { ...parts, label: held.label, origin: held.origin }, 0);
+    return made._tag === "Pinned" ? (replace(id, () => expecting(made.pin, held.expectation)) ?? made) : made;
+  };
+
+  /** The name a declared policy has, so a pin made from it follows the name's newest revision. */
+  const declaredName = (policy: Policy): string | undefined =>
+    Object.entries(deps.declared?.() ?? {}).find(([, declared]) => Equal.equals(declared, policy))?.[0];
+
+  const simulatorParts = (): PinParts | undefined => {
+    const now = deps.simulation.getSnapshot();
+    const policy = choicePolicy(now.policy);
+    return policy === undefined
+      ? undefined
+      : {
+          policy,
+          input: now.draft,
+          source: now.sourceChoice,
+          name: declaredName(policy),
+          origin: PinOrigin.Simulator(),
+          unseeded: undefined,
+        }
+  };
+
+  const entryParts = (entry: TimelineEntry, origin: (evaluationId: string) => PinOrigin): PinParts | undefined => {
+    const replay = replayInput(entry);
+    return replay._tag === "NotReplayable"
+      ? undefined
+      : {
+          policy: replay.policy,
+          input: replay.input,
+          source: "Fixtures",
+          name: declaredName(replay.policy),
+          origin: origin(replay.evaluationId),
+          unseeded: replay.unseeded.map(({ key }) => key),
+        };
+  };
+
+  /** What a pin runs against: its held body, or the newest sighting of its name. */
+  const policyOfPin = (held: Pin): Policy | undefined => {
+    if (held.policy._tag === "Inline") return bodyReads(held.policy.policy) ? held.policy.policy : undefined;
+    const { name } = held.policy;
+    return deps.sightings.getSnapshot().find(({ label }) => label === name)?.policy;
   };
 
   drain();
@@ -471,20 +618,44 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
   return {
     subscribe: store.subscribe,
     getSnapshot: store.getSnapshot,
-    pin: (parts) => {
-      const made = makePin(nextId, parts, slots.length);
-      if (made._tag !== "Pinned") return made;
-      nextId += 1;
-      slots.push(freshSlot(made.pin, deps.sightings.getSnapshot()));
-      persist();
-      reconcile();
-      return made;
+    pin,
+    pinSimulator: () => {
+      const parts = simulatorParts();
+      return parts === undefined ? undefined : pin(parts);
     },
-    update: (id, parts) => {
-      const held = slots.find(({ pin }) => pin.id === id)?.pin;
-      if (held === undefined) return undefined;
-      const made = makePin(id, { ...parts, label: held.label, origin: held.origin }, 0);
-      if (made._tag === "Pinned") replace(id, () => expecting(made.pin, held.expectation));
+    pinEntry: (entry) => {
+      const parts = entryParts(entry, (evaluationId) => PinOrigin.Decision({ evaluationId }));
+      return parts === undefined ? undefined : pin(parts);
+    },
+    pinGate: (entry, decisionId) => {
+      const parts = entryParts(entry, () => PinOrigin.Lens({ decisionId }));
+      return parts === undefined ? undefined : pin(parts);
+    },
+    update,
+    open: (id) => {
+      const held = slots.find(({ pin: one }) => one.id === id)?.pin;
+      const policy = held === undefined ? undefined : policyOfPin(held);
+      if (held === undefined || policy === undefined) return false;
+      deps.simulation.choosePolicy(policy);
+      deps.simulation.chooseSource("Fixtures");
+      deps.simulation.edit(held.input);
+      editingId = id;
+      touched = true;
+      flush();
+      return true;
+    },
+    updateFromSimulator: () => {
+      const id = editingId;
+      const parts = simulatorParts();
+      if (id === undefined || parts === undefined) return undefined;
+      // Ended first, so the one publish `update` makes already reads without it; a refused write restores it.
+      editingId = undefined;
+      const made = update(id, parts);
+      if (made?._tag !== "Pinned") {
+        editingId = id;
+        touched = true;
+        flush();
+      }
       return made;
     },
     unpin: (id) => {
@@ -497,8 +668,8 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     expect: (id, expectation) => replace(id, (pin) => (pin.expectation === expectation ? undefined : expecting(pin, expectation))),
     rename: (id, label) => {
       const named = label.trim();
-      if (named === "") return;
-      replace(id, (pin) => (pin.label === named ? undefined : { ...pin, label: named }));
+      if (named === "") return undefined;
+      return replace(id, (pin) => (pin.label === named ? undefined : { ...pin, label: named }));
     },
     clearStored: () => {
       storage = deps.storage.clear();

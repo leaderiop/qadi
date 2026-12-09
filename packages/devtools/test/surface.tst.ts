@@ -79,6 +79,8 @@ import {
   type PinBadge,
   type PinOrigin,
   type PinPolicy,
+  type PinSession,
+  type PinStorage,
   type PinStorageMode,
   type PinStorageRead,
   type PinStorageRefusal,
@@ -645,11 +647,13 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "hydration"
     | "remediesGrant"
     | "whyNot"
+    | "pins"
     | "bounds"
     | "pendingBatch"
     | "pairIndex"
     | "sightings"
     | "portCalls"
+    | "storedPins"
   >();
 });
 
@@ -657,6 +661,7 @@ test("a dock model is built in a scope from a frame option and fails with nothin
   expect(makeDockModel()).type.toBe<Effect.Effect<DockModel, never, Scope.Scope>>();
   expect<Parameters<typeof makeDockModel>>().type.toBe<[options?: DockModelOptions]>();
   expect<DockModelOptions["nextFrame"]>().type.toBe<Effect.Effect<void> | undefined>();
+  expect<DockModelOptions["pinStorage"]>().type.toBe<PinStorage | undefined>();
 });
 
 test("the why-not state is exactly no denial, ready or running, and the session is a store with three commands", () => {
@@ -682,6 +687,7 @@ test("every member of the model is a public type, so a host names what it reads 
   expect<DockModel["hydration"]>().type.toBe<ReadableStore<HydrationView>>();
   expect<DockModel["remediesGrant"]>().type.toBe<ReadableStore<RemediesGrant>>();
   expect<DockModel["whyNot"]>().type.toBe<WhyNotSession>();
+  expect<DockModel["pins"]>().type.toBe<PinSession>();
 });
 
 test("the lens is a store of its snapshot, read by two functions", () => {

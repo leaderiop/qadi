@@ -31,6 +31,7 @@ import {
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { makePinSession } from "../../src/model/PinSession.ts";
+import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { settleTurns } from "../helpers.ts";
 import { memoryStorage, partsOf } from "../pinSessionFixtures.ts";
 
@@ -51,6 +52,7 @@ describe("a pin run in a scope that holds every host service", () => {
         storage: memoryStorage().storage,
         sightings: makeExternalStore([]),
         explorer: makeExplorerSession(),
+        simulation: yield* makeSimulationSession(),
       }).pipe(
         Effect.provide(
           Layer.mergeAll(

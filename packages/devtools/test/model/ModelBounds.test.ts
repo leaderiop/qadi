@@ -21,6 +21,7 @@ import { DEFAULT_PORT_CALL_CAPACITY } from "../../src/model/PortCalls.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import { StoreBound } from "../../src/model/ModelBounds.ts";
+import { PIN_BOUND, PIN_TEXT_BOUND, encodeStoredPins } from "../../src/model/Pins.ts";
 import type {
   ModelAccumulatorName,
   ModelBounds,
@@ -65,6 +66,12 @@ const fixedRows = {
 /** The why-not row of a model with no denial selected: a ring of the branch bound with nothing listed. */
 const noDenialRow = StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: 0 });
 
+/** The pin rows of a model with no pin: the list's bound with nothing in it, and the empty envelope's text against its own. */
+const noPinRows = {
+  pins: StoreBound.Ring({ capacity: PIN_BOUND, occupancy: 0 }),
+  storedPins: StoreBound.Ring({ capacity: PIN_TEXT_BOUND, occupancy: encodeStoredPins([]).length }),
+};
+
 /** The rows of every store of a model, in the order the model writes them. */
 const ROW_NAMES: ReadonlyArray<string> = [
   "timeline",
@@ -83,11 +90,13 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "hydration",
   "remediesGrant",
   "whyNot",
+  "pins",
   "bounds",
   "pendingBatch",
   "pairIndex",
   "sightings",
   "portCalls",
+  "storedPins",
 ];
 
 /** A frame the test completes: each `nextFrame` waits on its own deferred, and `fire` completes the oldest. */
@@ -172,6 +181,7 @@ describe("the model's bounds", () => {
       assert.deepStrictEqual(model.bounds.getSnapshot(), {
         ...fixedRows,
         whyNot: noDenialRow,
+        ...noPinRows,
         timeline: StoreBound.Ring({ capacity: 5, occupancy: 3 }),
         roles: StoreBound.Mirror({ occupancy: 1 }),
         // Two guards the registry lists and one question asked.
@@ -221,6 +231,7 @@ describe("the model's bounds", () => {
       assert.deepStrictEqual(model.bounds.getSnapshot(), {
         ...fixedRows,
         whyNot: noDenialRow,
+        ...noPinRows,
         timeline: StoreBound.Ring({ capacity: 7, occupancy: 0 }),
         roles: StoreBound.Mirror({ occupancy: 0 }),
         questions: StoreBound.Mirror({ occupancy: 0 }),

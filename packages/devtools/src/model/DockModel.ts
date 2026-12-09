@@ -99,6 +99,8 @@ import {
 import { portCards, type ServicesInput, type ServicesView } from "./PortCards.ts";
 import { RemediesGrant } from "./RemediesGrant.ts";
 import { sameRole } from "./RoleTree.ts";
+import { makePinSession, memoryPinStorage, storedLength, type PinSession } from "./PinSession.ts";
+import type { Pin, PinStorage } from "./Pins.ts";
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
 import type { Source } from "./Source.ts";
@@ -339,6 +341,11 @@ export interface DockModel {
    */
   readonly whyNot: WhyNotSession;
   /**
+   * The pins (ADR-QD-247): questions kept and run again under fixtures, with the commands that make,
+   * edit and remove them. Kept in the model's `PinStorage`, or in memory for the model's life when it has none.
+   */
+  readonly pins: PinSession;
+  /**
    * The rail's snapshot: `catalogueOf` of the shown timeline and the held catalogue, recomputed
    * when either changes identity, once per change.
    */
@@ -413,6 +420,11 @@ const NO_ROLES: ReadonlyArray<Role> = [];
  */
 export interface DockModelOptions {
   readonly nextFrame?: Effect.Effect<void> | undefined;
+  /**
+   * Where the pins are kept (ADR-QD-247). Absent, in memory for the model's life, which is what a model built
+   * outside the island has; the island passes the page's own.
+   */
+  readonly pinStorage?: PinStorage | undefined;
 }
 
 /**
@@ -463,6 +475,23 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   rail.subscribe(() => explorer.setSightings(rail.getSnapshot()));
   rail.subscribe(() => simulation.setSightings(rail.getSnapshot()));
   timeline.subscribe(() => dock.setTimeline(timeline.getSnapshot(), timeline.paired()));
+  // After the rail's own listeners above, so a sightings change reaches the pins once the explorer has moved.
+  const pins = yield* makePinSession({
+    storage: options?.pinStorage ?? memoryPinStorage(),
+    sightings: rail,
+    explorer,
+    simulation,
+    declared: () => held.catalogue?.policies,
+  });
+  // The stored text's length is the pin list's, so a publish that moves no pin (a badge settling) does not encode it again.
+  let measured: ReadonlyArray<Pin> = [];
+  let storedText = storedLength(measured);
+  const storedTextOf = (listed: ReadonlyArray<Pin>): number => {
+    if (listed.length === measured.length && listed.every((one, index) => one === measured[index])) return storedText;
+    measured = listed;
+    storedText = storedLength(listed);
+    return storedText;
+  };
 
   // Forks the poll and never waits on it, so an asynchronous layer leaves it `Starting` after the build.
   const diagnosticsFeed = yield* makeDiagnosticsFeed();
@@ -576,11 +605,12 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // Built last, so it follows every store it reports: the rail moves before it on a timeline publish.
   // Each parent publishes once per change, so this is computed once per publish and never per pending record.
   const bounds = yield* makeDerivedStore({
-    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot],
+    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot, pins],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
       const log = shownReading.getSnapshot().reading.portCalls;
       const asked = questions.getSnapshot();
+      const listed = pins.getSnapshot().rows.map(({ pin }) => pin);
       return {
         entries: shown.entries.length,
         capacity: shown.capacity,
@@ -596,6 +626,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
           (QuestionsView.$is("Rows")(asked.questions) ? asked.questions.rows.length : 0),
         roles: roles.getSnapshot().list.length,
         whyNotBranches: listedBranches(whyNot.getSnapshot()),
+        pins: listed.length,
+        storedText: storedTextOf(listed),
       };
     },
     // The return type is a row for every member of the model that is a store: one added without a row does not compile.
@@ -664,6 +696,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     hydration: { subscribe: hydration.subscribe, getSnapshot: hydration.getSnapshot },
     remediesGrant: { subscribe: remediesGrant.subscribe, getSnapshot: remediesGrant.getSnapshot },
     whyNot,
+    pins,
     sightings: () => rail.getSnapshot(),
     configure,
   };

@@ -13,6 +13,7 @@ import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import type { PolicySighting } from "../../src/model/Catalogue.ts";
 import { makePinSession } from "../../src/model/PinSession.ts";
 import type { PinSession } from "../../src/model/PinSession.ts";
+import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { settleTurns } from "../helpers.ts";
 import { canRead, canReadRevised, canWrite, memoryStorage, named, partsOf } from "../pinSessionFixtures.ts";
 
@@ -32,7 +33,8 @@ const settled = (initial: ReadonlyArray<PolicySighting>) =>
     const spans: Array<Tracer.Span> = [];
     const rail = makeExternalStore(initial);
     const explorer = makeExplorerSession({ sightings: initial });
-    const session: PinSession = yield* makePinSession({ storage: memoryStorage().storage, sightings: rail, explorer }).pipe(
+    const simulation = yield* makeSimulationSession({ sightings: initial });
+    const session: PinSession = yield* makePinSession({ storage: memoryStorage().storage, sightings: rail, explorer, simulation }).pipe(
       Effect.provide(collectingTracer(spans)),
     );
     const ids: Array<number> = [];

@@ -15,6 +15,7 @@ import { PinOrigin, PinStorageRead, PinStorageRefusal } from "../../src/model/Pi
 import type { Pin } from "../../src/model/Pins.ts";
 import { makePinSession } from "../../src/model/PinSession.ts";
 import type { PinSession, PinsSnapshot } from "../../src/model/PinSession.ts";
+import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { settleTurns } from "../helpers.ts";
 import { canRead, canReadRevised, canWrite, memoryStorage, named, partsOf, pinOf, question } from "../pinSessionFixtures.ts";
 
@@ -27,8 +28,9 @@ const sessionOver = (
     const rail = makeExternalStore(sightings);
     const explorer = makeExplorerSession({ sightings });
     const { storage, calls } = memoryStorage(...stored);
-    const session = yield* makePinSession({ storage, sightings: rail, explorer });
-    return { session, rail, explorer, calls };
+    const simulation = yield* makeSimulationSession({ sightings });
+    const session = yield* makePinSession({ storage, sightings: rail, explorer, simulation });
+    return { session, rail, explorer, simulation, calls };
   });
 
 const tagsOf = (rows: PinsSnapshot["rows"]): ReadonlyArray<string> => rows.map(({ badge }) => badge._tag);
