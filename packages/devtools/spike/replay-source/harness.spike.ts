@@ -5,15 +5,21 @@
  *
  * Outside `src`, run only by `pnpm --filter @qadi/devtools spike:replay`, deleted at the verdict.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { describe, it } from "vitest";
-import { diffTraces } from "@qadi/core";
+import { allOf, anyOf, denyWhen, diffTraces, eq, hasPermission, hasResourceAttribute, hasRole, literal, obligation, obliged, permitWhen, rules } from "@qadi/core";
 import type { DecisionRecord, Policy } from "@qadi/core";
 import { changesOf } from "../../src/model/OutcomeChange.ts";
-import { negateLeaf } from "../../test/agreement/arbitraries.ts";
+import { inputArb, negateLeaf, WEAKENINGS } from "../../test/agreement/arbitraries.ts";
+import * as FastCheck from "fast-check";
+import { read as readPermission } from "../../test/helpers.ts";
 import { LEAF_QUESTIONS } from "../../test/agreement/corpus.ts";
 import {
   builtToFailQuestions,
@@ -382,6 +388,166 @@ describe("replay source: one record end to end", () => {
     const truth = await truthKindOf(record, draft, question);
     put("detail", "tracer_answer", answer._tag === "Changed" ? `Changed:${answer.kind}` : answer._tag);
     put("detail", "tracer_truth", truth.kind === undefined ? "Same" : `Changed:${truth.kind}`);
+    flush();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// S4: no second evaluator
+// ---------------------------------------------------------------------------
+
+const HERE = fileURLToPath(new URL(".", import.meta.url));
+const POLICY_WALK_SCAN = fileURLToPath(new URL("../../../../scripts/lib/policy-walk-scan.mjs", import.meta.url));
+
+/** The identifiers the house-style script's policy-walk scan counts in these sources, read as it reads them. */
+const policyWalkIdentifiers = (sources: ReadonlyArray<string>): ReadonlyArray<number> => {
+  const scratch = mkdtempSync(join(tmpdir(), "replay-spike-policy-walk-"));
+  try {
+    const names = sources.map((_, index) => `f${String(index)}.ts`);
+    sources.forEach((text, index) => writeFileSync(join(scratch, `f${String(index)}.ts`), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const out = execFileSync(process.execPath, [POLICY_WALK_SCAN, scratch, ...names], {
+      encoding: "utf8",
+      timeout: 120_000,
+    });
+    return (JSON.parse(out) as ReadonlyArray<{ readonly count: number }>).map(({ count }) => count);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+};
+
+/** Source text with comments and the text of strings blanked, so a name in either counts for nothing. */
+const codeOf = (text: string): string =>
+  text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1")
+    .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
+
+describe("replay source: S4, no second evaluator", () => {
+  it("counts policy-walk identifiers in the source module and evaluate outside the ground truth", () => {
+    const sourceText = readFileSync(join(HERE, "Source.ts"), "utf8");
+    // A planted violation the scan must count, so a count of zero is a reading and not a dead scan.
+    const planted = "export const n = foldPolicyCases(p, cases);\n";
+    const [source, control] = policyWalkIdentifiers([sourceText, planted]);
+    put("source_module", "policy_walk_identifiers", source);
+    put("detail", "policy_walk_scan_control_counts_planted_violation", control === 1);
+
+    const word = new RegExp(`\\b${["eval", "uate"].join("")}\\b`, "g");
+    const outside = readdirSync(HERE)
+      .filter((file) => file.endsWith(".ts") && file !== "truth.ts")
+      .map((file) => (codeOf(readFileSync(join(HERE, file), "utf8")).match(word) ?? []).length);
+    put(
+      "harness",
+      "evaluate_imports_outside_ground_truth",
+      outside.reduce((total, count) => total + count, 0),
+    );
+    flush();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// S5: cost
+// ---------------------------------------------------------------------------
+
+const S5_RECORDS = numberOf("S5", "records");
+const S5_RUNS = numberOf("S5", "runs");
+const S5_MAX_CHUNK = numberOf("S5", "max_chunk");
+
+const audit = obligation("audit", { level: 1 });
+
+/** One policy of the corpus' vocabulary with a table, a duty and four kinds of leaf: what a base revision looks like. */
+const BASE = rules(
+  [
+    denyWhen(hasRole("banned")),
+    permitWhen(
+      obliged(
+        audit,
+        allOf([
+          anyOf([hasRole("editor"), hasRole("admin")]),
+          hasPermission(readPermission),
+          hasResourceAttribute("status", eq(literal("open"))),
+        ]),
+      ),
+    ),
+  ],
+  { combining: "FirstApplicable" },
+);
+
+const percentile95 = (values: ReadonlyArray<number>): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(0.95 * sorted.length) - 1)] ?? 0;
+};
+
+/** `f` over the items in chunks, each timed, with a frame of `Effect.yieldNow` between chunks. */
+const chunked = <A, B>(
+  items: ReadonlyArray<A>,
+  size: number,
+  f: (item: A) => Effect.Effect<B>,
+): Effect.Effect<{ readonly done: ReadonlyArray<B>; readonly chunkMs: ReadonlyArray<number> }> =>
+  Effect.gen(function* () {
+    const done: Array<B> = [];
+    const chunkMs: Array<number> = [];
+    for (let at = 0; at < items.length; at += size) {
+      const [elapsed, part] = yield* Effect.timed(Effect.forEach(items.slice(at, at + size), f));
+      chunkMs.push(Duration.toMillis(elapsed));
+      done.push(...part);
+      yield* Effect.yieldNow;
+    }
+    return { done, chunkMs };
+  });
+
+describe("replay source: S5, 5,000 records against one draft", () => {
+  it("measures the end-to-end time and the chunk times of both passes", async () => {
+    const seed = SEEDS[0] ?? 0;
+    const inputs = FastCheck.sample(inputArb, { seed, numRuns: S5_RECORDS });
+    const questions: ReadonlyArray<SpikeQuestion> = inputs.map((input, index) => ({
+      name: `cost-${String(index)}`,
+      policy: BASE,
+      input,
+    }));
+    const records = await Promise.all(questions.map((question) => run(truthRecord(question))));
+    const draft = Option.getOrThrow(WEAKENINGS.DropAllOfPart(BASE, { subject: { id: "alice" } }));
+
+    const once = (size: number) =>
+      Effect.gen(function* () {
+        const [total, passes] = yield* Effect.timed(
+          Effect.gen(function* () {
+            const first = yield* chunked(records, size, calibrate);
+            const calibrated = first.done.filter((one) => one._tag === "Calibrated");
+            const second = yield* chunked(calibrated, size, (one) => against(one, draft));
+            return { first, second, calibrated: calibrated.length };
+          }),
+        );
+        const chunkMs = [...passes.first.chunkMs, ...passes.second.chunkMs];
+        return { totalMs: Duration.toMillis(total), p95: percentile95(chunkMs), chunks: chunkMs.length, calibrated: passes.calibrated };
+      });
+
+    // The chunk size: 25, 50 and 100 once each, the lowest p95 kept, the largest of a tie.
+    const sizes = [25, 50, 100].filter((size) => size <= S5_MAX_CHUNK);
+    const tried: Array<{ readonly size: number; readonly p95: number; readonly totalMs: number }> = [];
+    for (const size of sizes) {
+      const one = await run(once(size));
+      tried.push({ size, p95: one.p95, totalMs: one.totalMs });
+    }
+    const lowest = Math.min(...tried.map(({ p95 }) => p95));
+    const chunkSize = Math.max(...tried.filter(({ p95 }) => p95 === lowest).map(({ size }) => size));
+
+    const counted: Array<{ readonly totalMs: number; readonly p95: number; readonly chunks: number; readonly calibrated: number }> = [];
+    for (let index = 0; index < S5_RUNS; index += 1) counted.push(await run(once(chunkSize)));
+
+    const totals = counted.map(({ totalMs }) => totalMs).sort((a, b) => a - b);
+    put("median_of_3_runs", "end_to_end_median_ms", totals[Math.floor(totals.length / 2)]);
+    put("slowest_chunk", "chunk_p95_ms", Math.max(...counted.map(({ p95 }) => p95)));
+    put("harness", "chunk_size", chunkSize);
+    put("detail", "s5_chunk_sizes_tried", tried);
+    put("detail", "s5_counted_runs", counted);
+    put("detail", "s5_records", S5_RECORDS);
     flush();
   });
 });

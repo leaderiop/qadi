@@ -241,7 +241,46 @@
         100
       ],
       "tracer_answer": "Changed:verdict",
-      "tracer_truth": "Changed:verdict"
+      "tracer_truth": "Changed:verdict",
+      "policy_walk_scan_control_counts_planted_violation": true,
+      "s5_chunk_sizes_tried": [
+        {
+          "size": 25,
+          "p95": 2.183458,
+          "totalMs": 507.727375
+        },
+        {
+          "size": 50,
+          "p95": 3.960125,
+          "totalMs": 509.101083
+        },
+        {
+          "size": 100,
+          "p95": 7.056084,
+          "totalMs": 481.123917
+        }
+      ],
+      "s5_counted_runs": [
+        {
+          "totalMs": 474.909959,
+          "p95": 1.957125,
+          "chunks": 307,
+          "calibrated": 2655
+        },
+        {
+          "totalMs": 509.758792,
+          "p95": 2.260625,
+          "chunks": 307,
+          "calibrated": 2655
+        },
+        {
+          "totalMs": 477.221417,
+          "p95": 1.999542,
+          "chunks": 307,
+          "calibrated": 2655
+        }
+      ],
+      "s5_records": 5000
     },
     "HasRole": {
       "calibrated_share": 1
@@ -269,6 +308,19 @@
     },
     "HasCustom": {
       "calibrated_share": 0
+    },
+    "source_module": {
+      "policy_walk_identifiers": 0
+    },
+    "harness": {
+      "evaluate_imports_outside_ground_truth": 0,
+      "chunk_size": 25
+    },
+    "median_of_3_runs": {
+      "end_to_end_median_ms": 477.221417
+    },
+    "slowest_chunk": {
+      "chunk_p95_ms": 2.260625
     }
   }
 }
