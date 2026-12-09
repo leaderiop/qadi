@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 11
+current_plan: 12
 status: executing
-stopped_at: Completed 126-10-PLAN.md
-last_updated: "2026-12-09T23:40:39.069Z"
+stopped_at: Completed 126-11-PLAN.md
+last_updated: "2026-12-09T23:55:56.626Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 4c2fdadd5f0f605264f98d1d40ea06b9e8ea31f4
+state_head: ab0baac769eaa1b783a9339cc87b211ea60dc0e2
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 166
+  completed_plans: 167
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 11
+Current Plan: 12
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1225,6 +1225,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P08 | 7 min | 3 tasks | 7 files |
 | Phase 126 P09 | 14min | 3 tasks | 10 files |
 | Phase QD-126 P10 | 45min | 3 tasks | 29 files |
+| Phase QD-126 P11 | 20min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2342,6 +2343,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: fieldsBySubjects columns come from the allows of the chosen action and resource; an unrestricted allow adds the policy's declared fields
 - [Phase 126]: subjectsByActions and fieldsBySubjects take the question's own Resource by identity so no ResourceKey joins the surface
 - [Phase QD-126]: 126-10: MeasuredSource and MatrixOptions are public, with a surface line and a CCR-QD-568 row each; a grant's withdrawal clears the directory and the held matrix result; ADR-QD-241 carries a dated note for the matrix store
+- [Phase QD-126]: 126-11: whoCan runs decideSubjects once per chunk of 50 in the sealed environment and answers allowed, denied and failed lists; wayIn and whyNotOf are the shared readings; CustomAnsweredByDefault is stated only under fixtures; WhoCanOptions stays unpublished until the publishing plan states it in the expected surface list
 
 ### Pending Todos
 
@@ -2474,8 +2476,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T23:40:37.943Z
-Stopped at: Completed 126-10-PLAN.md
+Last session: 2026-12-09T23:55:55.219Z
+Stopped at: Completed 126-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
