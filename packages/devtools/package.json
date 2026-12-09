@@ -47,8 +47,7 @@
     "build": "tsc -b tsconfig.json",
     "prepack": "pnpm -w run build",
     "typecheck": "tsc -b tsconfig.json",
-    "test": "vitest run",
-    "spike:replay": "vitest run --config spike/replay-source/vitest.config.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@qadi/core": "workspace:^"

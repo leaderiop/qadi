@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-247                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-12-08                                                         |
 > | Status         | Accepted — amends ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-055, ADR-QD-094, ADR-QD-146, ADR-QD-234, ADR-QD-235 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
+> | Change History | 1.5 (2026-12-09): Measured: the replay-source spike's verdict, stops: HasRelationship, HasActed and HasNotActed calibrated_share 0 against >= 0.9; the other 15 measures pass (CCR-QD-561)<br>1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
 
 ---
 
@@ -508,6 +508,57 @@ results and verdict go to the owner with the measured numbers, the impact replay
 and nothing replaces the source (no other source, no partial replay, no silent drop of the requirement) without the owner's
 decision. **No criterion is retuned after a measurement.** Everything else in the phase is ordered before the spike, so a stop
 leaves pins, export, the diff and coverage complete.
+
+## Measured
+
+The replay-source spike ran in plan 125-24 and `verdict.mjs` judged it in plan 125-25, from `criteria.json` and `results.json` alone
+(neither edited after its commit, `git diff` clean against HEAD). **Verdict: `stops`.** Three S3 per-kind measures missed their
+bound; every other measure passed. No criterion was retuned. The record of the stop is `125-25-STOP.md` in the phase directory.
+
+**The source as measured.** `Source.ts`, kept as `.planning/phases/QD-125-policy-work/spike/Source.ts.txt`, built D-22's five
+steps exactly: the base seed, the recorded-leaf edits composed with `composeEdits` (the requirement enumeration is
+`remediesByPath`, `Remedies.ts`, where each requirement carries its `tracePathKey` path), calibration by an empty `diffTraces` and
+an empty `changesOf`, the draft rule (`Equal` to a recorded leaf, or `HasAction`, or `HasResourceAttribute`), `Failed`, and the
+refusals before any run (`Withheld`, `RecordedFailure`, `Erased`). Every verdict is the return of `simulate`. The spike had five
+files beside the source (`truth.ts`, the only importer of `evaluate`; `records.ts`; `harness.spike.ts`; `vitest.config.ts`;
+`tsconfig.json`) and was deleted with its package script (`spike:replay`).
+
+| Criterion | Scope | Measure | Measured | Bound | Result |
+| --------- | ----- | ------- | -------- | ----- | ------ |
+| S1 | all | `misclassified_pairs` | 0 | `== 0` | pass |
+| S1 | all | `answered_on_refused_records` | 0 | `== 0` | pass |
+| S2 | all | `uncalibrated_answered` | 0 | `== 0` | pass |
+| S2 | built_to_fail | `built_to_fail_counted` | 100 | `>= 100` | pass |
+| S3 | all | `calibrated_share` | 0.6925 | `>= 0.6` | pass |
+| S3 | HasPermission | `calibrated_share` | 1 | `>= 0.9` | pass |
+| S3 | HasRole | `calibrated_share` | 1 | `>= 0.9` | pass |
+| S3 | HasAction | `calibrated_share` | 1 | `>= 0.9` | pass |
+| S3 | HasRelationship | `calibrated_share` | 0 | `>= 0.9` | **miss** |
+| S3 | HasActed | `calibrated_share` | 0 | `>= 0.9` | **miss** |
+| S3 | HasNotActed | `calibrated_share` | 0 | `>= 0.9` | **miss** |
+| S3 | HasSignature | `calibrated_share` | 1 | `>= 0.9` | pass |
+| S3 | HasResourceAttribute | `calibrated_share` | 1 | `>= 0.9` | pass |
+| S3 | pairs | `answered_share` | 0.3310 | `>= 0.3` | pass |
+| S4 | source_module | `policy_walk_identifiers` | 0 | `== 0` | pass |
+| S4 | harness | `evaluate_imports_outside_ground_truth` | 0 | `== 0` | pass |
+| S5 | median_of_3_runs | `end_to_end_median_ms` | 477.22 | `<= 10000` | pass |
+| S5 | slowest_chunk | `chunk_p95_ms` | 2.26 | `<= 50` | pass |
+
+Records, printed and never judged: `HasAttribute` `calibrated_share` 0.6262, `HasCustom` `calibrated_share` 0, and the chosen
+`chunk_size` 25 (25, 50 and 100 were measured once each, and the smallest kept).
+
+**Why the three missed.** Not noise. A recorded decision carries no port answers, and the seed has no relationship or history rows,
+so the replay's port is unwired where the recorded one answered. A denied `HasRelationship` over a wired resolver says "subject has
+no 'owner' relation" and is determinate; the replay says "no resolver could confirm the relation" and is undetermined. An allowed
+`HasNotActed` is allowed because the history port answered "no events"; unwired, the replay denies. So `HasRelationship` and
+`HasActed` calibrate every allowed question and no denied one, and `HasNotActed` neither variant. The seed cannot say "this port
+answered nothing". (With ports left unwired in the truth as well, the same measure reads `HasRelationship` 1, `HasActed` 0.857 and
+`HasNotActed` 0, recorded in `results.json` under `detail`; it is not the judged reading, because an unwired port in the truth is not
+the corpus' own question shape.) `HasCustom` cannot be seeded at all (ADR-QD-055).
+
+**Consequence.** The impact replay (plans 26 to 29) is not executed, DVPOL-04 stays Pending, and nothing replaces the source
+without the owner's decision (the decision rule above). BEH-QD-1010 to BEH-QD-1014 and INV-QD-495 are marked stopped pending that
+decision; the 52-line stopped surface applies.
 
 ## Surface
 
