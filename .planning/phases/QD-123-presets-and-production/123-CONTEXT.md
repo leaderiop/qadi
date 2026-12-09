@@ -401,5 +401,3 @@ All decisions below were made autonomously on 2026-12-06 under the owner's stand
 - A CSP for the Next and Effect UI examples (not requested; the plain page is the strict-policy host).
 
 </deferred>
-</content>
-</invoke>

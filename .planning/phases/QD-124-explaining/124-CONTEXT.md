@@ -515,5 +515,3 @@ All decisions below were made autonomously on 2026-12-07 under the owner's stand
 - If schedule pressure appears: DVEXP-06 (D-18 to D-20) as one unit, with a deferral record; the diff stays.
 
 </deferred>
-</content>
-</invoke>

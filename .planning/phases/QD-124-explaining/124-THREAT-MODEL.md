@@ -67,5 +67,3 @@ accepted-risk entry. Decision ids (D-NN) are `124-CONTEXT.md`'s.
 | New diagnostics rows carry no erased value and no error text | Phase 120's generative exit test, extended; wire golden |
 | A paused page asks nothing and resumes on each trigger | `@qadi/devtools-ui` effect-ui tests under happy-dom; newsroom e2e |
 | Time travel is empty outside `development` | gate 14 resolving the packed package under both conditions |
-</content>
-</invoke>

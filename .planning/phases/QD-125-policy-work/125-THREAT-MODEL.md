@@ -79,5 +79,3 @@ accepted-risk entry. Decision ids (D-NN) are `125-CONTEXT.md`'s.
 | The source is sound and calibration honest, measured before it ships | spike S1 to S5, `verdict.mjs`; agreement member `impactReplay` kept as a test |
 | Every replay result shows X of Y, the window and the drops | `@qadi/devtools` sentence tests, including an empty result and an `AtLeast` total |
 | Coverage survives eviction and never says "unused" without "this session" | `@qadi/devtools` coverage test past the timeline's capacity; sentence tests |
-</content>
-</invoke>

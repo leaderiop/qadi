@@ -93,5 +93,3 @@ none. So:
   in an init script (D-15 specs 2 and 3).
 - `cssText` is CSSOM and not governed by CSP; AGENTS.md section 13b's ban on it is a house rule, not a CSP need. No change
   proposed.
-</content>
-</invoke>
