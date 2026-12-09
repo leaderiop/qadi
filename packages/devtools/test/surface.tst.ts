@@ -730,6 +730,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "pins"
     | "policyDiff"
     | "impactReplay"
+    | "matrix"
     | "coverage"
     | "bounds"
     | "pendingBatch"
@@ -738,6 +739,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "portCalls"
     | "storedPins"
     | "coverageNodes"
+    | "candidates"
   >();
 });
 

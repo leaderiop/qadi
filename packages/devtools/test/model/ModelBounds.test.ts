@@ -23,7 +23,9 @@ import { DEFAULT_PORT_CALL_CAPACITY } from "../../src/model/PortCalls.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import { StoreBound } from "../../src/model/ModelBounds.ts";
+import { CANDIDATE_BOUND } from "../../src/model/Candidates.ts";
 import { COVERAGE_NODE_BOUND, COVERAGE_REVISION_BOUND } from "../../src/model/Coverage.ts";
+import { MATRIX_CELL_BOUND } from "../../src/model/Matrix.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND, encodeStoredPins } from "../../src/model/Pins.ts";
 import { REPLAY_FLIP_BOUND } from "../../src/model/ImpactReplay.ts";
 import { DIFF_QUESTION_BOUND } from "../../src/model/PolicyDiff.ts";
@@ -77,6 +79,12 @@ const noDiffRow = StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 
 /** The replay row of a model with no result: the listed-flip bound with nothing listed. */
 const noReplayRow = StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: 0 });
 
+/** The matrix rows of a model that has asked nothing: the cell bound with no cell held, and the candidate bound with none named. */
+const noMatrixRows = {
+  matrix: StoreBound.Ring({ capacity: MATRIX_CELL_BOUND, occupancy: 0 }),
+  candidates: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: 0 }),
+};
+
 /** The coverage rows of a model that has counted no decision: both rings at their bounds with nothing in them. */
 const noCoverageRows = {
   coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: 0 }),
@@ -110,6 +118,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "pins",
   "policyDiff",
   "impactReplay",
+  "matrix",
   "coverage",
   "bounds",
   "pendingBatch",
@@ -118,6 +127,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "portCalls",
   "storedPins",
   "coverageNodes",
+  "candidates",
 ];
 
 /** A frame the test completes: each `nextFrame` waits on its own deferred, and `fire` completes the oldest. */
@@ -204,6 +214,9 @@ describe("the model's bounds", () => {
         whyNot: noDenialRow,
         policyDiff: noDiffRow,
         impactReplay: noReplayRow,
+        ...noMatrixRows,
+        // The catalogue's one role and the no-role subject: two candidates the matrix's question names.
+        candidates: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: 2 }),
         ...noPinRows,
         // The three records are one policy's one revision, whose tree is one node.
         coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: 1 }),
@@ -259,6 +272,7 @@ describe("the model's bounds", () => {
         whyNot: noDenialRow,
         policyDiff: noDiffRow,
         impactReplay: noReplayRow,
+        ...noMatrixRows,
         ...noPinRows,
         ...noCoverageRows,
         timeline: StoreBound.Ring({ capacity: 7, occupancy: 0 }),

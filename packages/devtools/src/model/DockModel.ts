@@ -107,6 +107,7 @@ import type { Grants } from "./Grants.ts";
 import { sameRole } from "./RoleTree.ts";
 import { makePinSession, memoryPinStorage, storedLength, type PinSession } from "./PinSession.ts";
 import type { Pin, PinStorage } from "./Pins.ts";
+import { makeMatrixSession, type MatrixSession } from "./MatrixSession.ts";
 import { makePolicyDiffSession, type PolicyDiffSession } from "./PolicyDiffSession.ts";
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
@@ -367,6 +368,12 @@ export interface DockModel {
    */
   readonly impactReplay: ImpactReplaySession;
   /**
+   * The permissions matrix (ADR-QD-248): the question the viewer writes, the candidates it names and one stated,
+   * cancellable run of `accessMatrix` in the sealed environment, held with what it was measured under. A run is
+   * matched to its job by identity, so an answer from a run a newer press replaced never lands.
+   */
+  readonly matrix: MatrixSession;
+  /**
    * Session coverage (ADR-QD-247): which nodes of each policy revision the recorded decisions reached, counted when a
    * record arrives so an evicted one stays counted, or what the asserted pins' last runs reach under `setSource("Pins")`.
    * `reset` starts a new window. A simulation never counts, and a model that has seen no decision reads `NoDecision`.
@@ -561,6 +568,13 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     frame: options?.nextFrame,
   });
 
+  // After the Simulator and the model's grant store it reads: a withdrawn grant reaches the matrix before the new input.
+  const { occupancy: matrixOccupancy, configure: configureMatrix, ...matrix } = yield* makeMatrixSession({
+    simulation,
+    grants,
+    frame: options?.nextFrame,
+  });
+
   // Forks the poll and never waits on it, so an asynchronous layer leaves it `Starting` after the build.
   const diagnosticsFeed = yield* makeDiagnosticsFeed();
   const shownReading = yield* makeDerivedStore({
@@ -673,7 +687,19 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // Built last, so it follows every store it reports: the rail moves before it on a timeline publish.
   // Each parent publishes once per change, so this is computed once per publish and never per pending record.
   const bounds = yield* makeDerivedStore({
-    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot, pins, diffOccupancy, replayOccupancy],
+    parents: [
+      timeline,
+      rail,
+      roles,
+      timelineFeed.drops,
+      shownReading,
+      questions,
+      whyNot,
+      pins,
+      diffOccupancy,
+      replayOccupancy,
+      matrixOccupancy,
+    ],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
       const log = shownReading.getSnapshot().reading.portCalls;
@@ -698,6 +724,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         storedText: storedTextOf(listed),
         diffCandidates: diffOccupancy.getSnapshot(),
         replayFlips: replayOccupancy.getSnapshot(),
+        matrixCells: matrixOccupancy.getSnapshot().cells,
+        matrixCandidates: matrixOccupancy.getSnapshot().candidates,
         coverageRevisions: coverage.occupancy().revisions,
         coverageNodes: coverage.occupancy().nodes,
       };
@@ -714,6 +742,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     callAll(
       [
         () => timelineFeed.configure(feedInputsOf(held).timeline),
+        // Before the rail moves the Simulator: the matrix names the catalogue's policy first, so it hears one change.
+        () => configureMatrix({ catalogue: held.catalogue }),
         () => rail.refresh(),
         () => roles.setList(held.catalogue?.roles ?? NO_ROLES),
         () => simulation.setPorts(held.ports),
@@ -776,6 +806,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     pins,
     policyDiff,
     impactReplay,
+    matrix,
     coverage: {
       subscribe: coverage.subscribe,
       getSnapshot: coverage.getSnapshot,

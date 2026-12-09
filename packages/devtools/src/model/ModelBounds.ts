@@ -27,6 +27,8 @@ import type { ReadableStore } from "./ExternalStore.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND } from "./Pins.ts";
 import { COVERAGE_NODE_BOUND, COVERAGE_REVISION_BOUND } from "./Coverage.ts";
 import { REPLAY_FLIP_BOUND } from "./ImpactReplay.ts";
+import { CANDIDATE_BOUND } from "./Candidates.ts";
+import { MATRIX_CELL_BOUND } from "./Matrix.ts";
 import { DIFF_QUESTION_BOUND } from "./PolicyDiff.ts";
 import { WHY_NOT_BRANCH_BOUND } from "./WhyNot.ts";
 
@@ -54,17 +56,18 @@ type StoreShape = Pick<ReadableStore<unknown>, "subscribe" | "getSnapshot">;
  */
 export type StoreMembers<M> = { [K in keyof M]: M[K] extends StoreShape ? K : never }[keyof M];
 
-/** The six accumulators inside the model that report a bound and are not members of it. */
+/** The seven accumulators inside the model that report a bound and are not members of it. */
 export type ModelAccumulatorName =
   | "pendingBatch"
   | "pairIndex"
   | "sightings"
   | "portCalls"
   | "storedPins"
-  | "coverageNodes";
+  | "coverageNodes"
+  | "candidates";
 
 /**
- * The name of every store the model reports: each of its members that is a store, and its six
+ * The name of every store the model reports: each of its members that is a store, and its seven
  * accumulators.
  */
 export type ModelStoreName =
@@ -87,6 +90,7 @@ export type ModelStoreName =
   | "pins"
   | "policyDiff"
   | "impactReplay"
+  | "matrix"
   | "coverage"
   | "bounds"
   | ModelAccumulatorName;
@@ -129,6 +133,9 @@ export interface BoundsKey {
   readonly diffCandidates: number;
   /** The changed decisions the replay's report lists, which `REPLAY_FLIP_BOUND` bounds; the counts beside them are exact. */
   readonly replayFlips: number;
+  /** The cells the matrix holds, which `MATRIX_CELL_BOUND` bounds, and the candidates its question names, which `CANDIDATE_BOUND` bounds. */
+  readonly matrixCells: number;
+  readonly matrixCandidates: number;
   /** The policy revisions the recorded coverage window holds, and the nodes of the largest. */
   readonly coverageRevisions: number;
   readonly coverageNodes: number;
@@ -157,6 +164,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   pins: StoreBound.Ring({ capacity: PIN_BOUND, occupancy: key.pins }),
   policyDiff: StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: key.diffCandidates }),
   impactReplay: StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: key.replayFlips }),
+  matrix: StoreBound.Ring({ capacity: MATRIX_CELL_BOUND, occupancy: key.matrixCells }),
   coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: key.coverageRevisions }),
   bounds: FIXED,
   pendingBatch:
@@ -176,4 +184,6 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   storedPins: StoreBound.Ring({ capacity: PIN_TEXT_BOUND, occupancy: key.storedText }),
   // The largest revision's tracked nodes against the per-revision bound; the revisions are the `coverage` row.
   coverageNodes: StoreBound.Ring({ capacity: COVERAGE_NODE_BOUND, occupancy: key.coverageNodes }),
+  // The candidates the matrix's question names, a directory page and typed subjects included, against the bound `candidatesOf` cuts at.
+  candidates: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: key.matrixCandidates }),
 });
