@@ -192,6 +192,42 @@ describe("the stylesheet's rules (DVISL-03, ADR-QD-242)", () => {
     expect(inset).toContain("outline-offset: -2px;");
   });
 
+  it("styles the Pins tab: a scrolling panel, a sticky raised header, spaced cards with a warn fail edge and wrapping badges", () => {
+    const rule = (selector: string) => declarationsOf(ISLAND_CSS, selector);
+
+    expect(rule(".qd-pins").get("overflow-y")).toBe("auto");
+    expect(rule(".qd-pins").get("min-height")).toBe("0");
+    expect(rule(".qd-pins-header").get("position")).toBe("sticky");
+    expect(rule(".qd-pins-header").get("top")).toBe("0");
+    expect(rule(".qd-pins-header").get("background")).toBe("var(--qd-raised)");
+    expect(rule(".qd-pins-header").get("padding")).toBe("var(--qd-space-sm)");
+    expect(rule(".qd-pins-header").get("border-bottom")).toBe("1px solid var(--qd-border)");
+    expect(rule(".qd-pins-header").get("flex-wrap")).toBe("wrap");
+    expect(rule(".qd-pins-list").get("list-style")).toBe("none");
+    expect(rule(".qd-pin").get("gap")).toBe("var(--qd-space-sm)");
+    expect(rule(".qd-pin").get("margin-bottom")).toBe("var(--qd-space-lg)");
+    expect(rule(".qd-pin--fail").get("border-left")).toBe("3px solid var(--qd-warn)");
+    expect(rule(".qd-pin-badges").get("flex-wrap")).toBe("wrap");
+    expect(rule(".qd-pin-badges").get("gap")).toBe("var(--qd-space-xs)");
+    expect(rule(".qd-pin-badges .qd-tag").get("white-space")).toBe("nowrap");
+  });
+
+  it("draws the destructive button in deny ink and border on the raised fill, and the fail edge after the card's own border", () => {
+    const destructive = declarationsOf(ISLAND_CSS, ".qd-button--destructive");
+
+    expect(destructive.get("color")).toBe("var(--qd-deny)");
+    expect(destructive.get("border-color")).toBe("var(--qd-deny)");
+    expect(destructive.get("background")).toBe("var(--qd-raised)");
+    // Same specificity as the rules it overrides, so it must come after them.
+    expect(ISLAND_CSS.indexOf(".qd-button--destructive {")).toBeGreaterThan(ISLAND_CSS.indexOf(".qd-button {"));
+    expect(ISLAND_CSS.indexOf(".qd-pin--fail {")).toBeGreaterThan(ISLAND_CSS.indexOf(".qd-insp-panel {"));
+    expect(ISLAND_CSS.indexOf(".qd-pin {")).toBeGreaterThan(ISLAND_CSS.indexOf(".qd-insp-panel {"));
+  });
+
+  it("carries no style attribute and no cssText for the Pins tab", () => {
+    expect(ISLAND_CSS).not.toMatch(/style=|cssText/);
+  });
+
   it("states the UI-SPEC typography: two weights, the heading line height, the label weight and the header tracking", () => {
     expect(ISLAND_CSS).not.toMatch(/font-weight: (500|700)/);
     for (const selector of [".qd-popover-title", ".qd-card-title", ".qd-heading", ".qd-count"]) {

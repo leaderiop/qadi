@@ -119,6 +119,30 @@ describe("the dock's light colour pairs", () => {
   }
 });
 
+/**
+ * The pairs phase 125's UI contract adds, kept apart from the table above, whose length is pinned: the Pins tab's
+ * `ok` mark is `allow` ink on a pin card's `raised` fill, a pair that table did not hold.
+ */
+const PAIRS_125: ReadonlyArray<Pair> = [
+  { name: "allow on raised", ink: "allow", ground: "raised", over: undefined, dark: "6.49", light: "5.88", least: 4.5 },
+];
+
+describe("the Pins tab's dark colour pairs", () => {
+  for (const pair of PAIRS_125) {
+    it(`dark: ${pair.name}`, () => {
+      pin(pair.name, ratioIn(DARK, pair), pair.dark, pair.least);
+    });
+  }
+});
+
+describe("the Pins tab's light colour pairs", () => {
+  for (const pair of PAIRS_125) {
+    it(`light: ${pair.name}`, () => {
+      pin(pair.name, ratioIn(LIGHT, pair), pair.light, pair.least);
+    });
+  }
+});
+
 describe("the contract's table", () => {
   it("lists twenty-eight pairs, and the CT rows pin the five dark pairs the table shares with them", () => {
     assert.strictEqual(PAIRS.length, 28);

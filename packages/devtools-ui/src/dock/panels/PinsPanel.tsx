@@ -127,7 +127,7 @@ function Card(props: CardProps): ReactElement {
       ref={node}
     >
       {renaming === undefined ? (
-        <div className="qd-strong qd-pin-label">{card.label}</div>
+        <div className="qd-strong">{card.label}</div>
       ) : (
         <div className="qd-sim-row">
           <input
