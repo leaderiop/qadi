@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 27
+current_plan: 28
 status: executing
-stopped_at: Completed 125-26-PLAN.md
-last_updated: "2026-12-09T05:20:07.082Z"
+stopped_at: Completed 125-27-PLAN.md
+last_updated: "2026-12-09T05:35:49.086Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 09b1cafc543bd9b2f3d585cef3743b9eb82ce67f
+state_head: 9ca852d358741f48080a72d907f58d4dafbeae3e
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 148
+  completed_plans: 149
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 27
+Current Plan: 28
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-26 (the replay source and the two-pass impact replay as model functions, sealed from the host)
+Last activity: 2026-12-09 — Completed 125-27 (the replay session, its words and its agreement member)
 
-Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 148/156 planned plans executed (phase 125: 26/34)
+Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 149/156 planned plans executed (phase 125: 27/34)
 
 
 ## Performance Metrics
@@ -1206,6 +1206,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 | Phase QD-125 P24 | 40 min | 3 tasks | 10 files |
 | Phase 125 P25 | 25min | 3 tasks | 12 files |
 | Phase QD-125 P26 | 9 min | 3 tasks | 6 files |
+| Phase 125 P27 | 15 min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -2293,6 +2294,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 - [Phase QD-125]: 125-24: remediesByPath shares the one requirement fold (policy-walk budget for Remedies.ts stays 4); the spike's judged readings are the stricter ones (three seeds pooled, weaker allowed/denied variant, corpus-shaped single-leaf questions); calibration is also checked by an evaluate-based oracle
 - [Phase 125]: 125-25: replay-source verdict is stops (HasRelationship, HasActed, HasNotActed calibrated_share 0 against >= 0.9); STOP file written, plans 26 to 29 skipped, owner decides
 - [Phase QD-125]: 125-26: the replay source moved unchanged from the measured candidate; impactReplayPlan takes (base, entries) and carries the Y entries; replaySeed takes a TimelineDecision; REPLAY_CHUNK is 25; an allowed HasRelationship or HasActed record that carries its resource calibrates (rules unchanged)
+- [Phase 125]: 125-27: the replay session's scope (drops total, timeline capacity) is read when a run starts and kept with its result; Cancelled.partial comes from progress; the report states a window per environment (byEnvironment)
 
 ### Pending Todos
 
@@ -2425,8 +2427,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T05:20:06.464Z
-Stopped at: Completed 125-26-PLAN.md
+Last session: 2026-12-09T05:35:48.453Z
+Stopped at: Completed 125-27-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
