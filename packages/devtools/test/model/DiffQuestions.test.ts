@@ -51,6 +51,7 @@ describe("diffQuestions, the known questions and their weakenings", () => {
           question.from === "Weakening" && question.input.subject.roles?.includes("editor") !== true,
       );
       assert.strictEqual(withoutEditor?.from, "Weakening");
+      if (withoutEditor?.from !== "Weakening") throw new Error("expected a weakening");
       assert.strictEqual(withoutEditor.subjectId, "dana");
       assert.strictEqual(withoutEditor.of, "Pin");
 
