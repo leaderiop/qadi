@@ -974,6 +974,13 @@ All decisions below were made autonomously on 2026-12-09 under the owner's stand
 9. **D-09, D-23, directory candidates and view-as as a directory subject need the who-can grant.** This narrows what a
    read-only viewer's matrix can show. It tightens rather than changes an expectation. Recommended: accept.
 
+**Owner approval, first round (2026-12-09, before planning):** the owner approved all four groups of pre-phase expectation changes this design needs:
+(1) D-01, the seal renamed: `simulate`'s shadow option `"sinkAndCache"` becomes `"sealed"` and also seals metrics (a fresh registry), the tracer (off) and logs (none); the 19 export goldens, core's seal tests and type pins, `ShippedSinkReports.test.ts`, the agreement runners and `SimulationSource.test.ts` that spell the old name change with it;
+(2) D-10, one closed `Grant` concept with a single `fetchGrant` replaces `RemediesGrant` and `fetchRemediesGrant`, and the `remediesGrant` input and store become `grants` (store-name pins change);
+(3) the tab list gains `Access` and `Sandbox` (unit tests and e2e locators), the mount options go from sixteen to seventeen with `subjects` (its type pin), the model gains the stores `matrix`, `whoCan`, `faults` and `sandboxLane` (store-name pins), and the agreement corpus gains four members;
+(4) D-22, `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui` gain a `#sandbox` package import condition (a real module under `development`, an empty one elsewhere), held by a new `sandbox-dev-only` house rule.
+A plan `<precondition>` that waits on one of these is satisfied by this record. D-18's reading of DVEXR-04 (port faults through `scriptedPort`, forced holds through a latch in the sealed environment) and D-09/D-23 (directory subjects require the who-can grant) were decided autonomously under the owner's standing instruction.
+
 </specifics>
 
 <deferred>
@@ -992,5 +999,3 @@ All decisions below were made autonomously on 2026-12-09 under the owner's stand
 - MCP `who_can` over the same model and grant route (127).
 
 </deferred>
-</content>
-</invoke>
