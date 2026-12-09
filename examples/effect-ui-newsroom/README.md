@@ -141,6 +141,12 @@ state's own key, so a subject switch reconfigures the dock, and the Guards tab's
   (the policy defaults to `hasPermission(permission)`); a production server mounts the route only when
   `allowInProduction` names `"remedies"` as well, and this one does not, so a production page's dock holds no
   remedy even for the editor (`e2e/devtools.spec.ts`, `test/devtools-routes.test.ts`).
+- **Pins and exported tests need two options naming the catalog.** `src/client/devtools.ts` hands the dock
+  `catalogue: { policies }`, so a pin of `publishArticle` is a named pin and not a copy of its JSON, and
+  `testExport: { catalog: { module: "../src/domain/policies.ts", exportName: "catalog" } }`, so `Copy as test`
+  imports that `catalog` and resolves the pin's policy by name. The pins live in the browser's `localStorage`
+  under the development dock (`sessionStorage` under the on-demand one, so a production page keeps none past its
+  tab), and `e2e/dev/policy-work.spec.ts` shows one surviving a reload.
 - **The gate registry, in development only.** The client makes one `makeGateRegistry()` and hands it to
   `decisionLayer({ gates })` and to the dock only when `import.meta.env.DEV` is true, so `pnpm dev` lists
   every mounted `Can` in the Guards tab and a production build makes no registry and says
