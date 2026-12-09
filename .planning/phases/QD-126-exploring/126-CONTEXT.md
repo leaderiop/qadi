@@ -983,6 +983,8 @@ A plan `<precondition>` that waits on one of these is satisfied by this record. 
 
 **Owner approval, second round (2026-12-09, after planning):** the owner approved the two items the planner gated: (5) the four span-count expectations of the phase-125 tests in `ImpactReplay`, `ImpactReplaySession`, `PolicyDiff` and `ReplaySeed` change, because the seal turns tracing off inside `simulate` (plan 04's precondition); (6) `@qadi/effect-ui` gains one public value, `sandboxSeamOf(gates)`, answering `undefined` outside development through `#sandbox`, and becomes an optional peer of `@qadi/devtools-ui` (plans 23 and 24's precondition; this amends D-29's "no new public name" for that package). A plan `<precondition>` that waits on one of these is satisfied by this record.
 
+**Owner approval, third round (2026-12-09, after plan 05):** (7) the two pre-phase type pins plan 05 widened to add the planned who-can route are approved: `packages/http/test/DevtoolsRouteAddress.tst.ts` pins the six-member `DevtoolsRoute` union (title "five" becomes "six"), and `packages/devtools/test/surface.tst.ts` gains `"whoCan"` in the `DevtoolsServerOptions` key list with a twin pin; (8) standing rule for the rest of this phase: a pre-phase pin that only adds a planned new member to a closed union (a key, a tag, a list entry this phase's plans prescribe), weakening nothing, is approved, and the executor records it in its SUMMARY as an owner-approved expectation change under item (8). Any other change to a pre-phase expectation is still reported, not made.
+
 </specifics>
 
 <deferred>
