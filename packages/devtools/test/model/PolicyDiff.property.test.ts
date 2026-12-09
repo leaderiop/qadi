@@ -27,7 +27,7 @@ import type { Policy } from "@qadi/core";
 import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import { AffectedSubject, policyDiff } from "../../src/model/PolicyDiff.ts";
 import type { DiffQuestion, PolicyDiff } from "../../src/model/PolicyDiff.ts";
-import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import { Grant } from "../../src/model/Grants.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import {
   ARBITRARY_SEED,
@@ -91,7 +91,7 @@ describe("P1 the diff reports every widening of the sweep and invents none (DVPO
           records: [],
           loaded,
           draft,
-          grant: RemediesGrant.NotGranted(),
+          grant: Grant.NotGranted(),
         });
         const result = yield* policyDiff(loaded, draft, set.questions, { limits: set.limits });
         const oracle: Array<Known> = [];
@@ -158,7 +158,7 @@ describe("P2 every single-step weakening of a corpus policy is found (DVPOL-03, 
             records: [],
             loaded: question.policy,
             draft: weakened.value,
-            grant: RemediesGrant.Granted(),
+            grant: Grant.Granted(),
           });
           const result = diffed(yield* policyDiff(question.policy, weakened.value, set.questions, { limits: set.limits }));
           const title = `${question.name} | ${kind}`;

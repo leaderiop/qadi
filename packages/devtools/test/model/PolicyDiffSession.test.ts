@@ -15,7 +15,8 @@ import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { makePinSession } from "../../src/model/PinSession.ts";
 import { DiffBase, makePolicyDiffSession } from "../../src/model/PolicyDiffSession.ts";
 import type { PolicyDiffState } from "../../src/model/PolicyDiffSession.ts";
-import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import { Grant } from "../../src/model/Grants.ts";
+import type { Grants } from "../../src/model/Grants.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import type { Timeline } from "../../src/model/Timeline.ts";
@@ -23,6 +24,7 @@ import { settleTurns } from "../helpers.ts";
 import { memoryStorage, partsOf } from "../pinSessionFixtures.ts";
 import { entriesOf, recorded } from "../replayFixtures.ts";
 import { sighting } from "../simulationFixtures.ts";
+import { onlyRemedies } from "../onlyRemedies.ts";
 
 const loaded: Policy = labeled("docs.edit", hasRole("editor"));
 const widened: Policy = labeled("docs.edit", anyOf([hasRole("editor"), hasRole("contractor")]));
@@ -37,7 +39,7 @@ const hashOf = (policy: Policy): string | undefined => Option.getOrUndefined(pol
 /** What a session is built over: a rail of sightings, a real explorer, simulator and pin session, and two stores. */
 const rig = (
   sightings: ReadonlyArray<PolicySighting>,
-  options: { readonly grant?: RemediesGrant; readonly frame?: Effect.Effect<void> } = {},
+  options: { readonly grant?: Grant; readonly frame?: Effect.Effect<void> } = {},
 ) =>
   Effect.gen(function* () {
     const rail = makeExternalStore(sightings);
@@ -46,17 +48,19 @@ const rig = (
     const { storage } = memoryStorage();
     const pins = yield* makePinSession({ storage, sightings: rail, explorer, simulation });
     const timeline = makeExternalStore<Timeline>({ entries: [], capacity: 500 });
-    const grant = makeExternalStore<RemediesGrant>(options.grant ?? RemediesGrant.NotGranted());
+    const grants = makeExternalStore<Grants>(onlyRemedies(options.grant ?? Grant.NotGranted()));
+    // The remedies row moves alone: a test of the diff sets the one capability it reads.
+    const grant = { set: (next: Grant) => grants.set({ ...grants.getSnapshot(), remedies: next }) };
     const session = yield* makePolicyDiffSession({
       explorer,
       sightings: rail,
       simulation,
       pins,
       timeline,
-      grant,
+      grants,
       frame: options.frame,
     });
-    return { session, rail, explorer, simulation, pins, timeline, grant };
+    return { session, rail, explorer, simulation, pins, timeline, grant, grants };
   });
 
 /** Holds `policy` in the explorer as a pasted draft. */
@@ -362,7 +366,7 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
 
   it.effect("builds a recorded question on its seed once the seed lands, so no witness names a subject the loaded policy allows", () =>
     Effect.gen(function* () {
-      const { session, explorer, timeline } = yield* rig([sighting(loaded)], { grant: RemediesGrant.Granted() });
+      const { session, explorer, timeline } = yield* rig([sighting(loaded)], { grant: Grant.Granted() });
       const omar = yield* recorded(loaded, { subject: { id: "omar", roles: ["editor"] }, action: "read" }, { evaluationId: "ev-omar" });
       timeline.set({ entries: entriesOf([omar]), capacity: 500 });
       drafting(explorer, widened);
@@ -437,7 +441,7 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
 
       timeline.set({ ...timeline.getSnapshot() });
       assert.strictEqual(session.getSnapshot(), before);
-      grant.set(RemediesGrant.NotGranted());
+      grant.set(Grant.NotGranted());
       assert.strictEqual(session.getSnapshot(), before);
       rail.set([...rail.getSnapshot()]);
       assert.strictEqual(session.getSnapshot(), before);
@@ -457,7 +461,7 @@ describe("a result is dropped when what it was measured on changes", () => {
       yield* settleTurns;
       assert.strictEqual(session.getSnapshot()._tag, "Done");
 
-      grant.set(RemediesGrant.Granted());
+      grant.set(Grant.Granted());
       const granted = planned(session.getSnapshot());
       assert.isTrue(granted.questions.synthesised);
       assert.isAbove(granted.plan.candidates, withheld.plan.candidates);
@@ -465,8 +469,22 @@ describe("a result is dropped when what it was measured on changes", () => {
       session.run();
       yield* settleTurns;
       assert.strictEqual(session.getSnapshot()._tag, "Done");
-      grant.set(RemediesGrant.NotGranted());
+      grant.set(Grant.NotGranted());
       assert.deepStrictEqual(planned(session.getSnapshot()).plan, withheld.plan);
+    }));
+
+  it.effect("a change to the whoCan grant alone leaves a finished diff exactly as it was (ADR-QD-248)", () =>
+    Effect.gen(function* () {
+      const { session, explorer, pins, grants } = yield* rig([sighting(loaded)], { grant: Grant.Granted() });
+      pins.pin(partsOf(loaded, undefined, carol));
+      drafting(explorer, widened);
+      session.run();
+      yield* settleTurns;
+      const done = session.getSnapshot();
+      assert.strictEqual(done._tag, "Done");
+
+      grants.set({ ...grants.getSnapshot(), whoCan: Grant.Granted() });
+      assert.strictEqual(session.getSnapshot(), done);
     }));
 
   it.effect("a base chosen anew, a revision chosen anew and an edited draft each interrupt a run and drop its result", () =>

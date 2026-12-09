@@ -27,7 +27,7 @@ import {
 import { makeGatesFeed, type GatesFeed, type GatesFeedInputs } from "../../src/model/GatesFeed.ts";
 import { AskedRead, RegistryRead, type AskedQuestionLike } from "../../src/model/Gates.ts";
 import type { PortCallCollector, PortCallLog } from "../../src/model/PortCalls.ts";
-import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import { Grant } from "../../src/model/Grants.ts";
 import type { Source } from "../../src/model/Source.ts";
 import { DEFAULT_TIMELINE_CAPACITY } from "../../src/model/Timeline.ts";
 import {
@@ -40,6 +40,7 @@ import { diagnosticsFeedOf, dockModelOf, gatesFeedOf, timelineFeedOf } from "../
 import { activityOf, askingIds } from "../dockModelFixtures.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
 import { decisionRecord, guard, heardOn, readPolicy, settleTurns } from "../helpers.ts";
+import { onlyRemedies } from "../onlyRemedies.ts";
 
 /**
  * One input moved alone, as a pair of inputs the feed is built on and then moved between.
@@ -880,8 +881,8 @@ describe("the dock model", () => {
       reacted: (before, after) =>
         before.tally.secondSource === 0 && after.tally.secondSource === 1 && after.ids.includes("d") && !before.ids.includes("d"),
     },
-    remediesGrant: {
-      pair: dockPair(() => ({ remediesGrant: RemediesGrant.Granted() })),
+    grants: {
+      pair: dockPair(() => ({ grants: onlyRemedies(Grant.Granted()) })),
       // The Simulator states its sweep with the remedies the grant allows, so its snapshot is a new one.
       reacted: (before, after) => before.snapshots.simulation !== after.snapshots.simulation,
     },

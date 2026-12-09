@@ -32,9 +32,10 @@ import {
   dropTotal,
   explanationTopOf,
   fetchDiagnostics,
-  fetchRemediesGrant,
+  fetchGrant,
   gateDecisionLink,
   gateLinkReason,
+  grantsOf,
   isPicking,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
@@ -107,7 +108,9 @@ import {
   type QuestionsSnapshot,
   type RawRecordJson,
   type ReadableStore,
-  type RemediesGrant,
+  type DevtoolsCapability,
+  type Grant,
+  type Grants,
   type RemedyResult,
   type RemoteDiagnostics,
   type ReplayResult,
@@ -201,6 +204,7 @@ export type {
   DropTotal,
   EditDirection,
   EditKind,
+  DevtoolsCapability,
   EvaluateAllOutcome,
   EvaluationPorts,
   EvaluationPortsLayer,
@@ -306,7 +310,8 @@ export type {
   Recovered,
   RegistryRead,
   RelationshipCall,
-  RemediesGrant,
+  Grant,
+  Grants,
   RemedyReport,
   RemedyResult,
   RemoteDiagnostics,
@@ -616,11 +621,16 @@ test("FetchDiagnosticsOptions is a url, the host's client and an optional header
   expect<Parameters<typeof fetchDiagnostics>[0]>().type.toBe<FetchDiagnosticsOptions>();
 });
 
-test("RemediesGrant is exactly granted or not granted, and the probe takes the diagnostics read's options and never fails", () => {
-  expect<RemediesGrant["_tag"]>().type.toBe<"Granted" | "NotGranted">();
-  expect<Parameters<typeof fetchRemediesGrant>[0]>().type.toBe<FetchDiagnosticsOptions>();
-  expect<ReturnType<typeof fetchRemediesGrant>>().type.toBe<Effect.Effect<RemediesGrant>>();
-  expect<DockModelInputs["remediesGrant"]>().type.toBe<RemediesGrant | undefined>();
+test("Grant is exactly granted or not granted, one row per capability, and the probe takes the diagnostics read's options and never fails", () => {
+  expect<Grant["_tag"]>().type.toBe<"Granted" | "NotGranted">();
+  expect<DevtoolsCapability>().type.toBe<"remedies" | "whoCan">();
+  expect<keyof Grants>().type.toBe<DevtoolsCapability>();
+  expect<Grants[DevtoolsCapability]>().type.toBe<Grant>();
+  expect<Parameters<typeof fetchGrant>[0]>().type.toBe<DevtoolsCapability>();
+  expect<Parameters<typeof fetchGrant>[1]>().type.toBe<FetchDiagnosticsOptions>();
+  expect<ReturnType<typeof fetchGrant>>().type.toBe<Effect.Effect<Grant>>();
+  expect<Parameters<typeof grantsOf>[0]>().type.toBe<(capability: DevtoolsCapability) => Grant>();
+  expect<DockModelInputs["grants"]>().type.toBe<Grants | undefined>();
 });
 
 test("StreamSourceOptions takes the same optional credentials as the diagnostics read", () => {
@@ -715,7 +725,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "questions"
     | "services"
     | "hydration"
-    | "remediesGrant"
+    | "grants"
     | "whyNot"
     | "pins"
     | "policyDiff"
@@ -765,7 +775,7 @@ test("every member of the model is a public type, so a host names what it reads 
   expect<DockModel["questions"]>().type.toBe<ReadableStore<QuestionsSnapshot>>();
   expect<DockModel["services"]>().type.toBe<ReadableStore<ServicesView>>();
   expect<DockModel["hydration"]>().type.toBe<ReadableStore<HydrationView>>();
-  expect<DockModel["remediesGrant"]>().type.toBe<ReadableStore<RemediesGrant>>();
+  expect<DockModel["grants"]>().type.toBe<ReadableStore<Grants>>();
   expect<DockModel["whyNot"]>().type.toBe<WhyNotSession>();
   expect<DockModel["pins"]>().type.toBe<PinSession>();
   expect<DockModel["policyDiff"]>().type.toBe<PolicyDiffSession>();

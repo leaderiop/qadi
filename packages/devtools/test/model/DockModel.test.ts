@@ -1984,7 +1984,7 @@ describe("the stores of the model", () => {
           "questions",
           "services",
           "hydration",
-          "remediesGrant",
+          "grants",
           "whyNot",
           "pins",
           "policyDiff",

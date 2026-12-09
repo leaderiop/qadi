@@ -10,7 +10,7 @@ import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import type { DiffQuestionSources } from "../../src/model/DiffQuestions.ts";
 import { AffectedSubject, policyDiff } from "../../src/model/PolicyDiff.ts";
 import type { DiffQuestion, PolicyDiff } from "../../src/model/PolicyDiff.ts";
-import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import { Grant } from "../../src/model/Grants.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { NO_CUSTOM_PREDICATE_FIELD } from "../../src/model/SimulationFields.ts";
 import { decisionRecord } from "../helpers.ts";
@@ -33,7 +33,7 @@ const sources = (over: Partial<DiffQuestionSources> = {}): DiffQuestionSources =
   records: [],
   loaded,
   draft,
-  grant: RemediesGrant.NotGranted(),
+  grant: Grant.NotGranted(),
   ...over,
 });
 
@@ -105,7 +105,7 @@ describe("diffQuestions, the order and the origins", () => {
     const withheld = diffQuestions(sources({ records })).questions;
     assert.deepStrictEqual(origins(withheld), []);
 
-    const { questions } = diffQuestions(sources({ records, grant: RemediesGrant.Granted() }));
+    const { questions } = diffQuestions(sources({ records, grant: Grant.Granted() }));
     assert.isFalse(origins(questions).includes("Recorded"));
     // The record's own subject id, action and resource, on the input the replay reads, and named as built on the record.
     const bare = questions.find((question) => question.from === "Synthesised" && question.grants.length === 0);
@@ -138,7 +138,7 @@ describe("diffQuestions, the order and the origins", () => {
   });
 });
 
-const granted = RemediesGrant.Granted();
+const granted = Grant.Granted();
 
 const synthesised = (questions: ReadonlyArray<DiffQuestion>) =>
   questions.flatMap((question) => (question.from === "Synthesised" ? [question] : []));

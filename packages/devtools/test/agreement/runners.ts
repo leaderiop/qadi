@@ -41,7 +41,7 @@ import type { PinBadge } from "../../src/model/Pins.ts";
 import { policyDiff } from "../../src/model/PolicyDiff.ts";
 import type { DiffQuestion, DiffRow, KnownOrigin } from "../../src/model/PolicyDiff.ts";
 import { remedyEdits } from "../../src/model/Remedies.ts";
-import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import { Grant } from "../../src/model/Grants.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { replaySeed } from "../../src/model/ReplaySeed.ts";
 import { simulate } from "../../src/model/Simulation.ts";
@@ -446,7 +446,7 @@ const policyDiffRows: Runner = (question) =>
       records: [],
       loaded: question.policy,
       draft,
-      grant: RemediesGrant.NotGranted(),
+      grant: Grant.NotGranted(),
     });
     const result = yield* policyDiff(question.policy, draft, set.questions, { limits: set.limits });
     if (result._tag !== "Diffed") return yield* Effect.die(`${question.name}: the diff read as ${result._tag}`);

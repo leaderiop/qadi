@@ -18,7 +18,7 @@ import { policyDiff } from "../../src/model/PolicyDiff.ts";
 import { policyDiffText } from "../../src/model/PolicyDiffText.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { replaySeed } from "../../src/model/ReplaySeed.ts";
-import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import { Grant } from "../../src/model/Grants.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { editorReads } from "../coverageFixtures.ts";
@@ -169,7 +169,7 @@ describe("the diff's recorded questions", () => {
       const seed = yield* replaySeed(seeded);
       if (seed._tag !== "Calibrated") throw new Error("expected a Calibrated seed");
       const on = (seedOf?: () => SimulationInput) =>
-        diffQuestions({ simulator: undefined, pins: [], records: [seeded], loaded, draft, grant: RemediesGrant.NotGranted(), seedOf }).questions.filter(
+        diffQuestions({ simulator: undefined, pins: [], records: [seeded], loaded, draft, grant: Grant.NotGranted(), seedOf }).questions.filter(
           ({ from }) => from === "Recorded",
         );
 
@@ -191,7 +191,7 @@ describe("the diff's recorded questions", () => {
   it.effect("asks an unseeded one, behind the grant, as a synthesised question on the replay's input, and counts the same questions", () =>
     Effect.gen(function* () {
       const { unseeded } = yield* recordedQuestions;
-      const set = diffQuestions({ simulator: undefined, pins: [], records: [unseeded], loaded: clearanceBelow, draft: hasAction("read"), grant: RemediesGrant.Granted() });
+      const set = diffQuestions({ simulator: undefined, pins: [], records: [unseeded], loaded: clearanceBelow, draft: hasAction("read"), grant: Grant.Granted() });
       const question = set.questions.find((one) => one.from === "Synthesised" && one.grants.length === 0);
       if (question === undefined) throw new Error("expected the bare synthesised question");
       const replay = replayInput(unseeded);
@@ -215,7 +215,7 @@ describe("a record whose seed does not calibrate is never named as the recorded 
       );
       assert.strictEqual((yield* replaySeed(entry))._tag, "Unreplayable");
 
-      const set = diffQuestions({ simulator: undefined, pins: [], records: [entry], loaded, draft, grant: RemediesGrant.Granted(), seedOf: () => undefined });
+      const set = diffQuestions({ simulator: undefined, pins: [], records: [entry], loaded, draft, grant: Grant.Granted(), seedOf: () => undefined });
       const result = yield* policyDiff(loaded, draft, set.questions, { limits: set.limits });
       if (result._tag !== "Diffed") throw new Error(`expected Diffed, got ${result._tag}`);
 
@@ -243,7 +243,7 @@ describe("the diff's derived questions are built from a recorded question's seed
       records: [entry],
       loaded,
       draft,
-      grant: RemediesGrant.Granted(),
+      grant: Grant.Granted(),
       seedOf: () => seed.input,
     });
     return { set, seed };

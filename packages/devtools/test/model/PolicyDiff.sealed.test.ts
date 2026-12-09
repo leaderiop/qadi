@@ -33,7 +33,7 @@ import {
 import type { Policy } from "@qadi/core";
 import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import { policyDiff } from "../../src/model/PolicyDiff.ts";
-import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import { Grant } from "../../src/model/Grants.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 
 const DIES = "a diff run reached a host port";
@@ -68,7 +68,7 @@ describe("a diff run in a scope that holds every host service", () => {
         records: [],
         loaded,
         draft,
-        grant: RemediesGrant.Granted(),
+        grant: Grant.Granted(),
       });
       assert.isTrue(set.questions.length >= 40);
       assert.isTrue(set.questions.some((question) => question.from === "Synthesised"));

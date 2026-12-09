@@ -27,12 +27,13 @@ import type { AuthSubject, Policy, StoredRecord } from "@qadi/core";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import { StoreBound } from "../../src/model/ModelBounds.ts";
-import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import { Grant } from "../../src/model/Grants.ts";
 import { entryKey } from "../../src/model/Timeline.ts";
 import { WHY_NOT_BRANCH_BOUND } from "../../src/model/WhyNot.ts";
 import { WhyNotState } from "../../src/model/WhyNotSession.ts";
 import { allow, decisionRecord, deny, failedRecord, obligationRecord, settleTurns } from "../helpers.ts";
 import { slow } from "../simulationFixtures.ts";
+import { onlyRemedies } from "../onlyRemedies.ts";
 
 // The remedy runner, counted: `verifyRemedies` is the one function that runs a remedy.
 const remedyRuns = vi.hoisted(() => ({ calls: 0, explode: false }));
@@ -334,7 +335,7 @@ describe("a source that cannot be had is a refusal in the state, and no run star
     Effect.gen(function* () {
       remedyRuns.calls = 0;
       const model = yield* makeDockModel();
-      model.configure({ remediesGrant: RemediesGrant.Granted() });
+      model.configure({ grants: onlyRemedies(Grant.Granted()) });
       selecting(
         model,
         decisionRecord({
@@ -382,7 +383,7 @@ describe("the remedy runner is reached only while the grant reads Granted", () =
     Effect.gen(function* () {
       remedyRuns.calls = 0;
       const model = yield* makeDockModel();
-      model.configure({ remediesGrant: RemediesGrant.Granted() });
+      model.configure({ grants: onlyRemedies(Grant.Granted()) });
       selecting(model, yield* deniedRecord("ev-denied"));
       model.whyNot.evaluateAll();
       yield* settledWhyNot(model);
@@ -407,7 +408,7 @@ describe("the remedy runner is reached only while the grant reads Granted", () =
     Effect.gen(function* () {
       remedyRuns.calls = 0;
       const model = yield* makeDockModel();
-      model.configure({ remediesGrant: RemediesGrant.Granted() });
+      model.configure({ grants: onlyRemedies(Grant.Granted()) });
       selecting(model, yield* deniedRecord("ev-denied"));
       const planned = readyOf(model).remedies;
       if (planned === undefined || "refused" in planned) return assert.fail("expected a remedy plan");
@@ -427,7 +428,7 @@ describe("the remedy runner is reached only while the grant reads Granted", () =
     Effect.gen(function* () {
       const { ports, tally } = slow();
       const model = yield* makeDockModel();
-      model.configure({ ports, remediesGrant: RemediesGrant.Granted() });
+      model.configure({ ports, grants: onlyRemedies(Grant.Granted()) });
       selecting(model, yield* deniedRecord("ev-denied"));
       model.whyNot.verifyRemedies();
       yield* settledWhyNot(model);
@@ -437,7 +438,7 @@ describe("the remedy runner is reached only while the grant reads Granted", () =
       const ready = readyOf(model);
       assert.deepStrictEqual([ready.remedies, ready.report, ready.stopped], [undefined, undefined, undefined]);
 
-      model.configure({ ports, remediesGrant: RemediesGrant.Granted() });
+      model.configure({ ports, grants: onlyRemedies(Grant.Granted()) });
       model.simulation.chooseSource("Live");
       model.whyNot.verifyRemedies();
       yield* settleTurns;
@@ -457,7 +458,7 @@ describe("a selection store that republishes, a withdrawn grant and a run that d
   const grantedLive = Effect.gen(function* () {
     const { ports, tally } = slow();
     const model = yield* makeDockModel();
-    model.configure({ ports, remediesGrant: RemediesGrant.Granted() });
+    model.configure({ ports, grants: onlyRemedies(Grant.Granted()) });
     selecting(model, yield* deniedRecord("ev-denied"));
     model.simulation.chooseSource("Live");
     return { model, ports, tally };
@@ -557,7 +558,7 @@ describe("a selection store that republishes, a withdrawn grant and a run that d
   it.effect("K5 a run whose engine dies returns the state to Ready with that run stopped", () =>
     Effect.gen(function* () {
       const model = yield* makeDockModel();
-      model.configure({ remediesGrant: RemediesGrant.Granted() });
+      model.configure({ grants: onlyRemedies(Grant.Granted()) });
       selecting(model, yield* deniedRecord("ev-denied"));
 
       remedyRuns.explode = true;
@@ -604,7 +605,7 @@ describe("a result is shown only under the input and the source it was measured 
     Effect.gen(function* () {
       const { ports, tally } = slow();
       const model = yield* makeDockModel();
-      model.configure({ ports, ...(options.granted ? { remediesGrant: RemediesGrant.Granted() } : {}) });
+      model.configure({ ports, ...(options.granted ? { grants: onlyRemedies(Grant.Granted()) } : {}) });
       selecting(model, yield* deniedRecord("ev-denied"));
       const entry = model.timeline.getSnapshot().entries[0];
       if (entry === undefined) throw new Error("expected the row");

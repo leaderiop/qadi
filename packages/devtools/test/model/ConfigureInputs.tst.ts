@@ -20,7 +20,7 @@ import { completeDockInputs, feedInputsOf } from "../../src/model/DockModel.ts";
 import type { DockModelInputs } from "../../src/model/DockModel.ts";
 import type { EvaluationPortsLayer } from "../../src/model/SimulationInput.ts";
 import type { PortCallCollector } from "../../src/model/PortCalls.ts";
-import type { RemediesGrant } from "../../src/model/RemediesGrant.ts";
+import type { Grants } from "../../src/model/Grants.ts";
 import type { Source } from "../../src/model/Source.ts";
 import type { GateRegistry } from "@qadi/core";
 import type { AskedQuestionLike } from "../../src/model/Gates.ts";
@@ -99,7 +99,7 @@ type DockRecord = {
   readonly reading: DiagnosticsReading | undefined;
   readonly ports: EvaluationPortsLayer | undefined;
   readonly source: Source | undefined;
-  readonly remediesGrant: RemediesGrant | undefined;
+  readonly grants: Grants | undefined;
 };
 
 test("a dock model compares ten inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
@@ -121,7 +121,7 @@ test("a dock model compares ten inputs, each present and possibly undefined, and
     reading: undefined,
     ports: undefined,
     source: undefined,
-    remediesGrant: undefined,
+    grants: undefined,
   };
   expect(whole).type.toBe<Required<DockModelInputs>>();
 
@@ -135,7 +135,7 @@ test("a dock model compares ten inputs, each present and possibly undefined, and
     questionsIntervalMillis: undefined,
     reading: undefined,
     ports: undefined,
-    remediesGrant: undefined,
+    grants: undefined,
   };
   expect(missing).type.toBe<Required<DockModelInputs>>();
 });
