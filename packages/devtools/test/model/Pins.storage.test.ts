@@ -97,6 +97,19 @@ describe("decodeStoredPins", () => {
     assert.deepStrictEqual(read(envelope(bad)), unreadable(PinStorageRefusal.Malformed()));
   });
 
+  it("refuses a list that holds an id twice, and an id the counter could not have written, as Malformed", () => {
+    const malformed = unreadable(PinStorageRefusal.Malformed());
+    const withId = (id: string): string => pinText.replace('"id":1', `"id":${id}`);
+
+    assert.deepStrictEqual(read(encodeStoredPins([pinOf(1), pinOf(1)])), malformed);
+    assert.deepStrictEqual(read(envelope(`${pinText},${withId("2")},${pinText}`)), malformed);
+    // 2^53 + 1 is read as 2^53: `max + 1` would round onto a held id.
+    for (const id of ["9007199254740992", "9007199254740993", "4503599627370497", "1.5", "0", "-1"]) {
+      assert.deepStrictEqual(read(envelope(withId(id))), malformed, id);
+    }
+    assert.deepStrictEqual(read(envelope(withId("4503599627370496"))), PinStorageRead.Stored({ pins: [{ ...pinOf(1), id: 4503599627370496 }] }));
+  });
+
   it("refuses text over PIN_TEXT_BOUND as TooLong before it is parsed", () => {
     // Not JSON past its first character: only a length check before the parse can answer TooLong.
     const long = `{${"x".repeat(PIN_TEXT_BOUND)}`;

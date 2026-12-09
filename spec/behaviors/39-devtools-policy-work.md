@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-39                                    |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
+> | Change History | 1.6 (2026-12-09): BEH-QD-994 and BEH-QD-995: a stored pin id is an integer from 1 to 2^52 and a list that repeats an id is refused whole (`Malformed`), so a list the session cannot address is never loaded (INV-QD-490, ADR-QD-247, CCR-QD-564)<br>1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
 
 _Previous: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
@@ -94,7 +94,8 @@ REQUIREMENT: There MUST be three ways in, each making a pin from a question and 
              offers no pin.
 
 REQUIREMENT: A pin's id MUST come from a counter in the pin store (no random value, AGENTS.md section 6) and MUST continue past the
-             largest id of the pins read from storage, so two pins never share an id. The list MUST be bounded by `PIN_BOUND`
+             largest id of the pins read from storage, so two pins never share an id; a stored id MUST be an integer from 1 to
+             2^52, so the counter's `+ 1` is exact and never rounds onto a held id. The list MUST be bounded by `PIN_BOUND`
              (200): a pin past the bound MUST answer `Full { bound }` with the bound stated in the announcement, and no existing
              pin MUST be dropped to make room.
 
@@ -157,7 +158,8 @@ REQUIREMENT: The island MUST keep pins under one key, `qadi:devtools-ui:pins`, s
              `PIN_TEXT_BOUND` before any parse (`TooLong`), decode only through core's `untrustedDecoder` with
              `unknownKeys: "refuse"`, the depth guard and closed literals (`NotJson`, `TooDeep`, `Malformed`, and `OtherVersion`
              for a version other than 1, answered before the strict decode so a newer build's envelope never reads as
-             malformed), and refuse a list over `PIN_BOUND` whole (`TooMany`), never trimming it. It MUST answer a value and
+             malformed), refuse a list over `PIN_BOUND` whole (`TooMany`), never trimming it, and refuse a list that holds an id twice,
+             or an id outside that range, whole (`Malformed`), because the session addresses a pin by its id. It MUST answer a value and
              MUST NOT throw, whatever the text, and `__proto__` and `constructor` keys MUST read as `Malformed` and leave
              `Object.prototype` alone.
 

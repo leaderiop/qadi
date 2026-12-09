@@ -32,6 +32,13 @@ import type { SourceChoice } from "./SimulationSource.ts";
 /** The most pins a list holds: a working set, so 200 sequential fixture runs stay under a second (ADR-QD-247). */
 export const PIN_BOUND = 200;
 
+/**
+ * The largest id a stored pin may hold. The counter starts at 1 and adds one per pin, so no run reaches the
+ * float spacing at 2^53, where `max + 1` would round onto an id already held; a stored id past this is not one
+ * the counter wrote.
+ */
+const PIN_ID_BOUND = 2 ** 52;
+
 /** The longest stored text read, checked before any parse so a forged megabytes-long value never reaches the parser. */
 export const PIN_TEXT_BOUND = 1_000_000;
 
@@ -111,7 +118,7 @@ const InputWire = Schema.Struct({
  * Closed at every level: the strict decode refuses a key it does not name.
  */
 export const PinWire = Schema.Struct({
-  id: Schema.Finite,
+  id: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: PIN_ID_BOUND })),
   label: Schema.String,
   policy: PinPolicyWire,
   input: InputWire,
@@ -225,7 +232,9 @@ const refusalOf = (refusal: UntrustedRefusal | OtherVersion): PinStorageRefusal 
  *
  * `null` is `Empty`. Text over `PIN_TEXT_BOUND` is refused before any parse; the rest goes through
  * core's `untrustedDecoder` (strict keys, depth guard), and a list over `PIN_BOUND` is refused whole
- * rather than trimmed, so no pin is lost silently.
+ * rather than trimmed, so no pin is lost silently. A list whose ids repeat is refused whole too, and an id
+ * the counter could not have written (not an integer from 1 to `PIN_ID_BOUND`) is `Malformed`: the
+ * session finds a pin by its id, so a list it cannot address is never loaded (INV-QD-490).
  */
 export const decodeStoredPins = (text: string | null): PinStorageRead => {
   if (text === null) return PinStorageRead.Empty();
@@ -237,7 +246,10 @@ export const decodeStoredPins = (text: string | null): PinStorageRead => {
     onSuccess: ({ pins }) =>
       pins.length > PIN_BOUND
         ? PinStorageRead.Unreadable({ reason: PinStorageRefusal.TooMany({ bound: PIN_BOUND }) })
-        : PinStorageRead.Stored({ pins }),
+        : // A list that holds one id twice is refused whole: the session addresses a pin by its id.
+          new Set(pins.map(({ id }) => id)).size !== pins.length
+          ? PinStorageRead.Unreadable({ reason: PinStorageRefusal.Malformed() })
+          : PinStorageRead.Stored({ pins }),
   });
 };
 

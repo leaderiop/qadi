@@ -83,6 +83,18 @@ describe("what a pin cannot run", () => {
     }));
 });
 
+describe("a list a host hands in with an id twice", () => {
+  it.effect("runs each pin once and settles both, never re-running the first slot's twin", () =>
+    Effect.gen(function* () {
+      // `decodeStoredPins` refuses such a list; the `pinStorage` seam is typed, not decoded, so the session holds its own.
+      const twin: Pin = { ...pinOf(1, partsOf(canWrite, undefined)), id: 1 };
+      const { session } = yield* sessionOver([], [PinStorageRead.Stored({ pins: [pinOf(1, partsOf(canRead, undefined)), twin] })]);
+      yield* settleTurns;
+
+      assert.deepStrictEqual(tagsOf(session.getSnapshot().rows), ["Allowed", "Denied"]);
+    }));
+});
+
 describe("an expectation", () => {
   it.effect("makes the pin an assertion, and a Failed badge is Fail for either expectation", () =>
     Effect.gen(function* () {

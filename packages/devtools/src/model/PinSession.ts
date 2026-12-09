@@ -209,7 +209,6 @@ interface Slot {
 
 /** One run to make, named by the pin and the key to measure it under. */
 interface Job {
-  readonly id: number;
   readonly kind: "current" | "draft";
   readonly want: RunKey;
 }
@@ -474,18 +473,21 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
   let draining = false;
   let running: Job | undefined;
 
-  /** Writes a finished run's badge, unless the pin or its key moved while it ran. */
+  /**
+   * Writes a finished run's badge, unless the pin or its key moved while it ran. The slot is the one holding the
+   * job's own key (each is a fresh object), never the first with the job's pin id: a list a host handed in with an
+   * id twice would otherwise be run again forever.
+   */
   const settle = (job: Job, badge: PinBadge, last?: LastRun): void => {
-    const index = slots.findIndex(({ pin }) => pin.id === job.id);
+    const index = slots.findIndex((slot) => (job.kind === "current" ? slot.want : slot.draft?.want) === job.want);
     const slot = slots[index];
     if (slot === undefined) return;
     if (job.kind === "current") {
-      if (slot.want !== job.want) return;
       const { last: _previous, ...rest } = slot;
       slots[index] = { ...rest, badge, done: true, ...(last === undefined ? {} : { last }) };
     } else {
       const draft = slot.draft;
-      if (draft === undefined || draft.want !== job.want) return;
+      if (draft === undefined) return;
       slots[index] = { ...slot, draft: { ...draft, badge, done: true } };
     }
     touched = true;
@@ -494,8 +496,8 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
   /** The first run owed, each pin's own before its draft's, in the list's order. */
   const nextJob = (): Job | undefined => {
     for (const slot of slots) {
-      if (!slot.done && slot.want._tag === "Run") return { id: slot.pin.id, kind: "current", want: slot.want };
-      if (slot.draft !== undefined && !slot.draft.done) return { id: slot.pin.id, kind: "draft", want: slot.draft.want };
+      if (!slot.done && slot.want._tag === "Run") return { kind: "current", want: slot.want };
+      if (slot.draft !== undefined && !slot.draft.done) return { kind: "draft", want: slot.draft.want };
     }
     return undefined;
   };
