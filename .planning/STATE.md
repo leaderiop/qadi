@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 125-07-PLAN.md
-last_updated: "2026-12-09T01:04:28.053Z"
+stopped_at: Completed 125-08-PLAN.md
+last_updated: "2026-12-09T01:20:49.969Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: bc52c8950ed79006eb1981151cb5b945dfd26335
+state_head: 3c1873c55531fad8e167333bd0fd2898f79a95b2
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 129
+  completed_plans: 130
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 8
+Current Plan: 9
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-09 — Completed 125-06 (the pin session joins the dock model: pins member, bounds rows, origin commands, pins agreement member)
 
-Progress: [██████░░░░] 5/9 phases (56%), 129/156 planned plans executed (phase 125: 7/34)
+Progress: [██████░░░░] 5/9 phases (56%), 130/156 planned plans executed (phase 125: 8/34)
 
 
 ## Performance Metrics
@@ -1187,6 +1187,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 129/156 planned pla
 | Phase 125 P05 | 7 min | 3 tasks | 8 files |
 | Phase 125 P06 | 14 min | 3 tasks | 17 files |
 | Phase QD-125 P07 | 22 min | 3 tasks | 14 files |
+| Phase QD-125 P08 | 80min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -2252,6 +2253,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 129/156 planned pla
 - [Phase 125]: pinsText counts an asserted list as passed + failed above zero; the strip's presence and tone stay the view's because PinTally cannot tell a pending asserted pin from a pending unasserted one
 - [Phase 125]: 125-06: a pin is named only by a policy name the host's catalogue declares (never a sighting's derived label); pin commands that grow the list refuse past PIN_TEXT_BOUND with TooLong; the pins agreement member makes 18 comparisons
 - [Phase QD-125]: 125-07: mountIsland's pins mode is a required fourth parameter (Browser for mountDevtools, Tab for mountOpened); PinStorage is built once per mount and shared by every run's model; PinStorage.write also refuses to touch a refused or unavailable store (defence in depth beside the pin session's hold)
+- [Phase QD-125]: 125-08: the strip's pins item exists only while a pin has an expectation; pinsText owns the assertion and draft words
 
 ### Pending Todos
 
@@ -2384,8 +2386,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T01:04:27.235Z
-Stopped at: Completed 125-07-PLAN.md
+Last session: 2026-12-09T01:20:49.126Z
+Stopped at: Completed 125-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

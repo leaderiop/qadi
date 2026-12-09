@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 2
 waived_count: 0
 fixed_count: 1
-total_count: 2
-last_updated: 2026-12-06T04:16:19.617Z
+total_count: 3
+last_updated: 2026-12-09T01:20:31.903Z
 ---
 
 # Broken Windows Ledger
@@ -17,6 +17,7 @@ last_updated: 2026-12-06T04:16:19.617Z
 |----|-------|------|------|------|-------------|--------|--------|-------------|-------------|
 | 1 | QD-122 | stub | packages/devtools-ui/src/dock/Shell.tsx |  | the status strip's wiring, port-call, guard and erased inputs are undefined, so it reads sink unknown, port calls unknown and no guard registry | open |  | 2026-12-06T03:15:42.695Z |  |
 | 2 | QD-122 | stub | packages/devtools-ui/src/dock/Shell.tsx |  | the tabpanel is an empty frame for every tab; plans 18, 19, 20 and 33 fill the Log, Inspector, Simulator, Guards and the remaining panels | fixed |  | 2026-12-06T03:15:48.409Z | 2026-12-06T04:16:19.617Z |
+| 3 | 125 | stub | packages/devtools-ui/src/dock/panels/PinsPanel.tsx |  | Copy as test and Export pins press handlers are no-ops until plan 13 wires the export block | open |  | 2026-12-09T01:20:31.903Z |  |
 
 ````json
 [
@@ -44,6 +45,19 @@ last_updated: 2026-12-06T04:16:19.617Z
     "reason": "",
     "recorded_at": "2026-12-06T03:15:48.409Z",
     "resolved_at": "2026-12-06T04:16:19.617Z",
+    "milestone": "v1.16"
+  },
+  {
+    "id": 3,
+    "kind": "stub",
+    "phase": "125",
+    "file": "packages/devtools-ui/src/dock/panels/PinsPanel.tsx",
+    "line": null,
+    "description": "Copy as test and Export pins press handlers are no-ops until plan 13 wires the export block",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-09T01:20:31.903Z",
+    "resolved_at": null,
     "milestone": "v1.16"
   }
 ]
