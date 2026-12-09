@@ -16,16 +16,15 @@
  * the Simulator, the pins and the timeline hold move without touching a result: it states how many
  * questions it evaluated, which is what it measured.
  *
- * **A cancelled run is partial, and says so.** Interrupting `policyDiff` yields no rows, so `stop` rebuilds
- * them from the questions that had finished, in one synchronous pass over at most the run's bound, and
- * `Cancelled.partial` is that reading with its limits stating the candidates the run was meant to cover.
- * A failed run is `RunFailed` and never a result. Package-private apart from the names the barrel lists
+ * **A cancelled run is partial, and says so.** Interrupting `policyDiff` yields no rows, so `stop` publishes
+ * the counts at once and then reads again the questions that had finished, chunked like the run, into
+ * `Cancelled.partial`, whose limits state the candidates the run was meant to cover. Until it arrives the
+ * state holds no rows, never empty lists. A failed run is `RunFailed` and never a result. Package-private apart from the names the barrel lists
  * (ADR-QD-099).
  */
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import * as Exit from "effect/Exit";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import type * as Scope from "effect/Scope";
@@ -84,7 +83,7 @@ export type DiffResult = Extract<PolicyDiff, { readonly _tag: "Diffed" }>;
  *
  * `Planned` states the cost before the run and where its questions come from; `Running` keeps the plan
  * beside the progress. `Cancelled.partial` is the rows of the questions that finished, absent when none had
- * or they could not be rebuilt, and `done` and `total` are questions. `Done` and `Cancelled` are the only
+ * or they are not read yet, and `done` and `total` are questions. `Done` and `Cancelled` are the only
  * states that hold rows, and only `Done` holds a complete reading.
  */
 export type PolicyDiffState = Data.TaggedEnum<{
@@ -352,7 +351,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     if (flow === undefined) return;
     const target = targetOf();
     if (target !== undefined && matches(flow.held, target, grantedNow())) return;
-    if (flow.stage._tag === "Running") runs.stop();
+    runs.stop();
     flow = undefined;
   };
   // Subscribed before the derived store, so it moves first and the store reads the flow it left.
@@ -385,18 +384,6 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     flow = next;
     state.refresh();
   }
-
-  /** The rows of the questions that had finished, or none when none had or the pass could not complete. */
-  const partialOf = (held: Held, stage: Extract<Stage, { readonly _tag: "Running" }>): DiffResult | undefined => {
-    if (stage.done === 0) return undefined;
-    // shortcut: one synchronous pass over at most DIFF_QUESTION_BOUND questions under fixtures, with no
-    // frame between chunks; upgrade to a chunked pass if a stop is measured over one frame.
-    const exit = Effect.runSyncExit(
-      policyDiff(held.loaded, held.draft, stage.questions.slice(0, stage.done), { frame: Effect.void, limits: stage.limits }),
-    );
-    if (!Exit.isSuccess(exit) || exit.value._tag !== "Diffed") return undefined;
-    return { ...exit.value, limits: partialLimits(exit.value.limits, stage.plan) };
-  };
 
   return {
     subscribe: state.subscribe,
@@ -450,9 +437,26 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       if (current === undefined || current.stage._tag !== "Running") return;
       const { held } = current;
       const stage = current.stage;
-      setFlow({
-        held,
-        stage: { _tag: "Cancelled", partial: partialOf(held, stage), done: stage.done, total: stage.total },
+      setFlow({ held, stage: { _tag: "Cancelled", partial: undefined, done: stage.done, total: stage.total } });
+      if (stage.done === 0) return;
+      // The rows of the questions that finished are read again, chunked and off the paint path like the run:
+      // interrupting `policyDiff` leaves none, and until they arrive the cancelled run shows counts only.
+      runs.start({
+        starting: () => {},
+        engine: (live) =>
+          policyDiff(held.loaded, held.draft, stage.questions.slice(0, stage.done), {
+            frame: deps.frame,
+            limits: stage.limits,
+          }).pipe(
+            Effect.map(
+              live.guard((diff) => {
+                const now = flow;
+                if (diff._tag !== "Diffed" || now === undefined || now.held !== held || now.stage._tag !== "Cancelled") return;
+                const partial: DiffResult = { ...diff, limits: partialLimits(diff.limits, stage.plan) };
+                setFlow({ held, stage: { ...now.stage, partial } });
+              }),
+            ),
+          ),
       });
     },
     compareWith: (hash) => {
