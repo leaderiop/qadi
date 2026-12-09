@@ -142,4 +142,27 @@ describe("the dock's own words are built from the values they are given", () => 
     expect(diff.subjects(false, 1200)).toBe("Show all 1,200 subjects");
     expect(diff.explanations(false)).toBe(dockText.changes.disclosure(false));
   });
+
+  it("the coverage labels are the UI-SPEC's, and the word `unused` is nowhere in them", () => {
+    const { coverage } = dockText;
+    const labels = [
+      coverage.toggle,
+      coverage.sourceGroup,
+      coverage.recorded,
+      coverage.pins,
+      coverage.reset,
+      coverage.keep,
+      coverage.neverAsked,
+    ];
+    expect(labels).toEqual([
+      "Coverage",
+      "Coverage from",
+      "Recorded decisions",
+      "Asserted pins",
+      "Reset coverage",
+      "Keep coverage counts",
+      "Never asked this session",
+    ]);
+    expect(labels.filter((label) => /unused/i.test(label))).toEqual([]);
+  });
 });

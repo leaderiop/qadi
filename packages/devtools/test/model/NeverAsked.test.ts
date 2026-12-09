@@ -6,9 +6,9 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { hasPermission, permission, permissionKey, role } from "@qadi/core";
+import { allOf, hasPermission, hasRole, permission, permissionKey, role } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
-import { NeverAsked, neverAsked } from "../../src/model/Coverage.ts";
+import { Coverage, NeverAsked, neverAsked } from "../../src/model/Coverage.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import { recordedAt } from "../coverageFixtures.ts";
@@ -56,6 +56,72 @@ describe("never asked this session", () => {
       const listed = neverAsked(coverage, [editor]);
       assert.isTrue(NeverAsked.$is("Listed")(listed));
       if (NeverAsked.$is("Listed")(listed)) assert.notInclude(listed.permissions, permissionKey(read));
+    }),
+  );
+
+  it.effect("no declared role is NoDeclaredRoles, and a window with no decision is NoDecision", () =>
+    Effect.gen(function* () {
+      const counted = yield* coverageOf([yield* asking(read)]);
+
+      assert.deepStrictEqual(neverAsked(counted, []), NeverAsked.NoDeclaredRoles());
+      assert.deepStrictEqual(neverAsked(Coverage.NoDecision({ source: "Recorded" }), [editor]), NeverAsked.NoDecision());
+      assert.deepStrictEqual(neverAsked(Coverage.NoDecision({ source: "Recorded" }), []), NeverAsked.NoDeclaredRoles());
+    }),
+  );
+
+  it.effect("every declared permission asked leaves two empty lists", () =>
+    Effect.gen(function* () {
+      const both = yield* recordedAt(allOf([hasPermission(read), hasPermission(write)]), {
+        subject: { id: "dave", permissions: [permissionKey(read), permissionKey(write)] },
+        action: "read",
+      });
+      const coverage = yield* coverageOf([both]);
+
+      assert.deepStrictEqual(neverAsked(coverage, [editor]), NeverAsked.Listed({ permissions: [], roles: [] }));
+    }),
+  );
+
+  it.effect("a role a hasRole leaf named is not listed though none of its permissions was asked, and its permissions still are", () =>
+    Effect.gen(function* () {
+      const coverage = yield* coverageOf([
+        yield* recordedAt(hasRole("auditor"), { subject: { id: "erin", roles: ["auditor"] }, action: "read" }),
+      ]);
+
+      assert.deepStrictEqual(
+        neverAsked(coverage, [auditor]),
+        NeverAsked.Listed({ permissions: ["log:read"], roles: [] }),
+      );
+    }),
+  );
+
+  it.effect("a role one of whose inherited permissions was asked is not listed, and a role with none asked counts its flattened permissions", () =>
+    Effect.gen(function* () {
+      const lead = role({ name: "lead", permissions: [logRead], inherits: [editor] });
+      const coverage = yield* coverageOf([yield* asking(write)]);
+
+      assert.deepStrictEqual(
+        neverAsked(coverage, [lead, auditor, editor]),
+        NeverAsked.Listed({ permissions: ["doc:read", "log:read"], roles: [{ name: "auditor", permissions: 1 }] }),
+      );
+    }),
+  );
+
+  it.effect("both lists are in code-unit order whatever the order of the catalogue", () =>
+    Effect.gen(function* () {
+      const zed = role({ name: "Zed", permissions: [permission("z", "go")] });
+      const ann = role({ name: "ann", permissions: [permission("a", "go")] });
+      const coverage = yield* coverageOf([yield* asking(read)]);
+
+      assert.deepStrictEqual(
+        neverAsked(coverage, [ann, zed]),
+        NeverAsked.Listed({
+          permissions: ["a:go", "z:go"],
+          roles: [
+            { name: "Zed", permissions: 1 },
+            { name: "ann", permissions: 1 },
+          ],
+        }),
+      );
     }),
   );
 });
