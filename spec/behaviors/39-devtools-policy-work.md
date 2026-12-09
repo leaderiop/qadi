@@ -996,7 +996,8 @@ REQUIREMENT: A change of the draft, the base, the revision chosen or the remedie
              the questions gone and the questions new, compared by what they ask; zero while the result still answers every question
              asked now), so the view can offer a re-run in place of dropping what was measured. The session MUST build its plan only
              when its state is read or listened to, never on a timeline tick alone, and `ModelBounds` MUST read its occupancy
-             without forcing one. Focus MUST move to the summary when a run completes
+             without forcing one: the held result or run's questions, else the plan built for the inputs as they stand, and none once an
+             input has moved since (never a count the inputs have left behind). Focus MUST move to the summary when a run completes
              from a press in the panel, which also announces it. Every sentence MUST be a member of `policyDiffText` or
              `dockText.diff`; the island paints them.
 

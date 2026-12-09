@@ -601,6 +601,15 @@ describe("the model's bounds", () => {
       assert.strictEqual(state.plan.candidates, 30);
       assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 30 }));
 
+      // A pin added with nothing listening to the diff: the plan is not built again for it, and the row never keeps the old count.
+      model.simulation.edit({ subject: { id: "user-extra", roles: ["contractor"] }, action: "read" });
+      model.pins.pinSimulator();
+      assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 }));
+      const rebuilt = model.policyDiff.getSnapshot();
+      if (rebuilt._tag !== "Planned") throw new Error(`expected Planned, read ${rebuilt._tag}`);
+      assert.strictEqual(rebuilt.plan.candidates, 32);
+      assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 32 }));
+
       model.explorer.choose(loaded);
       yield* settleTurns;
       assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 }));

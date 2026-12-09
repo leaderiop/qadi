@@ -333,6 +333,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       }
       if (seedsPending === 0) {
         seedGeneration += 1;
+        publishOccupancy();
         state.refresh();
       }
       yield* deps.frame ?? Effect.yieldNow;
@@ -365,24 +366,27 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       }
     | undefined;
 
+  /** The plan built for exactly the inputs `target` has now, or none when something it is built from moved since. */
+  const builtFor = (target: Target): Planning | undefined =>
+    planned !== undefined &&
+    planned.seeds === seedGeneration &&
+    planned.loaded === target.loaded &&
+    planned.draft === target.draft &&
+    planned.simulator === simulatorQuestion() &&
+    planned.entries === deps.timeline.getSnapshot().entries &&
+    planned.grant._tag === deps.grant.getSnapshot()._tag &&
+    sameList(planned.pins, deps.pins.getSnapshot().rows.map(({ pin }) => pin))
+      ? planned.value
+      : undefined;
+
   /** The questions a target would run now, recomputed only when something they are built from moved. */
   const planning = (target: Target): Planning => {
+    const built = builtFor(target);
+    if (built !== undefined) return built;
     const simulator = simulatorQuestion();
     const pins = deps.pins.getSnapshot().rows.map(({ pin }) => pin);
     const { entries } = deps.timeline.getSnapshot();
     const grant = deps.grant.getSnapshot();
-    if (
-      planned !== undefined &&
-      planned.seeds === seedGeneration &&
-      planned.loaded === target.loaded &&
-      planned.draft === target.draft &&
-      planned.simulator === simulator &&
-      planned.entries === entries &&
-      planned.grant._tag === grant._tag &&
-      sameList(planned.pins, pins)
-    ) {
-      return planned.value;
-    }
     // Only on a miss: a hit means the entries are the ones whose records were already asked.
     requestSeeds(entries, target.loaded);
     const set = diffQuestions({
@@ -440,15 +444,16 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     if (flow?.stage._tag === "Running") setFlow({ held: flow.held, stage: { _tag: "RunFailed", error: "Defect" } });
   });
 
-  /** How many questions the state holds, read without computing it: a plan nothing has asked for is not built for this. */
+  /**
+   * How many questions the session holds now, read without computing the state: a held result or run, else the plan
+   * built for the inputs as they stand, and none when an input has moved since the last build (a timeline tick builds
+   * nothing, and the next read of the state builds it again). It is never a count the inputs have left behind.
+   */
   const occupied = makeExternalStore(0);
-  function publishOccupancy(): void {
-    // A plan counts only while it is the plan of the pair now compared.
+  const publishOccupancy = (): void => {
     const target = flow === undefined ? targetOf() : undefined;
-    const last = planned;
-    const current = last !== undefined && target?.loaded === last.loaded && target.draft === last.draft;
-    occupied.set(occupancyOf(flow?.stage, current ? last.value.plan.candidates : 0));
-  }
+    occupied.set(occupancyOf(flow?.stage, (target === undefined ? undefined : builtFor(target))?.plan.candidates ?? 0));
+  };
 
   /**
    * Drops a result or a run that no longer describes what is compared: another draft, base, revision or
@@ -471,6 +476,10 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
   deps.explorer.subscribe(sync);
   deps.sightings.subscribe(sync);
   deps.grant.subscribe(sync);
+
+  for (const parent of [deps.explorer, deps.sightings, deps.simulation, deps.pins, deps.timeline, deps.grant]) {
+    parent.subscribe(publishOccupancy);
+  }
 
   const state = yield* makeDerivedStore({
     parents: [deps.explorer, deps.sightings, deps.simulation, deps.pins, deps.timeline, deps.grant],

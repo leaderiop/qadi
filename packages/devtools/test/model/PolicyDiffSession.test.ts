@@ -692,21 +692,30 @@ describe("what the session plans, and when (BEH-QD-1009)", () => {
       assert.strictEqual(session.policies(), undefined);
     }));
 
-  it.effect("a state nothing reads is not planned: a timeline tick with no listener builds no plan", () =>
+  it.effect("the occupancy is never a count the inputs have left behind: a tick with nothing listening reads none until the state is read again", () =>
     Effect.gen(function* () {
       const { session, explorer, timeline, pins } = yield* rig([sighting(loaded)]);
       pins.pin(partsOf(loaded, undefined, carol));
       drafting(explorer, widened);
-      const before = session.occupancy.getSnapshot();
-      assert.strictEqual(before, 0);
-
-      timeline.set({ entries: [], capacity: 500 });
-      timeline.set({ entries: [], capacity: 500 });
-      // Nothing computed the plan, so the occupancy still reads what was held.
       assert.strictEqual(session.occupancy.getSnapshot(), 0);
 
       const read = planned(session.getSnapshot());
+      assert.isAbove(read.plan.candidates, 0);
       assert.strictEqual(session.occupancy.getSnapshot(), read.plan.candidates);
+
+      // A pin the plan was not built for: the old count is not current, and nothing was built to replace it.
+      pins.pin(partsOf(loaded, undefined, { subject: { id: "erin", roles: ["auditor"] }, action: "read" }));
+      assert.strictEqual(session.occupancy.getSnapshot(), 0);
+      timeline.set({ entries: [], capacity: 500 });
+      assert.strictEqual(session.occupancy.getSnapshot(), 0);
+
+      const again = planned(session.getSnapshot());
+      assert.isAbove(again.plan.candidates, read.plan.candidates);
+      assert.strictEqual(session.occupancy.getSnapshot(), again.plan.candidates);
+
+      // A notification that moved nothing leaves the count that is current.
+      timeline.set({ ...timeline.getSnapshot() });
+      assert.strictEqual(session.occupancy.getSnapshot(), again.plan.candidates);
     }));
 
   it.effect("a draft edited while a run is in flight stops the run: no chunk runs after it", () =>
