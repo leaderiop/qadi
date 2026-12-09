@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 31
+current_plan: 32
 status: executing
-stopped_at: Completed 125-30-PLAN.md
-last_updated: "2026-12-09T08:50:38.761Z"
+stopped_at: Completed 125-31-PLAN.md
+last_updated: "2026-12-09T09:04:54.165Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: f9f4e349a8b14430dfef79ab9539cf97ae70429b
+state_head: 735b4060409e5961f8d59131ef619bef7b3d66a9
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 152
+  completed_plans: 153
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 31
+Current Plan: 32
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-30 (gate 14 runs every published value and the testExport option from the tarball; devtools mutation 91.88, devtools-ui 89.29)
+Last activity: 2026-12-09 — Completed 125-31 (the Effect UI newsroom's dock pins, exports, diffs, covers and replays in Chromium: 44 newsroom specs, Next 39+5 from the 3299/3298 copy, plain page 35)
 
-Progress: [██████░░░░] 5/9 phases, 152/156 planned plans executed (phase 125: 30/34)
+Progress: [██████░░░░] 5/9 phases, 153/156 planned plans executed (phase 125: 31/34)
 
 
 ## Performance Metrics
@@ -1210,6 +1210,7 @@ Progress: [██████░░░░] 5/9 phases, 152/156 planned plans exe
 | Phase QD-125 P28 | 25 min | 3 tasks | 27 files |
 | Phase 125 P29 | 11 min | 3 tasks | 10 files |
 | Phase 125 P30 | 130 min | 3 tasks | 6 files |
+| Phase 125 P31 | 35 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2304,6 +2305,8 @@ Progress: [██████░░░░] 5/9 phases, 152/156 planned plans exe
 - [Phase QD-125]: The ten replay types public signatures carry are exported; the surface compare is 81 ADDED lines (the stopped file stays 59)
 - [Phase 125]: 125-29: the replay section stands on the replay session's own state, rendered last in the Diff view; its scope block shows for Empty, Cancelled, RunFailed and Done; the failed line is its own disclosure button; impactReplayText gained runFailed
 - [Phase 125]: 125-30: StructuralChange is type-only so gate 14 compiles it by a typed read; the devtools mutation run disables type checks on packages/devtools/src only (the export goldens are compared byte for byte)
+- [Phase 125]: 125-31: the newsroom's dock is handed catalogue: { policies } as well as testExport, so a pinned policy is named and exports in catalog form
+- [Phase 125]: 125-31: the replay and coverage e2e read counts from the dock (the log is every spec's); coverage resets its window first, replay flips with not(editor)
 
 ### Pending Todos
 
@@ -2436,8 +2439,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T08:50:37.926Z
-Stopped at: Completed 125-30-PLAN.md
+Last session: 2026-12-09T09:04:53.535Z
+Stopped at: Completed 125-31-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
