@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 25
+current_plan: 26
 status: executing
-stopped_at: Completed 125-24-PLAN.md
-last_updated: "2026-12-09T04:58:47.126Z"
+stopped_at: "Completed 125-25-PLAN.md (verdict: stops)"
+last_updated: "2026-12-09T05:04:19.728Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 3063da841f5b84ee51b8cf5acb4ef5d2635bd05c
+state_head: e0904c7416db16c6663ccb3462a041d8ab8502fe
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 146
+  completed_plans: 147
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 25
+Current Plan: 26
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-09 — Completed 125-23 (coverage on the policy tree and its row, the Roles tab's never-asked section, the plain page's toolbar height pin)
 
-Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 146/156 planned plans executed (phase 125: 24/34)
+Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 147/156 planned plans executed (phase 125: 25/34)
 
 
 ## Performance Metrics
@@ -1204,6 +1204,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 | Phase 125 P22 | 13 min | 3 tasks | 10 files |
 | Phase 125 P23 | 28 min | 3 tasks | 17 files |
 | Phase QD-125 P24 | 40 min | 3 tasks | 10 files |
+| Phase 125 P25 | 25min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -2289,6 +2290,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 - [Phase 125]: 125-22: neverAsked reads only each reached leaf's kept requirement (kind and key); a role is asked by a HasRole leaf or any asked flattened permission; coverage wording says this session and may still be used elsewhere, never unused
 - [Phase 125]: 125-23: a node past the coverage bound carries no mark; Reset coverage is offered only while the recorded window has counted something; the Pins source is put back to Recorded when the toggle goes off or the explorer unmounts
 - [Phase QD-125]: 125-24: remediesByPath shares the one requirement fold (policy-walk budget for Remedies.ts stays 4); the spike's judged readings are the stricter ones (three seeds pooled, weaker allowed/denied variant, corpus-shaped single-leaf questions); calibration is also checked by an evaluate-based oracle
+- [Phase 125]: 125-25: replay-source verdict is stops (HasRelationship, HasActed, HasNotActed calibrated_share 0 against >= 0.9); STOP file written, plans 26 to 29 skipped, owner decides
 
 ### Pending Todos
 
@@ -2421,8 +2423,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T04:58:46.511Z
-Stopped at: Completed 125-24-PLAN.md
+Last session: 2026-12-09T05:04:19.093Z
+Stopped at: Completed 125-25-PLAN.md (verdict: stops)
 Resume file: None
 
 ## Operator Next Steps
