@@ -46,6 +46,7 @@ const sighting = (policy: Policy, count = 1): PolicySighting => ({
   denies: 0,
   errors: 0,
   lastAt: count === 0 ? undefined : 100,
+  firstAt: count === 0 ? undefined : 100,
 });
 
 const encode = (policy: Policy): string => Effect.runSync(toJson(policy));

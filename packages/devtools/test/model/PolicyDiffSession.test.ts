@@ -173,6 +173,41 @@ describe("what is compared", () => {
       assert.strictEqual(kept._tag === "Revisions" ? kept.older : "", middle);
     }));
 
+  it.effect("the earlier revision is the one first seen earlier, so two revisions that decide alternately keep their order", () =>
+    Effect.gen(function* () {
+      const older = revision("a");
+      const newer = revision("b");
+      // The newer revision first decided at 1 and the older at 0, but the older decided last: the rail lists it first.
+      const alternating = [
+        { ...sighting(older), firstAt: 0, lastAt: 9 },
+        { ...sighting(newer), firstAt: 1, lastAt: 8 },
+      ];
+      const { session, explorer } = yield* rig(alternating);
+
+      // Showing the newer revision compares it with the older, and the older is the loaded policy.
+      explorer.choose(newer);
+      const state = planned(session.getSnapshot());
+      assert.deepStrictEqual(
+        state.base,
+        DiffBase.Revisions({ name: "docs.edit", newer: hashOf(newer) ?? "", older: hashOf(older) ?? "", earlier: [hashOf(older) ?? ""] }),
+      );
+      assert.isTrue(Equal.equals(session.policies()?.loaded, older));
+
+      // Showing the older has nothing earlier to compare with, however recently it decided.
+      explorer.choose(older);
+      assert.strictEqual(session.getSnapshot()._tag, "Unavailable");
+    }));
+
+  it.effect("a declared revision no record has decided is the newest", () =>
+    Effect.gen(function* () {
+      const seen = revision("a");
+      const unrun = revision("b");
+      const { session, explorer } = yield* rig([sighting(seen), { ...sighting(unrun), count: 0, lastAt: undefined, firstAt: undefined }]);
+      explorer.choose(unrun);
+      assert.isTrue(Equal.equals(session.policies()?.loaded, seen));
+      assert.isTrue(Equal.equals(session.policies()?.draft, unrun));
+    }));
+
   it.effect("policies answers the loaded policy and the draft the state describes, and nothing while nothing is compared", () =>
     Effect.gen(function* () {
       const { session, explorer } = yield* rig([sighting(loaded)]);

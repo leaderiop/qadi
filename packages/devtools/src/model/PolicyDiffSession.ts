@@ -28,6 +28,7 @@ import * as Equal from "effect/Equal";
 import * as FiberSet from "effect/FiberSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import type * as Scope from "effect/Scope";
 import { policyHashOf } from "@qadi/core";
 import type { Policy } from "@qadi/core";
@@ -232,15 +233,22 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
 
   const nameOf = (policy: Policy): string | undefined => policyNameOf(deps.declared?.(), policy);
 
-  /** The sightings that are revisions of one name, newest first, one per hash. */
+  /**
+   * The sightings that are revisions of one name, newest first, one per hash. "Newest" is the revision first seen
+   * last, never the one decided last, so revisions that decide alternately keep their order; a declared revision no
+   * record has decided yet has no first sighting and is the newest (BEH-QD-1009).
+   */
   const revisionsOf = (name: string): ReadonlyArray<{ readonly hash: string; readonly policy: Policy }> => {
     const seen = new Set<string>();
-    return deps.sightings.getSnapshot().flatMap(({ policy }) => {
-      const hash = nameOf(policy) === name ? hashOf(policy) : undefined;
-      if (hash === undefined || seen.has(hash)) return [];
-      seen.add(hash);
-      return [{ hash, policy }];
-    });
+    return deps.sightings
+      .getSnapshot()
+      .flatMap((sighting) => {
+        const hash = nameOf(sighting.policy) === name ? hashOf(sighting.policy) : undefined;
+        if (hash === undefined || seen.has(hash)) return [];
+        seen.add(hash);
+        return [{ hash, policy: sighting.policy, firstAt: sighting.firstAt ?? Infinity }];
+      })
+      .sort((a, b) => Order.Number(b.firstAt, a.firstAt));
   };
 
   const targetOf = (): Target | undefined => {

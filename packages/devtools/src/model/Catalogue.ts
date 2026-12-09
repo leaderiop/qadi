@@ -39,6 +39,13 @@ export interface PolicySighting {
   readonly errors: number;
   /** When it last decided. Absent when it never has. */
   readonly lastAt: number | undefined;
+  /**
+   * When it first decided among the records the timeline holds. Absent when it never has.
+   *
+   * What orders two revisions of one name: a revision is earlier when it was seen earlier, never when it last
+   * decided, so two revisions deciding alternately keep their order (ADR-QD-247, BEH-QD-1009).
+   */
+  readonly firstAt: number | undefined;
 }
 
 /**
@@ -132,6 +139,7 @@ export const sightingFor = (
     denies: 0,
     errors: 0,
     lastAt: undefined,
+    firstAt: undefined,
   };
 
 /**
@@ -216,6 +224,7 @@ export const catalogueOf = (
       denies: 0,
       errors: 0,
       lastAt: undefined,
+      firstAt: undefined,
     });
   }
 
@@ -244,6 +253,8 @@ interface Mutable {
   readonly byVerdict: Record<Verdict, number>;
   count: number;
   readonly lastAt: number;
+  /** Set by every record, and the walk is newest-first, so the last write is the earliest decision. */
+  firstAt: number;
 }
 
 const fresh = (policy: Policy, entry: TimelineEntry): Mutable => ({
@@ -256,10 +267,12 @@ const fresh = (policy: Policy, entry: TimelineEntry): Mutable => ({
   // The walk is newest-first, so the entry that creates the tally is the latest
   // one — and nothing after it may overwrite this.
   lastAt: entry.at,
+  firstAt: entry.at,
 });
 
 const record = (tally: Mutable, entry: TimelineEntry): void => {
   tally.count += 1;
+  tally.firstAt = entry.at;
   tally.byVerdict[verdictOf(entry)] += 1;
 };
 
@@ -271,4 +284,5 @@ const seal = (tally: Mutable): PolicySighting => ({
   denies: tally.byVerdict.Deny,
   errors: tally.byVerdict.Error,
   lastAt: tally.lastAt,
+  firstAt: tally.firstAt,
 });

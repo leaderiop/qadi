@@ -38,6 +38,7 @@ export const sighting = (policy: Policy): PolicySighting => ({
   denies: 0,
   errors: 0,
   lastAt: 100,
+  firstAt: 100,
 });
 
 /** The timeline entry a record folds into, as the dock would hand it. */

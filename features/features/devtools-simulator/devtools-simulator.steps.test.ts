@@ -124,7 +124,7 @@ const sessionFor = (
 ) =>
   Effect.gen(function* () {
     const session = yield* makeSimulationSession({
-      sightings: [{ policy, label: "the policy", count: 1, allows: 1, denies: 0, errors: 0, lastAt: 1 }],
+      sightings: [{ policy, label: "the policy", count: 1, allows: 1, denies: 0, errors: 0, lastAt: 1, firstAt: 1 }],
       ...(ports === undefined ? {} : { ports }),
     });
     session.edit(input);

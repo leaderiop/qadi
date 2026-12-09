@@ -72,6 +72,7 @@ const listed = (policy: Policy, label: string): PolicySighting => ({
   denies: 0,
   errors: 0,
   lastAt: 100,
+  firstAt: 100,
 });
 
 const fail = (): never => {

@@ -968,7 +968,10 @@ export interface PolicyDiffSession extends ReadableStore<PolicyDiffState> {
 REQUIREMENT: `ExplorerView` MUST gain `"Diff"`, shown as a `Tree | JSON | Diff` segment, `Diff` available only while the explorer
              holds a draft or the catalogue holds a second revision of the policy (`diffAvailable`; then the older is the loaded
              one, chosen with "Compare with", which reads `DiffBase.Revisions.earlier`). Only a catalogue-declared or labelled root
-             can have two revisions. While it is unavailable the segment MUST carry its reason in words, beside the segment and as
+             can have two revisions. An earlier revision MUST be the one first seen earlier this session (`PolicySighting.firstAt`,
+             the least `at` among the records that decided it), never the one that decided less recently, so two revisions that
+             decide alternately keep their order and a widening is never listed as a narrowing; a declared revision no record has
+             decided has no first sighting and is the newest. While it is unavailable the segment MUST carry its reason in words, beside the segment and as
              its description. When a draft is dropped while `Diff` is shown, the model MUST return the view to `Tree`, and
              `Diff` does nothing while `diffAvailable` is false.
 

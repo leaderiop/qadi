@@ -226,6 +226,18 @@ describe("policiesSeen", () => {
 
     assert.strictEqual(policiesSeen(timeline)[0]?.lastAt, 700);
   });
+
+  it("reports when a policy first decided, however often it decided since", () => {
+    const policy = hasPermission(read);
+    const timeline = fold([
+      allowed({ evaluationId: "a", at: 100, policy }),
+      allowed({ evaluationId: "b", at: 700, policy }),
+      allowed({ evaluationId: "c", at: 400, policy }),
+    ]);
+
+    assert.strictEqual(policiesSeen(timeline)[0]?.firstAt, 100);
+    assert.strictEqual(policiesSeen(timeline)[0]?.lastAt, 700);
+  });
 });
 
 describe("catalogueOf", () => {
@@ -241,6 +253,7 @@ describe("catalogueOf", () => {
     // Absent, not zero: "never decided" is a different fact from "decided at
     // the epoch".
     assert.isUndefined(catalogue[0]?.lastAt);
+    assert.isUndefined(catalogue[0]?.firstAt);
   });
 
   // E1.7 — matched structurally, exactly as two observed occurrences are.
@@ -309,6 +322,7 @@ describe("choosing a sighting", () => {
     denies: 0,
     errors: 0,
     lastAt: 1,
+    firstAt: 1,
   });
 
   it("sameSighting compares the policy by value, not the label or the tally", () => {
@@ -333,6 +347,7 @@ describe("choosing a sighting", () => {
       denies: 0,
       errors: 0,
       lastAt: undefined,
+      firstAt: undefined,
     });
   });
 });
