@@ -160,6 +160,11 @@ export interface PolicyDiffOptions {
   /** What to yield after each chunk; the model's injected frame, else `Effect.yieldNow`. */
   readonly frame?: Effect.Effect<void> | undefined;
   readonly progress?: ChunkProgress | undefined;
+  /**
+   * Limits the question set carries (`diffQuestions`: `StrengtheningWithheld`, `Unsynthesisable`),
+   * listed after `Omitted`. `NoBase` and the rest are read here from the questions that ran.
+   */
+  readonly limits?: ReadonlyArray<DiffLimit> | undefined;
 }
 
 /** What a diff would do, said before it runs. */
@@ -495,6 +500,7 @@ export const policyDiff = Effect.fn("qadi.devtools.policyDiff")(function* (
       ...(plan.omitted > 0
         ? [DiffLimit.Omitted({ omitted: plan.omitted, bound: DIFF_QUESTION_BOUND })]
         : []),
+      ...(options?.limits ?? []),
       ...(candidates.every((question) => question.from === "Synthesised")
         ? [DiffLimit.NoBase()]
         : []),
