@@ -5,10 +5,13 @@
  * from them, the commands it forwards, where focus goes and what it announces.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dockText } from "@qadi/devtools";
+import { Failed, MissingResource } from "@qadi/core";
+import { DropTotal, ImpactReplayState, dockText } from "@qadi/devtools";
+import type { ImpactReplayReport } from "@qadi/devtools";
 import { inAct } from "./act.ts";
-import { button, one, press } from "../support/diffFixtures.ts";
-import { replayDock, threeAllows, withoutOwner } from "../support/replayFixtures.ts";
+import { button, holdDraft, one, policiesDock, press, widened } from "../support/diffFixtures.ts";
+import { decisionRecord } from "../support/records.ts";
+import { holdFrames, replayBase, replayDock, replayingAs, threeAllows, withoutOwner } from "../support/replayFixtures.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -55,5 +58,95 @@ describe("the replay section of the Diff view (ADR-QD-247, DVPOL-04)", () => {
     expect(columns[0]?.querySelector("[data-status=Allowed]")).not.toBeNull();
     expect(columns[1]?.querySelector("[data-status=Denied]")).not.toBeNull();
     expect(text(disclosure)).toBe(dockText.replay.explanations(true));
+  });
+
+  it("with no recorded decision of the base the section says there is nothing to replay, states its scope and offers no run", async () => {
+    const dock = await policiesDock();
+    await holdDraft(dock, widened);
+    await press(button(dock, dockText.diff.diff));
+
+    expect(text(one(dock, "qadi-replay-nothing"))).toMatch(/^The timeline holds no decision of .+ to replay\.$/);
+    expect(one(dock, "qadi-replay-run")).toBeNull();
+    expect(text(one(dock, "qadi-replay-scope")?.querySelector(".qd-insp-heading"))).toBe("what this covers");
+    expect(text(one(dock, "qadi-replay-scope"))).toContain("Replayed 0 of 0 recorded decisions");
+    expect(text(one(dock, "qadi-replay-scope"))).toContain("no records lost");
+  });
+
+  it("Running says how far it got with the run disabled; Stop replay returns focus to Replay decisions, announces the cancel and keeps the scope", async () => {
+    const records = await threeAllows();
+    const dock = await replayDock(records, withoutOwner);
+    const frames = holdFrames();
+    const run = button(dock, dockText.replay.run);
+
+    await press(run);
+    await inAct(() => vi.waitFor(() => expect(one(dock, "qadi-replay-status")?.textContent).toBe("Calibrating 3 of 3.")));
+    expect(run.getAttribute("aria-disabled")).toBe("true");
+    expect(one(dock, "qadi-replay-plan")).toBeNull();
+    expect(one(dock, "qadi-replay-scope")).toBeNull();
+    // A press on a disabled run starts nothing.
+    await press(run);
+    expect(dock.model.impactReplay.getSnapshot()._tag).toBe("Calibrating");
+
+    await press(button(dock, dockText.replay.stop));
+    expect(dock.model.impactReplay.getSnapshot()._tag).toBe("Cancelled");
+    expect(text(one(dock, "qadi-replay-status"))).toBe("Cancelled after 3 of 3 in the calibration pass. The counts below are partial.");
+    expect(dock.root.activeElement).toBe(button(dock, dockText.replay.run));
+    expect(text(dock.root.querySelector("[role=status]"))).toBe("Cancelled after 3 of 3 in the calibration pass. The counts below are partial.");
+    // A cancelled calibration runs no draft: no summary, no flip, and the scope states that nothing was replayed.
+    expect(one(dock, "qadi-replay-summary")).toBeNull();
+    expect(one(dock, "qadi-replay-flip")).toBeNull();
+    expect(text(one(dock, "qadi-replay-scope"))).toContain("Replayed 0 of 3 recorded decisions");
+    await frames.release();
+  });
+
+  it("a record that does not reproduce reads as a disclosure with its count, which opens to its evaluation id", async () => {
+    const failed = decisionRecord({
+      evaluationId: "ev-failed",
+      subjectId: "dave",
+      policy: replayBase,
+      outcome: new Failed({ error: new MissingResource({ attribute: "doc.ownerId" }) }),
+    });
+    const dock = await replayDock([...(await threeAllows()), failed], withoutOwner);
+
+    await press(button(dock, dockText.replay.run));
+    await inAct(() => vi.waitFor(() => expect(one(dock, "qadi-replay-summary")).not.toBeNull()));
+
+    expect(text(one(dock, "qadi-replay-calibration"))).toBe("3 of 4 reproduce.");
+    expect(text(one(dock, "qadi-replay-scope"))).toContain("1 could not be replayed:");
+    const reason = one(dock, "qadi-replay-reason");
+    const toggle = reason?.querySelector("button");
+    expect(text(toggle)).toBe("the recorded decision failed (1)");
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+    expect(reason?.querySelector("ul")).toBeNull();
+
+    await inAct(() => toggle?.click());
+    expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+    expect(Array.from(reason?.querySelectorAll("li") ?? []).map((item) => item.textContent)).toEqual(["ev-failed"]);
+  });
+
+  it("the failed line is warn-toned with its own disclosure of the evaluation ids", async () => {
+    const report: ImpactReplayReport = {
+      plan: { name: "docs.edit", hash: undefined, records: 2, otherRevisions: 0, maxEvaluations: 4, causesIO: false, entries: [] },
+      calibrated: 2,
+      same: 1,
+      changed: 0,
+      unreplayable: [],
+      failed: ["ev-1"],
+      flips: [],
+      omittedFlips: 0,
+      window: undefined,
+      byEnvironment: [],
+    };
+    const state = ImpactReplayState.Done({ report, scope: { drops: DropTotal.AtLeast({ count: 2 }), retained: 500 } });
+    const dock = await replayDock(await threeAllows(), withoutOwner, (model) => ({ ...model, impactReplay: replayingAs(state) }));
+
+    const failedLine = one(dock, "qadi-replay-failed");
+    const toggle = failedLine?.querySelector("button");
+    expect(text(toggle)).toBe("1 failed under the draft. A failure is not a denial.");
+    expect(toggle?.classList.contains("qd-ink--error")).toBe(true);
+    await inAct(() => toggle?.click());
+    expect(Array.from(failedLine?.querySelectorAll("li") ?? []).map((item) => item.textContent)).toEqual(["ev-1"]);
+    // An unknown drop count is never worded as a zero.
+    expect(text(one(dock, "qadi-replay-scope"))).toContain("at least 2 records lost");
   });
 });
