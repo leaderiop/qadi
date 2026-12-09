@@ -11,8 +11,8 @@ import type { Policy } from "@qadi/core";
 import { DiffBase, DiffLimit, FAILURE_IS_NOT_A_DENIAL, PolicyDiff, PolicyDiffState, dockText, policyDiff, policyDiffPlan, policyDiffText } from "@qadi/devtools";
 import type { DiffQuestion, DiffResult, QuestionSources } from "@qadi/devtools";
 import { Explanation } from "../../src/state/ChangesSession.ts";
-import { diffView, noDiffViewState, toggled } from "../../src/state/DiffView.ts";
-import type { DiffContext, DiffViewState } from "../../src/state/DiffView.ts";
+import { diffAnnouncement, diffView, noDiffViewState, toggled } from "../../src/state/DiffView.ts";
+import type { DiffContext, DiffViewState, RowView } from "../../src/state/DiffView.ts";
 
 const loaded: Policy = labeled("docs.edit", hasRole("editor"));
 const widened: Policy = labeled("docs.edit", anyOf([hasRole("editor"), hasRole("contractor")]));
@@ -387,5 +387,283 @@ describe("a row of the field and duty classes is led by what changed, and a pair
     const closed = view(PolicyDiffState.Done({ base: draftBase, diff, stale: 0 })).result?.sections[2]?.rows[0];
     const open = view(PolicyDiffState.Done({ base: draftBase, diff, stale: 0 }), { ...noDiffViewState, explanations: [closed?.key ?? ""] }).result?.sections[2]?.rows[0];
     expect(open?.explanations.columns?.[0]?.explanation).toEqual(Explanation.Note({ text: FAILURE_IS_NOT_A_DENIAL }));
+  });
+});
+
+describe("a held result that went stale says so and stays re-runnable (WR-B2-03)", () => {
+  const diff = PolicyDiff.Diffed({
+    widenings: [],
+    narrowings: [],
+    failures: [],
+    allowedWhereLoadedFailed: 0,
+    structural: [],
+    evaluated: 1,
+    limits: [DiffLimit.ClockFixed()],
+  });
+
+  it("a finished or stopped result with moved questions carries the model's stale line, with the run enabled", () => {
+    expect(view(PolicyDiffState.Done({ base: draftBase, diff, stale: 3 })).run?.stale).toBe(policyDiffText.stale(3));
+    expect(view(PolicyDiffState.Done({ base: draftBase, diff, stale: 3 })).run?.run.disabled).toBe(false);
+    expect(view(PolicyDiffState.Cancelled({ base: draftBase, partial: diff, done: 1, total: 5, stale: 1 })).run?.stale).toBe(policyDiffText.stale(1));
+    expect(view(PolicyDiffState.Cancelled({ base: draftBase, partial: diff, done: 1, total: 5, stale: 1 })).run?.run.disabled).toBe(false);
+  });
+
+  it("a result whose questions did not move, and every state that holds no result, carries none", () => {
+    const plan = policyDiffPlan([asking("a", "contractor")]);
+    expect(view(PolicyDiffState.Done({ base: draftBase, diff, stale: 0 })).run?.stale).toBeUndefined();
+    expect(view(PolicyDiffState.Cancelled({ base: draftBase, partial: diff, done: 1, total: 5, stale: 0 })).run?.stale).toBeUndefined();
+    expect(view(PolicyDiffState.Planned({ base: draftBase, plan, questions: sources })).run?.stale).toBeUndefined();
+    expect(view(PolicyDiffState.Running({ base: draftBase, plan, done: 1, total: 5 })).run?.stale).toBeUndefined();
+    expect(view(PolicyDiffState.RunFailed({ base: draftBase, error: "Defect" })).run?.stale).toBeUndefined();
+  });
+});
+
+describe("what the polite region says when a run ends", () => {
+  const diff = PolicyDiff.Diffed({
+    widenings: [],
+    narrowings: [],
+    failures: [],
+    allowedWhereLoadedFailed: 0,
+    structural: [],
+    evaluated: 4,
+    limits: [DiffLimit.ClockFixed()],
+  });
+  const plan = policyDiffPlan([asking("a", "contractor")]);
+
+  it("is the summary of a finished run, the cancel sentence of a stopped one and the failure of one that could not finish", () => {
+    expect(diffAnnouncement(PolicyDiffState.Done({ base: draftBase, diff, stale: 0 }))).toBe(
+      policyDiffText.summary({ widenings: 0, narrowings: 0, failures: 0, evaluated: 4 }),
+    );
+    expect(diffAnnouncement(PolicyDiffState.Cancelled({ base: draftBase, partial: undefined, done: 1, total: 5, stale: 0 }))).toBe(
+      policyDiffText.cancelledAnnouncement,
+    );
+    expect(diffAnnouncement(PolicyDiffState.RunFailed({ base: draftBase, error: "Defect" }))).toBe(policyDiffText.runFailed("Defect"));
+  });
+
+  it("is nothing for a state that is no end", () => {
+    expect(diffAnnouncement(PolicyDiffState.Unavailable())).toBeUndefined();
+    expect(diffAnnouncement(PolicyDiffState.Identical({ base: draftBase }))).toBeUndefined();
+    expect(diffAnnouncement(PolicyDiffState.Planned({ base: draftBase, plan, questions: sources }))).toBeUndefined();
+    expect(diffAnnouncement(PolicyDiffState.Running({ base: draftBase, plan, done: 1, total: 5 }))).toBeUndefined();
+  });
+});
+
+describe("what a result must not say (WR-A-08)", () => {
+  const using = (from: Policy, to: Policy, granted = true): DiffContext => ({ compared: { loaded: from, draft: to }, granted });
+  /** The layout of a finished diff of `from` to `to` over `questions`, read with `open` disclosures. */
+  const resultFor = async (
+    from: Policy,
+    to: Policy,
+    questions: ReadonlyArray<DiffQuestion>,
+    context: DiffContext = using(from, to),
+    open: DiffViewState = noDiffViewState,
+  ) => view(PolicyDiffState.Done({ base: draftBase, diff: await diffOf(from, to, questions), stale: 0 }), open, context);
+  const rowsIn = (layout: ReturnType<typeof view>, section: 0 | 1 | 2): ReadonlyArray<RowView> => layout.result?.sections[section]?.rows ?? [];
+
+  it("a finished run is never marked partial, a run is never disabled after it, and no row is a warning", async () => {
+    const layout = await resultFor(loaded, widened, [asking("carol", "contractor")]);
+
+    expect(layout.result?.sections.map(({ partial }) => partial)).toEqual([undefined, undefined, undefined]);
+    expect(layout.run?.run.disabled).toBe(false);
+    expect(rowsIn(layout, 0).map(({ warn }) => warn)).toEqual([false]);
+  });
+
+  it("an empty list says so, and a list with a row does not", async () => {
+    const layout = await resultFor(loaded, widened, [asking("carol", "contractor")]);
+
+    expect(layout.result?.sections.map(({ id, empty }) => [id, empty])).toEqual([
+      ["widenings", undefined],
+      ["narrowings", policyDiffText.empty],
+      ["failures", policyDiffText.empty],
+    ]);
+  });
+
+  it("a question names the resource it asked about, and says no action when it asked for none", async () => {
+    const withResource: DiffQuestion = {
+      from: "Pin",
+      subjectId: "carol",
+      input: { subject: { id: "carol", roles: ["contractor"] }, action: "read", resource: { id: "doc-7" } },
+    };
+    const noAction: DiffQuestion = { from: "Pin", subjectId: "dora", input: { subject: { id: "dora", roles: ["contractor"] } } };
+    const [first] = rowsIn(await resultFor(loaded, widened, [withResource]), 0);
+    const [second] = rowsIn(await resultFor(loaded, widened, [noAction]), 0);
+
+    expect(first?.lead).toContain("read on doc-7");
+    expect(first?.lead).not.toContain("no resource");
+    expect(second?.lead).toContain("no action on no resource");
+  });
+
+  describe("the obligation a widening or a narrowing names", () => {
+    const duty = (id: string, level = 1) => obligation(id, { level });
+    const owing = (duties: ReadonlyArray<ReturnType<typeof duty>>): Policy =>
+      duties.reduceRight((policy: Policy, one) => obliged(one, policy), hasRole("editor"));
+    const leadsOf = async (from: Policy, to: Policy, section: 0 | 1) => rowsIn(await resultFor(from, to, [asking("erin", "editor")]), section).map(({ lead }) => lead);
+
+    it("names the duty that was dropped and not the one that stays, when the loaded allow owes several", async () => {
+      expect(await leadsOf(owing([duty("audit"), duty("notify")]), owing([duty("audit")]), 0)).toEqual([
+        "Drops an obligation: read on no resource no longer requires notify.",
+      ]);
+    });
+
+    it("names a duty id once when the draft holds one of two duties that share it, and every id when none can be told apart", async () => {
+      expect(await leadsOf(owing([duty("audit", 1), duty("audit", 2)]), owing([duty("audit", 2)]), 0)).toEqual([
+        "Drops an obligation: read on no resource no longer requires audit.",
+      ]);
+    });
+
+    it("names a duty whose details alone differ, and the duty a narrowing adds", async () => {
+      expect(await leadsOf(owing([duty("audit", 1)]), owing([duty("audit", 2)]), 0)).toEqual([
+        "Drops an obligation: read on no resource no longer requires audit.",
+      ]);
+      expect(await leadsOf(owing([duty("audit")]), owing([duty("audit"), duty("notify")]), 1)).toEqual([
+        "Adds an obligation: read on no resource now requires notify.",
+      ]);
+    });
+  });
+
+  describe("a row's disclosures are its own", () => {
+    const viewer: Policy = hasRole("viewer");
+    const wider: Policy = anyOf([hasRole("editor"), hasRole("contractor"), hasRole("viewer")]);
+    const questions = [asking("carol", "contractor"), asking("vic", "viewer")];
+
+    it("a closed row has no columns, opening one row opens only that row, and opening its subjects opens only its own", async () => {
+      const closed = await resultFor(loaded, wider, questions);
+      const [first, second] = rowsIn(closed, 0);
+      expect(first?.key).not.toBe(second?.key);
+      expect([first, second].map((row) => row?.explanations.columns)).toEqual([undefined, undefined]);
+
+      const opened = await resultFor(loaded, wider, questions, using(loaded, wider), { ...noDiffViewState, explanations: [first?.key ?? ""] });
+      expect(rowsIn(opened, 0).map(({ explanations }) => [explanations.open, explanations.columns !== undefined])).toEqual([
+        [true, true],
+        [false, false],
+      ]);
+    });
+
+    it("opens the subjects of one row and leaves the other's shortened", async () => {
+      const many = [
+        ...Array.from({ length: 9 }, (_, index) => asking(`c${String(index)}`, "contractor")),
+        ...Array.from({ length: 9 }, (_, index) => asking(`v${String(index)}`, "viewer")),
+      ];
+      const [first, second] = rowsIn(await resultFor(loaded, wider, many), 0);
+      const opened = rowsIn(await resultFor(loaded, wider, many, using(loaded, wider), { ...noDiffViewState, subjects: [first?.key ?? ""] }), 0);
+
+      expect(opened.map(({ affected }) => affected?.toggle?.expanded)).toEqual([true, false]);
+      expect(second?.affected?.toggle?.expanded).toBe(false);
+    });
+
+    it("a failure's disclosure is its own too", async () => {
+      const failing: Policy = labeled("docs.edit", hasRelationship("blocked"));
+      const two = [asking("carol", "contractor"), asking("vic", "viewer")];
+      const layout = await resultFor(failing, wider, two);
+      const [first] = rowsIn(layout, 2);
+      expect(rowsIn(layout, 2)).toHaveLength(2);
+      const opened = rowsIn(await resultFor(failing, wider, two, using(failing, wider), { ...noDiffViewState, explanations: [first?.key ?? ""] }), 2);
+
+      expect(opened.map(({ explanations }) => explanations.open)).toEqual([true, false]);
+    });
+
+    it("without the two policies an opened row has no columns, and its branch is its path", async () => {
+      const [row] = rowsIn(await resultFor(loaded, widened, [asking("carol", "contractor")], { compared: undefined, granted: true }), 0);
+      expect(row?.lead).toMatch(/^Newly allowed: read on no resource, through \$[.\d]*\.$/);
+      const [opened] = rowsIn(
+        await resultFor(loaded, widened, [asking("carol", "contractor")], { compared: undefined, granted: true }, { ...noDiffViewState, explanations: [row?.key ?? ""] }),
+        0,
+      );
+      expect(opened?.explanations).toMatchObject({ open: true, columns: undefined });
+      void viewer;
+    });
+  });
+
+  describe("the subjects a row names", () => {
+    const many = (count: number) => Array.from({ length: count }, (_, index) => asking(`s${String(index)}`, "contractor"));
+
+    it("shows the whole list at exactly eight subjects and the disclosure from nine", async () => {
+      const [eight] = rowsIn(await resultFor(loaded, widened, many(8)), 0);
+      const [nine] = rowsIn(await resultFor(loaded, widened, many(9)), 0);
+
+      expect(eight?.affected?.toggle).toBeUndefined();
+      expect(eight?.affected?.text).not.toContain("more");
+      expect(nine?.affected?.toggle).toEqual({ text: dockText.diff.subjects(false, 9), expanded: false });
+    });
+
+    it("a row whose only subjects are synthesised names none to a viewer without the grant, and some with it", async () => {
+      const synthesised: DiffQuestion = {
+        from: "Synthesised",
+        subjectId: "synthesised",
+        grants: ["with role contractor"],
+        of: undefined,
+        input: { subject: { id: "synthesised", roles: ["contractor"] }, action: "read" },
+      };
+      const [refused] = rowsIn(await resultFor(loaded, widened, [synthesised], { ...using(loaded, widened), granted: false }), 0);
+      const [granted] = rowsIn(await resultFor(loaded, widened, [synthesised]), 0);
+
+      expect(refused?.affected).toBeUndefined();
+      expect(granted?.affected?.text).toBe("Reaches any subject holding role contractor.");
+    });
+  });
+
+  describe("a pair listed in both lists says so only for the same witness and kind", () => {
+    const loadedFields: Policy = hasRole("editor", { fields: ["a", "b"] });
+    const draftFields: Policy = hasRole("editor", { fields: ["b", "c"] });
+
+    it("two different witnesses in opposite directions carry no note", async () => {
+      const layout = await resultFor(loaded, hasRole("owner"), [asking("erin", "editor"), asking("olga", "owner")]);
+
+      expect(rowsIn(layout, 0).map(({ note }) => note)).toEqual([undefined]);
+      expect(rowsIn(layout, 1).map(({ note }) => note)).toEqual([undefined]);
+    });
+
+    it("a duty dropped and a field set that differs both ways for one witness: only the pair of one kind says so", async () => {
+      const from = obliged(obligation("audit", { level: 1 }), loadedFields);
+      const layout = await resultFor(from, draftFields, [asking("erin", "editor")]);
+      const widenings = rowsIn(layout, 0);
+
+      expect(widenings.map(({ lead }) => lead.split(":")[0])).toEqual(["Sees more fields", "Drops an obligation"]);
+      expect(widenings.map(({ note }) => note)).toEqual([policyDiffText.incomparable, undefined]);
+    });
+  });
+
+  describe("a narrowing's branch is the loaded policy's, and a widening's the draft's", () => {
+    const editors: Policy = anyOf([hasRole("editor"), hasRole("owner")]);
+    const viewers: Policy = anyOf([hasRole("viewer"), hasRole("owner")]);
+
+    it("names the branch of the policy the allow came through", async () => {
+      const [narrowing] = rowsIn(await resultFor(editors, viewers, [asking("erin", "editor")]), 1);
+      const [widening] = rowsIn(await resultFor(editors, viewers, [asking("vic", "viewer")]), 0);
+
+      expect(narrowing?.lead).toContain("editor");
+      expect(narrowing?.lead).not.toContain("viewer");
+      expect(widening?.lead).toContain("viewer");
+      expect(widening?.lead).not.toContain("editor");
+    });
+  });
+
+  describe("the changed nodes", () => {
+    it("name the node a draft removed by the loaded policy's label, and one it added by the draft's", async () => {
+      const from: Policy = anyOf([hasRole("editor"), hasRole("owner")]);
+      const to: Policy = anyOf([hasRole("editor")]);
+      const questions = [asking("carol", "owner")];
+      const opened = { ...noDiffViewState, changedNodes: true };
+
+      const removed = (await resultFor(from, to, questions, using(from, to), opened)).result?.changedNodes?.lines ?? [];
+      expect(removed.some((line) => /^removed node at \$\.1: .*owner/.test(line))).toBe(true);
+      const added = (await resultFor(to, from, questions, using(to, from), opened)).result?.changedNodes?.lines ?? [];
+      expect(added.some((line) => /^added node at \$\.1: .*owner/.test(line))).toBe(true);
+    });
+
+    it("carry their before and after labels once open, and none without the policies to read them from", async () => {
+      const from: Policy = anyOf([hasRole("editor"), hasRole("owner")]);
+      const to: Policy = anyOf([hasRole("editor"), hasRole("contractor")]);
+      const questions = [asking("carol", "contractor")];
+      const opened = { ...noDiffViewState, changedNodes: true };
+
+      const withLabels = (await resultFor(from, to, questions, using(from, to), opened)).result?.changedNodes;
+      expect(withLabels?.lines.some((line) => line.includes("owner") && line.includes("contractor"))).toBe(true);
+
+      const without = (await resultFor(from, to, questions, { compared: undefined, granted: true }, opened)).result?.changedNodes;
+      expect(without?.open).toBe(true);
+      expect(without?.lines.length).toBe(withLabels?.lines.length);
+      expect(without?.lines.some((line) => line.includes("owner") || line.includes("contractor"))).toBe(false);
+    });
   });
 });
