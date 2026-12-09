@@ -3,12 +3,13 @@
  * (ADR-QD-246, DVEXP-07). The state half is pinned in `test/state/InspectorView.test.ts`.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { entryKey, rawRecordJson } from "@qadi/devtools";
+import { dockText, entryKey, pinsText, rawRecordJson } from "@qadi/devtools";
 import { inAct } from "./act.ts";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { declarationsOf } from "../styles/cssRule.ts";
 import { alertText, decisionRecord, mountOpen, obligationRecord } from "../support/fixtures.ts";
 import type { MountedDock } from "../support/mountDock.ts";
+import { orphan } from "../support/timelines.ts";
 
 /** Installs a clipboard double on the page's `navigator`; the instance property is removed again after each test. */
 const stubClipboard = (writeText: (text: string) => Promise<void>): void => {
@@ -217,5 +218,36 @@ describe("the Inspector frame's styles go through the stylesheet (DVEXP-07, INV-
     for (const selector of [".qd-subtabs", ".qd-subpanel", ".qd-raw-json-actions", ".qd-raw-json", ".qd-insp-ids"]) {
       expect(dock.root.querySelector(selector)?.hasAttribute("style")).toBe(false);
     }
+  });
+});
+
+describe("Pin question in the actions row (ADR-QD-247, DVPOL-01)", () => {
+  const actions = (dock: MountedDock): ReadonlyArray<string> =>
+    Array.from(dock.root.querySelectorAll<HTMLElement>("[data-testid=qadi-inspector] > .qd-sim-row button")).map((node) => node.textContent ?? "");
+
+  it("follows replay in simulator, pins the decision with its origin, announces it and keeps focus on the button", async () => {
+    const dock = await selectedDock();
+    expect(actions(dock)).toEqual(["replay in simulator", dockText.pins.pinQuestion]);
+    const control = dock.root.querySelector<HTMLElement>("[data-testid=qadi-pin-entry]");
+    if (control === null) throw new Error("no Pin question");
+    await inAct(() => control.focus());
+
+    await inAct(() => control.click());
+
+    const [pinned] = dock.model.pins.getSnapshot().rows;
+    expect(pinned?.pin.origin._tag).toBe("Decision");
+    expect(politeText(dock)).toBe(pinsText.announce.pinned(pinned?.pin.label ?? "", undefined));
+    expect(dock.root.activeElement).toBe(control);
+    expect(dock.model.dock.getSnapshot().tab).toBe("inspector");
+  });
+
+  it("is absent on an orphan row, which has nothing to replay or to pin", async () => {
+    const dock = await mountOpen([orphan("o0", 0)], {}, 1);
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a timeline entry");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+
+    expect(dock.root.querySelector("[data-testid=qadi-replay]")).toBeNull();
+    expect(dock.root.querySelector("[data-testid=qadi-pin-entry]")).toBeNull();
   });
 });

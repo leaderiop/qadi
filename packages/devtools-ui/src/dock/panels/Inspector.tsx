@@ -16,6 +16,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { EvaluationError, Obligation } from "@qadi/core";
 import {
   FAILURE_IS_NOT_A_DENIAL,
+  dockText,
   entryKey,
   isTruncated,
   readOutcome,
@@ -44,6 +45,7 @@ import {
   subViewsOf,
 } from "../../state/InspectorView.ts";
 import type { SubView } from "../../state/InspectorView.ts";
+import { pinAnnouncement } from "../../state/PinsView.ts";
 import { NOT_RECORDED, PAUSE_LABEL, PageControl, RESUME_LABEL, controlOf } from "../../state/PageSession.ts";
 import type { PageSession } from "../../state/PageSession.ts";
 import { useStore } from "../Store.ts";
@@ -167,11 +169,24 @@ function Detail(props: {
           {lines.erased}
         </p>
       )}
-      {/* A decision row only: an orphan carries no policy, so there is nothing to replay and the action is absent rather than dead. */}
+      {/* A decision row only: an orphan carries no policy, so there is nothing to replay or to pin and both actions are absent rather than dead. */}
       {entry._tag === "TimelineDecision" && (
-        <button className="qd-button qd-insp-replay" type="button" data-testid="qadi-replay" onClick={() => onReplay(entry)}>
-          replay in simulator
-        </button>
+        <div className="qd-sim-row">
+          <button className="qd-button" type="button" data-testid="qadi-replay" onClick={() => onReplay(entry)}>
+            replay in simulator
+          </button>
+          <button
+            className="qd-button"
+            type="button"
+            data-testid="qadi-pin-entry"
+            onClick={() => {
+              const said = pinAnnouncement(model.pins.pinEntry(entry));
+              if (said !== undefined) announce(said);
+            }}
+          >
+            {dockText.pins.pinQuestion}
+          </button>
+        </div>
       )}
       {page !== undefined && <PagePauseControl page={page} entry={entry} announce={announce} />}
       <div className="qd-subtabs" role="tablist" aria-label={SUB_VIEW_TABLIST_LABEL}>
