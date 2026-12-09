@@ -1,6 +1,6 @@
 /**
  * Which questions the policy diff asks: the ones the dock already knows, their weakenings, and, only
- * behind the remedies grant, strengthened ones (ADR-QD-247's D-15 and D-17, ADR-QD-246's amendment).
+ * behind the remedies grant, strengthened ones (ADR-QD-247, ADR-QD-246's amendment, BEH-QD-1004 to BEH-QD-1007).
  *
  * Package-private, and pure: it builds questions and runs none, so a question is only ever evaluated
  * by `policyDiff` through `simulate`. The order is the Simulator's question, each pin's, the

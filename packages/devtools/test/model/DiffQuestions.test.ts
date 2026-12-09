@@ -12,6 +12,7 @@ import { AffectedSubject, policyDiff } from "../../src/model/PolicyDiff.ts";
 import type { DiffQuestion, PolicyDiff } from "../../src/model/PolicyDiff.ts";
 import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
+import { NO_CUSTOM_PREDICATE_FIELD } from "../../src/model/SimulationFields.ts";
 import { decisionRecord } from "../helpers.ts";
 import { entryOf } from "../simulationFixtures.ts";
 
@@ -106,6 +107,182 @@ describe("diffQuestions, the order and the origins", () => {
   });
 });
 
-// The tests below name the limits and the strengthened questions.
-void anyOf;
-void hasCustom;
+const granted = RemediesGrant.Granted();
+
+const synthesised = (questions: ReadonlyArray<DiffQuestion>) =>
+  questions.flatMap((question) => (question.from === "Synthesised" ? [question] : []));
+
+describe("diffQuestions, without the remedies grant", () => {
+  it("asks no strengthened question and says so in the limits, though the draft asks for a role nobody holds", () => {
+    const result = diffQuestions(
+      sources({ loaded: hasRole("editor"), draft: hasRole("contractor"), pins: [{ input: dana }] }),
+    );
+
+    assert.deepStrictEqual(synthesised(result.questions), []);
+    assert.deepStrictEqual(
+      result.limits.map((limit) => limit._tag),
+      ["StrengtheningWithheld"],
+    );
+  });
+
+  it.effect("runs only the known questions and their weakenings, and the diff's limits hold StrengtheningWithheld", () =>
+    Effect.gen(function* () {
+      const set = diffQuestions(
+        sources({ loaded: hasRole("editor"), draft: hasRole("contractor"), pins: [{ input: dana }] }),
+      );
+
+      const result = diffed(yield* policyDiff(hasRole("editor"), hasRole("contractor"), set.questions, set));
+
+      assert.isTrue(result.limits.some((limit) => limit._tag === "StrengtheningWithheld"));
+      assert.deepStrictEqual(result.widenings, []);
+      assert.deepStrictEqual(
+        result.narrowings.flatMap((row) => row.affected),
+        [AffectedSubject.Known({ subjectId: "dana", from: "Pin" })],
+      );
+    }));
+});
+
+describe("diffQuestions, with the remedies grant", () => {
+  const editorOnly: Policy = hasRole("editor");
+  const contractorOnly: Policy = hasRole("contractor");
+
+  it.effect("asks a strengthened question whose grants name the role, and the widening reaches a synthesised subject", () =>
+    Effect.gen(function* () {
+      const set = diffQuestions(
+        sources({ loaded: editorOnly, draft: contractorOnly, pins: [{ input: dana }], grant: granted }),
+      );
+
+      assert.deepStrictEqual(set.limits, []);
+      const bare = synthesised(set.questions).find((question) => question.subjectId === "synthesised");
+      assert.deepStrictEqual(bare?.grants, ["with role contractor"]);
+
+      const result = diffed(yield* policyDiff(editorOnly, contractorOnly, set.questions, set));
+
+      assert.deepStrictEqual(
+        result.widenings.flatMap((row) => row.affected),
+        [AffectedSubject.Synthesised({ grants: ["with role contractor"] })],
+      );
+      // Where the draft takes access away, dana is named, and so is the subject the loaded policy's own
+      // remedy builds: a strengthening of the loaded policy shows who a narrowing reaches.
+      assert.deepStrictEqual(
+        result.narrowings.flatMap((row) => row.affected),
+        [
+          AffectedSubject.Known({ subjectId: "dana", from: "Pin" }),
+          AffectedSubject.Synthesised({ grants: ["with role editor"] }),
+        ],
+      );
+    }));
+
+  it("composes the grants of one sweep into a combined fix beside each single one", () => {
+    const both = allOf([hasRole("contractor"), hasRole("auditor")]);
+    const { questions } = diffQuestions(sources({ loaded: editorOnly, draft: both, grant: granted }));
+
+    assert.deepStrictEqual(
+      synthesised(questions).map((question) => question.grants),
+      [
+        // The draft's sweep: each grant, then both together.
+        ["with role contractor"],
+        ["with role auditor"],
+        ["with role contractor", "with role auditor"],
+        // The loaded policy's sweep.
+        ["with role editor"],
+      ],
+    );
+  });
+
+  it("asks the empty subject for each distinct action and resource the known questions asked", () => {
+    const reads: SimulationInput = { subject: { id: "sim" }, action: "read", resource: { id: "doc-1" } };
+    const writes: SimulationInput = { subject: { id: "pat" }, action: "write", resource: { id: "doc-2" } };
+    const { questions } = diffQuestions(
+      sources({
+        loaded: editorOnly,
+        draft: contractorOnly,
+        simulator: reads,
+        pins: [{ input: writes }, { input: { ...writes, subject: { id: "quinn" } } }],
+        grant: granted,
+      }),
+    );
+
+    assert.deepStrictEqual(
+      synthesised(questions)
+        .filter((question) => question.subjectId === "synthesised" && question.grants[0] === "with role contractor")
+        .map(({ input }) => [input.action, input.resource]),
+      [
+        ["read", { id: "doc-1" }],
+        ["write", { id: "doc-2" }],
+      ],
+    );
+  });
+
+  it("counts a requirement remedyEdits skipped, with its reason, once", () => {
+    const custom = hasCustom("vip");
+    const result = diffQuestions(
+      sources({
+        loaded: anyOf([editorOnly, custom]),
+        draft: anyOf([contractorOnly, custom]),
+        pins: [{ input: dana }],
+        grant: granted,
+      }),
+    );
+
+    assert.deepStrictEqual(
+      result.limits.map((limit) => limit._tag === "Unsynthesisable" && limit.skipped),
+      [[{ requirement: "custom predicate vip", reason: NO_CUSTOM_PREDICATE_FIELD.reason }]],
+    );
+    // The custom leaf yields no question; the role next to it still does.
+    assert.isTrue(synthesised(result.questions).some((question) => question.grants.includes("with role contractor")));
+  });
+
+  it("keeps the origin order: Simulator, Pin, Recorded, Weakening, Synthesised", () => {
+    const simulator: SimulationInput = { subject: { id: "sim", roles: ["editor"] } };
+    const records = [
+      entryOf(decisionRecord({ evaluationId: "ev-1", subjectId: "rae", policy: editorOnly, action: "read" })),
+    ];
+    const { questions } = diffQuestions(
+      sources({ loaded: editorOnly, draft: contractorOnly, simulator, pins: [{ input: dana }], records, grant: granted }),
+    );
+
+    const order = origins(questions);
+    const first = (from: DiffQuestion["from"]) => order.indexOf(from);
+    // Each origin's questions come before the next origin's: one block per origin, in this order.
+    assert.deepStrictEqual(
+      [...new Set(order)],
+      ["Simulator", "Pin", "Recorded", "Weakening", "Synthesised"],
+    );
+    assert.isTrue(order.lastIndexOf("Weakening") < first("Synthesised"));
+  });
+});
+
+describe("diffQuestions, with no known question", () => {
+  const editorOnly: Policy = hasRole("editor");
+  const contractorOnly: Policy = hasRole("contractor");
+
+  it.effect("holds NoBase with no question at all, and without the grant asks nothing", () =>
+    Effect.gen(function* () {
+      const set = diffQuestions(sources({ loaded: editorOnly, draft: contractorOnly }));
+
+      assert.deepStrictEqual(set.questions, []);
+      const result = diffed(yield* policyDiff(editorOnly, contractorOnly, set.questions, set));
+
+      assert.deepStrictEqual(
+        result.limits.map((limit) => limit._tag),
+        ["QuestionsOnly", "StrengtheningWithheld", "NoBase", "ClockFixed"],
+      );
+    }));
+
+  it.effect("runs only synthesised questions from an empty subject under NoBase when granted", () =>
+    Effect.gen(function* () {
+      const set = diffQuestions(sources({ loaded: editorOnly, draft: contractorOnly, grant: granted }));
+
+      assert.isTrue(set.questions.length > 0);
+      assert.deepStrictEqual(new Set(origins(set.questions)), new Set(["Synthesised"]));
+      const result = diffed(yield* policyDiff(editorOnly, contractorOnly, set.questions, set));
+
+      assert.isTrue(result.limits.some((limit) => limit._tag === "NoBase"));
+      assert.isFalse(result.limits.some((limit) => limit._tag === "StrengtheningWithheld"));
+      assert.deepStrictEqual(
+        result.widenings.flatMap((row) => row.affected),
+        [AffectedSubject.Synthesised({ grants: ["with role contractor"] })],
+      );
+    }));
+});
