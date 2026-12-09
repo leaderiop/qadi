@@ -20,7 +20,9 @@ export const devtoolsArgsOf = (gates: GateRegistry | undefined) =>
     catalog,
     // The names the dock gives the policies: a pin of a named policy exports as a catalog-form test.
     catalogue: { policies },
-    // The module and export name the dock's `Copy as test` writes into a catalog-form test: this file's own catalog.
+    // The module and export name the dock's `Copy as test` writes into a catalog-form test: this file's own catalog. The
+    // specifier is written as given, so it is the path from where the exported text is saved (a file in `test/`, one
+    // directory below the example root) to that module.
     testExport: { catalog: { module: "../src/domain/policies.ts", exportName: "catalog" } },
     ...(gates === undefined ? {} : { gates }),
   }) as const;

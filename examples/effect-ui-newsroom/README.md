@@ -144,13 +144,15 @@ state's own key, so a subject switch reconfigures the dock, and the Guards tab's
 - **Pins and exported tests need two options naming the catalog.** `src/client/devtools.ts` hands the dock
   `catalogue: { policies }`, so a pin of `publishArticle` is a named pin and not a copy of its JSON, and
   `testExport: { catalog: { module: "../src/domain/policies.ts", exportName: "catalog" } }`, so `Copy as test`
-  imports that `catalog` and resolves the pin's policy by name. The pins live in the browser's `localStorage`
+  imports that `catalog` and resolves the pin's policy by name (the specifier is written as given, so it is the path from `test/`, where
+  the exported text is saved, to `src/domain/policies.ts`). The pins live in the browser's `localStorage`
   under the development dock (`sessionStorage` under the on-demand one, so a production page keeps none past its
   tab), and `e2e/dev/policy-work.spec.ts` shows one surviving a reload.
 - **Policy work, in a real browser.** `e2e/dev/policy-work.spec.ts` drives the development dock through the rest of
   it: a pin's draft badge changes when the Policies tab's draft of its policy changes its verdict; `Copy as test`
-  shows the block `e2e/dev/golden/pin-export.txt` holds (the pin's name resolves through the catalogue the dock was handed,
-  so the case is run and reproduces: a running `it.effect`); a draft that lets the reader publish is listed as a widening that names the reader the
+  shows the block `test/PinExport.test.ts` holds (the pin's name resolves through the catalogue the dock was handed,
+  so the case is run and reproduces: that file is the golden the spec compares the dock's text with and a running `it.effect` the
+  example's `pnpm test` runs against `src/domain/policies.ts`); a draft that lets the reader publish is listed as a widening that names the reader the
   Simulator asked about; `Coverage`, after the window is reset and one reader reads a published article, marks the
   branches of `readArticle` it never reached `not reached this session`; the auditor, who holds `devtools:read`
   without `devtools:remedies`, reads the diff's sentence that no question was synthesised for it; and `Replay

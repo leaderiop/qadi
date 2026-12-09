@@ -1,7 +1,7 @@
 /**
  * The policy-work dock of the development build (ADR-QD-247, DVPOL-01 to DVPOL-05).
  *
- * Pins, the exported test, the policy diff, coverage and the remedies grant's limit, each observed in Chromium
+ * Pins, the exported test, the policy diff, coverage, the remedies grant's limit and impact replay, each observed in Chromium
  * on the page a host application serves. The dock decides nothing here: every claim is a sentence or a mark the
  * dock draws, found by role or by the test id its component owns.
  *
@@ -21,11 +21,12 @@ const ARTICLE = `/articles/${karimPoliticsDraft.id}`;
 const PUBLISHED = articles.find((article) => article.status === "published")?.id ?? "a-001";
 
 /**
- * The text `Copy as test` writes for the pin `pinEditorPublish` makes and `Allow` expects, written by hand from the catalog form
- * `packages/devtools/test/exported/named-pin-catalog-form.test.ts` holds. The dock resolves the pin's name through the
- * catalogue it was handed and runs the question, so the case reproduces and the golden's case is a running `it.effect`.
+ * The text `Copy as test` writes for the pin `pinEditorPublish` makes and `Allow` expects. It is `test/PinExport.test.ts`
+ * itself, so the same file is the golden this spec compares the dock's block with and a test vitest runs against
+ * `src/domain/policies.ts`: the dock resolves the pin's name through the catalogue it was handed and runs the question, so
+ * the case reproduces, and a drift in the catalogue's import path or in `catalog.ref` fails the example's `pnpm test`.
  */
-const PIN_EXPORT = readFileSync(new URL("./golden/pin-export.txt", import.meta.url), "utf8");
+const PIN_EXPORT = readFileSync(new URL("../../test/PinExport.test.ts", import.meta.url), "utf8");
 
 /** The sentence a viewer without the remedies grant reads in the diff's limits: no question was synthesised for it. */
 const STRENGTHENING_WITHHELD =
@@ -152,7 +153,7 @@ test.describe("policy work in the Effect UI newsroom's development dock", () => 
     await expect(pins.getByTestId("qadi-pin").locator(".qd-pin-badges")).toContainText(/allow\s*draft\s*deny/i);
   });
 
-  test("Copy as test shows the export block the golden holds", async ({ page }) => {
+  test("Copy as test shows the export block the test file holds", async ({ page }) => {
     await signIn(page, "editor");
     const dock = await openDock(page);
     await pinEditorPublish(dock);
