@@ -17,7 +17,7 @@
  *
  * **What it cannot say is part of the answer.** The diff covers the questions it was given and
  * nothing else, so every result carries `limits`, a closed list, and an empty list of widenings
- * reads as "none found among these questions", never as "no new access" (INV-QD-495).
+ * reads as "none found among these questions", never as a claim that nothing widened (INV-QD-495).
  *
  * **The run is bounded and kept off the paint path.** `DIFF_QUESTION_BOUND` candidates run, in the
  * order given, and the rest are counted in `Omitted`; the run is chunked with a frame between

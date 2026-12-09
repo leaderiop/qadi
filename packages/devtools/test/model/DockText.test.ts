@@ -97,4 +97,49 @@ describe("the dock's own words are built from the values they are given", () => 
       "Hide test",
     ]);
   });
+
+  it("the Diff view's labels are the UI-SPEC's, and say `no new access` nowhere", () => {
+    const { diff } = dockText;
+    const labels = [
+      diff.policyView,
+      diff.tree,
+      diff.json,
+      diff.diff,
+      diff.unavailable.visible,
+      diff.unavailable.full,
+      diff.run,
+      diff.stop,
+      diff.compareWith,
+      diff.explanations(false),
+      diff.explanations(true),
+      diff.subjects(false, 10),
+      diff.subjects(true, 10),
+      diff.changedNodes(false, 3),
+      diff.changedNodes(true, 3),
+      diff.loaded,
+      diff.draft,
+    ];
+    expect(labels).toEqual([
+      "Policy view",
+      "Tree",
+      "JSON",
+      "Diff",
+      "Needs a draft or a second revision.",
+      "Diff needs a draft or a second revision of this policy. Load or simplify a draft to compare it.",
+      "Run the diff",
+      "Stop the diff",
+      "Compare with",
+      "Show both explanations",
+      "Hide both explanations",
+      "Show all 10 subjects",
+      "Hide subjects",
+      "Show changed nodes (3)",
+      "Hide changed nodes",
+      "Loaded",
+      "Draft",
+    ]);
+    expect(labels.filter((label) => /no new access/i.test(label))).toEqual([]);
+    expect(diff.subjects(false, 1200)).toBe("Show all 1,200 subjects");
+    expect(diff.explanations(false)).toBe(dockText.changes.disclosure(false));
+  });
 });

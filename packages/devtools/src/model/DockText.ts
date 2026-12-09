@@ -8,7 +8,7 @@
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
  * Only what the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns, the Pins tab's labels and the export block's labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, and the export's are `exportTestText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
+ * columns, the Pins tab's labels, the export block's labels and the Diff view's labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s and the diff's are `policyDiffText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
  */
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 
@@ -135,6 +135,32 @@ export interface DockText {
     /** Closes the Pins export block. */
     readonly hide: string;
   };
+  /** The Policies tab's view segment and the Diff view's labels; its sentences are `policyDiffText`'s (ADR-QD-247, BEH-QD-1009). */
+  readonly diff: {
+    /** The segment group's label, then its three buttons. */
+    readonly policyView: string;
+    readonly tree: string;
+    readonly json: string;
+    readonly diff: string;
+    /** Why `Diff` cannot be chosen: the visible reason beside the segment, and the full one the button is described by. */
+    readonly unavailable: {
+      readonly visible: string;
+      readonly full: string;
+    };
+    readonly run: string;
+    readonly stop: string;
+    /** The earlier-revision select's label. */
+    readonly compareWith: string;
+    /** `Show both explanations` while they are hidden, `Hide both explanations` while they show. */
+    readonly explanations: (open: boolean) => string;
+    /** `Show all {total} subjects` beside a row that names eight, `Hide subjects` once it names all. */
+    readonly subjects: (open: boolean, total: number) => string;
+    /** `Show changed nodes ({count})` while they are hidden, `Hide changed nodes` while they show. */
+    readonly changedNodes: (open: boolean, count: number) => string;
+    /** The two column headings of an opened draft explanation. */
+    readonly loaded: string;
+    readonly draft: string;
+  };
 }
 
 /** `one` for exactly one, else `many`. */
@@ -142,6 +168,9 @@ const plural = (count: number, one: string, many: string): string => (count === 
 
 /** The first line of a reason, which can carry a whole cause. */
 const firstLine = (reason: string): string => reason.split("\n", 1)[0]?.trim() ?? "";
+
+/** The disclosure of two explanations side by side: the Changes tab's words, and the Diff view's. */
+const explanationsDisclosure = (open: boolean): string => (open ? "Hide both explanations" : "Show both explanations");
 
 const fallback = (unshown: number): string =>
   `${unshown.toLocaleString("en-US")} ${plural(unshown, "component could", "components could")} not be shown as ${plural(unshown, "it", "they")} ${plural(unshown, "was", "were")}`;
@@ -160,7 +189,7 @@ export const dockText: DockText = {
       body: `Point A is ${row}, evaluation ${evaluationId}.`,
       fix: "Fix: select a later row in the Log and press c, or choose Compare with A.",
     }),
-    disclosure: (open) => (open ? "Hide both explanations" : "Show both explanations"),
+    disclosure: explanationsDisclosure,
     openInInspector: (point) => `Open ${point} in inspector`,
     clearPoints: "Clear points",
     scopeHeading: "what this covers",
@@ -237,5 +266,23 @@ export const dockText: DockText = {
     copy: "Copy as test",
     select: "Select test",
     hide: "Hide test",
+  },
+  diff: {
+    policyView: "Policy view",
+    tree: "Tree",
+    json: "JSON",
+    diff: "Diff",
+    unavailable: {
+      visible: "Needs a draft or a second revision.",
+      full: "Diff needs a draft or a second revision of this policy. Load or simplify a draft to compare it.",
+    },
+    run: "Run the diff",
+    stop: "Stop the diff",
+    compareWith: "Compare with",
+    explanations: explanationsDisclosure,
+    subjects: (open, total) => (open ? "Hide subjects" : `Show all ${total.toLocaleString("en-US")} subjects`),
+    changedNodes: (open, count) => (open ? "Hide changed nodes" : `Show changed nodes (${count.toLocaleString("en-US")})`),
+    loaded: "Loaded",
+    draft: "Draft",
   },
 };
