@@ -40,9 +40,27 @@ const carol = makeSubject({
 });
 /** Holds the remedies permission alone: a viewer who may not read the decisions. */
 const dave = makeSubject({ id: "dave", permissions: [permissionKey(remediesPermission)] });
+const whoCanPermission = permission("devtools", "who-can");
+/** Holds both permissions, which the who-can route's default policy requires. */
+const erin = makeSubject({
+  id: "erin",
+  permissions: [permissionKey(readPermission), permissionKey(whoCanPermission)],
+});
+/** Holds the who-can permission alone: a viewer who may not read the decisions. */
+const frank = makeSubject({ id: "frank", permissions: [permissionKey(whoCanPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
   Effect.succeed(
-    token === "alice-token" ? alice : token === "carol-token" ? carol : token === "dave-token" ? dave : bob,
+    token === "alice-token"
+      ? alice
+      : token === "carol-token"
+        ? carol
+        : token === "dave-token"
+          ? dave
+          : token === "erin-token"
+            ? erin
+            : token === "frank-token"
+              ? frank
+              : bob,
   );
 
 const PREFIX = "/x/devtools";
@@ -239,5 +257,28 @@ describe("devtoolsRoutes", () => {
     Effect.gen(function* () {
       const { handler } = yield* surface({ prefix: PREFIX });
       assert.strictEqual((yield* get(handler, devtoolsPath("remedies", PREFIX), "carol-token")).status, 404);
+    }));
+
+  it.effect("whoCan given: /__who-can is served behind the read and who-can permissions together, 204 to a holder of both only", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX, whoCan: { permission: whoCanPermission } });
+      const path = devtoolsPath("whoCan", PREFIX);
+      assert.strictEqual((yield* get(handler, path, "erin-token")).status, 204);
+      assert.strictEqual((yield* get(handler, path, "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path, "frank-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path)).status, 403);
+    }));
+
+  it.effect("whoCan given with its own policy: the policy decides, not the permission's default", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ whoCan: { permission: whoCanPermission, policy: readPolicy } });
+      assert.strictEqual((yield* get(handler, "/__who-can", "alice-token")).status, 204);
+      assert.strictEqual((yield* get(handler, "/__who-can", "frank-token")).status, 403);
+    }));
+
+  it.effect("whoCan absent: /__who-can is 404 even when remedies is given", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX, remedies: { permission: remediesPermission } });
+      assert.strictEqual((yield* get(handler, devtoolsPath("whoCan", PREFIX), "erin-token")).status, 404);
     }));
 });

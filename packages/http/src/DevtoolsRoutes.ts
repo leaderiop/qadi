@@ -23,11 +23,13 @@ import type { DevtoolsRoute } from "./DevtoolsRouteAddress.ts";
 import { diagnosticsRoute } from "./DiagnosticsRoute.ts";
 import { permissionRegistryRoute } from "./PermissionRegistryRoute.ts";
 import { remediesRoute } from "./RemediesRoute.ts";
+import { whoCanRoute } from "./WhoCanRoute.ts";
 
 /**
  * How `devtoolsRoutes` serves: `prefix` for every route, `onRefused` for the stream and the
  * backlog, `reauth` for the stream (on by default, `"off"` to opt out, as `decisionStreamRoute`
- * states), `diagnostics` for the host's diagnostics reading, and `remedies` for the remedies grant.
+ * states), `diagnostics` for the host's diagnostics reading, and `remedies` and `whoCan` for the two
+ * grants.
  */
 export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
   /**
@@ -43,6 +45,13 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
    */
   readonly remedies?: { readonly permission: Permission; readonly policy?: Policy | undefined };
   /**
+   * The who-can grant (ADR-QD-248): its own permission and policy (absent, the read `policy` and
+   * `hasPermission(permission)` together), served at `devtoolsPath("whoCan", prefix)` as `whoCanRoute`
+   * answers. Absent, no who-can route is mounted. The default requires both, so the read permission never
+   * grants who-can (an enumeration oracle) and the who-can permission never grants a viewer who may not read.
+   */
+  readonly whoCan?: { readonly permission: Permission; readonly policy?: Policy | undefined };
+  /**
    * The origins that may read the routes from another origin, answered ahead of the guard by
    * `devtoolsCors` (BEH-QD-913). Absent, no CORS header is sent.
    */
@@ -53,7 +62,7 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
  * Mounts `decisionStreamRoute`, `decisionBacklogRoute` and `permissionRegistryRoute`, and
  * `diagnosticsRoute` when `options.diagnostics` is given, each behind `permission` and `policy`,
  * at `devtoolsPath(route, options.prefix)`, and `remediesRoute` when `options.remedies` is given,
- * behind that option's own permission and policy.
+ * behind that option's own permission and policy, and `whoCanRoute` likewise for `options.whoCan`.
  *
  * `log` is anything that can `read` and `snapshot`, a `DecisionLog` or a structural fake, so the
  * routes cannot write to the log they serve. The stream reauthorizes by default, and a revocation
@@ -75,7 +84,7 @@ export const devtoolsRoutes = <P extends Permission>(
     ? routes
     : Layer.merge(routes, diagnosticsRoute(permission, policy, options.diagnostics, options));
   const remedies = options?.remedies;
-  const served = remedies === undefined
+  const withRemedies = remedies === undefined
     ? withDiagnostics
     : Layer.merge(
         withDiagnostics,
@@ -85,6 +94,13 @@ export const devtoolsRoutes = <P extends Permission>(
           options,
         ),
       );
+  const whoCan = options?.whoCan;
+  const served = whoCan === undefined
+    ? withRemedies
+    : Layer.merge(
+        withRemedies,
+        whoCanRoute(whoCan.permission, whoCan.policy ?? allOf([policy, hasPermission(whoCan.permission)]), options),
+      );
   if (options?.cors === undefined) return served;
   const mounted: ReadonlyArray<DevtoolsRoute> = [
     "decisions",
@@ -92,6 +108,7 @@ export const devtoolsRoutes = <P extends Permission>(
     "permissions",
     ...(options.diagnostics === undefined ? [] : (["diagnostics"] as const)),
     ...(remedies === undefined ? [] : (["remedies"] as const)),
+    ...(whoCan === undefined ? [] : (["whoCan"] as const)),
   ];
   return Layer.merge(served, devtoolsCors({ ...options.cors, prefix: options.prefix, routes: mounted }));
 };

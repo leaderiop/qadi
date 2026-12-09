@@ -39,9 +39,27 @@ const carol = makeSubject({
 });
 /** Holds the remedies permission alone: a viewer who may not read the decisions. */
 const dave = makeSubject({ id: "dave", permissions: [permissionKey(remediesPermission)] });
+const whoCanPermission = permission("devtools", "who-can");
+/** Holds both permissions, which the who-can route's default policy requires. */
+const erin = makeSubject({
+  id: "erin",
+  permissions: [permissionKey(readPermission), permissionKey(whoCanPermission)],
+});
+/** Holds the who-can permission alone: a viewer who may not read the decisions. */
+const frank = makeSubject({ id: "frank", permissions: [permissionKey(whoCanPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
   Effect.succeed(
-    token === "alice-token" ? alice : token === "carol-token" ? carol : token === "dave-token" ? dave : bob,
+    token === "alice-token"
+      ? alice
+      : token === "carol-token"
+        ? carol
+        : token === "dave-token"
+          ? dave
+          : token === "erin-token"
+            ? erin
+            : token === "frank-token"
+              ? frank
+              : bob,
   );
 
 const BASE = { environment: "Server", redact: NO_REDACTION, permission: readPermission };
@@ -266,6 +284,56 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
     }),
   );
 
+  it.effect("whoCan given: the holder of both permissions is answered 204 with no body; a reader, a who-can-only holder and an anonymous viewer 403", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...development(), whoCan: { permission: whoCanPermission } }),
+      );
+
+      const granted = yield* get(handler, "/__who-can", "erin-token");
+      assert.strictEqual(granted.status, 204);
+      assert.strictEqual(granted.headers.get("cache-control"), "private, no-store");
+      assert.strictEqual(granted.headers.get("vary"), "Cookie");
+      assert.strictEqual(yield* Effect.promise(() => granted.text()), "");
+      assert.strictEqual((yield* get(handler, "/__who-can", "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__who-can", "frank-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__who-can")).status, 403);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("whoCan absent: the route does not exist, though remedies is given", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...development(), remedies: { permission: remediesPermission } }),
+      );
+      assert.strictEqual((yield* get(handler, "/__who-can", "erin-token")).status, 404);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("production naming whoCan mounts it with the option: 204 to the holder, 403 to a reader", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...production(["diagnostics", "whoCan"]), whoCan: { permission: whoCanPermission } }),
+      );
+      assert.strictEqual((yield* get(handler, "/__who-can", "erin-token")).status, 204);
+      assert.strictEqual((yield* get(handler, "/__who-can", "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__diagnostics", "alice-token")).status, 200);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("production with the option but not naming whoCan: the route is not mounted", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...production(["diagnostics"]), whoCan: { permission: whoCanPermission } }),
+      );
+      assert.strictEqual((yield* get(handler, "/__who-can", "erin-token")).status, 404);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
   it.effect("capacity reaches the log: a log of two keeps the last two records", () =>
     Effect.gen(function* () {
       const server = devtoolsServer({ ...development(), capacity: 2 });
@@ -318,6 +386,17 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
       expect(() => untyped({ ...development(), remedies: { permission: "devtools:remedies" } })).toThrow(
         /remedies\.permission/,
       );
+    });
+
+    it("whoCan: naming it in production without the option, or an option with no permission", () => {
+      expect(() =>
+        untyped({ ...BASE, deployment: "production", allowInProduction: ["diagnostics", "whoCan"] }),
+      ).toThrow(/allowInProduction.*whoCan/);
+      expect(() => untyped({ ...development(), whoCan: {} })).toThrow(/whoCan\.permission/);
+      expect(() => untyped({ ...development(), whoCan: { permission: "devtools:who-can" } })).toThrow(
+        /whoCan\.permission/,
+      );
+      expect(() => untyped({ ...development(), whoCan: { permission: whoCanPermission } })).not.toThrow();
     });
 
     it("capacity: zero, fractional, or past 10,000", () => {

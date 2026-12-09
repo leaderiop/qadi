@@ -14,7 +14,9 @@
  * rather than calling it, because `devtoolsRoutes` has no way to leave one of the four out.
  *
  * The remedies grant (ADR-QD-246) is its own route behind its own permission: `remedies` mounts it, and
- * a production server mounts it only when `allowInProduction` names it too.
+ * a production server mounts it only when `allowInProduction` names it too. The who-can grant (ADR-QD-248)
+ * is the same shape behind a permission of its own, because who-can lists the subjects a policy admits
+ * and so must never ride on the read permission.
  */
 import type * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -29,6 +31,7 @@ import {
   diagnosticsRoute,
   permissionRegistryRoute,
   remediesRoute,
+  whoCanRoute,
 } from "@qadi/http";
 import type { DecisionStreamOptions, DevtoolsCorsOptions, DevtoolsRoute } from "@qadi/http";
 import type { DiagnosticsOptions } from "../model/Diagnostics.ts";
@@ -67,6 +70,12 @@ interface DevtoolsServerBase {
    * such route exists.
    */
   readonly remedies?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
+  /**
+   * The who-can grant (ADR-QD-248): the permission that lets a viewer ask who can do what, its policy (absent,
+   * the read policy and `hasPermission(permission)` together), and with them the `/__who-can` route. Absent, no
+   * such route exists. The route answers an empty 204 and computes nothing: the answer is the dock's.
+   */
+  readonly whoCan?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
   /** The origins that may read the routes from another origin. Absent, no CORS header is sent. */
   readonly cors?: Pick<DevtoolsCorsOptions, "origins" | "credentials"> | undefined;
   /** How the stream re-authorizes; on by default. */
@@ -85,6 +94,7 @@ type RouteRequirements =
   | Layer.Services<ReturnType<typeof permissionRegistryRoute>>
   | Layer.Services<ReturnType<typeof diagnosticsRoute>>
   | Layer.Services<ReturnType<typeof remediesRoute>>
+  | Layer.Services<ReturnType<typeof whoCanRoute>>
   | Layer.Services<ReturnType<typeof devtoolsCors>>;
 
 /** What `devtoolsServer` returns: the two layers a server provides, and a way to feed its log. */
@@ -97,7 +107,14 @@ export interface DevtoolsServer {
   readonly ingest: (record: SinkRecord, environment?: string) => Effect.Effect<void>;
 }
 
-const ROUTE_ORDER: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics", "remedies"];
+const ROUTE_ORDER: ReadonlyArray<DevtoolsRoute> = [
+  "decisions",
+  "backlog",
+  "permissions",
+  "diagnostics",
+  "remedies",
+  "whoCan",
+];
 
 /** Membership tables: a route or deployment added to its union is a compile error here. */
 const ROUTE_NAMES: { readonly [R in DevtoolsRoute]: true } = {
@@ -106,6 +123,7 @@ const ROUTE_NAMES: { readonly [R in DevtoolsRoute]: true } = {
   permissions: true,
   diagnostics: true,
   remedies: true,
+  whoCan: true,
 };
 const DEPLOYMENTS: { readonly [D in DevtoolsDeployment["deployment"]]: true } = { development: true, production: true };
 
@@ -144,7 +162,7 @@ const validate = (options: unknown): void => {
     } else {
       for (const route of allow) {
         if (typeof route !== "string" || !Object.hasOwn(ROUTE_NAMES, route)) {
-          refuse("allowInProduction", "routes among decisions, backlog, permissions, diagnostics and remedies", route);
+          refuse("allowInProduction", "routes among decisions, backlog, permissions, diagnostics, remedies and whoCan", route);
         }
       }
     }
@@ -159,6 +177,16 @@ const validate = (options: unknown): void => {
       throw new Error('devtoolsServer: allowInProduction names "remedies" but no remedies option was given');
     }
   }
+  const whoCan = fieldOf(options, "whoCan");
+  if (whoCan !== undefined && !Predicate.isObject(fieldOf(whoCan, "permission"))) {
+    refuse("whoCan.permission", "a Permission", fieldOf(whoCan, "permission"));
+  }
+  if (deployment === "production" && whoCan === undefined) {
+    const allow = fieldOf(options, "allowInProduction");
+    if (Array.isArray(allow) && allow.includes("whoCan")) {
+      throw new Error('devtoolsServer: allowInProduction names "whoCan" but no whoCan option was given');
+    }
+  }
   const capacity = fieldOf(options, "capacity");
   if (capacity !== undefined && !(Number.isInteger(capacity) && Number(capacity) >= 1 && Number(capacity) <= MAX_CAPACITY)) {
     refuse("capacity", `an integer from 1 to ${MAX_CAPACITY}`, capacity);
@@ -168,12 +196,13 @@ const validate = (options: unknown): void => {
 /**
  * The routes the deployment mounts, in `DevtoolsRoute` order and without repeats.
  *
- * `remedies` is mounted only when its option is given, in production only when named as well.
+ * `remedies` and `whoCan` are each mounted only when their option is given, in production only when named as well.
  */
 const mountedOf = (options: DevtoolsServerOptions): ReadonlyArray<DevtoolsRoute> =>
   ROUTE_ORDER.filter(
     (route) =>
       (route !== "remedies" || options.remedies !== undefined) &&
+      (route !== "whoCan" || options.whoCan !== undefined) &&
       (options.deployment === "development" || options.allowInProduction.includes(route)),
   );
 
@@ -205,6 +234,7 @@ export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer =
   };
   const mounted = mountedOf(options);
   const remedies = options.remedies;
+  const whoCan = options.whoCan;
 
   const layer = Layer.merge(
     Layer.unwrap(Effect.map(log, (served) => served.layer)),
@@ -231,6 +261,14 @@ export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer =
             : remediesRoute(
               remedies.permission,
               remedies.policy ?? allOf([policy, hasPermission(remedies.permission)]),
+              routeOptions,
+            ),
+        whoCan: () =>
+          whoCan === undefined
+            ? Layer.empty
+            : whoCanRoute(
+              whoCan.permission,
+              whoCan.policy ?? allOf([policy, hasPermission(whoCan.permission)]),
               routeOptions,
             ),
       };

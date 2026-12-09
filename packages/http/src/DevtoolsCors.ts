@@ -88,7 +88,7 @@ const varyOrigin = (response: HttpServerResponse.HttpServerResponse) => {
       : HttpServerResponse.setHeader(response, "vary", `${existing}, Origin`);
 };
 
-const ALL_ROUTES: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics", "remedies"];
+const ALL_ROUTES: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions", "diagnostics", "remedies", "whoCan"];
 
 /**
  * The layer that answers CORS for the devtools routes, for an allowlisted origin.

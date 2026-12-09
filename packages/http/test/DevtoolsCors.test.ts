@@ -156,6 +156,30 @@ describe("devtoolsCors", () => {
       assert.strictEqual(response.headers.get("access-control-allow-origin"), DOCK);
     }));
 
+  it.effect("ADR-QD-248: an allowlisted origin preflights the who-can path, and an origin off the list does not", () =>
+    Effect.gen(function* () {
+      const { handler, extractions } = yield* surface({
+        cors: CORS,
+        whoCan: { permission: permission("devtools", "who-can") },
+      });
+      const allowed = yield* send(
+        handler,
+        devtoolsPath("whoCan"),
+        { origin: DOCK, "access-control-request-method": "GET" },
+        "OPTIONS",
+      );
+      assert.strictEqual(allowed.status, 204);
+      assert.strictEqual(allowed.headers.get("access-control-allow-origin"), DOCK);
+      const refused = yield* send(
+        handler,
+        devtoolsPath("whoCan"),
+        { origin: "https://evil.example", "access-control-request-method": "GET" },
+        "OPTIONS",
+      );
+      assert.deepStrictEqual(corsHeaders(refused), []);
+      assert.strictEqual(extractions.count, 0);
+    }));
+
   const REFUSED: ReadonlyArray<ReadonlyArray<string>> = [
     ["*"],
     ["null"],
