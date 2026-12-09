@@ -34,9 +34,9 @@ Phase: QD-125 (Policy work) — EXECUTING
 Current Plan: 7
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-05 (pinsText, dockText.pins and the 20 pins names published)
+Last activity: 2026-12-09 — Completed 125-06 (the pin session joins the dock model: pins member, bounds rows, origin commands, pins agreement member)
 
-Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 128/156 planned plans executed (phase 125: 6/34)
+Progress: [██████░░░░] 5/9 phases (56%), 128/156 planned plans executed (phase 125: 6/34)
 
 
 ## Performance Metrics
