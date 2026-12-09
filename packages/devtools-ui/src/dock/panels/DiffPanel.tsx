@@ -8,7 +8,8 @@
  * traces `simulate` already returned, each zipped against its own policy. What the panel holds itself is which
  * disclosures are open, and the focus a press hands on: to the summary when a run it started completes, and to the
  * run button when it stopped one. A result is announced once, in the dock's polite region, when the run this panel
- * started ends. Every string reaches the DOM as a text node.
+ * started ends. Every string reaches the DOM as a text node. The replay section (`ReplaySection`) is the view's last
+ * section, after the limits, and is present only while the model holds a draft to replay.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
@@ -20,6 +21,7 @@ import type { ColumnView, DiffViewState, RowView, SectionView } from "../../stat
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { PolicyTree } from "./PolicyTree.tsx";
+import { ReplaySection } from "./ReplaySection.tsx";
 
 /** What the Diff view is drawn from. */
 export interface DiffPanelProps {
@@ -267,6 +269,7 @@ export function DiffPanel({ model, idBase, announce }: DiffPanelProps): ReactEle
           </section>
         </>
       )}
+      <ReplaySection model={model} idBase={idBase} announce={announce} />
     </div>
   );
 }
