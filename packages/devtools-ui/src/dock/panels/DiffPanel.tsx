@@ -128,7 +128,7 @@ type Pressed = "run" | "stop";
 export function DiffPanel({ model, idBase, runs }: DiffPanelProps): ReactElement {
   const session = model.policyDiff;
   const state = useStore(session);
-  const granted = useStore(model.remediesGrant)._tag === "Granted";
+  const granted = useStore(model.grants).remedies._tag === "Granted";
   const [view, setView] = useState<DiffViewState>(noDiffViewState);
   // The two policies are read with the state they describe: a held result matches the target they come from.
   const layout = useMemo(() => diffView(state, view, { compared: session.policies(), granted }), [state, view, granted, session]);

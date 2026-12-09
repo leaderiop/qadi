@@ -14,6 +14,7 @@ import { inAct } from "./dock/act.ts";
 import { mountDock } from "./support/mountDock.ts";
 import { pinOne, watchModels } from "./support/pinFixtures.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
+import { eventStream } from "./support/streams.ts";
 
 // Every mount a test makes is released after it, with its mocks and its elements, so one failing case leaves no
 // dock, key listener or element for the cases that follow. `unmount` is idempotent, so a test may unmount itself.
@@ -576,5 +577,95 @@ describe("the mount's pins (ADR-QD-247, INV-QD-490)", () => {
     handles.push(second);
     expect(models.latest().pins.getSnapshot().rows.map(({ pin }) => pin)).toEqual(stored.pins);
     expect(models.latest().pins.getSnapshot().storage._tag).toBe("Stored");
+  });
+});
+
+describe("the mount probes every capability once per poll (ADR-QD-246, ADR-QD-248, DVEXR-02)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const DIAGNOSTICS_BODY = JSON.stringify({
+    wiring: { _tag: "Read", report: { ports: [], cache: { present: false } } },
+    activity: [],
+    environment: "Server",
+    epoch: 7,
+  });
+  const until = (check: () => void): Promise<void> => inAct(() => vi.waitFor(check));
+  const grantTags = (grants: { readonly [capability: string]: { readonly _tag: string } }) =>
+    Object.fromEntries(Object.entries(grants).map(([capability, grant]) => [capability, grant._tag]));
+
+  /** Stubs `fetch`: each server answers diagnostics 200 and each capability's route by `answer(path)`. */
+  const stubServers = (answer: (path: string) => Promise<Response>) => {
+    const paths: Array<string> = [];
+    vi.stubGlobal("fetch", (input: URL | string): Promise<Response> => {
+      const url = new URL(String(input));
+      paths.push(url.pathname);
+      if (url.pathname.endsWith("/__decisions")) return Promise.resolve(eventStream([]));
+      if (url.pathname.endsWith("/__diagnostics")) return Promise.resolve(new Response(DIAGNOSTICS_BODY, { status: 200 }));
+      return answer(url.pathname);
+    });
+    return paths;
+  };
+  const noContent = () => Promise.resolve(new Response(null, { status: 204 }));
+  const refused = () => Promise.resolve(new Response(null, { status: 403 }));
+
+  const mountPolling = (url: string) => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const handle = mountIsland(element, { url, diagnostics: { intervalMillis: 20 } }, renderer);
+    const model = renderer.inputs[0]?.model;
+    if (model === undefined) throw new Error("the renderer was not handed a model");
+    return { handle, model };
+  };
+
+  it("a 204 at the who-can route and a 403 at the remedies route grant who-can only", async () => {
+    stubServers((path) => (path.endsWith("/__who-can") ? noContent() : refused()));
+
+    const { model } = mountPolling("/api");
+
+    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "Granted" }));
+  });
+
+  it("a probe's answer for a replaced poll is dropped: the new server is not granted by the old one", async () => {
+    const release: Array<() => void> = [];
+    stubServers((path) =>
+      path.startsWith("/old/")
+        ? new Promise<Response>((resolve) => release.push(() => resolve(new Response(null, { status: 204 }))))
+        : new Promise<Response>(() => {}),
+    );
+    const { handle, model } = mountPolling("/old");
+    await until(() => expect(release.length).toBeGreaterThan(0));
+
+    handle.configure({ url: "/new", diagnostics: { intervalMillis: 20 } });
+    for (const resolve of release) resolve();
+    await inAct(() => new Promise<void>((done) => setTimeout(done, 120)));
+
+    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted" });
+  });
+
+  it("a new poll target forgets both grants at once", async () => {
+    const asked = stubServers((path) => (path.startsWith("/other/") ? new Promise<Response>(() => {}) : noContent()));
+    const { handle, model } = mountPolling("/api");
+    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "Granted", whoCan: "Granted" }));
+
+    handle.configure({ url: "/other", diagnostics: { intervalMillis: 20 } });
+
+    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted" });
+    await until(() => expect(asked).toContain("/other/__remedies"));
+    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted" });
+  });
+
+  it("with no url every capability is granted and no request is made", async () => {
+    const fetched = vi.fn(() => Promise.reject(new TypeError("no request expected")));
+    vi.stubGlobal("fetch", fetched);
+    const renderer = recordingRenderer();
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    mountIsland(element, {}, renderer);
+
+    await inAct(() => new Promise<void>((done) => setTimeout(done, 60)));
+
+    expect(grantTags(renderer.inputs[0]?.model.grants.getSnapshot() ?? {})).toEqual({ remedies: "Granted", whoCan: "Granted" });
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

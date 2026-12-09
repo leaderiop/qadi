@@ -29,9 +29,9 @@ import * as Stream from "effect/Stream";
 import { resolveRoleGraph } from "@qadi/core";
 import type { Role } from "@qadi/core";
 import { devtoolsPath } from "@qadi/http";
-import { fetchRemediesGrant, makeDockModel, makeExternalStore, RemediesGrant } from "@qadi/devtools";
+import { DEVTOOLS_CAPABILITIES, fetchGrant, Grant, grantsOf, makeDockModel, makeExternalStore } from "@qadi/devtools";
 import type { PinStorageMode } from "@qadi/devtools";
-import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore, Source, TabId } from "@qadi/devtools";
+import type { DevtoolsCapability, DiagnosticsReading, DockModel, DockModelInputs, Grants, ReadableStore, Source, TabId } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import type { IslandOptions } from "./IslandOptions.ts";
@@ -197,8 +197,8 @@ interface Run {
   options: IslandOptions;
   poll: Poll | undefined;
   polled: DiagnosticsReading | undefined;
-  /** The server's answer to this run's remedies probe; `undefined` until it lands, and again whenever the poll restarts. */
-  grant: RemediesGrant | undefined;
+  /** The server's answers to this run's capability probe; `undefined` until they land, and again whenever the poll restarts. */
+  grants: Grants | undefined;
   /** The probe in flight or done for this poll: at most one per run and poll target. */
   grantProbe: Fiber.Fiber<void> | undefined;
 }
@@ -273,24 +273,28 @@ export const mountIsland = (
     ...modelInputsOf(next),
     source: self.source(next),
     reading: reading ?? next.reading,
-    // Not a host option (T-124-31): an in-process mount is granted as its read side is, and a mount with a `url` only
-    // by the probe's own answer.
-    remediesGrant:
-      pollTargetOf(next) === undefined ? RemediesGrant.Granted() : (self.grant ?? RemediesGrant.NotGranted()),
+    // Not a host option (T-124-31, T-126-46): an in-process mount is granted as its read side is, and a mount with a
+    // `url` only by the probe's own answers.
+    grants:
+      pollTargetOf(next) === undefined ? grantsOf(() => Grant.Granted()) : (self.grants ?? grantsOf(() => Grant.NotGranted())),
   });
-  // The remedies probe (ADR-QD-246): once per poll, after its first reading, and only an exact 204 grants.
+  // The capability probe (ADR-QD-246, ADR-QD-248): once per poll, after its first reading, every capability at its own
+  // route in this one fiber, and only an exact 204 grants.
   const probeGrant = (self: Run, target: PollTarget) => {
     self.grantProbe = Effect.runFork(
-      fetchRemediesGrant({
-        url: target.url + devtoolsPath("remedies"),
-        httpClient: FetchHttpClient.layer,
-        headers: target.headers,
-        credentials: target.credentials,
-      }).pipe(
-        Effect.map((grant) => {
-          // An answer of a poll this run has since replaced is not the current server's.
+      Effect.forEach(DEVTOOLS_CAPABILITIES, (capability) =>
+        fetchGrant(capability, {
+          url: target.url + devtoolsPath(capability),
+          httpClient: FetchHttpClient.layer,
+          headers: target.headers,
+          credentials: target.credentials,
+        }).pipe(Effect.map((grant): readonly [DevtoolsCapability, Grant] => [capability, grant])),
+      ).pipe(
+        Effect.map((answers) => {
+          // An answer of a poll this run has since replaced is not the current server's (T-126-45).
           if (self.poll?.target !== target) return;
-          self.grant = grant;
+          const answered = new Map(answers);
+          self.grants = grantsOf((capability) => answered.get(capability) ?? Grant.NotGranted());
           self.model.configure(inputsFor(self, self.options, self.polled));
         }),
       ),
@@ -299,9 +303,9 @@ export const mountIsland = (
   // The preset's poll of the server's reading (DVPRE-02); `undefined` stops it.
   const startPoll = (self: Run, target: PollTarget | undefined) => {
     if (self.poll !== undefined) Effect.runFork(Fiber.interrupt(self.poll.fiber));
-    // Another server is another grant: the one answered for the replaced poll is not carried over.
+    // Another server is another grant: the ones answered for the replaced poll are not carried over.
     if (self.grantProbe !== undefined) Effect.runFork(Fiber.interrupt(self.grantProbe));
-    self.grant = undefined;
+    self.grants = undefined;
     self.grantProbe = undefined;
     self.polled = undefined;
     self.poll =
@@ -327,7 +331,7 @@ export const mountIsland = (
       const model = yield* makeDockModel({ nextFrame, pinStorage });
       const page = pause === undefined ? undefined : yield* makePageSession(model.timeline, pause);
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
-      const self: Run = { scope, model, page, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grant: undefined, grantProbe: undefined };
+      const self: Run = { scope, model, page, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
       yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
       yield* Effect.addFinalizer(() => Effect.sync(() => startPoll(self, undefined)));
       startPoll(self, pollTargetOf(next));
@@ -452,15 +456,15 @@ export const mountIsland = (
       if (next.subjectKey === self.options.subjectKey) {
         const target = pollTargetOf(next);
         const restarts = !samePollTarget(self.poll?.target, target);
-        const held = self.grant;
+        const held = self.grants;
         // Another server is another grant, from the first `configure` that names it: the model must not hear the new
         // target while the old server's answer still stands.
-        if (restarts) self.grant = undefined;
+        if (restarts) self.grants = undefined;
         try {
           // The model refuses inputs before anything moves, so a refused configure leaves the poll as it was.
           self.model.configure(inputsFor(self, next, restarts ? undefined : self.polled));
         } catch (refused) {
-          self.grant = held;
+          self.grants = held;
           throw refused;
         }
         self.options = next;
