@@ -244,18 +244,52 @@ describe("a pin's commands", () => {
     expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
   });
 
-  it("puts focus on the card again after a rename is saved or dropped", async () => {
+  it("moves focus to the label input with its text selected when a rename starts, and back to Rename pin when it is saved or dropped", async () => {
     const dock = await pinsDock();
+    const [pin] = dock.model.pins.getSnapshot().rows;
     await press(button(card(dock), dockText.pins.renamePin));
+
+    expect(dock.root.activeElement).toBe(labelInput(dock));
+    expect(labelInput(dock).selectionStart).toBe(0);
+    expect(labelInput(dock).selectionEnd).toBe(pin?.pin.label.length);
+
     await type(labelInput(dock), "docs reader");
     await press(button(card(dock), dockText.pins.saveLabel));
 
-    expect(dock.root.activeElement).toBe(card(dock));
+    expect(dock.root.activeElement).toBe(button(card(dock), dockText.pins.renamePin));
 
     await press(button(card(dock), dockText.pins.renamePin));
     await press(button(card(dock), dockText.pins.keepOldLabel));
 
-    expect(dock.root.activeElement).toBe(card(dock));
+    expect(dock.root.activeElement).toBe(button(card(dock), dockText.pins.renamePin));
+  });
+
+  it("saves the label on Enter and keeps the old one on Escape, each returning focus to Rename pin, and Enter on a blank label saves nothing", async () => {
+    const dock = await pinsDock();
+    const key = (name: string): Promise<boolean> => inAct(() => labelInput(dock).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true })));
+    const label = dock.model.pins.getSnapshot().rows[0]?.pin.label;
+
+    await press(button(card(dock), dockText.pins.renamePin));
+    await type(labelInput(dock), "docs reader");
+    await key("Escape");
+
+    expect(dock.model.pins.getSnapshot().rows[0]?.pin.label).toBe(label);
+    expect(dock.root.querySelector(`input[aria-label="${dockText.pins.pinLabel}"]`)).toBeNull();
+    expect(dock.root.activeElement).toBe(button(card(dock), dockText.pins.renamePin));
+
+    await press(button(card(dock), dockText.pins.renamePin));
+    await type(labelInput(dock), "   ");
+    await key("Enter");
+
+    expect(dock.model.pins.getSnapshot().rows[0]?.pin.label).toBe(label);
+    expect(dock.root.querySelector(`input[aria-label="${dockText.pins.pinLabel}"]`)).not.toBeNull();
+
+    await type(labelInput(dock), "docs reader");
+    await key("Enter");
+
+    expect(dock.model.pins.getSnapshot().rows[0]?.pin.label).toBe("docs reader");
+    expect(polite(dock)).toBe(pinsText.announce.renamed("docs reader"));
+    expect(dock.root.activeElement).toBe(button(card(dock), dockText.pins.renamePin));
   });
 
   it("opens the pin in the Simulator, selects that tab and marks the pin as the one edited", async () => {
@@ -304,6 +338,28 @@ describe("storage states", () => {
     expect(sessionStorage.getItem(PINS_KEY)).toBeNull();
     expect(polite(dock)).toBe(pinsText.announce.cleared());
     expect(dock.root.querySelector(".qd-stop")).toBeNull();
+  });
+
+  it("puts focus on Keep stored pins when a clear is asked, on Clear stored pins when it is kept, and on the tabpanel when it is confirmed", async () => {
+    sessionStorage.setItem(PINS_KEY, "not json at all");
+    const dock = await inAct(() => mountDock());
+    await openDock(dock);
+    await goTo(dock, /^Pins/);
+    const refusal = (): HTMLElement => {
+      const found = dock.root.querySelector<HTMLElement>(".qd-stop");
+      if (found === null) throw new Error("expected the refusal card");
+      return found;
+    };
+
+    await press(button(refusal(), dockText.pins.clearStored));
+    expect(dock.root.activeElement).toBe(button(refusal(), dockText.pins.keepStored));
+
+    await press(button(refusal(), dockText.pins.keepStored));
+    expect(dock.root.activeElement).toBe(button(refusal(), dockText.pins.clearStored));
+
+    await press(button(refusal(), dockText.pins.clearStored));
+    await press(button(refusal(), dockText.pins.clearStored));
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
   });
 
   it("shows the blocked notice, with the store's own reason, when the page's storage rejects a write", async () => {

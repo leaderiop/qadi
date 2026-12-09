@@ -9,9 +9,10 @@
  *
  * What the panel holds itself is `PinsViewState`: which card is being renamed and the text typed so far, whether
  * a clear is being confirmed, and which export block is open (one at a time, under its card or under the header).
- * Focus is moved only where a control it pressed is gone: to the renamed card, to the card that took a removed one's
- * place, to the tabpanel, or back to the button that opened an export block it hid. Every string reaches the DOM as a
- * text node.
+ * Focus is moved only where a control it pressed is gone or the mode it opened asks for it: to the label input a rename
+ * opens (its text selected) and back to `Rename pin` when it ends, to the card that took a removed one's place, to the
+ * tabpanel, to `Keep stored pins` when a clear is asked and back to `Clear stored pins` when it is kept, or back to the
+ * button that opened an export block it hid. Every string reaches the DOM as a text node.
  */
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -115,11 +116,17 @@ function Part({ part }: { readonly part: PinPartView }): ReactElement {
   );
 }
 
-function Clear(props: { readonly clear: ClearView; readonly onAsk: () => void; readonly onKeep: () => void; readonly onConfirm: () => void }): ReactElement {
-  const { clear, onAsk, onKeep, onConfirm } = props;
+function Clear(props: {
+  readonly clear: ClearView;
+  readonly onAsk: () => void;
+  readonly onKeep: () => void;
+  readonly onConfirm: () => void;
+  readonly target: (key: string) => (node: HTMLButtonElement | null) => void;
+}): ReactElement {
+  const { clear, onAsk, onKeep, onConfirm, target } = props;
   if (!clear.confirming) {
     return (
-      <button className="qd-button" type="button" onClick={onAsk}>
+      <button className="qd-button" type="button" ref={target("clear")} onClick={onAsk}>
         {clear.button}
       </button>
     );
@@ -131,7 +138,7 @@ function Clear(props: { readonly clear: ClearView; readonly onAsk: () => void; r
         <button className="qd-button qd-button--destructive" type="button" onClick={onConfirm}>
           {clear.confirm}
         </button>
-        <button className="qd-button" type="button" onClick={onKeep}>
+        <button className="qd-button" type="button" ref={target("keep-stored")} onClick={onKeep}>
           {clear.keep}
         </button>
       </div>
@@ -152,12 +159,14 @@ interface CardProps {
   readonly onKeep: () => void;
   readonly onExport: () => void;
   readonly opener: (node: HTMLButtonElement | null) => void;
+  /** Hands the card's rename input and its `Rename pin` button to the panel, which returns focus to them. */
+  readonly target: (key: string) => (node: HTMLButtonElement | HTMLInputElement | null) => void;
   /** The pin's export block, when open: drawn after the actions row. */
   readonly exportBlock: ReactNode;
 }
 
 function Card(props: CardProps): ReactElement {
-  const { card, idBase, node, onExpect, onOpen, onRemove, onStartRename, onType, onSave, onKeep, onExport, opener, exportBlock } = props;
+  const { card, idBase, node, onExpect, onOpen, onRemove, onStartRename, onType, onSave, onKeep, onExport, opener, target, exportBlock } = props;
   const { renaming, draft } = card;
   return (
     <li
@@ -175,7 +184,18 @@ function Card(props: CardProps): ReactElement {
             type="text"
             aria-label={renaming.label}
             value={renaming.draft}
+            ref={target(`label-${String(card.id)}`)}
             onChange={(event) => onType(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === "Enter") {
+                event.preventDefault();
+                if (renaming.save.reason === undefined) onSave();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                onKeep();
+              }
+            }}
           />
           <Control control={renaming.save} reasonId={`${idBase}-pin-${card.id}-save`} onPress={onSave} />
           <button className="qd-button" type="button" onClick={onKeep}>
@@ -211,7 +231,7 @@ function Card(props: CardProps): ReactElement {
           {card.actions.open}
         </button>
         <Control control={card.actions.copy} reasonId={`${idBase}-pin-${card.id}-copy`} onPress={onExport} testId="qadi-pin-copy" buttonRef={opener} />
-        <button className="qd-button" type="button" onClick={onStartRename}>
+        <button className="qd-button" type="button" ref={target(`rename-${String(card.id)}`)} onClick={onStartRename}>
           {card.actions.rename}
         </button>
         <button className="qd-button" type="button" onClick={onRemove}>
@@ -245,33 +265,43 @@ export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: Pin
   const layout = pinsView(snapshot, snapshot.mode, view);
   const tallyId = `${idBase}-pins-tally`;
   const suite = useMemo(() => ExportSource.Pins({ pins: snapshot.rows.map(({ pin }) => pin) }), [snapshot.rows]);
-  // The buttons an export block opens from, kept so `Hide test` can hand focus back to the one that opened it.
-  const openers = useRef(new Map<string, HTMLButtonElement>());
-  const opener = (key: string) => (node: HTMLButtonElement | null) => {
-    if (node === null) openers.current.delete(key);
-    else openers.current.set(key, node);
-  };
+  // The controls a command hands focus to, by key: the buttons an export block opens from (so `Hide test` can hand focus
+  // back to the one that opened it), the clear and keep buttons, and a card's rename input and `Rename pin` button.
+  const targets = useRef(new Map<string, HTMLElement>());
+  const target =
+    <E extends HTMLElement>(key: string) =>
+    (node: E | null) => {
+      if (node === null) targets.current.delete(key);
+      else targets.current.set(key, node);
+    };
+  const opener = target<HTMLButtonElement>;
 
   // The nodes a command may hand focus to, and the one it asked for: served after the commit that drew it.
   const nodes = useRef(new Map<number, HTMLElement>());
-  const focusAfter = useRef<{ readonly card: number } | { readonly keep: true } | { readonly opener: string } | undefined>(undefined);
+  const focusAfter = useRef<{ readonly card: number } | { readonly keep: true } | { readonly target: string; readonly select?: true } | undefined>(undefined);
   useLayoutEffect(() => {
     const wanted = focusAfter.current;
     focusAfter.current = undefined;
     if (wanted === undefined) return;
     if ("keep" in wanted) focusPanel();
-    else if ("opener" in wanted) {
-      const target = openers.current.get(wanted.opener);
-      if (target !== undefined) focusWithRing(target);
-      else focusPanel();
+    else if ("target" in wanted) {
+      const node = targets.current.get(wanted.target);
+      if (node === undefined) focusPanel();
+      else {
+        focusWithRing(node);
+        if (wanted.select === true && node instanceof HTMLInputElement) node.select();
+      }
     } else {
-      const target = nodes.current.get(wanted.card);
-      if (target !== undefined) focusWithRing(target);
+      const node = nodes.current.get(wanted.card);
+      if (node !== undefined) focusWithRing(node);
       else focusPanel();
     }
   });
 
-  const startRename = (card: PinCardView): void => setView({ ...view, renaming: { id: card.id, draft: card.label } });
+  const startRename = (card: PinCardView): void => {
+    focusAfter.current = { target: `label-${String(card.id)}`, select: true };
+    setView({ ...view, renaming: { id: card.id, draft: card.label } });
+  };
   const remove = (card: PinCardView): void => {
     const at = layout.cards.findIndex(({ id }) => id === card.id);
     const next = layout.cards[at + 1] ?? layout.cards[at - 1];
@@ -285,11 +315,11 @@ export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: Pin
     if (draft === undefined) return;
     const said = renameAnnouncement(model.pins.rename(card.id, draft));
     if (said !== undefined) announce(said);
-    focusAfter.current = { card: card.id };
+    focusAfter.current = { target: `rename-${String(card.id)}` };
     setView({ ...view, renaming: undefined });
   };
   const keep = (card: PinCardView): void => {
-    focusAfter.current = { card: card.id };
+    focusAfter.current = { target: `rename-${String(card.id)}` };
     setView({ ...view, renaming: undefined });
   };
   // An expectation set is not announced (`aria-pressed` and the tally say it), but a write the store refused is.
@@ -300,7 +330,7 @@ export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: Pin
   // Opening a block closes the one that was open; the pressed button keeps focus, and the block follows it in the DOM.
   const showExport = (open: NonNullable<PinsViewState["open"]>): void => setView({ ...view, open });
   const hideExport = (open: NonNullable<PinsViewState["open"]>): void => {
-    focusAfter.current = { opener: openerKey(open) };
+    focusAfter.current = { target: openerKey(open) };
     setView({ ...view, open: undefined });
   };
   const open = (card: PinCardView): void => {
@@ -323,8 +353,15 @@ export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: Pin
           <p className="qd-muted qd-stop-text">{layout.refusal.fix}</p>
           <Clear
             clear={layout.refusal.clear}
-            onAsk={() => setView({ ...view, clearing: true })}
-            onKeep={() => setView({ ...view, clearing: false })}
+            target={target}
+            onAsk={() => {
+              focusAfter.current = { target: "keep-stored" };
+              setView({ ...view, clearing: true });
+            }}
+            onKeep={() => {
+              focusAfter.current = { target: "clear" };
+              setView({ ...view, clearing: false });
+            }}
             onConfirm={() => {
               model.pins.clearStored();
               announce(pinsText.announce.cleared());
@@ -392,6 +429,7 @@ export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: Pin
               onKeep={() => keep(card)}
               onExport={() => showExport({ _tag: "Pin", id: card.id })}
               opener={opener(openerKey({ _tag: "Pin", id: card.id }))}
+              target={target}
               exportBlock={exportBlockOf(card)}
             />
           ))}
