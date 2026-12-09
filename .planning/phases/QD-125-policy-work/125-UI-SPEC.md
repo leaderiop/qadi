@@ -128,7 +128,7 @@ Inherited from 122: three sizes and two weights. No new role.
 - The weights are exactly 400 and 600. A pin's label, the lead of a widening row and the word `fail` use 600, never 700.
 - Every count, percentage, hash and time uses `font-variant-numeric: tabular-nums`: the tally, `X of Y`, `0.7%`, `Compared 12 of 41`, the coverage counts and the replay window times.
 - The export block is Body 12px/400 at 1.5, with `white-space: pre-wrap; overflow-wrap: anywhere`. The text shown is the text copied, byte for byte, as with Raw JSON (124).
-- A refusal card title (`Stored pins could not be read.`) is Heading 14px/600/1.2 (`.qd-card-title`). It does not use `.qd-stop-lead`, which was 124-UI-REVIEW fix 4.
+- A refusal card title (`Stored pins could not be read.`) is Heading 14px/600/1.2 (`.qd-card-title`), coloured `--qd-warn` by `.qd-stop .qd-card-title`. It does not use `.qd-stop-lead`, which was 124-UI-REVIEW fix 4.
 - Display is not declared.
 
 ---
@@ -346,6 +346,7 @@ The panel reads top-down:
 | Running | `Compared {i} of {q} questions.` beside `Stop the diff` |
 | Cancelled | `Cancelled after {i} of {q} questions. The lists below are partial.`, and every list heading carries the tag `partial` |
 | Run failed | `The diff could not finish: {error tag}. Nothing above was changed.` (warn). The button stays, so it can be run again. |
+| Stale result (a `Done` or `Cancelled` result, while the questions it asked have moved) | `{n} questions changed since this ran. Run the diff again to read the current ones.` (singular: `1 question changed since this ran. Run the diff again to read the current one.`), muted, under the run row. `Run the diff` stays enabled, and nothing re-runs by itself. A change to the draft, the base, the revision or the grant drops the result instead. |
 | Summary (Heading), results | `{w} widenings, {n} narrowings and {f} failures among {q} questions.` (singulars honoured) |
 | Summary, no widening | `No widening found among {q} questions.`, then `{n} narrowings.` when there are any (a diff with no widening still has a finding). The limits stay under it. The phrase `no new access` appears nowhere. |
 | List headings | `Widenings ({w})`, `Narrowings ({n})`, `Failures ({f})` (label style) |
@@ -453,7 +454,7 @@ The word `unused` is never shown (INV-QD-496). DVPOL-05's "unused" is met by thi
 
 | Element | Copy | Dot |
 |---------|------|-----|
-| Item, present only while any pin is asserted | `pins {p} ok · {f} fail`, plus `· {n} pending` when non-zero, then `· draft {p} ok · {f} fail` while a draft badge exists | `Warn` when any current or draft `fail`; `Healthy` when everything asserted is `ok`; `Muted` while only pending or unresolved |
+| Item, present only while any pin is asserted | `pins {p} ok · {f} fail`, plus `· {n} pending` when non-zero, then `· draft {p} ok · {f} fail` while a draft badge exists | `Warn` when any current or draft `fail`; `Healthy` when something asserted is `ok` and no asserted pin is unresolved (cannot run); `Muted` while only pending or unresolved, or while an asserted pin cannot run |
 
 `StripItemId` gains `pins`. It is placed last in the strip, after `drops` (decided autonomously: it is the author's item, and the source and wiring facts lead).
 
@@ -463,7 +464,7 @@ The rule is 124's: an action result replaces the polite region's text at once an
 
 | Trigger | Announcement |
 |---------|--------------|
-| Pin | `Pinned: {label}.` (from a live or snapshot run: `Pinned: {label}. Its fixtures are pinned, not the captured answers.`) |
+| Pin | `Pinned: {label}.` (from a live or snapshot run: `Pinned: {label}. Its fixtures are pinned, not the captured answers.`; from a record withheld from the viewer: `Pinned: {label}. The record was withheld from this viewer, so its outcome is not the pin's expectation.`) |
 | Pin refused at the bound | `Not pinned: the pin list is full at {bound} pins. Remove one first.` |
 | Update pin | `Pin updated: {label}.` |
 | Remove | `Pin removed: {label}.` |
@@ -473,6 +474,8 @@ The rule is 124's: an action result replaces the polite region's text at once an
 | Diff cancelled / failed | `Diff cancelled. The lists are partial.` / the run-failed sentence |
 | Replay finished | `{c} changed of {s + c} compared.` / `No recorded decision changed among {s} compared.` |
 | Replay cancelled | `Replay cancelled. The counts are partial.` |
+
+The end of a diff or replay run a press started is announced once, by the dock's shell and not by the panel, whichever panel is mounted when it ends (a run that ends after the viewer left the view, the tab or the dock is still announced, and a run a host started announces nothing). The replay's finished sentence is the summary without its `({pct}%)`.
 | Clear stored pins confirmed | `Stored pins cleared.` |
 | Reset coverage confirmed | `Coverage reset.` |
 
@@ -510,7 +513,7 @@ These are not announced:
   - With nine tabs, the tablist scrolls horizontally in its own box, as 122's rule says. A focused tab is scrolled into view (`Shell.tsx`, kept).
 - The panel is `.qd-panel` with vertical scroll, and holds:
   1. the refusal card, when the store is `Unreadable`;
-  2. the **sticky header** (`position: sticky; top: 0`, `--qd-raised`, `--qd-space-sm` padding, 1px `--qd-border` bottom edge). It holds the tally (Heading), the draft tally, then `Export pins` with its reason when it is disabled, and the left-out line after an export. It wraps.
+  2. the **sticky header** (`position: sticky; top: 0`, `--qd-raised`, `--qd-space-sm` padding, 1px `--qd-border` bottom edge). It holds the tally (a `.qd-card-title` Heading, on one line with `Export pins`), `Export pins` with its reason when it is disabled, the left-out line after an export, then the draft tally on its own line. It wraps.
   3. the export block for `Export pins`, when one is open;
   4. the list (`<ul>`, labelled by the tally);
   5. the storage note, muted, at the panel's foot. It is kept out of the sticky header to save height in the 320px bottom dock.

@@ -200,13 +200,16 @@ Observations, not coverage gaps (each behaviour is pinned; these are notes carri
   key decision 1; BEH-QD-1001 rewritten in plan 32), an answering port is written through core's own fixture builder over the question's
   data (`attributeResolverFromRecord` and its siblings), because a row table needs every request the policy will ask, which only a policy walk
   or a recorded run can list; a port failure is `scriptedPort(<port>Port, () => PortReply.fail(...)).layer` (golden `failing-port.test.ts`).
-  Both forms are pinned. ADR-QD-247's D-10 paragraph still describes rows; whether the ADR text needs the as-built amendment is a spec
-  question, not a test gap.
+  Both forms are pinned. ADR-QD-247's D-10 paragraph now states the as-built form (revision 1.11, review fix C), with the fixture builders
+  and `scriptedPort` only for a recorded port failure.
 - **Two goldens skip their case by design.** `exported/erased-resource-field.test.ts` and `exported/unseeded-grants.test.ts` compile and run
   with their one case written skipped, because a stand-in does not reproduce the record (pinned by `ExportTest.test.ts` "the case that cannot
   reproduce is skipped" and `ExportTestText.test.ts`). The two skipped files in the vitest count are these.
-- **Per-module mutation under 80.** `PolicyDiffSession.ts` 76.92 and `DiffView.ts` 77.82 sit under 80 while their configurations (devtools
-  92.07, devtools-ui 90.44) clear the break threshold. The break is per configuration, so the gate holds.
+- **Per-module mutation, re-measured after the review fixes.** Measured on each module on its own (`stryker run` with `--mutate`):
+  `PolicyDiffSession.ts` 80.89, `DiffView.ts` 95.02 and `CoverageView.ts` 92.39, each at or above the break threshold of 80. Plan 30's
+  76.92 (`PolicyDiffSession.ts`) and 77.82 (`DiffView.ts`) were measured before the review fixes' tests; the configuration scores
+  (devtools 92.07, devtools-ui 90.44) were the plan's and are not re-measured here. The survivors left in `DiffView.ts` and
+  `CoverageView.ts` are recorded as equivalent or defensive in the review-fix report (part A).
 - **Plan 24's commands cannot be re-run.** `spike:replay` and `packages/devtools/spike` were deleted in plan 25 by design; the measured
   `results.json`, `criteria.json` and the kept candidate `Source.ts.txt` remain, and `verdict.mjs --self-test` re-ran green here.
 - **The spike verdict stays `stops`.** DVPOL-04 is judged against the owner's override (round 4), not the verdict: S3's `calibrated_share`
