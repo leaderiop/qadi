@@ -643,6 +643,8 @@ A plan `<precondition>` that waits on one of these approvals is satisfied by thi
 
 **Owner approval, second round (2026-12-08, after the UI contract):** the owner approved the two further pre-phase expectation changes 125-UI-SPEC.md needs: (5) the Inspector gains a fifth sub-view, `Test`, so every test that lists the four sub-views (`Why not`, `Explanation`, `Trace`, `Raw JSON`) gains it, and the sub-view tablist scrolls in its own box; (6) the Policies explorer's single Tree/JSON toggle becomes a `Tree | JSON | Diff` segment, so every test that pins that toolbar button changes. A plan `<precondition>` that waits on one of these is satisfied by this record.
 
+**Owner approval, third round (2026-12-09, during plan 09):** the owner approved one further pre-phase expectation change: (7) `packages/devtools-ui/test/dock/Popover.test.ts`'s order test ("focuses the dialog on opening, never traps Tab, and orders its buttons link, primary, Close") changes its exact button list from `["Decision e1", "Open in inspector", "Close"]` to `["Decision e1", "Open in inspector", "Pin question", "Close"]`, because a linked gate's lens popover gains `Pin question` between `Open in inspector` and `Close` (125-UI-SPEC "Lens popover, linked gate"). Nothing else.
+
 </specifics>
 
 <deferred>
