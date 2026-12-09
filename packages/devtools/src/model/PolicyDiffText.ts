@@ -81,6 +81,11 @@ export interface PolicyDiffText {
   readonly cancelledAnnouncement: string;
   /** The tag every list heading carries after a cancelled run. */
   readonly partial: string;
+  /**
+   * The line a kept result carries when the questions moved since it ran: how many changed, and that a new run reads the
+   * current ones. The result itself is untouched and still answers the questions it ran.
+   */
+  readonly stale: (changed: number) => string;
   readonly runFailed: (error: string) => string;
   /** The heading of a result: the three counts, or the absence of a widening among the evaluated questions. */
   readonly summary: (counts: DiffCounts) => string;
@@ -169,8 +174,9 @@ const questionsSource: PolicyDiffText["questionsSource"] = ({ simulator, pins, r
 
 const summary: PolicyDiffText["summary"] = ({ widenings, narrowings, failures, evaluated }) => {
   const among = counted(evaluated, "question", "questions");
+  // The three counts are the whole answer when there is a widening; without one the narrowings are still said.
   return widenings === 0
-    ? `No widening found among ${among}.`
+    ? `No widening found among ${among}.${narrowings > 0 ? ` ${counted(narrowings, "narrowing", "narrowings")}.` : ""}`
     : `${counted(widenings, "widening", "widenings")}, ${counted(narrowings, "narrowing", "narrowings")} and ${counted(failures, "failure", "failures")} among ${among}.`;
 };
 
@@ -295,6 +301,8 @@ export const policyDiffText: PolicyDiffText = {
     `Cancelled after ${count(done)} of ${counted(total, "question", "questions")}. The lists below are partial.`,
   cancelledAnnouncement: "Diff cancelled. The lists are partial.",
   partial: "partial",
+  stale: (changed) =>
+    `${counted(changed, "question", "questions")} changed since this ran. Run the diff again to read the current ${changed === 1 ? "one" : "ones"}.`,
   runFailed: (error) => `The diff could not finish: ${error}. Nothing above was changed.`,
   summary,
   heading: {

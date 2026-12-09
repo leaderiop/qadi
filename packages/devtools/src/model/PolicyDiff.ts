@@ -164,7 +164,7 @@ export const PolicyDiff = Data.taggedEnum<PolicyDiff>();
 export const DIFF_QUESTION_BOUND = 500;
 
 /** Questions per chunk; the session passes it, and the replay's own comes from its measurement. */
-const DIFF_CHUNK = 50;
+export const DIFF_CHUNK = 50;
 
 export interface PolicyDiffOptions {
   /** Questions per chunk; default {@link DIFF_CHUNK}. */
@@ -172,6 +172,11 @@ export interface PolicyDiffOptions {
   /** What to yield after each chunk; the model's injected frame, else `Effect.yieldNow`. */
   readonly frame?: Effect.Effect<void> | undefined;
   readonly progress?: ChunkProgress | undefined;
+  /**
+   * Told each question's pair the moment both of its evaluations have finished, so a caller that interrupts the run
+   * holds exactly the pairs that finished and can read them with {@link diffOfPairs}.
+   */
+  readonly onPair?: ((pair: DiffPair) => void) | undefined;
   /**
    * Limits the question set carries (`diffQuestions`: `StrengtheningWithheld`, `Unsynthesisable`),
    * listed after `Omitted`. `NoBase` and the rest are read here from the questions that ran.
@@ -201,11 +206,14 @@ export const policyDiffPlan = (questions: ReadonlyArray<DiffQuestion>): PolicyDi
   };
 };
 
-interface Pair {
+/** One question and the two outcomes `simulate` returned for it, loaded then draft. */
+export interface DiffPair {
   readonly question: DiffQuestion;
   readonly loaded: EvaluationOutcome;
   readonly draft: EvaluationOutcome;
 }
+
+type Pair = DiffPair;
 
 /**
  * The branch an allow came in through: from the root, into an `Any`'s or a table's first allowing
@@ -456,35 +464,19 @@ const structuralOf = (
 };
 
 /**
- * Runs `loaded` and `draft` on every question and reports the widenings, narrowings and failures.
+ * Reads the pairs of a run, finished or not, into a result: the rows by class and branch, the failures and the limits.
  *
- * `Identical` when the two policies are `Equal`, with no evaluation. Otherwise the first
- * {@link DIFF_QUESTION_BOUND} questions run in order, chunked, each as two sealed `simulate` calls
- * under fixtures and the deterministic clock; neither is configurable, so a caller cannot point
- * the diff at a live source (INV-QD-491).
+ * Pure, and the one place a pair becomes a row, so a run that finished and one that was stopped read their pairs the
+ * same way. `plan` is what the run was meant to cover, so a stopped run's `QuestionsOnly` states `evaluated` of the
+ * candidates it had, and `Omitted` the questions beyond the bound; `limits` are the question set's own.
  */
-export const policyDiff = Effect.fn("qadi.devtools.policyDiff")(function* (
+export const diffOfPairs = (
   loaded: Policy,
   draft: Policy,
-  questions: ReadonlyArray<DiffQuestion>,
-  options?: PolicyDiffOptions,
-) {
-  if (Equal.equals(loaded, draft)) return PolicyDiff.Identical();
-
-  const plan = policyDiffPlan(questions);
-  const candidates = questions.slice(0, plan.candidates);
-  const run = { source: fixtures, clock: "deterministic" } as const;
-  const pairs = yield* runChunked(
-    candidates,
-    { chunk: options?.chunk ?? DIFF_CHUNK, frame: options?.frame, progress: options?.progress },
-    (question) =>
-      Effect.gen(function* () {
-        const before = yield* simulate(loaded, question.input, run);
-        const after = yield* simulate(draft, question.input, run);
-        return { question, loaded: before, draft: after } satisfies Pair;
-      }),
-  );
-
+  pairs: ReadonlyArray<DiffPair>,
+  context: { readonly plan: PolicyDiffPlan; readonly limits: ReadonlyArray<DiffLimit> | undefined },
+) => {
+  const { plan } = context;
   const widenings: Array<{ readonly kind: ChangeKind; readonly path: string; readonly pair: Pair }> = [];
   const narrowings: Array<{ readonly kind: ChangeKind; readonly path: string; readonly pair: Pair }> = [];
   const failures: Array<DiffFailure> = [];
@@ -515,8 +507,8 @@ export const policyDiff = Effect.fn("qadi.devtools.policyDiff")(function* (
       ...(plan.omitted > 0
         ? [DiffLimit.Omitted({ omitted: plan.omitted, bound: DIFF_QUESTION_BOUND })]
         : []),
-      ...(options?.limits ?? []),
-      ...(candidates.every((question) => question.from === "Synthesised")
+      ...(context.limits ?? []),
+      ...(pairs.every(({ question }) => question.from === "Synthesised")
         ? [DiffLimit.NoBase()]
         : []),
       ...(custom ? [DiffLimit.CustomAnsweredByDefault()] : []),
@@ -524,4 +516,38 @@ export const policyDiff = Effect.fn("qadi.devtools.policyDiff")(function* (
     ],
     evaluated: pairs.length,
   });
+};
+
+/**
+ * Runs `loaded` and `draft` on every question and reports the widenings, narrowings and failures.
+ *
+ * `Identical` when the two policies are `Equal`, with no evaluation. Otherwise the first
+ * {@link DIFF_QUESTION_BOUND} questions run in order, chunked, each as two sealed `simulate` calls
+ * under fixtures and the deterministic clock; neither is configurable, so a caller cannot point
+ * the diff at a live source (INV-QD-491).
+ */
+export const policyDiff = Effect.fn("qadi.devtools.policyDiff")(function* (
+  loaded: Policy,
+  draft: Policy,
+  questions: ReadonlyArray<DiffQuestion>,
+  options?: PolicyDiffOptions,
+) {
+  if (Equal.equals(loaded, draft)) return PolicyDiff.Identical();
+
+  const plan = policyDiffPlan(questions);
+  const candidates = questions.slice(0, plan.candidates);
+  const run = { source: fixtures, clock: "deterministic" } as const;
+  const pairs = yield* runChunked(
+    candidates,
+    { chunk: options?.chunk ?? DIFF_CHUNK, frame: options?.frame, progress: options?.progress },
+    (question) =>
+      Effect.gen(function* () {
+        const before = yield* simulate(loaded, question.input, run);
+        const after = yield* simulate(draft, question.input, run);
+        const pair = { question, loaded: before, draft: after } satisfies DiffPair;
+        options?.onPair?.(pair);
+        return pair;
+      }),
+  );
+  return diffOfPairs(loaded, draft, pairs, { plan, limits: options?.limits });
 });

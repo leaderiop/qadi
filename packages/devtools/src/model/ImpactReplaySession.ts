@@ -26,7 +26,7 @@ import type { Policy } from "@qadi/core";
 import { dropTotal } from "./DropLedger.ts";
 import type { DropLedger, DropTotal } from "./DropLedger.ts";
 import type { ExplorerSnapshot } from "./ExplorerSession.ts";
-import { makeDerivedStore } from "./ExternalStore.ts";
+import { makeDerivedStore, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
 import { impactReplay, impactReplayPlan } from "./ImpactReplay.ts";
 import type { ImpactReplayPlan, ImpactReplayReport } from "./ImpactReplay.ts";
@@ -165,7 +165,7 @@ const matches = (held: Target, target: Target): boolean => same(held.base, targe
 /** Builds the session in the caller's scope; closing the scope interrupts the run in flight. */
 export const makeImpactReplaySession = Effect.fn("qadi.devtools.makeImpactReplaySession")(function* (
   deps: ImpactReplayDeps,
-): Effect.fn.Return<ImpactReplaySession, never, Scope.Scope> {
+): Effect.fn.Return<ImpactReplaySession & { readonly occupancy: ReadableStore<number> }, never, Scope.Scope> {
   /** The policy the explorer showed before its draft, as the last read of the explorer left it. */
   let base: Policy | undefined;
   let flow: Flow | undefined;
@@ -184,8 +184,7 @@ export const makeImpactReplaySession = Effect.fn("qadi.devtools.makeImpactReplay
       : undefined;
   };
 
-  // shortcut: the plan is recomputed when the timeline's entries move, as the diff's is, so a timeline tick while
-  // a plan shows re-plans it; upgrade when a very large timeline makes that visible.
+  // The plan is built when the state is read or listened to, never on a timeline tick alone (the store is lazy).
   let planned:
     | {
         readonly base: Policy;
@@ -243,6 +242,12 @@ export const makeImpactReplaySession = Effect.fn("qadi.devtools.makeImpactReplay
 
   let shown: ImpactReplayState = ImpactReplayState.Unavailable();
 
+  /** How many changed decisions the replay lists: those its report holds, else none; read without computing the state. */
+  const occupied = makeExternalStore(0);
+  function publishOccupancy(): void {
+    occupied.set(flow?.stage._tag === "Done" ? flow.stage.report.flips.length : 0);
+  }
+
   const runs = yield* makeStatedRun(() => {
     // A run that ended on a defect states nothing but that it did not finish: its reason is the host's own.
     const current = flow;
@@ -262,6 +267,7 @@ export const makeImpactReplaySession = Effect.fn("qadi.devtools.makeImpactReplay
     if (target !== undefined && matches(flow.held, target)) return;
     runs.stop();
     flow = undefined;
+    publishOccupancy();
   };
   // Subscribed before the derived store, so it moves first and the store reads the flow it left.
   deps.explorer.subscribe(sync);
@@ -282,16 +288,19 @@ export const makeImpactReplaySession = Effect.fn("qadi.devtools.makeImpactReplay
       shown = next;
       return next;
     },
+    lazy: true,
   });
 
   function setFlow(next: Flow | undefined): void {
     flow = next;
+    publishOccupancy();
     state.refresh();
   }
 
   return {
     subscribe: state.subscribe,
     getSnapshot: state.getSnapshot,
+    occupancy: occupied,
     run: () => {
       const current = state.getSnapshot();
       if (

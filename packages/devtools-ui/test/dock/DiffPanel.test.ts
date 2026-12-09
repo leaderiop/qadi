@@ -120,7 +120,7 @@ describe("the Diff view (ADR-QD-247, DVPOL-03)", () => {
   });
 
   it("Running says how far it got with the run disabled and a stop; Stop the diff returns focus to the run and announces the cancel", async () => {
-    const { dock, frames } = await heldRun();
+    const { dock } = await heldRun();
     const run = button(dock, dockText.diff.run);
     await press(run);
     // The chunk runs, states its count and waits on the held frame.
@@ -140,17 +140,11 @@ describe("the Diff view (ADR-QD-247, DVPOL-03)", () => {
     await press(button(dock, dockText.diff.stop));
     expect(dock.model.policyDiff.getSnapshot()._tag).toBe("Cancelled");
     expect(one(dock, "qadi-diff-status")?.textContent).toBe(policyDiffText.cancelled(state.done, state.total));
-    // The counts are all there is until the finished questions are read again: never empty lists.
-    expect(one(dock, "qadi-diff-widenings")).toBeNull();
+    // The pairs that finished are read at the stop, so the partial lists are there with the counts.
+    expect(one(dock, "qadi-diff-widenings")).not.toBeNull();
     expect(dock.root.activeElement).toBe(button(dock, dockText.diff.run));
     expect(polite(dock)).toBe(policyDiffText.cancelledAnnouncement);
 
-    // The finished questions are read again under the same frames, which a later request may ask for: release until it lands.
-    for (let attempt = 0; attempt < 50 && one(dock, "qadi-diff-widenings") === null; attempt += 1) {
-      await frames.release();
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    }
-    expect(one(dock, "qadi-diff-widenings")).not.toBeNull();
     const tags = Array.from(dock.root.querySelectorAll(".qd-diff-partial")).map((tag) => tag.textContent);
     expect(tags).toEqual([policyDiffText.partial, policyDiffText.partial, policyDiffText.partial]);
     expect(one(dock, "qadi-diff-limits")).not.toBeNull();

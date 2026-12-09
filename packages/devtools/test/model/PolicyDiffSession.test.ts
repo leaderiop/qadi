@@ -279,13 +279,8 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
       if (cancelled._tag !== "Cancelled") throw new Error(`expected Cancelled, read ${cancelled._tag}`);
       assert.strictEqual(cancelled.done, 50);
       assert.strictEqual(cancelled.total, running._tag === "Running" ? running.total : -1);
-      // The counts are stated at once and the rows come after: until then no list is shown, empty or not.
-      assert.isUndefined(cancelled.partial);
-
-      yield* Deferred.succeed(latch, undefined);
-      yield* until(session, (state) => state._tag === "Cancelled" && state.partial !== undefined);
-      const settled = session.getSnapshot();
-      const partial = settled._tag === "Cancelled" ? settled.partial : undefined;
+      // The finished pairs are read at the stop itself: the rows are there with the counts, and nothing is run again.
+      const { partial } = cancelled;
       if (partial === undefined) throw new Error("expected the partial rows");
       assert.strictEqual(partial.evaluated, 50);
       assert.strictEqual(partial.widenings.length, 1);
@@ -299,8 +294,11 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
         partial.limits.map((limit) => limit._tag),
         ["QuestionsOnly", "StrengtheningWithheld", "ClockFixed"],
       );
-      // The run's first chunk and the partial reading's own are the only frames: nothing went on after the stop.
-      assert.isAtMost(frames, 2);
+      // The run's first chunk is the only frame: nothing went on after the stop, not even a second run.
+      yield* Deferred.succeed(latch, undefined);
+      yield* settleTurns;
+      assert.isAtMost(frames, 1);
+      assert.strictEqual(session.getSnapshot(), cancelled);
     }));
 
   it.effect("stop before any chunk finished is Cancelled at 0 with no rows, and stop with no run does nothing", () =>
@@ -384,7 +382,11 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
   it.effect("a cancelled run keeps the questions the bound left out in its partial limits", () =>
     Effect.gen(function* () {
       const latch = yield* Deferred.make<void>();
-      const { session, explorer, pins, timeline } = yield* rig([sighting(loaded)], { frame: Deferred.await(latch) });
+      let held = false;
+      // Open while the seeds land (they are paced by the frame too), then holding the run at its first chunk.
+      const { session, explorer, pins, timeline } = yield* rig([sighting(loaded)], {
+        frame: Effect.suspend(() => (held ? Deferred.await(latch) : Effect.yieldNow)),
+      });
       pinSubjects(pins, 200, ["contractor"]);
       const records = yield* Effect.forEach(Array.from({ length: 320 }, (_, index) => index), (index) =>
         recorded(loaded, { subject: { id: `rec-${index}`, roles: ["editor"] }, action: "read" }, { evaluationId: `ev-${index}`, at: index }),
@@ -392,15 +394,14 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
       timeline.set({ entries: entriesOf(records), capacity: 500 });
       drafting(explorer, widened);
       // A recorded question is built on its calibrated seed, so the plan counts the records once their seeds have landed.
-      yield* settleTurns;
+      yield* until(session, (state) => state._tag === "Planned" && state.plan.omitted > 0);
       const omitted = planned(session.getSnapshot()).plan.omitted;
       assert.isAbove(omitted, 0);
 
+      held = true;
       session.run();
       yield* until(session, (state) => state._tag === "Running" && state.done === 50);
       session.stop();
-      yield* Deferred.succeed(latch, undefined);
-      yield* until(session, (state) => state._tag === "Cancelled" && state.partial !== undefined);
       const settled = session.getSnapshot();
       const partial = settled._tag === "Cancelled" ? settled.partial : undefined;
       assert.deepStrictEqual(
@@ -503,5 +504,243 @@ describe("a result is dropped when what it was measured on changes", () => {
 
       session.compareWith(hashOf(revision("a")) ?? "");
       assert.strictEqual(session.getSnapshot()._tag, "Planned");
+    }));
+});
+
+describe("a result whose questions moved is kept and marked stale (BEH-QD-1009)", () => {
+  it.effect("a pin added after a run leaves the Done result and counts one question changed, a pin removed again counts none", () =>
+    Effect.gen(function* () {
+      const { session, explorer, pins } = yield* rig([sighting(loaded)]);
+      pins.pin(partsOf(loaded, undefined, carol));
+      drafting(explorer, widened);
+      session.run();
+      yield* until(session, (state) => state._tag === "Done");
+      const done = session.getSnapshot();
+      if (done._tag !== "Done") throw new Error(`expected Done, read ${done._tag}`);
+      assert.strictEqual(done.stale, 0);
+
+      const added = pins.pin(partsOf(loaded, undefined, { subject: { id: "erin", roles: ["auditor"] }, action: "read" }));
+      const after = session.getSnapshot();
+      if (after._tag !== "Done") throw new Error(`expected Done, read ${after._tag}`);
+      assert.strictEqual(after.diff, done.diff);
+      // The pin asks its own question and one weakening of it.
+      assert.strictEqual(after.stale, 2);
+
+      if (added._tag === "Pinned") pins.unpin(added.pin.id);
+      const back = session.getSnapshot();
+      assert.strictEqual(back._tag === "Done" ? back.stale : -1, 0);
+    }));
+
+  it.effect("a Simulator question changed after a run is counted, and a question the run already asked is not", () =>
+    Effect.gen(function* () {
+      const { session, explorer, simulation } = yield* rig([sighting(loaded)]);
+      simulation.choosePolicy(loaded);
+      simulation.edit(carol);
+      drafting(explorer, widened);
+      session.run();
+      yield* until(session, (state) => state._tag === "Done");
+
+      simulation.edit({ subject: { id: "carol", roles: ["contractor"] }, action: "read" });
+      const same = session.getSnapshot();
+      assert.strictEqual(same._tag === "Done" ? same.stale : -1, 0);
+
+      simulation.edit({ subject: { id: "dave", roles: ["auditor"] }, action: "read" });
+      const moved = session.getSnapshot();
+      assert.isAbove(moved._tag === "Done" ? moved.stale : 0, 0);
+    }));
+
+  it.effect("a cancelled run is stale too, and a changed draft or grant still drops it", () =>
+    Effect.gen(function* () {
+      const latch = yield* Deferred.make<void>();
+      const { session, explorer, pins } = yield* rig([sighting(loaded)], { frame: Deferred.await(latch) });
+      pinSubjects(pins, 120, ["contractor"]);
+      drafting(explorer, widened);
+      session.run();
+      yield* until(session, (state) => state._tag === "Running" && state.done === 50);
+      session.stop();
+      const cancelled = session.getSnapshot();
+      assert.strictEqual(cancelled._tag === "Cancelled" ? cancelled.stale : -1, 0);
+
+      pins.pin(partsOf(loaded, undefined, carol));
+      const moved = session.getSnapshot();
+      assert.strictEqual(moved._tag === "Cancelled" ? moved.stale : -1, 2);
+
+      drafting(explorer, another);
+      assert.strictEqual(session.getSnapshot()._tag, "Planned");
+    }));
+});
+
+describe("a stop reads the pairs that finished and runs nothing again (BEH-QD-1009)", () => {
+  it.effect("a second stop and a stop after the draft changed leave what the first stated", () =>
+    Effect.gen(function* () {
+      const latch = yield* Deferred.make<void>();
+      const { session, explorer, pins } = yield* rig([sighting(loaded)], { frame: Deferred.await(latch) });
+      pinSubjects(pins, 120, ["contractor"]);
+      drafting(explorer, widened);
+      session.run();
+      yield* until(session, (state) => state._tag === "Running" && state.done === 50);
+
+      session.stop();
+      const first = session.getSnapshot();
+      if (first._tag !== "Cancelled") throw new Error(`expected Cancelled, read ${first._tag}`);
+      assert.strictEqual(first.partial?.evaluated, 50);
+      session.stop();
+      assert.strictEqual(session.getSnapshot(), first);
+
+      // The held pairs are the ones that finished, so the rows are never read again from a stopped run.
+      yield* Deferred.succeed(latch, undefined);
+      yield* settleTurns;
+      assert.strictEqual(session.getSnapshot(), first);
+    }));
+
+  it.effect("a stop states the count of the pairs it read, so the count and the rows agree", () =>
+    Effect.gen(function* () {
+      const { session, explorer, pins } = yield* rig([sighting(loaded)], { frame: Effect.never });
+      pinSubjects(pins, 7, ["contractor"]);
+      drafting(explorer, widened);
+      session.run();
+      yield* until(session, (state) => state._tag === "Running" && state.done > 0);
+      session.stop();
+      const cancelled = session.getSnapshot();
+      if (cancelled._tag !== "Cancelled") throw new Error(`expected Cancelled, read ${cancelled._tag}`);
+      assert.isAbove(cancelled.done, 0);
+      assert.strictEqual(cancelled.partial?.evaluated, cancelled.done);
+    }));
+});
+
+describe("what the session plans, and when (BEH-QD-1009)", () => {
+  it.effect("the Simulator's question is a base question, and one with no action is no question", () =>
+    Effect.gen(function* () {
+      const { session, explorer, simulation } = yield* rig([sighting(loaded)]);
+      drafting(explorer, widened);
+      assert.strictEqual(planned(session.getSnapshot()).questions.simulator, 0);
+
+      simulation.choosePolicy(loaded);
+      simulation.edit(carol);
+      const asked = planned(session.getSnapshot());
+      assert.strictEqual(asked.questions.simulator, 1);
+      assert.isAbove(asked.plan.candidates, 0);
+
+      simulation.edit({ subject: { id: "carol", roles: ["contractor"] } });
+      assert.strictEqual(planned(session.getSnapshot()).questions.simulator, 0);
+    }));
+
+  it.effect("a pin, the Simulator and the timeline each move the plan once the next read asks for it", () =>
+    Effect.gen(function* () {
+      const { session, explorer, pins, simulation, timeline } = yield* rig([sighting(loaded)]);
+      drafting(explorer, widened);
+      const empty = planned(session.getSnapshot());
+
+      pins.pin(partsOf(loaded, undefined, carol));
+      const pinned = planned(session.getSnapshot());
+      assert.strictEqual(pinned.questions.pins, 1);
+      assert.isAbove(pinned.plan.candidates, empty.plan.candidates);
+
+      simulation.choosePolicy(loaded);
+      simulation.edit({ subject: { id: "erin", roles: ["auditor"] }, action: "read" });
+      const simulated = planned(session.getSnapshot());
+      assert.strictEqual(simulated.questions.simulator, 1);
+      assert.isAbove(simulated.plan.candidates, pinned.plan.candidates);
+
+      const omar = yield* recorded(loaded, { subject: { id: "omar", roles: ["editor"] }, action: "read" }, { evaluationId: "ev-omar" });
+      timeline.set({ entries: entriesOf([omar]), capacity: 500 });
+      yield* until(session, (state) => state._tag === "Planned" && state.questions.recorded === 1);
+    }));
+
+  it.effect("the questions counted are the ones that run: none the bound left out", () =>
+    Effect.gen(function* () {
+      const { session, explorer, pins, timeline } = yield* rig([sighting(loaded)]);
+      pinSubjects(pins, 200, ["contractor"]);
+      const records = yield* Effect.forEach(Array.from({ length: 320 }, (_, index) => index), (index) =>
+        recorded(loaded, { subject: { id: `rec-${index}`, roles: ["editor"] }, action: "read" }, { evaluationId: `ev-${index}`, at: index }),
+      );
+      timeline.set({ entries: entriesOf(records), capacity: 500 });
+      drafting(explorer, widened);
+      yield* until(session, (state) => state._tag === "Planned" && state.plan.omitted > 0);
+      const state = planned(session.getSnapshot());
+      assert.strictEqual(state.plan.candidates, 500);
+      assert.strictEqual(state.questions.pins, 200);
+      assert.isBelow(state.questions.recorded, 320);
+      assert.isAtMost(state.questions.simulator + state.questions.pins + state.questions.recorded, state.plan.candidates);
+    }));
+
+  it.effect("the seeds of a batch of records refresh the state once, when the last has landed", () =>
+    Effect.gen(function* () {
+      const { session, explorer, timeline } = yield* rig([sighting(loaded)]);
+      drafting(explorer, widened);
+      session.getSnapshot();
+      const records = yield* Effect.forEach(["a", "b", "c"], (id, index) =>
+        recorded(loaded, { subject: { id, roles: ["editor"] }, action: "read" }, { evaluationId: `ev-${id}`, at: index }),
+      );
+      timeline.set({ entries: entriesOf(records), capacity: 500 });
+      let heard = 0;
+      session.subscribe(() => {
+        heard += 1;
+      });
+      yield* until(session, (state) => state._tag === "Planned" && state.questions.recorded === 3);
+      yield* settleTurns;
+      // The timeline's own move is one notification, and the batch of three seeds adds exactly one.
+      assert.strictEqual(heard, 1);
+    }));
+
+  it.effect("a policy with no name offers no revisions, however many sightings it has", () =>
+    Effect.gen(function* () {
+      const unnamed = hasRole("a");
+      const { session, explorer } = yield* rig([sighting(unnamed), sighting(hasRole("b"))]);
+      explorer.choose(unnamed);
+      assert.strictEqual(session.getSnapshot()._tag, "Unavailable");
+      assert.strictEqual(session.policies(), undefined);
+    }));
+
+  it.effect("a state nothing reads is not planned: a timeline tick with no listener builds no plan", () =>
+    Effect.gen(function* () {
+      const { session, explorer, timeline, pins } = yield* rig([sighting(loaded)]);
+      pins.pin(partsOf(loaded, undefined, carol));
+      drafting(explorer, widened);
+      const before = session.occupancy.getSnapshot();
+      assert.strictEqual(before, 0);
+
+      timeline.set({ entries: [], capacity: 500 });
+      timeline.set({ entries: [], capacity: 500 });
+      // Nothing computed the plan, so the occupancy still reads what was held.
+      assert.strictEqual(session.occupancy.getSnapshot(), 0);
+
+      const read = planned(session.getSnapshot());
+      assert.strictEqual(session.occupancy.getSnapshot(), read.plan.candidates);
+    }));
+
+  it.effect("a draft edited while a run is in flight stops the run: no chunk runs after it", () =>
+    Effect.gen(function* () {
+      let frames = 0;
+      const latch = yield* Deferred.make<void>();
+      const { session, explorer, pins } = yield* rig([sighting(loaded)], {
+        frame: Effect.suspend(() => {
+          frames += 1;
+          return Deferred.await(latch);
+        }),
+      });
+      pinSubjects(pins, 120, ["contractor"]);
+      drafting(explorer, widened);
+      session.run();
+      yield* until(session, (state) => state._tag === "Running" && state.done === 50);
+      drafting(explorer, another);
+      yield* Deferred.succeed(latch, undefined);
+      yield* settleTurns;
+      assert.isAtMost(frames, 1);
+      assert.strictEqual(session.getSnapshot()._tag, "Planned");
+    }));
+
+  it.effect("a stop before the first chunk finished interrupts the run: no frame is ever reached", () =>
+    Effect.gen(function* () {
+      let frames = 0;
+      const { session, explorer, pins } = yield* rig([sighting(loaded)], { frame: Effect.sync(() => void (frames += 1)) });
+      pinSubjects(pins, 120, ["contractor"]);
+      drafting(explorer, widened);
+      session.run();
+      session.stop();
+      yield* settleTurns;
+      const state = session.getSnapshot();
+      assert.strictEqual(state._tag === "Cancelled" ? state.done : -1, 0);
+      assert.strictEqual(frames, 0);
     }));
 });

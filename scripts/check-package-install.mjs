@@ -1838,7 +1838,7 @@ const replayReport: ImpactReplayReport = await Effect.runPromise(impactReplay(ha
 expect("an identical draft changes no recorded decision", replayReport.calibrated === 1 && replayReport.same === 1 && replayReport.changed === 0, true);
 expect("a replay result is told from the others by its tag", ReplayResult.$is("Same")(ReplayResult.Same({ evaluationId: "e1" })), true);
 const replayWords: ImpactReplayText = impactReplayText;
-expect("a replay's summary is worded", replayWords.summary({ changed: replayReport.changed, same: replayReport.same }).length > 0, true);
+expect("a replay's summary is worded", replayWords.summary({ changed: replayReport.changed, same: replayReport.same, calibrated: replayReport.calibrated }).length > 0, true);
 const replayPlanned = ImpactReplayState.Planned({ plan: replayPlan, scope: { drops: DropTotal.Exact({ count: 0 }), retained: 1 } });
 expect("a replay state is told from the others by its tag", ImpactReplayState.$is("Planned")(replayPlanned) && !ImpactReplayState.$is("Done")(replayPlanned), true);
 
@@ -1897,7 +1897,7 @@ expect("a diff state is told from the others by its tag", PolicyDiffState.$is("I
 expect("a diff base is told from the other by its tag and worded", DiffBase.$is("Draft")(diffBase) && policyDiffText.base(diffBase).length > 0, true);
 
 // Coverage says what no decision asked (DVPOL-05): with no decision counted nothing is listed, and a catalogue with no role says so.
-const nothingCounted: Coverage = { _tag: "NoDecision", source: "Recorded" };
+const nothingCounted: Coverage = { _tag: "NoDecision", source: "Recorded", lost: DropTotal.Exact({ count: 0 }) };
 expect("a window with no decision lists nothing never asked", NeverAsked.$is("NoDecision")(neverAsked(nothingCounted, [editor])), true);
 expect("a catalogue with no role has nothing to compare", NeverAsked.$is("NoDeclaredRoles")(neverAsked(nothingCounted, [])), true);
 expect("coverage is worded when no decision was counted", coverageText.noDecision.length > 0 && coverageText.times(2).length > 0, true);

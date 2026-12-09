@@ -43,7 +43,6 @@
  */
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import * as Match from "effect/Match";
 import type * as Scope from "effect/Scope";
 import type { GateRegistry, Policy, Role } from "@qadi/core";
 import { catalogueOf, type Catalogue, type PolicySighting } from "./Catalogue.ts";
@@ -91,7 +90,6 @@ import { makeHeldChoiceStore, type HeldChoiceStore } from "./HeldChoice.ts";
 import {
   makeImpactReplaySession,
   type ImpactReplaySession,
-  type ImpactReplayState,
 } from "./ImpactReplaySession.ts";
 import { checkedIntervalMillis } from "./IntervalBound.ts";
 import { hydrationView, type HydrationInput, type HydrationView } from "./HydrationView.ts";
@@ -108,7 +106,7 @@ import { RemediesGrant } from "./RemediesGrant.ts";
 import { sameRole } from "./RoleTree.ts";
 import { makePinSession, memoryPinStorage, storedLength, type PinSession } from "./PinSession.ts";
 import type { Pin, PinStorage } from "./Pins.ts";
-import { makePolicyDiffSession, type PolicyDiffSession, type PolicyDiffState } from "./PolicyDiffSession.ts";
+import { makePolicyDiffSession, type PolicyDiffSession } from "./PolicyDiffSession.ts";
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
 import type { Source } from "./Source.ts";
@@ -420,24 +418,6 @@ function shownInputOf(snapshot: DiagnosticsSnapshot): ShownInput {
   return { reading: snapshot.reading, unsampled: isUnsampled(snapshot.status) };
 }
 
-/** How many questions the diff holds in this state: the plan's while it waits or runs, those a reading covers once it has one. */
-const diffCandidatesOf = (state: PolicyDiffState): number =>
-  Match.value(state).pipe(
-    Match.tagsExhaustive({
-      Unavailable: () => 0,
-      Identical: () => 0,
-      Planned: ({ plan }) => plan.candidates,
-      Running: ({ plan }) => plan.candidates,
-      Cancelled: ({ partial, done }) => partial?.evaluated ?? done,
-      Done: ({ diff }) => diff.evaluated,
-      RunFailed: () => 0,
-    }),
-  );
-
-/** How many changed decisions the replay lists in this state: those its report holds, else none. */
-const replayFlipsOf = (state: ImpactReplayState): number =>
-  state._tag === "Done" ? state.report.flips.length : 0;
-
 /** The two things the sightings rail is computed from, compared by identity. */
 interface RailKey {
   readonly shown: Timeline;
@@ -559,7 +539,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
 
   // After the explorer, the rail, the Simulator, the pins and the timeline it reads, and with the model's grant store:
   // the diff never builds its own, so a result is dropped when the grant is (T-125-59).
-  const policyDiff = yield* makePolicyDiffSession({
+  const { occupancy: diffOccupancy, ...policyDiff } = yield* makePolicyDiffSession({
     explorer,
     sightings: rail,
     simulation,
@@ -571,7 +551,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   });
 
   // After the explorer and the timeline it reads, and with the timeline feed's drops: the scope it states is the ledger's own.
-  const impactReplay = yield* makeImpactReplaySession({
+  const { occupancy: replayOccupancy, ...impactReplay } = yield* makeImpactReplaySession({
     explorer,
     timeline,
     drops: timelineFeed.drops,
@@ -691,7 +671,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // Built last, so it follows every store it reports: the rail moves before it on a timeline publish.
   // Each parent publishes once per change, so this is computed once per publish and never per pending record.
   const bounds = yield* makeDerivedStore({
-    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot, pins, policyDiff, impactReplay],
+    parents: [timeline, rail, roles, timelineFeed.drops, shownReading, questions, whyNot, pins, diffOccupancy, replayOccupancy],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
       const log = shownReading.getSnapshot().reading.portCalls;
@@ -714,8 +694,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         whyNotBranches: listedBranches(whyNot.getSnapshot()),
         pins: listed.length,
         storedText: storedTextOf(listed),
-        diffCandidates: diffCandidatesOf(policyDiff.getSnapshot()),
-        replayFlips: replayFlipsOf(impactReplay.getSnapshot()),
+        diffCandidates: diffOccupancy.getSnapshot(),
+        replayFlips: replayOccupancy.getSnapshot(),
         coverageRevisions: coverage.occupancy().revisions,
         coverageNodes: coverage.occupancy().nodes,
       };

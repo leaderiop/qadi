@@ -110,6 +110,8 @@ describe("a draft held in the explorer is planned, replayed, and returned to its
     Effect.gen(function* () {
       const { session, explorer } = yield* rig(yield* threeRecords);
       drafting(explorer, withoutOwner);
+      // The state is computed when it is first read, so a view that is open has read the plan before the run.
+      session.getSnapshot();
       const seen = watched(session);
 
       session.run();
@@ -344,4 +346,45 @@ describe("a run that ends on a defect, a second run, and a notification that mov
       timeline.set({ ...timeline.getSnapshot() });
       assert.strictEqual(session.getSnapshot(), planned);
     }));
+});
+
+describe("a defect in the replay pass, and a draft edited mid-run (T-125-83)", () => {
+  it.effect("a run that dies in the replay pass is RunFailed, not a result with nothing covered", () =>
+    Effect.gen(function* () {
+      // The first frame (after the calibration chunk) passes and the second, after the replay chunk, dies.
+      let calls = 0;
+      const { session, explorer } = yield* rig(yield* threeRecords, {
+        frame: Effect.suspend(() => {
+          calls += 1;
+          return calls === 2 ? Effect.die("the replay pass died") : Effect.void;
+        }),
+      });
+      drafting(explorer, withoutOwner);
+      session.run();
+      yield* until(session, (state) => state._tag === "RunFailed" || state._tag === "Done");
+      const failed = is(session.getSnapshot(), "RunFailed");
+      assert.strictEqual(failed.error, "Defect");
+      assert.strictEqual(calls, 2);
+    }));
+
+  it.effect("an edited draft interrupts the run: no evaluation of the old draft follows it", () => {
+    const spans: Array<Tracer.Span> = [];
+    return Effect.gen(function* () {
+      const held = holdingFrame(2);
+      const { session, explorer } = yield* rig(yield* sixtyRecords, { frame: held.frame });
+      drafting(explorer, withoutOwner);
+      const before = evaluations(spans);
+      session.run();
+      yield* until(session, (state) => state._tag === "Calibrating" && state.done === 50);
+      drafting(explorer, withoutEditor);
+      assert.strictEqual(session.getSnapshot()._tag, "Planned");
+      const at = evaluations(spans);
+
+      yield* held.release;
+      yield* settleTurns;
+      assert.strictEqual(evaluations(spans), at);
+      assert.isAbove(at, before);
+      assert.strictEqual(session.getSnapshot()._tag, "Planned");
+    }).pipe(Effect.provide(collectingTracer(spans)));
+  });
 });

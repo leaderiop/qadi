@@ -96,6 +96,8 @@ describe("the plan and the run", () => {
     );
     assert.strictEqual(text.partial, "partial");
     assert.strictEqual(text.cancelledAnnouncement, "Diff cancelled. The lists are partial.");
+    assert.strictEqual(text.stale(1), "1 question changed since this ran. Run the diff again to read the current one.");
+    assert.strictEqual(text.stale(30), "30 questions changed since this ran. Run the diff again to read the current ones.");
     assert.strictEqual(text.runFailed("Defect"), "The diff could not finish: Defect. Nothing above was changed.");
   });
 });
@@ -112,7 +114,12 @@ describe("the summary and the lists", () => {
     );
     assert.strictEqual(
       text.summary({ widenings: 0, narrowings: 4, failures: 0, evaluated: 1200 }),
-      "No widening found among 1,200 questions.",
+      "No widening found among 1,200 questions. 4 narrowings.",
+    );
+    // A narrowing is the one finding a diff with no widening has, so it is never left out of the heading.
+    assert.strictEqual(
+      text.summary({ widenings: 0, narrowings: 1, failures: 0, evaluated: 62 }),
+      "No widening found among 62 questions. 1 narrowing.",
     );
     assert.strictEqual(
       text.summary({ widenings: 0, narrowings: 0, failures: 0, evaluated: 1 }),

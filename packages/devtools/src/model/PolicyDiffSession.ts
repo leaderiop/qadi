@@ -12,15 +12,19 @@
  * **A result never outlives what it was measured on.** The run is held against its loaded policy, its
  * draft and whether the remedies grant was held; a change to any of them, to the base or to the revision
  * choice drops the result and interrupts a run in flight, so a stale diff is never shown for an edited draft
- * and a diff holding synthesised witnesses never outlives the grant (T-125-57, INV-QD-494). The questions
- * the Simulator, the pins and the timeline hold move without touching a result: it states how many
- * questions it evaluated, which is what it measured.
+ * and a diff holding synthesised witnesses never outlives the grant (T-125-57, INV-QD-494). A change to the
+ * questions themselves (the Simulator's, the pins', the timeline's records) keeps a finished result, which
+ * states how many questions it evaluated, and marks it `stale` with how many questions changed since, so the
+ * view can offer a re-run instead of dropping what was measured.
  *
- * **A cancelled run is partial, and says so.** Interrupting `policyDiff` yields no rows, so `stop` publishes
- * the counts at once and then reads again the questions that had finished, chunked like the run, into
- * `Cancelled.partial`, whose limits state the candidates the run was meant to cover. Until it arrives the
- * state holds no rows, never empty lists. A failed run is `RunFailed` and never a result. Package-private apart from the names the barrel lists
- * (ADR-QD-099).
+ * **A cancelled run is partial, and says so.** `policyDiff` tells the session each question's pair as it
+ * finishes, so a stop classifies the finished prefix at once, with no second run, into `Cancelled.partial`,
+ * whose limits state the candidates the run was meant to cover. A stop before any pair finished holds no rows,
+ * never empty lists. A failed run is `RunFailed` and never a result.
+ *
+ * **Plans are built on demand.** The state store computes only while something listens or reads it, so a
+ * timeline tick with the Diff view closed builds no plan; the records' seeds are asked one at a time, a frame
+ * apart. Package-private apart from the names the barrel lists (ADR-QD-099).
  */
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
@@ -30,18 +34,19 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import type * as Scope from "effect/Scope";
+import * as MutableHashSet from "effect/MutableHashSet";
 import { policyHashOf } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { policyNameOf, type PolicySighting } from "./Catalogue.ts";
 import { diffQuestions, recordsOf } from "./DiffQuestions.ts";
 import type { DiffQuestionSet } from "./DiffQuestions.ts";
 import type { DraftOrigin, ExplorerSnapshot } from "./ExplorerSession.ts";
-import { makeDerivedStore } from "./ExternalStore.ts";
+import { makeDerivedStore, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
 import type { PinSession } from "./PinSession.ts";
 import type { Pin } from "./Pins.ts";
-import { DIFF_QUESTION_BOUND, DiffLimit, policyDiff, policyDiffPlan } from "./PolicyDiff.ts";
-import type { DiffQuestion, PolicyDiff, PolicyDiffPlan } from "./PolicyDiff.ts";
+import { DIFF_CHUNK, diffOfPairs, policyDiff, policyDiffPlan } from "./PolicyDiff.ts";
+import type { DiffLimit, DiffPair, DiffQuestion, PolicyDiff, PolicyDiffPlan } from "./PolicyDiff.ts";
 import type { RemediesGrant } from "./RemediesGrant.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import type { SimulationSession } from "./SimulationSession.ts";
@@ -86,8 +91,10 @@ export type DiffResult = Extract<PolicyDiff, { readonly _tag: "Diffed" }>;
  *
  * `Planned` states the cost before the run and where its questions come from; `Running` keeps the plan
  * beside the progress. `Cancelled.partial` is the rows of the questions that finished, absent when none had
- * or they are not read yet, and `done` and `total` are questions. `Done` and `Cancelled` are the only
- * states that hold rows, and only `Done` holds a complete reading.
+ * and `done` and `total` are questions. `Done` and `Cancelled` are the only states that hold rows, and only
+ * `Done` holds a complete reading. `stale` on those two is how many questions changed since the run was
+ * started (the Simulator's, a pin's or a recorded one's): zero while the result still answers every question
+ * the dock would ask now.
  */
 export type PolicyDiffState = Data.TaggedEnum<{
   Unavailable: {};
@@ -99,8 +106,9 @@ export type PolicyDiffState = Data.TaggedEnum<{
     readonly partial: DiffResult | undefined;
     readonly done: number;
     readonly total: number;
+    readonly stale: number;
   };
-  Done: { readonly base: DiffBase; readonly diff: DiffResult };
+  Done: { readonly base: DiffBase; readonly diff: DiffResult; readonly stale: number };
   RunFailed: { readonly base: DiffBase; readonly error: string };
 }>;
 
@@ -141,11 +149,12 @@ interface Target {
   readonly draft: Policy;
 }
 
-/** What a run was started on: both policies and whether the remedies grant was held. */
+/** What a run was started on: both policies, whether the remedies grant was held, and the questions it ran. */
 interface Held {
   readonly loaded: Policy;
   readonly draft: Policy;
   readonly granted: boolean;
+  readonly questions: ReadonlyArray<DiffQuestion>;
 }
 
 type Stage =
@@ -154,8 +163,8 @@ type Stage =
       readonly plan: PolicyDiffPlan;
       readonly done: number;
       readonly total: number;
-      /** The questions that run, in order, and the limits their set carried: what a partial reading is rebuilt from. */
-      readonly questions: ReadonlyArray<DiffQuestion>;
+      /** The pairs finished so far, in question order, and the limits the question set carried: what a stop reads. */
+      readonly pairs: ReadonlyArray<DiffPair>;
       readonly limits: ReadonlyArray<DiffLimit>;
     }
   | { readonly _tag: "Cancelled"; readonly partial: DiffResult | undefined; readonly done: number; readonly total: number }
@@ -198,27 +207,38 @@ const matches = (held: Held, target: Target, granted: boolean): boolean =>
 const sameList = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>
   a.length === b.length && a.every((one, index) => one === b[index]);
 
-/**
- * The limits of a rebuilt partial reading: the prefix it ran states its own evaluated count, so the
- * candidates are the run's, and the questions the bound left out are still counted.
- */
-const partialLimits = (
-  limits: ReadonlyArray<DiffLimit>,
-  plan: PolicyDiffPlan,
-): ReadonlyArray<DiffLimit> =>
-  limits.flatMap((limit): ReadonlyArray<DiffLimit> =>
-    limit._tag === "QuestionsOnly"
-      ? [
-          DiffLimit.QuestionsOnly({ evaluated: limit.evaluated, candidates: plan.candidates }),
-          ...(plan.omitted > 0 ? [DiffLimit.Omitted({ omitted: plan.omitted, bound: DIFF_QUESTION_BOUND })] : []),
-        ]
-      : [limit],
+/** How many questions differ between two runs of questions, by what they ask: the larger of those gone and those new. */
+const changedQuestions = (before: ReadonlyArray<DiffQuestion>, now: ReadonlyArray<DiffQuestion>): number => {
+  const inputsOf = (questions: ReadonlyArray<DiffQuestion>) => {
+    const inputs = MutableHashSet.empty<SimulationInput>();
+    for (const { input } of questions) MutableHashSet.add(inputs, input);
+    return inputs;
+  };
+  const was = inputsOf(before);
+  const is = inputsOf(now);
+  return Math.max(
+    before.filter(({ input }) => !MutableHashSet.has(is, input)).length,
+    now.filter(({ input }) => !MutableHashSet.has(was, input)).length,
   );
+};
+
+/** How many questions a state holds: the plan's while it waits or runs, those a reading covers once it has one. */
+const occupancyOf = (stage: Stage | undefined, planned: number): number =>
+  stage === undefined
+    ? planned
+    : Match.value(stage).pipe(
+        Match.tagsExhaustive({
+          Running: ({ plan }) => plan.candidates,
+          Cancelled: ({ partial, done }) => partial?.evaluated ?? done,
+          Done: ({ diff }) => diff.evaluated,
+          RunFailed: () => 0,
+        }),
+      );
 
 /** Builds the session in the caller's scope; closing the scope interrupts the run in flight. */
 export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSession")(function* (
   deps: PolicyDiffDeps,
-): Effect.fn.Return<PolicyDiffSession, never, Scope.Scope> {
+): Effect.fn.Return<PolicyDiffSession & { readonly occupancy: ReadableStore<number> }, never, Scope.Scope> {
   /** The policy the explorer showed before its draft, as the last read of the explorer left it. */
   let base: Policy | undefined;
   let choice: string | undefined;
@@ -287,37 +307,49 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     return now.policy._tag === "Empty" || now.draft.action === undefined ? undefined : now.draft;
   };
 
-  // The seed each record of a loaded policy calibrated to (`undefined`: it has none), once the fork has answered.
+  // The seed each record of a loaded policy calibrated to (`undefined`: it has none), once the worker has answered.
   const seedByRecord = new WeakMap<TimelineDecision, SimulationInput | undefined>();
   const seedRequested = new WeakSet<TimelineDecision>();
   const seedFibers = yield* FiberSet.make<void>();
   const forkSeed = yield* FiberSet.runtime(seedFibers)<never>();
+  const seedQueue: Array<TimelineDecision> = [];
   let seedsPending = 0;
   let seedGeneration = 0;
+  let seedWorking = false;
 
-  /** Forks the seed of each record of `loaded` not asked yet; the state refreshes once, when the last one has landed. */
+  /** Asks the queued records' seeds a chunk at a time, a frame apart; the state refreshes once, when the batch has landed. */
+  const seedWorker = Effect.gen(function* () {
+    // A frame first: this is reached while the store is being built, and the store is what the landing refreshes.
+    yield* deps.frame ?? Effect.yieldNow;
+    while (seedQueue.length > 0) {
+      for (const entry of seedQueue.splice(0, DIFF_CHUNK)) {
+        const input = yield* replaySeed(entry).pipe(
+          Effect.map((seed) => (seed._tag === "Calibrated" ? seed.input : undefined)),
+          // A defect leaves the record on the replay's input, which is what it would be asked on without a seed.
+          Effect.catchCause(() => Effect.succeed(undefined)),
+        );
+        seedByRecord.set(entry, input);
+        seedsPending -= 1;
+      }
+      if (seedsPending === 0) {
+        seedGeneration += 1;
+        state.refresh();
+      }
+      yield* deps.frame ?? Effect.yieldNow;
+    }
+  }).pipe(Effect.ensuring(Effect.sync(() => void (seedWorking = false))));
+
+  /** Queues the seed of each record of `loaded` not asked yet. */
   const requestSeeds = (entries: Timeline["entries"], loaded: Policy): void => {
     for (const entry of recordsOf(entries, loaded)) {
       if (seedRequested.has(entry)) continue;
       seedRequested.add(entry);
       seedsPending += 1;
-      forkSeed(
-        // A turn first: this is reached while the store is being built, and the store is what the landing refreshes.
-        Effect.yieldNow.pipe(
-          Effect.andThen(replaySeed(entry)),
-          Effect.map((seed) => (seed._tag === "Calibrated" ? seed.input : undefined)),
-          // A defect leaves the record on the replay's input, which is what it would be asked on without a seed.
-          Effect.catchCause(() => Effect.succeed(undefined)),
-          Effect.map((input) => {
-            seedByRecord.set(entry, input);
-            seedsPending -= 1;
-            if (seedsPending > 0) return;
-            seedGeneration += 1;
-            state.refresh();
-          }),
-        ),
-      );
+      seedQueue.push(entry);
     }
+    if (seedWorking || seedQueue.length === 0) return;
+    seedWorking = true;
+    forkSeed(seedWorker);
   };
 
   let planned:
@@ -371,6 +403,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       sources: { simulator: from("Simulator"), pins: from("Pin"), recorded: from("Recorded"), synthesised: grant._tag === "Granted" },
     };
     planned = { loaded: target.loaded, draft: target.draft, simulator, pins, entries, grant, seeds: seedGeneration, value };
+    publishOccupancy();
     return value;
   };
 
@@ -379,16 +412,22 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     if (target === undefined) return PolicyDiffState.Unavailable();
     const { base: described } = target;
     if (same(target.loaded, target.draft)) return PolicyDiffState.Identical({ base: described });
-    const held = flow !== undefined && matches(flow.held, target, grantedNow()) ? flow.stage : undefined;
-    if (held === undefined) {
+    const kept = flow !== undefined && matches(flow.held, target, grantedNow()) ? flow : undefined;
+    if (kept === undefined) {
       const { plan, sources } = planning(target);
       return PolicyDiffState.Planned({ base: described, plan, questions: sources });
     }
-    return Match.value(held).pipe(
+    // A finished result is read against the questions the dock would ask now; a run in flight is not.
+    const staleOf = (): number => {
+      const { set, plan } = planning(target);
+      return changedQuestions(kept.held.questions, set.questions.slice(0, plan.candidates));
+    };
+    return Match.value(kept.stage).pipe(
       Match.tagsExhaustive({
         Running: ({ plan, done, total }) => PolicyDiffState.Running({ base: described, plan, done, total }),
-        Cancelled: ({ partial, done, total }) => PolicyDiffState.Cancelled({ base: described, partial, done, total }),
-        Done: ({ diff }) => PolicyDiffState.Done({ base: described, diff }),
+        Cancelled: ({ partial, done, total }) =>
+          PolicyDiffState.Cancelled({ base: described, partial, done, total, stale: staleOf() }),
+        Done: ({ diff }) => PolicyDiffState.Done({ base: described, diff, stale: staleOf() }),
         RunFailed: ({ error }) => PolicyDiffState.RunFailed({ base: described, error }),
       }),
     );
@@ -401,6 +440,16 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     if (flow?.stage._tag === "Running") setFlow({ held: flow.held, stage: { _tag: "RunFailed", error: "Defect" } });
   });
 
+  /** How many questions the state holds, read without computing it: a plan nothing has asked for is not built for this. */
+  const occupied = makeExternalStore(0);
+  function publishOccupancy(): void {
+    // A plan counts only while it is the plan of the pair now compared.
+    const target = flow === undefined ? targetOf() : undefined;
+    const last = planned;
+    const current = last !== undefined && target?.loaded === last.loaded && target.draft === last.draft;
+    occupied.set(occupancyOf(flow?.stage, current ? last.value.plan.candidates : 0));
+  }
+
   /**
    * Drops a result or a run that no longer describes what is compared: another draft, base, revision or
    * grant. The state is read through `flow`'s match as well, so a result is never shown for the wrong pair
@@ -408,11 +457,15 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
    */
   const sync = (): void => {
     trackBase();
-    if (flow === undefined) return;
+    if (flow === undefined) {
+      publishOccupancy();
+      return;
+    }
     const target = targetOf();
     if (target !== undefined && matches(flow.held, target, grantedNow())) return;
     runs.stop();
     flow = undefined;
+    publishOccupancy();
   };
   // Subscribed before the derived store, so it moves first and the store reads the flow it left.
   deps.explorer.subscribe(sync);
@@ -439,37 +492,35 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       shown = next;
       return next;
     },
+    lazy: true,
   });
 
   function setFlow(next: Flow | undefined): void {
     flow = next;
+    publishOccupancy();
     state.refresh();
   }
 
   return {
     subscribe: state.subscribe,
     getSnapshot: state.getSnapshot,
+    occupancy: occupied,
     run: () => {
       const current = state.getSnapshot();
       if (current._tag === "Unavailable" || current._tag === "Identical" || current._tag === "Running") return;
       const target = targetOf();
       if (target === undefined) return;
       const { set, plan } = planning(target);
-      const held: Held = { loaded: target.loaded, draft: target.draft, granted: grantedNow() };
       const total = plan.candidates;
+      const held: Held = {
+        loaded: target.loaded,
+        draft: target.draft,
+        granted: grantedNow(),
+        questions: set.questions.slice(0, total),
+      };
+      const pairs: Array<DiffPair> = [];
       runs.start({
-        starting: () =>
-          setFlow({
-            held,
-            stage: {
-              _tag: "Running",
-              plan,
-              done: 0,
-              total,
-              questions: set.questions.slice(0, total),
-              limits: set.limits,
-            },
-          }),
+        starting: () => setFlow({ held, stage: { _tag: "Running", plan, done: 0, total, pairs, limits: set.limits } }),
         engine: (live) => {
           const step = live.guard((done: number) => {
             const current = flow;
@@ -481,6 +532,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
             frame: deps.frame,
             limits: set.limits,
             progress: (done) => step(done),
+            onPair: (pair) => void pairs.push(pair),
           }).pipe(
             Effect.map(
               live.guard((diff) =>
@@ -497,28 +549,11 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       const current = flow;
       if (current === undefined || current.stage._tag !== "Running") return;
       const { held } = current;
-      const stage = current.stage;
-      setFlow({ held, stage: { _tag: "Cancelled", partial: undefined, done: stage.done, total: stage.total } });
-      if (stage.done === 0) return;
-      // The rows of the questions that finished are read again, chunked and off the paint path like the run:
-      // interrupting `policyDiff` leaves none, and until they arrive the cancelled run shows counts only.
-      runs.start({
-        starting: () => {},
-        engine: (live) =>
-          policyDiff(held.loaded, held.draft, stage.questions.slice(0, stage.done), {
-            frame: deps.frame,
-            limits: stage.limits,
-          }).pipe(
-            Effect.map(
-              live.guard((diff) => {
-                const now = flow;
-                if (diff._tag !== "Diffed" || now === undefined || now.held !== held || now.stage._tag !== "Cancelled") return;
-                const partial: DiffResult = { ...diff, limits: partialLimits(diff.limits, stage.plan) };
-                setFlow({ held, stage: { ...now.stage, partial } });
-              }),
-            ),
-          ),
-      });
+      const { plan, limits, total } = current.stage;
+      // The pairs that finished are read as they stand: interrupting the run lost nothing, and nothing is run again.
+      const pairs = [...current.stage.pairs];
+      const partial = pairs.length === 0 ? undefined : diffOfPairs(held.loaded, held.draft, pairs, { plan, limits });
+      setFlow({ held, stage: { _tag: "Cancelled", partial, done: pairs.length, total } });
     },
     compareWith: (hash) => {
       if (hash === choice) return;
