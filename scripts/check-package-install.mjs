@@ -289,6 +289,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "announcesStop",
   "callsOf",
   "decodeDiagnostics",
+  "decodeStoredPins",
   "describeDrops",
   "displayOfGateState",
   "displayOfNodeStatus",
@@ -296,6 +297,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "dockText",
   "dropTotal",
   "dropsBetween",
+  "encodeStoredPins",
   "erasedInputOf",
   "erasedText",
   "explanationAlert",
@@ -1381,6 +1383,7 @@ import {
   ConnectionView,
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
   decodeDiagnostics,
+  decodeStoredPins,
   type Diagnostics,
   type DiagnosticsOptions,
   type DiagnosticsReadOptions,
@@ -1404,6 +1407,7 @@ import {
   dropTotal,
   dropsBetween,
   emptyTimeline,
+  encodeStoredPins,
   entryKey,
   erasedInputOf,
   erasedText,
@@ -1766,6 +1770,9 @@ const verifiedRemedy: VerifiedRemedy = { kind: "single", branchRank: undefined, 
 const remedyReport: RemedyReport = RemedyReport.Verified({ remedies: [verifiedRemedy], skipped: [] });
 expect("a verified remedy is worded", wording.remedyResult(remedySuffices).length > 0, true);
 expect("a report lists the remedies it verified", RemedyReport.$is("Verified")(remedyReport) && remedyReport.remedies.length === 1, true);
+
+// A stored pin list is read back by the packed codec (DVPOL-01); the other pin names follow in their own block below.
+expect("a stored pin list round-trips through the packed codec", decodeStoredPins(encodeStoredPins([]))._tag, "Stored");
 
 // A recorded decision is replayed (DVPOL-04): the seed reproduces the allow, the plan counts the decisions of the base
 // revision, an identical draft changes none of them, and every refusal, result and state is told apart by its tag.
