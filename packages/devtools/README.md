@@ -756,13 +756,13 @@ standing for "nothing to do".
 
 ```typescript
 import { permission, role } from "@qadi/core";
-import { NeverAsked, coverageText, neverAsked } from "@qadi/devtools";
+import { DropTotal, NeverAsked, coverageText, neverAsked } from "@qadi/devtools";
 import type { Coverage } from "@qadi/devtools";
 
 const roles = [role({ name: "editor", permissions: [permission("post", "edit")] })];
 
 // Before any decision there is nothing to compare, and the section says so rather than listing every role.
-const none: Coverage = { _tag: "NoDecision", source: "Recorded" };
+const none: Coverage = { _tag: "NoDecision", source: "Recorded", lost: DropTotal.Exact({ count: 0 }) };
 
 export const sentence = NeverAsked.$match(neverAsked(none, roles), {
   NoDeclaredRoles: () => coverageText.neverAsked.noDeclaredRoles,

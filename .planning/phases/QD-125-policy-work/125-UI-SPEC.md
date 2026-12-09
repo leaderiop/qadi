@@ -347,7 +347,7 @@ The panel reads top-down:
 | Cancelled | `Cancelled after {i} of {q} questions. The lists below are partial.`, and every list heading carries the tag `partial` |
 | Run failed | `The diff could not finish: {error tag}. Nothing above was changed.` (warn). The button stays, so it can be run again. |
 | Summary (Heading), results | `{w} widenings, {n} narrowings and {f} failures among {q} questions.` (singulars honoured) |
-| Summary, no widening | `No widening found among {q} questions.` The limits stay under it. The phrase `no new access` appears nowhere. |
+| Summary, no widening | `No widening found among {q} questions.`, then `{n} narrowings.` when there are any (a diff with no widening still has a finding). The limits stay under it. The phrase `no new access` appears nowhere. |
 | List headings | `Widenings ({w})`, `Narrowings ({n})`, `Failures ({f})` (label style) |
 | Widenings header extra (warn) | `{k} allowed where the loaded policy failed; listed under Failures.` |
 | Widening row lead (600), verdict | `Newly allowed: {action} on {resource}, through {branch label}.` |
@@ -401,7 +401,7 @@ line each, under the heading `what this covers`:
 
 | Line | Copy |
 |------|------|
-| Replayed | `Replayed {x} of {y} recorded decisions of {name} (revision {hash}), between {first} and {last} on the {environment}'s clock.` The window is omitted when nothing was replayed. Times are the records' own clocks, `HH:MM:SS`. |
+| Replayed | `Replayed {x} of {y} recorded decisions of {name} (revision {hash}), between {first} and {last} on the {environment}'s clock.` One line whatever the number of environments: each environment that replayed something adds `and between {first} and {last} on the {environment}'s clock`, the environment in lower case. `{x}` counts only the records the draft was compared on. The window is omitted when nothing was replayed. Times are the records' own clocks, `HH:MM:SS`. |
 | Drops | `{describeDrops short form}`: `no records lost`, `{d} records lost` (warn) or `at least {d} records lost` (warn). Never `0` when the drop count is unknown. |
 | Other revisions | `{k} records of other revisions of {name} were not replayed.` (omitted at zero) |
 | Retention | `The timeline holds the newest {n} records. Older decisions are not in this replay.` |
@@ -427,7 +427,7 @@ line each, under the heading `what this covers`:
 | Reset button (Recorded source only) | `Reset coverage` (see Destructive actions) |
 | Summary, recorded | `This session: {r} of {n} nodes of {name}#{hash} reached by {d} decisions since {start}.` |
 | Summary, pins | `The asserted pins reach {r} of {n} nodes of {name}#{hash}.` |
-| No decision of this revision | `No decision of this revision this session.` (every node then reads unreached) |
+| No decision of this revision | `No decision of this revision this session.` (every node then reads unreached). A draft reads `A draft serves no decisions, so none of its nodes was reached. Choose a loaded revision to see what its decisions reached.` |
 | No asserted pin of this policy | `No asserted pin asks about this policy.` |
 | Bounded | `{o} nodes are not tracked: coverage is bounded at {bound} nodes per revision.` (warn) |
 | Drops line | the drop short form, as in replay, with `this session` (`at least {d} records lost this session; their nodes may read unreached.`) |

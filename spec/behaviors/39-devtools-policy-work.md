@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-39                                    |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.6 (2026-12-09): BEH-QD-994 and BEH-QD-995: a stored pin id is an integer from 1 to 2^52 and a list that repeats an id is refused whole (`Malformed`), so a list the session cannot address is never loaded (INV-QD-490, ADR-QD-247, CCR-QD-564)<br>1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
+> | Change History | 1.7 (2026-12-09): BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010, BEH-QD-1013 and BEH-QD-1015 to BEH-QD-1017: an earlier revision is the one first seen earlier; a record that does not calibrate is asked only behind the grant, unnamed; a kept diff result is marked stale when its questions move; Stop classifies the pairs that finished; coverage counts what the fold admitted and says a draft serves no decisions; a diff with no widening says its narrowings; the replay counts only the records it compared, on one line (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-09): BEH-QD-994 and BEH-QD-995: a stored pin id is an integer from 1 to 2^52 and a list that repeats an id is refused whole (`Malformed`), so a list the session cannot address is never loaded (INV-QD-490, ADR-QD-247, CCR-QD-564)<br>1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
 
 _Previous: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
@@ -895,7 +895,8 @@ REQUIREMENT: `Diffed.limits` MUST be the closed `DiffLimit` list, always carryin
              question asked about the policy, which `policyDiff` derives from the questions that ran (`diffQuestions` never sets it).
              `Unsynthesisable` MUST name each skipped remedy and its reason.
 
-REQUIREMENT: An empty widening list MUST read "No widening found among N questions", with the limits under it. The phrase "no new
+REQUIREMENT: An empty widening list MUST read "No widening found among N questions", with the limits under it, and MUST append
+             "{n} narrowings." when there are any, because a diff with no widening still has a finding in its narrowings. The phrase "no new
              access" MUST appear nowhere in the dock's words, and a test over `policyDiffText` MUST pin that. A new limit MUST be
              a full-union edit.
 ```
@@ -954,8 +955,8 @@ export type PolicyDiffState = Data.TaggedEnum<{
   Identical: { readonly base: DiffBase };
   Planned: { readonly base: DiffBase; readonly plan: PolicyDiffPlan; readonly questions: QuestionSources };
   Running: { readonly base: DiffBase; readonly plan: PolicyDiffPlan; readonly done: number; readonly total: number };
-  Cancelled: { readonly base: DiffBase; readonly partial: DiffResult | undefined; readonly done: number; readonly total: number };
-  Done: { readonly base: DiffBase; readonly diff: DiffResult };
+  Cancelled: { readonly base: DiffBase; readonly partial: DiffResult | undefined; readonly done: number; readonly total: number; readonly stale: number };
+  Done: { readonly base: DiffBase; readonly diff: DiffResult; readonly stale: number }; // stale: how many questions changed since the run started
   RunFailed: { readonly base: DiffBase; readonly error: string }; // error is "Defect"
 }>;
 export interface PolicyDiffSession extends ReadableStore<PolicyDiffState> {
@@ -965,7 +966,7 @@ export interface PolicyDiffSession extends ReadableStore<PolicyDiffState> {
   readonly policies: () => { readonly loaded: Policy; readonly draft: Policy } | undefined;
 }
 // packages/devtools/src/model/ExplorerSession.ts: `ExplorerView` is "Tree" | "Json" | "Diff"; `Showing` carries `diffAvailable`
-// packages/devtools/src/model/PolicyDiffText.ts: `policyDiffText` (and `cancelledAnnouncement`: "Diff cancelled. The lists are partial.")
+// packages/devtools/src/model/PolicyDiffText.ts: `policyDiffText` (and `cancelledAnnouncement`: "Diff cancelled. The lists are partial.", and `stale(changed)`)
 ```
 
 ```
@@ -982,20 +983,27 @@ REQUIREMENT: `ExplorerView` MUST gain `"Diff"`, shown as a `Tree | JSON | Diff` 
 REQUIREMENT: The view MUST read, top to bottom: the base line, the plan sentence before the run and never after, `Run the diff`, the
              summary, the Widenings, Narrowings and Failures lists with counts and a "partial" tag when cancelled, the changed
              nodes, and the limits. Opened, a row's disclosure MUST show the loaded and the draft explanation side by side, each
-             over the trace `simulate` returned. One run MUST be in flight; while `Cancelled.partial` is not yet read the view
-             MUST show counts and no list, never empty lists; a cancelled run MUST say its lists are partial, and a failed
-             run MUST say so, change nothing and leave the button to run again. The session builds `Cancelled.partial` from a
-             second chunked run over the finished prefix.
+             over the trace `simulate` returned. One run MUST be in flight; a cancelled run MUST say its lists are partial, and a failed
+             run MUST say so, change nothing and leave the button to run again. `policyDiff` MUST tell the session each question's
+             pair as it finishes, so Stop classifies the pairs that finished at once, with no second run, through the one
+             `diffOfPairs` a finished run reads its pairs with: `Cancelled.partial` is set with the counts whenever a pair had
+             finished, and is absent (counts, no list, never empty lists) only when none had. A second Stop changes nothing.
 
-REQUIREMENT: A change of the draft, the base or the questions' inputs while results are shown MUST return the session to its planned
-             state and discard the results, interrupting a running run. Focus MUST move to the summary when a run completes
+REQUIREMENT: A change of the draft, the base, the revision chosen or the remedies grant while results are shown MUST return the session
+             to its planned state and discard the results, interrupting a running run. A change of the questions' own inputs (the
+             Simulator's question, the pins, the timeline's records) MUST keep a finished result, which still states the questions
+             it ran, and mark `Done` and `Cancelled` `stale` with how many questions changed since the run started (the larger of
+             the questions gone and the questions new, compared by what they ask; zero while the result still answers every question
+             asked now), so the view can offer a re-run in place of dropping what was measured. The session MUST build its plan only
+             when its state is read or listened to, never on a timeline tick alone, and `ModelBounds` MUST read its occupancy
+             without forcing one. Focus MUST move to the summary when a run completes
              from a press in the panel, which also announces it. Every sentence MUST be a member of `policyDiffText` or
              `dockText.diff`; the island paints them.
 
 REQUIREMENT: The session MUST own the recorded questions' seeds: `replaySeed` is an effect, so it forks one per decision of the loaded
-             policy into a fiber set of its own, keeps each answer by the record (a calibrated input, or none), and recomputes the
-             stated plan once the last pending seed has landed (a seed generation is part of the plan's cache key), so the plan
-             always states the questions that will run. A run started before a seed lands asks that record on the replay's input,
+             policy into a fiber set of its own, in chunks the model's injected frame paces (the diff's chunk), keeps each answer by the
+             record (a calibrated input, or none), and recomputes the stated plan once the last pending seed has landed (a seed
+             generation is part of the plan's cache key), so the plan always states the questions that will run. A run started before a seed lands asks that record on the replay's input,
              and its witnesses are exactly the questions built.
 ```
 
@@ -1193,7 +1201,7 @@ export interface ImpactReplayReport {
   readonly failed: ReadonlyArray<string>; // the evaluation ids whose draft run failed
   readonly flips: ReadonlyArray<ReplayResult>; // `Changed` only, at most REPLAY_FLIP_BOUND
   readonly omittedFlips: number;
-  readonly window: ReplayWindow | undefined; // { first, last, environments } over the calibrated records
+  readonly window: ReplayWindow | undefined; // { first, last, environments } over the records the draft was compared on
   readonly byEnvironment: ReadonlyArray<ReplayEnvironment>; // { environment, of, replayed, first, last }: one clock per environment
 }
 // packages/devtools/src/model/ImpactReplaySession.ts: ReplayScope = { drops: DropTotal; retained: number }, captured at run start
@@ -1204,13 +1212,15 @@ export interface ImpactReplayReport {
 
 ```
 REQUIREMENT: Whatever the counts, including an empty, cancelled, failed or zero result, the summary MUST show "replayed {x} of {y}
-             recorded decisions of {name} (revision {hash})", one line per environment of the plan's records with its window on that
-             environment's own clock (the window only when something of it was replayed; a remote clock is not the page's, so
-             two environments are never one window), the drop total (`Exactly` or `AtLeast`, never "0" when the count is
+             recorded decisions of {name} (revision {hash})", where {x} counts only the records the draft was compared on (`Same` or
+             `Changed`), never one the draft could not run on, as one line, with each environment's window on that environment's
+             own clock in lower case, after it (the window only when something of that environment was replayed; a remote clock is not the
+             page's, so two environments are never one window), the drop total (`Exactly` or `AtLeast`, never "0" when the count is
              unknown, from the `DropLedger` as it stood when the run began), the records of other revisions not replayed
              (absent at zero), and "the timeline holds the newest {n} records; older decisions are not in this replay". The share
              changed MUST be `Changed / (Same + Changed)` shown with both numbers, and with none changed MUST read "No recorded
-             decision changed among {s} compared.". An empty, cancelled or failed run MUST read one windowless line (a
+             decision changed among {s} compared.", and with some that reproduce and none compared MUST name the cause ("None of
+             the {x} that reproduce could run under the draft: it asks something the records did not answer."). An empty, cancelled or failed run MUST read one windowless line (a
              cancelled run's: the records replayed of the plan's).
 
 REQUIREMENT: The sentence MUST state the work before the run and never after it ("at most 2Y evaluations, no I/O"), and times MUST
@@ -1400,13 +1410,13 @@ REQUIREMENT: Without declared roles the section MUST explain that the catalogue'
 
 ```typescript
 import { permission, role } from "@qadi/core";
-import { NeverAsked, coverageText, neverAsked } from "@qadi/devtools";
+import { DropTotal, NeverAsked, coverageText, neverAsked } from "@qadi/devtools";
 import type { Coverage } from "@qadi/devtools";
 
 const roles = [role({ name: "editor", permissions: [permission("post", "edit")] })];
 
 // Before any decision there is nothing to compare, and the section says so rather than listing every role.
-const none: Coverage = { _tag: "NoDecision", source: "Recorded" };
+const none: Coverage = { _tag: "NoDecision", source: "Recorded", lost: DropTotal.Exact({ count: 0 }) };
 
 export const sentence = NeverAsked.$match(neverAsked(none, roles), {
   NoDeclaredRoles: () => coverageText.neverAsked.noDeclaredRoles,
@@ -1427,10 +1437,10 @@ The listing is pinned by `packages/devtools/test/model/NeverAsked.test.ts` (incl
 
 ```ts
 // packages/devtools/src/model/CoverageText.ts, public from "@qadi/devtools"; labels in `dockText.coverage` (toggle, sourceGroup, recorded, pins, reset, keep, neverAsked)
-// `coverageText`: revision, recordedSummary, pinsSummary, noDecision, noPin, bounded(omitted, bound), revisionsBounded(omitted, kept), drops,
+// `coverageText`: revision, recordedSummary, pinsSummary, noDecision, draft, noPin, bounded(omitted, bound), revisionsBounded(omitted, kept), drops,
 // node(source, reached) (the accessible description: "reached 42 times this session", "reached once this session", "not reached this session", and the pin forms),
 // times(n), neverAsked.{...}, reset.{done, confirm}
-// packages/devtools-ui/src/state/CoverageView.ts: `coverageOverlay(coverage, policy)`, a pure map from node path to mark, and `coverageRow(coverage, policy, drops, confirming)`
+// packages/devtools-ui/src/state/CoverageView.ts: `coverageOverlay(coverage, policy)`, a pure map from node path to mark, and `coverageRow(coverage, policy, confirming, draft)`
 ```
 
 ```
@@ -1449,7 +1459,8 @@ REQUIREMENT: The shade and the hatch MUST be stylesheet classes and custom prope
              the light theme, in the contrast table's own rows).
 
 REQUIREMENT: A revision with no decision this session MUST read "No decision of this revision this session." and every node
-             unreached; with no asserted pin of the policy under the pin source it MUST say so. A bounded revision MUST say how
+             unreached, except a draft, which MUST read `coverageText.draft` ("A draft serves no decisions, so none of its nodes was
+             reached. Choose a loaded revision to see what its decisions reached.") because it has no decisions to count; with no asserted pin of the policy under the pin source it MUST say so. A bounded revision MUST say how
              many nodes are not tracked, and a window that lost records MUST say they may leave nodes reading unreached.
 ```
 

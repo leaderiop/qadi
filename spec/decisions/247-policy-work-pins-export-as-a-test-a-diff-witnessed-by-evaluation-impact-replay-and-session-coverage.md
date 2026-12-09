@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-247                                                       |
-> | Revision       | 1.9                                                                |
+> | Revision       | 1.10                                                               |
 > | Effective Date | 2026-12-08                                                         |
 > | Status         | Accepted — amends ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-055, ADR-QD-094, ADR-QD-146, ADR-QD-234, ADR-QD-235 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.9 (2026-12-09): Decided autonomously: a named pin resolves through the declared policies for both its badge and its export, and a diff witness is exactly the question built and run, named by one phrase (CCR-QD-564)<br>1.8 (2026-12-09): Surface: ten more names the replay unit's public signatures carry (ReplayBase, ReplayPass, ReplayWindow, ImpactReplayOptions, ReplayEnvironment, ReplayScope, ReplayPartial, ReplayPassName, ReplayPlanWords, ReplayedParts), 81 lines in all (CCR-QD-562)<br>1.7 (2026-12-09): Owner decision states the measured reach: allowed HasRelationship and HasActed records reproduce and are answered<br>1.6 (2026-12-09): Owner decision: the replay source ships as measured, overriding the spike's stop (CCR-QD-561)<br>1.5 (2026-12-09): Measured: the replay-source spike's verdict, stops: HasRelationship, HasActed and HasNotActed calibrated_share 0 against >= 0.9; the other 15 measures pass (CCR-QD-561)<br>1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
+> | Change History | 1.10 (2026-12-09): Decided autonomously (code review of phase 125): an earlier revision is the one first seen earlier; a record whose seed does not calibrate is asked only behind the grant, as an unnamed synthesised question; a kept diff result is marked stale when its questions move; Stop classifies the pairs that finished instead of running them again; coverage counts what the timeline's fold admitted; a diff with no widening still says its narrowings; a draft's coverage says it has no decisions; the replay counts only the records it compared (CCR-QD-564)<br>1.9 (2026-12-09): Decided autonomously: a named pin resolves through the declared policies for both its badge and its export, and a diff witness is exactly the question built and run, named by one phrase (CCR-QD-564)<br>1.8 (2026-12-09): Surface: ten more names the replay unit's public signatures carry (ReplayBase, ReplayPass, ReplayWindow, ImpactReplayOptions, ReplayEnvironment, ReplayScope, ReplayPartial, ReplayPassName, ReplayPlanWords, ReplayedParts), 81 lines in all (CCR-QD-562)<br>1.7 (2026-12-09): Owner decision states the measured reach: allowed HasRelationship and HasActed records reproduce and are answered<br>1.6 (2026-12-09): Owner decision: the replay source ships as measured, overriding the spike's stop (CCR-QD-561)<br>1.5 (2026-12-09): Measured: the replay-source spike's verdict, stops: HasRelationship, HasActed and HasNotActed calibrated_share 0 against >= 0.9; the other 15 measures pass (CCR-QD-561)<br>1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
 
 ---
 
@@ -231,13 +231,19 @@ question of a stated set and classifies each pair with the timeline diff's chang
 
 The result is `PolicyDiff = Identical | Diffed { widenings, narrowings, failures, structural, limits, evaluated }` (`Identical`
 when the two policies are `Equal`); a row is a `DiffRow` (and a failed pair a `DiffFailure`); the session adds `Planned`,
-`Running { done, total }` and `Cancelled { partial }`. `policyDiffPlan` states the plan before any run ("N questions, 2N
+`Running { done, total }` and `Cancelled { partial }`; `Done` and `Cancelled` also carry `stale`, how many questions changed since the run
+started, because a change of the Simulator's question, a pin or the timeline keeps a finished result and marks it, where a change of
+the draft, the base, the revision or the grant drops it (decided autonomously). `policyDiff` tells the session each pair as it
+finishes, so Stop classifies the pairs that finished at once (`diffOfPairs`, the one place a pair becomes a row) and runs nothing
+again. `policyDiffPlan` states the plan before any run ("N questions, 2N
 evaluations, no I/O"), as `sweepPlan` does.
 
 **Which questions (D-15).** Each is a `DiffQuestion` carrying its subject id and where it came from.
 
 - Base questions: the Simulator's current question, every pin's question, and the questions replayed from the timeline's records
-  of the loaded policy (`replayInput`, and after the replay source lands, the recorded-leaf seed, D-27).
+  of the loaded policy on the recorded-leaf seed (D-27). A record whose seed does not calibrate is not a known question and is
+  never named as the recorded subject: only with the remedies grant is it asked, as a synthesised question with no grants, on
+  `replayInput(entry).input`, named "{id}, holding nothing the record could show" (decided autonomously).
 - Weakenings: `singleEdits(base)` for each base question (the `Edits` sweep), which reveals nothing the viewer does not hold.
 - Strengthenings **only with the remedies grant**: `remedyEdits(draft, base)` and `remedyEdits(loaded, base)`, each branch's
   combined fix composed as Phase 124 composes it, from each base question and from an empty subject with each observed action and
@@ -285,7 +291,8 @@ re-evaluates every witness with `evaluate` and finds the classification.
 **Where it shows: a `Diff` view of the Policies tab (D-20).** `ExplorerView` gains `"Diff"` beside `Tree` and `Json`, available
 while the explorer holds a draft: the plan line and a Run control, then Widenings, Narrowings and Failures as three labelled lists
 with counts, the structural changes collapsed under them, the limits always visible, and the impact replay section below (g.).
-Two catalog revisions of one name (two sightings) can be compared the same way, the older as loaded.
+Two catalog revisions of one name (two sightings) can be compared the same way, the older as loaded, the older being the one first
+seen earlier this session (`PolicySighting.firstAt`), so revisions that decide alternately keep their order.
 
 **Two sessions, diff and replay apart (decided autonomously).** The diff session and the replay session are separate stores over
 the held draft, so a spike stop (g.) leaves the diff session whole and no diff code depends on the replay's.
@@ -392,8 +399,8 @@ before calibration (a record that does not reproduce would still be counted).
 ### e. Coverage (D-34 to D-36, DVPOL-05)
 
 **Reached nodes come from recorded decisions, accumulated as they arrive, per policy revision (D-34).**
-`packages/devtools/src/model/Coverage.ts`, public: a store fed by the timeline's accepts (`acceptMany`'s batch), so an evicted
-record has already been counted. Per policy identity (declared name, else inline hash) and revision hash it keeps each node's
+`packages/devtools/src/model/Coverage.ts`, public: a store fed by the records the timeline's fold admitted (`TimelineChange.admitted`),
+so an evicted record has already been counted and a record the timeline already held is not counted again. Per policy identity (declared name, else inline hash) and revision hash it keeps each node's
 path key (`tracePathKey`, the alignment `inspect` gives through `foldAligned`) with counts of `Allowed`, `Denied` and the
 decisions that reached it (a `NodeCoverage`, collected in a `RevisionCoverage`; the store is `Coverage`); a node with no trace
 node in any record is unreached. Failed, withheld and orphan records add nothing (no trace to read). Bounded with `omitted`
@@ -405,7 +412,7 @@ instead, from the pins' own runs; simulations of the Simulator, the diff and rep
 and hatches an unreached one, both as stylesheet classes and custom properties through the CSSOM (no inline style, AGENTS.md
 section 13b); every node's accessible description carries the words ("reached 42 times this session", "not reached this
 session"), so the pattern is never the only signal. A revision with no decision this session reads "no decision of this revision
-this session".
+this session", and a draft, which serves none, says so (decided autonomously).
 
 **Roles and permissions never asked about, and the words are honest (D-36).** `neverAsked` answers `NeverAsked = NoDeclaredRoles
 | NoDecision | Listed { permissions, roles }`. In the Roles tab, a "Never asked this session" section lists declared permissions
