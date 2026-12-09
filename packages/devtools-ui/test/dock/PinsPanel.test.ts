@@ -119,6 +119,17 @@ describe("the Pins tab", () => {
     expect(polite(dock)).toBe("");
   });
 
+  it("draws the tally as the panel's heading in the card-title role, not the upper-cased label, and puts Export pins beside it", async () => {
+    const dock = await pinsDock();
+    const tally = dock.root.querySelector<HTMLElement>(".qd-pins-header .qd-pins-tally");
+    if (tally === null) throw new Error("expected the tally");
+
+    expect(tally.classList.contains("qd-card-title")).toBe(true);
+    expect(tally.classList.contains("qd-insp-heading")).toBe(false);
+    // The very next item of the header is the export button, so the two share a line.
+    expect(tally.nextElementSibling).toBe(button(dock.root, dockText.pins.exportPins));
+  });
+
   it("shows a held-back expectation as a fail in words, a warn edge and a warn strip item, and clears them with None", async () => {
     const dock = await pinsDock();
 

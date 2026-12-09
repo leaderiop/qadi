@@ -325,10 +325,9 @@ export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: Pin
       )}
       {layout.header === undefined ? null : (
         <div className="qd-pins-header">
-          <div className="qd-insp-heading qd-pins-tally" id={tallyId}>
+          <div className="qd-card-title qd-pins-tally" id={tallyId}>
             {layout.header.tally}
           </div>
-          {layout.header.draftTally === undefined ? null : <div className="qd-muted qd-pins-draft-tally">{layout.header.draftTally}</div>}
           <Control
             control={layout.header.export}
             reasonId={`${idBase}-pins-export`}
@@ -337,6 +336,7 @@ export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: Pin
             buttonRef={opener("suite")}
           />
           {layout.header.exporting && <LeftOut line={leftOutLine(held, suite)} />}
+          {layout.header.draftTally === undefined ? null : <div className="qd-muted qd-pins-draft-tally">{layout.header.draftTally}</div>}
         </div>
       )}
       {layout.header?.exporting === true && (

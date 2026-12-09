@@ -212,6 +212,11 @@ describe("the stylesheet's rules (DVISL-03, ADR-QD-242)", () => {
     expect(rule(".qd-pin-badges .qd-tag").get("white-space")).toBe("nowrap");
   });
 
+  it("leaves the tally and Export pins one line, and only the draft tally takes a line of its own", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-pins-tally").get("flex-basis")).toBeUndefined();
+    expect(declarationsOf(ISLAND_CSS, ".qd-pins-draft-tally").get("flex-basis")).toBe("100%");
+  });
+
   it("draws the destructive button in deny ink and border on the raised fill, and the fail edge after the card's own border", () => {
     const destructive = declarationsOf(ISLAND_CSS, ".qd-button--destructive");
 
