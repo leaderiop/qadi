@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 32
+current_plan: 33
 status: executing
-stopped_at: Completed 125-31-PLAN.md
-last_updated: "2026-12-09T09:04:54.165Z"
+stopped_at: Completed 125-32-PLAN.md
+last_updated: "2026-12-09T09:36:26.088Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 735b4060409e5961f8d59131ef619bef7b3d66a9
+state_head: c34637c4d91f4dcde699fd916d59fbe2cbeda8bc
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 153
+  completed_plans: 154
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 32
+Current Plan: 33
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-31 (the Effect UI newsroom's dock pins, exports, diffs, covers and replays in Chromium: 44 newsroom specs, Next 39+5 from the 3299/3298 copy, plain page 35)
+Last activity: 2026-12-09 — Completed 125-32 (the as-built rewrite of the phase's records: BEH-QD-994 to BEH-QD-1017, INV-QD-490 to INV-QD-496, the DVPOL table, the swept counts, the devtools screens document and AGENTS.md sections 13 and 13b)
 
-Progress: [██████░░░░] 5/9 phases, 153/156 planned plans executed (phase 125: 31/34)
+Progress: [██████░░░░] 5/9 phases, 154/156 planned plans executed (phase 125: 32/34)
 
 
 ## Performance Metrics
@@ -1211,6 +1211,7 @@ Progress: [██████░░░░] 5/9 phases, 153/156 planned plans exe
 | Phase 125 P29 | 11 min | 3 tasks | 10 files |
 | Phase 125 P30 | 130 min | 3 tasks | 6 files |
 | Phase 125 P31 | 35 min | 3 tasks | 4 files |
+| Phase 125 P32 | 3h | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -2307,6 +2308,7 @@ Progress: [██████░░░░] 5/9 phases, 153/156 planned plans exe
 - [Phase 125]: 125-30: StructuralChange is type-only so gate 14 compiles it by a typed read; the devtools mutation run disables type checks on packages/devtools/src only (the export goldens are compared byte for byte)
 - [Phase 125]: 125-31: the newsroom's dock is handed catalogue: { policies } as well as testExport, so a pinned policy is named and exports in catalog form
 - [Phase 125]: 125-31: the replay and coverage e2e read counts from the dock (the log is every spec's); coverage resets its window first, replay flips with not(editor)
+- [Phase 125]: 125-32: the replay sections state the measured reach the owner shipped (a record that does not reproduce reads Unreplayable); the model has 21 stores and 27 bound rows; the two possible defects (a Named pin's export always skipped, a diff witness reading) are written as built and not fixed
 
 ### Pending Todos
 
@@ -2439,8 +2441,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T09:04:53.535Z
-Stopped at: Completed 125-31-PLAN.md
+Last session: 2026-12-09T09:36:25.511Z
+Stopped at: Completed 125-32-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
