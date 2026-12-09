@@ -2446,6 +2446,7 @@ export const routeLabel: Record<DevtoolsRoute, string> = {
   permissions: "the permission registry",
   diagnostics: "the diagnostics reading",
   remedies: "the remedies grant",
+  whoCan: "the who-can grant",
 };
 
 export const tabLabel: Record<TabId, string> = {
@@ -2550,3 +2551,34 @@ An evaluation environment built with `shadow: "sealed"` (the simulator's, and an
 What breaks is small. A call that passed the old member does not compile: write `"sealed"`. A hand-written test that ran a sealed environment and then counted spans or metrics (the `qadi.evaluate` spans a simulation opened, or `decisionsTotal` read after one) now reads zero, because a sealed run produces none; count the answers it returned instead. `"none"` is unchanged, and so is everything outside a sealed run: the host's tracer and loggers are not replaced, only switched off inside the environment.
 
 A metric written off the evaluating fiber is not an evaluation write and still reaches the default registry whatever the fiber carries; the hydration counters are the one such family, and nothing off-fiber runs inside an evaluation.
+
+## 0.13: who-can has its own grant route
+
+Who-can, the exploring section's answer to "who can do this?", lists the subjects a policy admits, which is an enumeration oracle, so it is never granted by the read permission. `@qadi/http` gains `whoCanRoute(permission, policy, options?)` and `WhoCanRouteOptions`: `GET /__who-can`, which answers an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a holder and the guard's `403` to everyone else, whatever query it is sent. The route computes nothing and takes no subject, policy or resource. The decision is [ADR-QD-248](https://github.com/leaderiop/qadi/blob/main/spec/decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+
+What breaks is one union: `DevtoolsRoute` gains `"whoCan"`, so a table keyed by it (`Record<DevtoolsRoute, …>`) or an exhaustive match gains a case. What a host adds to keep who-can is one option.
+
+### What a host adds: `whoCan` on `devtoolsServer`
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+const explorer = permission("devtools", "who-can");
+
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "diagnostics", "whoCan"],
+  prefix: "/api",
+  whoCan: {
+    permission: explorer,
+    policy: labeled("may ask who can", allOf([hasPermission(viewer), hasPermission(explorer)])),
+  },
+});
+```
+
+Without `policy` the route's default requires the read policy as well as the who-can permission, so a viewer who may not read the decisions is never told who can, and the who-can permission alone grants nothing. The route exists only when the server is given `whoCan`, in production only when `allowInProduction` names it as well, and naming it without the option throws when the preset is built. `devtoolsRoutes` takes the same `whoCan` option, and a host that guards its routes by hand mounts `whoCanRoute`.

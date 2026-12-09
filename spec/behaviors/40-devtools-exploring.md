@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -447,8 +447,8 @@ rows. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-
 
 ```ts
 // packages/http/src/WhoCanRoute.ts, public from "@qadi/http"
-export interface WhoCanRouteOptions { /* the route's guard: the same shape as RemediesRoute's options */ }
-export const whoCanRoute: (options: WhoCanRouteOptions) => /* a GET route */ ...;
+export interface WhoCanRouteOptions extends DevtoolsRouteOptions {} // where it is mounted: the same shape as RemediesRoute's options
+export const whoCanRoute: <P extends Permission>(permission: P, policy: Policy, options?: WhoCanRouteOptions) => /* a guarded GET route layer */ ...;
 // packages/http/src/DevtoolsRouteAddress.ts: DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan"; path segment "/__who-can"
 // packages/devtools/src/server/DevtoolsServer.ts, public from "@qadi/devtools/server": the options gain
 //   whoCan?: { readonly permission: Permission; readonly policy?: Policy }

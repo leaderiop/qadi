@@ -149,7 +149,7 @@ behind its own guard, and it is how the dock learns whether a viewer may see rem
 gaining access. A permitted subject gets exactly `204` with no body, `cache-control: private, no-store` and
 `vary: Cookie`; a denied or anonymous request is the guard's `403`, and only `GET` is served. It lists itself in
 `/__permissions` like every guarded route. `DevtoolsRoute`, the union `devtoolsPath` and `devtoolsCors` take,
-is `"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies"`.
+is `"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan"`.
 
 `devtoolsRoutes` mounts it only when given the `remedies` option, `{ permission, policy? }`. The policy defaults
 to the read policy and `hasPermission(permission)` together, so the read permission never grants it and a viewer
@@ -181,6 +181,19 @@ route only when `allowInProduction` names `"remedies"` as well. The `cors` optio
 path like the others.
 
 The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
+
+### The who-can route
+
+`whoCanRoute(permission, policy, options?)` mounts `GET /__who-can` (`devtoolsPath("whoCan", prefix)`) and answers
+exactly as the remedies route does: `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a
+permitted subject, the guard's `403` to everyone else, whatever query it is sent. It is the grant and nothing more.
+Who-can lists the subjects a policy admits, an enumeration oracle, so the dock computes it over candidates it holds
+and the server never answers subjects: no route takes a subject, a policy or a resource.
+
+`devtoolsRoutes` mounts it only when given the `whoCan` option, `{ permission, policy? }`, and the policy defaults to
+the read policy and `hasPermission(permission)` together, so neither permission alone grants it.
+`devtoolsServer` takes the same `whoCan` option, and in production mounts the route only when `allowInProduction`
+names `"whoCan"` as well; naming it without the option throws when the preset is built.
 
 ## Answering ports for a remote client
 

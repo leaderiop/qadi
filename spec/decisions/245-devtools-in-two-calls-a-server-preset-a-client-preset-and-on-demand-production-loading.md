@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-245                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-07                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-08 (ADR-QD-247: the `testExport` option) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-08 (ADR-QD-247: the `testExport` option); amended 2026-12-09 (ADR-QD-248: the `whoCan` option and route) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
+> | Change History | 1.4 (2026-12-09): Note: amended by ADR-QD-248, the whoCan option and route (CCR-QD-568)<br>1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
 
 ---
 
@@ -369,3 +369,13 @@ exact-shape type pins and the packed-package probe hold them, one name each. In 
 > then names sixteen options; Phase 123's fifteen-option pins become sixteen (approved by the owner on 2026-12-08). It decides
 > nothing: it is handed to `exportTest`, which emits the module specifier as a `JSON.stringify` literal and refuses an export name
 > that is not one identifier. See [ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+
+> **Amended 2026-12-09 by ADR-QD-248 (CCR-QD-568): the `whoCan` option and its route.** `devtoolsServer` and `devtoolsRoutes`
+> gain `whoCan?: { permission; policy? }`, which mounts a sixth guarded route, `whoCan` (path segment `__who-can`, `GET` only, an
+> exact `204` with `private, no-store` and `vary: Cookie`, inside the same CORS allowlist), behind its own permission and absent
+> when the option is. The default policy is the read policy and `hasPermission(whoCan.permission)` together, so neither permission
+> alone grants it: who-can lists the subjects a policy admits, an enumeration oracle. `DevtoolsRoute` gains `"whoCan"`, so
+> `allowInProduction` can name it: a production server mounts it only then, and naming it without the `whoCan` option is refused at
+> the call. No route computes who-can or takes a subject, a policy or a resource; the answer is the dock's, over candidates the dock
+> holds. This is the "one permission per capability" rule applied to its second later capability. **Breaking** for an exhaustive
+> match over `DevtoolsRoute` and for the exact-shape pins of `DevtoolsServerOptions`.

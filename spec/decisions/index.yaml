@@ -805,7 +805,7 @@ entries:
   - id: "ADR-QD-245"
     file: "245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md"
     title: "Devtools in two calls: a server preset, a client preset and on-demand production loading"
-    status: "Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route)"
+    status: "Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-09 (ADR-QD-248: the `whoCan` option and route)"
   - id: "ADR-QD-246"
     file: "246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md"
     title: "Explaining a decision: why-not, verified remedies behind their own permission, a trace from collected spans, a diff by question key, and Effect UI's own time travel"

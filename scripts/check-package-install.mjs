@@ -369,10 +369,18 @@ const DEVTOOLS_RUNTIME_PROBES = [
 /**
  * The `@qadi/http` values check 4's consumer must use when it runs, wrapped by the module hook the way
  * `DEVTOOLS_RUNTIME_PROBES` are: `@qadi/http` has no feeds, so these are its whole list, and the same absent
- * and unused checks hold. `devtoolsCors`, `diagnosticsRoute` and `remediesRoute` are served over a real round trip, so a
+ * and unused checks hold. `devtoolsCors`, `devtoolsRoutes`, `diagnosticsRoute`, `remediesRoute` and `whoCanRoute` are
+ * served over a real round trip, so a
  * default or a header a build drops fails there as well as here.
  */
-const HTTP_RUNTIME_PROBES = ["DEFAULT_REAUTH_INTERVAL", "devtoolsCors", "diagnosticsRoute", "remediesRoute"];
+const HTTP_RUNTIME_PROBES = [
+  "DEFAULT_REAUTH_INTERVAL",
+  "devtoolsCors",
+  "devtoolsRoutes",
+  "diagnosticsRoute",
+  "remediesRoute",
+  "whoCanRoute",
+];
 
 /**
  * The `@qadi/devtools/server` values check 4's consumer must call when it runs, wrapped by the module hook like
@@ -1339,6 +1347,7 @@ import {
   KeyRefusal,
   type LeafOutcome,
   type LeafRequests,
+  makeDecisionLog,
   makeGateRegistry,
   makeSubjectId,
   MissingResourceId,
@@ -1599,6 +1608,7 @@ import {
   DEFAULT_REAUTH_INTERVAL,
   type DevtoolsCorsOptions,
   devtoolsCors,
+  devtoolsRoutes,
   type DiagnosticsRouteOptions,
   diagnosticsRoute,
   PermissionRegistryLive,
@@ -1609,6 +1619,8 @@ import {
   guardApi,
   requiresPermission,
   subjectExtractorBearer,
+  whoCanRoute,
+  type WhoCanRouteOptions,
 } from "@qadi/http";
 
 const read = permission("document", "read");
@@ -2953,9 +2965,68 @@ const remediesRefused = await remediesHandler(new Request("http://localhost/othe
 expect("the remedies route refuses a subject without its permission", remediesRefused.status, 403);
 expect("the remedies route refuses an anonymous request", (await remediesHandler(new Request("http://localhost/__remedies"))).status, 403);
 
+// The who-can route answers exactly as the remedies route does, an empty 204 to its permission's holder and the guard's 403 to
+// everyone else, and \`devtoolsRoutes\` mounts it only behind the read policy and its own permission together.
+const whoCanOptions: WhoCanRouteOptions = {};
+const WhoCanFixtureLayer = Layer.mergeAll(
+  whoCanRoute(read, hasPermission(read), whoCanOptions),
+  whoCanRoute(write, hasPermission(write), { prefix: "/other" }),
+).pipe(
+  Layer.provideMerge(PermissionRegistryLive),
+  Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+  Layer.provideMerge(services),
+  Layer.provideMerge(HttpServer.layerServices),
+);
+const { handler: whoCanHandler } = HttpRouter.toWebHandler(WhoCanFixtureLayer);
+const whoCanGranted = await whoCanHandler(
+  new Request("http://localhost/__who-can?subject=alice&policy=x", { headers: { authorization: "Bearer any" } }),
+);
+expect("the who-can route grants its permission's holder with a 204", whoCanGranted.status, 204);
+expect("the who-can grant is one viewer's and no cache keeps it", whoCanGranted.headers.get("cache-control"), "private, no-store");
+expect("the who-can grant carries no body whatever the query", await whoCanGranted.text(), "");
+expect(
+  "the who-can route refuses a subject without its permission",
+  (await whoCanHandler(new Request("http://localhost/other/__who-can", { headers: { authorization: "Bearer any" } }))).status,
+  403,
+);
+expect("the who-can route refuses an anonymous request", (await whoCanHandler(new Request("http://localhost/__who-can"))).status, 403);
+const routesLog = await Effect.runPromise(makeDecisionLog({ environment: "Consumer" }));
+const { handler: routesHandler } = HttpRouter.toWebHandler(
+  devtoolsRoutes(read, hasPermission(read), routesLog, { whoCan: { permission: read } }).pipe(
+    Layer.provideMerge(PermissionRegistryLive),
+    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+    Layer.provideMerge(services),
+    Layer.provideMerge(HttpServer.layerServices),
+  ),
+);
+expect(
+  "devtoolsRoutes mounts the who-can route when it is given",
+  (await routesHandler(new Request("http://localhost/__who-can", { headers: { authorization: "Bearer any" } }))).status,
+  204,
+);
+const { handler: routesWithoutHandler } = HttpRouter.toWebHandler(
+  devtoolsRoutes(read, hasPermission(read), routesLog).pipe(
+    Layer.provideMerge(PermissionRegistryLive),
+    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+    Layer.provideMerge(services),
+    Layer.provideMerge(HttpServer.layerServices),
+  ),
+);
+expect(
+  "devtoolsRoutes mounts no who-can route when it is not given",
+  (await routesWithoutHandler(new Request("http://localhost/__who-can", { headers: { authorization: "Bearer any" } }))).status,
+  404,
+);
+
 // The server preset (\`@qadi/devtools/server\`): one call, and its routes are guarded by the permission it was given.
 const presetDeployment: DevtoolsDeployment = { deployment: "development" };
-const presetOptions: DevtoolsServerOptions = { environment: "Consumer", redact: NO_REDACTION, permission: read, ...presetDeployment };
+const presetOptions: DevtoolsServerOptions = {
+  environment: "Consumer",
+  redact: NO_REDACTION,
+  permission: read,
+  whoCan: { permission: read },
+  ...presetDeployment,
+};
 const preset: DevtoolsServer = devtoolsServer(presetOptions);
 const { handler: presetHandler } = HttpRouter.toWebHandler(
   preset.routes.pipe(
@@ -2971,6 +3042,24 @@ expect(
   200,
 );
 expect("the preset refuses an anonymous reader", (await presetHandler(new Request("http://localhost/__diagnostics"))).status, 403);
+expect(
+  "the preset serves the who-can grant to a holder of both permissions",
+  (await presetHandler(new Request("http://localhost/__who-can", { headers: { authorization: "Bearer any" } }))).status,
+  204,
+);
+const { handler: presetRefusedHandler } = HttpRouter.toWebHandler(
+  devtoolsServer({ ...presetOptions, whoCan: { permission: write } }).routes.pipe(
+    Layer.provideMerge(PermissionRegistryLive),
+    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+    Layer.provideMerge(services),
+    Layer.provideMerge(HttpServer.layerServices),
+  ),
+);
+expect(
+  "the preset refuses the who-can grant to a reader without the who-can permission",
+  (await presetRefusedHandler(new Request("http://localhost/__who-can", { headers: { authorization: "Bearer any" } }))).status,
+  403,
+);
 // The hook that reads the provider's feed has no render to run in here; the gate holds that the run uses it as the function it is.
 const providedFeed: ProvidedDevtoolsFeed = {
   gates: coreGates,
