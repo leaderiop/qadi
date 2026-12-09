@@ -27,6 +27,8 @@
  * type is a line here, a row in `spec/overview.md` and a line in
  * `test/surface.tst.ts` (AGENTS.md §9).
  */
+export { CANDIDATE_BOUND, CandidateSubject, DirectoryState, candidatesOf } from "./model/Candidates.ts";
+export type { CandidateSet, SubjectDirectory } from "./model/Candidates.ts";
 export type { Answer, CapturedAnswers } from "./model/Capture.ts";
 export { catalogueOf, policyLabel } from "./model/Catalogue.ts";
 export type { Catalogue, PolicySighting } from "./model/Catalogue.ts";
@@ -175,6 +177,30 @@ export type {
 export { MAX_INTERVAL_MILLIS, MIN_INTERVAL_MILLIS } from "./model/IntervalBound.ts";
 export { LensSnapshot, isPicking, pickedOf } from "./model/LensSession.ts";
 export type { LensSession } from "./model/LensSession.ts";
+export {
+  FieldCell,
+  MATRIX_CELL_BOUND,
+  MatrixCell,
+  accessMatrix,
+  fieldsBySubjects,
+  matrixPlan,
+  subjectsByActions,
+} from "./model/Matrix.ts";
+export type {
+  FieldsBySubjects,
+  MatrixEntry,
+  MatrixOptions,
+  MatrixPlan,
+  MatrixQuestion,
+  MatrixResult,
+  SubjectsByActions,
+} from "./model/Matrix.ts";
+export { MatrixState } from "./model/MatrixSession.ts";
+export type { MatrixSession } from "./model/MatrixSession.ts";
+export { matrixText } from "./model/MatrixText.ts";
+export type { MatrixText } from "./model/MatrixText.ts";
+export { staleReasonsOf } from "./model/MeasuredUnder.ts";
+export type { MeasuredSource, MeasuredUnder, StaleReason } from "./model/MeasuredUnder.ts";
 export { StoreBound } from "./model/ModelBounds.ts";
 export type { ModelBounds } from "./model/ModelBounds.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";

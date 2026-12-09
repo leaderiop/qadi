@@ -2605,3 +2605,20 @@ export const everyCapabilityGranted = grantsOf(() => Grant.Granted());
 ```
 
 A hand-built `DockModel` or a test double reads `grants.remedies` where it read `remediesGrant`, and a test that gave only remedies passes `grantsOf((capability) => (capability === "remedies" ? Grant.Granted() : Grant.NotGranted()))`.
+
+## 0.13: the dock model gains the matrix
+
+`DockModel` gains `matrix`, a `MatrixSession`, and `DockModelInputs` gains an optional `subjects`, the host's `SubjectDirectory`. The matrix asks core's decisions of every candidate subject (the declared roles, no role, a subject the viewer wrote and, from the directory, a subject you supply) for each action on a resource, in the sealed environment, and it reads the directory only once the who-can grant is held. `ModelBounds` gains a `matrix` row and a `candidates` row, so a bounds value you build by hand gains both.
+
+What breaks is a hand-built `DockModel`, a test double of one and a `ModelBounds` literal: each gains the members above. A host that only mounts the dock needs nothing, and a host that passes no `subjects` offers the matrix the roles it declares, no role and the subjects typed in the dock.
+
+```typescript
+import * as Effect from "effect/Effect";
+import type { DockModelInputs, SubjectDirectory } from "@qadi/devtools";
+
+// The host's own list of subjects; the dock reads it only once the who-can grant is held.
+export const directory: SubjectDirectory = { list: () => Effect.succeed([]) };
+
+export const inputs: DockModelInputs = { subjects: directory };
+```
+

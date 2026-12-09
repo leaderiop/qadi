@@ -32,6 +32,7 @@ import {
   dropTotal,
   explanationTopOf,
   fetchDiagnostics,
+  accessMatrix,
   fetchGrant,
   gateDecisionLink,
   gateLinkReason,
@@ -42,9 +43,12 @@ import {
   makeDockModel,
   makeGatesFeed,
   makeTimelineFeed,
+  matrixPlan,
+  matrixText,
   pickedOf,
   rawRecordJson,
   redecidedGates,
+  staleReasonsOf,
   type AskedQuestionLike,
   type AffectedSubject,
   type CallRow,
@@ -131,6 +135,17 @@ import {
   type TimelineStatusReadout,
   type TimelineStore,
   type TraceView,
+  type MatrixPlan,
+  type MatrixQuestion,
+  type MatrixResult,
+  type MatrixSession,
+  type MatrixState,
+  type MeasuredSource,
+  type MeasuredUnder,
+  type StaleReason,
+  type SubjectDirectory,
+  type CandidateSet,
+  type CandidateSubject,
   type UnreplayableReason,
   type WhyNot,
   type WhyNotSession,
@@ -390,6 +405,25 @@ export type {
   WiredServiceName,
   WiringRead,
   WiringReport,
+  CandidateSet,
+  CandidateSubject,
+  DirectoryState,
+  FieldCell,
+  FieldsBySubjects,
+  MatrixCell,
+  MatrixEntry,
+  MatrixOptions,
+  MatrixPlan,
+  MatrixQuestion,
+  MatrixResult,
+  MatrixSession,
+  MatrixState,
+  MatrixText,
+  MeasuredSource,
+  MeasuredUnder,
+  StaleReason,
+  SubjectDirectory,
+  SubjectsByActions,
 } from "../src/index.ts";
 
 // The root now exports four of these names too; aliasing keeps both lists in one module.
@@ -631,6 +665,26 @@ test("Grant is exactly granted or not granted, one row per capability, and the p
   expect<ReturnType<typeof fetchGrant>>().type.toBe<Effect.Effect<Grant>>();
   expect<Parameters<typeof grantsOf>[0]>().type.toBe<(capability: DevtoolsCapability) => Grant>();
   expect<DockModelInputs["grants"]>().type.toBe<Grants | undefined>();
+});
+
+test("the matrix is asked a question, answers a result that says what it was measured under, and is held by the model as a session (ADR-QD-248)", () => {
+  expect<Parameters<typeof accessMatrix>[0]>().type.toBe<MatrixQuestion>();
+  expect<Parameters<typeof matrixPlan>[0]>().type.toBe<MatrixQuestion>();
+  expect<ReturnType<typeof matrixPlan>>().type.toBe<MatrixPlan>();
+  expect<MatrixResult["measured"]>().type.toBe<MeasuredUnder<MatrixQuestion>>();
+  expect<MeasuredUnder["source"]>().type.toBe<MeasuredSource>();
+  expect<MeasuredSource["_tag"]>().type.toBe<"Fixtures" | "Snapshot" | "Live">();
+  expect<StaleReason>().type.toBe<"question" | "source" | "catalogue">();
+  expect<ReturnType<typeof staleReasonsOf>>().type.toBe<ReadonlyArray<StaleReason>>();
+  expect<MatrixState["_tag"]>().type.toBe<"Idle" | "Running" | "Held" | "RunFailed">();
+  expect<CandidateSubject["_tag"]>().type.toBe<"Role" | "NoRole" | "Typed" | "Directory">();
+  expect<CandidateSet["candidates"]>().type.toBe<ReadonlyArray<CandidateSubject>>();
+  expect<DockModel["matrix"]>().type.toBe<MatrixSession>();
+  expect<DockModelInputs["subjects"]>().type.toBe<SubjectDirectory | undefined>();
+  expect<keyof MatrixSession>().type.toBe<
+    "subscribe" | "getSnapshot" | "setQuestion" | "chooseSource" | "loadDirectory" | "run" | "stop"
+  >();
+  expect(matrixText.candidate).type.toBe<(candidate: CandidateSubject) => string>();
 });
 
 test("StreamSourceOptions takes the same optional credentials as the diagnostics read", () => {

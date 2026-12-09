@@ -257,11 +257,13 @@ const RUNTIME_PROBES = [
 const DEVTOOLS_RUNTIME_PROBES = [
   "AffectedSubject",
   "CallsView",
+  "CandidateSubject",
   "ConnectionView",
   "DEVTOOLS_CAPABILITIES",
   "DiagnosticsWire",
   "DiffBase",
   "DiffLimit",
+  "DirectoryState",
   "DisconnectCause",
   "DockExplanation",
   "DropTotal",
@@ -269,12 +271,15 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "ExportSource",
   "ExportedTest",
   "FAILURE_IS_NOT_A_DENIAL",
+  "FieldCell",
   "GateDecisionLink",
   "GatesView",
   "Grant",
   "HydrationDropsView",
   "ImpactReplayState",
   "LensSnapshot",
+  "MatrixCell",
+  "MatrixState",
   "NeverAsked",
   "PinBadge",
   "PinOrigin",
@@ -304,8 +309,10 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "WhyNot",
   "WhyNotBlocker",
   "WhyNotState",
+  "accessMatrix",
   "announcesStop",
   "callsOf",
+  "candidatesOf",
   "coverageText",
   "decodeDiagnostics",
   "decodeStoredPins",
@@ -327,6 +334,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "exportTestText",
   "fetchDiagnostics",
   "fetchGrant",
+  "fieldsBySubjects",
   "gateDecisionLink",
   "gateLinkReason",
   "grantPath",
@@ -343,6 +351,8 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "makeDiagnosticsRead",
   "makeDockModel",
   "makeExternalStore",
+  "matrixPlan",
+  "matrixText",
   "neverAsked",
   "noStops",
   "pickedOf",
@@ -359,7 +369,9 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "roleSummary",
   "sequenceOf",
   "sourceFromStream",
+  "staleReasonsOf",
   "stoppedKey",
+  "subjectsByActions",
   "timelineDiff",
   "timelineDiffText",
   "traceText",
@@ -1587,6 +1599,34 @@ import {
   WhyNotState,
   type WhyNotText,
   whyNotText,
+  accessMatrix,
+  CANDIDATE_BOUND,
+  type CandidateSet,
+  CandidateSubject,
+  candidatesOf,
+  DirectoryState,
+  FieldCell,
+  fieldsBySubjects,
+  type FieldsBySubjects,
+  MATRIX_CELL_BOUND,
+  MatrixCell,
+  type MatrixEntry,
+  type MatrixOptions,
+  matrixPlan,
+  type MatrixPlan,
+  type MatrixQuestion,
+  type MatrixResult,
+  type MatrixSession,
+  MatrixState,
+  matrixText,
+  type MatrixText,
+  type MeasuredSource,
+  type MeasuredUnder,
+  type StaleReason,
+  staleReasonsOf,
+  type SubjectDirectory,
+  subjectsByActions,
+  type SubjectsByActions,
   WiringRead,
   withheldSentence,
 } from "@qadi/devtools";
@@ -2019,6 +2059,57 @@ expect("a packed model's members are nameable", modelRead.members, 4);
 expect("a packed model holds the remedies grant it was configured with", modelRead.granted, true);
 expect("a packed model with nothing selected has no denial to explain", modelRead.noDenial, true);
 expect("a packed model's roles are a held-choice store", rolesAreAHeldChoiceStore, true);
+
+// The matrix is public (ADR-QD-248): a consumer asks core's decisions of the declared roles, the no-role subject and a
+// typed subject through the packed \`accessMatrix\`, reads the plan before it runs, the cells it holds, both projections,
+// the sentences and what a result says it was measured under, and holds the model's \`matrix\` member by its public type.
+const matrixGrants: Grants = grantsOf(() => Grant.NotGranted());
+const matrixCandidates: CandidateSet = candidatesOf({ catalogue: { roles: [editor] }, typed: [alice] });
+const matrixResource = { id: "doc-1" };
+const matrixQuestion: MatrixQuestion = {
+  policy: hasPermission(read),
+  candidates: matrixCandidates.candidates,
+  actions: ["read"],
+  resources: [matrixResource],
+  source: { _tag: "Fixtures" },
+};
+const matrixOptions: MatrixOptions = { catalogue: { roles: [editor] }, grants: matrixGrants };
+const matrixPlanned: MatrixPlan = matrixPlan(matrixQuestion);
+const matrixResult: MatrixResult = await Effect.runPromise(accessMatrix(matrixQuestion, matrixOptions));
+const matrixEntries: ReadonlyArray<MatrixEntry> = matrixResult.entries;
+const matrixByActions: SubjectsByActions = subjectsByActions(matrixResult, matrixResource);
+const matrixFields: FieldsBySubjects = fieldsBySubjects(matrixResult, "read", matrixResource);
+const matrixMeasured: MeasuredUnder<MatrixQuestion> = matrixResult.measured;
+const matrixSource: MeasuredSource = matrixMeasured.source;
+const matrixStale: ReadonlyArray<StaleReason> = staleReasonsOf(matrixMeasured, matrixMeasured);
+const matrixWords: MatrixText = matrixText;
+const matrixRead = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const matrix: MatrixSession = model.matrix;
+      const directory: SubjectDirectory = { list: () => Effect.succeed([]) };
+      model.configure({ catalogue: { policies: { canRead: hasPermission(read) }, roles: [editor] }, subjects: directory });
+      return { idle: MatrixState.$is("Idle")(matrix.getSnapshot().state), planned: matrix.getSnapshot().plan?._tag };
+    }),
+  ),
+);
+expect("a packed matrix plan is ready for a question that names each part", matrixPlanned._tag, "Ready");
+expect("a packed matrix is bounded at the cell and the candidate bound", [MATRIX_CELL_BOUND, CANDIDATE_BOUND].join(), "2000,200");
+expect("a packed matrix names the declared role, no role and the typed subject", matrixCandidates.candidates.map((candidate) => candidate._tag).join(), "Role,NoRole,Typed");
+expect("a packed matrix holds core's three decisions", matrixEntries.map((entry) => entry.cell._tag).join(), "Allow,Deny,Allow");
+expect("a packed matrix cell is an allow by its own guard", MatrixCell.$is("Allow")(matrixEntries[0]?.cell), true);
+expect("a packed matrix is completed when no cell failed", matrixResult.completed, true);
+expect("a packed matrix says its sentence in matrixText's words", matrixWords.summary(matrixResult), "3 cells: 2 allowed, 1 denied.");
+expect("a packed matrix projection holds a row for each candidate", matrixByActions.rows.length, 3);
+expect("a packed field projection holds a row for each candidate", matrixFields.rows.length, 3);
+expect("a packed matrix result states the source it was measured under", matrixSource._tag, "Fixtures");
+expect("a packed matrix result is not stale against itself", matrixStale.length, 0);
+expect("a packed directory is not loaded until it is asked for", DirectoryState.$is("NotLoaded")(DirectoryState.NotLoaded()), true);
+expect("a packed field cell is its own tag", FieldCell.$is("Visible")(FieldCell.Visible()), true);
+expect("a packed candidate is its own tag", CandidateSubject.$is("NoRole")(CandidateSubject.NoRole()), true);
+expect("a packed model's matrix starts idle", matrixRead.idle, true);
+expect("a packed model's matrix asks nothing until an action and a resource are written", matrixRead.planned, "NotReady");
 
 // Both readers of a decision stream bound their live half by \`capacity\` and never the prelude, and refuse a
 // capacity that is not a positive integer at the call. Five live frames follow a \`synced\`; a capacity of two

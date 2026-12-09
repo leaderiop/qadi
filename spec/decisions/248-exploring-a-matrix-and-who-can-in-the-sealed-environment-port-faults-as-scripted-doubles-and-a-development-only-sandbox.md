@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-248                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-09                                                         |
 > | Status         | Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-017, ADR-QD-050, ADR-QD-094, ADR-QD-217, ADR-QD-228, ADR-QD-234, ADR-QD-235, ADR-QD-239, ADR-QD-240 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
+> | Change History | 1.4 (2026-12-10): The Surface section adds `MeasuredSource` and `MatrixOptions`, two types the matrix plan needs, and states the counts the expected file holds: 69 added, 66 of them in `@qadi/devtools` (CCR-QD-568)<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
 
 ---
 
@@ -440,11 +440,11 @@ change; this was beyond the approved rename list, so the plan that changes them 
 
 ## Surface
 
-The public surface this phase may change, stated before any barrel is edited. The expected differences, one line per name in the form `scripts/surface-diff.mjs` prints (67 added, 2 removed), are `.planning/phases/QD-126-exploring/126-surface-expected.txt`, and the later plans' compare must equal it exactly.
+The public surface this phase may change, stated before any barrel is edited. The expected differences, one line per name in the form `scripts/surface-diff.mjs` prints (69 added, 2 removed), are `.planning/phases/QD-126-exploring/126-surface-expected.txt`, and the later plans' compare must equal it exactly.
 
-**`@qadi/devtools`, 64 names added.**
+**`@qadi/devtools`, 66 names added.**
 
-- Candidates and the matrix: `CANDIDATE_BOUND`, `CandidateSet`, `CandidateSubject`, `DirectoryState`, `SubjectDirectory`, `candidatesOf`, `MATRIX_CELL_BOUND`, `FieldCell`, `FieldsBySubjects`, `MatrixCell`, `MatrixEntry`, `MatrixPlan`, `MatrixQuestion`, `MatrixResult`, `MatrixSession`, `MatrixState`, `MatrixText`, `SubjectsByActions`, `accessMatrix`, `fieldsBySubjects`, `matrixPlan`, `matrixText`, `subjectsByActions`, and the shared `MeasuredUnder`, `StaleReason` and `staleReasonsOf`.
+- Candidates and the matrix: `CANDIDATE_BOUND`, `CandidateSet`, `CandidateSubject`, `DirectoryState`, `SubjectDirectory`, `candidatesOf`, `MATRIX_CELL_BOUND`, `FieldCell`, `FieldsBySubjects`, `MatrixCell`, `MatrixEntry`, `MatrixPlan`, `MatrixQuestion`, `MatrixResult`, `MatrixSession`, `MatrixState`, `MatrixText`, `SubjectsByActions`, `accessMatrix`, `fieldsBySubjects`, `matrixPlan`, `matrixText`, `subjectsByActions`, and the shared `MeasuredUnder`, `StaleReason` and `staleReasonsOf`, and two types the matrix plan found it needs and added with a `ccr-surface` row (CCR-QD-568): `MeasuredSource`, the source a `MeasuredUnder` states, and `MatrixOptions`, what `accessMatrix` takes.
 - Who-can: `WhoCan`, `WhoCanAnswer`, `WhoCanLimit`, `WhoCanPlan`, `WhoCanQuestion`, `WhoCanSession`, `WhoCanState`, `WhoCanText`, `whoCan`, `whoCanPlan`, `whoCanText`, and the two extractions `wayIn` and `whyNotOf`.
 - Grants: `DEVTOOLS_CAPABILITIES`, `DevtoolsCapability`, `Grant`, `Grants`, `fetchGrant` and `grantsOf`.
 - Faults: `FaultSet`, `FaultsSession`, `FaultsText`, `InjectedFault`, `PortFault`, `SlowNeedsAnAnswer`, `applyFaults`, `faultApplies` and `faultsText`.
