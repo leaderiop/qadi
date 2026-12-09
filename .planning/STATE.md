@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 17
+current_plan: 18
 status: executing
-stopped_at: Completed 125-16-PLAN.md
-last_updated: "2026-12-09T03:05:17.203Z"
+stopped_at: Completed 125-17-PLAN.md
+last_updated: "2026-12-09T03:14:38.677Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 430f21aa30446e9694236a0ece67caed36bdd2e2
+state_head: 713e31d8d4b2b5b7dc1d9872a9bd17e9ed7387c8
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 138
+  completed_plans: 139
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 17
+Current Plan: 18
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-16 (the diff's questions: the known ones, their weakenings, and strengthenings only behind the remedies grant, sealed)
+Last activity: 2026-12-09 — Completed 125-17 (the diff's proofs: corpus arbitraries, P1 and P2, the policyDiff agreement member)
 
-Progress: [██████░░░░] 5/9 phases (56%), 138/156 planned plans executed (phase 125: 16/34)
+Progress: [██████░░░░] 5/9 phases (56%), 139/156 planned plans executed (phase 125: 17/34)
 
 
 ## Performance Metrics
@@ -1196,6 +1196,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 138/156 planned pla
 | Phase 125 P14 | 22 min | 3 tasks | 4 files |
 | Phase QD-125 P15 | 25 min | 3 tasks | 6 files |
 | Phase 125 P16 | 6 min | 3 tasks | 4 files |
+| Phase 125 P17 | 25min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2404,8 +2405,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T03:05:16.636Z
-Stopped at: Completed 125-16-PLAN.md
+Last session: 2026-12-09T03:14:38.085Z
+Stopped at: Completed 125-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
