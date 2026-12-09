@@ -95,7 +95,8 @@ describe("the Inspector's Test sub-view (DVPOL-02)", () => {
   });
 
   it("writes the muted lead and the embedded-policy line, the placeholders to fill, and a reproduces or skip line", async () => {
-    const dock = await testView([decisionRecord()]);
+    // A seed that reproduces the record leaves nothing unseeded, so the placeholder is the value the redaction erased.
+    const dock = await testView([decisionRecord({ resource: { id: "doc-1" }, erased: { text: 1, paths: ["note"] } })]);
     await inAct(() => vi.waitFor(() => expect(q(dock, "text")).not.toBeNull()));
     expect(q(dock, "lead")?.textContent).toBe(exportTestText.lead("Decision"));
     expect(q(dock, "policy")?.textContent).toBe(exportTestText.embeddedPolicy);

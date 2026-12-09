@@ -178,7 +178,10 @@ describe("what the block shows (DVPOL-02)", () => {
   });
 
   it("splits each placeholder line after its identifier, so the identifier can be drawn as code and the line reads whole", async () => {
-    const source = decision();
+    // A seed that reproduces the record leaves nothing unseeded, so the placeholder is the value the redaction erased.
+    const source = ExportSource.Decision({
+      entry: entryOf(decisionRecord({ resource: { id: "doc-1" }, erased: { text: 1, paths: ["note"] } })),
+    });
     const exported = await Effect.runPromise(exportTest(source));
     if (exported._tag !== "Exported") throw new Error("expected an export");
     const view = blockView({ source, catalog: undefined, phase: TestExportPhase.Ready({ exported }) }, source, "allow");
