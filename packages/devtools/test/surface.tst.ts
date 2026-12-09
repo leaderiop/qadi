@@ -50,6 +50,8 @@ import {
   type CardTone,
   type ChangeKind,
   type ConnectionView,
+  type CoverageSource,
+  type CoverageStore,
   type DiffLimit,
   type Diagnostics,
   type DiagnosticsFeed,
@@ -83,6 +85,7 @@ import {
   type LensSession,
   type LensSnapshot,
   type ModelBounds,
+  type NeverAsked,
   type NotExportableReason,
   type PinBadge,
   type PinOrigin,
@@ -157,6 +160,10 @@ export type {
   Comparison,
   ConnectionView,
   Counts,
+  Coverage,
+  CoverageSource,
+  CoverageStore,
+  CoverageText,
   CustomPredicateCall,
   DepthReading,
   Diagnostics,
@@ -228,6 +235,8 @@ export type {
   LensSession,
   LensSnapshot,
   ModelBounds,
+  NeverAsked,
+  NodeCoverage,
   NodeLabels,
   NodeStatus,
   NotComparedCaveat,
@@ -291,6 +300,7 @@ export type {
   RemedyResult,
   RemoteDiagnostics,
   ResourceText,
+  RevisionCoverage,
   RunKind,
   RunState,
   Selection,
@@ -743,6 +753,12 @@ test("a model's coverage is a store with a reset and a choice of source, and no 
   expect<ReturnType<DockModel["coverage"]["getSnapshot"]>["source"]>().type.toBe<"Recorded" | "Pins">();
   expect<DockModel["coverage"]["setSource"]>().type.toBe<(source: "Recorded" | "Pins") => void>();
   expect<DockModel["coverage"]["reset"]>().type.toBe<() => void>();
+  expect<DockModel["coverage"]>().type.toBe<CoverageStore>();
+});
+
+test("coverage's source is two words, and a never-asked reading is one of three cases", () => {
+  expect<CoverageSource>().type.toBe<"Recorded" | "Pins">();
+  expect<NeverAsked["_tag"]>().type.toBe<"NoDeclaredRoles" | "NoDecision" | "Listed">();
 });
 
 test("the lens is a store of its snapshot, read by two functions", () => {

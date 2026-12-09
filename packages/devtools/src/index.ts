@@ -31,6 +31,16 @@ export type { Answer, CapturedAnswers } from "./model/Capture.ts";
 export { catalogueOf, policyLabel } from "./model/Catalogue.ts";
 export type { Catalogue, PolicySighting } from "./model/Catalogue.ts";
 export { ConnectionView } from "./model/Connection.ts";
+export { NeverAsked, neverAsked } from "./model/Coverage.ts";
+export type {
+  Coverage,
+  CoverageSource,
+  CoverageStore,
+  NodeCoverage,
+  RevisionCoverage,
+} from "./model/Coverage.ts";
+export { coverageText } from "./model/CoverageText.ts";
+export type { CoverageText } from "./model/CoverageText.ts";
 export {
   DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
   WiringRead,
