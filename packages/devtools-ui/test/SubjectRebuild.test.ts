@@ -13,6 +13,7 @@ import type { DockModel } from "@qadi/devtools";
 import type { IslandOptions } from "../src/Mount.ts";
 import { inAct } from "./dock/act.ts";
 import { bodyRows, decisionRecord, goTo, openDock } from "./support/fixtures.ts";
+import { pinOne } from "./support/pinFixtures.ts";
 import { mountDock } from "./support/mountDock.ts";
 import type { MountedDock } from "./support/mountDock.ts";
 import { eventStream, held, stubFetch } from "./support/streams.ts";
@@ -210,5 +211,49 @@ describe("what does not rebuild (ADR-QD-245, DVPRE-02)", () => {
 
     expect(dock.container.children.length).toBe(0);
     expect(dock.root.childElementCount).toBe(0);
+  });
+});
+
+describe("the pins a rebuild keeps (ADR-QD-247, INV-QD-490)", () => {
+  afterEach(() => sessionStorage.removeItem("qadi:devtools-ui:pins"));
+
+  const pinned = async (): Promise<Rebuilt> => {
+    const options: IslandOptions = { subjectKey: "alice" };
+    const dock = await mounted(options, false);
+    expect(pinOne(dock.latest())?._tag).toBe("Pinned");
+    await inAct(() => dock.handle.configure({ ...options, subjectKey: "bob" }));
+    return dock;
+  };
+
+  it("a pin made before the subject changes is in the rebuilt run's pins, read back from the tab's storage", async () => {
+    const dock = await pinned();
+
+    const snapshot = dock.latest().pins.getSnapshot();
+
+    expect(dock.latest()).not.toBe(dock.model);
+    expect(snapshot.rows.length).toBe(1);
+    expect(snapshot.storage._tag).toBe("Stored");
+  });
+
+  it("with the storage unavailable the pin is still in the rebuilt run's pins, held by the mount", async () => {
+    const own = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+    Object.defineProperty(globalThis, "sessionStorage", {
+      configurable: true,
+      get: () => {
+        throw new Error("SecurityError");
+      },
+    });
+    try {
+      const dock = await pinned();
+
+      const snapshot = dock.latest().pins.getSnapshot();
+
+      expect(dock.latest()).not.toBe(dock.model);
+      expect(snapshot.storage._tag).toBe("Unavailable");
+      expect(snapshot.rows.length).toBe(1);
+    } finally {
+      if (own === undefined) Reflect.deleteProperty(globalThis, "sessionStorage");
+      else Object.defineProperty(globalThis, "sessionStorage", own);
+    }
   });
 });

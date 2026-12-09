@@ -3,10 +3,12 @@
  * real renderer is handed. Copied for the island from `@qadi/devtools`' `pinSessionFixtures.ts`, because a test file
  * of another package is not importable and importing a test file runs its tests.
  */
+import * as Effect from "effect/Effect";
 import { afterEach, vi } from "vitest";
 import { hasPermission, permission } from "@qadi/core";
 import type { Policy } from "@qadi/core";
-import type { DockModel, SimulationInput } from "@qadi/devtools";
+import { makeDockModel } from "@qadi/devtools";
+import type { DockModel, Pin, SimulationInput } from "@qadi/devtools";
 import { dockRenderer } from "../../src/dock/Renderer.tsx";
 
 export const canRead: Policy = hasPermission(permission("doc", "read"));
@@ -24,6 +26,18 @@ export const pinOne = (model: DockModel) => {
   model.simulation.edit(question);
   return model.pins.pinSimulator();
 };
+
+/** A pin the model admitted, for a test that hands one to the storage directly. */
+export const aPin = (): Pin =>
+  Effect.runSync(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const made = pinOne(yield* makeDockModel());
+        if (made?._tag !== "Pinned") throw new Error("the pin was refused");
+        return made.pin;
+      }),
+    ),
+  );
 
 const spies: Array<{ readonly mockRestore: () => void }> = [];
 

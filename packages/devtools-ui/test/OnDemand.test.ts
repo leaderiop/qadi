@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // Loads the dock's modules while this file is imported, before any test runs. A load made inside a test is
 // credited to that test by the mutation run, which then counts every constant in the dock's modules as covered
 // by it alone instead of as module-scope code the whole suite pins (stryker.devtools-ui.mjs, `ignoreStatic`).
-import "../src/mount/Eager.ts";
+import { mountOpened } from "../src/mount/Eager.ts";
 import { sourceFromRecords } from "@qadi/devtools";
 import type { IslandOptions } from "../src/IslandOptions.ts";
 import type { DevtoolsHandle, DevtoolsLoad, MountDevtoolsOptions } from "../src/Options.ts";
@@ -18,6 +18,8 @@ import { makeOnDemandMount } from "../src/mount/OnDemand.ts";
 import type { EagerModule } from "../src/mount/OnDemand.ts";
 import { inAct } from "./dock/act.ts";
 import { decisionRecord } from "./support/records.ts";
+import { PINS_KEY } from "../src/PinStorage.ts";
+import { pinOne, watchModels } from "./support/pinFixtures.ts";
 import { within } from "./support/within.ts";
 
 const handles: Array<DevtoolsHandle> = [];
@@ -429,3 +431,36 @@ const rowsOf = (root: ShadowRoot): number =>
   within(root)
     .queryAllByRole("row")
     .filter((row) => row.getAttribute("aria-rowindex") !== "1").length;
+
+describe("the on-demand mount's pins (ADR-QD-247, T-125-35)", () => {
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("a pin made in the dock the route opened is written to sessionStorage, and localStorage holds no pins key", () => {
+    const models = watchModels();
+    const element = host();
+    const handle = mountOpened(element, {}, () => true);
+    handles.push(handle);
+
+    const made = pinOne(models.latest());
+
+    expect(made?._tag).toBe("Pinned");
+    expect(sessionStorage.getItem(PINS_KEY)).not.toBeNull();
+    expect(localStorage.getItem(PINS_KEY)).toBeNull();
+    expect(Object.keys(localStorage)).toEqual([]);
+  });
+
+  it("a pin survives the dock being mounted again in the same tab", () => {
+    const models = watchModels();
+    const element = host();
+    const first = mountOpened(element, {}, () => true);
+    pinOne(models.latest());
+    first.unmount();
+
+    handles.push(mountOpened(element, {}, () => true));
+
+    expect(models.latest().pins.getSnapshot().rows.length).toBe(1);
+  });
+});
