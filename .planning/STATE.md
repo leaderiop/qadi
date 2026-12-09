@@ -6,16 +6,16 @@ current_phase: 125
 current_phase_name: Policy work
 current_plan: 34
 status: verifying
-stopped_at: Completed 126-03-PLAN.md
-last_updated: "2026-12-09T21:25:06.962Z"
+stopped_at: Completed 126-04-PLAN.md
+last_updated: "2026-12-09T21:33:51.664Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 806b08ce5667db90334884f1ea5b074b8dab8c67
+state_head: 8af07b1651c72b52c76c45eb4d226133c75ccc5d
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 192
-  completed_plans: 159
+  completed_plans: 160
   percent: 56
 ---
 
@@ -1217,6 +1217,7 @@ Progress: [██████░░░░] 56%
 | Phase 126 P01 | 25min | 3 tasks | 8 files |
 | Phase 126 P02 | 70min | 3 tasks | 9 files |
 | Phase 126 P03 | 25min | 3 tasks | 12 files |
+| Phase 126 P04 | 12 min | 3 tasks | 46 files |
 
 ## Accumulated Context
 
@@ -2321,6 +2322,7 @@ Progress: [██████░░░░] 56%
 - [Phase 126]: Effect UI reach is sandboxSeamOf(gates) with @qadi/effect-ui an optional peer of @qadi/devtools-ui — Owner accepted in round 2; a core slot or a DOM channel was rejected as settable in production
 - [Phase 126]: Holds run through the sealed environment as a latch and port faults through scriptedPort, because a question that reads no port cannot be held by a port reply (BEH-QD-1036)
 - [Phase 126]: The sealed arm provides its registry with Layer.sync, switches tracing off and sets the log level to None inside the environment only, never replacing the host's loggers — TracerEnabled, MinimumLogLevel and a fresh MetricRegistry each proved necessary by removing it from the five-way test; replacing loggers would silence the host's own lines (T-126-37)
+- [Phase 126]: Plan 04: evaluations are counted at simulate (test/evaluationRuns.ts), not read from answers, so 'no evaluation ran' assertions can fail under the seal
 
 ### Pending Todos
 
@@ -2453,8 +2455,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T21:25:05.575Z
-Stopped at: Completed 126-03-PLAN.md
+Last session: 2026-12-09T21:33:50.374Z
+Stopped at: Completed 126-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
