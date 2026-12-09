@@ -206,6 +206,21 @@ describe("a hostile, newer or blocked store at the island (INV-QD-490, T-125-33,
 
     expect(storage.read()).toMatchObject({ _tag: "Unavailable" });
     expect(storage.write([])._tag).toBe("Unavailable");
+    expect(storage.clear()._tag).toBe("Unavailable");
     element.remove();
+  });
+
+  it("a removeItem that throws leaves the state Unavailable and the held list empty", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => undefined,
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    const browser = made("Browser");
+
+    expect(browser.clear()).toMatchObject({ _tag: "Unavailable", detail: "blocked" });
+    expect(browser.held()).toEqual([]);
   });
 });
