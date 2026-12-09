@@ -12,5 +12,6 @@
  * - `replay`: a logged record, replayed.
  * - `remedies`: the input a remedy edit builds, which the table claims decides Allow.
  * - `whyNot`: a why-not reading's sub-runs and verified remedies, each of which is `evaluate`'s.
+ * - `pins`: a pin's badge for one corpus question, run through the pin session under fixtures.
  */
-export type AgreementFeature = "simulation" | "whatIf" | "replay" | "remedies" | "whyNot";
+export type AgreementFeature = "simulation" | "whatIf" | "replay" | "remedies" | "whyNot" | "pins";

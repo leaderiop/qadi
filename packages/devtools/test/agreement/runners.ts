@@ -22,20 +22,25 @@ import {
   makeSubject,
 } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Obligation } from "@qadi/core";
+import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
+import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { inspectEntry } from "../../src/model/Inspect.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
+import { makePinSession, memoryPinStorage } from "../../src/model/PinSession.ts";
+import type { PinBadge } from "../../src/model/Pins.ts";
 import { remedyEdits } from "../../src/model/Remedies.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import type { SimulationOptions } from "../../src/model/Simulation.ts";
 import { applyEdits } from "../../src/model/SimulationEdit.ts";
+import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { live, prepareSource } from "../../src/model/SimulationSource.ts";
 import { whatIf } from "../../src/model/WhatIf.ts";
 import { subPolicyAt, whyNot } from "../../src/model/WhyNot.ts";
 import type { RemedyResult } from "../../src/model/WhyNotRun.ts";
 import { verifyRemedies } from "../../src/model/WhyNotRun.ts";
-import { decisionRecord } from "../helpers.ts";
-import { entryOf } from "../simulationFixtures.ts";
+import { decisionRecord, settleTurns } from "../helpers.ts";
+import { entryOf, sighting } from "../simulationFixtures.ts";
 import type { AgreementFeature } from "./AgreementFeature.ts";
 import type { Question } from "./corpus.ts";
 
@@ -280,10 +285,69 @@ const whyNotRows: Runner = (question) =>
     ];
   });
 
+/**
+ * What a pin's badge says, in the shape a verdict has. A badge keeps the duties' ids and not the
+ * duties, so each id is read as the duty `evaluate` owes under that id, and an id `evaluate` does not
+ * owe stays a bare duty that disagrees.
+ */
+const badgeVerdict = (badge: PinBadge, owed: Verdict): Verdict =>
+  Match.value(badge).pipe(
+    Match.tagsExhaustive({
+      Allowed: ({ obligations }): Verdict => ({
+        decision: "Allow",
+        failure: undefined,
+        obligations: obligations.map(
+          (id) => owed.obligations.find((duty) => duty.id === id) ?? { id, attributes: {}, advisory: false },
+        ),
+      }),
+      Denied: (): Verdict => ({ decision: "Deny", failure: undefined, obligations: [] }),
+      Failed: ({ error }): Verdict => ({ decision: undefined, failure: error, obligations: [] }),
+      Pending: (): Verdict => ({ decision: undefined, failure: "a pin still pending", obligations: [] }),
+      Unresolved: (): Verdict => ({ decision: undefined, failure: "a pin that was not run", obligations: [] }),
+    }),
+  );
+
+/**
+ * The question pinned with an expectation and read through the pin session. A pin runs only under
+ * fixtures (INV-QD-491), so a question on replaced ports has no row, and a subject id no JSON can
+ * carry cannot be pinned at all.
+ */
+const pins: Runner = (corpus) => {
+  if (corpus.ports !== undefined || corpus.unkeyable === true) return Effect.succeed([]);
+  // A pin cannot run without an action, so a corpus question that names none is asked as a read, and the row says so.
+  const question: Question = { ...corpus, input: { ...corpus.input, action: corpus.input.action ?? "read" } };
+  return Effect.scoped(
+    Effect.gen(function* () {
+      const sightings = [{ ...sighting(question.policy), label: question.name }];
+      const session = yield* makePinSession({
+        storage: memoryPinStorage(),
+        sightings: makeExternalStore(sightings),
+        explorer: makeExplorerSession({ sightings }),
+        simulation: yield* makeSimulationSession({ sightings }),
+      });
+      const made = session.pin({
+        policy: question.policy,
+        input: question.input,
+        source: "Fixtures",
+        name: question.name,
+        origin: { _tag: "Simulator" },
+        unseeded: undefined,
+      });
+      if (made._tag !== "Pinned") return yield* Effect.die(`${question.name}: pinned as ${made._tag}`);
+      session.expect(made.pin.id, "Allow");
+      yield* settleTurns;
+      const [row] = session.getSnapshot().rows;
+      if (row === undefined) return yield* Effect.die(`${question.name}: no row`);
+      return [{ name: "pin", question, verdict: badgeVerdict(row.badge, yield* reference(question)) }];
+    }),
+  );
+};
+
 export const runners: Record<AgreementFeature, Runner> = {
   simulation,
   whatIf: whatIfRows,
   replay,
   remedies,
   whyNot: whyNotRows,
+  pins,
 };

@@ -25,6 +25,7 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   replay: { runner: runners.replay, comparisons: 19 },
   remedies: { runner: runners.remedies, comparisons: 7 },
   whyNot: { runner: runners.whyNot, comparisons: 15 },
+  pins: { runner: runners.pins, comparisons: 18 },
 };
 
 /** Each row of `runner` over `questions` (`CORPUS` unless given), in order, that disagrees with `evaluate`, and how many rows there were. */
