@@ -1000,14 +1000,14 @@ Plans:
   4. Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
 **Notes**:
   - Write a threat model before planning: who-can and why-not are enumeration oracles, and view-as and fault injection must never wrap the live layer. View-as goes last and honours the subject-key rule (INV-QD-463).
-**Plans**: 1/36 plans executed
+**Plans**: 2/36 plans executed
 
 Plans:
 **Wave 1**
 - [x] 126-01-PLAN.md — Base sha and surface snapshot, the CCR ledger, ADR-QD-248, and the amendments of ADR-QD-146 and ADR-QD-246
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 126-02-PLAN.md — Behaviour document 40 (BEH-QD-1019 to 1042), INV-QD-497 to 504, and the expected surface list (69 lines)
+- [x] 126-02-PLAN.md — Behaviour document 40 (BEH-QD-1019 to 1042), INV-QD-497 to 504, and the expected surface list (69 lines)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 126-03-PLAN.md — Core's seal completed: `EvaluationShadowing` becomes `"none" | "sealed"` (sink, cache, metrics, spans, logs), with its pins and changeset
@@ -1158,6 +1158,6 @@ Plans:
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 34/34 | In Progress | - |
-| 126. Exploring | 1/36 | In Progress | - |
+| 126. Exploring | 2/36 | In Progress | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
 | 128. Verification | 0/TBD | Not started | - |

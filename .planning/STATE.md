@@ -6,16 +6,16 @@ current_phase: 125
 current_phase_name: Policy work
 current_plan: 34
 status: verifying
-stopped_at: Completed 126-01-PLAN.md
-last_updated: "2026-12-09T20:53:37.042Z"
+stopped_at: Completed 126-02-PLAN.md
+last_updated: "2026-12-09T21:13:16.101Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: d2ab039d75e048589024c8ba7ade7a0a3998f358
+state_head: 32d039e2967fc0dc14414ab31f4ea5a5a5a3262a
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 192
-  completed_plans: 157
+  completed_plans: 158
   percent: 56
 ---
 
@@ -1215,6 +1215,7 @@ Progress: [██████░░░░] 56%
 | Phase 125 P33 | 25 min | 3 tasks | 4 files |
 | Phase 125 P34 | 3h 23m | 3 tasks | 4 files |
 | Phase 126 P01 | 25min | 3 tasks | 8 files |
+| Phase 126 P02 | 70min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -2317,6 +2318,7 @@ Progress: [██████░░░░] 56%
 - [Phase 126]: ADR-QD-248 bounds: CANDIDATE_BOUND 200, MATRIX_CELL_BOUND 2,000, lane ring 500, chunk 50, fault set fixed at five — Planner choices with reasons in ADR-QD-248 section k.
 - [Phase 126]: Who-can calls decideSubjects once per chunk; the D-25 words scan is the house rule dock-panel-words — The chunk is the frame boundary and cancellation point; a syntax-tree scan plants its own violations
 - [Phase 126]: Effect UI reach is sandboxSeamOf(gates) with @qadi/effect-ui an optional peer of @qadi/devtools-ui — Owner accepted in round 2; a core slot or a DOM channel was rejected as settable in production
+- [Phase 126]: Holds run through the sealed environment as a latch and port faults through scriptedPort, because a question that reads no port cannot be held by a port reply (BEH-QD-1036)
 
 ### Pending Todos
 
@@ -2449,8 +2451,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T20:53:35.223Z
-Stopped at: Completed 126-01-PLAN.md
+Last session: 2026-12-09T21:13:14.898Z
+Stopped at: Completed 126-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
