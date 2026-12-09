@@ -562,7 +562,7 @@ Shared rules for every phase (project conventions, not extra requirements):
 - [x] **Phase 122: Dock island** - `mountDevtools` renders the dock in a shadow root on any host, keyboard and screen-reader usable, with self-explaining states and a finished lens (completed 2026-12-06)
 - [x] **Phase 123: Presets and production** - Two calls adopt devtools; the server refuses to build without redaction and permission; production loads nothing before the probe answers 200 (completed 2026-12-07)
 - [x] **Phase 124: Explaining** - Why-not with verified remedies, a per-decision trace with port-call timing, and a timeline diff (completed 2026-12-08)
-- [ ] **Phase 125: Policy work** - Pinned checks, export as an `@effect/vitest` test, a semantic policy diff that flags new access, impact replay of a draft, and a coverage overlay
+- [x] **Phase 125: Policy work** - Pinned checks, export as an `@effect/vitest` test, a semantic policy diff that flags new access, impact replay of a draft, and a coverage overlay (completed 2026-12-09)
 - [ ] **Phase 126: Exploring** - A permissions matrix, who-can, and development-only view-as and fault injection through the sealed environment
 - [ ] **Phase 127: Beyond the browser** - `@qadi/cli` (`tail`, `explain`, `devtools`, `mcp`) hosting a read-only MCP server with redaction at its boundary, and Effect DevTools and `MessageLog` joins
 - [ ] **Phase 128: Verification** - Keyboard journeys on a 5,000-record backlog in development and production builds, axe in the shadow root, a large-feed benchmark, a UI review and the docs
@@ -882,7 +882,7 @@ Plans:
 **Notes**:
   - Order: pins before export, diff before replay. Impact replay opens with a replay-source spike under pre-registered criteria: seed fixtures from recorded leaf verdicts, evaluate the draft through the real evaluator, count the rest `Unreplayable { reason }` (attribute leaves cannot be rebuilt from spans). A verdict that no usable source exists is a stop back to the owner, not a silent drop of DVPOL-04.
   - Reuse `SimulationSession` for pins and the `Edits` weakening sweep with `FieldLattice` for the diff. Mind `PORT_DOUBLE_BUDGET` and `HAS_CUSTOM_BUDGET` (exported text holds no literal `hasCustom(` token).
-**Plans**: 34/34 plans executed
+**Plans**: 34/34 plans complete
 
 Plans:
 **Wave 1**
@@ -1157,7 +1157,7 @@ Plans:
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
-| 125. Policy work | 34/34 | In Progress | - |
+| 125. Policy work | 34/34 | Complete    | 2026-12-09 |
 | 126. Exploring | 6/36 | In Progress | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
 | 128. Verification | 0/TBD | Not started | - |

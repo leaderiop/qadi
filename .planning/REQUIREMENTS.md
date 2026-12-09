@@ -67,11 +67,11 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Policy work (DVPOL)
 
-- [ ] **DVPOL-01**: A pinned check survives reload per origin, updates its badge on a policy edit, re-runs only when an edit touches it, and with an expectation becomes an assertion counted in a pass/fail tally.
-- [ ] **DVPOL-02**: A decision or the pins export as an `@effect/vitest` test with `scriptedPort` fixtures that compiles in the devtools suite, contains no cast, and writes an erased value as a typed placeholder.
-- [ ] **DVPOL-03**: A semantic diff of a draft against the loaded policy lists widenings and narrowings separately and names the subjects each widening affects; a property test proves every single-step weakening is reported, the limits are stated, and only evaluation may claim new access.
-- [ ] **DVPOL-04**: Impact replay (opened by a replay-source spike) replays a draft against recorded decisions and lists only flips with the share changed; each result is `Same | Changed | Unreplayable | Failed`, "replayed X of Y" with the window and drop count is always shown, a calibration replay runs first, and the work is chunked and cancellable.
-- [ ] **DVPOL-05**: A coverage overlay shades the policy nodes reached this session, hatches the unreached, lists unused roles and permissions, and says "this session".
+- [x] **DVPOL-01**: A pinned check survives reload per origin, updates its badge on a policy edit, re-runs only when an edit touches it, and with an expectation becomes an assertion counted in a pass/fail tally.
+- [x] **DVPOL-02**: A decision or the pins export as an `@effect/vitest` test with core fixture builders (and `scriptedPort` for a recorded port failure, ADR-QD-247 rev 1.11) that compiles in the devtools suite, contains no cast, and writes an erased value as a typed placeholder.
+- [x] **DVPOL-03**: A semantic diff of a draft against the loaded policy lists widenings and narrowings separately and names the subjects each widening affects; a property test proves every single-step weakening is reported, the limits are stated, and only evaluation may claim new access.
+- [x] **DVPOL-04**: Impact replay (opened by a replay-source spike) replays a draft against recorded decisions and lists only flips with the share changed; each result is `Same | Changed | Unreplayable | Failed`, "replayed X of Y" with the window and drop count is always shown, a calibration replay runs first, and the work is chunked and cancellable.
+- [x] **DVPOL-05**: A coverage overlay shades the policy nodes reached this session, hatches the unreached, lists unused roles and permissions, and says "this session".
 
 ### Exploring (DVEXR)
 
@@ -171,11 +171,11 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVEXP-05 | Phase 124 | Complete |
 | DVEXP-06 | Phase 124 | Complete |
 | DVEXP-07 | Phase 124 | Complete |
-| DVPOL-01 | Phase 125 | Pending |
-| DVPOL-02 | Phase 125 | Pending |
-| DVPOL-03 | Phase 125 | Pending |
-| DVPOL-04 | Phase 125 | Pending |
-| DVPOL-05 | Phase 125 | Pending |
+| DVPOL-01 | Phase 125 | Complete |
+| DVPOL-02 | Phase 125 | Complete |
+| DVPOL-03 | Phase 125 | Complete |
+| DVPOL-04 | Phase 125 | Complete |
+| DVPOL-05 | Phase 125 | Complete |
 | DVEXR-01 | Phase 126 | Pending |
 | DVEXR-02 | Phase 126 | Pending |
 | DVEXR-03 | Phase 126 | Pending |
