@@ -341,6 +341,25 @@ describe("the Policies toolbar's groups and the Diff view (ADR-QD-247, DVPOL-03)
     expect(declarationsOf(ISLAND_CSS, ".qd-diff-partial").get("margin-left")).toBe("var(--qd-space-xs)");
   });
 
+  it("the replay section is one column with its sections lg apart, as the Diff view is, and wraps every line it paints", () => {
+    const replay = declarationsOf(ISLAND_CSS, ".qd-replay");
+    expect(replay.get("display")).toBe("flex");
+    expect(replay.get("flex-direction")).toBe("column");
+    expect(replay.get("gap")).toBe("var(--qd-space-lg)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-replay p").get("margin")).toBe("0");
+    expect(declarationsOf(ISLAND_CSS, ".qd-replay p").get("overflow-wrap")).toBe("anywhere");
+    expect(declarationsOf(ISLAND_CSS, ".qd-replay-flip > * + *").get("margin-top")).toBe("var(--qd-space-sm)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-replay-evaluation").get("overflow-wrap")).toBe("anywhere");
+    const reason = declarationsOf(ISLAND_CSS, ".qd-replay-ids .qd-button");
+    expect(reason.get("white-space")).toBe("normal");
+    expect(reason.get("text-align")).toBe("left");
+    expect(reason.get("overflow-wrap")).toBe("anywhere");
+    const ids = declarationsOf(ISLAND_CSS, ".qd-replay-id-list");
+    expect(ids.get("list-style")).toBe("none");
+    expect(ids.get("margin")).toBe("var(--qd-space-sm) 0 0");
+    expect(ids.get("overflow-wrap")).toBe("anywhere");
+  });
+
   it("the opened explanations reuse the Changes tab's columns, which stack below 560px", () => {
     expect(declarationsOf(ISLAND_CSS, ".qd-compare-cols").get("grid-template-columns")).toBe("minmax(0, 1fr) minmax(0, 1fr)");
     expect(declarationsOf(ISLAND_CSS, ".qd-compare-cols", narrow).get("grid-template-columns")).toBe("minmax(0, 1fr)");
