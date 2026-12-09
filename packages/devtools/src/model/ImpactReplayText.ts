@@ -61,6 +61,8 @@ export interface ImpactReplayText {
   readonly replaying: (parts: { readonly calibrated: number; readonly of: number; readonly done: number }) => string;
   /** A stopped run: how far its pass got, and that what follows is partial. */
   readonly cancelled: (pass: ReplayPassName, done: number, total: number) => string;
+  /** A run that ended on a defect: it did not finish, and no result is held (a failure is not a denial). */
+  readonly runFailed: (error: string) => string;
   /** The calibration's result, once pass one is done. */
   readonly calibration: (calibrated: number, of: number) => string;
   /** The heading of a result: both numbers, always. */
@@ -128,6 +130,7 @@ export const impactReplayText: ImpactReplayText = {
     `${count(calibrated)} of ${count(of)} reproduce. Replaying ${count(done)} of ${count(calibrated)}.`,
   cancelled: (pass, done, total) =>
     `Cancelled after ${count(done)} of ${count(total)} in the ${pass} pass. The counts below are partial.`,
+  runFailed: (error) => `The replay could not finish: ${error}. No result is shown.`,
   calibration: (calibrated, of) => `${count(calibrated)} of ${count(of)} reproduce.`,
   summary: ({ changed, same }) =>
     changed === 0

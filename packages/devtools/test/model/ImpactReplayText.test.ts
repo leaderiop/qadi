@@ -70,6 +70,10 @@ describe("the run and its stop", () => {
     );
   });
 
+  it("a run that ended on a defect says it did not finish and shows no result", () => {
+    assert.strictEqual(text.runFailed("Defect"), "The replay could not finish: Defect. No result is shown.");
+  });
+
   it("the calibration line says how many of the records reproduce", () => {
     assert.strictEqual(text.calibration(90, 120), "90 of 120 reproduce.");
   });
@@ -208,6 +212,7 @@ describe("no sentence overstates what ran", () => {
       text.calibrating(1, 2),
       text.replaying({ calibrated: 1, of: 2, done: 1 }),
       text.cancelled("replay", 1, 2),
+      text.runFailed("Defect"),
       text.calibration(1, 2),
       text.summary({ changed: 0, same: 0 }),
       text.scope.replayed({ replayed: 0, of: 0, name: "x", hash: undefined }),
