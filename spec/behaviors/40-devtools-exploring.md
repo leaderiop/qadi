@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -99,10 +99,10 @@ and [ADR-QD-146](../decisions/146-one-evaluation-environment-states-its-shadowin
 ```ts
 // packages/devtools/src/model/Candidates.ts, public from "@qadi/devtools"
 export type CandidateSubject = Data.TaggedEnum<{
-  Role: { readonly role: string }; // "any subject holding role {role}": exactly that declared role and its flattened permissions
+  Role: { readonly role: Role }; // "any subject holding role {role.name}": exactly that declared role and its flattened permissions
   NoRole: {}; // "a subject with no role"
   Typed: { readonly subject: AuthSubject }; // a subject the viewer wrote in the Simulator's subject form
-  Directory: { readonly subject: AuthSubject }; // a real subject the host supplied; exists only under the who-can grant
+  Directory: { readonly subject: AuthSubject; readonly seenInLog: boolean }; // a real subject the host supplied; exists only under the who-can grant
 }>;
 export interface CandidateSet {
   readonly candidates: ReadonlyArray<CandidateSubject>;
@@ -342,16 +342,17 @@ REQUIREMENT: A `Fixtures` plan MUST say "no I/O". A live run's capture MUST beco
 
 ```ts
 // packages/devtools/src/model/MeasuredUnder.ts, public from "@qadi/devtools"
-export interface MeasuredUnder {
-  readonly question: unknown; // the question the result answered (the matrix's or who-can's own type)
-  readonly source: SourceDescription;
+export interface MeasuredUnder<Q = unknown> {
+  readonly question: Q; // the question the result answered (the matrix's or who-can's own type)
+  readonly source: MeasuredSource; // Fixtures, Snapshot { capturedAt } or Live
   readonly faults: FaultSet;
   readonly grants: Grants;
-  readonly catalogueHash: string;
+  readonly catalogueHash: number; // a hash of each policy's name and body and each role, in catalogue order
+  readonly withDirectory: boolean; // whether directory subjects were among the candidates
   readonly ranAt: number; // read from `Clock` when the run starts, so a deterministic clock pins it
 }
 export type StaleReason = "question" | "source" | "faults" | "catalogue"; // the closed list a stale line names
-export const staleReasonsOf: (held: MeasuredUnder, now: MeasuredUnder) => ReadonlyArray<StaleReason>;
+export const staleReasonsOf: <Q>(held: MeasuredUnder<Q>, now: MeasuredUnder<Q>, sameQuestion?: (a: Q, b: Q) => boolean) => ReadonlyArray<StaleReason>; // in the order question, source, faults, catalogue; a grant change is no reason
 ```
 
 ```
