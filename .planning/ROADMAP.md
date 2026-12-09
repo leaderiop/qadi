@@ -1000,7 +1000,116 @@ Plans:
   4. Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
 **Notes**:
   - Write a threat model before planning: who-can and why-not are enumeration oracles, and view-as and fault injection must never wrap the live layer. View-as goes last and honours the subject-key rule (INV-QD-463).
-**Plans**: TBD
+**Plans**: 36 plans
+
+Plans:
+**Wave 1**
+- [ ] 126-01-PLAN.md — Base sha and surface snapshot, the CCR ledger, ADR-QD-248, and the amendments of ADR-QD-146 and ADR-QD-246
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 126-02-PLAN.md — Behaviour document 40 (BEH-QD-1019 to 1042), INV-QD-497 to 504, and the expected surface list (69 lines)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 126-03-PLAN.md — Core's seal completed: `EvaluationShadowing` becomes `"none" | "sealed"` (sink, cache, metrics, spans, logs), with its pins and changeset
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 126-04-PLAN.md — The 19 export goldens, agreement runners and source tests on the new seal; the four span-count tests behind the owner's approval
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 126-05-PLAN.md — `whoCanRoute` and the `"whoCan"` devtools route, `devtoolsServer({ whoCan })`, the packed consumer and the http changeset
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 126-06-PLAN.md — `Grants.ts`: one closed grant concept and `fetchGrant` replace `RemediesGrant`; the model's `grants` input and store
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 126-07-PLAN.md — The island probes every capability per poll; the Diff reads `grants.remedies`; READMEs, website and the upgrade section
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 126-08-PLAN.md — `Candidates.ts` (candidate subjects, `CANDIDATE_BOUND`, the subject directory) and `MeasuredUnder.ts` (staleness)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 126-09-PLAN.md — `Matrix.ts`: the matrix question, cells, plan and `accessMatrix` through `decideEach`, sealed, with its agreement member
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 126-10-PLAN.md — `MatrixText.ts`, `MatrixSession.ts`, the `matrix` store and bounds row, and the matrix names published
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 126-11-PLAN.md — `wayIn` and `whyNotOf` extracted; `WhoCan.ts` through `decideSubjects`, its limits, seal test and agreement member
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 126-12-PLAN.md — `WhoCanText.ts`, `WhoCanSession.ts` under the who-can grant, withdrawal clearing, the `whoCan` store and names published
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 126-13-PLAN.md — The Access tab, the `dock-panel-words` rule, and the `subjects` mount option (seventeen options)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 126-14-PLAN.md — The matrix view: regions, plan sentence, run states, styles and focus
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 126-15-PLAN.md — The matrix grid: roving cells, the detail pane with the Simulator's explanation, and `Open in Simulator`
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 126-16-PLAN.md — The Who can view: limits before lists, absence without the grant, the directory control and the withdrawal announcement
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 126-17-PLAN.md — `PortFaults.ts`: faults as scripted doubles, the source table, faults in `simulate`, evidence closed by type, seal and agreement
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 126-18-PLAN.md — The `faults` store, `FaultsText.ts`, `measuredUnder.faults`, staleness, evidence unchanged, and the fault names published
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 126-19-PLAN.md — The faults UI: the shared fault list, the strip's `faults` item with `Reset faults`, and `Under faults` headers
+
+**Wave 20** *(blocked on Wave 19 completion)*
+- [ ] 126-20-PLAN.md — `Sandbox.ts`, `SandboxLane.ts`, `SandboxText.ts`: the sealed sandbox layer, holds as latches, the lane, seal and agreement
+
+**Wave 21** *(blocked on Wave 20 completion)*
+- [ ] 126-21-PLAN.md — The island's `#sandbox` condition, the `sandbox-dev-only` rule, gate 14 under both conditions and the bundle sentinel
+
+**Wave 22** *(blocked on Wave 21 completion)*
+- [ ] 126-22-PLAN.md — The React seam: `#sandbox`, the override atom set in its own registry, end paths, the seed rule, gate 14
+
+**Wave 23** *(blocked on Wave 22 completion)*
+- [ ] 126-23-PLAN.md — The Effect UI seam: `#sandbox`, the per-activation HMAC key, `sandboxSeamOf`, zero route requests, gate 14
+
+**Wave 24** *(blocked on Wave 23 completion)*
+- [ ] 126-24-PLAN.md — The island's sandbox controller wired to both bindings: holds, every end path, nothing persisted, the off module
+
+**Wave 25** *(blocked on Wave 24 completion)*
+- [ ] 126-25-PLAN.md — The Sandbox tab and the strip's sandbox item: start, sections, the production sentence, announcements and focus
+
+**Wave 26** *(blocked on Wave 25 completion)*
+- [ ] 126-26-PLAN.md — The sandbox banner: its own shadow root on the top layer, host-rule resistance, the block size the dock yields to
+
+**Wave 27** *(blocked on Wave 26 completion)*
+- [ ] 126-27-PLAN.md — Lens holds and the Log's sandbox lane, the inspector's origin line, and copied JSON carrying the lane tag
+
+**Wave 28** *(blocked on Wave 27 completion)*
+- [ ] 126-28-PLAN.md — View-as headless: candidate subjects, rebuild on switch, the seed rule in both bindings, no server route
+
+**Wave 29** *(blocked on Wave 28 completion)*
+- [ ] 126-29-PLAN.md — View-as in the Sandbox tab: the grouped subject select, directory subjects under the grant, focus and widths
+
+**Wave 30** *(blocked on Wave 29 completion)*
+- [ ] 126-30-PLAN.md — Mutation scopes and the per-file check at 80, wired into `pnpm mutation`
+
+**Wave 31** *(blocked on Wave 30 completion)*
+- [ ] 126-31-PLAN.md — Plain page e2e on 3231: the matrix, who-can by grant, faults, width pins 1 to 3, production absence
+
+**Wave 32** *(blocked on Wave 31 completion)*
+- [ ] 126-32-PLAN.md — Effect UI newsroom e2e on 3221/3222: every exploring feature in development, banner pin 4, production absence
+
+**Wave 33** *(blocked on Wave 32 completion)*
+- [ ] 126-33-PLAN.md — Next newsroom e2e from the throwaway 3299/3298 config: view-as, a hold, the seed rule, production absence
+
+**Wave 34** *(blocked on Wave 33 completion)*
+- [ ] 126-34-PLAN.md — Records: behaviours and invariants as built, traceability, ADR, overview, devtools-spec screens and claims, AGENTS.md
+
+**Wave 35** *(blocked on Wave 34 completion)*
+- [ ] 126-35-PLAN.md — READMEs, website pages, six changesets and the upgrade guide; phases 120 to 125 re-verified
+
+**Wave 36** *(blocked on Wave 35 completion)*
+- [ ] 126-36-PLAN.md — The final full gate: the surface compare equal to the 69 stated lines, every check step, the examples, mutation
 **UI hint**: yes
 
 ### Phase 127: Beyond the browser
