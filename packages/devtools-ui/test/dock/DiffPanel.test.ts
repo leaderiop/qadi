@@ -207,6 +207,27 @@ describe("the Diff view (ADR-QD-247, DVPOL-03)", () => {
     expect(one(dock, "qadi-diff-plan")).toBeNull();
   });
 
+  it("a result whose questions moved since it ran says how many, keeps its lists, and leaves the run enabled for a re-run", async () => {
+    const dock = await policiesDock();
+    await holdDraft(dock, widened);
+    await runDiff(dock);
+    expect(one(dock, "qadi-diff-stale")).toBeNull();
+
+    await inAct(() => dock.model.simulation.edit({ subject: { id: "dave", roles: ["contractor"] }, action: "write" }));
+
+    const state = dock.model.policyDiff.getSnapshot();
+    if (state._tag !== "Done") throw new Error(`expected a kept result, read ${state._tag}`);
+    expect(state.stale).toBeGreaterThan(0);
+    expect(one(dock, "qadi-diff-stale")?.textContent).toBe(policyDiffText.stale(state.stale));
+    expect(one(dock, "qadi-diff-widenings")).not.toBeNull();
+    expect(button(dock, dockText.diff.run).getAttribute("aria-disabled")).toBeNull();
+
+    // A re-run reads the current questions and the line goes.
+    await press(button(dock, dockText.diff.run));
+    await inAct(() => vi.waitFor(() => expect(dock.model.policyDiff.getSnapshot()).toMatchObject({ _tag: "Done", stale: 0 })));
+    expect(one(dock, "qadi-diff-stale")).toBeNull();
+  });
+
   it("shows the changed nodes behind a disclosure with its note", async () => {
     const dock = await policiesDock();
     await holdDraft(dock, widened);

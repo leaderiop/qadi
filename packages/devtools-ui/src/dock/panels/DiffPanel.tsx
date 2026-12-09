@@ -221,6 +221,11 @@ export function DiffPanel({ model, idBase, runs }: DiffPanelProps): ReactElement
               </span>
             )}
           </div>
+          {run.stale === undefined ? null : (
+            <p className="qd-ink--error" data-testid="qadi-diff-stale">
+              {run.stale}
+            </p>
+          )}
         </div>
       )}
       {layout.result === undefined ? null : (

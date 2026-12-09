@@ -130,18 +130,19 @@ const summaryOf = (coverage: Coverage, revision: RevisionCoverage | undefined, d
     return draft ? coverageText.draft : coverageText.noDecision;
   }
   const named = coverageText.revision(revision.identity, revision.hash);
-  if (coverage._tag === "NoDecision") return coverage.source === "Recorded" ? coverageText.noDecision : coverageText.noPin;
   if (coverage.source === "Pins") {
     return coverageText.pinsSummary({ reached: reachedOf(revision), total: revision.totalNodes, revision: named });
   }
   // A recorded window that counted a revision has a start; a reading that says otherwise counted nothing it can name.
-  if (coverage.windowStart === undefined) return coverageText.noDecision;
+  // (A reading that counted nothing has no revision, so it never gets here; the tag test narrows for the compiler.)
+  const start = coverage._tag === "Counted" ? coverage.windowStart : undefined;
+  if (start === undefined) return coverageText.noDecision;
   return coverageText.recordedSummary({
     reached: reachedOf(revision),
     total: revision.totalNodes,
     revision: named,
     decisions: revision.decisions,
-    start: pageTime(coverage.windowStart),
+    start: pageTime(start),
   });
 };
 

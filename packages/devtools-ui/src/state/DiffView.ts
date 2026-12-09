@@ -9,8 +9,10 @@
  *
  * **The limits are part of every result.** A layout with a summary always carries the limits panel, so an empty list
  * can never read as a claim that nothing widened (INV-QD-495, T-125-62). **Synthesised witnesses are shown only to a
- * viewer holding the remedies grant**: a synthesised subject, and the clause saying questions were synthesised, are
- * filtered out here as well as never being built without the grant (T-125-61).
+ * viewer holding the remedies grant**: no synthesised question is built without the grant (`DiffQuestions.ts`), and the
+ * session drops a result when the grant changes, so a held result never holds one for a viewer without it. This view
+ * filters only what it can name apart: the affected line's synthesised subject and the clause saying questions were
+ * synthesised. A witness line or a failure lead prints its question's phrase as the result holds it (T-125-61).
  */
 import * as Match from "effect/Match";
 import { isAllowed } from "@qadi/core";
@@ -78,6 +80,8 @@ export interface RunView {
   /** `Stop the diff`, while a run is in flight. */
   readonly stop: string | undefined;
   readonly status: { readonly text: string; readonly warn: boolean } | undefined;
+  /** One line saying how many of the questions moved since a held result ran; the run stays enabled, for a re-run. */
+  readonly stale: string | undefined;
 }
 
 /** A row's affected line, with the control that names all of them when it names only eight. */
@@ -366,6 +370,9 @@ const compareOf = (base: DiffBase): CompareView | undefined =>
       }
     : undefined;
 
+/** The stale line of a held result, when some of its questions moved since it ran. */
+const staleLine = (changed: number): string | undefined => (changed > 0 ? policyDiffText.stale(changed) : undefined);
+
 const runButton = (disabled: boolean): RunView["run"] => ({ text: dockText.diff.run, disabled });
 
 /** What the Diff view shows for `state`, `view` saying which disclosures are open. */
@@ -384,6 +391,7 @@ export const diffView = (state: PolicyDiffState, view: DiffViewState, context: D
           run: runButton(false),
           stop: undefined,
           status: undefined,
+          stale: undefined,
         },
       }),
       Running: ({ base, done, total }) => ({
@@ -396,9 +404,10 @@ export const diffView = (state: PolicyDiffState, view: DiffViewState, context: D
           run: runButton(true),
           stop: dockText.diff.stop,
           status: { text: policyDiffText.running(done, total), warn: false },
+          stale: undefined,
         },
       }),
-      Cancelled: ({ base, partial, done, total }) => ({
+      Cancelled: ({ base, partial, done, total, stale }) => ({
         ...nothing,
         base: policyDiffText.base(base),
         compare: compareOf(base),
@@ -408,14 +417,15 @@ export const diffView = (state: PolicyDiffState, view: DiffViewState, context: D
           run: runButton(false),
           stop: undefined,
           status: { text: policyDiffText.cancelled(done, total), warn: false },
+          stale: staleLine(stale),
         },
         result: partial === undefined ? undefined : resultOf(partial, base, true, view, context),
       }),
-      Done: ({ base, diff }) => ({
+      Done: ({ base, diff, stale }) => ({
         ...nothing,
         base: policyDiffText.base(base),
         compare: compareOf(base),
-        run: { plan: undefined, source: undefined, run: runButton(false), stop: undefined, status: undefined },
+        run: { plan: undefined, source: undefined, run: runButton(false), stop: undefined, status: undefined, stale: staleLine(stale) },
         result: resultOf(diff, base, false, view, context),
       }),
       RunFailed: ({ base, error }) => ({
@@ -428,6 +438,7 @@ export const diffView = (state: PolicyDiffState, view: DiffViewState, context: D
           run: runButton(false),
           stop: undefined,
           status: { text: policyDiffText.runFailed(error), warn: true },
+          stale: undefined,
         },
       }),
     }),
