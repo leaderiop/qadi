@@ -615,6 +615,188 @@ export const copyable = (entry: TimelineEntry): string =>
   })(rawRecordJson(entry));
 ```
 
+## Policy work
+
+A person who writes a policy asks five more things of the dock: which checks do I keep, can I take one with me as a test, what would
+this draft newly allow, how would it have answered what already happened, and what has this session never exercised. Each is a model
+here, a function or a store of the dock model, with its sentences beside it (`pinsText`, `exportTestText`, `policyDiffText`,
+`impactReplayText`, `coverageText`). None of them computes a verdict: every answer is `@qadi/core`'s `evaluate`, through `simulate`
+under `Fixtures`, so a pin, an export, a diff or a replay reaches none of your ports, sinks or caches.
+
+### Pins: `decodeStoredPins`, `encodeStoredPins` and `PinSession`
+
+A `Pin` is a question the Simulator could run, with where it came from. It holds the question as data (subject, action, resource, fixtures),
+the policy as a name and the hash it was pinned at when your catalogue declares it (so a pin runs against the current revision of its name)
+or as an inline body otherwise, an optional `Allow` or `Deny` expectation and nothing the dock answered: a pin made from a `Live` or
+`Snapshot` run keeps the form's fixtures, not the captured answers. The dock model's `pins` store is a `PinSession`; its commands
+(`pinSimulator`, `pinEntry`, `pinGate`, `expect`, `rename`, `update`) answer a closed `PinCommandResult` (`unpin` removes one), and the list
+holds at most 200 pins (`Full` states the bound, and no pin is dropped to make room).
+
+The island keeps the list under one key, as the envelope `{ v: 1, pins }`. `decodeStoredPins` is the only reader of it: it never throws, it reads
+through core's `untrustedDecoder`, and it answers `Empty`, `Stored`, `Unreadable` or `Unavailable`. A value it cannot read, a newer build's
+envelope included, is never written over until the viewer chooses "Clear stored pins". A host that keeps pins elsewhere hands the dock model a
+`pinStorage` of the same shape.
+
+```typescript
+import { hasRole } from "@qadi/core";
+import { decodeStoredPins, encodeStoredPins } from "@qadi/devtools";
+import type { Pin } from "@qadi/devtools";
+
+const pin: Pin = {
+  id: 1,
+  label: "alice · edit · doc-1",
+  policy: { _tag: "Inline", policy: hasRole("editor") },
+  input: { subject: { id: "alice", roles: ["editor"] }, action: "edit", resource: { id: "doc-1" } },
+  expectation: "Allow",
+  origin: { _tag: "Simulator" },
+};
+
+// The text the island stores, and what reading it back gives: the same pin.
+export const stored = encodeStoredPins([pin]);
+export const read = decodeStoredPins(stored);
+
+// A newer build's envelope is refused by name, never read as malformed and never overwritten.
+export const newer = decodeStoredPins('{"v":2,"pins":[]}');
+export const refusal = newer._tag === "Unreadable" ? newer.reason._tag : "readable";
+```
+
+### Export as a test: `exportTest`
+
+`exportTest(source, options?)` writes a question as an `@effect/vitest` file in this repository's own style: the policy through
+`fromJsonValue`, or by name from your module when you pass a `catalog` (`{ module, exportName }`), the fixtures as `scriptedPort` doubles, every
+value a literal. The source is a closed `ExportSource` (`Decision`, `Pin` or `Pins`) that cannot hold a `Question`, and the answer is
+`Exported` or `NotExportable { reason }`. A named pin resolves through `declared`, the policies your catalogue declares by name, exactly as its
+badge does, and is run from there like an inline pin.
+
+Nothing is guessed. A value a redaction erased or a record's replay could not seed is a typed stand-in (`stand_in_1`, listed in
+`placeholders`), and a case whose question the dock's own run does not give the asserted outcome for is written `it.effect.skip` with its
+stand-ins named in a comment (`reproduces` says which). A `Pins` export writes one case for each pin with an expectation and counts the
+others in `left`.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { hasRole } from "@qadi/core";
+import { ExportSource, ExportedTest, exportTest } from "@qadi/devtools";
+import type { Pin } from "@qadi/devtools";
+
+const pin: Pin = {
+  id: 1,
+  label: "alice · edit · doc-1",
+  policy: { _tag: "Inline", policy: hasRole("editor") },
+  input: { subject: { id: "alice", roles: ["editor"] }, action: "edit", resource: { id: "doc-1" } },
+  expectation: "Allow",
+  origin: { _tag: "Simulator" },
+};
+
+// One asserted pin is one `it.effect`; the answer says whether the dock's own run gave the asserted outcome.
+export const written = exportTest(ExportSource.Pin({ pin })).pipe(
+  Effect.map((exported) =>
+    ExportedTest.$match(exported, {
+      Exported: ({ text, reproduces }) => ({ reproduces, text }),
+      NotExportable: ({ reason }) => ({ reproduces: false, text: reason }),
+    }),
+  ),
+);
+```
+
+### What a draft changes: `policyDiff`
+
+`policyDiff(loaded, draft, questions, options?)` evaluates each question under both policies and lists what the draft newly allows
+(`widenings`), what it no longer allows (`narrowings`) and the questions one policy fails to answer (`failures`). A row is one way in or out:
+it is grouped by the branch of the draft (or of the loaded policy) that decides it, names the subjects it reaches, and keeps one witness with
+both outcomes. A question is named by one phrase in every sentence (`policyDiffText.subject`): a subject's id, `omar without role editor`
+for a weakening, `omar with role reader` for a strengthened question and `any subject holding role contractor` for one built on nobody. A
+change that only moves a node, with no verdict, is a `structural` entry, never a widening.
+
+The questions are the ones the dock already knows, the Simulator's, your pins' and the timeline's decisions of the loaded policy, each seeded
+as the record was calibrated, plus their weakenings, which reveal nothing the viewer does not hold. A *strengthened* question, one that
+grants a subject a role it lacks to see what the draft would then allow, exists only for a viewer holding the remedies grant (see "The remedies
+grant"): without it `StrengtheningWithheld` says so and nobody is synthesised.
+
+**What the diff cannot say.** It evaluates the questions it was given and is no proof about the policy: every result carries a `limits`
+list that the dock shows whenever a result is shown (`QuestionsOnly`, `Omitted` past 500 candidates, `StrengtheningWithheld`,
+`Unsynthesisable`, `NoBase`, `CustomAnsweredByDefault`, `ClockFixed`). An empty list reads "No widening found among N questions", never
+"no new access". `policyDiffPlan(questions)` states the cost first, and the run is chunked and can be stopped.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { anyOf, hasRole } from "@qadi/core";
+import { PolicyDiff, policyDiff, policyDiffPlan, policyDiffText } from "@qadi/devtools";
+import type { DiffQuestion } from "@qadi/devtools";
+
+// The loaded policy lets admins in; the draft adds editors. One known question: alice, an editor, editing.
+const loaded = hasRole("admin");
+const draft = anyOf([hasRole("admin"), hasRole("editor")]);
+const questions: ReadonlyArray<DiffQuestion> = [
+  { from: "Simulator", subjectId: "alice", input: { subject: { id: "alice", roles: ["editor"] }, action: "edit" } },
+];
+
+// What the panel says before the run: the cost, and that nothing reaches a host's stores.
+export const beforeRun = policyDiffText.plan(policyDiffPlan(questions));
+
+// After it, from the closed result alone: alice is let in by the draft and not by the loaded policy.
+export const afterRun = policyDiff(loaded, draft, questions).pipe(
+  Effect.map((diff) =>
+    PolicyDiff.$match(diff, {
+      Identical: () => policyDiffText.identical,
+      Diffed: ({ widenings, narrowings, failures, evaluated }) =>
+        policyDiffText.summary({ widenings: widenings.length, narrowings: narrowings.length, failures: failures.length, evaluated }),
+    }),
+  ),
+);
+```
+
+### What a session never asked: `neverAsked`
+
+The dock model's `coverage` store counts, per policy revision, which nodes the recorded decisions reached, as the records arrive and within a
+bound it states (2,000 nodes per revision and 50 revisions; a shed leaf would otherwise read as never asked, so the reading says when it shed one).
+`neverAsked(coverage, roles)` lists the permissions and roles you declared that no reached leaf named, and it says "this session" every time:
+a permission nobody asked for here may still be used elsewhere. It answers `NoDeclaredRoles`, `NoDecision` or `Listed`, never an empty list
+standing for "nothing to do".
+
+```typescript
+import { permission, role } from "@qadi/core";
+import { NeverAsked, coverageText, neverAsked } from "@qadi/devtools";
+import type { Coverage } from "@qadi/devtools";
+
+const roles = [role({ name: "editor", permissions: [permission("post", "edit")] })];
+
+// Before any decision there is nothing to compare, and the section says so rather than listing every role.
+const none: Coverage = { _tag: "NoDecision", source: "Recorded" };
+
+export const sentence = NeverAsked.$match(neverAsked(none, roles), {
+  NoDeclaredRoles: () => coverageText.neverAsked.noDeclaredRoles,
+  NoDecision: () => coverageText.neverAsked.noDecision,
+  Listed: ({ permissions }) => coverageText.neverAsked.permissions(permissions.length),
+});
+```
+
+### What a draft would have changed: `impactReplay`
+
+`impactReplay(draft, plan, options?)` asks how a draft would have answered the decisions the timeline already holds. It first calibrates each
+record: the record's recorded leaf verdicts seed a replay of the loaded policy, and only a record whose seed reproduces the recorded decision
+is run against the draft. A record answers `Same`, `Changed` (with both outcomes), `Unreplayable { reason }` or `Failed`, and a failure is never
+a denial. The report always states what it covers: replayed X of Y, the window (in the records' own clocks) and the environments, the drops
+and the timeline's retention, and the decisions of other revisions of the policy it left out.
+
+**Its reach is measured, and it is not total.** A record is replayed only for what it recorded, so every denied `HasRelationship` and
+`HasActed` record and every `HasNotActed` record does not reproduce and reads `Unreplayable`, with a reason, and is never answered; an
+allowed `HasRelationship` or `HasActed` record reproduces and is. Treat `unreplayable` as "not looked at", not as "unchanged".
+`impactReplayPlan(base, entries)` states the work first, and the run is chunked, with the first 200 flips listed and the rest counted.
+
+```typescript
+import { hasRole } from "@qadi/core";
+import { impactReplayPlan, impactReplayText } from "@qadi/devtools";
+
+// A timeline holding no decision of the base policy has nothing to replay, and says so before any run.
+const plan = impactReplayPlan({ policy: hasRole("editor") }, []);
+
+export const nothing = impactReplayText.nothingToReplay({ name: plan.name, hash: plan.hash });
+
+// The scope sentence that stays on screen: what the timeline no longer holds.
+export const retention = impactReplayText.scope.retention(1_000);
+```
+
 ## Environments
 
 `@qadi/core` never claims where it ran — it cannot know whether it is in a
