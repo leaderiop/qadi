@@ -1,6 +1,6 @@
 /**
- * One evaluation environment, built from its parts, that states whether it
- * shadows the decision sink and the decision cache.
+ * One evaluation environment, built from its parts, that states whether it is
+ * sealed from the services around it.
  *
  * The review layer and a simulation are the same environment: a ports layer, a
  * sequential id layer and a clock. They used to assemble it twice, one sealing
@@ -8,7 +8,7 @@
  * adds to a context and cannot remove from one, so the only seal is shadowing;
  * `shadow` has no default because a forgotten seal is the defect INV-QD-042
  * exists to prevent, and a default would make either choice silent
- * (ADR-QD-146, INV-QD-311, INV-QD-312).
+ * (ADR-QD-146, INV-QD-311, INV-QD-312, INV-QD-497).
  *
  * The clock arrives as a layer because `@qadi/core` imports nothing from
  * Effect's testing modules; each package maps {@link EvaluationClock} to a layer
@@ -17,6 +17,8 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as Metric from "effect/Metric";
+import * as References from "effect/References";
 import { decisionCacheLayer } from "./DecisionCache.ts";
 import { DecisionSink } from "./DecisionSink.ts";
 import { evaluationIdSequential } from "./EvaluationId.ts";
@@ -24,13 +26,16 @@ import type { StandingEvaluationServices } from "./EvaluationServices.ts";
 import type { PortServices } from "./Ports.ts";
 
 /**
- * Whether an environment shadows the decision sink and the decision cache.
+ * Whether an environment is sealed from the services around it.
  *
  * `none` is for an environment whose decisions are real and must reach an outer
- * sink and cache, the review layer's. `sinkAndCache` is for one whose decisions
- * are imagined, the simulator's.
+ * sink, cache, registry, tracer and logger, the review layer's. `sealed` is for
+ * one whose decisions are imagined, the simulator's: it shadows the decision
+ * sink, the decision cache, the metric registry, the tracer (switched off) and
+ * the minimum log level (set to `"None"`), so an imagined decision is never
+ * counted, traced or logged as host traffic (INV-QD-497, BEH-QD-1019).
  */
-export type EvaluationShadowing = "none" | "sinkAndCache";
+export type EvaluationShadowing = "none" | "sealed";
 
 /**
  * Which clock an evaluation runs under.
@@ -55,7 +60,7 @@ export interface EvaluationEnvironmentOptions {
    * a default service, so neither leaves a requirement behind.
    */
   readonly clock: Layer.Layer<never>;
-  /** Whether the environment shadows the decision sink and the decision cache. */
+  /** Whether the environment is sealed from the host's sink, cache, metrics, spans and log lines. */
   readonly shadow: EvaluationShadowing;
 }
 
@@ -66,8 +71,8 @@ export interface EvaluationEnvironmentOptions {
 const shadowing = (shadow: EvaluationShadowing) =>
   Match.value(shadow).pipe(
     Match.when("none", () => Layer.empty),
-    Match.when("sinkAndCache", () =>
-      Layer.merge(
+    Match.when("sealed", () =>
+      Layer.mergeAll(
         // A discarding sink rather than none: a service cannot be removed from a
         // context, so the only way to guarantee a simulation writes nothing is to
         // put a sink here that discards. Without it, a sweep run anywhere a real
@@ -78,6 +83,17 @@ const shadowing = (shadow: EvaluationShadowing) =>
         // application's, so an imagined decision neither reads a real entry nor
         // inserts a fabricated one that a real request would later hit.
         decisionCacheLayer(),
+        // A fresh registry per build (`Layer.sync`, never a shared constant): every
+        // evaluation metric is written on the evaluating fiber, so an imagined
+        // decision lands in a registry nobody reads. An off-fiber write (the
+        // hydration counters) resolves the default registry whatever this carries,
+        // but nothing off-fiber runs inside an evaluation.
+        Layer.sync(Metric.MetricRegistry, () => new Map()),
+        // Tracing off and the log level at `"None"`, both inside the environment
+        // only: the host's tracer and loggers are never replaced, so the host's
+        // own lines outside the sealed run still reach them.
+        Layer.succeed(References.TracerEnabled, false),
+        Layer.succeed(References.MinimumLogLevel, "None"),
       ),
     ),
     Match.exhaustive,
