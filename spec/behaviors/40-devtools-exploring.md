@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -387,26 +387,36 @@ Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the
 ```ts
 // packages/devtools/src/model/WhoCan.ts, public from "@qadi/devtools"
 export interface WhoCanQuestion {
-  readonly policy: PinPolicy;
+  readonly policy: Policy; // a pin is resolved to its policy before the question is built, as the matrix's is
   readonly action: string;
   readonly resource: Resource;
   readonly candidates: ReadonlyArray<CandidateSubject>;
   readonly source: SimulationSource;
-  readonly faults: FaultSet;
+  // `faults: FaultSet` joins with the port-fault plan, as it joins the matrix's question
 }
 export type WhoCan = Data.TaggedEnum<{
-  Allowed: { readonly candidate: CandidateSubject; readonly decision: Allow; readonly path: ReadonlyArray<string> /* wayIn's node labels */ };
-  Denied: { readonly candidate: CandidateSubject; readonly decision: Deny; readonly closest: ClosestBranch | undefined /* whyNotOf's first ranked branch */ };
-  Failed: { readonly candidate: CandidateSubject; readonly error: unknown /* or NotCaptured { port } */ };
+  Allowed: { candidate: CandidateSubject; decision: Allow; fields: VisibleFields; obligations: ReadonlyArray<Obligation>; path: ReadonlyArray<string> /* wayIn's node labels */ };
+  Denied: { candidate: CandidateSubject; decision: Deny; closest: WhyNotBranch | undefined /* whyNotOf's first ranked branch */ };
+  Failed: { candidate: CandidateSubject; error: unknown };
+  NotCaptured: { candidate: CandidateSubject; port: PortName }; // under Snapshot, a request the capture never saw
 }>;
 export interface WhoCanAnswer {
-  readonly rows: ReadonlyArray<WhoCan>;
+  readonly allowed: ReadonlyArray<Allowed row>;
+  readonly denied: ReadonlyArray<Denied row>;
+  readonly failed: ReadonlyArray<Failed or NotCaptured row>; // the third list, never a denial
   readonly limits: ReadonlyArray<WhoCanLimit>; // always carried (BEH-QD-1029)
-  readonly measuredUnder: MeasuredUnder;
+  readonly measured: MeasuredUnder<WhoCanQuestion>;
+  readonly completed: boolean; // ready, and nobody in `failed`
 }
+export type WhoCanPlan = Data.TaggedEnum<{
+  Ready: { candidates: number; evaluations: number; causesIO: boolean; ports: number; maxPortCalls: number };
+  NotReady: { missing: ReadonlyArray<"candidate"> };
+  TooLarge: { candidates: number; bound: number }; // past CANDIDATE_BOUND
+}>;
 export const whoCanPlan: (question: WhoCanQuestion) => WhoCanPlan; // pure, before any evaluation
-export const whoCan: (question: WhoCanQuestion) => Effect.Effect<WhoCanAnswer, WhoCanError>;
-// packages/devtools/src/model/Inspect.ts: `wayIn(node)` is public (it was `wayInOf`, private to PolicyDiff.ts); WhyNot.ts: `whyNotOf(policy, trace)` is public, `whyNot(entry)` delegates to it
+export const whoCan: (question: WhoCanQuestion, options: WhoCanOptions) => Effect.Effect<WhoCanAnswer>; // never fails: a failing candidate is its own row
+// WhoCanOptions: catalogue, grants, and optionally directory (a DirectoryState), omitted, frame, progress, clock and capturedAt
+// packages/devtools/src/model/Inspect.ts: `wayIn(node)` is public (it was `wayInOf`, private to PolicyDiff.ts) and answers the nodes it passes, root first; WhyNot.ts: `whyNotOf(policy, trace)` is public, `whyNot(entry)` delegates to it
 ```
 
 ```
@@ -538,7 +548,7 @@ who-can result and a directory-row matrix and find both gone in the same model u
 // packages/devtools/src/model/WhoCan.ts, public from "@qadi/devtools"
 export type WhoCanLimit = Data.TaggedEnum<{
   CandidatesOnly: { readonly evaluated: number; readonly omitted: number };
-  DirectoryNotRead: {}; // not asked for, refused or the host gave none
+  DirectoryNotRead: { readonly why: "NotAsked" | "NoDirectory" }; // not asked for or refused, or the host gave none
   DirectoryFailed: { readonly cause: unknown };
   CustomAnsweredByDefault: {};
   ClockFixed: {};
@@ -552,7 +562,10 @@ export type WhoCanLimit = Data.TaggedEnum<{
 REQUIREMENT: Every answer MUST carry its limits, `WhoCanLimit`, a closed list, and the view MUST show them whenever it shows any row, in
              a panel placed before the lists so the scope is read before the names. `CandidatesOnly` MUST always be carried ("The dock
              evaluated {evaluated} candidates. A subject not among them is not answered here."), and `FaultsActive` MUST say the
-             answers are not what the live page would give.
+             answers are not what the live page would give. The limits that hold MUST be listed in the order of the union above
+             (`FaultsActive` after `ClockFixed`), and `CustomAnsweredByDefault` MUST hold only under fixtures, the one source that
+             feeds a custom predicate nothing: a snapshot reads it as a miss, counted in `NotCaptured`, and a live run asks the
+             host's own port.
 
 REQUIREMENT: The first list's heading MUST read "Allowed among {n} candidates ({a})", never "who can" as a total; the others read
              "Denied ({d})" and "Failed ({f})". Summary totals MUST be computed from the rows by the shared predicate. The words
