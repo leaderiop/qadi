@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-39                                    |
-> | Revision       | 1.7                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.7 (2026-12-09): BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010, BEH-QD-1013 and BEH-QD-1015 to BEH-QD-1017: an earlier revision is the one first seen earlier; a record that does not calibrate is asked only behind the grant, unnamed; a kept diff result is marked stale when its questions move; Stop classifies the pairs that finished; coverage counts what the fold admitted and says a draft serves no decisions; a diff with no widening says its narrowings; the replay counts only the records it compared, on one line (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-09): BEH-QD-994 and BEH-QD-995: a stored pin id is an integer from 1 to 2^52 and a list that repeats an id is refused whole (`Malformed`), so a list the session cannot address is never loaded (INV-QD-490, ADR-QD-247, CCR-QD-564)<br>1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
+> | Change History | 1.8 (2026-12-09): BEH-QD-994, BEH-QD-995, BEH-QD-997, BEH-QD-999, BEH-QD-1001, BEH-QD-1002, BEH-QD-1005, BEH-QD-1009, BEH-QD-1013 and BEH-QD-1014: two tabs converge on the pins through the storage event (PinStorage.changed) with the residual window stated; the strip's pins item is never healthy while an asserted pin cannot run; Open in Simulator is aria-disabled for an unresolved pin, the tally is a card title and a pin from a withheld record is announced; the export's fixtures are core's fixture builders and an unasserted pin reproduces only when decided; the diff's occupancy is exact and its stale line offers a re-run; the end of a run is announced by the shell; the ModelBounds row is policyDiff (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010, BEH-QD-1013 and BEH-QD-1015 to BEH-QD-1017: an earlier revision is the one first seen earlier; a record that does not calibrate is asked only behind the grant, unnamed; a kept diff result is marked stale when its questions move; Stop classifies the pairs that finished; coverage counts what the fold admitted and says a draft serves no decisions; a diff with no widening says its narrowings; the replay counts only the records it compared, on one line (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-09): BEH-QD-994 and BEH-QD-995: a stored pin id is an integer from 1 to 2^52 and a list that repeats an id is refused whole (`Malformed`), so a list the session cannot address is never loaded (INV-QD-490, ADR-QD-247, CCR-QD-564)<br>1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
 
 _Previous: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
@@ -327,8 +327,8 @@ REQUIREMENT: `PinTally` MUST count `passed`, `failed`, `pending`, `unresolved` a
              pending, unresolved, not asserted; with no asserted pin it MUST read "{n} pins, none asserted." (singular for one).
              Counts MUST be read through `toLocaleString("en-US")`, so a host's locale never moves a separator. The tally MUST
              be shown in the Pins tab and, as one status strip item, only while a pin has an expectation: the item reads
-             `Warn` for any current or draft fail, `Healthy` once something asserted holds and `Muted` while nothing asserted
-             has settled. A pin's expectation and the tally MUST NOT be presented as enforcement: enforcement stays
+             `Warn` for any current or draft fail, `Healthy` once something asserted holds and no asserted pin is unresolved (an assertion that cannot run is never
+             `Healthy`), and `Muted` while nothing asserted has settled. A pin's expectation and the tally MUST NOT be presented as enforcement: enforcement stays
              `addGuardedRoute` and `guardApi`.
 ```
 
@@ -416,22 +416,31 @@ REQUIREMENT: `TabId` MUST gain `"pins"`, placed after `simulator` (the dock has 
              in Simulator", "Copy as test", "Rename pin" and "Remove pin"; the tab's own label MUST carry the pin count
              ("Pins 3"), and none for no pin. "Open in Simulator" MUST reseed the existing simulation session with the pin's policy
              and input under `Fixtures` and mark the pin as the one edited; "Update pin" in the Simulator MUST write the edited
-             question back to that pin, and the mark ends on a successful update, on removing that pin or on opening another. An
-             unresolved pin MUST still open in the Simulator when its policy can be put there, and the Simulator states what is
-             missing.
+             question back to that pin, and the mark ends on a successful update, on removing that pin or on opening another. A
+             pin that `CannotRun` (its question is incomplete) MUST still open, and the Simulator states what is missing; a pin whose
+             policy cannot be put in the Simulator (an `Undecodable` body, an `UnknownName`) MUST show "Open in Simulator"
+             `aria-disabled` with `dockText.pins.reasons.notOpenable` as its reason, and pressing it MUST do nothing.
 
 REQUIREMENT: With no pin the tab MUST show a card that says how to pin and names the three entry points, never a blank panel. An
              `Unreadable` store MUST show its refusal with its reason, the fix, and a two-step "Clear stored pins" that deletes the
              stored value only after the second press; an `Unavailable` store, or a store whose write a page rejected, MUST show that
              pins will not be kept, with the store's own reason. The tab MUST state which storage keeps the pins (this browser for
              this site, or this tab only). "Rename pin" MUST be a labelled input with "Save label", which MUST be disabled with its
-             reason for a blank label, and a dropped rename MUST keep the old label and say nothing; removing a pin needs no
+             reason for a blank label, and a dropped rename MUST keep the old label and say nothing; Enter in it MUST save (unless
+             the reason is set) and Escape MUST keep the old label, neither while an input method is composing, and focus MUST return to
+             "Rename pin" of that pin after Save or Keep; removing a pin needs no
              confirmation, MUST be announced, and MUST move focus to the card that took its place, then to the tabpanel when none
-             is left.
+             is left. The pin tally MUST be the panel's card-title heading on the line it shares with "Export pins", then the left-out
+             line and the draft tally, in numerals of equal width, and the refusal card's title MUST be a card title coloured as a
+             refusal. Asking to clear stored pins MUST move focus to "Keep stored pins", keeping them back to "Clear stored pins", and
+             clearing to the tabpanel.
 
 REQUIREMENT: "Pin question" MUST be offered in the Simulator (after "what if", needing no run) and in the lens popover for a linked
              gate only, and on an Inspector row wherever "replay in simulator" is offered, which is every decision row; a decision
-             the model cannot replay (a withheld record) offers neither. Every sentence and label MUST be a member of `pinsText`
+             with no policy to replay offers neither. A record whose outcome was withheld from the viewer is still pinned (the pin holds
+             the question and the policy, never the withheld outcome), and the pin MUST be announced with
+             `pinsText.announce.pinnedFromWithheld`: "Pinned: {label}. The record was withheld from this viewer, so its outcome is
+             not the pin's expectation." The expectation is the viewer's to choose. Every sentence and label MUST be a member of `pinsText`
              and `dockText` in `@qadi/devtools`; the island decides nothing and paints text nodes, deciding whether a block, a
              part or a control shows in `PinsView.ts`, and a control that cannot act carries the reason it cannot.
 ```
@@ -554,7 +563,7 @@ refusal of a `Question` and a `SimulationQuestion` by `packages/devtools/test/mo
 `packages/devtools/test/agreement/Agreement.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
-## BEH-QD-1001: Exported text is an `@effect/vitest` file in house style: the policy through `fromJsonValue` or a declared catalogue, fixtures as `scriptedPort` doubles
+## BEH-QD-1001: Exported text is an `@effect/vitest` file in house style: the policy through `fromJsonValue` or a declared catalogue, fixtures as fixture builders and fail-closed defaults
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-02 ·
@@ -590,8 +599,9 @@ REQUIREMENT: The policy MUST by default be embedded as a JSON value decoded by c
 REQUIREMENT: The subject MUST be `currentSubjectLayer(makeSubject({ ... }))` with the question's subject. Each port MUST be the fixture
              builder core publishes for it over the question's data (`attributeResolverFromRecord`,
              `relationshipResolverFromEdges`, `decisionHistoryFromEvents`, `signatureHistoryFromSignatures`), merged with
-             `mergePorts`, and the custom predicate port MUST be `CustomPredicateNone`, as `simulate` under `Fixtures` answers
-             them. A recorded failure that one of the five port errors names MUST be written with that port as
+             `mergePorts`; a port the question holds no data for MUST be its fail-closed default (`AttributeResolverNone`,
+             `RelationshipResolverNever`, `DecisionHistoryUnknown`, `SignatureHistoryNone`), and the custom predicate port MUST be
+             `CustomPredicateNone`, as `simulate` under `Fixtures` answers them. A recorded failure that one of the five port errors names MUST be written with that port as
              `scriptedPort(<port>Port, () => PortReply.fail("the recorded port failure")).layer`, the failing port having no
              stand-in, and any other recorded failure the fixtures cannot give back (a `MissingResource`, for one) is
              `NotExportable { FailedWithoutTrace }`. The run MUST be core's `evaluate` inside `evaluationEnvironment` with the
@@ -600,7 +610,7 @@ REQUIREMENT: The subject MUST be `currentSubjectLayer(makeSubject({ ... }))` wit
              asserted as the error's `_tag`. The evaluation id MUST appear in one comment only.
 
 REQUIREMENT: Committed goldens for a closed set of cases (every leaf tag of the corpus, a composite with fields and an obligation, a
-             failing port, an erased resource field, a log row with unseeded grants, a `HasCustom` leaf, the declared-catalogue
+             failing port, an erased resource field, a reduced resource field, an unasserted pin, a log row with unseeded grants, a `HasCustom` leaf, the declared-catalogue
              form, a named pin's catalogue form, and an asserted pins suite) MUST be regenerated by a test and compared byte for byte, and MUST compile, run
              and pass every house-style test-scope rule. They are regenerated with
              `QADI_WRITE_GOLDENS=1 pnpm vitest run --project devtools packages/devtools/test/model/ExportTest.golden.test.ts`.
@@ -637,14 +647,17 @@ REQUIREMENT: Every string and value from a record or a pin MUST reach the text o
              `unstable/sync` API): the syntax tree MUST hold exactly the template's statements and calls and no `AsExpression`,
              `NonNullExpression`, `TypeAssertion` or `AnyKeyword` node.
 
-REQUIREMENT: A value the sink's redaction erased (the record's `erased` paths) or a field the replay left unseeded MUST become a
+REQUIREMENT: A value the sink's redaction erased or reduced (every key of the record's `erased` paths: a nested path kept as a stand-in is no less erased) or a field the replay left unseeded MUST become a
              top-level `const` before the cases, typed with the stand-in's JSON type, with a comment naming the path, why
              (`Erased` or `Unseeded`) and "replace with the real value". A decision whose record calibrates (BEH-QD-1010) MUST be
              written on the seed's input and carry no `Unseeded` placeholder, its erased paths staying `stand_in_{n}`; a decision
              that does not calibrate MUST carry every unseeded stand-in the replay input lacks, and a pin only those its
              `unseeded` names that its input does not hold. The written question, stand-ins filled, runs through `simulate`:
              a case whose run did not give the asserted outcome MUST be written `it.effect.skip` with a comment naming each
-             placeholder to fill, so a pasted file never asserts a guess. `reproduces` is false for such a case. A case with
+             placeholder to fill, so a pasted file never asserts a guess. `reproduces` is false for such a case, and is computed with exactly the comparison the text asserts (an allow's fields and obligations
+             as the same members in the same order), never a looser one. A pin with no expectation reproduces only when its question
+             ends in a decision: one whose question cannot run (no action, say) is written `it.effect.skip` with that reason, never as
+             a running test, and an unasserted case's text binds nothing it does not read. A case with
              no placeholder at all whose expectation does not hold (a named pin run through its resolved policy, say) MUST
              say that instead: its comment states that the dock's own run of that exact question did not give the asserted
              outcome and asks for the expectation to be checked, and never asks for a placeholder there is none of.
@@ -653,7 +666,8 @@ REQUIREMENT: A value the sink's redaction erased (the record's `erased` paths) o
 The hostile-value property is `packages/devtools/test/model/ExportTest.parse.property.test.ts`, the no-leak property (the generative erasing-redaction
 test of Phase 120 extended with `exportTest`: no erased value in the text) is `packages/devtools/test/model/ExportTest.noleak.property.test.ts`,
 and the placeholders, skips and the catalogue form are `packages/devtools/test/model/ExportTest.test.ts` and the goldens
-`packages/devtools/test/exported/erased-resource-field.test.ts`, `packages/devtools/test/exported/unseeded-grants.test.ts`,
+`packages/devtools/test/exported/erased-resource-field.test.ts`, `packages/devtools/test/exported/reduced-resource-field.test.ts`,
+`packages/devtools/test/exported/unasserted-pin.test.ts`, `packages/devtools/test/exported/unseeded-grants.test.ts`,
 `packages/devtools/test/exported/catalog-form.test.ts` and `packages/devtools/test/exported/named-pin-catalog-form.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
@@ -818,7 +832,7 @@ REQUIREMENT: Strengthened questions MUST exist only with the remedies grant. The
              remedies permission governs.
 
 REQUIREMENT: The candidate questions MUST be bounded by `DIFF_QUESTION_BOUND` (500), keeping the first 500 in the order given,
-             stated before the run, with `omitted` counted and a `ModelBounds` row (`diffCandidates`) stating the bound. The run
+             stated before the run, with `omitted` counted and the `ModelBounds` row `policyDiff` (a `Ring` of `DIFF_QUESTION_BOUND` over the candidate questions) stating the bound. The run
              MUST be sequential, chunked at the model's injected frame, and cancellable (BEH-QD-1014).
 ```
 
@@ -1009,11 +1023,16 @@ REQUIREMENT: A change of the draft, the base, the revision chosen or the remedie
              Simulator's question, the pins, the timeline's records) MUST keep a finished result, which still states the questions
              it ran, and mark `Done` and `Cancelled` `stale` with how many questions changed since the run started (the larger of
              the questions gone and the questions new, compared by what they ask; zero while the result still answers every question
-             asked now), so the view can offer a re-run in place of dropping what was measured. The session MUST build its plan only
+             asked now), so the view can offer a re-run in place of dropping what was measured: the view MUST show one line
+             (`policyDiffText.stale`: "{n} questions changed since this ran. Run the diff again to read the current ones.") for a
+             `Done` or `Cancelled` result with `stale` above zero, keep `Run the diff` enabled and re-run nothing by itself. The session MUST build its plan only
              when its state is read or listened to, never on a timeline tick alone, and `ModelBounds` MUST read its occupancy
              without forcing one: the held result or run's questions, else the plan built for the inputs as they stand, and none once an
              input has moved since (never a count the inputs have left behind). Focus MUST move to the summary when a run completes
-             from a press in the panel, which also announces it. Every sentence MUST be a member of `policyDiffText` or
+             from a press in the panel. The end of a run a press started MUST be announced once in the polite region, by the dock's
+             shell and not by the panel, so a run that ends after the viewer left the `Diff` view, the tab or the dock is still
+             announced and a run a host started announces nothing: a finished run says its summary, a cancelled one "Diff cancelled.
+             The lists are partial.", a failed one its failure. Every sentence MUST be a member of `policyDiffText` or
              `dockText.diff`; the island paints them.
 
 REQUIREMENT: The session MUST own the recorded questions' seeds: `replaySeed` is an effect, so it forks one per decision of the loaded
@@ -1222,7 +1241,7 @@ export interface ImpactReplayReport {
 }
 // packages/devtools/src/model/ImpactReplaySession.ts: ReplayScope = { drops: DropTotal; retained: number }, captured at run start
 // packages/devtools/src/model/ImpactReplayText.ts: `impactReplayText` (heading, plan, nothingToReplay, calibrating, replaying, cancelled,
-// runFailed(error), calibration, summary, scopeHeading, scope.{replayed, drops, otherRevisions, retention, unreplayable, reason, failed},
+// runFailed(error), calibration, summary({ changed, same, calibrated }), cancelledAnnouncement, finishedAnnouncement({ changed, same, calibrated }), scopeHeading, scope.{replayed, drops, otherRevisions, retention, unreplayable, reason, failed},
 // flip.{question, change, evaluation, omitted})
 ```
 
@@ -1312,7 +1331,9 @@ REQUIREMENT: "Stop" MUST interrupt the run and the result MUST be `Cancelled` wi
              calibration pass done. A change of the draft or the base MUST return the session to `Planned` and interrupt the
              run, and a timeline tick leaves `Done` alone. A test MUST observe the chunk boundary through an injected frame that
              counts its calls, under the deterministic clock; focus MUST move to the summary when a run completes and return to
-             the run button after Stop.
+             the run button after Stop. The end of a run a press started MUST be announced once by the dock's shell, whichever panel is
+             mounted then: a stopped replay "Replay cancelled. The counts are partial.", a finished one the summary sentence without
+             its share, a failed one its failure; a run no press started announces nothing.
 ```
 
 The runner is pinned by `packages/devtools/test/model/ChunkedRun.test.ts`, the session by `packages/devtools/test/model/ImpactReplaySession.test.ts`

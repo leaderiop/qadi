@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-247                                                       |
-> | Revision       | 1.10                                                               |
+> | Revision       | 1.11                                                               |
 > | Effective Date | 2026-12-08                                                         |
 > | Status         | Accepted — amends ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-055, ADR-QD-094, ADR-QD-146, ADR-QD-234, ADR-QD-235 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.10 (2026-12-09): Decided autonomously (code review of phase 125): an earlier revision is the one first seen earlier; a record whose seed does not calibrate is asked only behind the grant, as an unnamed synthesised question; a kept diff result is marked stale when its questions move; Stop classifies the pairs that finished instead of running them again; coverage counts what the timeline's fold admitted; a diff with no widening still says its narrowings; a draft's coverage says it has no decisions; the replay counts only the records it compared (CCR-QD-564)<br>1.9 (2026-12-09): Decided autonomously: a named pin resolves through the declared policies for both its badge and its export, and a diff witness is exactly the question built and run, named by one phrase (CCR-QD-564)<br>1.8 (2026-12-09): Surface: ten more names the replay unit's public signatures carry (ReplayBase, ReplayPass, ReplayWindow, ImpactReplayOptions, ReplayEnvironment, ReplayScope, ReplayPartial, ReplayPassName, ReplayPlanWords, ReplayedParts), 81 lines in all (CCR-QD-562)<br>1.7 (2026-12-09): Owner decision states the measured reach: allowed HasRelationship and HasActed records reproduce and are answered<br>1.6 (2026-12-09): Owner decision: the replay source ships as measured, overriding the spike's stop (CCR-QD-561)<br>1.5 (2026-12-09): Measured: the replay-source spike's verdict, stops: HasRelationship, HasActed and HasNotActed calibrated_share 0 against >= 0.9; the other 15 measures pass (CCR-QD-561)<br>1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
+> | Change History | 1.11 (2026-12-09): Decided autonomously (code review of phase 125, groups B1, A and C): a pin id is an integer from 1 to 2^52 and a list that repeats one is refused whole; two tabs converge on the pins through the `storage` event, with the residual window stated; an unasserted pin is exported as running only when its question ends in a decision, every erased path is a placeholder and `reproduces` is the text's own comparison; an unresolved pin's "Open in Simulator" is disabled with its reason, a pin from a withheld record is announced, the end of a run is announced by the shell; D-10 stated as built (fixture builders, `scriptedPort` only for a recorded port failure); the spike's enforcement and the replaced stop record stated as they stand (CCR-QD-564)<br>1.10 (2026-12-09): Decided autonomously (code review of phase 125): an earlier revision is the one first seen earlier; a record whose seed does not calibrate is asked only behind the grant, as an unnamed synthesised question; a kept diff result is marked stale when its questions move; Stop classifies the pairs that finished instead of running them again; coverage counts what the timeline's fold admitted; a diff with no widening still says its narrowings; a draft's coverage says it has no decisions; the replay counts only the records it compared (CCR-QD-564)<br>1.9 (2026-12-09): Decided autonomously: a named pin resolves through the declared policies for both its badge and its export, and a diff witness is exactly the question built and run, named by one phrase (CCR-QD-564)<br>1.8 (2026-12-09): Surface: ten more names the replay unit's public signatures carry (ReplayBase, ReplayPass, ReplayWindow, ImpactReplayOptions, ReplayEnvironment, ReplayScope, ReplayPartial, ReplayPassName, ReplayPlanWords, ReplayedParts), 81 lines in all (CCR-QD-562)<br>1.7 (2026-12-09): Owner decision states the measured reach: allowed HasRelationship and HasActed records reproduce and are answered<br>1.6 (2026-12-09): Owner decision: the replay source ships as measured, overriding the spike's stop (CCR-QD-561)<br>1.5 (2026-12-09): Measured: the replay-source spike's verdict, stops: HasRelationship, HasActed and HasNotActed calibrated_share 0 against >= 0.9; the other 15 measures pass (CCR-QD-561)<br>1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
 
 ---
 
@@ -91,6 +91,16 @@ the dock **writes nothing over it until the viewer clears it** (INV-QD-490), so 
 one. There is no pins file and no server storage in this phase (D-08): the pin codec is public, a file the dock writes or reads
 is deferred to Phase 127, and server-side storage is a FEATURES anti-feature that would need a store and an auth model.
 
+*Ids, duplicates and two tabs (decided autonomously, CCR-QD-564).* A pin's id is an integer from 1 to 2^52, so the counter's next id
+(the greatest held, plus one) is exact and never rounds onto a held id, and a stored list that holds an id twice is refused whole as
+`Malformed` and never written over (INV-QD-490): a session cannot address two pins by one id, and the run settles a pin by its job and
+not by its id. `PinStorage` has a required `changed(listener)`, how a store tells the session that the page's value moved under it: the
+island's store follows the `storage` event for its own backend and key, in the mount's scope, re-reads through `decodeStoredPins`
+and calls the listener only when the text is not the one it last read or wrote, so the tab that wrote hears nothing. The session adopts
+a list that decodes (a pin that came back as it held it keeps its badge and does not run again) and writes over none it has not seen;
+a value it cannot read leaves the list as it was and stops writes, as at the mount. A write made before the event arrives can still
+lose to the other tab's: the event is asynchronous, and the window is stated and not closed.
+
 **Badge, re-run and expectation: one closed state per pin, and only a touching edit re-runs it (D-04).**
 
 - `PinBadge = Pending | Allowed { fields, obligations } | Denied | Failed { error } | Unresolved { reason }`. `Unresolved` is a
@@ -125,6 +135,11 @@ existing `SimulationSession` with the pin's policy and input; "Update pin" in th
 **A `Pins` tab (D-07)**, placed after `simulator`: the list with each pin's badge, draft badge, expectation toggle and origin, the
 tally, "Open in Simulator", "Copy as test" and "Remove", an empty state that says how to pin, and the stored-pins refusal.
 `TabId` gains `"pins"`.
+*Decided autonomously (CCR-QD-564).* The tally is the panel's card title, on the line it shares with "Export pins". "Open in
+Simulator" is `aria-disabled` with its reason for a pin whose policy cannot be put there (an undecodable body, an unknown name) and
+opens a pin that only cannot run. A pin made from a record withheld from the viewer is made and announced as one whose outcome is not
+its expectation, and the status strip's pins item is never healthy while an asserted pin cannot run. The end of a diff or replay run a
+press started is announced once by the dock's shell, whichever panel is mounted when it ends.
 
 Rejected: pinning a `Question` (a core value with the real subject, which the export rule forbids carrying out, and which no
 record has); pinning a record's id only (the record is evicted, and a pin must outlive it); keeping a named policy's body (a pin
@@ -151,7 +166,7 @@ counts the pins left out and why ("3 pins have no expectation"). A decision's ex
 comment with its evaluation id. A negative type pin with its positive twin refuses a `Question` and a `SimulationQuestion` (a
 `NOT_CALLABLE_PIN_BUDGET` row), the type-level form of INV-QD-493.
 
-**The text's shape: house style, fixtures as `scriptedPort` doubles, the policy embedded or imported (D-10).**
+**The text's shape: house style, fixtures as core's fixture builders, the policy embedded or imported (D-10).**
 
 - Imports: `import { describe, expect, it } from "@effect/vitest"`, `effect/*` as namespaces (AGENTS.md section 1) and named
   imports from `@qadi/core`. Each case is `it.effect(name, () => Effect.gen(function* () { ... }))`.
@@ -162,11 +177,20 @@ comment with its evaluation id. A negative type pin with its positive twin refus
   so the CI test runs against the live policy and fails when it regresses; the hash it was exported at is a comment. The module
   specifier is emitted as a `JSON.stringify` literal and the export name must match one identifier pattern, else the result is
   `NotExportable { CatalogNameNotIdentifier }` (T-125-06).
-- The subject and fixtures: `currentSubjectLayer` with the question's subject; each port the question has fixture rows for is
-  `scriptedPort(port, replyTable(port, [...])).layer`, merged with `mergePorts`; every other port its fail-closed default, as
-  `simulate` under `Fixtures` answers it. The run is core's `evaluate` inside `evaluationEnvironment` with the clock `simulate`
-  used, so the exported case is the dock's run written out.
+- The subject and fixtures: `currentSubjectLayer` with the question's subject; each port the question has data for is core's own
+  fixture builder over that data (`attributeResolverFromRecord`, `relationshipResolverFromEdges`, `decisionHistoryFromEvents`,
+  `signatureHistoryFromSignatures`), merged with `mergePorts`; every other port its fail-closed default (`AttributeResolverNone`,
+  `RelationshipResolverNever`, `DecisionHistoryUnknown`, `SignatureHistoryNone`, `CustomPredicateNone`), as `simulate` under
+  `Fixtures` answers it. `scriptedPort` is written only for a recorded port failure
+  (`scriptedPort(<port>Port, () => PortReply.fail(...)).layer`), the failing port having no stand-in. The run is core's `evaluate`
+  inside `evaluationEnvironment` with the clock `simulate` used, so the exported case is the dock's run written out. *As built (2026-12-09, CCR-QD-564): the decision first read "fixtures as
+  `scriptedPort(port, replyTable(port, [...]))` rows". Core's fixture builders are the public form and the goldens compile and
+  pass with them, so no reply table is written.*
 - The assertion is the verdict (`isAllowed`) and, for an allow, its visible fields and obligations, as `expect` calls.
+- *Decided autonomously (CCR-QD-564).* `reproduces` is computed with exactly the comparison the text asserts, never a looser one. A pin
+  with no expectation reproduces only when its question ends in a decision; one whose question cannot run is written `it.effect.skip`
+  with that reason, and an unasserted case binds nothing it does not read, so the text compiles under `noUnusedLocals`. Every key of the
+  record's `erased` paths is a placeholder, whether the redaction removed it or reduced it.
 - Never in the text: `as`, a non-null `!`, `any`, `// @ts-` directives, `async`/`await`, and the token `hasCustom(`.
 
 **Every value is emitted as a literal no input can break out of, and an erased or unseeded value is a typed placeholder
@@ -544,7 +568,7 @@ leaves pins, export, the diff and coverage complete.
 
 The replay-source spike ran in plan 125-24 and `verdict.mjs` judged it in plan 125-25, from `criteria.json` and `results.json` alone
 (neither edited after its commit, `git diff` clean against HEAD). **Verdict: `stops`.** Three S3 per-kind measures missed their
-bound; every other measure passed. No criterion was retuned. The record of the stop is `125-25-STOP.md` in the phase directory.
+bound; every other measure passed. No criterion was retuned. The record of the stop was `125-25-STOP.md` in the phase directory (renamed `125-25-STOP-overridden.md`, see the Owner decision below).
 
 **The source as measured.** `Source.ts`, kept as `.planning/phases/QD-125-policy-work/spike/Source.ts.txt`, built D-22's five
 steps exactly: the base seed, the recorded-leaf edits composed with `composeEdits` (the requirement enumeration is
@@ -587,7 +611,7 @@ answered nothing". (With ports left unwired in the truth as well, the same measu
 `HasNotActed` 0, recorded in `results.json` under `detail`; it is not the judged reading, because an unwired port in the truth is not
 the corpus' own question shape.) `HasCustom` cannot be seeded at all (ADR-QD-055).
 
-**Consequence.** The impact replay (plans 26 to 29) is not executed, DVPOL-04 stays Pending, and nothing replaces the source
+**Consequence (superseded by the Owner decision below).** The impact replay (plans 26 to 29) is not executed, DVPOL-04 stays Pending, and nothing replaces the source
 without the owner's decision (the decision rule above). BEH-QD-1010 to BEH-QD-1014 and INV-QD-495 are marked stopped pending that
 decision; the 52-line stopped surface applies.
 
@@ -750,8 +774,8 @@ cleared) and the version-2 envelope test. `INV-QD-491`: tests that run each feat
 cache in scope and find zero calls and both untouched. `INV-QD-492` and `INV-QD-493`: the property test that parses every output
 with TypeScript's parser, the negative type pins with their twins, the goldens, and Phase 120's erasing redaction generative test
 extended with `exportTest`. `INV-QD-494`: the property tests P1 and P2, the `policyDiff` agreement member, the grant tests and the
-newsroom end-to-end with a reader-only viewer. `INV-QD-495`: the spike's S1 to S5 judged by `verdict.mjs`, the `impactReplay`
-agreement member kept as a test, and the sentence tests including an empty result and an `AtLeast` total. `INV-QD-496`: the
+newsroom end-to-end with a reader-only viewer. `INV-QD-495`: the spike's S1 to S5, judged once by `verdict.mjs` (stops; the harness is deleted),
+with S1's comparison kept as the `impactReplay` agreement member, a permanent test, and the sentence tests including an empty result and an `AtLeast` total. `INV-QD-496`: the
 coverage test past the timeline's capacity and the sentence tests. `POLICY_WALK_BUDGET` keeps its two files (no second
 evaluator, INV-QD-486), gate 14 (`check-package-install.mjs`) resolves the packed packages under both `#mount` conditions, and the surface comparison must
 equal the lines this record pre-states.
