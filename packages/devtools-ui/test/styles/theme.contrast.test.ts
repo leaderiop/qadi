@@ -143,6 +143,45 @@ describe("the Pins tab's light colour pairs", () => {
   }
 });
 
+/**
+ * The shade a reached node gets (ADR-QD-247): `text` at 6% over `surface`, which is what `--qd-reached` computes in the
+ * stylesheet. It is no token, so it is made here the same way: a browser's `color-mix` keeps its channels as fractions
+ * until it paints, so the mix is not rounded to 8 bits before the ratio is read, which `over` would do.
+ */
+const channels = (hex: string): ReadonlyArray<number> => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+
+const linear = (value: number): number => {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+const luminanceOf = ([r = 0, g = 0, b = 0]: ReadonlyArray<number>): number => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+
+const reachedRatio = (set: TokenSet, ink: TokenName): number => {
+  const text = channels(set.text);
+  const surface = channels(set.surface);
+  const reached = text.map((value, at) => value * 0.06 + (surface[at] ?? 0) * 0.94);
+  const [a, b] = [luminanceOf(channels(set[ink])), luminanceOf(reached)];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+/** The recorded values are this file's own measure: the UI contract's table reads 15.10 for the light `text` row, which is 15.106 before rounding to 15.11. */
+const REACHED_PAIRS: ReadonlyArray<{ readonly name: string; readonly ink: TokenName; readonly dark: string; readonly light: string }> = [
+  { name: "text on reached", ink: "text", dark: "12.89", light: "15.11" },
+  { name: "muted on reached", ink: "muted", dark: "5.12", light: "6.55" },
+];
+
+describe("the coverage shade's colour pairs", () => {
+  for (const pair of REACHED_PAIRS) {
+    it(`dark: ${pair.name}`, () => {
+      pin(pair.name, reachedRatio(DARK, pair.ink), pair.dark, 4.5);
+    });
+    it(`light: ${pair.name}`, () => {
+      pin(pair.name, reachedRatio(LIGHT, pair.ink), pair.light, 4.5);
+    });
+  }
+});
+
 describe("the contract's table", () => {
   it("lists twenty-eight pairs, and the CT rows pin the five dark pairs the table shares with them", () => {
     assert.strictEqual(PAIRS.length, 28);

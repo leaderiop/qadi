@@ -224,6 +224,29 @@ describe("the stylesheet's rules (DVISL-03, ADR-QD-242)", () => {
     expect(ISLAND_CSS.indexOf(".qd-pin {")).toBeGreaterThan(ISLAND_CSS.indexOf(".qd-insp-panel {"));
   });
 
+  it("styles coverage: --qd-reached is declared once on the root from the text and surface tokens, with no token of its own", () => {
+    const shade = "--qd-reached: color-mix(in srgb, var(--qd-text) 6%, var(--qd-surface));";
+    expect(ISLAND_CSS.split(shade).length - 1).toBe(1);
+    expect(ruleStarting(":host {")).toContain(shade);
+    expect(TOKEN_NAMES.map(String).includes("reached")).toBe(false);
+    expect(declarationsOf(ISLAND_CSS, ".qd-cov--reached").get("background")).toBe("var(--qd-reached)");
+    // The hatch is the contract's: a 135 degree line of the strong border every spacing step.
+    const hatch = declarationsOf(ISLAND_CSS, ".qd-cov--unreached > .qd-cov-swatch");
+    expect(hatch.get("background")).toBe("repeating-linear-gradient(135deg, var(--qd-border-strong) 0 1px, transparent 1px var(--qd-space-xs))");
+    expect(hatch.get("border")).toBe("1px solid var(--qd-border-strong)");
+    const swatch = declarationsOf(ISLAND_CSS, ".qd-cov-swatch");
+    expect(swatch.get("width")).toBe("var(--qd-space-sm)");
+    expect(swatch.get("height")).toBe("var(--qd-space-sm)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-cov--reached > .qd-cov-swatch").get("background")).toBe("var(--qd-muted)");
+  });
+
+  it("draws coverage's swatches as a solid and a dashed CanvasText outline under forced colours", () => {
+    const forced = ISLAND_CSS.split("\n").filter((line) => line.startsWith("@media (forced-colors: active) { .qd-cov"));
+    expect(forced).toHaveLength(1);
+    expect(forced[0]).toContain(".qd-cov--reached > .qd-cov-swatch { background: transparent; border: 1px solid CanvasText; }");
+    expect(forced[0]).toContain(".qd-cov--unreached > .qd-cov-swatch { background: transparent; border: 1px dashed CanvasText; }");
+  });
+
   it("carries no style attribute and no cssText for the Pins tab", () => {
     expect(ISLAND_CSS).not.toMatch(/style=|cssText/);
   });
