@@ -92,13 +92,18 @@ test.describe("a hostile host and the dock leave each other's styles alone (DVIS
   });
 });
 
-/** Elements of the dock's root that scroll sideways (other than the tablist, which is allowed to) and the dock body's overflow. */
+/**
+ * Elements of the dock's root that scroll sideways (other than the two tablists, which are allowed to) and the dock body's overflow.
+ *
+ * The Inspector's five sub-views no longer fit 320 px, so its sub-view tablist scrolls in its own box (ADR-QD-247, owner approval
+ * of 2026-12-08, the second round's change 5).
+ */
 const sidewaysScrollers = (page: Page): Promise<{ readonly scrollers: ReadonlyArray<string>; readonly body: { readonly scroll: number; readonly client: number } }> =>
   dockHost(page).evaluate((host) => {
     const root = host.shadowRoot;
     if (root === null) throw new Error("the dock's root is not open");
     const scrollers = Array.from(root.querySelectorAll("*"))
-      .filter((node) => node.closest(".qd-tablist") === null)
+      .filter((node) => node.closest(".qd-tablist") === null && node.closest(".qd-subtabs") === null)
       .filter((node) => ["auto", "scroll"].includes(getComputedStyle(node).overflowX) && node.scrollWidth > node.clientWidth)
       .map((node) => `${node.tagName.toLowerCase()}.${node.className} ${node.scrollWidth} > ${node.clientWidth}`);
     const body = root.querySelector(".qd-dock-body");
@@ -106,7 +111,7 @@ const sidewaysScrollers = (page: Page): Promise<{ readonly scrollers: ReadonlyAr
     return { scrollers, body: { scroll: body.scrollWidth, client: body.clientWidth } };
   });
 
-test.describe("at a 320 px viewport nothing but the tablist scrolls sideways (DVISL-05)", () => {
+test.describe("at a 320 px viewport nothing but the tablists scroll sideways (DVISL-05)", () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test("on each of the nine tabs, with a 300-character resource id in the log", async ({ page }) => {
