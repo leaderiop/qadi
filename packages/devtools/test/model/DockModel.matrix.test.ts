@@ -5,40 +5,18 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { hasPermission, permission, role } from "@qadi/core";
-import type { Policy } from "@qadi/core";
 import { makeDockModel } from "../../src/model/DockModel.ts";
-import type { DockModel } from "../../src/model/DockModel.ts";
 import { CandidateSubject } from "../../src/model/Candidates.ts";
 import { candidateKeyOf, EMPTY_DRAFT } from "../../src/model/MatrixSession.ts";
-import type { MatrixSnapshot } from "../../src/model/MatrixSession.ts";
 import { matrixText } from "../../src/model/MatrixText.ts";
-
-const editorRole = role({ name: "editor", permissions: [permission("docs", "edit"), permission("docs", "read")] });
-const readerRole = role({ name: "reader", permissions: [permission("docs", "read")] });
-const mayEdit: Policy = hasPermission(permission("docs", "edit"));
-
-/** Resumes once the matrix satisfies `done`: at once when it does, else on the notification that makes it so. */
-export const untilMatrix = (model: DockModel, done: (snapshot: MatrixSnapshot) => boolean) =>
-  Effect.callback<void>((resume) => {
-    if (done(model.matrix.getSnapshot())) {
-      resume(Effect.void);
-      return;
-    }
-    const off = model.matrix.subscribe(() => {
-      if (!done(model.matrix.getSnapshot())) return;
-      off();
-      resume(Effect.void);
-    });
-    return Effect.sync(off);
-  });
+import { editCatalogue, untilMatrix } from "../matrixFixtures.ts";
 
 describe("a dock model's matrix", () => {
   // The tracer: from a catalogue and a written question to a held result and its summary sentence.
   it.effect("two roles asked one action on one resource: the run holds two cells and the summary reads 1 allowed, 1 denied", () =>
     Effect.gen(function* () {
       const model = yield* makeDockModel();
-      model.configure({ catalogue: { policies: { docsEdit: mayEdit }, roles: [editorRole, readerRole] } });
+      model.configure({ catalogue: editCatalogue });
       assert.strictEqual(model.matrix.getSnapshot().state._tag, "Idle");
       assert.strictEqual(model.matrix.getSnapshot().plan?._tag, "NotReady");
 

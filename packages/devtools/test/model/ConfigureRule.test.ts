@@ -41,6 +41,7 @@ import { activityOf, askingIds } from "../dockModelFixtures.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
 import { decisionRecord, guard, heardOn, readPolicy, settleTurns } from "../helpers.ts";
 import { onlyRemedies } from "../onlyRemedies.ts";
+import { onlyWhoCan } from "../onlyWhoCan.ts";
 
 /**
  * One input moved alone, as a pair of inputs the feed is built on and then moved between.
@@ -723,6 +724,8 @@ interface DockObserved {
   readonly sightings: ReadonlyArray<string>;
   readonly asking: ReadonlyArray<ReadonlyArray<string>>;
   readonly tally: ReturnType<DockProbe["tally"]>;
+  /** What the matrix says of the host's directory: the one thing the `subjects` input reaches. */
+  readonly directory: string;
 }
 
 const observe = (probe: DockProbe, model: DockModel): DockObserved => {
@@ -733,6 +736,7 @@ const observe = (probe: DockProbe, model: DockModel): DockObserved => {
     sightings: model.sightings().map((sighting) => sighting.label),
     asking: askingIds(snapshots.questions),
     tally: probe.tally(),
+    directory: model.matrix.getSnapshot().directory._tag,
   };
 };
 
@@ -885,6 +889,19 @@ describe("the dock model", () => {
       pair: dockPair(() => ({ grants: onlyRemedies(Grant.Granted()) })),
       // The Simulator states its sweep with the remedies the grant allows, so its snapshot is a new one.
       reacted: (before, after) => before.snapshots.simulation !== after.snapshots.simulation,
+    },
+    // Under the who-can grant a host with no directory has none to load; giving one leaves it not yet loaded.
+    subjects: {
+      pair: () => {
+        const probe = dockProbe();
+        const held = { ...probe.held, grants: onlyWhoCan(Grant.Granted()) };
+        return {
+          held,
+          moved: { ...held, subjects: { list: () => Effect.succeed([]) } },
+          read: (model: DockModel): DockObserved => observe(probe, model),
+        };
+      },
+      reacted: (before, after) => before.directory === "NoDirectory" && after.directory === "NotLoaded",
     },
   };
 

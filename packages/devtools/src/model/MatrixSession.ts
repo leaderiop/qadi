@@ -10,34 +10,53 @@
  *
  * **One run, matched by identity.** The session owns one stated run (`makeStatedRun`, ADR-QD-200) and writes only through
  * its guard, so an answer from a run that a newer press replaced never lands. Every cell the run holds is the row core's
- * `decideEach` returned; the session counts, never decides.
+ * `decideEach` returned; the session counts, never decides. A run the viewer stops holds the cells it finished and says
+ * how many it was meant to cover (`partial`).
+ *
+ * **The source is a snapshot when the Simulator holds one, else fixtures, and `Live` only when the viewer chooses it.**
+ * `Live` is offered only when the host gave `ports` and is never remembered: the choice returns to the default when the run
+ * ends, and its capture becomes the matrix's own next snapshot (BEH-QD-1024, T-126-55).
+ *
+ * **The directory is read on the viewer's request and only under the who-can grant** (BEH-QD-1021, T-126-53). Without the
+ * grant `loadDirectory` calls nothing. When the grant is withdrawn the loaded directory is forgotten, and a held result or
+ * a run that holds directory rows is dropped, in the same update as the grant and before anything else hears it
+ * (INV-QD-504, T-126-54).
+ *
+ * **A result says what it was measured under, and says when that changed.** `Held.stale` lists the reasons through
+ * `staleReasonsOf`: the question, the source, the catalogue. A change of grants drops the result instead.
  *
  * Package-private apart from the names the barrel lists (ADR-QD-099).
  */
+import * as Clock from "effect/Clock";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import type * as Scope from "effect/Scope";
 import type { AuthSubject, Policy, Resource } from "@qadi/core";
-import { candidatesOf, subjectOf } from "./Candidates.ts";
-import type { CandidateSet, CandidateSubject } from "./Candidates.ts";
+import type { CapturedAnswers } from "./Capture.ts";
+import { candidatesOf, DirectoryState, readDirectory, subjectOf } from "./Candidates.ts";
+import type { CandidateSet, CandidateSubject, SubjectDirectory } from "./Candidates.ts";
 import { policyNamed } from "./Catalogue.ts";
 import type { Catalogue } from "./Catalogue.ts";
 import { makeDerivedStore, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
 import type { Grants } from "./Grants.ts";
-import { accessMatrix, matrixPlan } from "./Matrix.ts";
-import type { MatrixPlan, MatrixQuestion, MatrixResult } from "./Matrix.ts";
-import type { StaleReason } from "./MeasuredUnder.ts";
+import { accessMatrix, matrixPlan, measuredSourceOf } from "./Matrix.ts";
+import type { MatrixEntry, MatrixPlan, MatrixQuestion, MatrixResult } from "./Matrix.ts";
+import { MeasuredSource, catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
+import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 import type { PolicyChoice } from "./SeededChoice.ts";
+import type { EvaluationPortsLayer } from "./SimulationInput.ts";
 import type { SimulationSession } from "./SimulationSession.ts";
-import { fixtures } from "./SimulationSource.ts";
+import { describeSource, fixtures, prepareSource } from "./SimulationSource.ts";
+import type { SourceChoice, SourceOption } from "./SimulationSource.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 
 /**
  * What the viewer is asking: the part of a matrix question the model cannot derive.
  *
  * `policy` is a catalogue name, a body, or `undefined` for the default. `off` holds the {@link candidateKeyOf} of each
- * candidate the viewer switched off.
+ * candidate the viewer switched off. `directory` includes the loaded directory subjects among the candidates.
  */
 export interface MatrixDraft {
   readonly policy: string | Policy | undefined;
@@ -45,10 +64,11 @@ export interface MatrixDraft {
   readonly off: ReadonlyArray<string>;
   readonly actions: ReadonlyArray<string>;
   readonly resources: ReadonlyArray<Resource>;
+  readonly directory: boolean;
 }
 
-/** A draft that asks nothing yet. */
-export const EMPTY_DRAFT: MatrixDraft = { policy: undefined, typed: [], off: [], actions: [], resources: [] };
+/** A draft that asks nothing yet; the loaded directory's subjects are included once it is loaded. */
+export const EMPTY_DRAFT: MatrixDraft = { policy: undefined, typed: [], off: [], actions: [], resources: [], directory: true };
 
 /**
  * What the session shows.
@@ -69,6 +89,19 @@ export type MatrixState = Data.TaggedEnum<{
 
 export const MatrixState = Data.taggedEnum<MatrixState>();
 
+/**
+ * The source the next run would use: what the viewer chose, what is in effect, and each button's availability.
+ *
+ * `choice` is the viewer's own and is `undefined` for the default, which `chosen` then names.
+ * `capturedAt` is the held snapshot's capture time while `chosen` is `Snapshot`.
+ */
+export interface MatrixSourceView {
+  readonly choice: SourceChoice | undefined;
+  readonly chosen: SourceChoice;
+  readonly options: ReadonlyArray<SourceOption>;
+  readonly capturedAt: number | undefined;
+}
+
 /** Everything a view reads, one value that changes only when something it holds did. */
 export interface MatrixSnapshot {
   readonly draft: MatrixDraft;
@@ -77,6 +110,14 @@ export interface MatrixSnapshot {
   readonly candidates: CandidateSet;
   /** What a run would cost, or why it will not run; `undefined` while there is no policy. */
   readonly plan: MatrixPlan | undefined;
+  readonly source: MatrixSourceView;
+  /**
+   * What the dock knows of the host's directory: `NotLoaded` whenever the who-can grant is not held, and `NoDirectory`
+   * under it when the host gave none.
+   */
+  readonly directory: DirectoryState;
+  /** Whether the who-can grant is held, which is what offers the directory at all. */
+  readonly directoryOffered: boolean;
   readonly state: MatrixState;
 }
 
@@ -84,15 +125,26 @@ export interface MatrixSnapshot {
 export interface MatrixSession extends ReadableStore<MatrixSnapshot> {
   /** Replaces the draft; a draft that is the one held changes nothing. */
   readonly setQuestion: (draft: MatrixDraft) => void;
+  /**
+   * Chooses the source of the next run, once. A source that cannot be had (`Live` without `ports`, `Snapshot` with no
+   * capture) is refused and changes nothing.
+   */
+  readonly chooseSource: (choice: SourceChoice) => void;
+  /** Reads the host's directory, under the who-can grant only; without it nothing is called. */
+  readonly loadDirectory: () => void;
   /** Runs the matrix; does nothing while the question is not ready, too large or a run is in flight. */
   readonly run: () => void;
-  /** Interrupts the run in flight; does nothing when none is. */
+  /** Interrupts the run in flight and holds the cells it finished; does nothing when none is. */
   readonly stop: () => void;
 }
 
 /** What the model hands the session when it is configured. */
 export interface MatrixInputs {
   readonly catalogue: Catalogue | undefined;
+  /** The host's resolvers: what offers `Live`. */
+  readonly ports: EvaluationPortsLayer | undefined;
+  /** The host's subject directory, read only under the who-can grant. */
+  readonly subjects: SubjectDirectory | undefined;
 }
 
 /** How many cells the session holds and how many candidates its question names: what the bounds rows report. */
@@ -107,11 +159,25 @@ export interface MatrixDeps {
   readonly grants: ReadableStore<Grants>;
   /** What to yield between chunks: the model's injected frame, else the runner's own. */
   readonly frame?: Effect.Effect<void> | undefined;
+  /** The subject ids the log holds, read when the candidates are built: it marks a directory subject and makes no candidate. */
+  readonly seen?: (() => ReadonlySet<string>) | undefined;
+}
+
+/** A capture and when the dock first held it. */
+interface Capture {
+  readonly answers: CapturedAnswers;
+  readonly at: number;
 }
 
 type Stage =
-  | { readonly _tag: "Running"; readonly done: number; readonly total: number }
-  | { readonly _tag: "Done"; readonly result: MatrixResult }
+  | {
+      readonly _tag: "Running";
+      readonly done: number;
+      readonly total: number;
+      readonly entries: ReadonlyArray<MatrixEntry>;
+      readonly measured: MeasuredUnder<MatrixQuestion>;
+    }
+  | { readonly _tag: "Done"; readonly result: MatrixResult; readonly partial: { readonly of: number } | undefined }
   | { readonly _tag: "RunFailed"; readonly error: string };
 
 interface Key {
@@ -121,6 +187,16 @@ interface Key {
   /** The policy the draft names now: keyed resolved, so a Simulator edit that changes nothing it reads recomputes nothing. */
   readonly policy: Policy | undefined;
   readonly grants: Grants;
+  readonly ports: EvaluationPortsLayer | undefined;
+  /** Whether the host gave a subject directory: what separates "not loaded" from "there is none". */
+  readonly subjectsGiven: boolean;
+  /** The directory the candidates read, or nothing while the grant, the draft or the load says there is none. */
+  readonly directory: DirectoryState | undefined;
+  readonly directoryState: DirectoryState;
+  readonly choice: SourceChoice | undefined;
+  readonly afterLive: boolean;
+  readonly capture: Capture | undefined;
+  readonly simulatorHolds: boolean;
 }
 
 /** The policy a Simulator choice holds, if it holds one. */
@@ -137,9 +213,14 @@ const policyOfDraft = (
     ? policyNamed(catalogue?.policies, draft.policy)
     : (draft.policy ?? Object.values(catalogue?.policies ?? {})[0] ?? simulatorPolicy);
 
-/** The candidates of a draft: the catalogue's and the typed ones, less the ones the viewer switched off. */
-const candidatesOfDraft = (draft: MatrixDraft, catalogue: Catalogue | undefined): CandidateSet => {
-  const set = candidatesOf({ catalogue, typed: draft.typed });
+/** The candidates of a draft: the catalogue's, the typed ones and the loaded directory's, less the ones the viewer switched off. */
+const candidatesOfDraft = (
+  draft: MatrixDraft,
+  catalogue: Catalogue | undefined,
+  directory: DirectoryState | undefined,
+  seen: ((subjectId: string) => boolean) | undefined,
+): CandidateSet => {
+  const set = candidatesOf({ catalogue, typed: draft.typed, directory, seen });
   return { candidates: set.candidates.filter((candidate) => !draft.off.includes(candidateKeyOf(candidate))), omitted: set.omitted };
 };
 
@@ -147,13 +228,30 @@ const questionOf = (
   policy: Policy,
   draft: MatrixDraft,
   candidates: ReadonlyArray<CandidateSubject>,
-): MatrixQuestion => ({ policy, candidates, actions: draft.actions, resources: draft.resources, source: fixtures });
+  source: MatrixQuestion["source"],
+): MatrixQuestion => ({ policy, candidates, actions: draft.actions, resources: draft.resources, source });
 
 /**
  * The key a candidate is switched off by: its tag and its subject's id, so a typed and a directory subject sharing an id
  * are two keys.
  */
 export const candidateKeyOf = (candidate: CandidateSubject): string => `${candidate._tag}:${subjectOf(candidate).id}`;
+
+const sameList = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>
+  a.length === b.length && a.every((value, index) => Equal.equals(value, b[index]));
+
+/** Whether two questions ask the same thing: the source is compared on its own, as a stale reason of its own. */
+const sameQuestion = (a: MatrixQuestion | undefined, b: MatrixQuestion | undefined): boolean =>
+  a === undefined || b === undefined
+    ? a === b
+    : Equal.equals(a.policy, b.policy) &&
+      sameList(a.candidates.map(candidateKeyOf), b.candidates.map(candidateKeyOf)) &&
+      sameList(a.actions, b.actions) &&
+      sameList(a.resources, b.resources);
+
+/** Whether a set of candidates holds a subject read from the host's directory. */
+const holdsDirectory = (candidates: ReadonlyArray<CandidateSubject>): boolean =>
+  candidates.some((candidate) => candidate._tag === "Directory");
 
 /** Builds the session in the caller's scope; closing the scope interrupts the run in flight. */
 export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(function* (
@@ -163,24 +261,76 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
   never,
   Scope.Scope
 > {
+  const clock = yield* Clock.Clock;
   let draft: MatrixDraft = EMPTY_DRAFT;
   let flow: Stage | undefined;
-  let held: MatrixInputs = { catalogue: undefined };
+  let held: MatrixInputs = { catalogue: undefined, ports: undefined, subjects: undefined };
+  let choice: SourceChoice | undefined;
+  /** Set when the last run was `Live`, so its result is not marked stale for a source the viewer has since stopped asking for. */
+  let afterLive = false;
+  /** The capture the last `Live` run of this session made; it is the next snapshot until the host's ports change. */
+  let ownCapture: Capture | undefined;
+  /** The Simulator's capture and when the session first saw it: the Simulator states no capture time. */
+  let simulatorCapture: Capture | undefined;
+  let directory: DirectoryState = DirectoryState.NotLoaded();
 
+  const whoCanGranted = (): boolean => deps.grants.getSnapshot().whoCan._tag === "Granted";
   const simulatorPolicy = (): Policy | undefined => policyOfChoice(deps.simulation.getSnapshot().policy);
 
+  /** The Simulator's capture, stamped when first seen; the stamp is kept while the capture is the same one. */
+  const simulatorCaptureNow = (): Capture | undefined => {
+    const answers = deps.simulation.getSnapshot().capture;
+    if (answers === undefined) simulatorCapture = undefined;
+    else if (simulatorCapture?.answers !== answers) simulatorCapture = { answers, at: clock.currentTimeMillisUnsafe() };
+    return simulatorCapture;
+  };
+  const captureNow = (): Capture | undefined => ownCapture ?? simulatorCaptureNow();
+
+  /** The directory the candidates read: only under the grant, and only while the draft includes it. */
+  const directoryNow = (): DirectoryState | undefined => (whoCanGranted() && draft.directory ? directory : undefined);
+
+  const seenOf = (): ((subjectId: string) => boolean) | undefined => {
+    const ids = deps.seen?.();
+    return ids === undefined ? undefined : (id) => ids.has(id);
+  };
+
+  /** The source in effect: the viewer's choice when it can be had, else a snapshot when the Simulator holds one, else fixtures. */
+  const sourceViewNow = (): MatrixSourceView => {
+    const capture = captureNow();
+    const { options } = describeSource("Fixtures", { ports: held.ports, capture: capture?.answers });
+    const viewerChose = choice !== undefined && options.some((option) => option.id === choice && option.enabled);
+    const chosen: SourceChoice = viewerChose && choice !== undefined ? choice : simulatorCaptureNow() === undefined ? "Fixtures" : "Snapshot";
+    return {
+      choice: viewerChose ? choice : undefined,
+      chosen,
+      options,
+      capturedAt: chosen === "Snapshot" ? capture?.at : undefined,
+    };
+  };
+
+  /** The source as a result states it: a result of a `Live` run still answers for it until the viewer picks another. */
+  const measuredSourceNow = (view: MatrixSourceView): MeasuredSource =>
+    afterLive && view.choice === undefined
+      ? MeasuredSource.Live()
+      : view.chosen === "Snapshot"
+        ? MeasuredSource.Snapshot({ capturedAt: view.capturedAt ?? 0 })
+        : view.chosen === "Live"
+          ? MeasuredSource.Live()
+          : MeasuredSource.Fixtures();
+
   /** The question the draft asks now, with its plan, or nothing while no policy is named. */
-  const askNow = (): { readonly question: MatrixQuestion; readonly plan: MatrixPlan } | undefined => {
+  const askNow = (view: MatrixSourceView): { readonly question: MatrixQuestion; readonly plan: MatrixPlan } | undefined => {
     const policy = policyOfDraft(draft, held.catalogue, simulatorPolicy());
     if (policy === undefined) return undefined;
-    const question = questionOf(policy, draft, candidatesOfDraft(draft, held.catalogue).candidates);
+    const described = describeSource(view.chosen, { ports: held.ports, capture: captureNow()?.answers }).source ?? fixtures;
+    const question = questionOf(policy, draft, candidatesOfDraft(draft, held.catalogue, directoryNow(), seenOf()).candidates, described);
     return { question, plan: matrixPlan(question) };
   };
 
   const occupied = makeExternalStore<MatrixOccupancy>({ cells: 0, candidates: 0 });
   const occupancyNow = (): MatrixOccupancy => ({
-    cells: flow?._tag === "Done" ? flow.result.entries.length : 0,
-    candidates: candidatesOfDraft(draft, held.catalogue).candidates.length,
+    cells: flow?._tag === "Done" ? flow.result.entries.length : flow?._tag === "Running" ? flow.entries.length : 0,
+    candidates: candidatesOfDraft(draft, held.catalogue, directoryNow(), undefined).candidates.length,
   });
   /** Moves the occupancy store only when a count moved, so an unchanged state notifies no one. */
   const publishOccupancy = (): void => {
@@ -193,6 +343,30 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
     // A run that ended on a defect states nothing but that it did not finish: its reason is the host's own.
     if (flow?._tag === "Running") setFlow({ _tag: "RunFailed", error: "Defect" });
   });
+  const directoryRuns = yield* makeStatedRun(() => {
+    if (directory._tag === "Loading") setDirectory(DirectoryState.DirectoryFailed({ cause: "Defect" }));
+  });
+
+  /**
+   * Forgets what the withdrawn grant allowed: the loaded directory always, and a result or a run that holds directory rows.
+   * Subscribed to the grants before the derived store, so it has run when the store reads and when any later listener hears.
+   */
+  const sync = (): void => {
+    if (whoCanGranted()) return;
+    directoryRuns.stop();
+    if (directory._tag !== "NotLoaded") directory = DirectoryState.NotLoaded();
+    const holds =
+      flow?._tag === "Running"
+        ? flow.measured.withDirectory
+        : flow?._tag === "Done" && (flow.result.measured.withDirectory || holdsDirectory(flow.result.entries.map((entry) => entry.candidate)));
+    if (holds) {
+      runs.stop();
+      flow = undefined;
+    }
+    publishOccupancy();
+  };
+  const releaseSync = deps.grants.subscribe(sync);
+  yield* Effect.addFinalizer(() => Effect.sync(releaseSync));
 
   const state = yield* makeDerivedStore({
     parents: [deps.simulation, deps.grants],
@@ -202,21 +376,52 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
       catalogue: held.catalogue,
       policy: policyOfDraft(draft, held.catalogue, simulatorPolicy()),
       grants: deps.grants.getSnapshot(),
+      ports: held.ports,
+      subjectsGiven: held.subjects !== undefined,
+      directory: directoryNow(),
+      directoryState: directory,
+      choice,
+      afterLive,
+      capture: captureNow(),
+      simulatorHolds: simulatorCaptureNow() !== undefined,
     }),
     compute: (key): MatrixSnapshot => {
-      const candidates = candidatesOfDraft(key.draft, key.catalogue);
+      const view = sourceViewNow();
+      const candidates = candidatesOfDraft(key.draft, key.catalogue, key.directory, seenOf());
+      const described = describeSource(view.chosen, { ports: key.ports, capture: key.capture?.answers }).source ?? fixtures;
+      const question = key.policy === undefined ? undefined : questionOf(key.policy, key.draft, candidates.candidates, described);
       return {
         draft: key.draft,
         policy: key.policy,
         candidates,
-        plan: key.policy === undefined ? undefined : matrixPlan(questionOf(key.policy, key.draft, candidates.candidates)),
+        plan: question === undefined ? undefined : matrixPlan(question),
+        source: view,
+        // Under the grant, a host that gave no directory has none to load, and the sentence says so before any press.
+        directory:
+          key.grants.whoCan._tag === "Granted" && !key.subjectsGiven ? DirectoryState.NoDirectory() : key.directoryState,
+        directoryOffered: key.grants.whoCan._tag === "Granted",
         state:
           key.flow === undefined
             ? MatrixState.Idle()
             : key.flow._tag === "Running"
               ? MatrixState.Running({ done: key.flow.done, total: key.flow.total })
               : key.flow._tag === "Done"
-                ? MatrixState.Held({ result: key.flow.result, stale: [], partial: undefined })
+                ? MatrixState.Held({
+                    result: key.flow.result,
+                    partial: key.flow.partial,
+                    stale: staleReasonsOf<MatrixQuestion | undefined>(
+                      key.flow.result.measured,
+                      {
+                        question,
+                        source: measuredSourceNow(view),
+                        grants: key.grants,
+                        catalogueHash: catalogueHashOf(key.catalogue ?? {}),
+                        withDirectory: holdsDirectory(candidates.candidates),
+                        ranAt: key.flow.result.measured.ranAt,
+                      },
+                      sameQuestion,
+                    ),
+                  })
                 : MatrixState.RunFailed({ error: key.flow.error }),
       };
     },
@@ -228,12 +433,24 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
     state.refresh();
   }
 
+  function setDirectory(next: DirectoryState): void {
+    directory = next;
+    publishOccupancy();
+    state.refresh();
+  }
+
   return {
     subscribe: state.subscribe,
     getSnapshot: state.getSnapshot,
     occupancy: occupied,
     configure: (inputs) => {
-      if (inputs.catalogue === held.catalogue) return;
+      if (inputs.catalogue === held.catalogue && inputs.ports === held.ports && inputs.subjects === held.subjects) return;
+      // A capture is the answers of the environment it came from, and a directory is one host's.
+      if (inputs.ports !== held.ports) ownCapture = undefined;
+      if (inputs.subjects !== held.subjects) {
+        directoryRuns.stop();
+        directory = DirectoryState.NotLoaded();
+      }
       held = inputs;
       publishOccupancy();
       state.refresh();
@@ -244,30 +461,92 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
       publishOccupancy();
       state.refresh();
     },
+    chooseSource: (next) => {
+      const { options } = describeSource("Fixtures", { ports: held.ports, capture: captureNow()?.answers });
+      if (next === choice || !options.some((option) => option.id === next && option.enabled)) return;
+      choice = next;
+      afterLive = false;
+      state.refresh();
+    },
+    loadDirectory: () => {
+      // Checked here as well as in `readDirectory`, so a withdrawn grant never starts a read the viewer cannot see.
+      if (!whoCanGranted()) return;
+      const grant = deps.grants.getSnapshot().whoCan;
+      directoryRuns.start({
+        starting: () => setDirectory(DirectoryState.Loading()),
+        engine: (live) =>
+          readDirectory(held.subjects, grant).pipe(
+            Effect.map(
+              live.guard((read) => {
+                if (whoCanGranted()) setDirectory(read);
+              }),
+            ),
+          ),
+      });
+    },
     run: () => {
       if (flow?._tag === "Running") return;
-      const asked = askNow();
+      const view = sourceViewNow();
+      const asked = askNow(view);
       if (asked === undefined || asked.plan._tag !== "Ready") return;
-      const { question } = asked;
       const total = asked.plan.cells;
+      const prepared = prepareSource(view.chosen, { ports: held.ports, capture: captureNow()?.answers });
+      if (prepared._tag === "Refused") return;
+      const question: MatrixQuestion = { ...asked.question, source: prepared.source };
+      const ranAt = clock.currentTimeMillisUnsafe();
+      const grants = deps.grants.getSnapshot();
+      const measured: MeasuredUnder<MatrixQuestion> = {
+        question,
+        source: measuredSourceOf(prepared.source, view.capturedAt ?? ranAt),
+        grants,
+        catalogueHash: catalogueHashOf(held.catalogue ?? {}),
+        withDirectory: holdsDirectory(question.candidates),
+        ranAt,
+      };
+      const isLive = view.chosen === "Live";
+      const captured: Effect.Effect<CapturedAnswers | undefined> = prepared.captured ?? Effect.succeed(undefined);
       runs.start({
-        starting: () => setFlow({ _tag: "Running", done: 0, total }),
+        starting: () => setFlow({ _tag: "Running", done: 0, total, entries: [], measured }),
         engine: (live) => {
           const step = live.guard((done: number) => {
-            if (flow?._tag === "Running") setFlow({ _tag: "Running", done, total });
+            if (flow?._tag === "Running") setFlow({ ...flow, done });
+          });
+          const collect = live.guard((entries: ReadonlyArray<MatrixEntry>) => {
+            if (flow?._tag !== "Running") return;
+            flow = { ...flow, entries: [...flow.entries, ...entries] };
+            publishOccupancy();
           });
           return accessMatrix(question, {
             catalogue: held.catalogue ?? {},
-            grants: deps.grants.getSnapshot(),
+            grants,
             frame: deps.frame,
             progress: (done) => step(done),
-          }).pipe(Effect.map(live.guard((result) => setFlow({ _tag: "Done", result }))));
+            onEntries: (entries) => collect(entries),
+            capturedAt: view.capturedAt,
+          }).pipe(
+            Effect.flatMap((result) =>
+              captured.pipe(Effect.map((answers) => ({ result, answers }))),
+            ),
+            Effect.map(
+              live.guard(({ result, answers }) => {
+                if (answers !== undefined) ownCapture = { answers, at: result.measured.ranAt };
+                // A `Live` choice is for one run: the choice goes back to the default whichever way the run ends.
+                afterLive = isLive;
+                choice = undefined;
+                setFlow({ _tag: "Done", result, partial: undefined });
+              }),
+            ),
+          );
         },
       });
     },
     stop: () => {
+      if (flow?._tag !== "Running") return;
       runs.stop();
-      if (flow?._tag === "Running") setFlow(undefined);
+      const { entries, measured, total } = flow;
+      afterLive = false;
+      choice = undefined;
+      setFlow({ _tag: "Done", result: { entries, measured, completed: false }, partial: { of: total } });
     },
   };
 });

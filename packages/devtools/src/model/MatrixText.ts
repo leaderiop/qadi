@@ -12,9 +12,12 @@
  */
 import * as DateTime from "effect/DateTime";
 import * as Match from "effect/Match";
-import type { CandidateSubject } from "./Candidates.ts";
-import type { MatrixCell, MatrixEntry, MatrixResult } from "./Matrix.ts";
-import type { MeasuredSource, MeasuredUnder } from "./MeasuredUnder.ts";
+import * as Predicate from "effect/Predicate";
+import type { Resource } from "@qadi/core";
+import { CANDIDATE_BOUND } from "./Candidates.ts";
+import type { CandidateSubject, DirectoryState } from "./Candidates.ts";
+import type { FieldCell, MatrixCell, MatrixEntry, MatrixPlan, MatrixResult } from "./Matrix.ts";
+import type { MeasuredSource, MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 
 export interface MatrixText {
   /**
@@ -31,6 +34,69 @@ export interface MatrixText {
   readonly measuredUnder: (measured: MeasuredUnder) => string;
   /** `{c} cells: {a} allowed, {d} denied.`, the heading of a result. */
   readonly summary: (result: Pick<MatrixResult, "entries">) => string;
+  /**
+   * The sentence before the run button: what the run costs and where its answers come from, in the form of its source.
+   * The reason clause of a default source is dropped once the viewer chose the source.
+   */
+  readonly plan: (plan: ReadyPlan, about: PlanAbout) => string;
+  /** `Add {missing} to run the matrix.`, the reason a run is not offered. */
+  readonly notReady: (missing: NotReadyPlan["missing"]) => string;
+  /** The reason a question past the bound is not run, with the count it would need. */
+  readonly tooLarge: (plan: Pick<TooLargePlan, "cells" | "bound">) => string;
+  /** Muted, under the run row, before any run. */
+  readonly noResult: string;
+  /** `Evaluated {i} of {c}.`, beside the stop button. */
+  readonly running: (progress: { readonly done: number; readonly total: number }) => string;
+  /** `Stopped after {i} of {c} evaluations. The grid is partial.` */
+  readonly stopped: (progress: { readonly done: number; readonly total: number }) => string;
+  /** `The matrix could not finish: {error tag}. Nothing above was changed.` */
+  readonly runFailed: (error: string) => string;
+  /**
+   * The warn line of a result with an unanswered cell, or nothing when every cell was answered: the one reading that makes
+   * a matrix with a failed or uncaptured cell say it is incomplete. Zero parts are omitted.
+   */
+  readonly incomplete: (result: Pick<MatrixResult, "entries">) => string | undefined;
+  /** The muted fix under an incomplete line that holds a not-captured cell. */
+  readonly notCapturedFix: (liveAvailable: boolean) => string;
+  /** The warn line of a result whose measurement no longer matches the dock: what changed, and the one fix. */
+  readonly stale: (reasons: ReadonlyArray<StaleReason>) => string;
+  /** The visible words of a cell: its verdict tag, and what an allow owes when it owes something. */
+  readonly cell: (cell: MatrixCell) => { readonly tag: string; readonly owes: string | undefined };
+  /** The accessible name of a cell of the actions axis. */
+  readonly cellName: (entry: Pick<MatrixEntry, "candidate" | "action" | "cell">) => string;
+  /** The visible words of a cell of the fields axis. */
+  readonly fieldCell: (cell: FieldCell) => string;
+  /** The accessible name of a cell of the fields axis. */
+  readonly fieldCellName: (entry: { readonly candidate: CandidateSubject; readonly field: string; readonly cell: FieldCell }) => string;
+  /** The detail pane's words: its heading, the selected cell's title, the not-captured body, the button and the empty line. */
+  readonly detail: {
+    readonly heading: string;
+    readonly title: (entry: Pick<MatrixEntry, "candidate" | "action" | "resource">) => string;
+    readonly notCaptured: (port: string) => string;
+    readonly open: string;
+    readonly none: string;
+  };
+  /** The card shown when there is no policy to ask about. */
+  readonly empty: { readonly title: string; readonly body: string; readonly fix: string };
+  /** The sentence of one state of the host's directory. */
+  readonly directory: (state: DirectoryState) => string;
+  /** The polite announcement of a finished run: the summary, then the incomplete line's first sentence when there is one. */
+  readonly finishedAnnounced: (result: Pick<MatrixResult, "entries">) => string;
+  /** The polite announcement of a stopped run. */
+  readonly stoppedAnnounced: string;
+}
+
+/** A plan that will run. */
+export type ReadyPlan = Extract<MatrixPlan, { readonly _tag: "Ready" }>;
+type NotReadyPlan = Extract<MatrixPlan, { readonly _tag: "NotReady" }>;
+type TooLargePlan = Extract<MatrixPlan, { readonly _tag: "TooLarge" }>;
+
+/** What a plan sentence says besides the counts: the source, whether the viewer chose it, and whether directory subjects are asked. */
+export interface PlanAbout {
+  readonly source: MeasuredSource;
+  /** True once the viewer picked the source: the sentence then gives no reason for it. */
+  readonly chosen: boolean;
+  readonly withDirectory: boolean;
 }
 
 /** `1 cell`, `2 cells`: the count first, through the en-US formatter, and the noun by the count. */
@@ -88,6 +154,113 @@ const candidate: (candidate: CandidateSubject) => string = Match.type<CandidateS
   }),
 );
 
+/** `a`, `a and b`, `a, b and c`. */
+const joined = (items: ReadonlyArray<string>): string =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+const MISSING_PART: { readonly [K in NotReadyPlan["missing"][number]]: string } = {
+  candidate: "a candidate",
+  action: "an action",
+  resource: "a resource",
+};
+
+/** The error's own tag, or `Defect` for a failure that carries none. */
+const errorTagOf = (error: unknown): string =>
+  Predicate.hasProperty(error, "_tag") && typeof error._tag === "string" ? error._tag : "Defect";
+
+/** A resource as the dock names it: its id when it has one, else its JSON. */
+const resourceLabel = (resource: Resource): string =>
+  typeof resource.id === "string" ? resource.id : JSON.stringify(resource);
+
+/** `candidates × actions × resources = evaluations`, each part counted by its own noun. */
+const costOf = (plan: ReadyPlan): string =>
+  `${counted(plan.candidates, "candidate", "candidates")} × ${counted(plan.actions, "action", "actions")} × ${counted(plan.resources, "resource", "resources")} = ${counted(plan.cells, "evaluation", "evaluations")}`;
+
+/** The first sentence of the incomplete line, which the announcement repeats. */
+const unansweredClause = (unanswered: number): string => `${counted(unanswered, "cell", "cells")} could not be answered`;
+
+const incomplete = ({ entries }: Pick<MatrixResult, "entries">): string | undefined => {
+  const { failed, notCaptured } = tallyOf(entries);
+  if (failed + notCaptured === 0) return undefined;
+  const parts = [
+    ...(failed === 0 ? [] : [`${failed.toLocaleString("en-US")} failed`]),
+    ...(notCaptured === 0 ? [] : [`${notCaptured.toLocaleString("en-US")} not captured`]),
+  ];
+  return `${unansweredClause(failed + notCaptured)}: ${parts.join(", ")}. This matrix is incomplete.`;
+};
+
+const owesOf = (cell: MatrixCell): string | undefined =>
+  cell._tag === "AllowWithObligation"
+    ? `owes ${[...new Set(cell.obligations.map((obligation) => obligation.id))].join(", ")}`
+    : undefined;
+
+const cellName = ({ candidate: who, action, cell }: Pick<MatrixEntry, "candidate" | "action" | "cell">): string => {
+  const lead = `${candidate(who)}, ${action}:`;
+  return Match.value(cell).pipe(
+    Match.tagsExhaustive({
+      Allow: () => `${lead} allowed.`,
+      AllowWithObligation: () => `${lead} allowed, ${owesOf(cell)}.`,
+      Deny: () => `${lead} denied.`,
+      Failed: ({ error }) => `${lead} could not be answered, ${errorTagOf(error)} failed.`,
+      NotCaptured: ({ port }) => `${lead} not captured, the snapshot holds no answer from ${port}.`,
+    }),
+  );
+};
+
+const fieldCell: (cell: FieldCell) => string = Match.type<FieldCell>().pipe(
+  Match.tagsExhaustive({
+    Visible: () => "✓ visible",
+    Hidden: () => "○ hidden",
+    NotAllowed: () => "✕ not allowed",
+    Unanswered: () => "! unanswered",
+  }),
+);
+
+const fieldCellName = ({ candidate: who, field, cell }: { readonly candidate: CandidateSubject; readonly field: string; readonly cell: FieldCell }): string => {
+  const lead = `${candidate(who)}, field ${field}:`;
+  return Match.value(cell).pipe(
+    Match.tagsExhaustive({
+      Visible: () => `${lead} visible.`,
+      Hidden: () => `${lead} hidden.`,
+      NotAllowed: () => `${lead} not allowed, the action is denied.`,
+      Unanswered: () => `${lead} unanswered, the decision failed or was not captured.`,
+    }),
+  );
+};
+
+/** A directory failure's cause as a sentence part: the error's tag or message, else its text. */
+const causeText = (cause: unknown): string =>
+  Predicate.hasProperty(cause, "_tag") && typeof cause._tag === "string"
+    ? cause._tag
+    : cause instanceof Error
+      ? cause.message
+      : String(cause);
+
+const directory: (state: DirectoryState) => string = Match.type<DirectoryState>().pipe(
+  Match.tagsExhaustive({
+    NotLoaded: () => "Directory subjects are not loaded.",
+    Loading: () => "Loading directory subjects.",
+    Loaded: ({ subjects, omitted }) =>
+      omitted === 0
+        ? `${counted(subjects.length, "directory subject", "directory subjects")} loaded.`
+        : `${subjects.length.toLocaleString("en-US")} of at least ${(subjects.length + omitted).toLocaleString("en-US")} directory subjects loaded: the dock reads at most ${CANDIDATE_BOUND.toLocaleString("en-US")}.`,
+    DirectoryFailed: ({ cause }) => `The host's directory could not be read: ${causeText(cause)}. Its subjects are left out.`,
+    NoDirectory: () => "The host gave no subject directory.",
+  }),
+);
+
+/** The source part of a plan sentence: where the answers come from, and for a default source why. */
+const planOf = (plan: ReadyPlan, { source, chosen, withDirectory }: PlanAbout): string =>
+  Match.value(source).pipe(
+    Match.tagsExhaustive({
+      Fixtures: () => `Run: ${costOf(plan)}, no I/O.${chosen ? "" : " Source: fixtures, because no snapshot is held."}`,
+      Snapshot: ({ capturedAt }) =>
+        `Run: ${costOf(plan)}, no I/O: answers come from the snapshot of ${clockOf(capturedAt, false)}.${chosen ? "" : " Source: snapshot, because the Simulator holds one."}`,
+      Live: () =>
+        `Run live: ${costOf(plan)}. It reaches the host's ports: at most ${counted(plan.maxPortCalls, "port call", "port calls")}.${withDirectory ? " These read real data about real subjects." : ""}`,
+    }),
+  );
+
 export const matrixText: MatrixText = {
   candidate,
   seenInLog: "seen in the log",
@@ -97,4 +270,52 @@ export const matrixText: MatrixText = {
     const { allowed, denied } = tallyOf(entries);
     return `${counted(entries.length, "cell", "cells")}: ${allowed.toLocaleString("en-US")} allowed, ${denied.toLocaleString("en-US")} denied.`;
   },
+  plan: planOf,
+  notReady: (missing) => `Add ${joined(missing.map((part) => MISSING_PART[part]))} to run the matrix.`,
+  tooLarge: ({ cells, bound }) =>
+    `This matrix needs ${counted(cells, "evaluation", "evaluations")}; the dock runs at most ${bound.toLocaleString("en-US")}. Remove candidates, actions or resources.`,
+  noResult: "Run the matrix to fill the grid. Nothing is evaluated until you press Run matrix.",
+  running: ({ done, total }) => `Evaluated ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}.`,
+  stopped: ({ done, total }) =>
+    `Stopped after ${done.toLocaleString("en-US")} of ${counted(total, "evaluation", "evaluations")}. The grid is partial.`,
+  runFailed: (error) => `The matrix could not finish: ${error}. Nothing above was changed.`,
+  incomplete,
+  notCapturedFix: (liveAvailable) =>
+    liveAvailable ? "Run the matrix live once to capture them." : "Take a new snapshot with a live run in the Simulator.",
+  stale: (reasons) => `The ${joined(reasons)} changed since this ran. Run the matrix again to read the current answer.`,
+  cell: (cell) => ({
+    tag: Match.value(cell).pipe(
+      Match.tagsExhaustive({
+        Allow: () => "ALLOW",
+        AllowWithObligation: () => "ALLOW",
+        Deny: () => "DENY",
+        Failed: () => "ERROR",
+        NotCaptured: () => "NOT CAPTURED",
+      }),
+    ),
+    owes: owesOf(cell),
+  }),
+  cellName,
+  fieldCell,
+  fieldCellName,
+  detail: {
+    heading: "cell",
+    title: ({ candidate: who, action, resource }) => `${candidate(who)} · ${action} · ${resourceLabel(resource)}`,
+    notCaptured: (port) =>
+      `Not captured: the snapshot holds no answer from ${port} for this question. Run the matrix live once, or answer it with fixtures.`,
+    open: "Open in Simulator",
+    none: "Select a cell to see its explanation.",
+  },
+  empty: {
+    title: "No policy to ask about.",
+    body: "The matrix asks one policy about subjects, actions and resources. The host's catalogue names no policy, and the Simulator holds none.",
+    fix: "Fix: pass a catalogue to the dock's mount, or write a policy in the Simulator.",
+  },
+  directory,
+  finishedAnnounced: ({ entries }) => {
+    const { failed, notCaptured } = tallyOf(entries);
+    const unanswered = failed + notCaptured;
+    return `${matrixText.summary({ entries })}${unanswered === 0 ? "" : ` ${unansweredClause(unanswered)}.`}`;
+  },
+  stoppedAnnounced: "Matrix stopped. The grid is partial.",
 };

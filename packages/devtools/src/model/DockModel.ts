@@ -45,6 +45,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import type * as Scope from "effect/Scope";
 import type { GateRegistry, Policy, Role } from "@qadi/core";
+import type { SubjectDirectory } from "./Candidates.ts";
 import { catalogueOf, type Catalogue, type PolicySighting } from "./Catalogue.ts";
 import {
   isUnsampled,
@@ -112,7 +113,7 @@ import { makePolicyDiffSession, type PolicyDiffSession } from "./PolicyDiffSessi
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
 import type { Source } from "./Source.ts";
-import type { Timeline } from "./Timeline.ts";
+import type { Timeline, TimelineEntry } from "./Timeline.ts";
 import {
   effectiveCapacity,
   makeObservedTimelineFeed,
@@ -223,6 +224,11 @@ export interface DockModelInputs {
    * `Granted` for an in-process mount.
    */
   readonly grants?: Grants | undefined;
+  /**
+   * The host's subject directory, which the Access tab reads only when the viewer asks and only under the who-can grant
+   * (BEH-QD-1021, ADR-QD-248). Absent, the dock evaluates the catalogue's roles and the subjects the viewer types.
+   */
+  readonly subjects?: SubjectDirectory | undefined;
 }
 
 /**
@@ -258,6 +264,7 @@ export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelI
     ports: inputs.ports,
     source: inputs.source,
     grants: inputs.grants,
+    subjects: inputs.subjects,
   };
 };
 
@@ -289,6 +296,19 @@ export const feedInputsOf = (inputs: Required<DockModelInputs>): FeedInputs => (
   },
   diagnostics: inputs.diagnostics,
 });
+
+/**
+ * The subject ids the shown records name: a decision's own, and an orphaned obligation's when it carries one.
+ *
+ * What marks a directory subject `seen in the log`, a link of identity and never evidence (BEH-QD-1020).
+ */
+const loggedSubjectIds = (entries: ReadonlyArray<TimelineEntry>): ReadonlySet<string> =>
+  new Set(
+    entries.flatMap((entry) => {
+      const id = entry._tag === "TimelineDecision" ? entry.decision.subjectId : entry.obligations.subjectId;
+      return id === undefined ? [] : [id];
+    }),
+  );
 
 export interface DockModel {
   /** Stable across a capacity change: a different bound is a different buffer, not a different review session. */
@@ -573,6 +593,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     simulation,
     grants,
     frame: options?.nextFrame,
+    seen: () => loggedSubjectIds(timeline.getSnapshot().entries),
   });
 
   // Forks the poll and never waits on it, so an asynchronous layer leaves it `Starting` after the build.
@@ -743,7 +764,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
       [
         () => timelineFeed.configure(feedInputsOf(held).timeline),
         // Before the rail moves the Simulator: the matrix names the catalogue's policy first, so it hears one change.
-        () => configureMatrix({ catalogue: held.catalogue }),
+        () => configureMatrix({ catalogue: held.catalogue, ports: held.ports, subjects: held.subjects }),
         () => rail.refresh(),
         () => roles.setList(held.catalogue?.roles ?? NO_ROLES),
         () => simulation.setPorts(held.ports),

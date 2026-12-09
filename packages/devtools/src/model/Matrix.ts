@@ -267,6 +267,11 @@ export interface MatrixOptions {
   readonly frame?: Effect.Effect<void> | undefined;
   /** Called after each chunk with the cells done and the cells there are. */
   readonly progress?: ChunkProgress | undefined;
+  /**
+   * Called with a candidate's entries as that candidate finishes, so a caller that stops the run can state the cells it
+   * finished: an interruption discards the result, never what this was told. Candidates finish in the question's order.
+   */
+  readonly onEntries?: ((entries: ReadonlyArray<MatrixEntry>) => void) | undefined;
   /** `deterministic` gives each candidate's environment its own test clock; the default is the runtime's. */
   readonly clock?: EvaluationClock | undefined;
   /**
@@ -358,7 +363,10 @@ export const accessMatrix = Effect.fn("qadi.devtools.accessMatrix")(function* (
       frame: options.frame,
       progress: progress === undefined ? undefined : (done, total) => progress(done * perCandidate, total * perCandidate),
     },
-    ({ candidate, index }) => entriesOfCandidate(question, candidate, index, options.clock ?? "live"),
+    ({ candidate, index }) =>
+      entriesOfCandidate(question, candidate, index, options.clock ?? "live").pipe(
+        Effect.tap((entries) => Effect.sync(() => options.onEntries?.(entries))),
+      ),
   );
   const entries = perCandidateEntries.flat();
   return { entries, measured, completed: entries.every((entry) => !unanswered(entry.cell)) };
