@@ -279,6 +279,8 @@ describe("storage states", () => {
     const refusal = dock.root.querySelector<HTMLElement>(".qd-stop");
     if (refusal === null) throw new Error("expected the refusal card");
     expect(refusal.querySelector(".qd-card-title")?.textContent).toBe(pinsText.refusal({ _tag: "NotJson" }).title);
+    // The title is the card-title role, coloured by the stop card's own rule; the lead class would make it a second role.
+    expect(refusal.querySelector(".qd-stop-lead")).toBeNull();
     expect(refusal.nextElementSibling?.classList.contains("qd-card--empty") ?? false).toBe(true);
     expect(refusal.textContent).toContain(pinsText.refusal({ _tag: "NotJson" }).body);
     expect(refusal.textContent).toContain(pinsText.refusal({ _tag: "NotJson" }).fix);

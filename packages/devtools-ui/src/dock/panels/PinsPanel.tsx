@@ -302,7 +302,7 @@ export function PinsPanel({ model, idBase, announce, focusPanel, exporter }: Pin
     <div className="qd-pins" data-testid="qadi-pins">
       {layout.refusal === undefined ? null : (
         <section className="qd-stop" role="region" aria-label={layout.refusal.title} data-testid="qadi-pins-refusal">
-          <div className="qd-stop-lead qd-card-title">{layout.refusal.title}</div>
+          <div className="qd-card-title">{layout.refusal.title}</div>
           <p className="qd-stop-text">{layout.refusal.body}</p>
           <p className="qd-muted qd-stop-text">{layout.refusal.fix}</p>
           <Clear

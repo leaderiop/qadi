@@ -223,6 +223,10 @@ describe("the stylesheet's rules (DVISL-03, ADR-QD-242)", () => {
     }
   });
 
+  it("colours a refusal card's title in warn ink through the stop card, without the lead class", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-stop .qd-card-title").get("color")).toBe("var(--qd-warn)");
+  });
+
   it("draws the destructive button in deny ink and border on the raised fill, and the fail edge after the card's own border", () => {
     const destructive = declarationsOf(ISLAND_CSS, ".qd-button--destructive");
 
