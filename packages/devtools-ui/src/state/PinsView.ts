@@ -87,7 +87,7 @@ export interface PinCardView {
   readonly failEdge: boolean;
   readonly lines: ReadonlyArray<PinLine>;
   readonly actions: {
-    readonly open: string;
+    readonly open: ControlView;
     readonly copy: ControlView;
     readonly rename: string;
     readonly remove: string;
@@ -200,6 +200,10 @@ const renameOf = (draft: string): RenameView => ({
   keep: dockText.pins.keepOldLabel,
 });
 
+/** Why `Open in Simulator` cannot act: the pin's policy is one the Simulator cannot be given (a body that does not decode, a name nobody declares). */
+const notOpenable = (badge: PinBadge): string | undefined =>
+  badge._tag === "Unresolved" && badge.reason._tag !== "CannotRun" ? dockText.pins.reasons.notOpenable : undefined;
+
 const cardOf = (row: PinRow, view: PinsViewState): PinCardView => {
   const { pin, badge, draft } = row;
   return {
@@ -216,7 +220,7 @@ const cardOf = (row: PinRow, view: PinsViewState): PinCardView => {
     failEdge: row.assertion === "Fail" || draft?.assertion === "Fail",
     lines: linesOf(row),
     actions: {
-      open: dockText.pins.openInSimulator,
+      open: { text: dockText.pins.openInSimulator, reason: notOpenable(badge) },
       copy: { text: dockText.pins.copyAsTest, reason: badge._tag === "Unresolved" ? dockText.pins.reasons.notExportable : undefined },
       rename: dockText.pins.renamePin,
       remove: dockText.pins.removePin,

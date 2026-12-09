@@ -529,7 +529,7 @@ A card whose current or draft assertion is `fail` has the 3px `--qd-warn` left e
 **What is visible when** (a pure function in `src/state/`, decided autonomously):
 - The draft part appears only while the model reports a draft badge.
 - `Copy as test` is `aria-disabled`, with its reason, for an `Unresolved` pin.
-- `Open in Simulator` is always present: an unresolved pin still opens, and the Simulator states what is missing.
+- `Open in Simulator` is always present. It is `aria-disabled`, with its reason (`This pin cannot be opened in the Simulator: its policy is not resolved.`), for a pin whose policy cannot be put there (an undecodable body, an undeclared name); a pin that only lacks an action still opens.
 
 **Export block** (shared by the Inspector `Test` sub-view, a pin and `Export pins`; one open in the Pins tab at a time, view state):
 - The block reads, in order:

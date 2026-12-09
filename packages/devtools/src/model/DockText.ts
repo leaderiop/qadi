@@ -124,6 +124,8 @@ export interface DockText {
       readonly exportDisabled: string;
       readonly blankLabel: string;
       readonly notExportable: string;
+      /** A pin whose policy cannot be put in the Simulator: its body does not decode, or its name is not declared. */
+      readonly notOpenable: string;
     };
   };
   /** The export block's labels; its sentences are `exportTestText`'s (ADR-QD-247, BEH-QD-1003). */
@@ -285,6 +287,7 @@ export const dockText: DockText = {
       exportDisabled: "No pin has an expectation yet. Set one to Allow or Deny to export it.",
       blankLabel: "A pin needs a label.",
       notExportable: "This pin cannot be exported: its policy is not resolved.",
+      notOpenable: "This pin cannot be opened in the Simulator: its policy is not resolved.",
     },
   },
   exportTest: {

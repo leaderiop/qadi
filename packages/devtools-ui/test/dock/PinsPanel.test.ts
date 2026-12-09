@@ -376,7 +376,7 @@ describe("storage states", () => {
     expect(cards(dock).length).toBe(1);
   });
 
-  it("disables Copy as test, described by why, for a pin whose policy is not resolved, and still opens it", async () => {
+  it("disables Copy as test and Open in Simulator, each described by why, for a pin whose policy is not resolved, and a press changes nothing", async () => {
     sessionStorage.setItem(PINS_KEY, encodeStoredPins([{ ...aPin(), policy: PinPolicy.Named({ name: "ghost", pinnedAt: "0123" }) }]));
     const dock = await inAct(() => mountDock());
     await openDock(dock);
@@ -388,7 +388,12 @@ describe("storage states", () => {
     expect(copy.getAttribute("aria-disabled")).toBe("true");
     expect(dock.root.getElementById(copy.getAttribute("aria-describedby") ?? "")?.textContent).toBe(dockText.pins.reasons.notExportable);
     expect(card(dock).textContent).toContain(pinsText.unresolved({ _tag: "UnknownName", name: "ghost" }));
-    expect(button(card(dock), dockText.pins.openInSimulator).getAttribute("aria-disabled")).toBeNull();
+    const open = button(card(dock), dockText.pins.openInSimulator);
+    expect(open.getAttribute("aria-disabled")).toBe("true");
+    expect(dock.root.getElementById(open.getAttribute("aria-describedby") ?? "")?.textContent).toBe(dockText.pins.reasons.notOpenable);
+    await press(open);
+    expect(dock.model.dock.getSnapshot().tab).toBe("pins");
+    expect(dock.model.pins.getSnapshot().editing).toBeUndefined();
   });
 });
 

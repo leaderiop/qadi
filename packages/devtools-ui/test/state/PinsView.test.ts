@@ -227,13 +227,22 @@ describe("a pin card's detail lines", () => {
 });
 
 describe("a pin card's actions", () => {
-  it("always offers Open in Simulator, Rename pin and Remove pin, even for an unresolved pin", () => {
+  it("always offers Open in Simulator, Rename pin and Remove pin, and says why Open cannot act when the policy is not resolved", () => {
     const unresolved = PinBadge.Unresolved({ reason: PinUnresolvedReason.UnknownName({ name: "x" }) });
     const { actions } = onlyCard([row(1, { badge: unresolved })]);
 
-    expect(actions.open).toBe(dockText.pins.openInSimulator);
+    expect(actions.open).toEqual({ text: dockText.pins.openInSimulator, reason: dockText.pins.reasons.notOpenable });
     expect(actions.rename).toBe(dockText.pins.renamePin);
     expect(actions.remove).toBe(dockText.pins.removePin);
+    expect(onlyCard([row(1)]).actions.open).toEqual({ text: dockText.pins.openInSimulator, reason: undefined });
+  });
+
+  it("opens a pin that only lacks an action, because its policy is there to put in the Simulator", () => {
+    const noAction = PinBadge.Unresolved({ reason: PinUnresolvedReason.CannotRun({ detail: "the question has no action" }) });
+    const undecodable = PinBadge.Unresolved({ reason: PinUnresolvedReason.Undecodable({ detail: "x" }) });
+
+    expect(onlyCard([row(1, { badge: noAction })]).actions.open.reason).toBeUndefined();
+    expect(onlyCard([row(1, { badge: undecodable })]).actions.open.reason).toBe(dockText.pins.reasons.notOpenable);
   });
 
   it("disables Copy as test, with its reason, for an unresolved pin only", () => {

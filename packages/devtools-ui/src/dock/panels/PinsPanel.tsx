@@ -227,9 +227,7 @@ function Card(props: CardProps): ReactElement {
         </div>
       ))}
       <div className="qd-sim-row">
-        <button className="qd-button" type="button" onClick={onOpen}>
-          {card.actions.open}
-        </button>
+        <Control control={card.actions.open} reasonId={`${idBase}-pin-${card.id}-open`} onPress={onOpen} />
         <Control control={card.actions.copy} reasonId={`${idBase}-pin-${card.id}-copy`} onPress={onExport} testId="qadi-pin-copy" buttonRef={opener} />
         <button className="qd-button" type="button" ref={target(`rename-${String(card.id)}`)} onClick={onStartRename}>
           {card.actions.rename}
