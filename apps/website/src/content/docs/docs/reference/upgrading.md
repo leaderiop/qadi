@@ -2385,9 +2385,9 @@ What breaks is small and mostly type-level: three closed unions gain a member, o
 
 ### What reads differently in the dock
 
-- **A denied row opens on Why not.** The Inspector has four sub-views, Why not (only for a recorded denial, and the view a denial opens on), Explanation (the tree a denied row used to open on, and the view every other entry opens on), Trace and Raw JSON. Why not lists the blockers, then every branch that could have allowed, closest first. Select Explanation first in a test or a script that reads the tree.
+- **A denied row opens on Why not.** The Inspector has four sub-views (five with the policy-work section's `Test`, below), Why not (only for a recorded denial, and the view a denial opens on), Explanation (the tree a denied row used to open on, and the view every other entry opens on), Trace and Raw JSON. Why not lists the blockers, then every branch that could have allowed, closest first. Select Explanation first in a test or a script that reads the tree.
 - **The Log has nine columns.** The `evaluation` column is now `id`, whose cell carries the trace and span ids in its description, and a `policy` column follows it (the record's policy ref, or `inline`). The columns give way by the dock's own width: `policy` below 720 px, `ms` and `id` below 560 px and `pair` below 400 px.
-- **The dock has eight tabs.** `Changes` is the third. In the Log, `m` marks the selected row as point A and `c` compares the selected row with it; the tab lists every question whose decision changed between the two, with both explanations side by side.
+- **The dock has eight tabs** (nine with the policy-work section's `Pins`, below). `Changes` is the third. In the Log, `m` marks the selected row as point A and `c` compares the selected row with it; the tab lists every question whose decision changed between the two, with both explanations side by side.
 - **Remedies appear only with the grant**, in Why not and in the Simulator's what-if. Without it no remedy section, button or text is in the page, and the what-if runs without remedies.
 
 ### What a host adds: `remedies` on `devtoolsServer`
@@ -2421,7 +2421,7 @@ The browser changes nothing: with `url`, the mount probes `<url>/__remedies` onc
 
 ### Renamed and widened types
 
-Three closed unions gain a member, and a host that matches them exhaustively gains a case:
+Three closed unions gain a member (`TabId` gains `changes` here and `pins` in the policy-work section below, which is why the block shows both), and a host that matches them exhaustively gains a case:
 
 ```ts
 // @qadi/http: DevtoolsRoute
@@ -2482,3 +2482,63 @@ Three more members are required of a hand-built value, and a wrapper forwards th
 ### What an Effect UI host may add: the page pause
 
 Optional, and nothing breaks without it. An Effect UI host may add `devtoolsTimeTravel()` from `@qadi/devtools-ui/effect-ui` in its development build, composed with its own log through `MessageLog.fanout`, to pause the page at a log row from the Inspector's **Pause page here** and resume it from the status strip. The layer is empty under every condition but `development`, and a React host has no pause. Mount the dock in a root of its own, because pausing hides the paused root's container. The [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/#pausing-an-effect-ui-page) has the example.
+
+## 0.13: the dock does policy work
+
+The dock now helps a person write a policy, not only read a decision: it keeps the questions you care about as pins, writes a pin or a decision out as a test, lists what a draft would newly allow, replays a draft over the decisions already recorded, and shows what the session never exercised. None of it decides anything: every verdict and every re-run is `@qadi/core`'s `evaluate`, through `simulate` under `Fixtures`, so nothing the dock runs reaches a host's port, sink or cache. The decision is [ADR-QD-247](https://github.com/leaderiop/qadi/blob/main/spec/decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+
+What breaks is type-level and the dock's own layout; nothing a host wrote against the decision, the record or the guards changes. The one thing a host may add is `testExport`.
+
+### What reads differently in the dock
+
+- **The dock has nine tabs.** `Pins` is the eighth, between `Simulator` and `Guards`; its label carries the count (`Pins 3`).
+- **The Inspector has five sub-views.** `Test` is last: the decision, a pin or every asserted pin written as an `@effect/vitest` test in a selectable block.
+- **The Policies tab's Tree/JSON toggle is a `Tree | JSON | Diff` segment.** `Diff` needs a held draft or a second revision. Below its limits, **Replay decisions** replays the draft over the recorded decisions of the policy it replaces, and a **Coverage** toggle shades the nodes recorded decisions reached. The Roles tab lists **Never asked this session**.
+- **The Diff view says when its questions moved.** A finished or cancelled result stays after the Simulator's question, a pin or the timeline changes, and one line says how many questions changed since it ran and offers **Run the diff** again; a change to the draft, the base, the revision or the remedies grant drops the result. **Stop the diff** keeps the questions that finished and marks the lists partial.
+- **The replay counts the records it compared.** "Replayed x of y" counts only a record the draft was compared on, so `ImpactReplayReport.window` and each `ReplayEnvironment.replayed` now mean compared records, and with none compared the summary names the cause. The scope is one line, with each environment's window on its own clock.
+- **"Earlier revision" is the one first seen earlier this session**, so two revisions that decide alternately keep their order.
+- **Pins are kept in the page's storage.** One more key, `qadi:devtools-ui:pins`, beside `qadi:devtools-ui:preferences`: `localStorage` under the eager mount (the `development` condition) and `sessionStorage` under the on-demand mount (every other condition). Any script on the origin can read and write it, so a host with a strict storage policy, or a test that asserts the page's storage untouched, allows it. A value the dock cannot read is shown as such and never written over until the viewer clears it. Two tabs of one origin converge through the `storage` event, and neither writes over a list it has not seen; a write made before the other tab's event arrives can still lose to it.
+
+### What breaks
+
+A closed union that gains a member needs its case wherever a host matches it, and a hand-built value needs its new members.
+
+- `TabId` gains `"pins"`, and `ExplorerView` gains `"Diff"`.
+- `DockModel` gains the `pins`, `policyDiff`, `impactReplay` and `coverage` stores and a `declared` reading, so a hand-built model or a test double of one gains them. `DockModelOptions` gains an optional `pinStorage` (absent, pins are kept in memory); `ModelBounds` gains six rows (`pins`, `policyDiff`, `impactReplay`, `coverage`, `storedPins` and `coverageNodes`); and `DockText` gains five groups (`pins`, `exportTest`, `diff`, `replay` and `coverage`).
+- `MountDevtoolsOptions`, and `devtoolsMount`'s, gain `testExport`, the sixteenth option.
+- `PinStorage` has a required `changed(listener)`, which a store uses to tell the session that the page's value moved under it. A host that hands `pinStorage` to `makeDockModel` gains it; a store only this session writes has nothing to tell.
+- `PolicySighting` gains `firstAt`, and `Coverage`'s two readings gain `lost`, what the window's reads dropped.
+- `PolicyDiffState.Done` and `Cancelled` gain `stale`, how many questions changed since the run.
+- `ImpactReplayText.summary` takes `calibrated` beside `changed` and `same`, and `ReplayedParts.window` is `windows`, one per environment.
+
+```typescript
+import { PolicyDiffState, impactReplayText, policyDiffText } from "@qadi/devtools";
+import type { ExplorerView, PinStorage } from "@qadi/devtools";
+
+// A table keyed by the closed union: the compiler names the new key.
+export const viewLabel: Record<ExplorerView, string> = { Tree: "Tree", Json: "JSON", Diff: "Diff" };
+
+// A store only this session writes has no other writer to hear.
+export const withChanged = (store: Omit<PinStorage, "changed">): PinStorage => ({
+  ...store,
+  changed: () => () => undefined,
+});
+
+// A kept result says how many of its questions moved, and the summary names a replay that compared nothing.
+export const staleLine = (state: PolicyDiffState): string | undefined =>
+  PolicyDiffState.$is("Done")(state) && state.stale > 0 ? policyDiffText.stale(state.stale) : undefined;
+
+export const nothingCompared = impactReplayText.summary({ changed: 0, same: 0, calibrated: 3 });
+
+export const scope = impactReplayText.scope.replayed({
+  replayed: 3,
+  of: 5,
+  name: "publishArticle",
+  hash: "ff908719",
+  windows: [{ first: "10:00:00", last: "10:05:00", environment: "Production" }],
+});
+```
+
+### What a host may add: `testExport`
+
+Optional, and nothing breaks without it. `testExport: { catalog: { module, exportName } }` tells the dock where the module that exports your policy catalogue lives, so a test exported from the dock imports a named policy instead of embedding its JSON. The specifier is written into the text as given, so give the path from the folder your exported tests live in to the catalogue module, or a package specifier. The [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/) has the mount, and the [`@qadi/devtools` README](https://github.com/leaderiop/qadi/blob/main/packages/devtools/README.md) the readings (`pinsText`, `exportTest`, `policyDiff`, `impactReplay`, `neverAsked`) a script or a report can print.
