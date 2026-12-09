@@ -981,6 +981,8 @@ All decisions below were made autonomously on 2026-12-09 under the owner's stand
 (4) D-22, `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui` gain a `#sandbox` package import condition (a real module under `development`, an empty one elsewhere), held by a new `sandbox-dev-only` house rule.
 A plan `<precondition>` that waits on one of these is satisfied by this record. D-18's reading of DVEXR-04 (port faults through `scriptedPort`, forced holds through a latch in the sealed environment) and D-09/D-23 (directory subjects require the who-can grant) were decided autonomously under the owner's standing instruction.
 
+**Owner approval, second round (2026-12-09, after planning):** the owner approved the two items the planner gated: (5) the four span-count expectations of the phase-125 tests in `ImpactReplay`, `ImpactReplaySession`, `PolicyDiff` and `ReplaySeed` change, because the seal turns tracing off inside `simulate` (plan 04's precondition); (6) `@qadi/effect-ui` gains one public value, `sandboxSeamOf(gates)`, answering `undefined` outside development through `#sandbox`, and becomes an optional peer of `@qadi/devtools-ui` (plans 23 and 24's precondition; this amends D-29's "no new public name" for that package). A plan `<precondition>` that waits on one of these is satisfied by this record.
+
 </specifics>
 
 <deferred>
