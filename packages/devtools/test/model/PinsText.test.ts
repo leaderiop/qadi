@@ -247,6 +247,10 @@ describe("the polite announcements", () => {
       pinsText.announce.notJson(),
       "Not pinned: this question holds a value JSON cannot carry.",
     );
+    assert.strictEqual(
+      pinsText.announce.tooLong(PIN_TEXT_BOUND),
+      "Not pinned: the pins would be longer than 1,000,000 characters. Remove one first.",
+    );
   });
 
   it("an update, a removal, a rename and a clear each say what happened", () => {

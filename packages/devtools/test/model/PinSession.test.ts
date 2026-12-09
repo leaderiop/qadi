@@ -11,12 +11,15 @@ import { hasRelationship, toJson } from "@qadi/core";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import type { PolicySighting } from "../../src/model/Catalogue.ts";
-import { PinOrigin, PinStorageRead, PinStorageRefusal } from "../../src/model/Pins.ts";
+import { PIN_TEXT_BOUND, PinCommandResult, PinOrigin, PinStorageRead, PinStorageRefusal, decodeStoredPins, encodeStoredPins } from "../../src/model/Pins.ts";
 import type { Pin } from "../../src/model/Pins.ts";
 import { makePinSession } from "../../src/model/PinSession.ts";
 import type { PinSession, PinsSnapshot } from "../../src/model/PinSession.ts";
+import { replayInput } from "../../src/model/Replay.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { settleTurns } from "../helpers.ts";
+import { decisionRecord, obligationRecord } from "../helpers.ts";
+import { entryOf } from "../simulationFixtures.ts";
 import { canRead, canReadRevised, canWrite, memoryStorage, named, partsOf, pinOf, question } from "../pinSessionFixtures.ts";
 
 /** A session over a sightings store and a real explorer, its storage a recording stub. */
@@ -207,5 +210,138 @@ describe("the storage rules", () => {
 
       session.unpin(made.pin.id);
       assert.strictEqual(session.getSnapshot().rows.length, 0);
+    }));
+});
+
+describe("the other origins", () => {
+  const entry = entryOf(decisionRecord({ evaluationId: "ev-9", action: "read", resource: { id: "doc-1" } }));
+
+  it.effect("pinEntry pins a logged row's replay under Decision, pinGate the same under Lens, and a row with no policy neither", () =>
+    Effect.gen(function* () {
+      const { session } = yield* sessionOver([]);
+      const replay = replayInput(entry);
+      if (replay._tag !== "Replayable") throw new Error("replayable");
+
+      const entered = session.pinEntry(entry);
+      const gated = session.pinGate(entry, "d-3");
+      if (entered?._tag !== "Pinned" || gated?._tag !== "Pinned") throw new Error("pinned");
+
+      assert.deepStrictEqual(entered.pin.origin, PinOrigin.Decision({ evaluationId: "ev-9" }));
+      assert.deepStrictEqual(gated.pin.origin, PinOrigin.Lens({ decisionId: "d-3" }));
+      assert.deepStrictEqual(entered.pin.input, replay.input);
+      assert.deepStrictEqual(gated.pin.input, replay.input);
+      assert.deepStrictEqual(entered.pin.unseeded, replay.unseeded.map(({ key }) => key));
+
+      const orphan = entryOf(obligationRecord());
+      assert.isUndefined(session.pinEntry(orphan));
+      assert.isUndefined(session.pinGate(orphan, "d-4"));
+      assert.strictEqual(session.getSnapshot().rows.length, 2);
+    }));
+});
+
+describe("a pin edited in the Simulator", () => {
+  it.effect("open puts the policy, input and Fixtures into the Simulator and marks editing; updateFromSimulator writes the action back, runs it once and ends editing", () =>
+    Effect.gen(function* () {
+      const { session, simulation, calls } = yield* sessionOver([named("canRead", canRead)]);
+      const made = session.pin(partsOf(canRead, "canRead"));
+      if (made._tag !== "Pinned") throw new Error("pinned");
+      simulation.chooseSource("Snapshot");
+      yield* settleTurns;
+
+      assert.isTrue(session.open(made.pin.id));
+      const opened = simulation.getSnapshot();
+      assert.strictEqual(opened.policy._tag, "Listed");
+      assert.deepStrictEqual(opened.draft, made.pin.input);
+      assert.strictEqual(opened.sourceChoice, "Fixtures");
+      assert.deepStrictEqual(session.getSnapshot().editing, { id: made.pin.id, label: made.pin.label });
+
+      simulation.setAction("write");
+      // A later Simulator edit does not end the edit: the line says what `Update pin` will write to.
+      assert.deepStrictEqual(session.getSnapshot().editing, { id: made.pin.id, label: made.pin.label });
+      const writes = calls.writes.length;
+      const before = rowOf(session, made.pin.id).badge;
+
+      const updated = session.updateFromSimulator();
+      assert.strictEqual(updated?._tag, "Pinned");
+      yield* settleTurns;
+
+      const row = rowOf(session, made.pin.id);
+      assert.strictEqual(row.pin.input.action, "write");
+      assert.strictEqual(row.pin.label, made.pin.label);
+      // A new badge object: the pin ran again under its new question (`doc:read` allows whatever the action).
+      assert.notStrictEqual(row.badge, before);
+      assert.strictEqual(row.badge._tag, "Allowed");
+      assert.strictEqual(calls.writes.length, writes + 1);
+      assert.isUndefined(session.getSnapshot().editing);
+      assert.isUndefined(session.updateFromSimulator());
+    }));
+
+  it.effect("removing the edited pin ends the edit, and opening a second pin replaces it", () =>
+    Effect.gen(function* () {
+      const { session } = yield* sessionOver([named("canRead", canRead), named("canWrite", canWrite)]);
+      const first = session.pin(partsOf(canRead, "canRead"));
+      const second = session.pin(partsOf(canWrite, "canWrite"));
+      if (first._tag !== "Pinned" || second._tag !== "Pinned") throw new Error("pinned");
+
+      session.open(first.pin.id);
+      session.open(second.pin.id);
+      assert.strictEqual(session.getSnapshot().editing?.id, second.pin.id);
+
+      session.unpin(second.pin.id);
+      assert.isUndefined(session.getSnapshot().editing);
+      assert.isUndefined(session.updateFromSimulator());
+    }));
+
+  it.effect("open answers false for an unknown id and for a pin whose name nobody has seen", () =>
+    Effect.gen(function* () {
+      const { session } = yield* sessionOver([]);
+      const unknown = session.pin(partsOf(canRead, "nobodyKnows"));
+      if (unknown._tag !== "Pinned") throw new Error("pinned");
+
+      assert.isFalse(session.open(99));
+      assert.isFalse(session.open(unknown.pin.id));
+      assert.isUndefined(session.getSnapshot().editing);
+    }));
+});
+
+describe("the stored text bound", () => {
+  /** A pin whose resource holds `size` characters, so the list's encoded length can be set to the character. */
+  const heavy = (id: number, size: number): Pin =>
+    pinOf(id, partsOf(canRead, undefined, { ...question, resource: { id: "doc-1", blob: "a".repeat(size) } }));
+
+  /** A list encoding to `PIN_TEXT_BOUND - gap` characters. */
+  const nearBound = (gap: number): ReadonlyArray<Pin> => {
+    const filler = Array.from({ length: 100 }, (_, index) => heavy(index + 1, 9_000));
+    const last = heavy(101, 0);
+    const missing = PIN_TEXT_BOUND - gap - encodeStoredPins([...filler, last]).length;
+    return [...filler, heavy(101, missing)];
+  };
+
+  it.effect("a pin that would encode past PIN_TEXT_BOUND answers TooLong, leaves the list alone and writes nothing", () =>
+    Effect.gen(function* () {
+      const stored = nearBound(50);
+      assert.isAbove(encodeStoredPins(stored).length, PIN_TEXT_BOUND - 100);
+      assert.strictEqual(decodeStoredPins(encodeStoredPins(stored))._tag, "Stored");
+      const { session, calls } = yield* sessionOver([], [PinStorageRead.Stored({ pins: stored })]);
+
+      const refused = session.pin(partsOf(canRead, undefined, { ...question, resource: { id: "doc-2", blob: "b".repeat(200) } }));
+
+      assert.deepStrictEqual(refused, PinCommandResult.TooLong({ bound: 1_000_000 }));
+      assert.strictEqual(session.getSnapshot().rows.length, 101);
+      assert.strictEqual(calls.writes.length, 0);
+    }));
+
+  it.effect("update, expect and rename that would grow the list past it are refused the same way", () =>
+    Effect.gen(function* () {
+      const stored = nearBound(10);
+      const { session, calls } = yield* sessionOver([], [PinStorageRead.Stored({ pins: stored })]);
+      const id = stored[0]?.id ?? 0;
+      const label = rowOf(session, id).pin.label;
+
+      assert.deepStrictEqual(session.rename(id, "x".repeat(100)), PinCommandResult.TooLong({ bound: 1_000_000 }));
+      assert.deepStrictEqual(session.expect(id, "Deny"), PinCommandResult.TooLong({ bound: 1_000_000 }));
+      assert.strictEqual(rowOf(session, id).pin.label, label);
+      assert.isUndefined(rowOf(session, id).pin.expectation);
+      assert.strictEqual(calls.writes.length, 0);
     }));
 });

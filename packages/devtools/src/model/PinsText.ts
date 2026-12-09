@@ -77,6 +77,7 @@ export interface PinsText {
     readonly pinned: (label: string, capturedFrom: CapturedFrom | undefined) => string;
     readonly full: (bound: number) => string;
     readonly notJson: () => string;
+    readonly tooLong: (bound: number) => string;
     readonly updated: (label: string) => string;
     readonly removed: (label: string) => string;
     readonly renamed: (label: string) => string;
@@ -221,6 +222,8 @@ export const pinsText: PinsText = {
         : `Pinned: ${label}. Its fixtures are pinned, not the captured answers.`,
     full: (bound) => `Not pinned: the pin list is full at ${counted(bound, "pin", "pins")}. Remove one first.`,
     notJson: () => "Not pinned: this question holds a value JSON cannot carry.",
+    // The UI-SPEC states no sentence for this refusal; it is worded as `full` is (decided autonomously).
+    tooLong: (bound) => `Not pinned: the pins would be longer than ${count(bound)} characters. Remove one first.`,
     updated: (label) => `Pin updated: ${label}.`,
     removed: (label) => `Pin removed: ${label}.`,
     renamed: (label) => `Pin renamed: ${label}.`,
