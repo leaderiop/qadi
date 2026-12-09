@@ -221,18 +221,21 @@ export const idleTimelineStatus: TimelineStatusReadout = {
  * it, and a listener that throws on a flush ends the read as it does on any other record.
  */
 export const makeTimelineFeed = (options?: TimelineFeedOptions): Effect.Effect<TimelineFeed, never, Scope.Scope> =>
-  makeObservedTimelineFeed(options, () => {});
+  makeObservedTimelineFeed(options, () => {}, () => {});
 
 /**
  * The feed, and a call to `moved` whenever something the model's `bounds` counts moves without a
  * publish of any store it listens to: the pending batch emptied by a restart or a flush, and the
  * pair index folded while the view is paused. The dock model passes its `bounds` refresh, which
  * reads plain counts and publishes nothing when they match, so a fold that publishes anyway costs
- * one comparison. Package-private (ADR-QD-099): the public builder passes nothing.
+ * one comparison. `coverage` is handed every batch the timeline folds, just before the fold, so a record is
+ * counted when it arrives and one the ring evicts stays counted (ADR-QD-247, INV-QD-496). Package-private
+ * (ADR-QD-099): the public builder passes nothing for either.
  */
 export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(function* (
   options: TimelineFeedOptions | undefined,
   moved: () => void,
+  coverage: (records: ReadonlyArray<StoredRecord>) => void,
 ): Effect.fn.Return<TimelineFeed, never, Scope.Scope> {
   const timeline = makeTimelineStore();
   const nextFrame = options?.nextFrame;
@@ -288,6 +291,9 @@ export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFee
         const before = timeline.lost();
         callAll(
           [
+            // Before the fold, so the one `bounds` recompute the fold's publish causes already reads the new counts and
+            // a batch is still one publish of it; what the ring keeps and later evicts does not change what was counted.
+            () => coverage(records),
             () => timeline.acceptMany(records),
             () => {
               if (current()) lostToRing += timeline.lost() - before;

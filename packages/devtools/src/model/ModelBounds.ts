@@ -25,6 +25,7 @@
 import * as Data from "effect/Data";
 import type { ReadableStore } from "./ExternalStore.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND } from "./Pins.ts";
+import { COVERAGE_NODE_BOUND, COVERAGE_REVISION_BOUND } from "./Coverage.ts";
 import { DIFF_QUESTION_BOUND } from "./PolicyDiff.ts";
 import { WHY_NOT_BRANCH_BOUND } from "./WhyNot.ts";
 
@@ -52,11 +53,17 @@ type StoreShape = Pick<ReadableStore<unknown>, "subscribe" | "getSnapshot">;
  */
 export type StoreMembers<M> = { [K in keyof M]: M[K] extends StoreShape ? K : never }[keyof M];
 
-/** The five accumulators inside the model that report a bound and are not members of it. */
-export type ModelAccumulatorName = "pendingBatch" | "pairIndex" | "sightings" | "portCalls" | "storedPins";
+/** The six accumulators inside the model that report a bound and are not members of it. */
+export type ModelAccumulatorName =
+  | "pendingBatch"
+  | "pairIndex"
+  | "sightings"
+  | "portCalls"
+  | "storedPins"
+  | "coverageNodes";
 
 /**
- * The name of every store the model reports: each of its members that is a store, and its five
+ * The name of every store the model reports: each of its members that is a store, and its six
  * accumulators.
  */
 export type ModelStoreName =
@@ -78,6 +85,7 @@ export type ModelStoreName =
   | "whyNot"
   | "pins"
   | "policyDiff"
+  | "coverage"
   | "bounds"
   | ModelAccumulatorName;
 
@@ -117,6 +125,9 @@ export interface BoundsKey {
   readonly storedText: number;
   /** The questions the policy diff holds: the plan's candidates while planned or running, the ones a reading covers after. */
   readonly diffCandidates: number;
+  /** The policy revisions the recorded coverage window holds, and the nodes of the largest. */
+  readonly coverageRevisions: number;
+  readonly coverageNodes: number;
 }
 
 const FIXED = StoreBound.Fixed();
@@ -141,6 +152,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   whyNot: StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: key.whyNotBranches }),
   pins: StoreBound.Ring({ capacity: PIN_BOUND, occupancy: key.pins }),
   policyDiff: StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: key.diffCandidates }),
+  coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: key.coverageRevisions }),
   bounds: FIXED,
   pendingBatch:
     key.pending === undefined || key.pendingBound === undefined
@@ -157,4 +169,6 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
       : StoreBound.Ring({ capacity: key.portCallCapacity, occupancy: key.portCalls }),
   // The stored text against the bound `decodeStoredPins` refuses past, so a list near it reads as full.
   storedPins: StoreBound.Ring({ capacity: PIN_TEXT_BOUND, occupancy: key.storedText }),
+  // The largest revision's tracked nodes against the per-revision bound; the revisions are the `coverage` row.
+  coverageNodes: StoreBound.Ring({ capacity: COVERAGE_NODE_BOUND, occupancy: key.coverageNodes }),
 });

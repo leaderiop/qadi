@@ -35,7 +35,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { Policy, policyHashOf } from "@qadi/core";
-import type { Decision, EvaluationOutcome } from "@qadi/core";
+import type { Decision, EvaluationOutcome, Trace } from "@qadi/core";
 import type { PolicySighting } from "./Catalogue.ts";
 import type { ExplorerSnapshot } from "./ExplorerSession.ts";
 import { callAll, makeExternalStore } from "./ExternalStore.ts";
@@ -72,6 +72,13 @@ interface PinPart {
 export interface PinRow extends PinPart {
   readonly pin: Pin;
   readonly draft?: PinPart;
+  /**
+   * The policy the pin last ran against and the trace that run decided with, absent while it has no decided run
+   * (never run, pending after an edit, failed or unresolved). The coverage's `Pins` reading counts these, so a
+   * trace is never read against a policy it was not made from. The draft's run never sets them.
+   */
+  readonly lastPolicy?: Policy;
+  readonly lastTrace?: Trace;
 }
 
 /** What the session shows. */

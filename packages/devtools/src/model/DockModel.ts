@@ -62,6 +62,7 @@ import {
   type DiagnosticsReading,
 } from "./Diagnostics.ts";
 import type { ConnectionView } from "./Connection.ts";
+import { makeCoverageStore, type CoverageStore } from "./Coverage.ts";
 import { makeDockSession, type DockSession } from "./DockSession.ts";
 import type { DropLedger } from "./DropLedger.ts";
 import {
@@ -355,6 +356,12 @@ export interface DockModel {
    */
   readonly policyDiff: PolicyDiffSession;
   /**
+   * Session coverage (ADR-QD-247): which nodes of each policy revision the recorded decisions reached, counted when a
+   * record arrives so an evicted one stays counted, or what the asserted pins' last runs reach under `setSource("Pins")`.
+   * `reset` starts a new window. A simulation never counts, and a model that has seen no decision reads `NoDecision`.
+   */
+  readonly coverage: CoverageStore;
+  /**
    * The rail's snapshot: `catalogueOf` of the shown timeline and the held catalogue, recomputed
    * when either changes identity, once per change.
    */
@@ -464,7 +471,12 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // Reads the source in this scope, once `configure` hands it over; the store it hands back
   // outlives a capacity change.
   // `bounds` is built below and read only once a restart or a fold calls this, after the build.
-  const timelineFeed = yield* makeObservedTimelineFeed(options, () => bounds.refresh());
+  // `coverage` is built after the pins and counts what the feed folds; the feed reads nothing until `configure`, so it is built by then.
+  const timelineFeed = yield* makeObservedTimelineFeed(
+    options,
+    () => bounds.refresh(),
+    (records) => coverage.accept(records),
+  );
   const timeline = timelineFeed.timeline;
   // The sightings rail, a function of the shown timeline and the held catalogue. Built right
   // after the timeline and before any other subscription, so it moves first; a pause toggle
@@ -515,6 +527,14 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     storedText = storedLength(listed);
     return storedText;
   };
+
+  // After the pins it reads for its second source; the recorded source is fed by the timeline feed above. It is no parent of
+  // `bounds`: the feed counts a batch before it folds it, so the fold's own publish reads the new counts, and a reset calls `moved`.
+  const coverage = yield* makeCoverageStore({
+    declared: () => held.catalogue?.policies,
+    pins,
+    moved: () => bounds.refresh(),
+  });
 
   // After the explorer, the rail, the Simulator, the pins and the timeline it reads, and with the model's grant store:
   // the diff never builds its own, so a result is dropped when the grant is (T-125-59).
@@ -665,6 +685,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         pins: listed.length,
         storedText: storedTextOf(listed),
         diffCandidates: diffCandidatesOf(policyDiff.getSnapshot()),
+        coverageRevisions: coverage.occupancy().revisions,
+        coverageNodes: coverage.occupancy().nodes,
       };
     },
     // The return type is a row for every member of the model that is a store: one added without a row does not compile.
@@ -735,6 +757,12 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     whyNot,
     pins,
     policyDiff,
+    coverage: {
+      subscribe: coverage.subscribe,
+      getSnapshot: coverage.getSnapshot,
+      reset: coverage.reset,
+      setSource: coverage.setSource,
+    },
     sightings: () => rail.getSnapshot(),
     configure,
   };

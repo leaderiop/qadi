@@ -686,12 +686,14 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "whyNot"
     | "pins"
     | "policyDiff"
+    | "coverage"
     | "bounds"
     | "pendingBatch"
     | "pairIndex"
     | "sightings"
     | "portCalls"
     | "storedPins"
+    | "coverageNodes"
   >();
 });
 
@@ -733,6 +735,14 @@ test("every member of the model is a public type, so a host names what it reads 
   expect<DockModel["whyNot"]>().type.toBe<WhyNotSession>();
   expect<DockModel["pins"]>().type.toBe<PinSession>();
   expect<DockModel["policyDiff"]>().type.toBe<PolicyDiffSession>();
+});
+
+test("a model's coverage is a store with a reset and a choice of source, and no way to count a record", () => {
+  expect<keyof DockModel["coverage"]>().type.toBe<"subscribe" | "getSnapshot" | "reset" | "setSource">();
+  expect<ReturnType<DockModel["coverage"]["getSnapshot"]>["_tag"]>().type.toBe<"NoDecision" | "Counted">();
+  expect<ReturnType<DockModel["coverage"]["getSnapshot"]>["source"]>().type.toBe<"Recorded" | "Pins">();
+  expect<DockModel["coverage"]["setSource"]>().type.toBe<(source: "Recorded" | "Pins") => void>();
+  expect<DockModel["coverage"]["reset"]>().type.toBe<() => void>();
 });
 
 test("the lens is a store of its snapshot, read by two functions", () => {
