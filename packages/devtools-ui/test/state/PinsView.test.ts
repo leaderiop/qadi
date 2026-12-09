@@ -205,7 +205,13 @@ describe("a pin card's detail lines", () => {
   it("notes a pin made from a live or snapshot run, and the fields a replay did not seed", () => {
     expect(linesOf({}, { capturedFrom: "Live" })).toEqual([{ text: pinsText.capturedNote("Live"), tone: "muted" }]);
     expect(linesOf({}, { capturedFrom: "Snapshot" })).toEqual([{ text: pinsText.capturedNote("Snapshot"), tone: "muted" }]);
-    expect(linesOf({}, { unseeded: ["roles"] })).toEqual([{ text: pinsText.unseededNote(["roles"]), tone: "muted" }]);
+    expect(linesOf({}, { unseeded: ["roles", "history"] })).toEqual([
+      {
+        text: pinsText.unseededNote(["roles", "history"]),
+        tone: "muted",
+        code: { lead: "Not seeded from the record:", names: ["roles", "history"], separator: ", ", tail: "Supply them in the Simulator." },
+      },
+    ]);
     expect(linesOf({}, { unseeded: [] })).toEqual([]);
   });
 

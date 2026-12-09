@@ -64,6 +64,17 @@ export interface PinsText {
   readonly capturedNote: (source: CapturedFrom) => string;
   /** The muted note naming the fields a record's replay did not seed. */
   readonly unseededNote: (fields: ReadonlyArray<SimulationField>) => string;
+  /**
+   * `unseededNote` in the parts a renderer needs to draw each field name as code: the words before the list, what
+   * separates two names, and the words after it. `lead`, the names joined by `separator`, a full stop and `tail`
+   * make up `unseededNote` exactly.
+   */
+  readonly unseededParts: (fields: ReadonlyArray<SimulationField>) => {
+    readonly lead: string;
+    readonly fields: ReadonlyArray<SimulationField>;
+    readonly separator: string;
+    readonly tail: string;
+  };
   /** The muted line at the panel's foot: where the pins are kept. */
   readonly storageNote: (mode: PinStorageMode) => string;
   /** The notice for a page whose storage cannot be used; `detail` is the store's own reason. */
@@ -192,6 +203,13 @@ const refusalReason: (reason: PinStorageRefusal) => string = Match.type<PinStora
   }),
 );
 
+const unseededParts: PinsText["unseededParts"] = (fields) => ({
+  lead: "Not seeded from the record:",
+  fields,
+  separator: ", ",
+  tail: "Supply them in the Simulator.",
+});
+
 export const pinsText: PinsText = {
   tally,
   draftTally: (counts) => `draft: ${tally(counts)}`,
@@ -207,7 +225,11 @@ export const pinsText: PinsText = {
   originLine,
   capturedNote: (source) =>
     `Pinned from a ${source === "Live" ? "live" : "snapshot"} run: the form's fixtures are pinned, not the answers that run captured.`,
-  unseededNote: (fields) => `Not seeded from the record: ${fields.join(", ")}. Supply them in the Simulator.`,
+  unseededNote: (fields) => {
+    const { lead, separator, tail } = unseededParts(fields);
+    return `${lead} ${fields.join(separator)}. ${tail}`;
+  },
+  unseededParts,
   storageNote,
   blocked: (detail) =>
     `Pins will not be kept: this page's storage is not available (${detail}). They last until the dock closes.`,

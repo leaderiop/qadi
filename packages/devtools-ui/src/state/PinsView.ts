@@ -37,10 +37,19 @@ export interface PinPartView {
   readonly mark: PinMark | undefined;
 }
 
-/** A line under the badges: muted, or warn for a failure. */
+/** The words of a line that names fields, so each name can be drawn as code: `text` is these parts, joined. */
+export interface CodeParts {
+  readonly lead: string;
+  readonly names: ReadonlyArray<string>;
+  readonly separator: string;
+  readonly tail: string;
+}
+
+/** A line under the badges: muted, or warn for a failure; `code` when it names fields the card draws as code. */
 export interface PinLine {
   readonly text: string;
   readonly tone: "muted" | "warn";
+  readonly code?: CodeParts;
 }
 
 /** A button and, when it cannot act, why. */
@@ -170,11 +179,18 @@ const verdictLine = (badge: PinBadge): ReadonlyArray<PinLine> =>
 
 const mutedLine = (text: string | undefined): ReadonlyArray<PinLine> => (text === undefined ? [] : [{ text, tone: "muted" }]);
 
+/** The note naming the fields a replay did not seed, its names kept apart so the card can draw each as code. */
+const unseededLine = (fields: PinRow["pin"]["unseeded"]): ReadonlyArray<PinLine> => {
+  if (fields === undefined || fields.length === 0) return [];
+  const { lead, separator, tail } = pinsText.unseededParts(fields);
+  return [{ text: pinsText.unseededNote(fields), tone: "muted", code: { lead, names: fields, separator, tail } }];
+};
+
 const linesOf = ({ pin, badge }: PinRow): ReadonlyArray<PinLine> => [
   ...verdictLine(badge),
   ...mutedLine(pinsText.allowedDetail(badge)),
   ...mutedLine(pin.capturedFrom === undefined ? undefined : pinsText.capturedNote(pin.capturedFrom)),
-  ...mutedLine(pin.unseeded === undefined || pin.unseeded.length === 0 ? undefined : pinsText.unseededNote(pin.unseeded)),
+  ...unseededLine(pin.unseeded),
 ];
 
 const renameOf = (draft: string): RenameView => ({

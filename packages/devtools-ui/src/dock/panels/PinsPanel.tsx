@@ -13,12 +13,12 @@
  * place, to the tabpanel, or back to the button that opened an export block it hid. Every string reaches the DOM as a
  * text node.
  */
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { ExportSource, pinsText } from "@qadi/devtools";
 import type { DockModel, PinRow } from "@qadi/devtools";
 import { noPinsView, pinsView, refusalAnnouncement, renameAnnouncement } from "../../state/PinsView.ts";
-import type { ClearView, ControlView, PinCardView, PinPartView, PinTone, PinsViewState } from "../../state/PinsView.ts";
+import type { ClearView, CodeParts, ControlView, PinCardView, PinPartView, PinTone, PinsViewState } from "../../state/PinsView.ts";
 import { leftOutLine, pinVerdictWord } from "../../state/TestExportSession.ts";
 import type { TestExportSession } from "../../state/TestExportSession.ts";
 import { focusWithRing } from "../Focus.ts";
@@ -87,6 +87,22 @@ function LeftOut({ line }: { readonly line: string | undefined }): ReactElement 
     <span className="qd-muted" data-testid="qadi-pins-left-out">
       {line}
     </span>
+  );
+}
+
+/** A line that names fields: each name in `<code>`, the words around them as the text function states them. */
+function CodeLine({ parts }: { readonly parts: CodeParts }): ReactElement {
+  return (
+    <>
+      {`${parts.lead} `}
+      {parts.names.map((name, index) => (
+        <Fragment key={name}>
+          {index === 0 ? null : parts.separator}
+          <code>{name}</code>
+        </Fragment>
+      ))}
+      {`. ${parts.tail}`}
+    </>
   );
 }
 
@@ -187,7 +203,7 @@ function Card(props: CardProps): ReactElement {
       </div>
       {card.lines.map((line, index) => (
         <div key={index} className={line.tone === "warn" ? "qd-ink--error" : "qd-muted"}>
-          {line.text}
+          {line.code === undefined ? line.text : <CodeLine parts={line.code} />}
         </div>
       ))}
       <div className="qd-sim-row">

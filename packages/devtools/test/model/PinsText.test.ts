@@ -165,6 +165,10 @@ describe("where a pin came from", () => {
       pinsText.unseededNote(["relationships", "history"]),
       "Not seeded from the record: relationships, history. Supply them in the Simulator.",
     );
+    // The parts a renderer draws each name from make up the same sentence.
+    const { lead, fields, separator, tail } = pinsText.unseededParts(["relationships", "history"]);
+    assert.deepStrictEqual(fields, ["relationships", "history"]);
+    assert.strictEqual(`${lead} ${fields.join(separator)}. ${tail}`, pinsText.unseededNote(["relationships", "history"]));
   });
 });
 

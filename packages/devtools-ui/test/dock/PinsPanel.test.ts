@@ -336,6 +336,20 @@ describe("storage states", () => {
   });
 });
 
+describe("a pin made from a record", () => {
+  it("names the fields its replay did not seed in code elements, in the words of the text function", async () => {
+    sessionStorage.setItem(PINS_KEY, encodeStoredPins([{ ...aPin(), unseeded: ["roles", "relationships"] }]));
+    const dock = await inAct(() => mountDock());
+    await openDock(dock);
+    await goTo(dock, /^Pins/);
+    await settledPins(dock);
+
+    const line = Array.from(card(dock).querySelectorAll<HTMLElement>(".qd-muted")).find((one) => one.textContent?.startsWith("Not seeded"));
+    expect(line?.textContent).toBe(pinsText.unseededNote(["roles", "relationships"]));
+    expect(Array.from(line?.querySelectorAll("code") ?? []).map((one) => one.textContent)).toEqual(["roles", "relationships"]);
+  });
+});
+
 /** The export blocks the Pins tab has open, with the `data-testid` suffix of the part asked for. */
 const blocks = (dock: MountedDock, part = "text"): ReadonlyArray<HTMLElement> =>
   Array.from(dock.root.querySelectorAll<HTMLElement>(`[data-testid=qadi-test-export-${part}]`));
