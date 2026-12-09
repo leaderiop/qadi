@@ -15,6 +15,7 @@ import { PREFERENCES_KEY } from "../../src/Preferences.ts";
 import { makeChangesSession } from "../../src/state/ChangesSession.ts";
 import { makeGridSession } from "../../src/state/GridSession.ts";
 import { makePointsSession } from "../../src/state/PointsSession.ts";
+import { makeTestExportSession } from "../../src/state/TestExportSession.ts";
 import { sizeBounds } from "../../src/state/Shell.ts";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { declarationsOf } from "../styles/cssRule.ts";
@@ -570,12 +571,14 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
     const grid = Effect.runSync(makeGridSession(dock.model.timeline, makeExternalStore<Filters>(noFilters)).pipe(Scope.provide(scope)));
     const points = Effect.runSync(makePointsSession().pipe(Scope.provide(scope)));
     const changes = Effect.runSync(makeChangesSession(dock.model, points).pipe(Scope.provide(scope)));
+    const exporter = Effect.runSync(makeTestExportSession({ catalog: () => undefined }).pipe(Scope.provide(scope)));
     await inAct(() =>
       react.render(
         createElement(Dock, {
           grid,
           points,
           changes,
+          exporter,
           root: dock.root,
           model: dock.model,
           sessions: dock.sessions,

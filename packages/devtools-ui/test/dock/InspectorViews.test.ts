@@ -107,14 +107,10 @@ describe("the sub-view tablist (DVEXP-07)", () => {
   it("is labelled Decision views, has roving tabindex, aria-selected and one tabpanel named by the selected tab", async () => {
     const dock = await selectedDock();
     const list = dock.within.getByRole("tablist", "Decision views");
-    const [explanation, trace, raw] = Array.from(list.querySelectorAll<HTMLElement>("[role=tab]"));
-    expect([explanation?.textContent, trace?.textContent, raw?.textContent]).toEqual(["Explanation", "Trace", "Raw JSON"]);
-    expect([explanation?.getAttribute("aria-selected"), trace?.getAttribute("aria-selected"), raw?.getAttribute("aria-selected")]).toEqual([
-      "true",
-      "false",
-      "false",
-    ]);
-    expect([explanation?.tabIndex, trace?.tabIndex, raw?.tabIndex]).toEqual([0, -1, -1]);
+    const [explanation, trace, raw, test] = Array.from(list.querySelectorAll<HTMLElement>("[role=tab]"));
+    expect([explanation?.textContent, trace?.textContent, raw?.textContent, test?.textContent]).toEqual(["Explanation", "Trace", "Raw JSON", "Test"]);
+    expect([explanation, trace, raw, test].map((tab) => tab?.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false"]);
+    expect([explanation, trace, raw, test].map((tab) => tab?.tabIndex)).toEqual([0, -1, -1, -1]);
     const panel = dock.within.getByRole("tabpanel", "Explanation");
     expect(panel.getAttribute("id")).toBe(explanation?.getAttribute("aria-controls"));
     expect(panel.tabIndex).toBe(0);
@@ -134,9 +130,12 @@ describe("the sub-view tablist (DVEXP-07)", () => {
     expect(dock.within.getByRole("tab", "Raw JSON").getAttribute("aria-selected")).toBe("true");
     expect(dock.root.activeElement).toBe(dock.within.getByRole("tab", "Raw JSON"));
     await press("ArrowRight");
+    expect(dock.within.getByRole("tab", "Test").getAttribute("aria-selected")).toBe("true");
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tab", "Test"));
+    await press("ArrowRight");
     expect(dock.within.getByRole("tab", "Explanation").getAttribute("aria-selected")).toBe("true");
     await press("End");
-    expect(dock.within.getByRole("tab", "Raw JSON").getAttribute("aria-selected")).toBe("true");
+    expect(dock.within.getByRole("tab", "Test").getAttribute("aria-selected")).toBe("true");
     await press("Home");
     expect(dock.within.getByRole("tab", "Explanation").getAttribute("aria-selected")).toBe("true");
   });

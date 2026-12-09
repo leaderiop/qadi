@@ -37,7 +37,7 @@ import type { LensSessions } from "./lens/Driver.ts";
 import type { IslandOptions } from "./IslandOptions.ts";
 import { MOUNTED } from "./MountRecord.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
-import type { DevtoolsHandle, ToggleKey } from "./Options.ts";
+import type { DevtoolsHandle, MountDevtoolsOptions, ToggleKey } from "./Options.ts";
 import { makePinStorage } from "./PinStorage.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
 import type { Preferences } from "./Preferences.ts";
@@ -77,6 +77,8 @@ export interface IslandSessions {
   readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
   /** The host's invalidate function as last handed; the Guards tab offers `invalidate all` while it is held. */
   readonly onInvalidate: ReadableStore<(() => void) | undefined>;
+  /** The host's `testExport` option as last handed; read when an export starts, never by the page (ADR-QD-247). */
+  readonly testExport: ReadableStore<MountDevtoolsOptions["testExport"]>;
   /**
    * Asks the shell to focus the tabpanel once the render that shows the request has committed.
    *
@@ -134,7 +136,7 @@ export const nextFrame: Effect.Effect<void> = Effect.callback<void>((resume, _si
 const describeElement = (element: Element): string =>
   element.id === "" ? element.tagName : `${element.tagName}#${element.id}`;
 
-/** The model's own inputs: the host props, the shell, the preset's address, headers and credentials, the subject's key and the load callback are not the model's. */
+/** The model's own inputs: the host props, the shell, the preset's address, headers and credentials, the subject's key, the load callback and the export's catalogue are not the model's. */
 const modelInputsOf = ({
   unknownParents: _p,
   onInvalidate: _i,
@@ -144,6 +146,7 @@ const modelInputsOf = ({
   credentials: _c,
   subjectKey: _k,
   onLoad: _l,
+  testExport: _t,
   page: _pg,
   ...inputs
 }: IslandOptions) => inputs;
@@ -257,6 +260,7 @@ export const mountIsland = (
   // Not a model input: the mount resolves the catalogue's roles itself (or takes the list it was given), and `configure` rewrites the store.
   const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(droppedParentsFor(options));
   const onInvalidate = makeExternalStore<(() => void) | undefined>(options.onInvalidate);
+  const testExport = makeExternalStore<MountDevtoolsOptions["testExport"]>(options.testExport);
   const panelFocus = makeExternalStore<number>(0);
   // The first options' pause, kept for every run: a `configure` hands the island no page, and a new subject's dock must still have one.
   const pause = options.page;
@@ -404,6 +408,7 @@ export const mountIsland = (
       toggleKey,
       unknownParents: { subscribe: unknownParents.subscribe, getSnapshot: unknownParents.getSnapshot },
       onInvalidate: { subscribe: onInvalidate.subscribe, getSnapshot: onInvalidate.getSnapshot },
+      testExport: { subscribe: testExport.subscribe, getSnapshot: testExport.getSnapshot },
       panelFocus: {
         requests: { subscribe: panelFocus.subscribe, getSnapshot: panelFocus.getSnapshot },
         request: () => panelFocus.set(panelFocus.getSnapshot() + 1),
@@ -464,6 +469,7 @@ export const mountIsland = (
       shellSessions?.configure(next.shell);
       unknownParents.set(droppedParentsFor(next));
       onInvalidate.set(next.onInvalidate);
+      testExport.set(next.testExport);
     },
     open: () => {
       if (MOUNTED.get(element) !== handle) return;

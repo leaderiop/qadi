@@ -10,7 +10,7 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import type * as Headers from "effect/http/Headers";
-import type { DockModelInputs } from "@qadi/devtools";
+import type { DockModelInputs, TestExportCatalog } from "@qadi/devtools";
 
 /** Where the dock sits against the page. */
 export type DockPlacement = "bottom" | "right";
@@ -37,7 +37,7 @@ export interface ShellOptions {
 }
 
 /**
- * What a host hands the island: exactly these fifteen options, each typed from its source (ADR-QD-245, DVPRE-02).
+ * What a host hands the island: exactly these sixteen options, each typed from its source (ADR-QD-245, DVPRE-02, ADR-QD-247).
  *
  * The role graph's dropped parents and a reading taken elsewhere are not options: the mount resolves the
  * catalogue's roles itself and the preset's `url` is where its reading comes from, so neither is a host's to hand.
@@ -113,6 +113,16 @@ export interface MountDevtoolsOptions {
    * page's own error handling sees it.
    */
   readonly onLoad?: ((outcome: DevtoolsLoad) => void) | undefined;
+  /**
+   * Where the host's policy catalogue lives, so an exported test imports a named policy from it instead of embedding its
+   * JSON: `module` is the specifier the test imports from and `exportName` the catalogue's export there (ADR-QD-247, DVPOL-02).
+   *
+   * Host code, never read from the page's URL, storage or a query string: its two strings are written into the text the
+   * viewer copies, so an `exportName` that is not a plain identifier is refused by the export, which says why. A
+   * `configure` with another value is used by the next export; one already shown keeps its text. Absent, every export
+   * embeds its policy, and a pin made from a named policy cannot be exported.
+   */
+  readonly testExport?: { readonly catalog: TestExportCatalog } | undefined;
 }
 
 /**
@@ -193,6 +203,15 @@ const checkedToggleKey = (key: unknown): void => {
   }
 };
 
+const checkedTestExport = (testExport: unknown): void => {
+  if (!Predicate.isObject(testExport)) return refuse("testExport", "a record with a catalog", testExport);
+  const catalog: unknown = testExport["catalog"];
+  if (!Predicate.isObject(catalog)) return refuse("testExport.catalog", "a record with a module and an exportName", catalog);
+  const { module, exportName } = catalog;
+  if (!(Predicate.isString(module) && module !== "")) refuse("testExport.catalog.module", "a non-empty string", module);
+  if (!(Predicate.isString(exportName) && exportName !== "")) refuse("testExport.catalog.exportName", "a non-empty string", exportName);
+};
+
 /**
  * Throws for an option that can never be right, before anything moves.
  *
@@ -212,6 +231,8 @@ export const validateMountOptions = (options: MountDevtoolsOptions): void => {
   }
   const onLoad: unknown = options.onLoad;
   if (onLoad !== undefined && !Predicate.isFunction(onLoad)) refuse("onLoad", "a function", onLoad);
+  const testExport: unknown = options.testExport;
+  if (testExport !== undefined) checkedTestExport(testExport);
   const shell: unknown = options.shell;
   if (shell === undefined) return;
   if (!Predicate.isObject(shell)) return refuse("shell", "a record", shell);

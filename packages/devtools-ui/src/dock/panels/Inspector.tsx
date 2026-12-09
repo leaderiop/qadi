@@ -15,6 +15,7 @@ import { useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { EvaluationError, Obligation } from "@qadi/core";
 import {
+  ExportSource,
   FAILURE_IS_NOT_A_DENIAL,
   dockText,
   entryKey,
@@ -48,10 +49,13 @@ import type { SubView } from "../../state/InspectorView.ts";
 import { pinAnnouncement } from "../../state/PinsView.ts";
 import { NOT_RECORDED, PAUSE_LABEL, PageControl, RESUME_LABEL, controlOf } from "../../state/PageSession.ts";
 import type { PageSession } from "../../state/PageSession.ts";
+import { entryVerdictWord } from "../../state/TestExportSession.ts";
+import type { TestExportSession } from "../../state/TestExportSession.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
 import { RawJsonPanel } from "./RawJsonPanel.tsx";
+import { TestExportPanel } from "./TestExportPanel.tsx";
 import { TracePanel } from "./TracePanel.tsx";
 import { WhyNotPanel } from "./WhyNotPanel.tsx";
 import { EnvironmentTag, VerdictTag } from "./VerdictTag.tsx";
@@ -67,6 +71,8 @@ export interface InspectorProps {
   readonly focusPanel: () => void;
   /** The page's pause, for an Effect UI host with time travel; absent for every other host, which shows no control. */
   readonly page?: PageSession | undefined;
+  /** Runs the `Test` sub-view's export. */
+  readonly exporter: TestExportSession;
 }
 
 /**
@@ -75,7 +81,7 @@ export interface InspectorProps {
  * `replay in simulator` is absent rather than inert on a row that cannot be replayed: a disabled button on
  * an orphan invites a click that explains nothing, where no button at all is answered by the panel beside it.
  */
-export function Inspector({ model, idBase, announce, focusPanel, page }: InspectorProps): ReactElement {
+export function Inspector({ model, idBase, announce, focusPanel, page, exporter }: InspectorProps): ReactElement {
   const { selection } = useStore(model.dock);
   return (
     <Selected
@@ -86,6 +92,7 @@ export function Inspector({ model, idBase, announce, focusPanel, page }: Inspect
       onReplay={(entry) => model.dock.replay(entry)}
       focusPanel={focusPanel}
       page={page}
+      exporter={exporter}
     />
   );
 }
@@ -98,8 +105,9 @@ function Selected(props: {
   readonly onReplay: (entry: TimelineEntry) => void;
   readonly focusPanel: () => void;
   readonly page: PageSession | undefined;
+  readonly exporter: TestExportSession;
 }): ReactElement {
-  const { model, selection, idBase, announce, onReplay, focusPanel, page } = props;
+  const { model, selection, idBase, announce, onReplay, focusPanel, page, exporter } = props;
   if (selection._tag === "NoSelection") {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-empty">
@@ -126,6 +134,7 @@ function Selected(props: {
       onReplay={onReplay}
       focusPanel={focusPanel}
       page={page}
+      exporter={exporter}
     />
   );
 }
@@ -138,8 +147,9 @@ function Detail(props: {
   readonly onReplay: (entry: TimelineEntry) => void;
   readonly focusPanel: () => void;
   readonly page: PageSession | undefined;
+  readonly exporter: TestExportSession;
 }): ReactElement {
-  const { model, entry, idBase, announce, onReplay, focusPanel, page } = props;
+  const { model, entry, idBase, announce, onReplay, focusPanel, page, exporter } = props;
   const lines = headerLines(entry);
   const [chosen, setChosen] = useState<SubView>(() => defaultSubView(entry));
   const available = useMemo(() => subViewsOf(entry), [entry]);
@@ -205,6 +215,7 @@ function Detail(props: {
             aria-controls={subViewPanelId(idBase)}
             tabIndex={current === view ? 0 : -1}
             onClick={() => setChosen(view)}
+            onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
             onKeyDown={(event) => {
               const next = subViewKey(event.key, view, available);
               if (next === undefined) return;
@@ -230,6 +241,8 @@ function Detail(props: {
           />
         ) : current === "rawJson" ? (
           <RawJsonPanel entry={entry} announce={announce} />
+        ) : current === "test" ? (
+          <EntryExport entry={entry} exporter={exporter} announce={announce} />
         ) : current === "trace" ? (
           <TracePanel model={model} entry={entry} />
         ) : entry._tag === "TimelineDecision" ? (
@@ -240,6 +253,13 @@ function Detail(props: {
       </div>
     </div>
   );
+}
+
+/** The `Test` sub-view: the export of this entry, held by its identity so a re-render asks for it once. */
+function EntryExport(props: { readonly entry: TimelineEntry; readonly exporter: TestExportSession; readonly announce: (text: string) => void }): ReactElement {
+  const { entry, exporter, announce } = props;
+  const source = useMemo(() => ExportSource.Decision({ entry }), [entry]);
+  return <TestExportPanel session={exporter} source={source} verdict={entryVerdictWord(entry)} announce={announce} />;
 }
 
 /**

@@ -18,6 +18,7 @@ import { makeAnnouncer } from "../state/Announcer.ts";
 import { makeChangesSession } from "../state/ChangesSession.ts";
 import { makeGridSession } from "../state/GridSession.ts";
 import { makePointsSession } from "../state/PointsSession.ts";
+import { makeTestExportSession } from "../state/TestExportSession.ts";
 import { TAB_ORDER } from "../state/Tabs.ts";
 import { mountPopover } from "./Popover.tsx";
 import { Dock } from "./Shell.tsx";
@@ -63,6 +64,8 @@ export const dockRenderer: IslandRenderer = {
     const grid = yield* makeGridSession(model.timeline, filters);
     const points = yield* makePointsSession();
     const changes = yield* makeChangesSession(model, points);
+    // The host's catalogue is read when an export starts, so a `configure` that names another is used by the next one.
+    const exporter = yield* makeTestExportSession({ catalog: () => sessions.testExport.getSnapshot()?.catalog });
     const viewport = viewportOf(root);
     const container = yield* Effect.acquireRelease(
       Effect.sync(() => {
@@ -77,7 +80,7 @@ export const dockRenderer: IslandRenderer = {
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);
-        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} points={points} changes={changes} />);
+        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} points={points} changes={changes} exporter={exporter} />);
         return react;
       }),
       (react) => Effect.sync(() => queueMicrotask(() => react.unmount())),

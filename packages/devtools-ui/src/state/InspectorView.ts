@@ -15,9 +15,9 @@ import type { CopyResult } from "../Clipboard.ts";
 import { inOrder } from "./Words.ts";
 
 /** The views the Inspector shows one entry in. */
-export type SubView = "whyNot" | "explanation" | "trace" | "rawJson";
+export type SubView = "whyNot" | "explanation" | "trace" | "rawJson" | "test";
 
-const POSITION: Readonly<Record<SubView, number>> = { whyNot: 0, explanation: 1, trace: 2, rawJson: 3 };
+const POSITION: Readonly<Record<SubView, number>> = { whyNot: 0, explanation: 1, trace: 2, rawJson: 3, test: 4 };
 
 const ORDER: ReadonlyArray<SubView> = inOrder<SubView>(POSITION);
 
@@ -27,6 +27,7 @@ export const SUB_VIEW_LABELS: Readonly<Record<SubView, string>> = Object.freeze(
   explanation: "Explanation",
   trace: "Trace",
   rawJson: "Raw JSON",
+  test: dockText.exportTest.tab,
 });
 
 /** The label of the sub-view tablist. */
@@ -39,11 +40,12 @@ const WITHOUT_WHY_NOT: ReadonlyArray<SubView> = ORDER.filter((view) => view !== 
  *
  * `Why not` exists only for a recorded denial (a trace the decision did not disclose is still one), and is
  * absent rather than disabled for every other entry, so an allow or a failure offers no tab that explains nothing.
+ * `Test` is present for every entry, an orphan and a withheld row included: where there is no test to write it says why.
  */
 export const subViewsOf = (entry: TimelineEntry): ReadonlyArray<SubView> =>
   whyNot(entry)._tag === "NotADenial" ? WITHOUT_WHY_NOT : ORDER;
 
-/** The sub-view a newly selected entry opens on: its first, which is `Why not` for a denial (ADR-QD-246). */
+/** The sub-view a newly selected entry opens on: its first, which is `Why not` for a denial (ADR-QD-246) and never `Test`. */
 export const defaultSubView = (entry: TimelineEntry): SubView => subViewsOf(entry)[0] ?? "explanation";
 
 /**
