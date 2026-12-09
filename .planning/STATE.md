@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 30
+current_plan: 31
 status: executing
-stopped_at: Completed 125-29-PLAN.md
-last_updated: "2026-12-09T06:10:24.080Z"
+stopped_at: Completed 125-30-PLAN.md
+last_updated: "2026-12-09T08:50:38.761Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 0ac38bebba5877ef772341903e8237396c88d236
+state_head: f9f4e349a8b14430dfef79ab9539cf97ae70429b
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 151
+  completed_plans: 152
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 30
+Current Plan: 31
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-29 (the Diff view ends with the replay section: the scope in every result state, the flips with both explanations)
+Last activity: 2026-12-09 — Completed 125-30 (gate 14 runs every published value and the testExport option from the tarball; devtools mutation 91.88, devtools-ui 89.29)
 
-Progress: [██████░░░░] 5/9 phases, 151/156 planned plans executed (phase 125: 29/34)
+Progress: [██████░░░░] 5/9 phases, 152/156 planned plans executed (phase 125: 30/34)
 
 
 ## Performance Metrics
@@ -1209,6 +1209,7 @@ Progress: [██████░░░░] 5/9 phases, 151/156 planned plans exe
 | Phase 125 P27 | 15 min | 3 tasks | 19 files |
 | Phase QD-125 P28 | 25 min | 3 tasks | 27 files |
 | Phase 125 P29 | 11 min | 3 tasks | 10 files |
+| Phase 125 P30 | 130 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2302,6 +2303,7 @@ Progress: [██████░░░░] 5/9 phases, 151/156 planned plans exe
 - [Phase QD-125]: A Recorded DiffQuestion carries its record and policyDiff seeds it before the two evaluations; weakenings stay on replayInput's input
 - [Phase QD-125]: The ten replay types public signatures carry are exported; the surface compare is 81 ADDED lines (the stopped file stays 59)
 - [Phase 125]: 125-29: the replay section stands on the replay session's own state, rendered last in the Diff view; its scope block shows for Empty, Cancelled, RunFailed and Done; the failed line is its own disclosure button; impactReplayText gained runFailed
+- [Phase 125]: 125-30: StructuralChange is type-only so gate 14 compiles it by a typed read; the devtools mutation run disables type checks on packages/devtools/src only (the export goldens are compared byte for byte)
 
 ### Pending Todos
 
@@ -2434,8 +2436,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T06:10:23.029Z
-Stopped at: Completed 125-29-PLAN.md
+Last session: 2026-12-09T08:50:37.926Z
+Stopped at: Completed 125-30-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
