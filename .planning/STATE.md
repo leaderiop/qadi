@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 6
+current_plan: 7
 status: executing
-stopped_at: Completed 125-05-PLAN.md
-last_updated: "2026-12-09T00:44:00.375Z"
+stopped_at: Completed 125-06-PLAN.md
+last_updated: "2026-12-09T00:56:14.226Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 710dc2e8604f5fb4cc5149e252479007f90da04b
+state_head: f6822ba7d64b0d99a638f64db87a65bfaaf60bd0
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 127
+  completed_plans: 128
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 6
+Current Plan: 7
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-09 — Completed 125-05 (pinsText, dockText.pins and the 20 pins names published)
 
-Progress: [██████░░░░] 5/9 phases (56%), 127/156 planned plans executed (phase 125: 5/34)
+Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 128/156 planned plans executed (phase 125: 6/34)
 
 
 ## Performance Metrics
@@ -1185,6 +1185,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 127/156 planned pla
 | Phase 125 P03 | 9 min | 3 tasks | 3 files |
 | Phase 125 P04 | 10min | 3 tasks | 5 files |
 | Phase 125 P05 | 7 min | 3 tasks | 8 files |
+| Phase 125 P06 | 14 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2248,6 +2249,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 127/156 planned pla
 - [Phase 125]: 125-03: PinPolicy and PinOrigin are the schema Type with Data.taggedEnum constructors over it; OtherVersion comes from untrustedDecoder's prepare step; makePin takes the held count and refuses (NotJson) a pin that would not read back from its own stored text
 - [Phase 125]: 125-04: PinsSnapshot names the storage state storage and carries mode; the draft base is tracked in the pin session, ExplorerSession unchanged; draftTally is absent while no draft touches a pin
 - [Phase 125]: pinsText counts an asserted list as passed + failed above zero; the strip's presence and tone stay the view's because PinTally cannot tell a pending asserted pin from a pending unasserted one
+- [Phase 125]: 125-06: a pin is named only by a policy name the host's catalogue declares (never a sighting's derived label); pin commands that grow the list refuse past PIN_TEXT_BOUND with TooLong; the pins agreement member makes 18 comparisons
 
 ### Pending Todos
 
@@ -2380,8 +2382,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T00:43:59.413Z
-Stopped at: Completed 125-05-PLAN.md
+Last session: 2026-12-09T00:56:05.104Z
+Stopped at: Completed 125-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
