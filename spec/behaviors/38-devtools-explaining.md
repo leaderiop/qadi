@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-38                                    |
-> | Revision       | 1.7                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.7 (2026-12-08): The next link names file 39 (CCR-QD-564)<br>1.6 (2026-12-08): BEH-QD-991's variance sentence says the real layer is assignable to the empty one's type, not the reverse (CCR-QD-558)<br>1.5 (2026-12-08): `WhyNotState.Running` keeps the evaluate-all plan and its last result (`evaluateAll`, `evaluated`), so the lists above a remedies run do not move (CCR-QD-558)<br>1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
+> | Change History | 1.8 (2026-12-09): BEH-QD-987 counts five sub-views, Test the fifth, and the dock has nine tabs (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-08): The next link names file 39 (CCR-QD-564)<br>1.6 (2026-12-08): BEH-QD-991's variance sentence says the real layer is assignable to the empty one's type, not the reverse (CCR-QD-558)<br>1.5 (2026-12-08): `WhyNotState.Running` keeps the evaluate-all plan and its last result (`evaluateAll`, `evaluated`), so the lists above a remedies run do not move (CCR-QD-558)<br>1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
 
 _Previous: [37 — The Devtools Presets](./37-devtools-presets.md)_ · _Next: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -1113,7 +1113,7 @@ that happy-dom cannot assert. Specified in ADR-QD-246.
 
 ---
 
-## BEH-QD-987: The inspector has four sub-views and opens on Why not for a Deny
+## BEH-QD-987: The inspector has five sub-views and opens on Why not for a Deny
 
 > **Decision:** [ADR-QD-246](../decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md) ·
 > **Requirement:** DVEXP-01, DVEXP-03, DVEXP-07 ·
@@ -1121,7 +1121,7 @@ that happy-dom cannot assert. Specified in ADR-QD-246.
 
 ```ts
 // packages/devtools-ui/src/state/InspectorView.ts, internal to the island
-export type SubView = "whyNot" | "explanation" | "trace" | "rawJson";
+export type SubView = "whyNot" | "explanation" | "trace" | "rawJson" | "test"; // `test` is ADR-QD-247's (BEH-QD-1003)
 export const subViewsOf: (entry: TimelineEntry) => ReadonlyArray<SubView>; // whyNot first, and only for a recorded denial
 export const defaultSubView: (entry: TimelineEntry) => SubView; // the first available
 export const subViewKey: (key: string, current: SubView, available: ReadonlyArray<SubView>) => SubView | undefined;
@@ -1129,8 +1129,7 @@ export const headerLines: (entry: TimelineEntry) => HeaderLines; // policy line,
 ```
 
 ```
-REQUIREMENT: The inspector MUST hold a labelled nested `tablist` ("Decision views") of `Why not`, `Explanation`, `Trace` and
-             `Raw JSON`, in that order. `Why not` MUST exist only for a recorded denial (a trace the decision did not
+REQUIREMENT: The inspector MUST hold a labelled nested `tablist` ("Decision views") of `Why not`, `Explanation`, `Trace`, `Raw JSON` and `Test`, in that order (`Test` for every entry, which says why where there is no test to write, and never the default, BEH-QD-1003). `Why not` MUST exist only for a recorded denial (a trace the decision did not
              disclose is still one) and MUST be absent, never disabled, for an allow, a failure, a withheld record and an
              orphan; it MUST be the selected view of a denial, and `Explanation` of every other entry. A newly selected entry
              MUST open on its default whatever the reader last chose, because the choice is component state that a selection
@@ -1155,7 +1154,7 @@ header), `packages/devtools-ui/test/dock/InspectorViews.test.ts` (the tablist, t
 its Selection call, the fallback sentence), `packages/devtools-ui/test/ported/Inspector.test.ts`
 (the header and the Explanation view over the new frame), `packages/devtools-ui/test/dock/WhyNotPanel.test.ts` and
 `packages/devtools-ui/test/dock/RemediesAbsent.test.ts` (Why not with and without the grant), and the examples' end-to-end specs
-`examples/plain-page/e2e/a11y.spec.ts` and `examples/plain-page/e2e/isolation.spec.ts` (the dock's eight tabs, and the isolation of its
+`examples/plain-page/e2e/a11y.spec.ts` and `examples/plain-page/e2e/isolation.spec.ts` (the dock's nine tabs, and the isolation of its
 shadow root). Specified in ADR-QD-246.
 
 ---
@@ -1185,7 +1184,7 @@ REQUIREMENT: In the Log, `m` MUST mark the selected row as point A (and clear bo
              the button's reason MUST name what would let it act, in the order a reader meets them: a row, then point A, then a
              row other than point A. A row that is both points MUST read A.
 
-REQUIREMENT: A compare MUST switch to the `Changes` tab and announce the diff. The dock MUST have eight tabs, `Changes` third, and
+REQUIREMENT: A compare MUST switch to the `Changes` tab and announce the diff. The dock MUST have nine tabs (eight until ADR-QD-247 added `Pins`, after `Simulator`), `Changes` third, and
              its count MUST be the changed and omitted questions of the shown diff ("Changes 0" for an empty diff). Its empty
              state MUST explain how to mark, so no panel is blank, and each changed row MUST open its two explanations side by
              side, the flipped node marked in both trees of one policy and the two policies named when they differ. A row
@@ -1203,8 +1202,8 @@ REQUIREMENT: The scope lines MUST state what the diff cannot: the records droppe
 Pinned by `packages/devtools-ui/test/state/PointsSession.test.ts` (the marks, the compare rule, the button reasons, the tags), `packages/devtools-ui/test/state/ChangesSession.test.ts`
 (the diff, the stamps, the cards), `packages/devtools-ui/test/dock/ChangesPanel.test.ts` (the panel: the empty state, the rows, the two trees, the scope lines),
 `packages/devtools-ui/test/dock/LogColumns.test.ts` and `packages/devtools-ui/test/dock/Log.test.ts` (the toolbar, the keys and the tags),
-`packages/devtools-ui/test/state/Tabs.test.ts` and `packages/devtools-ui/test/dock/Shell.test.ts` (the eighth tab and its count) and
-`examples/plain-page/e2e/a11y.spec.ts` (the eight tabs). The `ts` fence stays so, because the behaviour is a DOM structure and key bindings that
+`packages/devtools-ui/test/state/Tabs.test.ts` and `packages/devtools-ui/test/dock/Shell.test.ts` (the `Changes` tab and its count) and
+`examples/plain-page/e2e/a11y.spec.ts` (the nine tabs). The `ts` fence stays so, because the behaviour is a DOM structure and key bindings that
 the model above cannot run. Specified in ADR-QD-246.
 
 ---

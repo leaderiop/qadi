@@ -129,7 +129,7 @@ its own sentences
 [ADR-QD-246](../decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md)).
 The inspector holds four sub-views in a nested tablist, `Why not`, `Explanation`, `Trace` and `Raw JSON`, and
 opens on `Why not` for a recorded denial and on `Explanation` for every other entry
-([BEH-QD-987](../behaviors/38-devtools-explaining.md#beh-qd-987-the-inspector-has-four-sub-views-and-opens-on-why-not-for-a-deny)).
+([BEH-QD-987](../behaviors/38-devtools-explaining.md#beh-qd-987-the-inspector-has-five-sub-views-and-opens-on-why-not-for-a-deny)).
 `Why not` lists the branches that could have allowed, closest first, runs the never-resolved ones through `simulate`
 after a calibration, and shows a verified remedy only to a viewer holding the remedies grant
 ([BEH-QD-972 to BEH-QD-978](../behaviors/38-devtools-explaining.md#beh-qd-972-whynot-answers-a-closed-union-and-lists-every-branch-that-could-have-allowed-measured-branches-before-not-fully-measured-ones-with-blockers-kept-apart)).

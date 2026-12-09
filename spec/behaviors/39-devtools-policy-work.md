@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-39                                    |
-> | Revision       | 1.3                                            |
-> | Effective Date | 2026-12-08                                     |
-> | Status         | Specified                                      |
+> | Revision       | 1.4                                            |
+> | Effective Date | 2026-12-09                                     |
+> | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
+> | Change History | 1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
 
 _Previous: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
@@ -446,8 +446,8 @@ export type ExportedTest = Data.TaggedEnum<{
   Exported: {
     readonly text: string;
     readonly placeholders: ReadonlyArray<ExportPlaceholder>;
-    readonly left: { readonly noExpectation: number; readonly unresolved: number };
-    readonly reproduces: boolean;
+    readonly left: { readonly noExpectation: number; readonly unresolved: number }; // pins a `Pins` export left out, by cause
+    readonly reproduces: boolean; // whether the written question gave the outcome the text asserts
   };
   NotExportable: { readonly reason: NotExportableReason };
 }>;
@@ -458,7 +458,7 @@ export type NotExportableReason =
   | "PolicyUnresolved"
   | "CatalogNameNotIdentifier";
 export interface ExportTestOptions {
-  readonly catalog?: TestExportCatalog;
+  readonly catalog?: TestExportCatalog | undefined;
 }
 export interface TestExportCatalog {
   readonly module: string;
@@ -473,21 +473,56 @@ REQUIREMENT: `exportTest` MUST take an `ExportSource` only: a timeline entry, a 
              projected, and a negative type pin with its positive twin MUST refuse each of them. It MUST read only what the
              record or pin holds: a value the sink's redaction erased MUST stay erased.
 
-REQUIREMENT: The result MUST be `Exported` or `NotExportable`. A withheld record, an obligation-only row, a failed record with no
-             trace, a pin whose policy is unresolved, and a catalogue export name that is not one identifier MUST be
-             `NotExportable` with that reason, and MUST produce no text. `Pins` MUST export only the pins that have an
-             expectation, one `it.effect` each; an asserted pin whose policy is unresolved MUST be left out and counted, and
-             `left` MUST count every pin left out by cause, never silently.
+REQUIREMENT: The result MUST be `Exported` or `NotExportable`, and `NotExportable` MUST produce no text. `Withheld` is a withheld
+             record or one whose resource cannot be encoded; `ObligationOnly` is a timeline entry that is not a decision;
+             `FailedWithoutTrace` is a recorded failure the fixtures cannot give back; `PolicyUnresolved` is a policy that does not
+             encode to JSON, or a pin that names a catalogue policy when the host gave no catalogue (a named pin holds no body);
+             `CatalogNameNotIdentifier` is a catalogue export name that is not one identifier, a reserved word, or one of the
+             template's own names (`stand_in_` and digits included). `Pins` MUST export only the pins that have an expectation,
+             one `it.effect` each in the order given; `left.noExpectation` MUST count the others and `left.unresolved` the
+             asserted pins that gave no case, so nothing is left out silently.
 
-REQUIREMENT: A decision's expectation MUST be its recorded verdict, stated in a comment with its evaluation id. A pin without an
-             expectation MUST NOT be exported by asserting its current badge, because that turns an observation into an
-             assertion silently. `exportTest` MUST run the written question through `simulate` before it answers, and
-             `reproduces` MUST state whether it gave the recorded or expected outcome. The `AgreementFeature` union MUST gain
-             `exportTest`, whose runner asserts a reproducing export's question gives `evaluate`'s outcome.
+REQUIREMENT: A decision's expectation MUST be its recorded verdict, stated in a comment with its evaluation id, and a recorded
+             failure's is "a failure, {tag}". A pin without an expectation MUST NOT be exported by asserting its current badge,
+             because that turns an observation into an assertion silently: a single such pin is written as a case that only
+             checks its question can be evaluated, and says so. `exportTest` MUST run the written question (stand-ins filled)
+             through `simulate` under `Fixtures` with the `deterministic` clock before it answers, and `reproduces` MUST state
+             whether that run gave the outcome the text asserts, every case of a `Pins` export. A pin that names a catalogue
+             policy holds no body, so the export cannot run it, and its case is written with `reproduces` false (BEH-QD-1002).
+             The `AgreementFeature` union MUST gain `exportTest`, whose runner asserts a reproducing export's question gives
+             `evaluate`'s outcome (17 comparisons over the corpus).
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
+```typescript
+import * as Effect from "effect/Effect";
+import { hasRole } from "@qadi/core";
+import { ExportSource, ExportedTest, exportTest } from "@qadi/devtools";
+import type { Pin } from "@qadi/devtools";
 
+const pin: Pin = {
+  id: 1,
+  label: "alice · edit · doc-1",
+  policy: { _tag: "Inline", policy: hasRole("editor") },
+  input: { subject: { id: "alice", roles: ["editor"] }, action: "edit", resource: { id: "doc-1" } },
+  expectation: "Allow",
+  origin: { _tag: "Simulator" },
+};
+
+// One asserted pin is one `it.effect`; the answer says whether the dock's own run gave the asserted outcome.
+export const written = exportTest(ExportSource.Pin({ pin })).pipe(
+  Effect.map((exported) =>
+    ExportedTest.$match(exported, {
+      Exported: ({ reproduces }) => (reproduces ? "reproduces" : "skipped"),
+      NotExportable: ({ reason }) => reason,
+    }),
+  ),
+);
+```
+
+The sources, the refusals, the pins export and the catalogue form are pinned by `packages/devtools/test/model/ExportTest.test.ts`, the
+refusal of a `Question` and a `SimulationQuestion` by `packages/devtools/test/model/ExportTest.tst.ts` (each a
+`NOT_CALLABLE_PIN_BUDGET` row with its positive twin), and the `exportTest` agreement member by
+`packages/devtools/test/agreement/Agreement.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1001: Exported text is an `@effect/vitest` file in house style: the policy through `fromJsonValue` or a declared catalogue, fixtures as `scriptedPort` doubles
@@ -497,12 +532,15 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 > **Invariant:** [INV-QD-492](../invariants.md#inv-qd-492-exported-test-text-holds-no-cast-non-null-assertion-any-or-hascustom-token-and-every-value-in-it-is-a-literal)
 
 ```ts
-// the text `exportTest` writes for one asserted pin, in outline (not compiled here)
+// the text `exportTest` writes for one case, in outline (the committed goldens under packages/devtools/test/exported/ are the real ones)
 // import { describe, expect, it } from "@effect/vitest";
 // import * as Effect from "effect/Effect";
-// import { currentSubjectLayer, evaluate, evaluationEnvironment, fromJsonValue, isAllowed, mergePorts, scriptedPort } from "@qadi/core";
-// describe("pins", () => {
-//   it.effect("alice may edit doc-1", () => Effect.gen(function* () { /* policy, subject, fixtures, assertion */ }));
+// import * as Layer from "effect/Layer";
+// import * as TestClock from "effect/testing/TestClock";
+// import { currentSubjectLayer, evaluate, evaluationEnvironment, fromJsonValue, isAllowed, makeSubject, mergePorts, ... } from "@qadi/core";
+// describe("exported decision", () => {
+//   // Recorded outcome: Allow, from evaluation "ev-1".
+//   it.effect("Allow for alice, edit", () => Effect.gen(function* () { /* policy, ports, subject, run, assertion */ }));
 // });
 ```
 
@@ -515,24 +553,32 @@ REQUIREMENT: The text MUST be an `@effect/vitest` file in house style: `describe
 REQUIREMENT: The policy MUST by default be embedded as a JSON value decoded by core's `fromJsonValue`, so it is the one codec's
              output and a `HasCustom` node appears as data and never as a `hasCustom(` call. When the host names its catalogue
              (`testExport.catalog`) and the policy has a declared name, the text MUST import that catalogue and resolve the policy
-             by name, so the CI test runs against the live policy; the hash it was exported at MUST be a comment. The module
-             specifier MUST be emitted as a `JSON.stringify` literal and the export name MUST match one identifier pattern, else
-             the result is `NotExportable { CatalogNameNotIdentifier }`.
+             by name (`catalog.resolve(catalog.ref("name"))`), so the CI test runs against the live policy; the hash it was
+             exported at MUST be a comment. The module specifier MUST be emitted as a `JSON.stringify` literal and the export name
+             MUST match one identifier pattern, else the result is `NotExportable { CatalogNameNotIdentifier }`.
 
-REQUIREMENT: The subject MUST be `currentSubjectLayer` with the question's subject. Each port the question has fixture rows for MUST
-             be `scriptedPort(port, replyTable(port, [...])).layer`, merged with `mergePorts`, and every other port MUST be its
-             fail-closed default, as `simulate` under `Fixtures` answers it. The run MUST be core's `evaluate` inside
-             `evaluationEnvironment` with the clock `simulate` used, so the case is the dock's run written out. The assertion
-             MUST be the verdict (`isAllowed`) and, for an allow, its visible fields and obligations, as `expect` calls.
+REQUIREMENT: The subject MUST be `currentSubjectLayer(makeSubject({ ... }))` with the question's subject. Each port MUST be the fixture
+             builder core publishes for it over the question's data (`attributeResolverFromRecord`,
+             `relationshipResolverFromEdges`, `decisionHistoryFromEvents`, `signatureHistoryFromSignatures`), merged with
+             `mergePorts`, and the custom predicate port MUST be `CustomPredicateNone`, as `simulate` under `Fixtures` answers
+             them. A recorded failure that one of the five port errors names MUST be written with that port as
+             `scriptedPort(<port>Port, () => PortReply.fail("the recorded port failure")).layer`, the failing port having no
+             stand-in, and any other recorded failure the fixtures cannot give back (a `MissingResource`, for one) is
+             `NotExportable { FailedWithoutTrace }`. The run MUST be core's `evaluate` inside `evaluationEnvironment` with the
+             test clock and the `sinkAndCache` shadow, so the case is the dock's run written out. The assertion MUST be the
+             verdict (`isAllowed`) and, for an allow, its visible fields and obligations, as `expect` calls; a failure is
+             asserted as the error's `_tag`. The evaluation id MUST appear in one comment only.
 
 REQUIREMENT: Committed goldens for a closed set of cases (every leaf tag of the corpus, a composite with fields and an obligation, a
              failing port, an erased resource field, a log row with unseeded grants, a `HasCustom` leaf, the declared-catalogue
              form, and an asserted pins suite) MUST be regenerated by a test and compared byte for byte, and MUST compile, run
-             and pass every house-style test-scope rule, a failing port being a `PortReply.fail` script.
+             and pass every house-style test-scope rule. They are regenerated with
+             `QADI_WRITE_GOLDENS=1 pnpm vitest run --project devtools packages/devtools/test/model/ExportTest.golden.test.ts`.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The goldens (`packages/devtools/test/exported/*.test.ts`, one per case, with `cases.ts` and `catalog.ts`) are compared by
+`packages/devtools/test/model/ExportTest.golden.test.ts`, parsed by `packages/devtools/test/exportedParse.ts`, compiled by `pnpm typecheck`
+and run in the devtools suite, which is what makes the text a test that passes. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1002: An erased or unseeded value is a typed placeholder, a case that does not reproduce is written `it.effect.skip`, and every value is a literal
@@ -544,30 +590,40 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 ```ts
 // packages/devtools/src/model/ExportTest.ts, public from "@qadi/devtools"
 export interface ExportPlaceholder {
-  readonly identifier: string; // `stand_in_1`, `stand_in_2`, ...: one closed prefix and a counter
-  readonly path: string;
-  readonly why: "Erased" | "Unseeded";
+  readonly name: string; // `stand_in_1`, `stand_in_2`, ...: one closed prefix and a counter, in the order the text declares them
+  readonly path: string; // `resource.{key}` when erased; `subject.roles`, `subject.permissions`, `subject.attributes`, `ports.attributes`, `ports.relationships`, `ports.history` or `ports.signatures` when unseeded
+  readonly kind: "Erased" | "Unseeded";
+  readonly json: unknown; // the stand-in's value: "" for an erased field, [] or {} for an unseeded one
 }
 ```
 
 ```
-REQUIREMENT: Every string and value from a record or a pin MUST reach the text only through `JSON.stringify` (a string literal or
-             a JSON value), never interpolated into code, a comment or an identifier. Identifiers MUST be synthesised from the
-             closed alphabet `stand_in_` and a counter. A comment MUST carry no record value; the only free text in comments is
-             the dock's own words. A property test MUST feed hostile strings (quotes, backticks, `${`, `*/`, line and paragraph
-             separators, `</script>`) through every value position and parse the output with TypeScript's parser: the syntax
-             tree MUST hold exactly the template's statements and calls and no `AsExpression`, `NonNullExpression`,
-             `TypeAssertion` or `AnyKeyword` node.
+REQUIREMENT: Every string and value from a record or a pin MUST reach the text only through one emitter (`JSON.stringify`, then the two
+             line separators JSON leaves raw escaped, and the key `__proto__` written as a computed key), never interpolated
+             into code, a comment or an identifier. Identifiers MUST be synthesised from the closed alphabet `stand_in_` and a
+             counter. A comment MUST carry no record value but the evaluation id; the only other free text in comments is the
+             dock's own words. A property test MUST feed hostile strings (quotes, backticks, `${`, `*/`, line and paragraph
+             separators, `</script>`) through every value position and parse the output with TypeScript's parser (the TypeScript 7
+             `unstable/sync` API): the syntax tree MUST hold exactly the template's statements and calls and no `AsExpression`,
+             `NonNullExpression`, `TypeAssertion` or `AnyKeyword` node.
 
 REQUIREMENT: A value the sink's redaction erased (the record's `erased` paths) or a field the replay left unseeded MUST become a
-             top-level `const` before the cases, typed with the stand-in's JSON type, with a doc comment naming the path, why
-             (`Erased` or `Unseeded`) and "replace with the real value". The stand-in MUST be chosen to reproduce the recorded
-             outcome where `simulate` shows it does. Where it does not, the case MUST be written `it.effect.skip` with a comment
-             naming each placeholder to fill, so a pasted file never asserts a guess.
+             top-level `const` before the cases, typed with the stand-in's JSON type, with a comment naming the path, why
+             (`Erased` or `Unseeded`) and "replace with the real value". A decision whose record calibrates (BEH-QD-1010) MUST be
+             written on the seed's input and carry no `Unseeded` placeholder, its erased paths staying `stand_in_{n}`; a decision
+             that does not calibrate MUST carry every unseeded stand-in the replay input lacks, and a pin only those its
+             `unseeded` names that its input does not hold. The written question, stand-ins filled, runs through `simulate`:
+             a case whose run did not give the asserted outcome MUST be written `it.effect.skip` with a comment naming each
+             placeholder to fill, so a pasted file never asserts a guess. `reproduces` is false for such a case, and
+             as built it is false for every pin that names a catalogue policy (`PinPolicy.Named`), whose body the export does
+             not hold and so cannot run: such a pin is exported as a skipped case in the declared-catalogue form.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The hostile-value property is `packages/devtools/test/model/ExportTest.parse.property.test.ts`, the no-leak property (the generative erasing-redaction
+test of Phase 120 extended with `exportTest`: no erased value in the text) is `packages/devtools/test/model/ExportTest.noleak.property.test.ts`,
+and the placeholders, skips and the catalogue form are `packages/devtools/test/model/ExportTest.test.ts` and the goldens
+`packages/devtools/test/exported/erased-resource-field.test.ts`, `packages/devtools/test/exported/unseeded-grants.test.ts` and
+`packages/devtools/test/exported/catalog-form.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1003: Copy as test and Export pins go through the island's one clipboard module, and the `Test` sub-view shows the exact text
@@ -577,30 +633,41 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 > **Invariant:** [INV-QD-493](../invariants.md#inv-qd-493-an-export-reads-only-a-timeline-entry-or-a-pin-never-a-question-or-captured-answers-and-an-erased-value-stays-erased)
 
 ```ts
-// packages/devtools/src/model/ExportTestText.ts, public from "@qadi/devtools"; labels in `dockText.exportTest`
-// `exportTestText`: the leads, the policy-form line, the placeholder lines, "reproduces" and "skipped", "Preparing the test.",
-// the copy results, and each `NotExportableReason`'s sentence
-// packages/devtools-ui/src/state/InspectorView.ts: `SubView` gains "test", placed after "raw"
+// packages/devtools/src/model/ExportTestText.ts, public from "@qadi/devtools"; labels in `dockText.exportTest` ({ tab, copy, select, hide })
+// `exportTestText`: lead, blockName, copyResult("Copied" | "Unavailable" | "Refused"), notExportable(source, reason), reason,
+// placeholder, placeholdersHeading, reproduces, skipped, preparing, embeddedPolicy, declaredPolicy, leftOut({ noExpectation, unresolved })
+// packages/devtools-ui/src/state/InspectorView.ts: `SubView` is "whyNot" | "explanation" | "trace" | "rawJson" | "test"
+// packages/devtools-ui/src/state/TestExportSession.ts: the session that runs `exportTest` for one source at a time
 ```
 
 ```
 REQUIREMENT: "Copy as test" MUST be offered on a pin, on a Log row's Inspector in a fifth sub-view `Test` placed after `Raw JSON`
-             (present for every decision row and an orphan, never selected by default), and as "Export pins" in the Pins tab.
-             The text MUST go through the island's one clipboard module and answer `Copied`, `Unavailable` or `Refused`, each
-             announced in the polite live region, and no file MUST be downloaded.
+             (present for every entry, an orphan included, and never the default view), and as "Export pins" in the Pins tab. The
+             text MUST go through the island's one clipboard module (`Clipboard.ts`' `copyText`) and answer `Copied`,
+             `Unavailable` or `Refused`, each announced in the polite live region, and no file MUST be downloaded.
 
 REQUIREMENT: The text MUST be shown in one selectable preformatted block whose text node is exactly the exported text, with the
              placeholder list above it, the policy-form line, and the reproduces or skipped line. "Select test" MUST select the
-             block and move focus to it. While the export is prepared the block MUST be replaced by "Preparing the test.". A
-             `NotExportable` source MUST render only its sentence, with no buttons and no block. "Copy as test" on an unresolved
-             pin MUST be unavailable with its reason stated.
+             block (`getSelection().selectAllChildren`) and move focus to it, so a page with no Clipboard API can still be copied
+             by hand, and "Hide test" MUST close the block and return focus to the button that opened it. While the export is
+             prepared the block MUST be replaced by "Preparing the test."; a source that could not be prepared MUST read "The
+             test could not be prepared: {reason}". A `NotExportable` source MUST render only its sentence, with no buttons and no
+             block. "Copy as test" on a pin whose policy is not resolved MUST be disabled, described by its reason, and the
+             pin MUST still open in the Simulator. One export block MUST be open at a time in the Pins tab, and removing a pin
+             MUST close its block.
 
 REQUIREMENT: Nothing MUST copy without a user action, the copy MUST happen inside the click, and every sentence MUST be a member of
-             `exportTestText` in `@qadi/devtools`.
+             `exportTestText` in `@qadi/devtools`. The export session holds the host's catalogue as it stood when the export began,
+             so a `configure` naming another catalogue is used by the next export and never rewrites a text already shown, and the
+             host option `testExport` supplies it. "Export pins" MUST be disabled with its reason until a pin has an expectation,
+             and MUST state how many pins it left out.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The sentences are pinned by `packages/devtools/test/model/ExportTestText.test.ts`, the sub-view's place by
+`packages/devtools-ui/test/state/InspectorView.test.ts`, the session by `packages/devtools-ui/test/state/TestExportSession.test.ts`, the block by
+`packages/devtools-ui/test/dock/TestExportPanel.test.ts`, the Pins tab's two actions by `packages/devtools-ui/test/dock/PinsPanel.test.ts` (Copy as test
+and Export pins) and the Inspector's by `packages/devtools-ui/test/dock/InspectorViews.test.ts`; the real-browser case (a pin's export with its catalogue
+text) is `examples/effect-ui-newsroom/e2e/dev/policy-work.spec.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1004: `policyDiff` lists widenings, narrowings and failures apart, from paired evaluations through `simulate`
@@ -612,49 +679,62 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 ```ts
 // packages/devtools/src/model/PolicyDiff.ts, public from "@qadi/devtools"
 export type PolicyDiff = Data.TaggedEnum<{
-  Identical: {}; // the two policies are `Equal`
+  Identical: {}; // the two policies are `Equal`: nothing runs
   Diffed: {
     readonly widenings: ReadonlyArray<DiffRow>;
     readonly narrowings: ReadonlyArray<DiffRow>;
     readonly failures: ReadonlyArray<DiffFailure>;
+    readonly allowedWhereLoadedFailed: number; // failures where the draft allows and the loaded policy failed
     readonly structural: ReadonlyArray<StructuralChange>;
     readonly limits: ReadonlyArray<DiffLimit>;
-    readonly evaluated: number;
+    readonly evaluated: number; // questions evaluated, each under both policies
   };
 }>;
 export const policyDiff: (
   loaded: Policy,
   draft: Policy,
   questions: ReadonlyArray<DiffQuestion>,
-  options?: PolicyDiffOptions,
+  options?: PolicyDiffOptions, // { chunk?, frame?, progress?, limits? }: no source and no clock, so a live source is refused by type
 ) => Effect.Effect<PolicyDiff>;
+// packages/devtools/src/model/OutcomeChange.ts, package-private: the change classes the timeline diff and this diff share
+// (`changesOf`, `changeOf`, `ClassChange`, `sameObligations`, `canonical`, `diffVerdictOfOutcome`); `ChangeKind` is "verdict" | "visibleFields" | "obligations"
 ```
 
 ```
 REQUIREMENT: `policyDiff` MUST run both policies through `simulate` (`Fixtures`, the `deterministic` clock) on every question of a
-             stated set and classify each pair with the timeline diff's change classes, shared and not restated. It MUST be a
-             widening when the loaded outcome is `Deny` and the draft's `Allow`, or both allow and the draft's visible fields are
-             not covered by the loaded ones (core's `FieldLattice`: `!sameVisibleFields(intersectFields(draft, loaded), draft)`),
-             or both allow and the draft drops an obligation the loaded allow carried. A narrowing MUST be the mirror of each.
-             Incomparable field sets MUST be listed in both.
+             stated set and classify each pair with the timeline diff's change classes, shared through `OutcomeChange.ts` and not
+             restated. A row MUST be one class (`kind`: "verdict", "visibleFields" or "obligations") and one branch. It MUST be a
+             widening when the loaded outcome is `Deny` and the draft's `Allow`, or both allow and the draft's visible fields
+             are not covered by the loaded ones (core's `FieldLattice`), or both allow and the draft drops an obligation the
+             loaded allow carried. A narrowing MUST be the mirror of each. Incomparable field sets, and a swapped duty, MUST be
+             listed in both lists.
 
-REQUIREMENT: A pair where either side failed and the other did not MUST be listed under `failures`, a third list. An `Allow` where
-             the loaded policy failed MUST be listed there and counted in the widenings' header as "allowed where the loaded
+REQUIREMENT: A pair where either side failed and the other did not, or both failed with different `_tag`s, MUST be listed under
+             `failures`, a third list (two failures of one tag are no change). An `Allow` where the loaded policy failed MUST be
+             listed there and counted in `allowedWhereLoadedFailed`, shown in the widenings' header as "allowed where the loaded
              policy failed", and MUST NOT be folded into a denial. Identical policies MUST answer `Identical` and run nothing.
+             Rows MUST be ordered by numeric path (`$.2` before `$.10`), then class, then origin (Simulator, Pin, Recorded,
+             Weakening, Synthesised).
 
-REQUIREMENT: Before any run `policyDiffPlan` MUST state the plan ("N questions, 2N evaluations, no I/O"). The `AgreementFeature`
-             union MUST gain `policyDiff`, whose runner re-evaluates every witness with `evaluate` and finds the classification.
-             Two property tests MUST be stated with what they prove: P1, that every pair (question, weakening of it) in the base
-             set on which `evaluate` finds a widening is reported with that subject, the `Edits` sweep being the oracle; and P2,
-             that every single-step policy weakening (drop a part of an `allOf`, add a part to an `anyOf`, replace a role or
+REQUIREMENT: Before any run `policyDiffPlan(questions)` (one parameter) MUST state the plan ("N questions, 2N evaluations, no I/O",
+             with `candidates`, `evaluations`, `omitted` and `causesIO: false`). The `AgreementFeature` union MUST gain
+             `policyDiff`, whose runner re-evaluates every witness with `evaluate` and finds the classification (34 comparisons).
+             Two property tests MUST be stated with what they prove, each a seeded `FastCheck.sample` inside one `it.effect` that
+             names its counterexample rather than shrinking it: P1, that every pair (question, weakening of it) in the base set
+             on which `evaluate` finds a verdict widening is reported with that subject, the `Edits` sweep being the oracle; and
+             P2, that every single-step policy weakening (drop a part of an `allOf`, add a part to an `anyOf`, replace a role or
              permission name with one the base input holds, widen or remove a `fields` restriction, drop an obligation, remove a
-             `Not` around a denied leaf, add a `Permit` row ahead of a `Deny` row) is reported with the remedies grant, verified by
-             `evaluate`, a weakening whose witness `remedyEdits` reports as unsynthesisable being excluded only when the result's
-             limits name it, and the test asserting that naming.
+             `Not` around a denied leaf, add a `Permit` row ahead of a `Deny` row) is reported with the remedies grant, verified
+             by `evaluate`, a weakening whose witness `remedyEdits` reports as unsynthesisable being excluded only when the
+             result's limits name it, and the test asserting that naming. The field and duty classes are covered by P2's
+             `WidenFields` and `DropObligation` weakenings and by the classes test, P1 covering verdict widenings only.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The classification and the failure pairs are pinned by `packages/devtools/test/model/PolicyDiff.test.ts` and
+`packages/devtools/test/model/PolicyDiff.classes.test.ts` (the field and duty classes, both-lists cases), the shared classes by
+`packages/devtools/test/model/OutcomeChange.test.ts`, the properties by `packages/devtools/test/model/PolicyDiff.property.test.ts`
+(with `packages/devtools/test/agreement/arbitraries.ts`), the agreement member by `packages/devtools/test/agreement/Agreement.test.ts`, and the sealed
+run (a real sink and cache and a counting port layer in scope) by `packages/devtools/test/model/PolicyDiff.sealed.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1005: The diff's questions are the known ones and their weakenings, and strengthened questions exist only with the remedies grant
@@ -665,41 +745,49 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 
 ```ts
 // packages/devtools/src/model/PolicyDiff.ts, public from "@qadi/devtools"
-export interface DiffQuestion {
-  readonly input: SimulationInput;
-  readonly from: "Pin" | "Simulator" | "Recorded" | "Synthesised";
-  readonly edits: ReadonlyArray<string>; // the edit labels of a weakening or a strengthening
-}
+export type DiffQuestion =
+  | { readonly from: "Pin" | "Simulator"; readonly input: SimulationInput; readonly subjectId: string }
+  | { readonly from: "Recorded"; readonly input: SimulationInput; readonly subjectId: string; readonly record?: TimelineDecision }
+  | { readonly from: "Weakening"; readonly of: KnownOrigin; readonly input: SimulationInput; readonly subjectId: string }
+  | { readonly from: "Synthesised"; readonly grants: ReadonlyArray<string>; readonly input: SimulationInput; readonly subjectId: string };
 export interface PolicyDiffPlan {
-  readonly questions: number;
-  readonly evaluations: number; // twice the questions
-  readonly omitted: number;
-  readonly bound: number; // DIFF_QUESTION_BOUND = 500, package-private
+  readonly candidates: number; // at most DIFF_QUESTION_BOUND
+  readonly evaluations: number; // twice the candidates
+  readonly omitted: number; // questions beyond the bound, not run
   readonly causesIO: false;
-  readonly sources: { readonly simulator: number; readonly pins: number; readonly recorded: number; readonly synthesised: number };
 }
-export const policyDiffPlan: (questions: ReadonlyArray<DiffQuestion>, bound?: number) => PolicyDiffPlan;
+export const policyDiffPlan: (questions: ReadonlyArray<DiffQuestion>) => PolicyDiffPlan;
+// packages/devtools/src/model/DiffQuestions.ts, package-private: `diffQuestions({ simulator, pins, records, loaded, draft, grant })`
+// answers { questions, limits }; DIFF_QUESTION_BOUND = 500 is exported for tests only
 ```
 
 ```
-REQUIREMENT: The base questions MUST be the Simulator's current question, every pin's question, and the questions replayed from the
-             timeline's records of the loaded policy (`replayInput`, and the replay source's seed once it lands). Their
-             weakenings, `singleEdits(base)`, MUST be added for each, because they reveal nothing the viewer does not hold.
+REQUIREMENT: The base questions MUST be, in this order, the Simulator's current question, every pin's question, and the questions
+             replayed from the timeline's decisions of the loaded policy; a question whose input equals an earlier one is dropped,
+             so the first origin wins. A recorded question MUST carry its `record` and be run on the replay seed (`replaySeed`,
+             BEH-QD-1010) when the seed reproduces the record, and on `replayInput(entry).input` (subject id, action and resource)
+             otherwise; its weakenings stay on `replayInput`'s input. Their weakenings, `singleEdits(base)`, MUST be added for each
+             (`from: "Weakening"`, with `of` the origin of the question weakened), because they reveal nothing the viewer does not
+             hold, and a weakening that changes nothing is dropped.
 
-REQUIREMENT: Strengthened questions, `remedyEdits(draft, base)` and `remedyEdits(loaded, base)` composed as Phase 124 composes them,
-             from each base question and from an empty subject with each observed action and resource, MUST exist only with the
-             remedies grant. Without it none MUST be built or run, the remedy builder MUST NOT be called, and the limits MUST say
-             so; a viewer without the grant MUST see no synthesised subject anywhere, and the diff MUST show no placeholder for the
-             withheld rows. A strengthening built from the loaded policy is a recipe for access, which the remedies permission
-             governs.
+REQUIREMENT: Strengthened questions MUST exist only with the remedies grant. The builder takes the `Granted` member of the grant as
+             its first parameter and is called only from the branch that matched it; without it `remedyEdits` is never called, the
+             limits say so (`StrengtheningWithheld`), and a viewer without the grant sees no synthesised subject anywhere and
+             no placeholder for the withheld rows. With it, `remedyEdits(draft, base)` and `remedyEdits(loaded, base)` MUST be
+             composed as Phase 124 composes them, one question per remedy plus one combined fix per sweep, from each base question
+             and from an empty subject (id `synthesised`) with each observed action and resource; each carries `grants`, the edit
+             labels ("with role contractor"). A strengthening built from the loaded policy is a recipe for access, which the
+             remedies permission governs.
 
-REQUIREMENT: The candidate questions MUST be bounded by `DIFF_QUESTION_BOUND` (500), stated before the run, with `omitted` counted
-             and a `ModelBounds` row stating the bound. The run MUST be sequential, chunked at the model's injected frame, and
-             cancellable (BEH-QD-1014).
+REQUIREMENT: The candidate questions MUST be bounded by `DIFF_QUESTION_BOUND` (500), keeping the first 500 in the order given,
+             stated before the run, with `omitted` counted and a `ModelBounds` row (`diffCandidates`) stating the bound. The run
+             MUST be sequential, chunked at the model's injected frame, and cancellable (BEH-QD-1014).
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The question set is pinned by `packages/devtools/test/model/DiffQuestions.test.ts` (the order, the dedupe, the grant gate, the bound),
+the strengthenings' source path by `packages/devtools/test/model/RemediesPath.test.ts`, and the grant at the island by
+`packages/devtools-ui/test/dock/DiffGrant.test.ts` (an in-process dock reads `Granted`; a URL dock whose remedies route answers 403 reads
+`NotGranted`, builds no strengthening and shows the withheld limit). Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1006: Each widening names the subjects it reaches, known or synthesised, with one witness showing both outcomes
@@ -710,38 +798,37 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 
 ```ts
 // packages/devtools/src/model/PolicyDiff.ts, public from "@qadi/devtools"
+export type KnownOrigin = "Pin" | "Simulator" | "Recorded"; // package-private, as `PolicyDiffOptions` is
 export type AffectedSubject = Data.TaggedEnum<{
-  Known: { readonly subjectId: string; readonly from: "Pin" | "Simulator" | "Recorded" };
+  Known: { readonly subjectId: string; readonly from: KnownOrigin };
   Synthesised: { readonly grants: ReadonlyArray<string> }; // "any subject holding role contractor"
 }>;
-export interface DiffRow {
-  readonly kind: "Verdict" | "Fields" | "Obligation";
-  readonly branch: string; // the path of the outermost node of the draft's trace that newly allows
-  readonly affected: ReadonlyArray<AffectedSubject>;
-  readonly witness: { readonly question: DiffQuestion; readonly loaded: EvaluationOutcome; readonly draft: EvaluationOutcome };
-}
+export type DiffRow = Row; // a module-private class: a row is built only from two outcomes `simulate` returned
+// Row: kind: ChangeKind; path: string (the branch); witness: DiffQuestion; loaded: EvaluationOutcome; draft: EvaluationOutcome; affected: ReadonlyArray<AffectedSubject>
 export interface DiffFailure {
   readonly question: DiffQuestion;
-  readonly failedSide: "Loaded" | "Draft";
-  readonly error: string;
-  readonly other: EvaluationOutcome;
+  readonly loaded: EvaluationOutcome;
+  readonly draft: EvaluationOutcome;
 }
 ```
 
 ```
-REQUIREMENT: Widenings MUST be grouped by the draft branch that newly allows, as the draft's trace names it (the path of the
-             outermost allowing node, through `inspect`; the outermost first when two draft branches allow one witness), so one
-             row is one way in. Each row MUST list the subjects it reaches: `Known { subjectId, from }` for every base question,
+REQUIREMENT: Widenings MUST be grouped by the draft branch that newly allows, as the draft's trace names it (the path of the first
+             allowing branch of an `Any`, the first allowing `Permit` row, a name or a duty, read through `inspect` and its
+             node kinds and so with no policy-walk identifier), so one row is one way in; a row's subjects and witness follow
+             origin order. Each row MUST list the subjects it reaches: `Known { subjectId, from }` for every base question,
              or weakening of one, whose subject the row reaches, and `Synthesised { grants }` described by the edit labels for a
-             strengthened witness. Known subjects MUST come first, in the model's order. Narrowings MUST be grouped the same way
-             under the loaded policy's trace.
+             strengthened witness (a `Synthesised` can appear in a narrowing too). Known subjects MUST come first, in origin
+             order. Narrowings MUST be grouped the same way under the loaded policy's trace.
 
 REQUIREMENT: Each row MUST keep one witness with both outcomes, the two `EvaluationOutcome`s `simulate` returned, so the view opens
-             both explanations side by side. After eight subjects the list MUST say "and {n} more" and disclose the rest.
+             both explanations side by side, each over the trace `simulate` returned. After eight subjects the list MUST say "and
+             {n} more" and disclose the rest.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The grouping, the order of subjects and the witnesses are pinned by `packages/devtools/test/model/PolicyDiff.test.ts` and
+`packages/devtools/test/model/PolicyDiff.classes.test.ts`, the words ("Reaches ..., and {n} more") by
+`packages/devtools/test/model/PolicyDiffText.test.ts`, and the disclosures by `packages/devtools-ui/test/dock/DiffPanel.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1007: A diff's limits are a closed list that is always shown, and no word of the dock says no new access
@@ -753,31 +840,34 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 ```ts
 // packages/devtools/src/model/PolicyDiff.ts, public from "@qadi/devtools"
 export type DiffLimit = Data.TaggedEnum<{
-  QuestionsOnly: { readonly evaluated: number; readonly candidates: number }; // always
+  QuestionsOnly: { readonly evaluated: number; readonly candidates: number }; // on every Diffed
   Omitted: { readonly omitted: number; readonly bound: number };
   StrengtheningWithheld: {}; // no remedies grant
-  Unsynthesisable: { readonly skipped: number; readonly reasons: ReadonlyArray<string> };
+  Unsynthesisable: { readonly skipped: ReadonlyArray<SkippedRemedy> }; // SkippedRemedy: { requirement, reason }
   CustomAnsweredByDefault: {};
-  ClockFixed: {};
+  ClockFixed: {}; // on every Diffed
   NoBase: {};
 }>;
 // packages/devtools/src/model/PolicyDiffText.ts: `policyDiffText`
 ```
 
 ```
-REQUIREMENT: `Diffed.limits` MUST be the closed `DiffLimit` list, always carrying `QuestionsOnly`, in the model's order, and the
-             view MUST show every limit whenever any result is shown, never collapsed. `Omitted` and `StrengtheningWithheld`
-             MUST be toned as a warning because they shrink what was looked at. `CustomAnsweredByDefault` MUST be present when
-             a `HasCustom` leaf answered its fail-closed default under fixtures, `ClockFixed` when time and history leaves were
-             answered at the deterministic clock, and `NoBase` when no known question asked about the policy.
+REQUIREMENT: `Diffed.limits` MUST be the closed `DiffLimit` list, always carrying `QuestionsOnly` and `ClockFixed`, in the order
+             `QuestionsOnly`, `Omitted`, `StrengtheningWithheld` or `Unsynthesisable`, `NoBase`, `CustomAnsweredByDefault`,
+             `ClockFixed`, and the view MUST show every limit whenever any result is shown, never collapsed. `Omitted` and
+             `StrengtheningWithheld` MUST be toned as a warning because they shrink what was looked at. `CustomAnsweredByDefault`
+             MUST be present when a `HasCustom` leaf answered its fail-closed default under fixtures, and `NoBase` when no known
+             question asked about the policy, which `policyDiff` derives from the questions that ran (`diffQuestions` never sets it).
+             `Unsynthesisable` MUST name each skipped remedy and its reason.
 
 REQUIREMENT: An empty widening list MUST read "No widening found among N questions", with the limits under it. The phrase "no new
              access" MUST appear nowhere in the dock's words, and a test over `policyDiffText` MUST pin that. A new limit MUST be
              a full-union edit.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The limits and their order are pinned by `packages/devtools/test/model/PolicyDiff.test.ts` and `packages/devtools/test/model/DiffQuestions.test.ts`, the
+sentences (including the absence of "no new access") by `packages/devtools/test/model/PolicyDiffText.test.ts`, and the tones by
+`packages/devtools-ui/test/state/DiffView.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1008: Structural changes are listed as changed nodes, carry no verdict and cannot be built into a widening
@@ -788,26 +878,28 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 
 ```ts
 // packages/devtools/src/model/PolicyDiff.ts, public from "@qadi/devtools"
-export type StructuralChange = Data.TaggedEnum<{
-  Changed: { readonly path: string; readonly before: string; readonly after: string };
-  Added: { readonly path: string; readonly label: string };
-  Removed: { readonly path: string; readonly label: string };
-}>;
+export interface StructuralChange {
+  readonly path: string;
+  readonly change: "Added" | "Removed" | "Changed";
+}
 ```
 
 ```
-REQUIREMENT: `structural` MUST list the nodes that differ between `explain(loaded)` and `explain(draft)`, aligned by path and read
-             through core's explanation folds, so no identifier `POLICY_WALK_BUDGET` counts is added. A `StructuralChange` MUST
-             have no verdict in its type, its sentences MUST say "changed node", "added node" and "removed node" and never
-             "widening", and the view MUST state that changed nodes describe the text of the two policies and are not verdicts.
-             The list MUST be collapsed by default.
+REQUIREMENT: `structural` MUST list the nodes that differ between the two policies' trees, aligned by path and read through
+             core's explanation folds, so no identifier `POLICY_WALK_BUDGET` counts is added. A one-sided node MUST be
+             `Added` or `Removed` only when its parent is on both sides, so a subtree is one entry at its root, and a condition
+             table row's effect is part of its condition node's words. A `StructuralChange` MUST have no verdict and no node
+             words in its type, only a path and a change; its sentences MUST say "changed node", "added node" and "removed node"
+             and never "widening", and the view MUST state that changed nodes describe the text of the two policies and are
+             not verdicts. The list MUST be collapsed by default.
 
 REQUIREMENT: A `DiffRow` that claims a widening MUST be buildable only from two `EvaluationOutcome`s that `simulate` returned, in
-             the runner's module, so a structural difference cannot be presented as one.
+             the runner's module (the row class is module-private), so a structural difference cannot be presented as one.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The alignment is pinned by `packages/devtools/test/model/PolicyDiff.structural.test.ts`, the sealed row by
+`packages/devtools/test/model/PolicyDiff.sealed.test.ts`, the words by `packages/devtools/test/model/PolicyDiffText.test.ts`, and the collapsed list by
+`packages/devtools-ui/test/dock/DiffPanel.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1009: The `Diff` view of the Policies tab shows the plan, the run, the three lists, the changed nodes and the limits
@@ -818,44 +910,87 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 
 ```ts
 // packages/devtools/src/model/PolicyDiffSession.ts, public from "@qadi/devtools"; `DockModel.policyDiff` is one
+export type DiffBase = Data.TaggedEnum<{
+  Draft: { readonly name: string | undefined; readonly hash: string | undefined; readonly how: DraftOrigin }; // "Pasted" | "Simplified"
+  Revisions: { readonly name: string; readonly older: string; readonly newer: string; readonly earlier: ReadonlyArray<string> };
+}>;
 export type PolicyDiffState = Data.TaggedEnum<{
   Unavailable: {}; // no draft and no second revision
-  Planned: { readonly plan: PolicyDiffPlan };
-  Running: { readonly done: number; readonly total: number };
-  Finished: { readonly diff: PolicyDiff };
-  Cancelled: { readonly partial: PolicyDiff };
-  Failed: { readonly error: string };
+  Identical: { readonly base: DiffBase };
+  Planned: { readonly base: DiffBase; readonly plan: PolicyDiffPlan; readonly questions: QuestionSources };
+  Running: { readonly base: DiffBase; readonly plan: PolicyDiffPlan; readonly done: number; readonly total: number };
+  Cancelled: { readonly base: DiffBase; readonly partial: DiffResult | undefined; readonly done: number; readonly total: number };
+  Done: { readonly base: DiffBase; readonly diff: DiffResult };
+  RunFailed: { readonly base: DiffBase; readonly error: string }; // error is "Defect"
 }>;
 export interface PolicyDiffSession extends ReadableStore<PolicyDiffState> {
   readonly run: () => void;
   readonly stop: () => void;
+  readonly compareWith: (hash: string) => void; // an earlier revision of the same name
+  readonly policies: () => { readonly loaded: Policy; readonly draft: Policy } | undefined;
 }
-// packages/devtools/src/model/ExplorerSession.ts: `ExplorerView` gains "Diff"
+// packages/devtools/src/model/ExplorerSession.ts: `ExplorerView` is "Tree" | "Json" | "Diff"; `Showing` carries `diffAvailable`
+// packages/devtools/src/model/PolicyDiffText.ts: `policyDiffText` (and `cancelledAnnouncement`: "Diff cancelled. The lists are partial.")
 ```
 
 ```
 REQUIREMENT: `ExplorerView` MUST gain `"Diff"`, shown as a `Tree | JSON | Diff` segment, `Diff` available only while the explorer
-             holds a draft or the catalogue holds a second revision of the policy (then the older is the loaded one). While it is
-             unavailable the segment MUST carry its reason in words, beside the segment and as its description. When a draft is
-             dropped while `Diff` is shown, the model MUST return the view to `Tree`.
+             holds a draft or the catalogue holds a second revision of the policy (`diffAvailable`; then the older is the loaded
+             one, chosen with "Compare with", which reads `DiffBase.Revisions.earlier`). Only a catalogue-declared or labelled root
+             can have two revisions. While it is unavailable the segment MUST carry its reason in words, beside the segment and as
+             its description. When a draft is dropped while `Diff` is shown, the model MUST return the view to `Tree`, and
+             `Diff` does nothing while `diffAvailable` is false.
 
 REQUIREMENT: The view MUST read, top to bottom: the base line, the plan sentence before the run and never after, `Run the diff`, the
              summary, the Widenings, Narrowings and Failures lists with counts and a "partial" tag when cancelled, the changed
              nodes, and the limits. Opened, a row's disclosure MUST show the loaded and the draft explanation side by side, each
-             over the trace `simulate` returned. One run MUST be in flight, a cancelled run MUST say its lists are partial, and a
-             failed run MUST say so, change nothing and leave the button to run again.
+             over the trace `simulate` returned. One run MUST be in flight; while `Cancelled.partial` is not yet read the view
+             MUST show counts and no list, never empty lists; a cancelled run MUST say its lists are partial, and a failed
+             run MUST say so, change nothing and leave the button to run again. The session builds `Cancelled.partial` from a
+             second chunked run over the finished prefix.
 
-REQUIREMENT: A change of the draft while results are shown MUST return the session to its planned state and discard the results,
-             interrupting a running run. Focus MUST move to the summary when a run completes.
+REQUIREMENT: A change of the draft, the base or the questions' inputs while results are shown MUST return the session to its planned
+             state and discard the results, interrupting a running run. Focus MUST move to the summary when a run completes
+             from a press in the panel, which also announces it. Every sentence MUST be a member of `policyDiffText` or
+             `dockText.diff`; the island paints them.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
+```typescript
+import * as Effect from "effect/Effect";
+import { anyOf, hasRole } from "@qadi/core";
+import { PolicyDiff, policyDiff, policyDiffPlan, policyDiffText } from "@qadi/devtools";
+import type { DiffQuestion } from "@qadi/devtools";
 
+// The loaded policy lets admins in; the draft adds editors. One known question: alice, an editor, editing.
+const loaded = hasRole("admin");
+const draft = anyOf([hasRole("admin"), hasRole("editor")]);
+const questions: ReadonlyArray<DiffQuestion> = [
+  { from: "Simulator", subjectId: "alice", input: { subject: { id: "alice", roles: ["editor"] }, action: "edit" } },
+];
+
+// What the panel says before the run: the cost, and that nothing reaches a host's stores.
+export const beforeRun = policyDiffText.plan(policyDiffPlan(questions));
+
+// After it, from the closed result alone: alice is let in by the draft and not by the loaded policy.
+export const afterRun = policyDiff(loaded, draft, questions).pipe(
+  Effect.map((diff) =>
+    PolicyDiff.$match(diff, {
+      Identical: () => policyDiffText.identical,
+      Diffed: ({ widenings, narrowings, failures, evaluated }) =>
+        policyDiffText.summary({ widenings: widenings.length, narrowings: narrowings.length, failures: failures.length, evaluated }),
+    }),
+  ),
+);
+```
+
+The session is pinned by `packages/devtools/test/model/PolicyDiffSession.test.ts` and `packages/devtools/test/model/DockModel.diff.test.ts`, the chunking by
+`packages/devtools/test/model/ChunkedRun.test.ts`, the explorer's view by `packages/devtools/test/model/ExplorerSession.test.ts`, the layout by
+`packages/devtools-ui/test/state/DiffView.test.ts`, the panel by `packages/devtools-ui/test/dock/DiffPanel.test.ts` and
+`packages/devtools-ui/test/ported/PolicyExplorer.test.ts` (the segment), and the toolbar's one-line height in a real browser by
+`examples/plain-page/e2e/policies-toolbar.spec.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1010: The replay source seeds a record from its recorded leaf verdicts and refuses a record it cannot honestly seed
-
-Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
@@ -864,37 +999,53 @@ Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's d
 ```ts
 // packages/devtools/src/model/ReplaySeed.ts, public from "@qadi/devtools"
 export type ReplaySeed = Data.TaggedEnum<{
-  Calibrated: { readonly input: SimulationInput };
+  Calibrated: { readonly input: SimulationInput; readonly recorded: Decided; readonly entry: TimelineDecision };
   Unreplayable: { readonly reason: UnreplayableReason };
 }>;
-export const replaySeed: (entry: TimelineEntry) => Effect.Effect<ReplaySeed>;
+export type UnreplayableReason = Data.TaggedEnum<{
+  Withheld: {};
+  RecordedFailure: {};
+  Erased: {};
+  DoesNotReproduce: {};
+  UnrecordedLeaf: { readonly count: number }; // only a draft run can add it (BEH-QD-1011)
+}>;
+export const replaySeed: (entry: TimelineDecision) => Effect.Effect<ReplaySeed>; // narrow a TimelineEntry on its _tag first
+// package-private: CalibratedSeed, REPLAY_OPTIONS (Fixtures and the deterministic clock), leavesWhere, recordedLeavesOf
 ```
 
 ```
 REQUIREMENT: The replay source MUST seed a `Decided` record with policy P, trace T, action and resource in two steps: a base seed
              (the record's subject id, action and resource, with no roles, permissions, attributes or fixture rows), then, for every
-             leaf of P whose node in T is `Allowed`, the edit `remedyEdits` would build for that requirement composed onto the
-             seed. A `Denied` or `NeverResolved` leaf MUST get no edit, and a requirement with no edit (unsynthesisable, a custom
-             predicate, a leaf under `Not` or a deny row) MUST leave the seed short, calibration then deciding.
+             leaf of P whose node in T is `Allowed`, the edit `remedyEdits` builds for that requirement (found by its path,
+             `remediesByPath`) composed onto the seed. A `Denied` or `NeverResolved` leaf MUST get no edit, and a requirement
+             with no edit (unsynthesisable, a custom predicate, a leaf under `Not` or a deny row) MUST leave the seed short,
+             calibration then deciding.
 
-REQUIREMENT: A `Withheld` record, a recorded failure, and a record with an erased resource field or an erased subject id MUST be
-             refused before any run, and a record of another revision of the draft's base name MUST NOT be in the replayed set.
-             The source MUST add no policy walk of its own: the requirement enumeration stays in `Remedies.ts`, which gains the
-             requirement's path, and every verdict MUST be a return of `simulate`.
+REQUIREMENT: A `Withheld` record (`Withheld`), a recorded failure (`RecordedFailure`), and a record whose redaction erased any of
+             the input (`Erased`, an erased resource field or an erased subject id) MUST be refused before any run, so such a
+             record costs no evaluation. A record whose seed was run is `Calibrated` only when `simulate(P, seed)` under
+             `Fixtures` and the `deterministic` clock gives a trace whose `diffTraces` against the recorded one is empty and whose
+             change classes agree, and a run that fails is not a reproduction; otherwise it MUST be `Unreplayable { DoesNotReproduce
+             }`. The source MUST add no policy walk of its own (it counts none for `POLICY_WALK_BUDGET`): the requirement
+             enumeration stays in `Remedies.ts`, which gained the requirement's path, and every verdict MUST be a return of
+             `simulate`.
 
-REQUIREMENT: The source MUST ship only if the pre-registered spike passes S1 to S5 (ADR-QD-247, "Pre-registered criteria"); a miss
-             MUST stop back to the owner and this section and BEH-QD-1011 to BEH-QD-1014 MUST then be marked stopped, not
-             rewritten. Once the source lands, a pin or an export made from a Log row MUST use `replaySeed(entry)` when the record
-             calibrates and `replayInput` otherwise, and the diff's base questions from records MUST be seeded inputs.
+REQUIREMENT: The source shipped as the spike measured it, by the owner's decision ([ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md), "Owner decision"), though the spike's
+             verdict read `stops`: a recorded decision cannot say that a port answered nothing, so every denied `HasRelationship`
+             or `HasActed` record and every `HasNotActed` record does not reproduce and MUST read `DoesNotReproduce`; an `Allowed` `HasRelationship` or `HasActed` record reproduces and is
+             answered. No tag dispatch forces those records unreplayable, and none MUST be added: the reason is the measurement's.
+             Once the source landed, a pin or an export made from a Log row MUST use `replaySeed(entry)` when the record
+             calibrates and `replayInput` otherwise (BEH-QD-994, BEH-QD-1002), and the diff's base questions from records MUST
+             be seeded inputs (BEH-QD-1005).
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built, or marks it stopped.
-
+The refusals, the calibration and the measured reach are pinned by `packages/devtools/test/model/ReplaySeed.test.ts`, the pin that is
+created at once and upgraded under its id when the seed calibrates by `packages/devtools/test/model/ReplaySeedUpgrade.test.ts`, and the
+requirement path by `packages/devtools/test/model/RemediesPath.test.ts`; the replay fixtures are `packages/devtools/test/replayFixtures.ts`.
+Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1011: Replay calibrates every record first and runs the draft only on records whose seed reproduces the recorded decision
-
-Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
@@ -902,45 +1053,47 @@ Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's d
 
 ```ts
 // packages/devtools/src/model/ImpactReplay.ts, public from "@qadi/devtools"
+export interface ReplayBase {
+  readonly policy: Policy;
+  readonly declared?: Readonly<Record<string, Policy>> | undefined; // the catalogue's declared policies, which name the base
+}
 export interface ImpactReplayPlan {
-  readonly name: string;
-  readonly hash: string;
-  readonly records: number; // Y: the base revision's decisions in the timeline now
+  readonly name: string; // the declared name, else the policy's label: a display string, never an identity
+  readonly hash: string | undefined;
+  readonly records: number; // Y: the timeline's decisions of the base revision now
   readonly otherRevisions: number; // counted and named, not replayed
   readonly maxEvaluations: number; // at most twice Y
   readonly causesIO: false;
+  readonly entries: ReadonlyArray<TimelineDecision>; // the Y decisions
 }
-export const impactReplayPlan: (draftBase: PolicyRef, entries: ReadonlyArray<TimelineEntry>) => ImpactReplayPlan;
-export const impactReplay: (
-  draft: Policy,
-  entries: ReadonlyArray<TimelineEntry>,
-  options?: ImpactReplayOptions,
-) => Effect.Effect<ImpactReplayReport>;
+export const impactReplayPlan: (base: ReplayBase, entries: ReadonlyArray<TimelineEntry>) => ImpactReplayPlan;
+export const impactReplay: (draft: Policy, plan: ImpactReplayPlan, options?: ImpactReplayOptions) => Effect.Effect<ImpactReplayReport>;
+// ImpactReplayOptions: { chunk?, frame?, progress?: (pass: ReplayPass, done, total) => void }; ReplayPass is "Calibration" | "Replay"
 ```
 
 ```
-REQUIREMENT: Calibration MUST run first, as its own pass: pass one seeds and calibrates every record in Y, chunked, and the view
-             MUST show "{x} of {y} reproduce" before any draft runs; pass two MUST run the draft over the calibrated records only.
-             A record MUST be calibrated only when `simulate(P, seed)` under `Fixtures` and the `deterministic` clock gives a
-             trace whose `diffTraces` against the recorded one is empty and whose change classes (verdict, visible fields,
-             obligations) agree; otherwise it MUST be `Unreplayable { DoesNotReproduce }`. A cancelled pass one MUST run no draft.
+REQUIREMENT: Calibration MUST run first, as its own pass: pass one seeds and calibrates every record in Y (`replaySeed`), chunked, and
+             the view MUST show "{x} of {y} reproduce" before any draft runs; pass two MUST run the draft over the calibrated
+             records only. A record that does not reproduce MUST be `Unreplayable { DoesNotReproduce }` (or the refusal
+             `replaySeed` gave). An interrupted run yields no report, and an interruption in pass one runs no draft.
 
-REQUIREMENT: Y MUST be the timeline's decision records whose policy is `Equal` to the draft's base (by `policyHashOf`). Records of
-             the same name under another hash MUST be counted and named, not replayed, so a flip is the draft's and not an earlier
-             deploy's; obligation records and orphans are not decisions and are not in Y.
+REQUIREMENT: Y MUST be the timeline's decision records whose policy has the base's hash (`policyHashOf`; `Equal` when either has no
+             hash). Records of the same name under another hash MUST be counted in `otherRevisions` and named, not replayed, so a
+             flip is the draft's and not an earlier deploy's; obligation records and orphans are not decisions and are in
+             neither count. `otherRevisions` is zero for an unnamed policy.
 
-REQUIREMENT: The draft run `simulate(D, seed)` MUST consult only leaves the recorded trace evaluated, `HasAction` leaves, and
-             `HasResourceAttribute` leaves of a record that erased nothing; an unrecorded leaf MUST make the record
-             `Unreplayable { UnrecordedLeaf { count } }`, because its answer under the seed would be a guess.
+REQUIREMENT: The draft run `simulate(D, seed)` under `Fixtures` MUST consult only leaves the recorded trace evaluated, `HasAction` leaves,
+             and `HasResourceAttribute` leaves (the record's resource is kept whole, since an erased one was refused): a leaf the
+             draft evaluated that the record never answered MUST make the record `Unreplayable { UnrecordedLeaf { count } }`,
+             because its answer under the seed would be a guess.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built, or marks it stopped.
-
+The plan, the two passes and the draft rule are pinned by `packages/devtools/test/model/ImpactReplay.test.ts`, the sealed run (a real
+sink and cache and a counting port layer) by `packages/devtools/test/model/ImpactReplay.sealed.test.ts`, and the model's `impactReplay` store by
+`packages/devtools/test/model/DockModel.replay.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1012: A replay answers `Same`, `Changed`, `Unreplayable` or `Failed` for each record, and a failure is never a denial
-
-Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
@@ -949,39 +1102,36 @@ Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's d
 ```ts
 // packages/devtools/src/model/ImpactReplay.ts, public from "@qadi/devtools"
 export type ReplayResult = Data.TaggedEnum<{
-  Same: {};
-  Changed: { readonly kind: ChangeKind; readonly before: EvaluationOutcome; readonly after: EvaluationOutcome };
-  Unreplayable: { readonly reason: UnreplayableReason };
-  Failed: { readonly error: string };
+  Same: { readonly evaluationId: string };
+  Changed: { readonly evaluationId: string; readonly kind: ChangeKind; readonly before: Decided; readonly after: Decided };
+  Unreplayable: { readonly evaluationId: string; readonly reason: UnreplayableReason };
+  Failed: { readonly evaluationId: string; readonly error: EvaluationError };
 }>;
-export type UnreplayableReason = Data.TaggedEnum<{
-  Withheld: {};
-  RecordedFailure: {};
-  Erased: {};
-  DoesNotReproduce: {};
-  UnrecordedLeaf: { readonly count: number };
-}>;
+// package-private: replayAgainst(calibrated, draft), one draft against one calibrated record
 ```
 
 ```
-REQUIREMENT: Each record MUST get exactly one `ReplayResult`, and `UnreplayableReason` MUST be closed (a new reason is a full-union
-             edit). `Same` and `Changed` MUST be answered only for a calibrated record whose draft run consulted only recorded or
-             record-determined leaves; `Changed` MUST classify by the timeline diff's change classes. A `Failed` result MUST be
-             neither `Same` nor a denial, and the view MUST say "a failure is not a denial".
+REQUIREMENT: Each record MUST get exactly one `ReplayResult`, carrying its evaluation id, and `UnreplayableReason` MUST be closed (a
+             new reason is a full-union edit). `Same` and `Changed` MUST be answered only for a calibrated record whose draft run
+             consulted only recorded or record-determined leaves (BEH-QD-1011); `Changed` MUST classify by the first of the
+             timeline diff's change classes in which the two outcomes differ, with `before` and `after` the two `Decided`
+             values. A `Failed` result, whose `error` is the `EvaluationError`, MUST be neither `Same` nor a denial, and the view
+             MUST say "a failure is not a denial".
 
-REQUIREMENT: The list MUST hold `Changed` rows only, each opening the recorded explanation and the draft's side by side, bounded by
-             `REPLAY_FLIP_BOUND` (200) with the omitted count stated; the counts MUST stay exact. `Unreplayable` MUST be counted
-             by reason and `Failed` counted, each with a disclosure of evaluation ids. The `AgreementFeature` union MUST gain
-             `impactReplay`, whose runner is the spike's S1 comparison over the corpus, kept as a permanent test.
+REQUIREMENT: The list MUST hold `Changed` rows only (`flips`), in record order, each opening the recorded explanation and the draft's
+             side by side, bounded by `REPLAY_FLIP_BOUND` (200) with `omittedFlips` stated; the counts MUST stay exact.
+             `Unreplayable` MUST be counted by reason, in a fixed reason order and with a reason no record had absent, and
+             `Failed` counted, each with a disclosure of evaluation ids. The `AgreementFeature` union MUST gain `impactReplay`,
+             whose runner is the spike's S1 comparison over the corpus, kept as a permanent test (22 comparisons: 4 `Same`, 18
+             `Changed`), and no answer MUST differ from `evaluate`'s.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built, or marks it stopped.
-
+The answers are pinned by `packages/devtools/test/model/ImpactReplay.test.ts` and the agreement member by `packages/devtools/test/agreement/Agreement.test.ts`
+(`packages/devtools/test/agreement/runners.ts`); the list and its disclosures by `packages/devtools-ui/test/dock/ReplaySection.test.ts` and
+`packages/devtools-ui/test/state/ReplayView.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1013: A replay's summary always shows replayed X of Y, the window, the drops, the other revisions and the timeline's retention
-
-Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
@@ -991,70 +1141,112 @@ Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's d
 // packages/devtools/src/model/ImpactReplay.ts, public from "@qadi/devtools"
 export interface ImpactReplayReport {
   readonly plan: ImpactReplayPlan;
-  readonly replayed: number; // X
-  readonly reproduced: number;
+  readonly calibrated: number; // the records whose seed reproduced: the x of "x of y reproduce"
   readonly same: number;
   readonly changed: number;
-  readonly unreplayable: ReadonlyArray<{ readonly reason: UnreplayableReason; readonly evaluationIds: ReadonlyArray<string> }>;
-  readonly failed: ReadonlyArray<string>;
+  readonly unreplayable: ReadonlyArray<{ readonly reason: UnreplayableReason["_tag"]; readonly evaluationIds: ReadonlyArray<string> }>;
+  readonly failed: ReadonlyArray<string>; // the evaluation ids whose draft run failed
   readonly flips: ReadonlyArray<ReplayResult>; // `Changed` only, at most REPLAY_FLIP_BOUND
   readonly omittedFlips: number;
-  readonly window?: { readonly first: number; readonly last: number }; // the records' own clocks
-  readonly drops: DropTotal; // Exactly or AtLeast, from the DropLedger
-  readonly retained: number; // the newest N the timeline holds
+  readonly window: ReplayWindow | undefined; // { first, last, environments } over the calibrated records
+  readonly byEnvironment: ReadonlyArray<ReplayEnvironment>; // { environment, of, replayed, first, last }: one clock per environment
 }
+// packages/devtools/src/model/ImpactReplaySession.ts: ReplayScope = { drops: DropTotal; retained: number }, captured at run start
+// packages/devtools/src/model/ImpactReplayText.ts: `impactReplayText` (heading, plan, nothingToReplay, calibrating, replaying, cancelled,
+// runFailed(error), calibration, summary, scopeHeading, scope.{replayed, drops, otherRevisions, retention, unreplayable, reason, failed},
+// flip.{question, change, evaluation, omitted})
 ```
 
 ```
-REQUIREMENT: Whatever the counts, including an empty, cancelled or zero result, the summary MUST show "replayed {x} of {y} recorded
-             decisions of {name} (revision {hash})", the window between the first and last record on the records' own clocks
-             (omitted when nothing was replayed), the drop total (`Exactly` or `AtLeast`, never "0" when the count is unknown), the
-             records of other revisions not replayed, and "the timeline holds the newest {n} records; older decisions are not in
-             this replay". The share changed MUST be `Changed / (Same + Changed)` shown with both numbers and one decimal, and with
-             none changed MUST read "No recorded decision changed among {s} compared.".
+REQUIREMENT: Whatever the counts, including an empty, cancelled, failed or zero result, the summary MUST show "replayed {x} of {y}
+             recorded decisions of {name} (revision {hash})", one line per environment of the plan's records with its window on that
+             environment's own clock (the window only when something of it was replayed; a remote clock is not the page's, so
+             two environments are never one window), the drop total (`Exactly` or `AtLeast`, never "0" when the count is
+             unknown, from the `DropLedger` as it stood when the run began), the records of other revisions not replayed
+             (absent at zero), and "the timeline holds the newest {n} records; older decisions are not in this replay". The share
+             changed MUST be `Changed / (Same + Changed)` shown with both numbers, and with none changed MUST read "No recorded
+             decision changed among {s} compared.". An empty, cancelled or failed run MUST read one windowless line (a
+             cancelled run's: the records replayed of the plan's).
 
 REQUIREMENT: The sentence MUST state the work before the run and never after it ("at most 2Y evaluations, no I/O"), and times MUST
-             be labelled as the records' own clocks, because a remote clock is not the page's. Every sentence MUST be a member of
-             `impactReplayText` in `@qadi/devtools`.
+             be labelled as the records' own clocks (formatted `HH:MM:SS` in the page's zone by the view). Every sentence MUST be a
+             member of `impactReplayText` in `@qadi/devtools`. The section MUST render whenever replay is not `Unavailable`, in the
+             `Diff` view after its limits, and read the draft from the explorer (`Showing` with the draft shown); with no
+             recorded decision of the base it MUST read "The timeline holds no decision of {name} to replay." with the scope and no
+             run button. A flip's question parts MUST come from `report.plan.entries` by evaluation id. The scope block MUST show for
+             `Empty`, `Cancelled`, `RunFailed` and `Done`, not for `Planned` or a run in flight.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built, or marks it stopped.
+```typescript
+import { hasRole } from "@qadi/core";
+import { impactReplayPlan, impactReplayText } from "@qadi/devtools";
 
+// A timeline holding no decision of the base policy has nothing to replay, and says so before any run.
+const plan = impactReplayPlan({ policy: hasRole("editor") }, []);
+
+export const nothing = impactReplayText.nothingToReplay({ name: plan.name, hash: plan.hash });
+
+// The scope sentence that stays on screen: what the timeline no longer holds.
+export const retention = impactReplayText.scope.retention(1_000);
+```
+
+The words are pinned by `packages/devtools/test/model/ImpactReplayText.test.ts` (an empty result, a cancelled result and an `AtLeast` drop
+total included) and the section by `packages/devtools-ui/test/dock/ReplaySection.test.ts` and `packages/devtools-ui/test/state/ReplayView.test.ts`
+(never a literal time; the replayed line carries the page zone's `HH:MM:SS`), and the real-browser run in the newsroom by
+`examples/effect-ui-newsroom/e2e/dev/policy-work.spec.ts` (`Replayed`). Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1014: Replay and the diff run in chunks off the paint path through one runner, and Stop interrupts with the partial counts labelled
-
-Stopped at the replay-source spike (ADR-QD-247, Measured); pending the owner's decision.
 
 > **Decision:** [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md) ·
 > **Requirement:** DVPOL-04 ·
 > **Invariant:** [INV-QD-491](../invariants.md#inv-qd-491-pins-the-diff-and-replay-evaluate-only-through-simulate-under-fixtures-no-host-port-is-reached-and-no-sink-or-cache-is-written), [INV-QD-495](../invariants.md#inv-qd-495-a-replay-answers-same-or-changed-only-for-a-calibrated-record-whose-draft-consulted-only-recorded-or-record-determined-leaves-and-its-summary-always-shows-x-of-y-the-window-and-the-drops)
 
 ```ts
-// packages/devtools/src/model/ChunkedRun.ts, package-private: one function, two callers (the diff and the replay)
+// packages/devtools/src/model/ChunkedRun.ts, package-private: `runChunked`, one function, two callers (the diff and the replay), `ChunkProgress` = (done, total) => void
 // packages/devtools/src/model/ImpactReplaySession.ts, public from "@qadi/devtools"; `DockModel.impactReplay` is one
 export type ImpactReplayState = Data.TaggedEnum<{
-  Planned: { readonly plan: ImpactReplayPlan };
-  Calibrating: { readonly done: number; readonly total: number };
-  Replaying: { readonly reproduced: number; readonly done: number; readonly total: number };
-  Finished: { readonly report: ImpactReplayReport };
-  Cancelled: { readonly pass: "Calibration" | "Replay"; readonly done: number; readonly total: number; readonly partial: ImpactReplayReport };
+  Unavailable: {};
+  Empty: { readonly plan: ImpactReplayPlan; readonly scope: ReplayScope };
+  Planned: { readonly plan: ImpactReplayPlan; readonly scope: ReplayScope };
+  Calibrating: { readonly plan: ImpactReplayPlan; readonly scope: ReplayScope; readonly done: number; readonly total: number };
+  Replaying: { readonly plan: ImpactReplayPlan; readonly scope: ReplayScope; readonly calibrated: number; readonly done: number; readonly total: number };
+  Cancelled: {
+    readonly plan: ImpactReplayPlan;
+    readonly scope: ReplayScope;
+    readonly pass: ReplayPassName; // "calibration" | "replay"
+    readonly done: number;
+    readonly total: number;
+    readonly partial: ReplayPartial; // { calibrated: number | undefined; replayed: number }
+  };
+  Done: { readonly report: ImpactReplayReport; readonly scope: ReplayScope };
+  RunFailed: { readonly plan: ImpactReplayPlan; readonly scope: ReplayScope; readonly error: string }; // "Defect"
 }>;
+export interface ImpactReplaySession extends ReadableStore<ImpactReplayState> {
+  readonly run: () => void;
+  readonly stop: () => void;
+}
 ```
 
 ```
-REQUIREMENT: The diff and both replay passes MUST run through one chunk-and-frame runner: chunks of a fixed size (the replay's at
-             most 100, fixed by the spike's measurement), each followed by the model's injected `nextFrame` (or `Effect.yieldNow`
-             when no frame was injected), publishing progress per chunk, owned by one stated run. Every evaluation MUST be
+REQUIREMENT: The diff and both replay passes MUST run through one chunk-and-frame runner, sequentially: chunks of a fixed size (the
+             diff's 50, the replay's `REPLAY_CHUNK` of 25, the value the spike measured: its slowest chunk took 2.26 ms against a
+             bound of 50), each followed by the model's injected `nextFrame` (or `Effect.yieldNow` when no frame was injected),
+             publishing progress per chunk and none for an empty list, owned by one stated run. Every evaluation MUST be
              `simulate` under `Fixtures`, so neither reaches a host port or causes I/O, and the plan line MUST say so.
 
 REQUIREMENT: "Stop" MUST interrupt the run and the result MUST be `Cancelled` with the partial counts labelled partial. A cancelled
-             pass names which pass it was. A test MUST observe the chunk boundary through an injected frame that counts its calls,
-             under the deterministic clock.
+             pass names which pass it was; an interrupted run yields no report, so the partial counts come from the progress the
+             run reported, and a stop in the calibration pass runs no draft. Between the two passes a stop reads as the
+             calibration pass done. A change of the draft or the base MUST return the session to `Planned` and interrupt the
+             run, and a timeline tick leaves `Done` alone. A test MUST observe the chunk boundary through an injected frame that
+             counts its calls, under the deterministic clock; focus MUST move to the summary when a run completes and return to
+             the run button after Stop.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built, or marks it stopped.
-
+The runner is pinned by `packages/devtools/test/model/ChunkedRun.test.ts`, the session by `packages/devtools/test/model/ImpactReplaySession.test.ts`
+and `packages/devtools/test/model/DockModel.replay.test.ts`, the sealed passes by `packages/devtools/test/model/ImpactReplay.sealed.test.ts`, and the
+section's run, Stop and focus by `packages/devtools-ui/test/dock/ReplaySection.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1015: Coverage accumulates the nodes recorded decisions reached, per policy revision, as the records arrive, and is bounded
@@ -1064,50 +1256,60 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 > **Invariant:** [INV-QD-496](../invariants.md#inv-qd-496-coverage-counts-recorded-decisions-or-pin-runs-when-chosen-and-never-says-unused-without-this-session)
 
 ```ts
-// packages/devtools/src/model/Coverage.ts, public from "@qadi/devtools"; `DockModel.coverage` is one
+// packages/devtools/src/model/Coverage.ts, public from "@qadi/devtools" (`Coverage`, `CoverageSource`, `CoverageStore`, `NodeCoverage` and `RevisionCoverage` as types); `DockModel.coverage` is a `CoverageStore`
 export type CoverageSource = "Recorded" | "Pins";
 export interface NodeCoverage {
-  readonly path: string; // `tracePathKey`, the alignment `inspect` gives through `foldAligned`
+  readonly reached: number;
   readonly allowed: number;
   readonly denied: number;
-  readonly reached: number;
+  readonly requirement?: { readonly kind: "Permission" | "Role" | "Attribute" | "Relationship" | "Action" | "History" | "Custom" | "Signature"; readonly key: string }; // set only on a leaf some decision reached
 }
 export interface RevisionCoverage {
-  readonly policy: string; // the declared name, else the inline hash
-  readonly hash: string;
+  readonly identity: string; // the declared name, else a labelled root's label, else the hash, else the policy's label
+  readonly hash: string | undefined;
+  readonly policy: Policy;
+  readonly nodes: ReadonlyMap<string, NodeCoverage>; // keyed by the node's path key (`$`, `$.0`, `$.0.1`)
+  readonly totalNodes: number;
   readonly decisions: number;
-  readonly nodes: ReadonlyArray<NodeCoverage>;
   readonly omittedNodes: number;
 }
-export interface Coverage {
-  readonly since: number; // the start of this session window
-  readonly revisions: ReadonlyArray<RevisionCoverage>;
-  readonly omittedRevisions: number;
-}
+export type Coverage = Data.TaggedEnum<{
+  NoDecision: { readonly source: CoverageSource };
+  Counted: { readonly source: CoverageSource; readonly windowStart: number | undefined; readonly revisions: ReadonlyArray<RevisionCoverage>; readonly omittedRevisions: number };
+}>;
 export interface CoverageStore extends ReadableStore<Coverage> {
-  readonly reset: () => void;
+  readonly reset: () => void; // a new window: the recorded counts drop to zero, the pins' reading is not touched
+  readonly setSource: (source: CoverageSource) => void;
 }
-// package-private: COVERAGE_REVISION_BOUND = 50, COVERAGE_NODE_BOUND = 2_000
+// package-private: COVERAGE_REVISION_BOUND = 50, COVERAGE_NODE_BOUND = 2_000, makeCoverageStore, CoverageAccumulator (accept, occupancy)
 ```
 
 ```
-REQUIREMENT: Coverage MUST be accumulated as records arrive, by the timeline's accepts (`acceptMany`'s batch), per policy identity
-             and revision hash, so an evicted record has already been counted and eviction never un-reaches a node. A record
-             MUST add to the node counts of `Allowed`, `Denied` and reached for each node its trace holds; a failed, withheld or
-             orphan record has no trace to read and MUST add nothing. A node no record's trace holds MUST read unreached.
+REQUIREMENT: Coverage MUST be accumulated as records arrive, counted by the timeline feed before it folds them (the accept step), per
+             policy identity and revision hash, so an evicted record has already been counted and eviction never un-reaches a
+             node. A record MUST add to the node counts of `Allowed`, `Denied` and reached for each node its explanation tree
+             (`inspect`, through core's `foldAligned`) holds; a failed, withheld or orphan record has no trace to read and MUST
+             add nothing, and a node whose trace is absent was short-circuited and is not reached. A record sent twice is counted
+             twice (the feed does not deduplicate). A node no record's trace holds MUST read unreached.
 
-REQUIREMENT: The store MUST be bounded by `COVERAGE_REVISION_BOUND` and `COVERAGE_NODE_BOUND`, with `omitted` counted and a
-             `ModelBounds` row for each, never truncated silently. "Reset coverage" MUST start a new session window stamped with
-             its start, after a two-step confirmation that says the counts cannot be rebuilt from the log.
+REQUIREMENT: The store MUST be bounded by `COVERAGE_REVISION_BOUND` (the oldest revision dropped first, counted in `omittedRevisions`)
+             and `COVERAGE_NODE_BOUND` (the nodes of a larger revision beyond it counted in `omittedNodes` and given no mark),
+             with a `ModelBounds` row for each (`coverage` Ring 50, `coverageNodes` Ring 2000), never truncated silently.
+             `reset` MUST start a new window: the counts drop to zero and its start is the `at` of the next counted record, on
+             the records' own clock because the model reads no wall clock. "Reset coverage" MUST be confirmed in two steps
+             that say the counts cannot be rebuilt from the log, and MUST be absent while the window counted nothing and under the
+             `Pins` source.
 
-REQUIREMENT: `CoverageSource` MUST be closed: `Recorded` counts the recorded decisions, and `Pins` shows what the asserted pins
-             exercise instead, from the pins' own runs. Simulations of the Simulator, the diff and replay MUST never count.
-             Every coverage word MUST say "this session" or name the pins, and a drop line MUST say records lost this session may
-             leave nodes reading unreached.
+REQUIREMENT: `CoverageSource` MUST be closed: `Recorded` counts the recorded decisions, and `Pins` shows what the asserted pins exercise
+             instead, computed from the pins' last decided runs (`PinRow.lastPolicy` and `lastTrace`) every time the pin snapshot
+             changes, never accumulated and with no window, and momentarily `NoDecision` while a pin re-runs after an edit.
+             Simulations of the Simulator, the diff and replay MUST never count. Every coverage word MUST say "this session"
+             or name the pins, and a drop line MUST say records lost this session may leave nodes reading unreached.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
-
+The store is pinned by `packages/devtools/test/model/Coverage.test.ts` (the counting, the eviction test, the bounds, the window, the pins reading) with
+`packages/devtools/test/coverageFixtures.ts`, its place in the model by `packages/devtools/test/model/DockModel.coverage.test.ts` and
+`packages/devtools/test/model/ModelBounds.test.ts`, and the words by `packages/devtools/test/model/CoverageText.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1016: `neverAsked` lists the declared permissions and roles no reached leaf named, and says this session every time
@@ -1121,9 +1323,12 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 export type NeverAsked = Data.TaggedEnum<{
   NoDeclaredRoles: {};
   NoDecision: {};
-  Listed: { readonly permissions: ReadonlyArray<string>; readonly roles: ReadonlyArray<string> };
+  Listed: {
+    readonly permissions: ReadonlyArray<PermissionKey>; // sorted keys
+    readonly roles: ReadonlyArray<{ readonly name: string; readonly permissions: number }>; // sorted names, each with how many permissions it grants, inheritance included
+  };
 }>;
-export const neverAsked: (coverage: Coverage, catalogue: Catalogue) => NeverAsked;
+export const neverAsked: (coverage: Coverage, roles: ReadonlyArray<Role>) => NeverAsked; // the roles are the Roles tab's `model.roles` list
 ```
 
 ```
@@ -1131,16 +1336,36 @@ REQUIREMENT: In the Roles tab a section headed "Never asked this session" MUST l
              (`flattenPermissions` over the catalogue's roles) that no reached `HasPermission` leaf named, and the declared roles
              that no reached `HasRole` leaf named and none of whose flattened permissions was asked, a role adding "none of its {k}
              permissions was asked". A leaf MUST be read through the explanation's requirement (its `kind` and key), never by
-             matching prose, and a test MUST pin that a permission's requirement key equals `permissionKey`.
+             matching prose, and a test MUST pin that a permission's requirement key equals `permissionKey` and a role's is the
+             role name.
 
 REQUIREMENT: Without declared roles the section MUST explain that the catalogue's roles are needed (`NoDeclaredRoles`), and a
              session with no decision MUST say so (`NoDecision`), so neither is a blank panel; when every declared name was asked
              it MUST say so. The word "unused" MUST never be shown without "this session", and the lead MUST say a role or
-             permission not asked here may still be used elsewhere.
+             permission not asked here may still be used elsewhere. The section MUST read the recorded coverage and show the
+             bounded line (`revisionsBounded` or `bounded`) whenever a revision or a node was shed, because a leaf asked in
+             a shed revision would read as never asked.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
+```typescript
+import { permission, role } from "@qadi/core";
+import { NeverAsked, coverageText, neverAsked } from "@qadi/devtools";
+import type { Coverage } from "@qadi/devtools";
 
+const roles = [role({ name: "editor", permissions: [permission("post", "edit")] })];
+
+// Before any decision there is nothing to compare, and the section says so rather than listing every role.
+const none: Coverage = { _tag: "NoDecision", source: "Recorded" };
+
+export const sentence = NeverAsked.$match(neverAsked(none, roles), {
+  NoDeclaredRoles: () => coverageText.neverAsked.noDeclaredRoles,
+  NoDecision: () => coverageText.neverAsked.noDecision,
+  Listed: ({ permissions }) => coverageText.neverAsked.permissions(permissions.length),
+});
+```
+
+The listing is pinned by `packages/devtools/test/model/NeverAsked.test.ts` (including the requirement keys) and the section by
+`packages/devtools-ui/test/dock/NeverAsked.test.ts` and `packages/devtools-ui/test/state/CoverageView.test.ts`. Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
 ---
 
 ## BEH-QD-1017: The coverage overlay shades reached nodes and hatches unreached ones, and every node says so in words
@@ -1150,26 +1375,34 @@ Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-d
 > **Invariant:** [INV-QD-496](../invariants.md#inv-qd-496-coverage-counts-recorded-decisions-or-pin-runs-when-chosen-and-never-says-unused-without-this-session)
 
 ```ts
-// packages/devtools/src/model/CoverageText.ts, public from "@qadi/devtools"; labels in `dockText.coverage`
-// `coverageText`: the summary lines, the node descriptions ("reached 42 times this session", "reached once this session",
-// "not reached this session", and the pin forms), the bounded and drops lines, and the Never asked sentences
-// packages/devtools-ui/src/state/CoverageView.ts: a pure map from node path to coverage, computed from `model.coverage`
+// packages/devtools/src/model/CoverageText.ts, public from "@qadi/devtools"; labels in `dockText.coverage` (toggle, sourceGroup, recorded, pins, reset, keep, neverAsked)
+// `coverageText`: revision, recordedSummary, pinsSummary, noDecision, noPin, bounded(omitted, bound), revisionsBounded(omitted, kept), drops,
+// node(source, reached) (the accessible description: "reached 42 times this session", "reached once this session", "not reached this session", and the pin forms),
+// times(n), neverAsked.{...}, reset.{done, confirm}
+// packages/devtools-ui/src/state/CoverageView.ts: `coverageOverlay(coverage, policy)`, a pure map from node path to mark, and `coverageRow(coverage, policy, drops, confirming)`
 ```
 
 ```
-REQUIREMENT: On the Policies tab's Tree view a "Coverage" toggle (pressed state, off by default) MUST shade a reached node and hatch
-             an unreached one, with a source segment ("Recorded decisions", "Asserted pins") and, for the recorded source, "Reset
-             coverage", in a row under the toolbar. With the toggle off nothing of coverage MUST render: no class, no description
-             and no swatch. The tree MUST keep stating no verdict.
+REQUIREMENT: On the Policies tab's Tree view a "Coverage" toggle (pressed state, off by default and off on every return to the
+             explorer) MUST shade a reached node and hatch an unreached one, with a source segment ("Recorded decisions", "Asserted
+             pins") and, for the recorded source, "Reset coverage", in a row under the toolbar, between the view segment and
+             the simplify control. The toggle and the reset confirmation are the explorer's own view state; the model's source
+             goes back to `Recorded` when the toggle goes off or the explorer unmounts. With the toggle off nothing of coverage
+             MUST render: no class, no description and no swatch. The tree MUST keep stating no verdict.
 
 REQUIREMENT: The shade and the hatch MUST be stylesheet classes and custom properties set through the CSSOM, never an inline style
              (AGENTS.md section 13b), and MUST NOT be the only signal: every node's accessible description MUST carry the words
-             ("reached {n} times this session", "not reached this session", or the pin forms), and a count MUST be shown in words.
-             Under forced colours the swatch MUST read solid for reached and dashed for unreached.
+             ("reached {n} times this session", "not reached this session", or the pin forms), and a count MUST be shown in words
+             (the muted count after a reached node's label is `aria-hidden`). Under forced colours the swatch MUST read solid
+             for reached and dashed for unreached. The reached shade MUST keep its text at the pinned contrast (15.11 in
+             the light theme, in the contrast table's own rows).
 
 REQUIREMENT: A revision with no decision this session MUST read "No decision of this revision this session." and every node
              unreached; with no asserted pin of the policy under the pin source it MUST say so. A bounded revision MUST say how
-             many nodes are not tracked.
+             many nodes are not tracked, and a window that lost records MUST say they may leave nodes reading unreached.
 ```
 
-Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md). Written as decided; the records plan rewrites it as built.
+The overlay map, the rows and the words are pinned by `packages/devtools-ui/test/state/CoverageView.test.ts`, the toggle, the source segment, the reset and
+the descriptions by `packages/devtools-ui/test/dock/Coverage.test.ts`, the stylesheet and contrast by `packages/devtools-ui/test/styles/Stylesheet.test.ts` and
+`packages/devtools-ui/test/styles/theme.contrast.test.ts`, and the toolbar's one line in a real browser by `examples/plain-page/e2e/policies-toolbar.spec.ts`.
+Specified in [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).

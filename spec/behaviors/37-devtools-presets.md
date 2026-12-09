@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-37                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.1 (2026-12-07): The next link names file 38 (CCR-QD-560)<br>1.0 (2026-12-07): the presets as built: BEH-QD-959 to BEH-QD-971, with INV-QD-481 to INV-QD-484 (ADR-QD-245, CCR-QD-554) |
+> | Change History | 1.2 (2026-12-09): BEH-QD-963 states sixteen options, testExport the sixteenth, and its title and anchor say so (ADR-QD-247, CCR-QD-564)<br>1.1 (2026-12-07): The next link names file 38 (CCR-QD-560)<br>1.0 (2026-12-07): the presets as built: BEH-QD-959 to BEH-QD-971, with INV-QD-481 to INV-QD-484 (ADR-QD-245, CCR-QD-554) |
 
 _Previous: [36 — The Devtools Island](./36-devtools-island.md)_ · _Next: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
@@ -263,7 +263,7 @@ key, a too-deep body and a transport error; a dying `headers` effect; per-call h
 and activity rows rebuilt), `packages/devtools/test/surface.test.ts` and `packages/devtools/test/surface.tst.ts` (the value and the
 two types) and gate 14 (`scripts/check-package-install.mjs`, the packed value called once for a decodable 200 and once for a 403). Specified in ADR-QD-245.
 
-## BEH-QD-963: The client preset gives one `url` the stream, the merge, the diagnostics reading and the role graph, and the options are fifteen
+## BEH-QD-963: The client preset gives one `url` the stream, the merge, the diagnostics reading and the role graph, and the options are sixteen
 
 > **Decision:** [ADR-QD-245](../decisions/245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md) ·
 > **Requirement:** DVPRE-02, DVPRE-05 ·
@@ -287,6 +287,7 @@ export interface MountDevtoolsOptions {
   readonly shell?: ShellOptions | undefined;
   readonly subjectKey?: string | undefined;
   readonly onLoad?: ((outcome: DevtoolsLoad) => void) | undefined;
+  readonly testExport?: { readonly catalog: TestExportCatalog } | undefined; // BEH-QD-1001
 }
 export interface DevtoolsHandle {
   readonly configure: (options: MountDevtoolsOptions) => void;
@@ -296,10 +297,10 @@ export interface DevtoolsHandle {
 ```
 
 ```
-REQUIREMENT: `MountDevtoolsOptions` MUST be exactly the fifteen options above, each typed from its source;
+REQUIREMENT: `MountDevtoolsOptions` MUST be exactly the sixteen options above, each typed from its source (`testExport`, the sixteenth, is ADR-QD-247's: the catalogue module and export name an exported test imports the policy from, BEH-QD-1001);
              `unknownParents` and `reading` MUST NOT be options (the mount derives both). A `url` that is not a
              non-empty string, `headers` that are not an `Effect`, `credentials` that is not `"omit"`,
-             `"same-origin"` or `"include"`, and an `onLoad` that is not a function MUST be
+             `"same-origin"` or `"include"`, an `onLoad` that is not a function, and a `testExport` that is not a record with a `catalog` whose `module` and `exportName` are non-empty strings MUST be
              refused with an `Error` naming the field, at mount before any host is created and at `configure`
              before anything moves.
 
@@ -439,7 +440,7 @@ export const devtoolsMount: Mount.Factory<
 ```
 
 ```
-REQUIREMENT: `devtoolsMount` MUST take the fifteen options as flat optional args plus `catalog`, each arg declared with
+REQUIREMENT: `devtoolsMount` MUST take the sixteen options as flat optional args plus `catalog`, each arg declared with
              the narrowest runtime guard for its type and compared by identity; the body MUST be `mountDevtools`
              acquired in a scope with `unmount` as the release, on the client only. A changed arg, `subjectKey`
              included, MUST reach the island's `configure` through `changes`, which compares the args by identity
