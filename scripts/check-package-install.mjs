@@ -253,20 +253,35 @@ const RUNTIME_PROBES = [
  * (`SourceState`, `DisconnectCause`, `RecordCalls`, `DiagnosticsWire`), as core's does.
  */
 const DEVTOOLS_RUNTIME_PROBES = [
+  "AffectedSubject",
   "CallsView",
   "ConnectionView",
   "DiagnosticsWire",
+  "DiffBase",
+  "DiffLimit",
   "DisconnectCause",
   "DockExplanation",
   "DropTotal",
   "EvaluateAllOutcome",
+  "ExportSource",
+  "ExportedTest",
   "FAILURE_IS_NOT_A_DENIAL",
   "GateDecisionLink",
   "GatesView",
   "HydrationDropsView",
   "ImpactReplayState",
   "LensSnapshot",
+  "NeverAsked",
+  "PinBadge",
+  "PinOrigin",
+  "PinPolicy",
+  "PinStorageRead",
+  "PinStorageRefusal",
+  "PinUnresolvedReason",
+  "PinWire",
   "PolicyComparison",
+  "PolicyDiff",
+  "PolicyDiffState",
   "PortCallOutcome",
   "QuestionsView",
   "RawRecordJson",
@@ -288,6 +303,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "WhyNotState",
   "announcesStop",
   "callsOf",
+  "coverageText",
   "decodeDiagnostics",
   "decodeStoredPins",
   "describeDrops",
@@ -304,6 +320,8 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "explanationFix",
   "explanationText",
   "explanationTopOf",
+  "exportTest",
+  "exportTestText",
   "fetchDiagnostics",
   "fetchRemediesGrant",
   "gateDecisionLink",
@@ -321,8 +339,13 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "makeDiagnosticsRead",
   "makeDockModel",
   "makeExternalStore",
+  "neverAsked",
   "noStops",
   "pickedOf",
+  "pinsText",
+  "policyDiff",
+  "policyDiffPlan",
+  "policyDiffText",
   "policyLabel",
   "rawRecordJson",
   "readOutcome",
@@ -1373,6 +1396,7 @@ import {
   useProvidedDevtoolsFeed,
 } from "@qadi/react";
 import {
+  AffectedSubject,
   announcesStop,
   type CalibrationRefusal,
   CallsView,
@@ -1381,6 +1405,8 @@ import {
   type ChangeKind,
   type ChangedQuestion,
   ConnectionView,
+  type Coverage,
+  coverageText,
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
   decodeDiagnostics,
   decodeStoredPins,
@@ -1390,6 +1416,9 @@ import {
   DiagnosticsWire,
   DisconnectCause,
   describeDrops,
+  DiffBase,
+  DiffLimit,
+  type DiffQuestion,
   type DiffVerdict,
   displayOfGateState,
   displayOfNodeStatus,
@@ -1413,6 +1442,10 @@ import {
   erasedText,
   EvaluateAllOutcome,
   type EvaluationRow,
+  ExportedTest,
+  ExportSource,
+  exportTest,
+  exportTestText,
   explanationAlert,
   explanationFix,
   type ExplanationText,
@@ -1459,10 +1492,26 @@ import {
   MAX_INTERVAL_MILLIS,
   MIN_INTERVAL_MILLIS,
   type ModelBounds,
+  NeverAsked,
+  neverAsked,
   noStops,
   type NotRetainedReason,
   pickedOf,
+  type Pin,
+  PinBadge,
+  PinOrigin,
+  PinPolicy,
+  PinStorageRead,
+  PinStorageRefusal,
+  PinUnresolvedReason,
+  PinWire,
+  pinsText,
   PolicyComparison,
+  PolicyDiff,
+  policyDiff,
+  policyDiffPlan,
+  PolicyDiffState,
+  policyDiffText,
   policyLabel,
   PortCallOutcome,
   type PortCallLog,
@@ -1497,6 +1546,7 @@ import {
   StoppedFeed,
   StoreBound,
   type StreamSourceOptions,
+  type StructuralChange,
   type TimedTrace,
   TimelineDiff,
   timelineDiff,
@@ -1791,6 +1841,66 @@ const replayWords: ImpactReplayText = impactReplayText;
 expect("a replay's summary is worded", replayWords.summary({ changed: replayReport.changed, same: replayReport.same }).length > 0, true);
 const replayPlanned = ImpactReplayState.Planned({ plan: replayPlan, scope: { drops: DropTotal.Exact({ count: 0 }), retained: 1 } });
 expect("a replay state is told from the others by its tag", ImpactReplayState.$is("Planned")(replayPlanned) && !ImpactReplayState.$is("Done")(replayPlanned), true);
+
+// A pin is a question kept with the verdict it is expected to answer (DVPOL-01): it round-trips through the packed
+// codec, its badge and storage states are told apart by their tags, and every refusal is a state, never a throw.
+const pinnedPolicy = hasPermission(read);
+const pinnedInput = { subject: { id: "alice", permissions: ["document:read" as const] } };
+const pinnedOne: Pin = { id: 1, label: "alice reads", policy: PinPolicy.Inline({ policy: pinnedPolicy }), input: pinnedInput, expectation: "Allow", origin: PinOrigin.Decision({ evaluationId: decided.evaluationId }) };
+const pinnedBare: Pin = { id: 2, label: "alice asks", policy: PinPolicy.Inline({ policy: pinnedPolicy }), input: pinnedInput, origin: PinOrigin.Simulator() };
+const pinsBack = decodeStoredPins(encodeStoredPins([pinnedOne, pinnedBare]));
+expect("a stored pin list reads back both pins", PinStorageRead.$is("Stored")(pinsBack) ? pinsBack.pins.length : -1, 2);
+expect("a pin is the shape its wire schema decodes", Schema.is(PinWire)(pinnedOne), true);
+expect("a pin names a policy by its tag", PinPolicy.$is("Inline")(pinnedOne.policy) && !PinPolicy.$is("Named")(pinnedOne.policy), true);
+expect("a pin names where it was made by its tag", PinOrigin.$is("Decision")(pinnedOne.origin) && PinOrigin.$is("Simulator")(pinnedBare.origin), true);
+const noPinLeft = decodeStoredPins("not json");
+expect("a stored text that is not JSON is a state, never a throw", PinStorageRead.$is("Unreadable")(noPinLeft) && PinStorageRefusal.$is("NotJson")(noPinLeft.reason), true);
+expect("a store that holds nothing reads as empty", decodeStoredPins(null)._tag, "Empty");
+const pinNotRun: PinBadge = PinBadge.Unresolved({ reason: PinUnresolvedReason.UnknownName({ name: "gone" }) });
+expect("a pin that was not run says why, by its tag", PinBadge.$is("Unresolved")(pinNotRun) && PinUnresolvedReason.$is("UnknownName")(pinNotRun.reason), true);
+expect("a pin that failed is not told as a denial", PinBadge.$is("Failed")(PinBadge.Failed({ error: "MissingResource" })) && !PinBadge.$is("Denied")(PinBadge.Failed({ error: "MissingResource" })), true);
+expect("a pin's state is worded", pinsText.stateTag(pinNotRun), "UNRESOLVED");
+expect("a refused pin command is announced", pinsText.announce.full(200).length > 0, true);
+
+// A decision or a pin is written out as a test (DVPOL-02): the text reproduces the recorded outcome, a source that cannot
+// be written says why, and the words around the block are the packed package's own.
+const exportedDecision = await Effect.runPromise(exportTest(ExportSource.Decision({ entry: only })));
+expect("an exported decision reproduces its recorded outcome", ExportedTest.$is("Exported")(exportedDecision) && exportedDecision.reproduces, true);
+const exportedPin = await Effect.runPromise(exportTest(ExportSource.Pin({ pin: pinnedOne })));
+expect("an exported pin carries its text", ExportedTest.$is("Exported")(exportedPin) && exportedPin.text.length > 0, true);
+const exportedPins = await Effect.runPromise(exportTest(ExportSource.Pins({ pins: [pinnedOne, pinnedBare] })));
+expect("a pin list leaves out the pin with no expectation", ExportedTest.$is("Exported")(exportedPins) && exportedPins.left.noExpectation === 1, true);
+const exportRefused = await Effect.runPromise(exportTest(ExportSource.Pin({ pin: pinnedOne }), { catalog: { module: "./catalog.ts", exportName: "not an identifier" } }));
+expect("a catalog name that is no identifier is refused by its tag", ExportedTest.$is("NotExportable")(exportRefused) && exportRefused.reason === "CatalogNameNotIdentifier", true);
+expect("a refusal is worded", ExportedTest.$is("NotExportable")(exportRefused) ? exportTestText.notExportable("Pin", exportRefused.reason).length > 0 : false, true);
+expect("an export's lead is worded", exportTestText.lead("Pins").length > 0, true);
+
+// A draft is diffed against the loaded policy on the questions the dock knows (DVPOL-03): a draft that no longer grants
+// what the loaded one did narrows access, the row names the subject it reaches, and the limits say what was not asked.
+const diffQuestion: DiffQuestion = { from: "Pin", subjectId: "alice", input: pinnedInput };
+const diffPlan = policyDiffPlan([diffQuestion]);
+expect("a diff plan counts two evaluations a question", diffPlan.candidates === 1 && diffPlan.evaluations === 2, true);
+const policyDiffed = await Effect.runPromise(policyDiff(pinnedPolicy, hasPermission(write), [diffQuestion]));
+if (!PolicyDiff.$is("Diffed")(policyDiffed)) throw new Error("consumer: two different policies did not diff");
+expect("a draft that no longer grants a permission narrows access", policyDiffed.narrowings.length === 1 && policyDiffed.widenings.length === 0, true);
+const narrowedRow = required(policyDiffed.narrowings[0], "the narrowing row");
+const reached = required(narrowedRow.affected[0], "the subject the row reaches");
+expect("a row names the subject it reaches", AffectedSubject.$is("Known")(reached) && !AffectedSubject.$is("Synthesised")(reached), true);
+const structural: ReadonlyArray<StructuralChange> = policyDiffed.structural;
+expect("a diff of two different leaves lists the one node that changed", structural.length, 1);
+expect("a diff says what it did not ask", policyDiffed.limits.some(DiffLimit.$is("ClockFixed")) && policyDiffText.limit(DiffLimit.ClockFixed()).length > 0, true);
+expect("a row's subjects are worded", policyDiffText.affected(narrowedRow.affected).length > 0, true);
+expect("a diff plan is worded", policyDiffText.plan(diffPlan).length > 0, true);
+expect("two equal policies are no diff", (await Effect.runPromise(policyDiff(pinnedPolicy, pinnedPolicy, [diffQuestion])))._tag, "Identical");
+const diffBase: DiffBase = DiffBase.Draft({ name: undefined, hash: undefined, how: "Pasted" });
+expect("a diff state is told from the others by its tag", PolicyDiffState.$is("Identical")(PolicyDiffState.Identical({ base: diffBase })) && !PolicyDiffState.$is("Done")(PolicyDiffState.Identical({ base: diffBase })), true);
+expect("a diff base is told from the other by its tag and worded", DiffBase.$is("Draft")(diffBase) && policyDiffText.base(diffBase).length > 0, true);
+
+// Coverage says what no decision asked (DVPOL-05): with no decision counted nothing is listed, and a catalogue with no role says so.
+const nothingCounted: Coverage = { _tag: "NoDecision", source: "Recorded" };
+expect("a window with no decision lists nothing never asked", NeverAsked.$is("NoDecision")(neverAsked(nothingCounted, [editor])), true);
+expect("a catalogue with no role has nothing to compare", NeverAsked.$is("NoDeclaredRoles")(neverAsked(nothingCounted, [])), true);
+expect("coverage is worded when no decision was counted", coverageText.noDecision.length > 0 && coverageText.times(2).length > 0, true);
 
 // The feeds are the headless interface (ADR-QD-099's closed map still reaches them from the root). A feed only
 // forks its read, and \`Reading\` is also what a feed that read nothing says, so the entry is asserted too:
