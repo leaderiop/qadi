@@ -29,6 +29,7 @@
  */
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as FiberSet from "effect/FiberSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -51,13 +52,14 @@ import type {
   PinTally,
 } from "./Pins.ts";
 import { replayInput } from "./Replay.ts";
+import { replaySeed } from "./ReplaySeed.ts";
 import type { PolicyChoice } from "./SeededChoice.ts";
 import { simulate } from "./Simulation.ts";
 import type { SimulationSession } from "./SimulationSession.ts";
 import { fixtures } from "./SimulationSource.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 import type { RunLive } from "./StatedRun.ts";
-import type { TimelineEntry } from "./Timeline.ts";
+import type { TimelineDecision, TimelineEntry } from "./Timeline.ts";
 
 /** One part of a row: a badge, and what the pin's expectation makes of it. */
 interface PinPart {
@@ -108,7 +110,11 @@ export interface PinSession extends ReadableStore<PinsSnapshot> {
    * `Snapshot`. `undefined` while the Simulator holds no policy.
    */
   readonly pinSimulator: () => PinCommandResult | undefined;
-  /** Pins a logged row's replay, origin `Decision`. `undefined` for a row that carries no policy to replay. */
+  /**
+   * Pins a logged row's replay, origin `Decision`. `undefined` for a row that carries no policy to replay. The pin
+   * exists at once with the replay's input and its `unseeded` list; when the record's seed then reproduces the
+   * record, the same pin takes the seeded input, with no `unseeded`, and is run again like any edited pin.
+   */
   readonly pinEntry: (entry: TimelineEntry) => PinCommandResult | undefined;
   /** Pins a gate's linked decision the way `pinEntry` does, origin `Lens`. `undefined` for a row with no policy. */
   readonly pinGate: (entry: TimelineEntry, decisionId: string) => PinCommandResult | undefined;
@@ -623,6 +629,39 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
         };
   };
 
+  const seeds = yield* FiberSet.make<void>();
+  const forkSeed = yield* FiberSet.runtime(seeds)<never>();
+
+  /**
+   * Tries the record's seed for a pin just made from it, and moves the pin onto the seeded input when the seed
+   * reproduces the record. A pin the viewer edited or removed meanwhile is theirs and is left as it is, and a seed
+   * that did not land (a defect, a refused write) leaves the pin on the replay's input.
+   */
+  const seedPin = (entry: TimelineDecision, made: Pin, parts: PinParts): void => {
+    forkSeed(
+      replaySeed(entry).pipe(
+        Effect.map((seed) => {
+          if (seed._tag !== "Calibrated") return;
+          if (slots.find(({ pin: held }) => held.id === made.id)?.pin.input !== made.input) return;
+          update(made.id, { ...parts, input: seed.input, unseeded: undefined });
+        }),
+        Effect.catchCause(() => Effect.void),
+      ),
+    );
+  };
+
+  /** Pins a logged row's replay and tries its seed; the command's own answer is the replay's pin. */
+  const pinFromEntry = (
+    entry: TimelineEntry,
+    origin: (evaluationId: string) => PinOrigin,
+  ): PinCommandResult | undefined => {
+    const parts = entryParts(entry, origin);
+    if (parts === undefined) return undefined;
+    const made = pin(parts);
+    if (made._tag === "Pinned" && entry._tag === "TimelineDecision") seedPin(entry, made.pin, parts);
+    return made;
+  };
+
   /** What a pin runs against: its held body, or the newest sighting of its name. */
   const policyOfPin = (held: Pin): Policy | undefined => {
     if (held.policy._tag === "Inline") return bodyReads(held.policy.policy) ? held.policy.policy : undefined;
@@ -640,14 +679,8 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
       const parts = simulatorParts();
       return parts === undefined ? undefined : pin(parts);
     },
-    pinEntry: (entry) => {
-      const parts = entryParts(entry, (evaluationId) => PinOrigin.Decision({ evaluationId }));
-      return parts === undefined ? undefined : pin(parts);
-    },
-    pinGate: (entry, decisionId) => {
-      const parts = entryParts(entry, () => PinOrigin.Lens({ decisionId }));
-      return parts === undefined ? undefined : pin(parts);
-    },
+    pinEntry: (entry) => pinFromEntry(entry, (evaluationId) => PinOrigin.Decision({ evaluationId })),
+    pinGate: (entry, decisionId) => pinFromEntry(entry, () => PinOrigin.Lens({ decisionId })),
     update,
     open: (id) => {
       const held = slots.find(({ pin: one }) => one.id === id)?.pin;

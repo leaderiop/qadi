@@ -26,7 +26,7 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   remedies: { runner: runners.remedies, comparisons: 7 },
   whyNot: { runner: runners.whyNot, comparisons: 15 },
   pins: { runner: runners.pins, comparisons: 18 },
-  exportTest: { runner: runners.exportTest, comparisons: 7 },
+  exportTest: { runner: runners.exportTest, comparisons: 17 },
   policyDiff: { runner: runners.policyDiff, comparisons: 34 },
   impactReplay: { runner: runners.impactReplay, comparisons: 22 },
 };

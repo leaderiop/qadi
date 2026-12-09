@@ -358,8 +358,9 @@ const pins: Runner = (corpus) => {
 
 /**
  * The decision `simulate` records for the question, exported as a test. An export that reproduces its
- * recorded outcome writes a question, and that question is what `evaluate` is asked: the record's own
- * fields (`replayInput`, a bare subject) with each field a replay cannot seed given the empty stand-in
+ * recorded outcome writes a question, and that question is what `evaluate` is asked: the input the
+ * text runs: the seed's when the record's seed reproduces it, else the record's own fields
+ * (`replayInput`, a bare subject) with each field a replay cannot seed given the empty stand-in
  * the text declares, and the verdict is the recorded one. An export that does not reproduce is written
  * skipped, claims nothing and has no row; an unkeyable subject cannot be logged.
  */
@@ -381,7 +382,13 @@ const exportTestRows: Runner = (question) =>
     if (exported._tag !== "Exported" || !exported.reproduces) return [];
     const replayed = replayInput(entry);
     if (replayed._tag !== "Replayable") return yield* Effect.die(`${question.name}: a decision record was not replayable`);
-    const written = FIELD_ORDER.reduce((input, field) => SIMULATION_FIELDS[field].write(input, []), replayed.input);
+    // A record whose seed reproduces it is exported on the seed's input; any other, on the replay's with an empty stand-in per field.
+    if (entry._tag !== "TimelineDecision") return yield* Effect.die(`${question.name}: a decision record was not a decision`);
+    const seed = yield* replaySeed(entry);
+    const written =
+      seed._tag === "Calibrated"
+        ? seed.input
+        : FIELD_ORDER.reduce((input, field) => SIMULATION_FIELDS[field].write(input, []), replayed.input);
     return [{ name: "export", question: { ...question, input: written }, verdict: verdictOf(outcome) }];
   });
 

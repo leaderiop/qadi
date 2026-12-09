@@ -127,8 +127,8 @@ const LEAVES: { readonly [K in LeafTag]: Golden } = {
 };
 
 /**
- * A logged allow whose replay can reproduce it: the replay seeds no role (BEH-QD-1001), so the policy
- * is one a subject with no grants is allowed by, and the case runs rather than skips.
+ * A logged allow whose seed reproduces it: a subject with no grants is allowed by this policy, so the
+ * replay source calibrates (BEH-QD-1010) and the case is written on the seeded input and runs rather than skips.
  */
 export const decisionHasRole = logged(
   "ev-has-role",

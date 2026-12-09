@@ -52,6 +52,7 @@ import {
   toJsonValue,
 } from "@qadi/core";
 import { unseededByReplay } from "./Replay.ts";
+import { replaySeed } from "./ReplaySeed.ts";
 import { FIELD_ORDER, FIXTURE_DATA, SIMULATION_FIELDS, fixtureData } from "./SimulationFields.ts";
 import type { SimulationField } from "./SimulationFields.ts";
 import type { Pin } from "./Pins.ts";
@@ -683,12 +684,22 @@ const decisionCase = Effect.fn("qadi.devtools.exportTest.decision")(function* (
   };
   const failing = outcome._tag === "Failed" ? failingPortOf(outcome.error._tag) : undefined;
   const scriptedField = failing === undefined ? undefined : PORT_FAILURES[failing].field;
+  // A seed that reproduces the record gives the input it was answered on, so nothing is left unseeded; the
+  // record's own resource stays the encoded one, and an erased value is still a stand-in (INV-QD-493).
+  const seed = yield* replaySeed(entry);
   // What the record cannot give is a stand-in the run and the text share (ADR-QD-247).
-  const { input, holes } = filled(
-    recorded,
-    record.erased?.paths ?? [],
-    unseededByReplay.map(({ key }) => key).filter((key) => key !== scriptedField),
-  );
+  const { input, holes } =
+    seed._tag === "Calibrated"
+      ? filled(
+          { ...seed.input, ...(resource === undefined ? {} : { resource: resource.success }) },
+          record.erased?.paths ?? [],
+          [],
+        )
+      : filled(
+          recorded,
+          record.erased?.paths ?? [],
+          unseededByReplay.map(({ key }) => key).filter((key) => key !== scriptedField),
+        );
   const simulated = yield* simulate(record.policy, input, {
     source: failing === undefined ? fixtures : failingSource(failing, input),
     clock: "deterministic",

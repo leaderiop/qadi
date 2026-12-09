@@ -56,14 +56,17 @@ const textOf = (answer: ExportedTest): string => {
 };
 
 /** A logged row of `policy` asked of a subject holding nothing, as the replay seeds it. */
-const loggedOf = (policy: Policy, options?: { readonly resource?: Record<string, unknown>; readonly asks?: string }) =>
+const loggedOf = (
+  policy: Policy,
+  options?: { readonly resource?: Record<string, unknown>; readonly asks?: string; readonly ran?: SimulationInput },
+) =>
   Effect.gen(function* () {
     const input: SimulationInput = {
       subject: { id: "alice" },
       ...(options?.asks === undefined ? {} : { action: options.asks }),
       ...(options?.resource === undefined ? {} : { resource: options.resource }),
     };
-    const outcome = yield* simulate(policy, input, { clock: "deterministic" });
+    const outcome = yield* simulate(policy, options?.ran ?? input, { clock: "deterministic" });
     return entryOf(
       decisionRecord({
         evaluationId: "ev-1",
@@ -371,7 +374,9 @@ describe("exportTest placeholders", () => {
 
   it.effect("a log row's unseeded fields follow the erased ones, each named in order and typed by its form", () =>
     Effect.gen(function* () {
-      const answer = yield* exportDecision(yield* loggedOf(not(hasRole("suspended"))));
+      // The attribute read 1, below 5, but a seed holds no attributes, so no seed reproduces the record.
+      const ran: SimulationInput = { subject: { id: "alice", attributes: { clearance: 1 } } };
+      const answer = yield* exportDecision(yield* loggedOf(not(hasAttribute("clearance", gte(5))), { ran }));
       assert.strictEqual(answer._tag, "Exported");
       if (answer._tag !== "Exported") return;
       assert.deepStrictEqual(
