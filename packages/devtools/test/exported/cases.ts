@@ -17,12 +17,14 @@ import {
   allOf,
   attributeResolverPort,
   eq,
+  fieldMatch,
   fixturePortsLayer,
   gte,
   hasAction,
   hasAttribute,
   hasResourceAttribute,
   hasRole,
+  literal,
   not,
   obligation,
   obliged,
@@ -181,6 +183,19 @@ const erasedResourceField = Effect.sync(() => {
   return ExportSource.Decision({ entry: entryOf(new StoredRecord({ environment: "Server", record: projected })) });
 });
 
+/** A row whose redaction reduced `meta` to one nested path: the key is still held, but the policy's `secret` is gone, so it is a stand-in. */
+const reducedResourceField = Effect.sync(() => {
+  const stored = decisionRecord({
+    evaluationId: "ev-reduced",
+    policy: hasResourceAttribute("meta", fieldMatch("secret", eq(literal("s")))),
+    subjectId: "alice",
+    action: "read",
+    resource: { id: "doc-1", meta: { public: 1, secret: "s" } },
+  });
+  const projected = redactRecord(redaction({ resource: ResourceRedaction.Paths({ paths: ["id", "meta.public"] }) }), stored.record);
+  return ExportSource.Decision({ entry: entryOf(new StoredRecord({ environment: "Server", record: projected })) });
+});
+
 /** An allow the empty stand-ins cannot give back: the record says the subject held the role, the replay seeds none. */
 const unseededGrants = Effect.sync(() =>
   ExportSource.Decision({
@@ -246,6 +261,7 @@ export const GOLDENS: ReadonlyArray<Golden> = [
   { file: "composite-fields-obligation.test.ts", source: compositeFieldsObligation, reproduces: true },
   { file: "failing-port.test.ts", source: failingPort, reproduces: true },
   { file: "erased-resource-field.test.ts", source: erasedResourceField, reproduces: false },
+  { file: "reduced-resource-field.test.ts", source: reducedResourceField, reproduces: false },
   { file: "unseeded-grants.test.ts", source: unseededGrants, reproduces: false },
   { file: "asserted-pins.test.ts", source: assertedPins, reproduces: true },
   { file: "unasserted-pin.test.ts", source: unassertedPin, reproduces: true },

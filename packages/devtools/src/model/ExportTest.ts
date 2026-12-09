@@ -326,9 +326,11 @@ const ERASED_STAND_IN = "";
 /**
  * The input a case runs, and the holes it has.
  *
- * A key of `erasedKeys` the resource no longer holds is a hole (a key still held was not erased), and so
- * is each field of `unseeded` the input does not list; each takes its empty stand-in in the input, so the
- * run the dock makes and the text it writes are the same question. Erased keys come first, in code-unit
+ * Every key of `erasedKeys` is a hole, and so is each field of `unseeded` the input does not list; each
+ * takes its empty stand-in in the input, so the run the dock makes and the text it writes are the same
+ * question. A key the redaction removed is gone from the resource and one it reduced (a nested path kept
+ * in part) is still held, but what the record holds of either is not the value the policy read, so a
+ * reduced key is replaced by its stand-in as a removed one is. Erased keys come first, in code-unit
  * order, then the fields in the form's order.
  */
 const filled = (
@@ -337,8 +339,7 @@ const filled = (
   unseeded: ReadonlyArray<SimulationField>,
 ): { readonly input: SimulationInput; readonly holes: ReadonlyArray<Hole> } => {
   const resource = input.resource;
-  const keys =
-    resource === undefined ? [] : [...new Set(erasedKeys)].sort().filter((key) => !Object.hasOwn(resource, key));
+  const keys = resource === undefined ? [] : [...new Set(erasedKeys)].sort();
   const withErased: SimulationInput =
     resource === undefined || keys.length === 0
       ? input

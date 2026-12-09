@@ -15,6 +15,7 @@ import {
   StoredRecord,
   attributeResolverPort,
   eq,
+  fieldMatch,
   fixturePortsLayer,
   scriptedPort,
   hasAction,
@@ -453,6 +454,25 @@ describe("exportTest placeholders", () => {
       assert.notInclude(answer.text, "ZQOWNER");
       assert.deepStrictEqual(answer.placeholders[0], { name: "stand_in_1", path: "resource.owner", kind: "Erased", json: "" });
       assert.deepStrictEqual(forbiddenIn(answer.text), []);
+    }),
+  );
+
+  it.effect("a resource field a nested-path redaction reduced is a stand-in too, and the case that cannot reproduce is skipped", () =>
+    Effect.gen(function* () {
+      const policy = hasResourceAttribute("meta", fieldMatch("secret", eq(literal("s"))));
+      const answer = yield* exportDecision(
+        projectedEntry(policy, { id: "doc-1", meta: { public: 1, secret: "s" } }, ["id", "meta.public"]),
+      );
+      assert.strictEqual(answer._tag, "Exported");
+      if (answer._tag !== "Exported") return;
+      assert.isFalse(answer.reproduces);
+      assert.deepStrictEqual(
+        answer.placeholders.filter(({ kind }) => kind === "Erased"),
+        [{ name: "stand_in_1", path: "resource.meta", kind: "Erased", json: "" }],
+      );
+      assert.include(answer.text, "meta: stand_in_1,");
+      assert.notInclude(answer.text, "public");
+      assert.include(answer.text, "// fill in stand_in_1");
     }),
   );
 
