@@ -332,6 +332,8 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
     subscribe: store.subscribe,
     getSnapshot: store.getSnapshot,
     accept: (records) => {
+      // shortcut: a record a source sends twice (a reconnecting stream re-reads its backlog) is counted twice, because
+      // the timeline's own slot check sees only what the ring still holds; dedupe by (environment, id, at) in a bounded set when a stream is shown to replay.
       let counted = false;
       for (const { record } of records) {
         if (record._tag !== "Decision" || record.outcome._tag !== "Decided") continue;
