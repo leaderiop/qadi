@@ -31,8 +31,10 @@
  * as fixtures; the written question runs the same way first. Any other failure the fixtures cannot give
  * back stays `FailedWithoutTrace`.
  */
+import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Equivalence from "effect/Equivalence";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -48,7 +50,6 @@ import {
   isAllowed,
   policyHashOf,
   relationshipResolverPort,
-  sameVisibleFields,
   scriptedPort,
   signatureHistoryPort,
   toJsonValue,
@@ -227,7 +228,17 @@ const expectedOf = (outcome: EvaluationOutcome): Expected =>
         })
       : Expected.Deny();
 
-/** Whether `outcome` is what `expected` asserts; the same facts the text's `expect` calls read. */
+/** What the text's `toEqual` says of two lists of ids: the same members in the same order. */
+const sameIds = Arr.makeEquivalence(Equivalence.String);
+
+/** The text's `visibleFields` assertion: `toBeUndefined` for no fields, `toEqual` of the recorded list otherwise. */
+const sameFields = (recorded: ReadonlyArray<string> | undefined, run: ReadonlyArray<string> | undefined): boolean =>
+  recorded === undefined || run === undefined ? recorded === run : sameIds(recorded, run);
+
+/**
+ * Whether `outcome` is what `expected` asserts, by exactly the comparison the text's `expect` calls make: a
+ * list of fields is equal as the text's `toEqual` is, in order, and not as the field lattice is (ADR-QD-247).
+ */
 const holds: (expected: Expected, outcome: EvaluationOutcome) => boolean = (expected, outcome) =>
   Match.value(expected).pipe(
     Match.tagsExhaustive({
@@ -235,8 +246,8 @@ const holds: (expected: Expected, outcome: EvaluationOutcome) => boolean = (expe
         outcome._tag === "Decided" &&
         isAllowed(outcome.decision) &&
         (detail === undefined ||
-          (sameVisibleFields(detail.fields, outcome.decision.visibleFields) &&
-            detail.obligations.join("\n") === outcome.decision.obligations.map((duty) => duty.id).join("\n"))),
+          (sameFields(detail.fields, outcome.decision.visibleFields) &&
+            sameIds(detail.obligations, outcome.decision.obligations.map((duty) => duty.id)))),
       Deny: () => outcome._tag === "Decided" && !isAllowed(outcome.decision),
       Fails: ({ tag }) => outcome._tag === "Failed" && outcome.error._tag === tag,
       // An unasserted case asserts that its question can be evaluated, so a failed run does not reproduce it.

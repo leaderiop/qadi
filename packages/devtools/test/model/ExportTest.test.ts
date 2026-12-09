@@ -9,6 +9,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import {
+  Decided,
   PortReply,
   ResourceRedaction,
   StoredRecord,
@@ -39,7 +40,7 @@ import { simulate } from "../../src/model/Simulation.ts";
 import { live } from "../../src/model/SimulationSource.ts";
 import type { SimulationField } from "../../src/model/SimulationFields.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
-import { decisionRecord, failedRecord, obligationRecord } from "../helpers.ts";
+import { allow, decisionRecord, failedRecord, obligationRecord } from "../helpers.ts";
 import { canRead, partsOf, pinOf } from "../pinSessionFixtures.ts";
 import { newsroomCatalog, notSuspended } from "../exported/catalog.ts";
 import { entryOf } from "../simulationFixtures.ts";
@@ -167,6 +168,23 @@ describe("exportTest decisions", () => {
       assert.include(text, 'expect(decision.obligations.map((duty) => duty.id)).toEqual([\n          "audit",\n        ]);');
       assert.isTrue(answer._tag === "Exported" && answer.reproduces);
       assert.deepStrictEqual(forbiddenIn(text), []);
+    }),
+  );
+
+  it.effect("an allow whose fields are the run's in another order does not reproduce: the text's toEqual is ordered", () =>
+    Effect.gen(function* () {
+      const policy = hasAction("read", { fields: ["title", "body"] });
+      const entry = entryOf(
+        decisionRecord({
+          policy,
+          subjectId: "alice",
+          action: "read",
+          outcome: new Decided({ decision: allow({ visibleFields: ["body", "title"] }) }),
+        }),
+      );
+      const answer = yield* exportDecision(entry);
+      assert.isTrue(answer._tag === "Exported" && !answer.reproduces);
+      assert.include(textOf(answer), "it.effect.skip(");
     }),
   );
 
