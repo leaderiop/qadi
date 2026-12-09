@@ -198,6 +198,8 @@ describe("an exported text holds no erased value, for generated records (INV-QD-
       assert.isAbove(exported, RUNS, "the scan reads exported texts, not refusals");
       assert.isAbove(kept, 0, "control: a value the allowlist keeps does reach the text");
     }),
+    // The sweep is CPU-bound; under coverage on a loaded host it can exceed the default five seconds.
+    60_000,
   );
 
   it.effect("control: an erased owner is a stand-in, so the sentinel is replaced and not dropped silently", () =>

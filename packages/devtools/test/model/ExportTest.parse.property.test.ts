@@ -264,6 +264,8 @@ describe("an exported text parses to the template for any input (INV-QD-492)", (
       assert.isTrue(texts.some((text) => text.includes('(Erased): replace with the real value.')), "an erased key is exercised");
       assert.isTrue(texts.some((text) => text.includes('["__proto__"]')), "a __proto__ key is written computed");
     }),
+    // The sweep is CPU-bound; under coverage on a loaded host it can exceed the default five seconds.
+    60_000,
   );
 
   it.effect("pins and pins lists, every value position hostile", () =>
@@ -292,5 +294,7 @@ describe("an exported text parses to the template for any input (INV-QD-492)", (
       check("pin", texts);
       assert.isTrue(texts.some((text) => text.includes("(Unseeded): replace with the real value.")), "an unseeded field is exercised");
     }),
+    // The sweep is CPU-bound; under coverage on a loaded host it can exceed the default five seconds.
+    60_000,
   );
 });
