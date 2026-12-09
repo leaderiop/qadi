@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-248                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-09                                                         |
 > | Status         | Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-017, ADR-QD-050, ADR-QD-094, ADR-QD-217, ADR-QD-228, ADR-QD-234, ADR-QD-235, ADR-QD-239, ADR-QD-240 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-09): Initial (CCR-QD-565)                             |
+> | Change History | 1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
 
 ---
 
