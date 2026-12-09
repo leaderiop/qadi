@@ -2430,7 +2430,7 @@ type After = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies
 
 // @qadi/devtools: TabId
 type Before = "log" | "inspector" | "policies" | "roles" | "services" | "simulator" | "questions";
-type After = "log" | "inspector" | "changes" | "policies" | "roles" | "services" | "simulator" | "questions";
+type After = "log" | "inspector" | "changes" | "policies" | "roles" | "services" | "simulator" | "pins" | "questions";
 ```
 
 `PortReply`, in `@qadi/core`, gains an `After` member (`PortReply.after(duration, reply)`, a scripted reply delivered once the clock has advanced by `duration`, exact under `TestClock`). A host that scripts ports with `answer`, `fail`, `die` and `throw` needs nothing; only code that matches `PortReply`'s `_tag` exhaustively gains the case.
@@ -2456,6 +2456,7 @@ export const tabLabel: Record<TabId, string> = {
   roles: "Roles",
   services: "Services",
   simulator: "Simulator",
+  pins: "Pins",
   questions: "Guards",
 };
 ```
