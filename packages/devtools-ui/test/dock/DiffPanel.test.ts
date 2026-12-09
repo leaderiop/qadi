@@ -207,6 +207,26 @@ describe("the Diff view (ADR-QD-247, DVPOL-03)", () => {
     expect(dock.root.activeElement).toBe(dock.root.querySelector("[role=tabpanel]"));
   });
 
+  it("a Diff view that leaves on its own does not take the focus the host page holds", async () => {
+    const dock = await policiesDock();
+    await holdDraft(dock, widened);
+    await press(button(dock, dockText.diff.diff));
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    try {
+      await inAct(() => field.focus());
+      expect(document.activeElement).toBe(field);
+
+      // Dropping the draft returns the view to Tree with nobody pressing anything in the dock.
+      await inAct(() => dock.model.explorer.choose(loaded));
+
+      expect(one(dock, "qadi-diff")).toBeNull();
+      expect(document.activeElement).toBe(field);
+    } finally {
+      field.remove();
+    }
+  });
+
   it("two revisions of one name list the earlier ones newest first, and choosing one returns to its plan", async () => {
     const revision = (role: string) => labeled("docs.edit", anyOf([hasRole("editor"), hasRole(role)]));
     const records = [

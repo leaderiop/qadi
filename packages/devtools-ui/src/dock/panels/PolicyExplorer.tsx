@@ -244,8 +244,14 @@ function useFocusLeavingDiff(view: Showing["view"] | undefined, focusPanel: () =
     previous.current = view;
     if (was !== "Diff" || view === "Diff") return;
     const scope = root.current?.getRootNode();
-    const active = scope !== undefined && "activeElement" in scope ? scope.activeElement : null;
-    if (!(active instanceof HTMLElement) || !active.isConnected || active === document.body) focusPanel();
+    const inDock = scope !== undefined && "activeElement" in scope ? scope.activeElement : null;
+    const page = root.current?.ownerDocument;
+    const outside = page?.activeElement ?? null;
+    // Focus was removed with a Diff control: the dock's root holds none and the document fell back to its body (or
+    // still names the dock's own host). Focus the host page holds elsewhere, in a form the view left without any user
+    // action, is not the dock's to take.
+    const lost = inDock === null && (outside === null || outside === page?.body || (scope instanceof ShadowRoot && outside === scope.host));
+    if (lost || (inDock instanceof HTMLElement && !inDock.isConnected)) focusPanel();
   });
   return root;
 }
