@@ -141,7 +141,7 @@ loads the other.
 | `shell` | The dock's own options, below |
 | `subjectKey` | An opaque key for who is looking. A `configure` that changes it closes the dock's run and draws the next subject's over a fresh stream, so no record of one subject shows under the next. Key it on the subject's id, never on the subject object |
 | `onLoad` | Told how each attempt to load the dock came out, in production (see below) |
-| `testExport` | `{ catalog: { module, exportName } }`: where your policy catalogue lives, so a test exported from the dock imports a named policy from it instead of embedding its JSON. Host code, never read from the page; a `configure` with another value is used by the next export |
+| `testExport` | `{ catalog: { module, exportName } }`: where your policy catalogue lives, so a test exported from the dock imports a named policy from it instead of embedding its JSON. Host code, never read from the page; a `configure` with another value is used by the next export. `module` is written into the exported text as given, so it resolves from wherever the developer saves that text: give the path from the folder your exported tests live in (for example `test/`) to the catalogue module, or a package specifier |
 
 | `shell` field | Default | What it sets |
 | ------------- | ------- | ------------ |
@@ -252,7 +252,7 @@ record's policy ref (or `inline`), and a record whose redaction took something o
 lists what. The columns give way by the width of the dock itself and not of the page: `policy` hides below
 720 px, `ms` and `id` below 560 px and `pair` below 400 px.
 
-**Changes.** The dock has nine tabs (`Log`, `Inspector`, `Changes`, `Policies`, `Roles`, `Services`, `Simulator`, `Pins`, `Questions`), and `Changes` is the third. In the Log, **`m`** marks the selected row as
+**Changes.** The dock has nine tabs (`Log`, `Inspector`, `Changes`, `Policies`, `Roles`, `Services`, `Simulator`, `Pins`, `Guards`), and `Changes` is the third. In the Log, **`m`** marks the selected row as
 point A (pressed on point A it clears both marks), and **`c`** compares the selected row with point A; the
 toolbar has the same two actions as buttons, and key and button follow one rule, so they never disagree. A
 compare opens the Changes tab, which lists every question whose decision changed between the two points, each
@@ -306,15 +306,17 @@ granted, as its read side does.
 Five more readings of `@qadi/devtools`' policy-work models are drawn here, and none of them decides anything: every verdict and every re-run is
 `@qadi/core`'s `evaluate`, through `simulate` under `Fixtures`, so nothing the dock runs reaches your ports, sinks or caches.
 
-**The `Pins` tab** (the eighth, between `Simulator` and `Questions`; its label carries the count, "Pins 3") lists the questions you kept.
+**The `Pins` tab** (the eighth, between `Simulator` and `Guards`; its label carries the count, "Pins 3") lists the questions you kept.
 Three buttons make one: **Pin question** in the Simulator (the form's current question; while a pin is open from the tab for editing, the button reads
 **Update pin** and changes that pin instead), **Pin question** in the Inspector for a Log row, and the same in a gate's popover for the decision it links. A pin holds
 the question as data and the policy as a name and its hash when your `catalogue` declares the policy, so it runs against the current revision
 of that name, or as an inline body otherwise. Each pin shows a badge (what its last run gave), an **Expectation** (None, Allow or Deny, which
-makes it an assertion that passes or fails), **Open in Simulator**, **Rename pin**, **Remove pin** and **Copy as test**. A held draft gives each
+makes it an assertion that passes or fails), **Open in Simulator** (disabled, with its reason, for a pin whose policy is not resolved: an undecodable body or
+a name your catalogue no longer declares), **Rename pin**, **Remove pin** and **Copy as test**. A held draft gives each
 pin it touches a second badge marked draft, with its own tally, so a draft that breaks an assertion is seen before it is loaded. A pin made from
 a recorded decision exists at once and is upgraded under the same id when the record's seed has been calibrated.
-The list holds at most 200 pins, and the dock says so when it is full.
+The list holds at most 200 pins, and the dock says so when it is full. Pinning a record that was withheld from you is allowed, and the dock says that
+its outcome is not the pin's expectation. The status strip's pins item reads healthy only while an asserted pin has passed and none cannot run.
 
 **Where pins are kept.** One key, `qadi:devtools-ui:pins`, as a versioned envelope, separate from the preferences key. The eager mount (the
 `development` condition) uses `localStorage`, so pins outlast the tab; the on-demand mount (every other condition) uses `sessionStorage`,
@@ -322,11 +324,23 @@ so they last the tab. A value the dock cannot read, a newer build's included, is
 **Clear stored pins**; a blocked or full storage keeps the pins in memory and says they will not be kept. Nothing is stored under a key derived
 from the subject, and a `subjectKey` change keeps the list.
 
+Two tabs of one origin converge. The mount follows the page's `storage` event for the pins key, in its own scope, and when another tab changes
+the key it reads the value again through `decodeStoredPins` and adopts a list that decodes; the tab that wrote hears no event, and a value the
+dock cannot read leaves the list as it was and is never written over. A write made before the other tab's event arrives can still lose to it: the
+event is asynchronous, so that window is stated and not closed. A tab on `sessionStorage` has no other writer.
+
+**What the pins key exposes.** Pins are kept in the page's storage, so any script that runs on the origin can read them and can write them, and
+the next person to use the browser can read a `localStorage` list. A pin holds the question as data (a subject, an action, a resource and the
+Simulator's fixtures) and a named policy as its name and hash, never a captured answer or a named policy's body; what reads the key back is
+`decodeStoredPins`, which refuses anything it does not recognise and never trusts it. Do not pin a question that holds a value you would not leave
+in the browser's storage.
+
 **Copy as test.** **Copy as test** on a pin or an Inspector row, and **Export pins** on the tab, write an `@effect/vitest` file in the Inspector's
 **Test** sub-view (a selectable block with **Copy as test**, **Select test** and **Hide test**, so it can be taken where the Clipboard API is
 refused). Give the mount `testExport` and the text imports a named policy from your module instead of embedding its JSON; a value a redaction
 erased or a replay could not seed is a named stand-in, and a case whose question the dock's own run does not give the asserted outcome for is
-written `it.effect.skip`, with the stand-ins named. **Export pins** writes the pins that have an expectation and says how many it left out.
+written `it.effect.skip`, with the stand-ins named (a pin with no expectation whose question cannot run is skipped the same way). **Export pins**
+writes the pins that have an expectation and says how many it left out.
 
 ```typescript
 import { mountDevtools } from "@qadi/devtools-ui";
@@ -340,23 +354,26 @@ export const start = (host: Element) =>
 ```
 
 **The `Policies` tab's `Diff` view.** The tab's toolbar has a `Tree | JSON | Diff` segment. `Diff` needs a held draft or a second revision of the
-policy, and says why while it has neither. **Run the diff** (it states its cost first and stops with **Stop the diff**) lists what the draft would
+policy, and says why while it has neither. **Run the diff** (it states its cost first and stops with **Stop the diff**, which keeps the questions that finished and marks the lists partial) lists what the draft would
 newly allow, what it would no longer allow and what neither policy could answer, each row one branch with the subjects it reaches, a witness with
 both explanations side by side, and the changed nodes on request. A subject is named by one phrase wherever it appears (`omar without role editor`,
 `omar with role reader`, `any subject holding role contractor`), so a row never names a subject its question did not ask about. The limits (the
 questions looked at, any left out, the clock fixed, a custom predicate answered by its default) are shown whenever a result is, and the dock never says
 "no new access": it says how many questions it found no widening among. Subjects a draft would reach only after granting a role are synthesised
-for a viewer holding the remedies grant and for nobody else; without it the limits say so.
+for a viewer holding the remedies grant and for nobody else; without it the limits say so. A result stays until the draft, the base or the grant
+changes, and then it is dropped; when only the questions it asked have moved (the Simulator's, a pin, a timeline decision) it stays and one line says
+how many questions changed since it ran and offers **Run the diff** again, and nothing is re-run for you. A run that finishes or is cancelled while
+you are on another tab is announced to a screen reader all the same.
 
 Below the limits, **Replay decisions** asks how the draft would have answered the decisions the timeline already holds. It calibrates each
 record first and runs the draft only on records whose recorded leaves reproduce the decision they came from; any other record, every denied
 relationship or acted-on record and every record of a "has not acted" check among them, reads **Unreplayable** with its reason and is never
-answered. The summary states how many records it replayed of how many, over what window (in the records' own clocks), what the timeline dropped,
-and the revisions it left out.
+answered. The scope is one line: how many records it replayed of how many, counting only the records the draft was compared on, over what window (in the
+lower-case environment's own clock), what the timeline dropped, and the revisions it left out; when none could be compared, the summary says why.
 
 **Coverage.** A **Coverage** toggle in the Policies toolbar shades the nodes the recorded decisions reached and hatches the ones they never did, and
 every node says which in words as well. The source is the recorded decisions or the asserted pins; **Reset coverage** asks before it clears the
-count. On the `Roles` tab, **Never asked this session** lists the declared permissions and roles no reached leaf named, and says "this session"
+count. On a draft the recorded source says a draft serves no decisions, instead of listing every node as unreached. On the `Roles` tab, **Never asked this session** lists the declared permissions and roles no reached leaf named, and says "this session"
 each time, because a permission nobody asked for here may be used elsewhere. Where the counts were bounded (2,000 nodes per revision, 50
 revisions), the dock says what it shed.
 

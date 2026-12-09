@@ -629,13 +629,18 @@ A `Pin` is a question the Simulator could run, with where it came from. It holds
 the policy as a name and the hash it was pinned at when your catalogue declares it (so a pin runs against the current revision of its name)
 or as an inline body otherwise, an optional `Allow` or `Deny` expectation and nothing the dock answered: a pin made from a `Live` or
 `Snapshot` run keeps the form's fixtures, not the captured answers. The dock model's `pins` store is a `PinSession`; its commands
-(`pinSimulator`, `pinEntry`, `pinGate`, `expect`, `rename`, `update`) answer a closed `PinCommandResult` (`unpin` removes one), and the list
-holds at most 200 pins (`Full` states the bound, and no pin is dropped to make room).
+(`pinSimulator`, `pinEntry`, `pinGate`, `expect`, `rename`, `update`) answer a closed result, `Pinned`, `Full`, `NotJson` or `TooLong` (`unpin` removes
+one), and the list holds at most 200 pins (`Full` states the bound, and no pin is dropped to make room).
 
 The island keeps the list under one key, as the envelope `{ v: 1, pins }`. `decodeStoredPins` is the only reader of it: it never throws, it reads
 through core's `untrustedDecoder`, and it answers `Empty`, `Stored`, `Unreadable` or `Unavailable`. A value it cannot read, a newer build's
-envelope included, is never written over until the viewer chooses "Clear stored pins". A host that keeps pins elsewhere hands the dock model a
-`pinStorage` of the same shape.
+envelope included, is never written over until the viewer chooses "Clear stored pins". A pin's id is an integer from 1 to 2^52, and a list that
+holds one id twice is refused whole, so the session never loads a list it cannot address. A host that keeps pins elsewhere hands the dock model
+a `pinStorage` of the same shape. Its `changed(listener)` is how the store tells the session that the page's value moved under it, and is
+required: a store whose value only this session writes returns a function that does nothing. When it fires the session reads the store again
+and adopts a list that decodes (a pin that came back as it held it keeps its badge), so two tabs of one origin converge on the list and neither
+writes over one it has not seen. A write made before the other tab's event arrives can still lose to it: the event is asynchronous, and the
+window is stated and not closed.
 
 ```typescript
 import { hasRole } from "@qadi/core";
@@ -663,14 +668,17 @@ export const refusal = newer._tag === "Unreadable" ? newer.reason._tag : "readab
 ### Export as a test: `exportTest`
 
 `exportTest(source, options?)` writes a question as an `@effect/vitest` file in this repository's own style: the policy through
-`fromJsonValue`, or by name from your module when you pass a `catalog` (`{ module, exportName }`), the fixtures as `scriptedPort` doubles, every
-value a literal. The source is a closed `ExportSource` (`Decision`, `Pin` or `Pins`) that cannot hold a `Question`, and the answer is
+`fromJsonValue`, or by name from your module when you pass a `catalog` (`{ module, exportName }`), the fixtures as core's fixture builders
+(`attributeResolverFromRecord` and its kind) over the question's rows and every other port its fail-closed default, a recorded port failure as
+that port's `scriptedPort` double, every value a literal. The source is a closed `ExportSource` (`Decision`, `Pin` or `Pins`) that cannot hold a `Question`, and the answer is
 `Exported` or `NotExportable { reason }`. A named pin resolves through `declared`, the policies your catalogue declares by name, exactly as its
 badge does, and is run from there like an inline pin.
 
 Nothing is guessed. A value a redaction erased or a record's replay could not seed is a typed stand-in (`stand_in_1`, listed in
 `placeholders`), and a case whose question the dock's own run does not give the asserted outcome for is written `it.effect.skip` with its
-stand-ins named in a comment (`reproduces` says which). A `Pins` export writes one case for each pin with an expectation and counts the
+stand-ins named in a comment (`reproduces` says which). A pin with no expectation reproduces only when its question ends in a decision: one whose
+question cannot run (no action, say) is skipped with that reason and never written as a running test. `exportTestText.failed(reason)` words a
+failed preparation. A `Pins` export writes one case for each pin with an expectation and counts the
 others in `left`.
 
 ```typescript
@@ -716,7 +724,15 @@ grant"): without it `StrengtheningWithheld` says so and nobody is synthesised.
 **What the diff cannot say.** It evaluates the questions it was given and is no proof about the policy: every result carries a `limits`
 list that the dock shows whenever a result is shown (`QuestionsOnly`, `Omitted` past 500 candidates, `StrengtheningWithheld`,
 `Unsynthesisable`, `NoBase`, `CustomAnsweredByDefault`, `ClockFixed`). An empty list reads "No widening found among N questions", never
-"no new access". `policyDiffPlan(questions)` states the cost first, and the run is chunked and can be stopped.
+"no new access", and when there are narrowings it adds how many. `policyDiffPlan(questions)` states the cost first, and the run is chunked and
+can be stopped; a stop keeps the pairs that finished, classifies them where it stands (`partial` is set) and runs nothing again.
+
+A result is the answer to the draft, the base, the revision and the grant it was run on, and a change to any of them drops it. A change to the
+questions it asked (the Simulator's, a pin, a timeline decision) keeps a finished or cancelled result and marks it `stale` with how many
+questions changed, in `PolicyDiffState.Done` and `Cancelled`; `policyDiffText.stale(n)` words it and offers the run again. "Compare with" an
+earlier revision orders revisions by when the dock first saw each (`PolicySighting.firstAt`), so two revisions swapped back and forth keep their
+order. A decision whose seed does not reproduce its record is asked only for a viewer holding the remedies grant, as a synthesised question
+that names no subject it did not ask about.
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -750,6 +766,9 @@ export const afterRun = policyDiff(loaded, draft, questions).pipe(
 
 The dock model's `coverage` store counts, per policy revision, which nodes the recorded decisions reached, as the records arrive and within a
 bound it states (2,000 nodes per revision and 50 revisions; a shed leaf would otherwise read as never asked, so the reading says when it shed one).
+It counts a record once, when the timeline's fold admitted it, so a backlog the feed delivers again adds nothing, and what the reads lost is
+carried in the reading's `lost` within the window, across a restart of the read. On a draft it says that a draft serves no decisions
+(`coverageText.draft`) and lists no node as unreached.
 `neverAsked(coverage, roles)` lists the permissions and roles you declared that no reached leaf named, and it says "this session" every time:
 a permission nobody asked for here may still be used elsewhere. It answers `NoDeclaredRoles`, `NoDecision` or `Listed`, never an empty list
 standing for "nothing to do".
@@ -777,7 +796,11 @@ export const sentence = NeverAsked.$match(neverAsked(none, roles), {
 record: the record's recorded leaf verdicts seed a replay of the loaded policy, and only a record whose seed reproduces the recorded decision
 is run against the draft. A record answers `Same`, `Changed` (with both outcomes), `Unreplayable { reason }` or `Failed`, and a failure is never
 a denial. The report always states what it covers: replayed X of Y, the window (in the records' own clocks) and the environments, the drops
-and the timeline's retention, and the decisions of other revisions of the policy it left out.
+and the timeline's retention, and the decisions of other revisions of the policy it left out. "Replayed" counts only the records the draft was
+compared on (`Same` or `Changed`), so the report's `window` and each `ReplayEnvironment.replayed` do too; when none was compared the summary
+(`impactReplayText.summary({ changed, same, calibrated })`) names the cause, and the scope is one line,
+"Replayed 3 of 5 recorded decisions of …, between … and … on the production's clock" (the environment's name in lower case, one window per environment). `impactReplayText.cancelledAnnouncement` and
+`finishedAnnouncement` word the end of a run for a screen reader.
 
 **Its reach is measured, and it is not total.** A record is replayed only for what it recorded, so every denied `HasRelationship` and
 `HasActed` record and every `HasNotActed` record does not reproduce and reads `Unreplayable`, with a reason, and is never answered; an
