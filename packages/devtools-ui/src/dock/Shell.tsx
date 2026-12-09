@@ -340,7 +340,8 @@ function Strip(props: {
   const diagnostics = useStore(model.diagnostics);
   const { entries } = useStore(model.timeline);
   const page = useStore(sessions.page?.state ?? NO_PAGE.state);
-  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page }));
+  const pins = useStore(model.pins);
+  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page, pins }));
   return (
     <div className="qd-strip">
       {items.map((item) => (
@@ -411,7 +412,7 @@ function OpenDock(props: {
           {tab === "services" && <ServicesPanel model={model} />}
           {tab === "questions" && <QuestionsPanel model={model} sessions={sessions} />}
           {tab === "simulator" && <Simulator session={model.simulation} />}
-          {tab === "pins" && <PinsPanel model={model} />}
+          {tab === "pins" && <PinsPanel model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />}
         </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />

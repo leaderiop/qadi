@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PinBadge, PinOrigin, PinPolicy, PinStorageRead, PinStorageRefusal, PinUnresolvedReason, dockText, pinsText } from "@qadi/devtools";
-import type { Pin, PinRow, PinStorageMode, PinTally, PinsSnapshot } from "@qadi/devtools";
-import { noPinsView, pinsView } from "../../src/state/PinsView.ts";
+import type { Pin, PinRow, PinSession, PinStorageMode, PinTally, PinsSnapshot } from "@qadi/devtools";
+import { noPinsView, pinsView, refusalAnnouncement, renameAnnouncement } from "../../src/state/PinsView.ts";
 import type { PinsViewState } from "../../src/state/PinsView.ts";
 import { aPin } from "../support/pinFixtures.ts";
 
@@ -205,17 +205,17 @@ describe("a pin card's detail lines", () => {
   it("notes a pin made from a live or snapshot run, and the fields a replay did not seed", () => {
     expect(linesOf({}, { capturedFrom: "Live" })).toEqual([{ text: pinsText.capturedNote("Live"), tone: "muted" }]);
     expect(linesOf({}, { capturedFrom: "Snapshot" })).toEqual([{ text: pinsText.capturedNote("Snapshot"), tone: "muted" }]);
-    expect(linesOf({}, { unseeded: ["subject"] })).toEqual([{ text: pinsText.unseededNote(["subject"]), tone: "muted" }]);
+    expect(linesOf({}, { unseeded: ["roles"] })).toEqual([{ text: pinsText.unseededNote(["roles"]), tone: "muted" }]);
     expect(linesOf({}, { unseeded: [] })).toEqual([]);
   });
 
   it("orders them failure or reason, then the allow's detail, then the notes", () => {
     const badge = PinBadge.Allowed({ fields: ["name"], obligations: [] });
 
-    expect(linesOf({ badge }, { capturedFrom: "Live", unseeded: ["subject"] }).map(({ text }) => text)).toEqual([
+    expect(linesOf({ badge }, { capturedFrom: "Live", unseeded: ["roles"] }).map(({ text }) => text)).toEqual([
       pinsText.allowedDetail(badge),
       pinsText.capturedNote("Live"),
-      pinsText.unseededNote(["subject"]),
+      pinsText.unseededNote(["roles"]),
     ]);
   });
 });
@@ -270,5 +270,27 @@ describe("renaming a pin", () => {
 
   it("draws no rename for a pin the list no longer holds", () => {
     expect(layoutOf([row(1)], renaming("x", 9)).cards.map(({ renaming: one }) => one)).toEqual([undefined]);
+  });
+});
+
+describe("what a refused pin command says", () => {
+  type Result = ReturnType<PinSession["pin"]>;
+  const full: Result = { _tag: "Full", bound: 200 };
+  const notJson: Result = { _tag: "NotJson" };
+  const tooLong = (bound: number): Result => ({ _tag: "TooLong", bound });
+  const pinned = (label: string): Result => ({ _tag: "Pinned", pin: pinOf(1, { label }) });
+
+  it("words each refusal as the model does, and nothing for a pin the list took or a command that changed nothing", () => {
+    expect(refusalAnnouncement(full)).toBe(pinsText.announce.full(200));
+    expect(refusalAnnouncement(notJson)).toBe(pinsText.announce.notJson());
+    expect(refusalAnnouncement(tooLong(1_000_000))).toBe(pinsText.announce.tooLong(1_000_000));
+    expect(refusalAnnouncement(pinned("x"))).toBeUndefined();
+    expect(refusalAnnouncement(undefined)).toBeUndefined();
+  });
+
+  it("says a rename by the label the pin now has, the refusal when there is one, and nothing when nothing changed", () => {
+    expect(renameAnnouncement(pinned("docs reader"))).toBe(pinsText.announce.renamed("docs reader"));
+    expect(renameAnnouncement(tooLong(5))).toBe(pinsText.announce.tooLong(5));
+    expect(renameAnnouncement(undefined)).toBeUndefined();
   });
 });

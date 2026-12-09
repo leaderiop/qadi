@@ -46,6 +46,10 @@ export interface PinsText {
   readonly strip: (tally: PinTally, draftTally: PinTally | undefined) => string;
   /** `ALLOW`, `DENY`, `ERROR`, `PENDING` or `UNRESOLVED`. */
   readonly stateTag: (badge: PinBadge) => string;
+  /** `✓ ok` or `! fail`: what a pin's expectation makes of its badge, in words, so a colour is never the only cue. */
+  readonly assertion: (assertion: PinAssertion) => string;
+  /** `draft`, the tag before a draft badge. */
+  readonly draftTag: string;
   /** The state tag, then `✓ ok` or `! fail` when asserted, then `draft` with the draft's own tag and assertion. */
   readonly badgeLine: (row: PinRow) => string;
   /** What an allow exposes and carries, `undefined` when it states nothing beyond the tag. */
@@ -133,8 +137,10 @@ const assertionWord = (assertion: PinAssertion): string => (assertion === "Pass"
 const partLine = (part: { readonly badge: PinBadge; readonly assertion?: PinAssertion | undefined }): string =>
   part.assertion === undefined ? stateTag(part.badge) : `${stateTag(part.badge)} ${assertionWord(part.assertion)}`;
 
+const DRAFT_TAG = "draft";
+
 const badgeLine = (row: PinRow): string =>
-  row.draft === undefined ? partLine(row) : `${partLine(row)} draft ${partLine(row.draft)}`;
+  row.draft === undefined ? partLine(row) : `${partLine(row)} ${DRAFT_TAG} ${partLine(row.draft)}`;
 
 const allowedDetail = (badge: PinBadge): string | undefined => {
   if (badge._tag !== "Allowed") return undefined;
@@ -191,6 +197,8 @@ export const pinsText: PinsText = {
   draftTally: (counts) => `draft: ${tally(counts)}`,
   strip,
   stateTag,
+  assertion: assertionWord,
+  draftTag: DRAFT_TAG,
   badgeLine,
   allowedDetail,
   failed: (error) => `! failed: ${error}. A failure is not a denial.`,

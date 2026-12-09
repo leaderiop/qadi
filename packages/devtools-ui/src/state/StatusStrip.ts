@@ -9,15 +9,24 @@
  */
 import * as Match from "effect/Match";
 import type { DecisionRecord } from "@qadi/core";
-import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal } from "@qadi/devtools";
-import type { ConnectionView, DiagnosticsSnapshot, DropLedger, SourceState, TimelineEntry, WiringReport } from "@qadi/devtools";
+import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal, pinsText } from "@qadi/devtools";
+import type {
+  ConnectionView,
+  DiagnosticsSnapshot,
+  DropLedger,
+  PinTally,
+  PinsSnapshot,
+  SourceState,
+  TimelineEntry,
+  WiringReport,
+} from "@qadi/devtools";
 import { PauseState, fallbackSentence, pageTime } from "./PageSession.ts";
 
 /** How an item reads at a glance: a filled green, amber or red dot, or one of two hollow muted ones. */
 export type StripTone = "Healthy" | "Warn" | "Absent" | "NotHanded" | "Muted";
 
 /** Which fact an item states. */
-export type StripItemId = "pause" | "pauseFallbacks" | "source" | "sink" | "portCalls" | "guards" | "erases" | "drops";
+export type StripItemId = "pause" | "pauseFallbacks" | "source" | "sink" | "portCalls" | "guards" | "erases" | "drops" | "pins";
 
 export interface StripItem {
   readonly id: StripItemId;
@@ -42,6 +51,14 @@ export interface StripInput {
   readonly drops: DropLedger;
   /** Where the page is; absent for a dock with no page pause, which reads as live. */
   readonly page?: PauseState | undefined;
+  /** The pins' tallies, present only while a pin has an expectation; absent leaves the item out. */
+  readonly pins?: PinsStripInput | undefined;
+}
+
+/** What the pins item is made from: the model's tally, and the tally of the draft badges while one exists. */
+export interface PinsStripInput {
+  readonly tally: PinTally;
+  readonly draftTally: PinTally | undefined;
 }
 
 const item = (id: StripItemId, text: string, tone: StripTone): StripItem => ({ id, text, tone });
@@ -119,6 +136,18 @@ const dropsItem = (ledger: DropLedger): StripItem => {
   return item("drops", describeDrops(ledger), nothing ? "Muted" : "Warn");
 };
 
+/**
+ * The pins item: the model's sentence, `Warn` for any current or draft fail, `Healthy` once something asserted holds,
+ * `Muted` while nothing asserted has settled. Absent without an asserted pin.
+ */
+const pinsItem = (pins: PinsStripInput | undefined): ReadonlyArray<StripItem> => {
+  if (pins === undefined) return [];
+  const { tally, draftTally } = pins;
+  const failing = tally.failed > 0 || (draftTally?.failed ?? 0) > 0;
+  const tone: StripTone = failing ? "Warn" : tally.passed > 0 ? "Healthy" : "Muted";
+  return [item("pins", pinsText.strip(tally, draftTally), tone)];
+};
+
 /** What the model holds that the strip reads. */
 export interface StripSources {
   readonly connection: ConnectionView;
@@ -130,6 +159,8 @@ export interface StripSources {
   readonly entries: ReadonlyArray<TimelineEntry>;
   /** Where the page is; absent for a dock with no page pause. */
   readonly page?: PauseState | undefined;
+  /** The pin list; absent for a model that holds none. */
+  readonly pins?: PinsSnapshot | undefined;
 }
 
 /** The newest decision record's erased classes: the record the strip's redaction item speaks of. */
@@ -137,6 +168,12 @@ const newestErased = (entries: ReadonlyArray<TimelineEntry>): DecisionRecord["er
   const newest = entries.findLast((one) => one._tag === "TimelineDecision");
   return newest?._tag === "TimelineDecision" ? newest.decision.erased : undefined;
 };
+
+/** A pin is asserted once it has an expectation, whatever its badge says yet: the item then reads `Muted` until one settles. */
+const pinsInputOf = (pins: PinsSnapshot | undefined): PinsStripInput | undefined =>
+  pins !== undefined && pins.rows.some(({ pin }) => pin.expectation !== undefined)
+    ? { tally: pins.tally, draftTally: pins.draftTally }
+    : undefined;
 
 /**
  * The strip's input from what the model holds.
@@ -156,12 +193,14 @@ export const stripInputOf = (sources: StripSources): StripInput => {
     erased: newestErased(sources.entries),
     drops: sources.drops,
     page: sources.page,
+    pins: pinsInputOf(sources.pins),
   };
 };
 
 /**
- * The strip's items in the order it shows them: source, sink, port calls, guards, erases, drops. The sink and the
- * port calls appear only when the model was handed what says them, so a dock given neither shows four.
+ * The strip's items in the order it shows them: source, sink, port calls, guards, erases, drops, then pins. The sink
+ * and the port calls appear only when the model was handed what says them, so a dock given neither shows four, and the
+ * pins item, the author's own, only while a pin is asserted and always last.
  *
  * A paused page leads with `page paused at {time}` and, when components fell back, the fallback item, ahead of the
  * rest: the most consequential state comes first. A live page has neither, so the order above is the whole strip.
@@ -174,4 +213,5 @@ export const stripItems = (input: StripInput): ReadonlyArray<StripItem> => [
   guardsItem(input.guards),
   erasesItem(input.erased),
   dropsItem(input.drops),
+  ...pinsItem(input.pins),
 ];

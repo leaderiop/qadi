@@ -50,6 +50,12 @@ const polite = (dock: MountedDock): string => dock.root.querySelector("[role=sta
 
 const text = (scope: ParentNode, selector: string): string | undefined => scope.querySelector(selector)?.textContent ?? undefined;
 
+const labelInput = (dock: MountedDock): HTMLInputElement => {
+  const input = dock.root.querySelector<HTMLInputElement>(`input[aria-label="${dockText.pins.pinLabel}"]`);
+  if (input === null) throw new Error("expected the Pin label input");
+  return input;
+};
+
 /** Types into a controlled input the way a browser does: through the native setter, then an `input` event. */
 const type = (input: HTMLInputElement, value: string): Promise<boolean> =>
   inAct(() => {
@@ -170,14 +176,14 @@ describe("a pin's commands", () => {
     const dock = await pinsDock();
     await press(button(card(dock), dockText.pins.renamePin));
 
-    const input = dock.within.getByRole("textbox", dockText.pins.pinLabel) as HTMLInputElement;
+    const input = labelInput(dock);
     expect(input.value).toBe(dock.model.pins.getSnapshot().rows[0]?.pin.label);
     await type(input, "docs reader");
     await press(button(card(dock), dockText.pins.saveLabel));
 
     expect(dock.model.pins.getSnapshot().rows[0]?.pin.label).toBe("docs reader");
     expect(polite(dock)).toBe(pinsText.announce.renamed("docs reader"));
-    expect(dock.within.queryByRole("textbox", dockText.pins.pinLabel)).toBeNull();
+    expect(dock.root.querySelector(`input[aria-label="${dockText.pins.pinLabel}"]`)).toBeNull();
     expect(text(card(dock), ".qd-strong")).toBe("docs reader");
   });
 
@@ -185,12 +191,12 @@ describe("a pin's commands", () => {
     const dock = await pinsDock();
     const label = dock.model.pins.getSnapshot().rows[0]?.pin.label;
     await press(button(card(dock), dockText.pins.renamePin));
-    await type(dock.within.getByRole("textbox", dockText.pins.pinLabel) as HTMLInputElement, "something else");
+    await type(labelInput(dock), "something else");
 
     await press(button(card(dock), dockText.pins.keepOldLabel));
 
     expect(dock.model.pins.getSnapshot().rows[0]?.pin.label).toBe(label);
-    expect(dock.within.queryByRole("textbox", dockText.pins.pinLabel)).toBeNull();
+    expect(dock.root.querySelector(`input[aria-label="${dockText.pins.pinLabel}"]`)).toBeNull();
     expect(polite(dock)).toBe("");
   });
 
@@ -198,7 +204,7 @@ describe("a pin's commands", () => {
     const dock = await pinsDock();
     const label = dock.model.pins.getSnapshot().rows[0]?.pin.label;
     await press(button(card(dock), dockText.pins.renamePin));
-    await type(dock.within.getByRole("textbox", dockText.pins.pinLabel) as HTMLInputElement, "   ");
+    await type(labelInput(dock), "   ");
 
     const save = button(card(dock), dockText.pins.saveLabel);
     expect(save.getAttribute("aria-disabled")).toBe("true");
@@ -206,8 +212,34 @@ describe("a pin's commands", () => {
     await press(save);
 
     expect(dock.model.pins.getSnapshot().rows[0]?.pin.label).toBe(label);
-    expect(dock.within.queryByRole("textbox", dockText.pins.pinLabel)).not.toBeNull();
+    expect(dock.root.querySelector(`input[aria-label="${dockText.pins.pinLabel}"]`)).not.toBeNull();
     expect(polite(dock)).toBe("");
+  });
+
+  it("moves focus to the card that took a removed card's place, then to the tabpanel when none is left", async () => {
+    const dock = await pinsDock(2);
+    const [first, second] = cards(dock);
+
+    await press(button(first ?? card(dock), dockText.pins.removePin));
+
+    expect(dock.root.activeElement).toBe(second);
+    await press(button(card(dock), dockText.pins.removePin));
+
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
+  });
+
+  it("puts focus on the card again after a rename is saved or dropped", async () => {
+    const dock = await pinsDock();
+    await press(button(card(dock), dockText.pins.renamePin));
+    await type(labelInput(dock), "docs reader");
+    await press(button(card(dock), dockText.pins.saveLabel));
+
+    expect(dock.root.activeElement).toBe(card(dock));
+
+    await press(button(card(dock), dockText.pins.renamePin));
+    await press(button(card(dock), dockText.pins.keepOldLabel));
+
+    expect(dock.root.activeElement).toBe(card(dock));
   });
 
   it("opens the pin in the Simulator, selects that tab and marks the pin as the one edited", async () => {
