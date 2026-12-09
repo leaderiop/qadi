@@ -10,8 +10,8 @@ import { anyOf, hasRole } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
 import { DropTotal, coverageText, dockText, makeDockModel, sourceFromRecords } from "@qadi/devtools";
 import type { Coverage } from "@qadi/devtools";
-import { coverageOverlay, coverageRow } from "../../src/state/CoverageView.ts";
-import { editorAllowed, editorOrAdmin } from "../support/coverageFixtures.ts";
+import { coverageOverlay, coverageRow, neverAskedView } from "../../src/state/CoverageView.ts";
+import { allThreeAllowed, auditorRole, editorAllowed, editorOrAdmin, editorRole, wideAllowed } from "../support/coverageFixtures.ts";
 
 const NO_DROPS = DropTotal.Exact({ count: 0 });
 
@@ -100,6 +100,58 @@ describe("coverageRow", () => {
       assert.deepStrictEqual(lost.lines, [{ id: "drops", text: coverageText.drops(DropTotal.Exact({ count: 3 })), warn: false }]);
       const unknown = coverageRow(coverage, editorOrAdmin, DropTotal.AtLeast({ count: 0 }), false);
       assert.strictEqual(unknown.lines[0]?.text, "records lost this session: unknown; their nodes may read unreached.");
+    }),
+  );
+});
+
+describe("neverAskedView", () => {
+  it.effect("lists the declared permissions and the roles nothing asked, each role with its permission count, and leads with `this session`", () =>
+    Effect.gen(function* () {
+      const coverage = yield* readingOf([editorAllowed()]);
+      const view = neverAskedView(coverage, [editorRole, auditorRole]);
+
+      assert.strictEqual(view.heading, dockText.coverage.neverAsked);
+      assert.strictEqual(view.sentence, undefined);
+      assert.match(view.lead ?? "", /named by no decision recorded since \d\d:\d\d:\d\d\.\d{3}\. A role or permission not asked here may still be used elsewhere\.$/);
+      assert.deepStrictEqual(view.lists, [
+        {
+          id: "permissions",
+          heading: "permissions (3)",
+          items: [
+            { key: "doc:audit", note: undefined },
+            { key: "doc:comment", note: undefined },
+            { key: "doc:write", note: undefined },
+          ],
+        },
+        { id: "roles", heading: "roles (1)", items: [{ key: "auditor", note: "none of its 1 permission was asked" }] },
+      ]);
+    }),
+  );
+
+  it.effect("every declared key asked reads as the `none` sentence, with no lead and no list", () =>
+    Effect.gen(function* () {
+      const coverage = yield* readingOf([allThreeAllowed()]);
+      const view = neverAskedView(coverage, [editorRole, auditorRole]);
+      assert.strictEqual(view.sentence, coverageText.neverAsked.none);
+      assert.deepStrictEqual([view.lead, view.lists], [undefined, []]);
+    }),
+  );
+
+  it.effect("no declared role and no decision each have their own sentence, never an empty section", () =>
+    Effect.gen(function* () {
+      const counted = yield* readingOf([editorAllowed()]);
+      const waiting = yield* readingOf([]);
+      assert.strictEqual(neverAskedView(counted, []).sentence, coverageText.neverAsked.noDeclaredRoles);
+      assert.strictEqual(neverAskedView(waiting, [editorRole]).sentence, coverageText.neverAsked.noDecision);
+      assert.strictEqual(neverAskedView(waiting, []).sentence, coverageText.neverAsked.noDeclaredRoles);
+    }),
+  );
+
+  it.effect("says when a revision dropped nodes at the bound, because an asked leaf past it reads as never asked", () =>
+    Effect.gen(function* () {
+      const coverage = yield* readingOf([wideAllowed()]);
+      const view = neverAskedView(coverage, [editorRole]);
+      assert.deepStrictEqual(view.lines, [{ id: "bounded", text: coverageText.bounded(2, 2000), warn: true }]);
     }),
   );
 });
