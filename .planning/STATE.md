@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 15
+current_plan: 16
 status: executing
-stopped_at: Completed 125-14-PLAN.md
-last_updated: "2026-12-09T02:51:33.870Z"
+stopped_at: Completed 125-15-PLAN.md
+last_updated: "2026-12-09T02:58:56.719Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: d4102cfb3f8c5ba25151f44988b76a16432747da
+state_head: e48c1c0248e8770667289e419b8437213cfea636
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 136
+  completed_plans: 137
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 15
+Current Plan: 16
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-09 — Completed 125-14 (the semantic diff's spine: policyDiff over two sealed simulate runs per question, and runChunked, the one chunk-and-frame runner)
 
-Progress: [██████░░░░] 5/9 phases (56%), 136/156 planned plans executed (phase 125: 14/34)
+Progress: [██████░░░░] 5/9 phases (56%), 137/156 planned plans executed (phase 125: 15/34)
 
 
 ## Performance Metrics
@@ -1194,6 +1194,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 136/156 planned pla
 | Phase 125 P12 | 22 min | 3 tasks | 29 files |
 | Phase 125 P13 | 35 min | 3 tasks | 22 files |
 | Phase 125 P14 | 22 min | 3 tasks | 4 files |
+| Phase QD-125 P15 | 25 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2268,6 +2269,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 136/156 planned pla
 - [Phase 125]: 125-12: a failing-port export is derived from the record's own port error tag (scriptedPort, fixed cause string), not a new ExportTestOptions field; NotExportableReason stays a plain string union; exportTestText verdict words are allow, deny, failure
 - [Phase 125]: 125-13: the export session is the run's and the host's testExport option is the mount's; a held export is compared with a panel's source by identity
 - [Phase 125]: 125-14: a widening row groups by the way in (the branch the draft allows through), not the root; DiffQuestion is a union on from so a Weakening carries its known origin and a Synthesised its grants; DiffRow is a nominal type built only in PolicyDiff.ts
+- [Phase QD-125]: 125-15: a DiffRow is one change class and one branch; rows order by numeric path, class, then origin; structural lists an added or removed node only at the root of its subtree
 
 ### Pending Todos
 
@@ -2400,8 +2402,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T02:51:33.280Z
-Stopped at: Completed 125-14-PLAN.md
+Last session: 2026-12-09T02:58:56.174Z
+Stopped at: Completed 125-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 2
+open_count: 1
 waived_count: 0
-fixed_count: 3
+fixed_count: 4
 total_count: 5
-last_updated: 2026-12-09T02:50:42.312Z
+last_updated: 2026-12-09T02:58:53.085Z
 ---
 
 # Broken Windows Ledger
@@ -19,7 +19,7 @@ last_updated: 2026-12-09T02:50:42.312Z
 | 2 | QD-122 | stub | packages/devtools-ui/src/dock/Shell.tsx |  | the tabpanel is an empty frame for every tab; plans 18, 19, 20 and 33 fill the Log, Inspector, Simulator, Guards and the remaining panels | fixed |  | 2026-12-06T03:15:48.409Z | 2026-12-06T04:16:19.617Z |
 | 3 | 125 | stub | packages/devtools-ui/src/dock/panels/PinsPanel.tsx |  | Copy as test and Export pins press handlers are no-ops until plan 13 wires the export block | fixed |  | 2026-12-09T01:20:31.903Z | 2026-12-09T02:43:10.075Z |
 | 4 | 125 | stub | packages/devtools/src/model/ExportTest.ts |  | ExportedTest.Exported.placeholders is always empty until plan 125-11 writes the typed stand-ins | fixed |  | 2026-12-09T01:54:23.666Z | 2026-12-09T02:10:51.198Z |
-| 5 | 125 | stub | packages/devtools/src/model/PolicyDiff.ts |  | policyDiff's structural list is always empty until plan 125-15 reads the two explanations aligned by path | open |  | 2026-12-09T02:50:42.312Z |  |
+| 5 | 125 | stub | packages/devtools/src/model/PolicyDiff.ts |  | policyDiff's structural list is always empty until plan 125-15 reads the two explanations aligned by path | fixed |  | 2026-12-09T02:50:42.312Z | 2026-12-09T02:58:53.085Z |
 
 ````json
 [
@@ -82,10 +82,10 @@ last_updated: 2026-12-09T02:50:42.312Z
     "file": "packages/devtools/src/model/PolicyDiff.ts",
     "line": null,
     "description": "policyDiff's structural list is always empty until plan 125-15 reads the two explanations aligned by path",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-09T02:50:42.312Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-09T02:58:53.085Z",
     "milestone": "v1.16"
   }
 ]
