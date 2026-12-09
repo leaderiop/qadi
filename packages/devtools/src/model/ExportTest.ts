@@ -39,19 +39,16 @@ import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import type { PortName, PortServices, EvaluationOutcome, Policy } from "@qadi/core";
+import type { ErrorOf, EvaluationOutcome, Policy, PortName, PortServices, PortTypes } from "@qadi/core";
 import {
+  PORTS,
   PORT_NAMES as PORT_ORDER,
   PortReply,
-  attributeResolverPort,
-  customPredicatePort,
-  decisionHistoryPort,
   encodeResourceWire,
   isAllowed,
   policyHashOf,
-  relationshipResolverPort,
   scriptedPort,
-  signatureHistoryPort,
+  tabulatePorts,
   toJsonValue,
 } from "@qadi/core";
 import { policyNamed } from "./Catalogue.ts";
@@ -384,63 +381,44 @@ interface Imports {
   readonly expect: { used: boolean };
 }
 
-const PORT_NAMES: { readonly [K in PortName]: { readonly none: string; readonly fixture: string } } = {
-  AttributeResolver: { none: "AttributeResolverNone", fixture: "attributeResolverFromRecord" },
-  DecisionHistory: { none: "DecisionHistoryUnknown", fixture: "decisionHistoryFromEvents" },
-  RelationshipResolver: { none: "RelationshipResolverNever", fixture: "relationshipResolverFromEdges" },
-  CustomPredicate: { none: "CustomPredicateNone", fixture: "customPredicateFromRecord" },
-  SignatureHistory: { none: "SignatureHistoryNone", fixture: "signatureHistoryFromSignatures" },
+/** The `@qadi/core` export of each port's fixture builder, which the text imports and calls over the input's data. */
+const FIXTURE_NAMES: { readonly [K in PortName]: string } = {
+  AttributeResolver: "attributeResolverFromRecord",
+  DecisionHistory: "decisionHistoryFromEvents",
+  RelationshipResolver: "relationshipResolverFromEdges",
+  CustomPredicate: "customPredicateFromRecord",
+  SignatureHistory: "signatureHistoryFromSignatures",
 };
 
 /** The cause a scripted port fails with: the record's own cause is host text a redaction may have erased. */
 const FAILURE_CAUSE = "the recorded port failure";
 
 /**
- * What a record's failure becomes for each port: the error tag a failing port raises, the name of the
- * port's description (the one `scriptedPort` takes), and how to replace it by a failing double. Closed over `PortName`,
- * so a port added to core's registry is a missing key here (TS2741). A double is built per use, not once:
- * `scriptedPort` logs every request it receives.
+ * The ports with one replaced by a scripted double that fails, for each port: core's own double over the
+ * port's description. A double is built per use, not once: `scriptedPort` logs every request it receives.
+ */
+const FAILING_IN = tabulatePorts<{
+  readonly [K in PortName]: (rest: Layer.Layer<PortServices>) => Layer.Layer<PortServices>;
+}>((description) => (rest) => Layer.merge(rest, scriptedPort(description, () => PortReply.fail(FAILURE_CAUSE)).layer));
+
+/**
+ * What a record's failure becomes for each port: the error tag a failing port raises (typed by the port's own
+ * error, so a renamed error class is a compile error here) and the name of the port's description, the one
+ * `scriptedPort` takes. Closed over `PortName`, so a port added to core's registry is a missing key here (TS2741).
  */
 const PORT_FAILURES: {
   readonly [K in PortName]: {
-    readonly error: string;
+    readonly error: ErrorOf<PortTypes[K]>["_tag"];
     readonly description: string;
     /** The unseeded field the port's own data would fill: the scripted port takes none, so it has no stand-in. */
     readonly field: SimulationField | undefined;
-    /** The ports with this one replaced by a scripted double that fails. */
-    readonly failingIn: (rest: Layer.Layer<PortServices>) => Layer.Layer<PortServices>;
   };
 } = {
-  AttributeResolver: {
-    error: "AttributeResolveError",
-    description: "attributeResolverPort",
-    field: "attributes",
-    failingIn: (rest) => Layer.merge(rest, scriptedPort(attributeResolverPort, () => PortReply.fail(FAILURE_CAUSE)).layer),
-  },
-  DecisionHistory: {
-    error: "DecisionHistoryUnavailable",
-    description: "decisionHistoryPort",
-    field: "history",
-    failingIn: (rest) => Layer.merge(rest, scriptedPort(decisionHistoryPort, () => PortReply.fail(FAILURE_CAUSE)).layer),
-  },
-  RelationshipResolver: {
-    error: "RelationshipResolveError",
-    description: "relationshipResolverPort",
-    field: "relationships",
-    failingIn: (rest) => Layer.merge(rest, scriptedPort(relationshipResolverPort, () => PortReply.fail(FAILURE_CAUSE)).layer),
-  },
-  CustomPredicate: {
-    error: "CustomPredicateError",
-    description: "customPredicatePort",
-    field: undefined,
-    failingIn: (rest) => Layer.merge(rest, scriptedPort(customPredicatePort, () => PortReply.fail(FAILURE_CAUSE)).layer),
-  },
-  SignatureHistory: {
-    error: "SignatureHistoryUnavailable",
-    description: "signatureHistoryPort",
-    field: "signatures",
-    failingIn: (rest) => Layer.merge(rest, scriptedPort(signatureHistoryPort, () => PortReply.fail(FAILURE_CAUSE)).layer),
-  },
+  AttributeResolver: { error: "AttributeResolveError", description: "attributeResolverPort", field: "attributes" },
+  DecisionHistory: { error: "DecisionHistoryUnavailable", description: "decisionHistoryPort", field: "history" },
+  RelationshipResolver: { error: "RelationshipResolveError", description: "relationshipResolverPort", field: "relationships" },
+  CustomPredicate: { error: "CustomPredicateError", description: "customPredicatePort", field: undefined },
+  SignatureHistory: { error: "SignatureHistoryUnavailable", description: "signatureHistoryPort", field: "signatures" },
 };
 
 /** The port whose failure raises `tag`, if it is one of the five port errors. */
@@ -448,7 +426,7 @@ const failingPortOf = (tag: string): PortName | undefined => PORT_ORDER.find((po
 
 /** The input's fixtures with one port scripted to fail: what the written text builds, run by the dock first. */
 const failingSource = (port: PortName, input: SimulationInput) =>
-  live(PORT_FAILURES[port].failingIn(portsOf(fixtures, input)));
+  live(FAILING_IN[port](portsOf(fixtures, input)));
 
 /**
  * One port's line of `mergePorts`: the port's own fixture builder over the input's data, or its
@@ -467,8 +445,7 @@ const portLine = (
     for (const name of ["PortReply", "scriptedPort", description]) imports.core.add(name);
     return `${port}: scriptedPort(${description}, () => PortReply.fail(${stringLiteral(FAILURE_CAUSE)})).layer,`;
   }
-  const names = PORT_NAMES[port];
-  const name = data === undefined ? names.none : names.fixture;
+  const name = data === undefined ? PORTS[port].none.name : FIXTURE_NAMES[port];
   imports.core.add(name);
   return data === undefined ? `${port}: ${name},` : `${port}: ${name}(${stand ?? jsonLiteral(data, 1)}),`;
 };
