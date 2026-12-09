@@ -25,17 +25,24 @@
  * pins' snapshot every time it changes and never accumulated, so a pin that is removed or edited stops
  * counting at once.
  *
+ * **Never asked this session** (`neverAsked`, DVPOL-05): the catalogue's declared roles and permissions that no
+ * reached leaf named, read from each leaf's kept requirement and never from its words. It says what this window's
+ * decisions asked, never that a role or permission is unused: traffic of another session, or a decision the log
+ * lost, may have asked it (INV-QD-496).
+ *
  * `makeCoverageStore` and the two bounds are package-private (ADR-QD-099); the dock model builds the store
  * and exposes it without its `accept`.
  */
+import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import type * as Scope from "effect/Scope";
-import { policyHashOf } from "@qadi/core";
-import type { Policy, RequirementKind, StoredRecord, Trace } from "@qadi/core";
+import { flattenPermissions, policyHashOf } from "@qadi/core";
+import type { PermissionKey, Policy, RequirementKind, Role, StoredRecord, Trace } from "@qadi/core";
 import { policyLabel, policyNameOf } from "./Catalogue.ts";
 import { callAll, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
@@ -111,6 +118,26 @@ export type Coverage = Data.TaggedEnum<{
 }>;
 
 export const Coverage = Data.taggedEnum<Coverage>();
+
+/**
+ * What the catalogue declares that the window's decisions never asked about.
+ *
+ * `NoDeclaredRoles` when the catalogue names no role, so there is nothing to compare, and `NoDecision` when
+ * the coverage has counted none, so nothing has been asked yet; each is a different thing to say and neither
+ * is an empty list. `Listed` holds the permissions (sorted keys) and the roles (sorted names, each with how
+ * many permissions it grants, inheritance included) that no reached leaf named; two empty lists mean everything
+ * declared was asked.
+ */
+export type NeverAsked = Data.TaggedEnum<{
+  NoDeclaredRoles: {};
+  NoDecision: {};
+  Listed: {
+    readonly permissions: ReadonlyArray<PermissionKey>;
+    readonly roles: ReadonlyArray<{ readonly name: string; readonly permissions: number }>;
+  };
+}>;
+
+export const NeverAsked = Data.taggedEnum<NeverAsked>();
 
 /** The model's coverage: the reading, the window's reset and the choice of source. */
 export interface CoverageStore extends ReadableStore<Coverage> {
@@ -360,3 +387,34 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
     occupancy: recorded.occupancy,
   };
 });
+
+/**
+ * The declared permissions and roles no reached leaf named.
+ *
+ * A permission is asked when a reached `HasPermission` leaf's requirement carries its key; a role is asked when
+ * a reached `HasRole` leaf names it, or when any permission it grants, inheritance included, was asked. A leaf
+ * that was reached and denied was still asked. Both lists are in code-unit order.
+ */
+export const neverAsked = (coverage: Coverage, roles: ReadonlyArray<Role>): NeverAsked => {
+  if (roles.length === 0) return NeverAsked.NoDeclaredRoles();
+  if (coverage._tag === "NoDecision") return NeverAsked.NoDecision();
+  const askedPermissions = new Set<string>();
+  const askedRoles = new Set<string>();
+  for (const { nodes } of coverage.revisions) {
+    for (const { requirement } of nodes.values()) {
+      if (requirement?.kind === "Permission") askedPermissions.add(requirement.key);
+      else if (requirement?.kind === "Role") askedRoles.add(requirement.key);
+    }
+  }
+  const granted = roles.map((role) => ({ name: role.name, keys: flattenPermissions(role) }));
+  const declared = new Set(granted.flatMap(({ keys }) => [...keys]));
+  return NeverAsked.Listed({
+    permissions: Arr.sort([...declared].filter((key) => !askedPermissions.has(key)), Order.String),
+    roles: Arr.sort(
+      granted
+        .filter(({ name, keys }) => !askedRoles.has(name) && ![...keys].some((key) => askedPermissions.has(key)))
+        .map(({ name, keys }) => ({ name, permissions: keys.size })),
+      Order.mapInput(Order.String, ({ name }: { readonly name: string }) => name),
+    ),
+  });
+};
