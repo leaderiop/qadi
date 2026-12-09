@@ -182,13 +182,30 @@ export const LEAF_VARIANTS: Readonly<Record<string, ReadonlyArray<Policy>>> = {
 };
 
 /**
+ * A question is well formed the way the corpus' own are: it names the action and the resource its
+ * leaf reads, and states the rows its port reads (an empty list is an answer, an absent one is a
+ * port nobody wired, which denies for every history leaf and says nothing about the replay).
+ */
+export const wellFormed = (input: SimulationInput): SimulationInput => ({
+  ...input,
+  action: input.action ?? "read",
+  resource: input.resource ?? { id: "doc-1", status: "open" },
+  relationships: input.relationships ?? [],
+  history: input.history ?? [],
+  signatures: input.signatures ?? [],
+});
+
+/**
  * A leaf kind's single-leaf questions: each variant over the same sample of inputs the corpus
- * arbitraries draw, a registered custom predicate answering true for half of them.
+ * arbitraries draw, made well formed, a registered custom predicate answering true for half of them.
+ * `wired: false` leaves the sampled inputs as drawn (a port with no rows is a port nobody wired); the
+ * harness records that reading beside the corpus-shaped one and judges the corpus-shaped one.
  */
 export const singleLeafQuestions = (
   tag: string,
   seed: number,
   inputs: number,
+  wired = true,
 ): ReadonlyArray<SpikeQuestion> => {
   const pick = rng(seed ^ 0x165667b1);
   const sampled = FastCheck.sample(inputArb, { seed, numRuns: inputs });
@@ -197,7 +214,7 @@ export const singleLeafQuestions = (
       (input, index): SpikeQuestion => ({
         name: `${tag}-${String(variant)}-${String(index)}`,
         policy,
-        input,
+        input: wired ? wellFormed(input) : input,
         custom: { anything: pick() < 0.5 },
       }),
     ),

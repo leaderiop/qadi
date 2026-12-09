@@ -1,8 +1,274 @@
 {
   "replay-source": {
+    "all": {
+      "misclassified_pairs": 0,
+      "answered_on_refused_records": 0,
+      "uncalibrated_answered": 0,
+      "calibrated_share": 0.6925
+    },
+    "built_to_fail": {
+      "built_to_fail_counted": 100
+    },
+    "pairs": {
+      "answered_share": 0.3310368005377248
+    },
+    "HasPermission": {
+      "calibrated_share": 1
+    },
     "detail": {
+      "HasPermission_single_leaf": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 31,
+        "allowed_calibrated": 31,
+        "denied": 89,
+        "denied_calibrated": 89,
+        "left_out_failed_questions": 0
+      },
+      "HasPermission_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 31,
+        "allowed_calibrated": 31,
+        "denied": 89,
+        "denied_calibrated": 89,
+        "left_out_failed_questions": 0
+      },
+      "HasRole_single_leaf": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 212,
+        "allowed_calibrated": 212,
+        "denied": 268,
+        "denied_calibrated": 268,
+        "left_out_failed_questions": 0
+      },
+      "HasRole_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 212,
+        "allowed_calibrated": 212,
+        "denied": 268,
+        "denied_calibrated": 268,
+        "left_out_failed_questions": 0
+      },
+      "HasAction_single_leaf": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 120,
+        "allowed_calibrated": 120,
+        "denied": 120,
+        "denied_calibrated": 120,
+        "left_out_failed_questions": 0
+      },
+      "HasAction_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 92,
+        "allowed_calibrated": 92,
+        "denied": 92,
+        "denied_calibrated": 92,
+        "left_out_failed_questions": 56
+      },
+      "HasRelationship_single_leaf": {
+        "calibrated_share_weaker_variant": 0,
+        "allowed": 55,
+        "allowed_calibrated": 55,
+        "denied": 65,
+        "denied_calibrated": 0,
+        "left_out_failed_questions": 0
+      },
+      "HasRelationship_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 38,
+        "allowed_calibrated": 38,
+        "denied": 47,
+        "denied_calibrated": 47,
+        "left_out_failed_questions": 35
+      },
+      "HasActed_single_leaf": {
+        "calibrated_share_weaker_variant": 0,
+        "allowed": 104,
+        "allowed_calibrated": 104,
+        "denied": 136,
+        "denied_calibrated": 0,
+        "left_out_failed_questions": 0
+      },
+      "HasActed_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 0.8571428571428571,
+        "allowed": 91,
+        "allowed_calibrated": 78,
+        "denied": 114,
+        "denied_calibrated": 114,
+        "left_out_failed_questions": 35
+      },
+      "HasNotActed_single_leaf": {
+        "calibrated_share_weaker_variant": 0,
+        "allowed": 136,
+        "allowed_calibrated": 0,
+        "denied": 104,
+        "denied_calibrated": 0,
+        "left_out_failed_questions": 0
+      },
+      "HasNotActed_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 0,
+        "allowed": 0,
+        "allowed_calibrated": 0,
+        "denied": 205,
+        "denied_calibrated": 114,
+        "left_out_failed_questions": 35
+      },
+      "HasSignature_single_leaf": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 64,
+        "allowed_calibrated": 64,
+        "denied": 176,
+        "denied_calibrated": 176,
+        "left_out_failed_questions": 0
+      },
+      "HasSignature_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 45,
+        "allowed_calibrated": 45,
+        "denied": 160,
+        "denied_calibrated": 160,
+        "left_out_failed_questions": 35
+      },
+      "HasResourceAttribute_single_leaf": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 120,
+        "allowed_calibrated": 120,
+        "denied": 120,
+        "denied_calibrated": 120,
+        "left_out_failed_questions": 0
+      },
+      "HasResourceAttribute_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 1,
+        "allowed": 85,
+        "allowed_calibrated": 85,
+        "denied": 85,
+        "denied_calibrated": 85,
+        "left_out_failed_questions": 70
+      },
+      "HasAttribute_single_leaf": {
+        "calibrated_share_weaker_variant": 0.6262135922330098,
+        "allowed": 154,
+        "allowed_calibrated": 154,
+        "denied": 206,
+        "denied_calibrated": 129,
+        "left_out_failed_questions": 0
+      },
+      "HasAttribute_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 0.6262135922330098,
+        "allowed": 154,
+        "allowed_calibrated": 154,
+        "denied": 206,
+        "denied_calibrated": 129,
+        "left_out_failed_questions": 0
+      },
+      "HasCustom_single_leaf": {
+        "calibrated_share_weaker_variant": 0,
+        "allowed": 63,
+        "allowed_calibrated": 0,
+        "denied": 57,
+        "denied_calibrated": 57,
+        "left_out_failed_questions": 0
+      },
+      "HasCustom_single_leaf_unwired_ports": {
+        "calibrated_share_weaker_variant": 0,
+        "allowed": 63,
+        "allowed_calibrated": 0,
+        "denied": 57,
+        "denied_calibrated": 57,
+        "left_out_failed_questions": 0
+      },
+      "seeds": [
+        20261208,
+        125,
+        4099
+      ],
+      "generated_records": {
+        "records": 6000,
+        "calibrated": 4155,
+        "recordedFailure": 631,
+        "doesNotReproduce": 1214,
+        "pairs": 17670,
+        "answeredPairs": 5835,
+        "same": 7568,
+        "changed": 2422,
+        "unrecordedLeaf": 5093,
+        "failedAnswers": 78,
+        "failedWhereTruthDecided": 16,
+        "misclassified": 0,
+        "identityPairs": 6000,
+        "identityAnswered": 4155,
+        "identityMisclassified": 0,
+        "uncalibratedAnswered": 0,
+        "oracleDisagreements": 0
+      },
+      "corpus_records": {
+        "records": 69,
+        "calibrated": 51,
+        "recordedFailure": 6,
+        "doesNotReproduce": 12,
+        "pairs": 183,
+        "answeredPairs": 75,
+        "same": 69,
+        "changed": 57,
+        "unrecordedLeaf": 63,
+        "failedAnswers": 0,
+        "failedWhereTruthDecided": 0,
+        "misclassified": 0,
+        "identityPairs": 69,
+        "identityAnswered": 51,
+        "identityMisclassified": 0,
+        "uncalibratedAnswered": 0,
+        "oracleDisagreements": 0
+      },
+      "calibrated_share_with_corpus": 0.6930301532377657,
+      "answered_share_identity_draft": 0.6925,
+      "refused_pairs_erased_and_withheld": 1741,
+      "erased_records": 300,
+      "withheld_records": 150,
+      "failed_stream_pairs": 2960,
+      "built_to_fail_generated_per_seed": [
+        100,
+        100,
+        100
+      ],
+      "built_to_fail_verified_per_seed": [
+        100,
+        100,
+        100
+      ],
+      "built_to_fail_refused_per_seed": [
+        100,
+        100,
+        100
+      ],
       "tracer_answer": "Changed:verdict",
       "tracer_truth": "Changed:verdict"
+    },
+    "HasRole": {
+      "calibrated_share": 1
+    },
+    "HasAction": {
+      "calibrated_share": 1
+    },
+    "HasRelationship": {
+      "calibrated_share": 0
+    },
+    "HasActed": {
+      "calibrated_share": 0
+    },
+    "HasNotActed": {
+      "calibrated_share": 0
+    },
+    "HasSignature": {
+      "calibrated_share": 1
+    },
+    "HasResourceAttribute": {
+      "calibrated_share": 1
+    },
+    "HasAttribute": {
+      "calibrated_share": 0.6262135922330098
+    },
+    "HasCustom": {
+      "calibrated_share": 0
     }
   }
 }
