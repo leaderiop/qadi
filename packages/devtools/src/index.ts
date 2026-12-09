@@ -129,6 +129,8 @@ export type {
 } from "./model/Gates.ts";
 export { DEFAULT_QUESTIONS_INTERVAL_MILLIS, makeGatesFeed } from "./model/GatesFeed.ts";
 export type { GatesFeed, GatesFeedInputs } from "./model/GatesFeed.ts";
+export { DEVTOOLS_CAPABILITIES, Grant, fetchGrant, grantsOf } from "./model/Grants.ts";
+export type { DevtoolsCapability, Grants } from "./model/Grants.ts";
 export { heldIndex, heldValue } from "./model/HeldChoice.ts";
 export type { HeldChoice, HeldChoiceSnapshot, HeldChoiceStore } from "./model/HeldChoice.ts";
 export { hasHydrated, hydrationActivity, unaccountedEntries } from "./model/Hydration.ts";
@@ -244,7 +246,6 @@ export { CallsView } from "./model/PortCards.ts";
 export type { CallRow, CardTone, PortCardRow, ServicesView } from "./model/PortCards.ts";
 export { RawRecordJson, erasedText, rawRecordJson } from "./model/RawRecord.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
-export { RemediesGrant, fetchRemediesGrant } from "./model/RemediesGrant.ts";
 export { fetchDiagnostics } from "./model/RemoteDiagnostics.ts";
 export type { FetchDiagnosticsOptions, RemoteDiagnostics } from "./model/RemoteDiagnostics.ts";
 export { erasedInputOf } from "./model/Replay.ts";

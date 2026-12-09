@@ -82,7 +82,7 @@ export type ModelStoreName =
   | "questions"
   | "services"
   | "hydration"
-  | "remediesGrant"
+  | "grants"
   | "whyNot"
   | "pins"
   | "policyDiff"
@@ -152,7 +152,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   questions: StoreBound.Mirror({ occupancy: key.questions }),
   services: FIXED,
   hydration: FIXED,
-  remediesGrant: FIXED,
+  grants: FIXED,
   whyNot: StoreBound.Ring({ capacity: WHY_NOT_BRANCH_BOUND, occupancy: key.whyNotBranches }),
   pins: StoreBound.Ring({ capacity: PIN_BOUND, occupancy: key.pins }),
   policyDiff: StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: key.diffCandidates }),

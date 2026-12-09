@@ -213,7 +213,7 @@ export interface SimulationSession {
   /** The host's resolvers. A different layer drops the capture taken from the old one. */
   readonly setPorts: (ports: EvaluationPortsLayer | undefined) => void;
   /**
-   * Whether a sweep derives remedies (ADR-QD-246): the model sets it from its `remediesGrant` store, so while the
+   * Whether a sweep derives remedies (ADR-QD-246): the model sets it from its `grants` store, so while the
    * server has not granted remedies a sweep builds none, and the plan and cost state the sweep without them.
    * A standalone session derives them, as a host's own does. Granting moves the stated plan and nothing else.
    * Withdrawing also clears a sweep, shown or in flight, because its rows hold remedies the viewer may no longer

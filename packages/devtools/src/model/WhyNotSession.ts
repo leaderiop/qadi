@@ -31,7 +31,8 @@ import * as Equal from "effect/Equal";
 import type * as Scope from "effect/Scope";
 import { makeDerivedStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
-import { RemediesGrant } from "./RemediesGrant.ts";
+import { Grant } from "./Grants.ts";
+import type { Grants } from "./Grants.ts";
 import { replayInput } from "./Replay.ts";
 import type { Selection } from "./Selection.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
@@ -107,7 +108,7 @@ export interface WhyNotSession extends ReadableStore<WhyNotState> {
 export interface WhyNotDeps {
   readonly selection: ReadableStore<{ readonly selection: Selection }>;
   readonly simulation: Pick<SimulationSession, "subscribe" | "getSnapshot" | "seededFrom" | "prepared" | "described">;
-  readonly grant: ReadableStore<RemediesGrant>;
+  readonly grants: ReadableStore<Grants>;
 }
 
 /** Why no branch of an undisclosed trace can be run. */
@@ -150,7 +151,7 @@ const fresh = (key: string | undefined): Flow => ({
 interface Key {
   readonly entry: TimelineEntry | undefined;
   readonly simulation: SimulationSnapshot;
-  readonly grant: RemediesGrant;
+  readonly grant: Grant;
   readonly flow: Flow;
 }
 
@@ -217,7 +218,7 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
       entryKey: key,
       whyNot: reading,
       evaluateAll,
-      remedies: RemediesGrant.$is("Granted")(grant)
+      remedies: Grant.$is("Granted")(grant)
         ? planOf(reading, input, described, (denied, runInput, source) => planRemedies(entry, denied, runInput, source))
         : undefined,
       evaluated: held.evaluated,
@@ -261,7 +262,7 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
     }
     const holdsRemedies =
       flow.report !== undefined || flow.stopped === "remedies" || flow.running?.run === "remedies";
-    if (RemediesGrant.$is("Granted")(deps.grant.getSnapshot()) || !holdsRemedies) return;
+    if (Grant.$is("Granted")(deps.grants.getSnapshot().remedies) || !holdsRemedies) return;
     if (flow.running?.run === "remedies") runs.stop();
     flow = {
       ...flow,
@@ -272,15 +273,15 @@ export const makeWhyNotSession = Effect.fn("qadi.devtools.makeWhyNotSession")(fu
   };
   // Subscribed before the derived store, so it moves first and the store reads the flow it left.
   deps.selection.subscribe(sync);
-  deps.grant.subscribe(sync);
+  deps.grants.subscribe(sync);
   deps.simulation.subscribe(sync);
 
   const state = yield* makeDerivedStore({
-    parents: [deps.selection, deps.simulation, deps.grant],
+    parents: [deps.selection, deps.simulation, deps.grants],
     key: (): Key => ({
       entry: selectedOf(deps.selection.getSnapshot()),
       simulation: deps.simulation.getSnapshot(),
-      grant: deps.grant.getSnapshot(),
+      grant: deps.grants.getSnapshot().remedies,
       flow,
     }),
     compute: (key) => {

@@ -102,7 +102,8 @@ import {
   type StoreMembers,
 } from "./ModelBounds.ts";
 import { portCards, type ServicesInput, type ServicesView } from "./PortCards.ts";
-import { RemediesGrant } from "./RemediesGrant.ts";
+import { DEVTOOLS_CAPABILITIES, Grant, grantsOf } from "./Grants.ts";
+import type { Grants } from "./Grants.ts";
 import { sameRole } from "./RoleTree.ts";
 import { makePinSession, memoryPinStorage, storedLength, type PinSession } from "./PinSession.ts";
 import type { Pin, PinStorage } from "./Pins.ts";
@@ -215,11 +216,12 @@ export interface DockModelInputs {
    */
   readonly source?: Source | undefined;
   /**
-   * Whether the server grants this viewer remedies (ADR-QD-246). Absent reads `NotGranted`: remedies are
-   * computed only once an input says the server granted them, so the model fails closed (T-124-01).
-   * The island supplies it from its probe of the remedies route, or `Granted` for an in-process mount.
+   * What the server grants this viewer, one {@link Grant} per capability (ADR-QD-246, ADR-QD-248). Absent reads
+   * `NotGranted` for every capability: remedies are computed only once an input says the server granted them, so
+   * the model fails closed (T-124-01). The island supplies it from its probes of the capabilities' routes, or
+   * `Granted` for an in-process mount.
    */
-  readonly remediesGrant?: RemediesGrant | undefined;
+  readonly grants?: Grants | undefined;
 }
 
 /**
@@ -254,7 +256,7 @@ export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelI
     reading: inputs.reading,
     ports: inputs.ports,
     source: inputs.source,
-    remediesGrant: inputs.remediesGrant,
+    grants: inputs.grants,
   };
 };
 
@@ -336,13 +338,13 @@ export interface DockModel {
    */
   readonly hydration: ReadableStore<HydrationView>;
   /**
-   * Whether the server grants this viewer remedies (ADR-QD-246): `NotGranted` until a configure says
-   * otherwise, and while it is, the Simulator computes no remedy (ADR-QD-246).
+   * What the server grants this viewer, one grant per capability (ADR-QD-246, ADR-QD-248): `NotGranted` for each
+   * until a configure says otherwise, and while `remedies` is, the Simulator computes no remedy (ADR-QD-246).
    */
-  readonly remediesGrant: ReadableStore<RemediesGrant>;
+  readonly grants: ReadableStore<Grants>;
   /**
    * The selected denial's why-not session (ADR-QD-246): `NoDenial` while the selection is not a recorded
-   * denial, otherwise what evaluating its branches (and, once `remediesGrant` reads `Granted`, verifying its
+   * denial, otherwise what evaluating its branches (and, once `grants.remedies` reads `Granted`, verifying its
    * remedies) would cost and the last answer for this row. A selection change or `stop` interrupts its run.
    */
   readonly whyNot: WhyNotSession;
@@ -495,7 +497,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     },
   });
 
-  const remediesGrant = makeExternalStore<RemediesGrant>(RemediesGrant.NotGranted());
+  const grants = makeExternalStore<Grants>(grantsOf(() => Grant.NotGranted()));
   const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot(), remedies: false });
   const explorer = makeExplorerSession({ sightings: rail.getSnapshot(), declared: () => held.catalogue?.policies });
   const roles = makeHeldChoiceStore(NO_ROLES, sameRole);
@@ -505,7 +507,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     simulation,
   });
   const lens = makeLensSession();
-  const whyNot = yield* makeWhyNotSession({ selection: dock, simulation, grant: remediesGrant });
+  const whyNot = yield* makeWhyNotSession({ selection: dock, simulation, grants });
 
   rail.subscribe(() => explorer.setSightings(rail.getSnapshot()));
   rail.subscribe(() => simulation.setSightings(rail.getSnapshot()));
@@ -545,7 +547,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     simulation,
     pins,
     timeline,
-    grant: remediesGrant,
+    grants,
     declared: () => held.catalogue?.policies,
     frame: options?.nextFrame,
   });
@@ -715,13 +717,18 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         () => rail.refresh(),
         () => roles.setList(held.catalogue?.roles ?? NO_ROLES),
         () => simulation.setPorts(held.ports),
-        // `Equal` keeps the stored value when the tag is the same, so an unchanged input notifies nothing.
+        // `Equal` keeps each stored grant when its tag is the same, and the whole snapshot when every one is,
+        // so an unchanged input notifies nothing and a change to one capability leaves the others' rows as they were.
         () => {
-          const next = held.remediesGrant ?? RemediesGrant.NotGranted();
-          remediesGrant.set(Equal.equals(next, remediesGrant.getSnapshot()) ? remediesGrant.getSnapshot() : next);
+          const current = grants.getSnapshot();
+          const next = grantsOf((capability) => {
+            const wanted = held.grants?.[capability] ?? Grant.NotGranted();
+            return Equal.equals(wanted, current[capability]) ? current[capability] : wanted;
+          });
+          grants.set(DEVTOOLS_CAPABILITIES.every((capability) => next[capability] === current[capability]) ? current : next);
         },
         // The Simulator derives remedies only for a granted viewer, and no remedy is built otherwise (T-124-01).
-        () => simulation.setRemedies(RemediesGrant.$is("Granted")(remediesGrant.getSnapshot())),
+        () => simulation.setRemedies(Grant.$is("Granted")(grants.getSnapshot().remedies)),
         // The gates apply their inputs before the diagnostics and the shown reading: one
         // `configure` reads no registry the host has just handed away, and publishes one
         // gates snapshot.
@@ -764,7 +771,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     questions: { subscribe: questions.subscribe, getSnapshot: questions.getSnapshot },
     services: { subscribe: services.subscribe, getSnapshot: services.getSnapshot },
     hydration: { subscribe: hydration.subscribe, getSnapshot: hydration.getSnapshot },
-    remediesGrant: { subscribe: remediesGrant.subscribe, getSnapshot: remediesGrant.getSnapshot },
+    grants: { subscribe: grants.subscribe, getSnapshot: grants.getSnapshot },
     whyNot,
     pins,
     policyDiff,

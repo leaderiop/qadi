@@ -198,7 +198,7 @@ export const readingOfWire = (wire: DiagnosticsWire): DiagnosticsReading => ({
  * once, no `traceparent`, `cache: "no-store"`, `redirect: "manual"` over the host's own `RequestInit`.
  *
  * Answers the request's own failure as a `Failure` and reads no status itself, so `fetchDiagnostics` and
- * `fetchRemediesGrant` each hold one rule for a status and share the one request. A headers effect that dies
+ * `fetchGrant` each hold one rule for a status and share the one request. A headers effect that dies
  * or fails is not caught here. Package-private.
  */
 export const getOnce = <A, E>(

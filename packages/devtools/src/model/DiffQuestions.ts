@@ -18,7 +18,7 @@
  *
  * **A strengthened question is a recipe for access** (a subject that would be let in, described by
  * the grants that make it so), which the remedies permission governs (INV-QD-485, INV-QD-494). The
- * builder takes the `Granted` member of {@link RemediesGrant} as its first parameter and is called
+ * builder takes the `Granted` member of {@link Grant} as its first parameter and is called
  * only from the branch that matched it, so it cannot be reached without the grant, and without it
  * `remedyEdits` is never called and the limits say so (`StrengtheningWithheld`).
  */
@@ -31,7 +31,7 @@ import { DiffLimit } from "./PolicyDiff.ts";
 import type { DiffQuestion, KnownOrigin } from "./PolicyDiff.ts";
 import { remedyEdits } from "./Remedies.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
-import type { RemediesGrant } from "./RemediesGrant.ts";
+import type { Grant } from "./Grants.ts";
 import { replayInput } from "./Replay.ts";
 import { composeEdits, editParts } from "./SimulationEdit.ts";
 import type { SimulationEdit } from "./SimulationEdit.ts";
@@ -41,7 +41,7 @@ import type { TimelineDecision, TimelineEntry } from "./Timeline.ts";
 /** The id an empty subject carries; it names nobody, and a row names such a question by its grants. */
 const SYNTHESISED_SUBJECT_ID = "synthesised";
 
-type Granted = Extract<RemediesGrant, { readonly _tag: "Granted" }>;
+type Granted = Extract<Grant, { readonly _tag: "Granted" }>;
 
 type KnownQuestion = Extract<DiffQuestion, { readonly from: KnownOrigin }>;
 
@@ -55,7 +55,7 @@ export interface DiffQuestionSources {
   readonly records: ReadonlyArray<TimelineEntry>;
   readonly loaded: Policy;
   readonly draft: Policy;
-  readonly grant: RemediesGrant;
+  readonly grant: Grant;
   /** The input a record's calibrated seed gives, when it has landed: the question every derived one is built from. */
   readonly seedOf?: ((record: TimelineDecision) => SimulationInput | undefined) | undefined;
 }

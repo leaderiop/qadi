@@ -47,7 +47,7 @@ import type { PinSession } from "./PinSession.ts";
 import type { Pin } from "./Pins.ts";
 import { DIFF_CHUNK, diffOfPairs, policyDiff, policyDiffPlan } from "./PolicyDiff.ts";
 import type { DiffLimit, DiffPair, DiffQuestion, PolicyDiff, PolicyDiffPlan } from "./PolicyDiff.ts";
-import type { RemediesGrant } from "./RemediesGrant.ts";
+import type { Grant, Grants } from "./Grants.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import type { SimulationSession } from "./SimulationSession.ts";
 import { replaySeed } from "./ReplaySeed.ts";
@@ -136,7 +136,7 @@ export interface PolicyDiffDeps {
   readonly simulation: Pick<SimulationSession, "subscribe" | "getSnapshot">;
   readonly pins: Pick<PinSession, "subscribe" | "getSnapshot">;
   readonly timeline: ReadableStore<Timeline>;
-  readonly grant: ReadableStore<RemediesGrant>;
+  readonly grants: ReadableStore<Grants>;
   /** The policies the host's catalogue declares, by name; a policy one of them names has that name. */
   readonly declared?: () => Readonly<Record<string, Policy>> | undefined;
   /** What to yield between chunks: the model's injected frame, else the runner's own. */
@@ -189,7 +189,7 @@ interface Key {
   readonly simulation: ReturnType<SimulationSession["getSnapshot"]>;
   readonly pins: ReturnType<PinSession["getSnapshot"]>;
   readonly timeline: Timeline;
-  readonly grant: RemediesGrant;
+  readonly grant: Grant;
   readonly base: Policy | undefined;
   readonly choice: string | undefined;
   readonly flow: Flow | undefined;
@@ -299,7 +299,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
         };
   };
 
-  const grantedNow = (): boolean => deps.grant.getSnapshot()._tag === "Granted";
+  const grantedNow = (): boolean => deps.grants.getSnapshot().remedies._tag === "Granted";
 
   /** The Simulator's question, when it holds a policy and the question names an action: one without cannot run. */
   const simulatorQuestion = (): SimulationInput | undefined => {
@@ -360,7 +360,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
         readonly simulator: SimulationInput | undefined;
         readonly pins: ReadonlyArray<Pin>;
         readonly entries: Timeline["entries"];
-        readonly grant: RemediesGrant;
+        readonly grant: Grant;
         readonly seeds: number;
         readonly value: Planning;
       }
@@ -374,7 +374,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     planned.draft === target.draft &&
     planned.simulator === simulatorQuestion() &&
     planned.entries === deps.timeline.getSnapshot().entries &&
-    planned.grant._tag === deps.grant.getSnapshot()._tag &&
+    planned.grant._tag === deps.grants.getSnapshot().remedies._tag &&
     sameList(planned.pins, deps.pins.getSnapshot().rows.map(({ pin }) => pin))
       ? planned.value
       : undefined;
@@ -386,7 +386,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     const simulator = simulatorQuestion();
     const pins = deps.pins.getSnapshot().rows.map(({ pin }) => pin);
     const { entries } = deps.timeline.getSnapshot();
-    const grant = deps.grant.getSnapshot();
+    const grant = deps.grants.getSnapshot().remedies;
     // Only on a miss: a hit means the entries are the ones whose records were already asked.
     requestSeeds(entries, target.loaded);
     const set = diffQuestions({
@@ -475,21 +475,21 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
   // Subscribed before the derived store, so it moves first and the store reads the flow it left.
   deps.explorer.subscribe(sync);
   deps.sightings.subscribe(sync);
-  deps.grant.subscribe(sync);
+  deps.grants.subscribe(sync);
 
-  for (const parent of [deps.explorer, deps.sightings, deps.simulation, deps.pins, deps.timeline, deps.grant]) {
+  for (const parent of [deps.explorer, deps.sightings, deps.simulation, deps.pins, deps.timeline, deps.grants]) {
     parent.subscribe(publishOccupancy);
   }
 
   const state = yield* makeDerivedStore({
-    parents: [deps.explorer, deps.sightings, deps.simulation, deps.pins, deps.timeline, deps.grant],
+    parents: [deps.explorer, deps.sightings, deps.simulation, deps.pins, deps.timeline, deps.grants],
     key: (): Key => ({
       explorer: deps.explorer.getSnapshot(),
       sightings: deps.sightings.getSnapshot(),
       simulation: deps.simulation.getSnapshot(),
       pins: deps.pins.getSnapshot(),
       timeline: deps.timeline.getSnapshot(),
-      grant: deps.grant.getSnapshot(),
+      grant: deps.grants.getSnapshot().remedies,
       base,
       choice,
       flow,
