@@ -882,7 +882,7 @@ Plans:
 **Notes**:
   - Order: pins before export, diff before replay. Impact replay opens with a replay-source spike under pre-registered criteria: seed fixtures from recorded leaf verdicts, evaluate the draft through the real evaluator, count the rest `Unreplayable { reason }` (attribute leaves cannot be rebuilt from spans). A verdict that no usable source exists is a stop back to the owner, not a silent drop of DVPOL-04.
   - Reuse `SimulationSession` for pins and the `Edits` weakening sweep with `FieldLattice` for the diff. Mind `PORT_DOUBLE_BUDGET` and `HAS_CUSTOM_BUDGET` (exported text holds no literal `hasCustom(` token).
-**Plans**: 8/34 plans executed
+**Plans**: 9/34 plans executed
 
 Plans:
 **Wave 1**
@@ -910,7 +910,7 @@ Plans:
 - [x] 125-08-PLAN.md — The `Pins` tab: `PinsView`, `PinsPanel`, status strip, styles, nine-tab pins updated
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 125-09-PLAN.md — `Pin question` in the Simulator, the Inspector and the lens popover
+- [x] 125-09-PLAN.md — `Pin question` in the Simulator, the Inspector and the lens popover
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 125-10-PLAN.md — `ExportTest.ts`: the template, literal emitter, `NotExportable`, catalog form, first goldens
@@ -1048,7 +1048,7 @@ Plans:
 | 122. Dock island | 35/35 | Complete    | 2026-12-06 |
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
-| 125. Policy work | 8/34 | In Progress | - |
+| 125. Policy work | 9/34 | In Progress | - |
 | 126. Exploring | 0/TBD | Not started | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
 | 128. Verification | 0/TBD | Not started | - |
