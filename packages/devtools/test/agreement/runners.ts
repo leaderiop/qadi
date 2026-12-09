@@ -12,6 +12,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as FastCheck from "fast-check";
 import {
   anyOf,
   currentSubjectLayer,
@@ -28,6 +29,7 @@ import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
+import { replayAgainst } from "../../src/model/ImpactReplay.ts";
 import { inspectEntry } from "../../src/model/Inspect.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import { makePinSession, memoryPinStorage } from "../../src/model/PinSession.ts";
@@ -37,6 +39,7 @@ import type { DiffRow } from "../../src/model/PolicyDiff.ts";
 import { remedyEdits } from "../../src/model/Remedies.ts";
 import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import { replayInput } from "../../src/model/Replay.ts";
+import { replaySeed } from "../../src/model/ReplaySeed.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import { FIELD_ORDER, SIMULATION_FIELDS } from "../../src/model/SimulationFields.ts";
 import type { SimulationOptions } from "../../src/model/Simulation.ts";
@@ -50,6 +53,7 @@ import type { RemedyResult } from "../../src/model/WhyNotRun.ts";
 import { verifyRemedies } from "../../src/model/WhyNotRun.ts";
 import { decisionRecord, settleTurns } from "../helpers.ts";
 import { entryOf, sighting } from "../simulationFixtures.ts";
+import { ARBITRARY_SEED, weakeningOf } from "./arbitraries.ts";
 import type { AgreementFeature } from "./AgreementFeature.ts";
 import type { Question } from "./corpus.ts";
 
@@ -425,6 +429,57 @@ const policyDiffRows: Runner = (question) =>
     ]);
   });
 
+/** Drafts drawn per recorded question: the replay spike's five per record. */
+const REPLAY_DRAFTS = 5;
+
+/**
+ * The replay source's soundness over the corpus (ADR-QD-247 "Measured", INV-QD-495): each question is recorded under
+ * fixtures and seeded, and each of five seeded weakenings of its policy is replayed against that seed. A
+ * `Same` or `Changed` answer is a claim about the draft's verdict on the question's true input, so it gives a row
+ * (the recorded verdict for `Same`, the draft's own for `Changed`) over the draft and the full input, which is
+ * what `evaluate` is asked. A record that does not reproduce, and a draft the record cannot answer, claim
+ * nothing and have no row; a question on replaced ports or with an unkeyable subject cannot be recorded under
+ * fixtures, as for a pin. The drafts repeat when a question has few, and a kind is compared once.
+ */
+const impactReplayRows: Runner = (question) =>
+  Effect.gen(function* () {
+    if (question.ports !== undefined || question.unkeyable === true) return [];
+    const { subject, action, resource } = question.input;
+    const outcome = yield* simulate(question.policy, question.input);
+    const entry = entryOf(
+      decisionRecord({
+        policy: question.policy,
+        subjectId: subject.id,
+        ...(action === undefined ? {} : { action }),
+        ...(resource === undefined ? {} : { resource }),
+        outcome,
+      }),
+    );
+    if (entry._tag !== "TimelineDecision") return yield* Effect.die(`${question.name}: a decision record was not a decision`);
+    const seed = yield* replaySeed(entry);
+    if (seed._tag !== "Calibrated") return [];
+    const drafts = new Map(
+      FastCheck.sample(weakeningOf(question.policy, question.input), { seed: ARBITRARY_SEED, numRuns: REPLAY_DRAFTS }).flatMap(
+        (weakened) => (weakened === undefined ? [] : [[weakened.kind, weakened.policy] as const]),
+      ),
+    );
+    return yield* Effect.forEach([...drafts], ([kind, draft]) =>
+      replayAgainst(seed, draft).pipe(
+        Effect.map((result): ReadonlyArray<Row> => {
+          const verdict =
+            result._tag === "Same"
+              ? verdictOf(seed.recorded)
+              : result._tag === "Changed"
+                ? verdictOf(result.after)
+                : undefined;
+          return verdict === undefined
+            ? []
+            : [{ name: `${kind} ${result._tag}`, question: { ...question, policy: draft }, verdict }];
+        }),
+      ),
+    ).pipe(Effect.map((rows) => rows.flat()));
+  });
+
 const witnessOf = (row: DiffRow) => ({ input: row.witness.input, loaded: row.loaded, draft: row.draft });
 
 export const runners: Record<AgreementFeature, Runner> = {
@@ -436,4 +491,5 @@ export const runners: Record<AgreementFeature, Runner> = {
   pins,
   exportTest: exportTestRows,
   policyDiff: policyDiffRows,
+  impactReplay: impactReplayRows,
 };

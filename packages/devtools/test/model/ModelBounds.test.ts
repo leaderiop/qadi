@@ -17,6 +17,7 @@ import { logOf } from "../dockModelFixtures.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
 import { editorReads, recordedAt } from "../coverageFixtures.ts";
 import { decisionRecord, guard, heardOn, read, readPolicy, settleTurns } from "../helpers.ts";
+import { recorded } from "../replayFixtures.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { DEFAULT_PORT_CALL_CAPACITY } from "../../src/model/PortCalls.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
@@ -603,6 +604,31 @@ describe("the model's bounds", () => {
       model.explorer.choose(loaded);
       yield* settleTurns;
       assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 }));
+    }),
+  );
+  it.effect("DVMOD-03 the replay row is a ring of the listed-flip bound: nothing without a result, the flips a report lists once it is done, nothing again once the draft changes", () =>
+    Effect.gen(function* () {
+      const base: Policy = anyOf([hasRole("editor"), hasRole("owner")]);
+      const draft: Policy = hasRole("editor");
+      const records = [
+        yield* recorded(base, { subject: { id: "alice", roles: ["editor"] }, action: "read" }, { evaluationId: "ev-alice", at: 1 }),
+        yield* recorded(base, { subject: { id: "carol", roles: ["owner"] }, action: "read" }, { evaluationId: "ev-carol", at: 2 }),
+      ];
+      const model = yield* dockModelOf({ source: sourceFromRecords(records) });
+      yield* settleTurns;
+      model.explorer.choose(base);
+      model.explorer.editJson(Effect.runSync(toJson(draft)));
+      model.explorer.load();
+      assert.deepStrictEqual(model.bounds.getSnapshot().impactReplay, StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: 0 }));
+
+      model.impactReplay.run();
+      yield* settleTurns;
+      assert.strictEqual(model.impactReplay.getSnapshot()._tag, "Done");
+      assert.deepStrictEqual(model.bounds.getSnapshot().impactReplay, StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: 1 }));
+
+      model.explorer.choose(base);
+      yield* settleTurns;
+      assert.deepStrictEqual(model.bounds.getSnapshot().impactReplay, StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: 0 }));
     }),
   );
   it.effect("DVMOD-03 the coverage rows are a ring of the revision bound and a ring of the node bound: revisions counted, and the largest revision's nodes", () =>

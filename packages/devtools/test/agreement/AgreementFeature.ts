@@ -17,6 +17,8 @@
  *   the question the text writes is asked of `evaluate`.
  * - `policyDiff`: the loaded and the draft outcome of each question a diff reports (its witnesses and its
  *   failures), each re-asked of `evaluate` under its own policy.
+ * - `impactReplay`: the replay source's soundness: each corpus question recorded and seeded, and every `Same`
+ *   or `Changed` answer for five seeded drafts of its policy re-asked of `evaluate` on the question's true input.
  */
 export type AgreementFeature =
   | "simulation"
@@ -26,4 +28,5 @@ export type AgreementFeature =
   | "whyNot"
   | "pins"
   | "exportTest"
-  | "policyDiff";
+  | "policyDiff"
+  | "impactReplay";

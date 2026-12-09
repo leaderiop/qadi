@@ -28,6 +28,7 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   pins: { runner: runners.pins, comparisons: 18 },
   exportTest: { runner: runners.exportTest, comparisons: 7 },
   policyDiff: { runner: runners.policyDiff, comparisons: 34 },
+  impactReplay: { runner: runners.impactReplay, comparisons: 22 },
 };
 
 /** Each row of `runner` over `questions` (`CORPUS` unless given), in order, that disagrees with `evaluate`, and how many rows there were. */
@@ -79,6 +80,16 @@ describe("DVEXP-01 the whyNot member reads every kind of blocker", () => {
           `no row for the ${tag} blocker`,
         );
       }
+    }),
+  );
+});
+
+describe("INV-QD-495 the impactReplay member compares both kinds of answer", () => {
+  it.effect("a Same and a Changed answer are both compared, so soundness is not read off one kind", () =>
+    Effect.gen(function* () {
+      const names = (yield* Effect.forEach(CORPUS, runners.impactReplay)).flat().map((row) => row.name);
+      assert.isTrue(names.some((name) => name.endsWith(" Same")));
+      assert.isTrue(names.some((name) => name.endsWith(" Changed")));
     }),
   );
 });
