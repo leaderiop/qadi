@@ -158,7 +158,7 @@ describe("a result", () => {
     expect(layout.summary).toBe("No recorded decision changed among 3 compared.");
     expect(layout.flips).toBeUndefined();
     expect(layout.scope?.heading).toBe("what this covers");
-    expect(scopeText(layout)).toMatch(/^Replayed 3 of 3 recorded decisions of docs\.edit \(revision 3fa2c1d0\), between \d\d:\d\d:\d\d and \d\d:\d\d:\d\d on the Server's clock\.$/m);
+    expect(scopeText(layout)).toMatch(/^Replayed 3 of 3 recorded decisions of docs\.edit \(revision 3fa2c1d0\), between \d\d:\d\d:\d\d and \d\d:\d\d:\d\d on the server's clock\.$/m);
   });
 
   it("with changes says how many of how many, to one decimal", () => {
@@ -172,7 +172,7 @@ describe("a result", () => {
     expect(layout.flips?.rows.map(({ key }) => key)).toEqual(["ev-1"]);
   });
 
-  it("states one replayed line per environment, each with its own window, and none for what an environment did not replay", () => {
+  it("states one replayed line however many environments, each with its own window in lower case, and none for an environment that replayed nothing", () => {
     const layout = layoutOf(
       ImpactReplayState.Done({
         report: reportOf({
@@ -185,10 +185,36 @@ describe("a result", () => {
       }),
     );
     const lines = (layout.scope?.lines ?? []).filter(({ id }) => id.startsWith("replayed")).map(({ text }) => text);
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain("Replayed 2 of 2 recorded decisions");
-    expect(lines[0]).toContain("on the Server's clock.");
-    expect(lines[1]).toBe("Replayed 0 of 1 recorded decision of docs.edit (revision 3fa2c1d0).");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("Replayed 2 of 3 recorded decisions");
+    expect(lines[0]).toContain("on the server's clock.");
+    expect(lines[0]).not.toContain("client");
+
+    const both = layoutOf(
+      ImpactReplayState.Done({
+        report: reportOf({
+          byEnvironment: [
+            { environment: "Server", of: 2, replayed: 2, first: 1_000, last: 2_000 },
+            { environment: "Client", of: 1, replayed: 1, first: 1_500, last: 1_500 },
+          ],
+        }),
+        scope,
+      }),
+    );
+    const single = (both.scope?.lines ?? []).filter(({ id }) => id.startsWith("replayed")).map(({ text }) => text);
+    expect(single).toHaveLength(1);
+    expect(single[0]).toMatch(/on the server's clock and between .* on the client's clock\.$/);
+  });
+
+  it("a replay that reproduced records the draft could not run on says so, and never counts them replayed", () => {
+    const layout = layoutOf(
+      ImpactReplayState.Done({
+        report: reportOf({ calibrated: 27, same: 0, changed: 0, byEnvironment: [{ environment: "Client", of: 42, replayed: 0, first: undefined, last: undefined }] }),
+        scope,
+      }),
+    );
+    expect(layout.summary).toBe("None of the 27 that reproduce could run under the draft: it asks something the records did not answer.");
+    expect(scopeText(layout)).toContain("Replayed 0 of 42 recorded decisions of docs.edit (revision 3fa2c1d0).");
   });
 
   it("names the other revisions that were not replayed, and says nothing of them at zero", () => {
@@ -321,7 +347,7 @@ describe("the scope lines carry their ids and tones, and a state that runs or en
 
   it("a report's lines are the replayed line, the drops, the other revisions and the retention, none a warning while nothing was lost", () => {
     const layout = layoutOf(ImpactReplayState.Done({ report: reportOf({ plan: planOf(3, [], 2) }), scope }));
-    expect(tones(layout)).toEqual([["replayed-Server", false], ["drops", false], ["other-revisions", false], ["retention", false]]);
+    expect(tones(layout)).toEqual([["replayed", false], ["drops", false], ["other-revisions", false], ["retention", false]]);
     expect(layout.scope?.lines[2]?.text).toBe(impactReplayText.scope.otherRevisions(2, "docs.edit"));
     expect(layout.scope?.lines[3]?.text).toBe(impactReplayText.scope.retention(500));
   });
@@ -329,7 +355,7 @@ describe("the scope lines carry their ids and tones, and a state that runs or en
   it("a report with no environment row states one replayed line for the calibration with no window and no environment", () => {
     const layout = layoutOf(ImpactReplayState.Done({ report: reportOf({ byEnvironment: [] }), scope }));
     expect(layout.scope?.lines[0]).toEqual({
-      id: "replayed-",
+      id: "replayed",
       text: impactReplayText.scope.replayed({ replayed: 3, of: 3, name: "docs.edit", hash: "3fa2c1d0" }),
       warn: false,
     });

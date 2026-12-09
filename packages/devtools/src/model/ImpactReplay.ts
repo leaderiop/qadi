@@ -148,7 +148,8 @@ export interface ReplayWindow {
 
 /**
  * One environment's share of the plan's records: how many the timeline held of it, how many were
- * replayed, and the window of those on that environment's own clock, which is why there is one per
+ * compared under the draft (`Same` or `Changed`, never one the draft could not run on), and the window of
+ * those on that environment's own clock, which is why there is one per
  * environment and not one for all (two environments' clocks are not one clock).
  */
 export interface ReplayEnvironment {
@@ -179,7 +180,7 @@ export interface ImpactReplayReport {
   /** The `Changed` results, at most {@link REPLAY_FLIP_BOUND}, in record order. */
   readonly flips: ReadonlyArray<Changed>;
   readonly omittedFlips: number;
-  /** Over the calibrated records; `undefined` when nothing was replayed. */
+  /** Over the records the draft was compared on; `undefined` when none was. */
   readonly window: ReplayWindow | undefined;
   /** The same, one row per environment of the plan's records, by environment name. */
   readonly byEnvironment: ReadonlyArray<ReplayEnvironment>;
@@ -280,6 +281,13 @@ export const impactReplay = Effect.fn("qadi.devtools.replay.run")(function* (
   const calibrated = seeds.flatMap(({ seed }) => (seed._tag === "Calibrated" ? [seed] : []));
   const answers = yield* runChunked(calibrated, run("Replay"), (seed) => replayAgainst(seed, draft));
 
+  // The records the draft was compared on: a calibrated record the draft could not run on (it asked something the
+  // record did not answer, or it failed) is not replayed, whatever its seed did.
+  const compared = calibrated.flatMap(({ entry }, index) => {
+    const answer = answers[index];
+    return answer !== undefined && (answer._tag === "Same" || answer._tag === "Changed") ? [entry] : [];
+  });
+
   const results: ReadonlyArray<ReplayResult> = [
     ...seeds.flatMap(({ entry, seed }) =>
       seed._tag === "Unreplayable"
@@ -307,10 +315,7 @@ export const impactReplay = Effect.fn("qadi.devtools.replay.run")(function* (
     failed: results.flatMap((result) => (result._tag === "Failed" ? [result.evaluationId] : [])),
     flips: flips.slice(0, REPLAY_FLIP_BOUND),
     omittedFlips: Math.max(0, flips.length - REPLAY_FLIP_BOUND),
-    window: windowOf(calibrated.map(({ entry }) => entry)),
-    byEnvironment: environmentsOf(
-      plan.entries,
-      calibrated.map(({ entry }) => entry),
-    ),
+    window: windowOf(compared),
+    byEnvironment: environmentsOf(plan.entries, compared),
   } satisfies ImpactReplayReport;
 });

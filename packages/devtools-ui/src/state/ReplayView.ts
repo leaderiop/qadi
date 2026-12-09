@@ -151,26 +151,30 @@ const partialScope = (plan: ImpactReplayPlan, scope: ReplayScope, replayed: numb
   failed: undefined,
 });
 
-/** The scope of a report: a replayed line per environment, then the rest, then what could not be replayed. */
+/** The scope of a report: the one replayed line, then the rest, then what could not be replayed. */
 const reportScope = (report: ImpactReplayReport, scope: ReplayScope, view: ReplayViewState): ScopeView => {
   const { plan } = report;
   const rows =
     report.byEnvironment.length === 0
       ? [{ environment: "", of: plan.records, replayed: report.calibrated, first: undefined, last: undefined }]
       : report.byEnvironment;
-  const replayed: ReadonlyArray<ScopeLine> = rows.map(({ environment, of, replayed: done, first, last }) => ({
-    id: `replayed-${environment}`,
-    text: impactReplayText.scope.replayed({
-      replayed: done,
-      of,
-      name: plan.name,
-      hash: plan.hash,
-      ...(done > 0 && first !== undefined && last !== undefined
-        ? { window: { first: clockOf(first), last: clockOf(last), environment } }
-        : {}),
-    }),
-    warn: false,
-  }));
+  // One `Replayed` line, whatever the number of environments: the windows are each environment's own clock.
+  const windows = rows.flatMap(({ environment, replayed: done, first, last }) =>
+    done > 0 && first !== undefined && last !== undefined ? [{ first: clockOf(first), last: clockOf(last), environment }] : [],
+  );
+  const replayed: ReadonlyArray<ScopeLine> = [
+    {
+      id: "replayed",
+      text: impactReplayText.scope.replayed({
+        replayed: rows.reduce((sum, row) => sum + row.replayed, 0),
+        of: rows.reduce((sum, row) => sum + row.of, 0),
+        name: plan.name,
+        hash: plan.hash,
+        windows,
+      }),
+      warn: false,
+    },
+  ];
   const unreplayed = report.unreplayable.reduce((sum, { evaluationIds }) => sum + evaluationIds.length, 0);
   return {
     heading: impactReplayText.scopeHeading,
@@ -304,7 +308,7 @@ export const replayView = (state: ImpactReplayState, view: ReplayViewState, cont
         ...nothing(),
         run: { run: runButton(false), stop: undefined, status: undefined },
         calibration: impactReplayText.calibration(report.calibrated, report.plan.records),
-        summary: impactReplayText.summary({ changed: report.changed, same: report.same }),
+        summary: impactReplayText.summary({ changed: report.changed, same: report.same, calibrated: report.calibrated }),
         scope: reportScope(report, scope, view),
         flips: flipsOf(report, view, context),
       }),

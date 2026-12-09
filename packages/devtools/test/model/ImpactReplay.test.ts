@@ -245,6 +245,26 @@ describe("the report's flips", () => {
       assert.deepStrictEqual(report.window, { first: 5, last: 300, environments: ["Browser", "Server"] });
     }));
 
+  it.effect("counts a record the draft could not run on as reproduced and never as replayed, in its environment and in the window", () =>
+    Effect.gen(function* () {
+      const records = [
+        yield* recorded(base, editorReads, { evaluationId: "s1", at: 100, environment: "Server" }),
+        yield* recorded(base, editorReads, { evaluationId: "b1", at: 5, environment: "Browser" }),
+      ];
+      const plan = impactReplayPlan({ policy: base }, entriesOf(records));
+
+      // The records never held `admin`: every one reproduces and the draft runs on none of them.
+      const report = yield* impactReplay(hasRole("admin"), plan);
+
+      assert.strictEqual(report.calibrated, 2);
+      assert.deepStrictEqual([report.same, report.changed], [0, 0]);
+      assert.deepStrictEqual(report.byEnvironment, [
+        { environment: "Browser", of: 1, replayed: 0, first: undefined, last: undefined },
+        { environment: "Server", of: 1, replayed: 0, first: undefined, last: undefined },
+      ]);
+      assert.strictEqual(report.window, undefined);
+    }));
+
   it.effect("has no window when nothing reproduced", () =>
     Effect.gen(function* () {
       const plan = impactReplayPlan({ policy: base }, []);

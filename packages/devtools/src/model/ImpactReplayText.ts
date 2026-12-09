@@ -41,8 +41,12 @@ export interface ReplayedParts {
   readonly of: number;
   readonly name: string;
   readonly hash: string | undefined;
-  /** The window of what was replayed on one environment's clock, already formatted; absent when nothing was replayed. */
-  readonly window?: { readonly first: string; readonly last: string; readonly environment: string } | undefined;
+  /**
+   * The window of what was replayed on each environment's own clock, already formatted, one per environment that
+   * replayed something; absent or empty when nothing was replayed. The line names each in lower case, so the
+   * scope reads as the one `Replayed` line whatever the number of environments.
+   */
+  readonly windows?: ReadonlyArray<{ readonly first: string; readonly last: string; readonly environment: string }> | undefined;
 }
 
 /** A `Changed` result: the one row a flip is written from. */
@@ -65,8 +69,11 @@ export interface ImpactReplayText {
   readonly runFailed: (error: string) => string;
   /** The calibration's result, once pass one is done. */
   readonly calibration: (calibrated: number, of: number) => string;
-  /** The heading of a result: both numbers, always. */
-  readonly summary: (parts: { readonly changed: number; readonly same: number }) => string;
+  /**
+   * The heading of a result: both numbers, always, over the records the draft was compared on. With none compared
+   * the heading says why when some reproduced: the draft could not run on any of them.
+   */
+  readonly summary: (parts: { readonly changed: number; readonly same: number; readonly calibrated: number }) => string;
   /** The heading over the scope lines. */
   readonly scopeHeading: string;
   readonly scope: {
@@ -132,17 +139,21 @@ export const impactReplayText: ImpactReplayText = {
     `Cancelled after ${count(done)} of ${count(total)} in the ${pass} pass. The counts below are partial.`,
   runFailed: (error) => `The replay could not finish: ${error}. No result is shown.`,
   calibration: (calibrated, of) => `${count(calibrated)} of ${count(of)} reproduce.`,
-  summary: ({ changed, same }) =>
-    changed === 0
-      ? `No recorded decision changed among ${count(same)} compared.`
-      : `${count(changed)} changed of ${count(same + changed)} compared (${percent(changed, same + changed)}).`,
+  summary: ({ changed, same, calibrated }) =>
+    changed + same === 0 && calibrated > 0
+      ? `None of the ${count(calibrated)} that reproduce could run under the draft: it asks something the records did not answer.`
+      : changed === 0
+        ? `No recorded decision changed among ${count(same)} compared.`
+        : `${count(changed)} changed of ${count(same + changed)} compared (${percent(changed, same + changed)}).`,
   scopeHeading: dockText.replay.covers,
   scope: {
-    replayed: ({ replayed, of, name, hash, window }) =>
+    replayed: ({ replayed, of, name, hash, windows }) =>
       `Replayed ${count(replayed)} of ${count(of)} recorded ${plural(of, "decision", "decisions")} of ${revision(name, hash)}` +
-      (window === undefined
+      (windows === undefined || windows.length === 0
         ? "."
-        : `, between ${window.first} and ${window.last} on the ${window.environment}'s clock.`),
+        : `, ${windows
+            .map(({ first, last, environment }) => `between ${first} and ${last} on the ${environment.toLowerCase()}'s clock`)
+            .join(" and ")}.`),
     drops: (total) =>
       total._tag === "Exact"
         ? total.count === 0

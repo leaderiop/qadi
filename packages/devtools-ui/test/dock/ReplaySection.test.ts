@@ -40,7 +40,7 @@ describe("the replay section of the Diff view (ADR-QD-247, DVPOL-04)", () => {
     const scope = one(dock, "qadi-replay-scope");
     expect(text(scope?.querySelector(".qd-insp-heading"))).toBe(dockText.replay.covers);
     expect(text(scope)).toContain("Replayed 3 of 3 recorded decisions of");
-    expect(text(scope)).toMatch(/between \d\d:\d\d:\d\d and \d\d:\d\d:\d\d on the Server's clock\./);
+    expect(text(scope)).toMatch(/between \d\d:\d\d:\d\d and \d\d:\d\d:\d\d on the server's clock\./);
     expect(text(scope)).toContain("no records lost");
 
     const flips = Array.from(dock.root.querySelectorAll<HTMLElement>("[data-testid=qadi-replay-flip]"));

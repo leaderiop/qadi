@@ -81,14 +81,21 @@ describe("the run and its stop", () => {
 
 describe("the summary shows both numbers, always", () => {
   it("a changed share reads to one decimal, over the ones compared", () => {
-    assert.strictEqual(text.summary({ changed: 1, same: 2 }), "1 changed of 3 compared (33.3%).");
-    assert.strictEqual(text.summary({ changed: 3, same: 0 }), "3 changed of 3 compared (100.0%).");
-    assert.strictEqual(text.summary({ changed: 1, same: 1199 }), "1 changed of 1,200 compared (0.1%).");
+    assert.strictEqual(text.summary({ changed: 1, same: 2, calibrated: 3 }), "1 changed of 3 compared (33.3%).");
+    assert.strictEqual(text.summary({ changed: 3, same: 0, calibrated: 3 }), "3 changed of 3 compared (100.0%).");
+    assert.strictEqual(text.summary({ changed: 1, same: 1199, calibrated: 1200 }), "1 changed of 1,200 compared (0.1%).");
   });
 
   it("with none changed it says how many were compared, even when that is none", () => {
-    assert.strictEqual(text.summary({ changed: 0, same: 87 }), "No recorded decision changed among 87 compared.");
-    assert.strictEqual(text.summary({ changed: 0, same: 0 }), "No recorded decision changed among 0 compared.");
+    assert.strictEqual(text.summary({ changed: 0, same: 87, calibrated: 90 }), "No recorded decision changed among 87 compared.");
+    assert.strictEqual(text.summary({ changed: 0, same: 0, calibrated: 0 }), "No recorded decision changed among 0 compared.");
+  });
+
+  it("with some reproducing and none compared it names the cause, never a count of nothing under a count of 27", () => {
+    assert.strictEqual(
+      text.summary({ changed: 0, same: 0, calibrated: 27 }),
+      "None of the 27 that reproduce could run under the draft: it asks something the records did not answer.",
+    );
   });
 });
 
@@ -101,8 +108,19 @@ describe("what this covers", () => {
   it("the replayed line names the share, the policy and, when something was replayed, the window on its environment's clock", () => {
     const parts = { replayed: 90, of: 120, name: "docs.edit", hash: "3fa2c1d0" };
     assert.strictEqual(
-      text.scope.replayed({ ...parts, window: { first: "09:00:00", last: "09:59:58", environment: "Server" } }),
-      "Replayed 90 of 120 recorded decisions of docs.edit (revision 3fa2c1d0), between 09:00:00 and 09:59:58 on the Server's clock.",
+      text.scope.replayed({ ...parts, windows: [{ first: "09:00:00", last: "09:59:58", environment: "Server" }] }),
+      "Replayed 90 of 120 recorded decisions of docs.edit (revision 3fa2c1d0), between 09:00:00 and 09:59:58 on the server's clock.",
+    );
+    // Two environments are one line, each window on its own clock, in lower case.
+    assert.strictEqual(
+      text.scope.replayed({
+        ...parts,
+        windows: [
+          { first: "09:00:00", last: "09:10:00", environment: "Browser" },
+          { first: "09:00:05", last: "09:59:58", environment: "Server" },
+        ],
+      }),
+      "Replayed 90 of 120 recorded decisions of docs.edit (revision 3fa2c1d0), between 09:00:00 and 09:10:00 on the browser's clock and between 09:00:05 and 09:59:58 on the server's clock.",
     );
     assert.strictEqual(
       text.scope.replayed({ ...parts, replayed: 0 }),
@@ -214,7 +232,7 @@ describe("no sentence overstates what ran", () => {
       text.cancelled("replay", 1, 2),
       text.runFailed("Defect"),
       text.calibration(1, 2),
-      text.summary({ changed: 0, same: 0 }),
+      text.summary({ changed: 0, same: 0, calibrated: 0 }),
       text.scope.replayed({ replayed: 0, of: 0, name: "x", hash: undefined }),
       text.scope.drops(DropTotal.AtLeast({ count: 0 })),
       text.scope.retention(1),
