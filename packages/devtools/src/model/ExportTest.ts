@@ -239,7 +239,8 @@ const holds: (expected: Expected, outcome: EvaluationOutcome) => boolean = (expe
             detail.obligations.join("\n") === outcome.decision.obligations.map((duty) => duty.id).join("\n"))),
       Deny: () => outcome._tag === "Decided" && !isAllowed(outcome.decision),
       Fails: ({ tag }) => outcome._tag === "Failed" && outcome.error._tag === tag,
-      Nothing: () => true,
+      // An unasserted case asserts that its question can be evaluated, so a failed run does not reproduce it.
+      Nothing: () => outcome._tag === "Decided",
     }),
   );
 
@@ -569,8 +570,12 @@ const caseLines = (self: Case, holes: ReadonlyArray<NamedHole>, imports: Imports
       : holes.length === 0
         ? [
             // Nothing is missing from the question: the expectation is what does not hold.
-            "  // The dock's own run of this exact question did not give the outcome asserted here, so the case is skipped, never asserted:",
-            "  // check the expectation against the policy, then remove .skip.",
+            self.expected._tag === "Nothing"
+              ? "  // The dock's own run of this exact question did not end in a decision, so the case is skipped, never asserted:"
+              : "  // The dock's own run of this exact question did not give the outcome asserted here, so the case is skipped, never asserted:",
+            self.expected._tag === "Nothing"
+              ? "  // check what the question lacks (its action, for one), then remove .skip."
+              : "  // check the expectation against the policy, then remove .skip.",
           ]
         : [
             "  // The dock's own run of this question did not give that outcome, so the case is skipped, never asserted:",

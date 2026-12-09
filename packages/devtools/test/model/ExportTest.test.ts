@@ -234,6 +234,18 @@ describe("exportTest pins", () => {
     }),
   );
 
+  it.effect("a pin with no expectation whose question cannot run does not reproduce and is skipped", () =>
+    Effect.gen(function* () {
+      // No action: the badge reads `CannotRun`, and the written question fails with `MissingAction`.
+      const pin = pinOf(5, partsOf(hasAction("read"), undefined, { subject: { id: "alice" } }));
+      const answer = yield* exportTest(ExportSource.Pin({ pin }));
+      const text = textOf(answer);
+      assert.isTrue(answer._tag === "Exported" && !answer.reproduces);
+      assert.include(text, "it.effect.skip(");
+      assert.include(text, "did not end in a decision");
+    }),
+  );
+
   it.effect("a pin's fixtures are the port's own fixture builder over the pin's data", () =>
     Effect.gen(function* () {
       const policy = hasAttribute("clearance", gte(1));
