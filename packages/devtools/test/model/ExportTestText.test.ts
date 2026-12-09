@@ -60,6 +60,7 @@ describe("exportTestText", () => {
 
   it("preparing and the three copy results are the UI-SPEC's", () => {
     assert.strictEqual(exportTestText.preparing, "Preparing the test.");
+    assert.strictEqual(exportTestText.failed("boom"), "The test could not be prepared: boom");
     assert.strictEqual(exportTestText.copyResult("Copied"), "Test copied.");
     assert.strictEqual(
       exportTestText.copyResult("Unavailable"),

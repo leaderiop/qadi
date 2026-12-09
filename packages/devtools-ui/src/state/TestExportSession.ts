@@ -136,9 +136,6 @@ export type BlockView = Data.TaggedEnum<{
 /** Constructors and guards for {@link BlockView}. */
 export const BlockView = Data.taggedEnum<BlockView>();
 
-/** What the polite region and the view say when the export itself failed. */
-export const failedSentence = (reason: string): string => `The test could not be prepared: ${reason}`;
-
 /**
  * The muted lines that say how the text reaches its policy: embedded as JSON, or imported by name from the host's catalogue.
  *
@@ -164,7 +161,7 @@ export const blockView = (held: HeldExport, source: ExportSource, verdict: Verdi
   if (held.source !== source) return BlockView.Preparing({ sentence: exportTestText.preparing });
   return TestExportPhase.$match(held.phase, {
     Preparing: () => BlockView.Preparing({ sentence: exportTestText.preparing }),
-    Failed: ({ reason }) => BlockView.Failed({ sentence: failedSentence(reason) }),
+    Failed: ({ reason }) => BlockView.Failed({ sentence: exportTestText.failed(reason) }),
     Ready: ({ exported }) => exportedView(exported, source, verdict),
   });
 };

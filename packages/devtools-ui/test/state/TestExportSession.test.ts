@@ -17,7 +17,6 @@ import {
   blockView,
   entryVerdictWord,
   exportCopyView,
-  failedSentence,
   leftOutLine,
   makeTestExportSession,
   pinVerdictWord,
@@ -174,7 +173,7 @@ describe("what the block shows (DVPOL-02)", () => {
   it("words a failure of the export as one sentence", () => {
     const source = decision();
     const held: HeldExport = { source, catalog: undefined, phase: TestExportPhase.Failed({ reason: "boom" }) };
-    expect(blockView(held, source, "allow")).toEqual(BlockView.Failed({ sentence: failedSentence("boom") }));
+    expect(blockView(held, source, "allow")).toEqual(BlockView.Failed({ sentence: exportTestText.failed("boom") }));
   });
 
   it("shows only the sentence for an orphan and for a withheld record, with the source's own noun", async () => {

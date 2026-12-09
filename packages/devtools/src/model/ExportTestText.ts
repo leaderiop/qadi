@@ -41,6 +41,8 @@ export interface ExportTestText {
   readonly skipped: (verdict: VerdictWord, placeholders?: boolean) => string;
   /** What shows while the written question runs through `simulate`. */
   readonly preparing: string;
+  /** What shows, and is said, when the export itself could not run; `reason` is the failure's own message. */
+  readonly failed: (reason: string) => string;
   /** The block's accessible name. */
   readonly blockName: (source: ExportSource["_tag"]) => string;
   /** What a copy says, visibly and in the polite region. */
@@ -104,6 +106,7 @@ export const exportTestText: ExportTestText = {
       ? `This case is written as it.effect.skip: with the stand-ins it does not reproduce the recorded ${verdict}. Fill each placeholder above, then remove .skip.`
       : `This case is written as it.effect.skip: the dock's own run of this exact question did not give the ${verdict} it asserts. Check the expectation against the policy, then remove .skip.`,
   preparing: "Preparing the test.",
+  failed: (reason) => `The test could not be prepared: ${reason}`,
   blockName,
   copyResult,
   notExportable: (source, why) =>
