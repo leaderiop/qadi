@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-248                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-09                                                         |
 > | Status         | Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-017, ADR-QD-050, ADR-QD-094, ADR-QD-217, ADR-QD-228, ADR-QD-234, ADR-QD-235, ADR-QD-239, ADR-QD-240 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
+> | Change History | 1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
 
 ---
 
@@ -439,6 +439,26 @@ change; this was beyond the approved rename list, so the plan that changes them 
   `SandboxSeamLive.ts` and `SandboxSeamOff.ts`.
 
 ## Surface
+
+The public surface this phase may change, stated before any barrel is edited. The expected differences, one line per name in the form `scripts/surface-diff.mjs` prints (67 added, 2 removed), are `.planning/phases/QD-126-exploring/126-surface-expected.txt`, and the later plans' compare must equal it exactly.
+
+**`@qadi/devtools`, 64 names added.**
+
+- Candidates and the matrix: `CANDIDATE_BOUND`, `CandidateSet`, `CandidateSubject`, `DirectoryState`, `SubjectDirectory`, `candidatesOf`, `MATRIX_CELL_BOUND`, `FieldCell`, `FieldsBySubjects`, `MatrixCell`, `MatrixEntry`, `MatrixPlan`, `MatrixQuestion`, `MatrixResult`, `MatrixSession`, `MatrixState`, `MatrixText`, `SubjectsByActions`, `accessMatrix`, `fieldsBySubjects`, `matrixPlan`, `matrixText`, `subjectsByActions`, and the shared `MeasuredUnder`, `StaleReason` and `staleReasonsOf`.
+- Who-can: `WhoCan`, `WhoCanAnswer`, `WhoCanLimit`, `WhoCanPlan`, `WhoCanQuestion`, `WhoCanSession`, `WhoCanState`, `WhoCanText`, `whoCan`, `whoCanPlan`, `whoCanText`, and the two extractions `wayIn` and `whyNotOf`.
+- Grants: `DEVTOOLS_CAPABILITIES`, `DevtoolsCapability`, `Grant`, `Grants`, `fetchGrant` and `grantsOf`.
+- Faults: `FaultSet`, `FaultsSession`, `FaultsText`, `InjectedFault`, `PortFault`, `SlowNeedsAnAnswer`, `applyFaults`, `faultApplies` and `faultsText`.
+- The sandbox: `Hold`, `Holds`, `Sandbox`, `SandboxLane`, `SandboxLaneEntry`, `SandboxOrigin`, `SandboxSource`, `SandboxText`, `sandboxLayer` and `sandboxText`.
+
+**`@qadi/devtools`, 2 names removed**: `RemediesGrant` and `fetchRemediesGrant`, folded into `Grant` and `fetchGrant` (BEH-QD-1028).
+
+**`@qadi/effect-ui`, 1 name added**: `sandboxSeamOf`, the seam of the host's gate registry, `undefined` outside development.
+
+**`@qadi/http`, 2 names added**: `WhoCanRouteOptions` and `whoCanRoute`.
+
+**Names that stay and change shape**, so a surface compare shows no line for them: core's `EvaluationShadowing` (gains `"sealed"`); `@qadi/http`'s `DevtoolsRoute` (gains `"whoCan"`) and `DevtoolsRoutesOptions`; `@qadi/devtools`' `DockModel`, `DockModelInputs` (`remediesGrant` becomes `grants`), `TabId` (gains `"access"` and `"sandbox"`), `ModelBounds`, `SimulationOptions` (gains `faults`) and the options of `devtoolsServer` in `@qadi/devtools/server` (gain `whoCan`); `@qadi/devtools-ui`'s `MountDevtoolsOptions`; and `@qadi/react`'s `ProvidedDevtoolsFeed`.
+
+No entry point is added and no name changes kind, so the list has no `ENTRY` or `KIND` line. A name a later plan needs that this list lacks is added to this section and to `126-surface-expected.txt` in that plan, with a `ccr-surface` row, and never silently.
 
 ## Consequences
 
