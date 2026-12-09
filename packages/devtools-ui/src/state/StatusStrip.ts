@@ -59,6 +59,8 @@ export interface StripInput {
 export interface PinsStripInput {
   readonly tally: PinTally;
   readonly draftTally: PinTally | undefined;
+  /** Whether a pin with an expectation, current or draft, is unresolved: an assertion that cannot run is not one that holds. */
+  readonly unresolvedAsserted: boolean;
 }
 
 const item = (id: StripItemId, text: string, tone: StripTone): StripItem => ({ id, text, tone });
@@ -137,14 +139,15 @@ const dropsItem = (ledger: DropLedger): StripItem => {
 };
 
 /**
- * The pins item: the model's sentence, `Warn` for any current or draft fail, `Healthy` once something asserted holds,
- * `Muted` while nothing asserted has settled. Absent without an asserted pin.
+ * The pins item: the model's sentence, `Warn` for any current or draft fail, `Healthy` once something asserted holds
+ * and no asserted pin is unresolved, `Muted` while nothing asserted has settled or an assertion cannot run. Absent
+ * without an asserted pin.
  */
 const pinsItem = (pins: PinsStripInput | undefined): ReadonlyArray<StripItem> => {
   if (pins === undefined) return [];
-  const { tally, draftTally } = pins;
+  const { tally, draftTally, unresolvedAsserted } = pins;
   const failing = tally.failed > 0 || (draftTally?.failed ?? 0) > 0;
-  const tone: StripTone = failing ? "Warn" : tally.passed > 0 ? "Healthy" : "Muted";
+  const tone: StripTone = failing ? "Warn" : tally.passed > 0 && !unresolvedAsserted ? "Healthy" : "Muted";
   return [item("pins", pinsText.strip(tally, draftTally), tone)];
 };
 
@@ -170,10 +173,14 @@ const newestErased = (entries: ReadonlyArray<TimelineEntry>): DecisionRecord["er
 };
 
 /** A pin is asserted once it has an expectation, whatever its badge says yet: the item then reads `Muted` until one settles. */
-const pinsInputOf = (pins: PinsSnapshot | undefined): PinsStripInput | undefined =>
-  pins !== undefined && pins.rows.some(({ pin }) => pin.expectation !== undefined)
-    ? { tally: pins.tally, draftTally: pins.draftTally }
-    : undefined;
+const pinsInputOf = (pins: PinsSnapshot | undefined): PinsStripInput | undefined => {
+  if (pins === undefined || !pins.rows.some(({ pin }) => pin.expectation !== undefined)) return undefined;
+  // `tally.unresolved` also counts pins with no expectation, so the rows say which unresolved pin asserts something.
+  const unresolvedAsserted = pins.rows.some(
+    ({ pin, badge, draft }) => pin.expectation !== undefined && (badge._tag === "Unresolved" || draft?.badge._tag === "Unresolved"),
+  );
+  return { tally: pins.tally, draftTally: pins.draftTally, unresolvedAsserted };
+};
 
 /**
  * The strip's input from what the model holds.

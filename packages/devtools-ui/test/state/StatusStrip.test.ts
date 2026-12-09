@@ -12,7 +12,7 @@ import {
   emptyTimeline,
   ingestAll,
 } from "@qadi/devtools";
-import { PinBadge, pinsText } from "@qadi/devtools";
+import { PinBadge, PinUnresolvedReason, pinsText } from "@qadi/devtools";
 import type { Diagnostics, DropLedger, PinRow, PinTally, PinsSnapshot, PortReport, WiringReport } from "@qadi/devtools";
 import { aPin } from "../support/pinFixtures.ts";
 import { decisionRecord } from "../support/records.ts";
@@ -287,9 +287,9 @@ describe("stripItems: a paused page leads the strip (DVEXP-06, BEH-QD-992, ADR-Q
 
 describe("the pins item (DVPOL-01, ADR-QD-247)", () => {
   const tally = (counts: Partial<PinTally>): PinTally => ({ passed: 0, failed: 0, pending: 0, unresolved: 0, unasserted: 0, ...counts });
-  const withPins = (counts: Partial<PinTally>, draft?: Partial<PinTally>): StripInput => ({
+  const withPins = (counts: Partial<PinTally>, draft?: Partial<PinTally>, unresolvedAsserted = false): StripInput => ({
     ...base,
-    pins: { tally: tally(counts), draftTally: draft === undefined ? undefined : tally(draft) },
+    pins: { tally: tally(counts), draftTally: draft === undefined ? undefined : tally(draft), unresolvedAsserted },
   });
   const tone = (input: StripInput) => item(input, "pins").tone;
 
@@ -316,6 +316,11 @@ describe("the pins item (DVPOL-01, ADR-QD-247)", () => {
     expect(tone(withPins({ passed: 2 }))).toBe("Healthy");
     expect(tone(withPins({ passed: 2, pending: 1 }))).toBe("Healthy");
     expect(tone(withPins({ passed: 2 }, { passed: 2 }))).toBe("Healthy");
+  });
+
+  it("is not healthy while an asserted pin is unresolved, though others pass, and a fail still wins", () => {
+    expect(tone(withPins({ passed: 2, unresolved: 1 }, undefined, true))).toBe("Muted");
+    expect(tone(withPins({ passed: 2, failed: 1, unresolved: 1 }, undefined, true))).toBe("Warn");
   });
 
   it("is muted while nothing asserted has settled", () => {
@@ -359,8 +364,30 @@ describe("the pins item (DVPOL-01, ADR-QD-247)", () => {
     it("is the tally and the draft tally once any pin has an expectation", () => {
       const draft = tally({ failed: 1 });
 
-      expect(stripInputOf(sources(pinsSnapshot([row(undefined), row("Deny")]))).pins).toEqual({ tally: tally({ passed: 1 }), draftTally: undefined });
-      expect(stripInputOf(sources(pinsSnapshot([row("Allow")], draft))).pins).toEqual({ tally: tally({ passed: 1 }), draftTally: draft });
+      expect(stripInputOf(sources(pinsSnapshot([row(undefined), row("Deny")]))).pins).toEqual({
+        tally: tally({ passed: 1 }),
+        draftTally: undefined,
+        unresolvedAsserted: false,
+      });
+      expect(stripInputOf(sources(pinsSnapshot([row("Allow")], draft))).pins).toEqual({
+        tally: tally({ passed: 1 }),
+        draftTally: draft,
+        unresolvedAsserted: false,
+      });
+    });
+
+    it("reads an unresolved pin as unresolved only when it asserts something, current or draft", () => {
+      const unresolved = PinBadge.Unresolved({ reason: PinUnresolvedReason.UnknownName({ name: "ghost" }) });
+      const asserted = (expectation: "Allow" | undefined, badge: PinBadge, draftBadge?: PinBadge): PinRow => ({
+        pin: { ...aPin(), ...(expectation === undefined ? {} : { expectation }) },
+        badge,
+        ...(draftBadge === undefined ? {} : { draft: { badge: draftBadge } }),
+      });
+      const read = (...rows: ReadonlyArray<PinRow>) => stripInputOf(sources(pinsSnapshot(rows))).pins?.unresolvedAsserted;
+
+      expect(read(asserted("Allow", PinBadge.Allowed({ fields: undefined, obligations: [] })), asserted(undefined, unresolved))).toBe(false);
+      expect(read(asserted("Allow", unresolved))).toBe(true);
+      expect(read(asserted("Allow", PinBadge.Allowed({ fields: undefined, obligations: [] }), unresolved))).toBe(true);
     });
   });
 });
