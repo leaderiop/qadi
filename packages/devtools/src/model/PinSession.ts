@@ -274,7 +274,13 @@ const choicePolicy: (choice: PolicyChoice) => Policy | undefined = Match.type<Po
   }),
 );
 
-/** Whether a held body still reads as a policy; a body too deep to check is not one. */
+/**
+ * Whether a held body still reads as a policy; a body too deep to check is not one.
+ *
+ * A pin the session makes, or reads through the island's storage, has passed the policy codec already. The
+ * `PinStorage` seam is typed `Pin` and not decoded, so a host's own storage can hand in a body that is no
+ * policy: this is the check at that seam, and `PinSession.test.ts` ("what a pin cannot run") reaches it there.
+ */
 const readable = (policy: Policy): boolean =>
   Result.match(Result.try({ try: () => isPolicy(policy), catch: () => undefined }), {
     onFailure: () => false,
