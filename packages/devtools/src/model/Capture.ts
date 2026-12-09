@@ -31,7 +31,7 @@ import {
   tabulatePorts,
   thrownMessage,
 } from "@qadi/core";
-import type { AnswerOf, PortName, PortTypes } from "@qadi/core";
+import type { AnswerOf, ErrorOf, PortName, PortTypes } from "@qadi/core";
 import type { EvaluationPorts } from "./SimulationInput.ts";
 
 /**
@@ -150,7 +150,7 @@ const record = <A, E>(
  *
  * A getter, or a proxy trap, on the value may throw; that reads as no field.
  */
-const fieldOf = (error: unknown, key: "cause" | "reason"): unknown => {
+const fieldOf = (error: unknown, key: "_tag" | "cause" | "reason"): unknown => {
   try {
     return Reflect.get(Object(error), key);
   } catch {
@@ -210,8 +210,37 @@ const renderError = (error: unknown): string => {
  * and a capture that dropped one from the key would replay one request's answer
  * for another, in the direction that allows.
  */
-const unseenReply = (port: PortName): PortReply<never> =>
-  PortReply.fail(`the capture holds no answer for this ${port} request (not captured)`);
+const unseenReply = (port: PortName): PortReply<never> => PortReply.fail(unseenText(port));
+
+/** The words `unseenReply` fails with, which {@link uncapturedPortOf} reads back. */
+const unseenText = (port: PortName): string => `the capture holds no answer for this ${port} request (not captured)`;
+
+/**
+ * What each port's own error is tagged, closed over `PortName` and typed by the port's error, so a renamed error
+ * class is a compile error here and a port added to core's registry a missing key (TS2741).
+ */
+const PORT_ERROR_TAG: { readonly [K in PortName]: ErrorOf<PortTypes[K]>["_tag"] } = {
+  AttributeResolver: "AttributeResolveError",
+  RelationshipResolver: "RelationshipResolveError",
+  DecisionHistory: "DecisionHistoryUnavailable",
+  SignatureHistory: "SignatureHistoryUnavailable",
+  CustomPredicate: "CustomPredicateError",
+};
+
+/**
+ * The port a snapshot replay had no answer for, read from the error a row failed with, or `undefined` for any other failure.
+ *
+ * A miss is the port's own typed error (`unseenReply`), so it is read by that error's tag. The tag alone is not enough:
+ * a captured outage replays as the same error (INV-QD-043), and it is an answer the snapshot holds, so the words
+ * `unseenReply` fails with are read too. A request the capture could not key fails with other words and stays a failure.
+ * Never throws: a getter or a proxy trap on the error reads as no field.
+ */
+export const uncapturedPortOf = (error: unknown): PortName | undefined => {
+  const tag = fieldOf(error, "_tag");
+  return forEveryPort((d) => d.port).find(
+    (port) => PORT_ERROR_TAG[port] === tag && renderError(error) === unseenText(port),
+  );
+};
 
 /**
  * Ports that answer from a capture.

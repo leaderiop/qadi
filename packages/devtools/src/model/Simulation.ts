@@ -85,7 +85,8 @@ export const simulationLayer = (
  * `Layer.empty` under `live`: the runtime's own `Clock` is already correct, and
  * providing a second one would only be a way to get it wrong. Annotated with what
  * the evaluation environment asks of a clock, which provides nothing the
- * evaluation requires by type.
+ * evaluation requires by type. Exported for the matrix, which builds the same
+ * environment (ADR-QD-248); out of the barrel, so package-private.
  */
-const clockLayer = (clock: EvaluationClock): Layer.Layer<never> =>
+export const clockLayer = (clock: EvaluationClock): Layer.Layer<never> =>
   clock === "deterministic" ? TestClock.layer() : Layer.empty;
