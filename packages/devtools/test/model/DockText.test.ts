@@ -87,4 +87,14 @@ describe("the dock's own words are built from the values they are given", () => 
     expect(pins.reasons.blankLabel).toBe("A pin needs a label.");
     expect(pins.reasons.notExportable).toBe("This pin cannot be exported: its policy is not resolved.");
   });
+
+  it("the export block's labels are the UI-SPEC's", () => {
+    const { exportTest } = dockText;
+    expect([exportTest.tab, exportTest.copy, exportTest.select, exportTest.hide]).toEqual([
+      "Test",
+      "Copy as test",
+      "Select test",
+      "Hide test",
+    ]);
+  });
 });

@@ -8,7 +8,7 @@
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
  * Only what the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns and the Pins tab's labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
+ * columns, the Pins tab's labels and the export block's labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, and the export's are `exportTestText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
  */
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 
@@ -126,6 +126,15 @@ export interface DockText {
       readonly notExportable: string;
     };
   };
+  /** The export block's labels; its sentences are `exportTestText`'s (ADR-QD-247, BEH-QD-1003). */
+  readonly exportTest: {
+    /** The Inspector's fifth sub-view tab. */
+    readonly tab: string;
+    readonly copy: string;
+    readonly select: string;
+    /** Closes the Pins export block. */
+    readonly hide: string;
+  };
 }
 
 /** `one` for exactly one, else `many`. */
@@ -222,5 +231,11 @@ export const dockText: DockText = {
       blankLabel: "A pin needs a label.",
       notExportable: "This pin cannot be exported: its policy is not resolved.",
     },
+  },
+  exportTest: {
+    tab: "Test",
+    copy: "Copy as test",
+    select: "Select test",
+    hide: "Hide test",
   },
 };
