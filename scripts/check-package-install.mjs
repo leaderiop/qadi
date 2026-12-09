@@ -264,6 +264,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "GateDecisionLink",
   "GatesView",
   "HydrationDropsView",
+  "ImpactReplayState",
   "LensSnapshot",
   "PolicyComparison",
   "PortCallOutcome",
@@ -273,12 +274,15 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "RemediesGrant",
   "RemedyReport",
   "RemedyResult",
+  "ReplayResult",
+  "ReplaySeed",
   "SequenceMessage",
   "SourceState",
   "StoppedFeed",
   "StoreBound",
   "TimelineDiff",
   "TraceView",
+  "UnreplayableReason",
   "WhyNot",
   "WhyNotBlocker",
   "WhyNotState",
@@ -305,6 +309,9 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "grantPath",
   "heldIndex",
   "heldValue",
+  "impactReplay",
+  "impactReplayPlan",
+  "impactReplayText",
   "isChanged",
   "isLocatable",
   "isPicking",
@@ -319,6 +326,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "readOutcome",
   "recordStop",
   "redecidedGates",
+  "replaySeed",
   "roleSummary",
   "sequenceOf",
   "sourceFromStream",
@@ -1424,6 +1432,12 @@ import {
   heldValue,
   HydrationDropsView,
   type HydrationView,
+  impactReplay,
+  impactReplayPlan,
+  type ImpactReplayReport,
+  ImpactReplayState,
+  type ImpactReplayText,
+  impactReplayText,
   ingest,
   inspect,
   isChanged,
@@ -1463,6 +1477,9 @@ import {
   RemedyReport,
   RemedyResult,
   type RemoteDiagnostics,
+  ReplayResult,
+  ReplaySeed,
+  replaySeed,
   roleSummary,
   sequenceOf,
   SequenceMessage,
@@ -1487,6 +1504,7 @@ import {
   type TraceText,
   TraceView,
   traceView,
+  UnreplayableReason,
   unwiredHydration,
   verdictOf,
   type VerifiedRemedy,
@@ -1748,6 +1766,24 @@ const verifiedRemedy: VerifiedRemedy = { kind: "single", branchRank: undefined, 
 const remedyReport: RemedyReport = RemedyReport.Verified({ remedies: [verifiedRemedy], skipped: [] });
 expect("a verified remedy is worded", wording.remedyResult(remedySuffices).length > 0, true);
 expect("a report lists the remedies it verified", RemedyReport.$is("Verified")(remedyReport) && remedyReport.remedies.length === 1, true);
+
+// A recorded decision is replayed (DVPOL-04): the seed reproduces the allow, the plan counts the decisions of the base
+// revision, an identical draft changes none of them, and every refusal, result and state is told apart by its tag.
+if (only._tag !== "TimelineDecision") throw new Error("consumer: the timeline entry is not a decision");
+const seed: ReplaySeed = await Effect.runPromise(replaySeed(only));
+expect("a recorded allow is seeded and reproduces", seed._tag, "Calibrated");
+expect("a seed is told from a refusal by its tag", ReplaySeed.$is("Calibrated")(seed) && !ReplaySeed.$is("Unreplayable")(seed), true);
+const refusal: UnreplayableReason = UnreplayableReason.UnrecordedLeaf({ count: 2 });
+expect("a refusal names its reason", UnreplayableReason.$is("UnrecordedLeaf")(refusal) && refusal.count === 2, true);
+const replayPlan = impactReplayPlan({ policy: hasPermission(read) }, timeline.entries);
+expect("a plan counts the base revision's decisions and reaches no port", replayPlan.records === 1 && !replayPlan.causesIO, true);
+const replayReport: ImpactReplayReport = await Effect.runPromise(impactReplay(hasPermission(read), replayPlan));
+expect("an identical draft changes no recorded decision", replayReport.calibrated === 1 && replayReport.same === 1 && replayReport.changed === 0, true);
+expect("a replay result is told from the others by its tag", ReplayResult.$is("Same")(ReplayResult.Same({ evaluationId: "e1" })), true);
+const replayWords: ImpactReplayText = impactReplayText;
+expect("a replay's summary is worded", replayWords.summary({ changed: replayReport.changed, same: replayReport.same }).length > 0, true);
+const replayPlanned = ImpactReplayState.Planned({ plan: replayPlan, scope: { drops: DropTotal.Exact({ count: 0 }), retained: 1 } });
+expect("a replay state is told from the others by its tag", ImpactReplayState.$is("Planned")(replayPlanned) && !ImpactReplayState.$is("Done")(replayPlanned), true);
 
 // The feeds are the headless interface (ADR-QD-099's closed map still reaches them from the root). A feed only
 // forks its read, and \`Reading\` is also what a feed that read nothing says, so the entry is asserted too:

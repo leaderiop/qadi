@@ -20,7 +20,7 @@
  * and ADR-QD-173). The reading vocabulary the dock island paints
  * from (display states, a role's grants, the stop ledger, the external store) is public
  * for the same reason (ADR-QD-242). The feeds' engines and a screen's
- * mechanics (form codecs, sweep planning, remedies, capture, replay's seeding,
+ * mechanics (form codecs, sweep planning, remedies, capture,
  * gate grouping) are reachable inside the package only: out of the barrel means
  * not importable (ADR-QD-099, ADR-QD-173). Adding a value is a line here, a row in
  * `spec/overview.md` and a line in `test/surface.test.ts`'s value list; adding a
@@ -135,6 +135,25 @@ export { hasHydrated, hydrationActivity, unaccountedEntries } from "./model/Hydr
 export type { HydrationActivity, HydrationDrops } from "./model/Hydration.ts";
 export { HydrationDropsView, unwiredHydration } from "./model/HydrationView.ts";
 export type { HydrationView } from "./model/HydrationView.ts";
+export { ReplayResult, impactReplay, impactReplayPlan } from "./model/ImpactReplay.ts";
+export type {
+  ImpactReplayOptions,
+  ImpactReplayPlan,
+  ImpactReplayReport,
+  ReplayBase,
+  ReplayEnvironment,
+  ReplayPass,
+  ReplayWindow,
+} from "./model/ImpactReplay.ts";
+export { ImpactReplayState } from "./model/ImpactReplaySession.ts";
+export type {
+  ImpactReplaySession,
+  ReplayPartial,
+  ReplayPassName,
+  ReplayScope,
+} from "./model/ImpactReplaySession.ts";
+export { impactReplayText } from "./model/ImpactReplayText.ts";
+export type { ImpactReplayText, ReplayPlanWords, ReplayedParts } from "./model/ImpactReplayText.ts";
 export {
   describeTracePath,
   flattenTree,
@@ -236,6 +255,7 @@ export type {
   NotComparedCaveat,
   UnseededField,
 } from "./model/Replay.ts";
+export { ReplaySeed, UnreplayableReason, replaySeed } from "./model/ReplaySeed.ts";
 export { grantPath, roleSummary } from "./model/RoleTree.ts";
 export type { PolicyChoice, PolicyMenu, PolicyMenuOption } from "./model/SeededChoice.ts";
 export { Evicted, NoSelection, Selected, selectionOf } from "./model/Selection.ts";

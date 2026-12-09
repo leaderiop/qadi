@@ -82,6 +82,8 @@ import {
   type GatesSnapshot,
   type HeldChoiceStore,
   type HydrationView,
+  type ImpactReplaySession,
+  type ImpactReplayState,
   type LensSession,
   type LensSnapshot,
   type ModelBounds,
@@ -108,6 +110,8 @@ import {
   type RemediesGrant,
   type RemedyResult,
   type RemoteDiagnostics,
+  type ReplayResult,
+  type ReplaySeed,
   type ServicesView,
   type SourceState,
   type StopLedger,
@@ -124,12 +128,11 @@ import {
   type TimelineStatusReadout,
   type TimelineStore,
   type TraceView,
+  type UnreplayableReason,
   type WhyNot,
   type WhyNotSession,
   type WhyNotState,
 } from "../src/index.ts";
-// The replay session's name joins the barrel with the other replay names; until then the pin reads it from its module.
-import type { ImpactReplaySession } from "../src/model/ImpactReplaySession.ts";
 import type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "../src/server/index.ts";
 import type {
   AskedQuestionLike as ReactAskedQuestionLike,
@@ -230,6 +233,12 @@ export type {
   HydrationDrops,
   HydrationDropsView,
   HydrationView,
+  ImpactReplayOptions,
+  ImpactReplayPlan,
+  ImpactReplayReport,
+  ImpactReplaySession,
+  ImpactReplayState,
+  ImpactReplayText,
   InspectKind,
   InspectNode,
   JsonPane,
@@ -301,6 +310,17 @@ export type {
   RemedyReport,
   RemedyResult,
   RemoteDiagnostics,
+  ReplayBase,
+  ReplayEnvironment,
+  ReplayPartial,
+  ReplayPass,
+  ReplayPassName,
+  ReplayPlanWords,
+  ReplayResult,
+  ReplayScope,
+  ReplaySeed,
+  ReplayWindow,
+  ReplayedParts,
   ResourceText,
   RevisionCoverage,
   RunKind,
@@ -350,6 +370,7 @@ export type {
   TraceCall,
   TraceText,
   TraceView,
+  UnreplayableReason,
   UnseededField,
   Verdict,
   VerifiedRemedy,
@@ -963,4 +984,16 @@ test("a policy diff is the same policy or a diff, every limit and subject is a c
     "Unavailable" | "Identical" | "Planned" | "Running" | "Cancelled" | "Done" | "RunFailed"
   >();
   expect<PolicyDiffSession>().type.toBeAssignableTo<ReadableStore<PolicyDiffState>>();
+});
+
+test("a replay's answer is one of four cases, a seed is calibrated or refused, and a refusal is one of five reasons", () => {
+  expect<ReplayResult["_tag"]>().type.toBe<"Same" | "Changed" | "Unreplayable" | "Failed">();
+  expect<ReplaySeed["_tag"]>().type.toBe<"Calibrated" | "Unreplayable">();
+  expect<UnreplayableReason["_tag"]>().type.toBe<
+    "Withheld" | "RecordedFailure" | "Erased" | "DoesNotReproduce" | "UnrecordedLeaf"
+  >();
+  expect<ImpactReplayState["_tag"]>().type.toBe<
+    "Unavailable" | "Empty" | "Planned" | "Calibrating" | "Replaying" | "Cancelled" | "Done" | "RunFailed"
+  >();
+  expect<ImpactReplaySession>().type.toBeAssignableTo<ReadableStore<ImpactReplayState>>();
 });
