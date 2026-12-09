@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 29
+current_plan: 30
 status: executing
-stopped_at: Completed 125-28-PLAN.md
-last_updated: "2026-12-09T06:00:31.420Z"
+stopped_at: Completed 125-29-PLAN.md
+last_updated: "2026-12-09T06:10:24.080Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 6f74bee55bbb9eb69a3a8855d85f8931596ee3ce
+state_head: 0ac38bebba5877ef772341903e8237396c88d236
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 150
+  completed_plans: 151
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 29
+Current Plan: 30
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-28 (the replay seed upgrades pins, exports and the diff; the replay names are public)
+Last activity: 2026-12-09 — Completed 125-29 (the Diff view ends with the replay section: the scope in every result state, the flips with both explanations)
 
-Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 150/156 planned plans executed (phase 125: 28/34)
+Progress: [██████░░░░] 5/9 phases, 151/156 planned plans executed (phase 125: 29/34)
 
 
 ## Performance Metrics
@@ -1208,6 +1208,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 | Phase QD-125 P26 | 9 min | 3 tasks | 6 files |
 | Phase 125 P27 | 15 min | 3 tasks | 19 files |
 | Phase QD-125 P28 | 25 min | 3 tasks | 27 files |
+| Phase 125 P29 | 11 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2300,6 +2301,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 - [Phase QD-125]: An export from an entry keeps the record's wire-encoded resource under the seeded input and keeps erased paths as stand-ins
 - [Phase QD-125]: A Recorded DiffQuestion carries its record and policyDiff seeds it before the two evaluations; weakenings stay on replayInput's input
 - [Phase QD-125]: The ten replay types public signatures carry are exported; the surface compare is 81 ADDED lines (the stopped file stays 59)
+- [Phase 125]: 125-29: the replay section stands on the replay session's own state, rendered last in the Diff view; its scope block shows for Empty, Cancelled, RunFailed and Done; the failed line is its own disclosure button; impactReplayText gained runFailed
 
 ### Pending Todos
 
@@ -2432,8 +2434,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T06:00:30.507Z
-Stopped at: Completed 125-28-PLAN.md
+Last session: 2026-12-09T06:10:23.029Z
+Stopped at: Completed 125-29-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
