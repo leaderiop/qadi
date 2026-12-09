@@ -131,6 +131,8 @@ describe("P1 the diff reports every widening of the sweep and invents none (DVPO
       assert.isAbove(found, 20, "too few widenings in the sample for the property to mean anything");
       assert.isAbove(asked, samples.length);
     }),
+    // The sweep is CPU-bound; under coverage on a loaded host it has exceeded the default five seconds.
+    60_000,
   );
 });
 
@@ -185,5 +187,7 @@ describe("P2 every single-step weakening of a corpus policy is found (DVPOL-03, 
       assert.deepStrictEqual([...seen].sort(), [...WIDENING_KINDS].sort(), "a weakening kind no question gave a place for");
       assert.deepStrictEqual(excluded, [], "every excluded weakening is named by an Unsynthesisable limit, listed here");
     }),
+    // The sweep is CPU-bound; under coverage on a loaded host it has exceeded the default five seconds.
+    60_000,
   );
 });
