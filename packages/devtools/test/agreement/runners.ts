@@ -20,6 +20,7 @@ import {
   Decided,
   evaluate,
   evaluationEnvironment,
+  Failed,
   fixturePortsLayer,
   hasRole,
   isAllowed,
@@ -33,6 +34,7 @@ import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { replayAgainst } from "../../src/model/ImpactReplay.ts";
 import { inspectEntry } from "../../src/model/Inspect.ts";
+import { changesOf } from "../../src/model/OutcomeChange.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import { makePinSession, memoryPinStorage } from "../../src/model/PinSession.ts";
 import type { PinBadge } from "../../src/model/Pins.ts";
@@ -128,6 +130,14 @@ export const reference = (question: Question): Effect.Effect<Verdict> =>
       result._tag === "Success"
         ? decided(result.success)
         : { decision: undefined, failure: result.failure._tag, obligations: [] },
+    ),
+  );
+
+/** What `evaluate` decides for a question, as the outcome `changesOf` reads. */
+const evaluatedOutcome = (question: Question) =>
+  evaluated(question).pipe(
+    Effect.map((result) =>
+      result._tag === "Success" ? new Decided({ decision: result.success }) : new Failed({ error: result.failure }),
     ),
   );
 
@@ -417,7 +427,9 @@ const anchorOf = (
  *
  * Every reported question must also be the one it says it is: a witness of a known origin is the very input of the
  * question that origin asked, and a weakening is that input with the one grant its label names dropped, so no row
- * names a subject its question did not ask about (INV-QD-478).
+ * names a subject its question did not ask about (INV-QD-478). And every row must be the class of change it says it
+ * is, in the direction of its list: `evaluate`'s own outcome of the witness under each policy, read through
+ * `changesOf`, holds that kind running that way (INV-QD-486).
  */
 const policyDiffRows: Runner = (question) =>
   Effect.gen(function* () {
@@ -448,6 +460,15 @@ const policyDiffRows: Runner = (question) =>
       const expected = anchorOf(witness, asked);
       if (expected === undefined || !Equal.equals(witness.input, expected)) {
         return yield* Effect.die(`${question.name}: a ${witness.from} witness is not the question its origin asked`);
+      }
+    }
+    for (const [direction, rows] of [["widens", result.widenings], ["narrows", result.narrowings]] as const) {
+      for (const row of rows) {
+        const before = yield* evaluatedOutcome({ ...question, input: row.witness.input });
+        const after = yield* evaluatedOutcome({ ...question, policy: draft, input: row.witness.input });
+        if (!changesOf(before, after).some((change) => change.kind === row.kind && change[direction])) {
+          return yield* Effect.die(`${question.name}: a ${row.kind} row does not ${direction === "widens" ? "widen" : "narrow"} under evaluate`);
+        }
       }
     }
     const reported = [
