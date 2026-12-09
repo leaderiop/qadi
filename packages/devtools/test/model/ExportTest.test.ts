@@ -368,6 +368,37 @@ describe("exportTest placeholders", () => {
     }),
   );
 
+  it.effect("a pin expecting a denial its question gives writes one case asserting it", () =>
+    Effect.gen(function* () {
+      const bare = pinOf(1, partsOf(canRead, undefined, { subject: { id: "alice" }, action: "read" }));
+      const answer = yield* exportTest(ExportSource.Pin({ pin: asserted(bare, "Deny") }));
+      const text = textOf(answer);
+      assert.include(text, "expect(isAllowed(decision)).toBe(false);");
+      assert.strictEqual(text.split("it.effect(").length - 1, 1);
+      assert.isTrue(answer._tag === "Exported" && answer.reproduces);
+    }),
+  );
+
+  it.effect("each pin's placeholders are named once across the file, in the order the cases are written", () =>
+    Effect.gen(function* () {
+      const unseeded: ReadonlyArray<SimulationField> = ["roles", "history"];
+      const make = (id: number) => ({
+        ...asserted(pinOf(id, partsOf(canRead, undefined, { subject: { id: "alice" }, action: "read" })), "Deny"),
+        unseeded,
+      });
+      const answer = yield* exportTest(ExportSource.Pins({ pins: [make(1), make(2)] }));
+      assert.strictEqual(answer._tag, "Exported");
+      if (answer._tag !== "Exported") return;
+      assert.deepStrictEqual(
+        answer.placeholders.map(({ name, path }) => `${name} ${path}`),
+        ["stand_in_1 subject.roles", "stand_in_2 ports.history", "stand_in_3 subject.roles", "stand_in_4 ports.history"],
+      );
+      assert.strictEqual(answer.text.split("const stand_in_").length - 1, 4);
+      assert.include(answer.text, "roles: stand_in_3,");
+      assert.deepStrictEqual(forbiddenIn(answer.text), []);
+    }),
+  );
+
   it.effect("a field the question already holds is seeded and gets no placeholder", () =>
     Effect.gen(function* () {
       const unseeded: ReadonlyArray<SimulationField> = ["permissions", "roles"];
