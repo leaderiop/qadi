@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 18
+current_plan: 19
 status: executing
-stopped_at: Completed 125-17-PLAN.md
-last_updated: "2026-12-09T03:14:38.677Z"
+stopped_at: Completed 125-18-PLAN.md
+last_updated: "2026-12-09T03:29:31.804Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 713e31d8d4b2b5b7dc1d9872a9bd17e9ed7387c8
+state_head: f4329a4bb843b1ce75255660a0dac73db740c43e
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 139
+  completed_plans: 140
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 18
+Current Plan: 19
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-09 — Completed 125-17 (the diff's proofs: corpus arbitraries, P1 and P2, the policyDiff agreement member)
 
-Progress: [██████░░░░] 5/9 phases (56%), 139/156 planned plans executed (phase 125: 17/34)
+Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 140/156 planned plans executed (phase 125: 18/34)
 
 
 ## Performance Metrics
@@ -1197,6 +1197,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 139/156 planned pla
 | Phase QD-125 P15 | 25 min | 3 tasks | 6 files |
 | Phase 125 P16 | 6 min | 3 tasks | 4 files |
 | Phase 125 P17 | 25min | 3 tasks | 6 files |
+| Phase 125 P18 | 14min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -2273,6 +2274,7 @@ Progress: [██████░░░░] 5/9 phases (56%), 139/156 planned pla
 - [Phase 125]: 125-14: a widening row groups by the way in (the branch the draft allows through), not the root; DiffQuestion is a union on from so a Weakening carries its known origin and a Synthesised its grants; DiffRow is a nominal type built only in PolicyDiff.ts
 - [Phase QD-125]: 125-15: a DiffRow is one change class and one branch; rows order by numeric path, class, then origin; structural lists an added or removed node only at the root of its subtree
 - [Phase 125]: 125-16: diffQuestions builds the strengthened questions only through a builder typed on the Granted member of RemediesGrant; a synthesised question is each single remedy plus one combined fix per sweep, from the draft's and the loaded policy's remedies
+- [Phase 125]: 125-18: PolicyDiffState is Unavailable|Identical|Planned|Running|Cancelled|Done|RunFailed; Cancelled.partial is read again, chunked, from the finished prefix and is absent until it lands
 
 ### Pending Todos
 
@@ -2405,8 +2407,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T03:14:38.085Z
-Stopped at: Completed 125-17-PLAN.md
+Last session: 2026-12-09T03:29:31.224Z
+Stopped at: Completed 125-18-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
