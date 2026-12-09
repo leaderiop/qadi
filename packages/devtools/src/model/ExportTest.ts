@@ -24,20 +24,40 @@
  * `simulate` first: a case that does not give the asserted outcome is `it.effect.skip`, so a pasted file
  * never asserts a guess (BEH-QD-1002, ADR-QD-247). A value an erasure removed is never read back from any
  * source (INV-QD-493).
+ *
+ * **A failure a port raised is a scripted port.** A record carries the failed outcome's error tag and no
+ * port script, so a `Failed` record whose tag is one of the five port errors is written with that port as
+ * `scriptedPort(<port description>, () => PortReply.fail(...))`, core's own double, and the other four ports
+ * as fixtures; the written question runs the same way first. Any other failure the fixtures cannot give
+ * back stays `FailedWithoutTrace`.
  */
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
-import type { PortName, EvaluationOutcome } from "@qadi/core";
-import { encodeResourceWire, isAllowed, sameVisibleFields, toJsonValue } from "@qadi/core";
+import type { PortName, PortServices, EvaluationOutcome } from "@qadi/core";
+import {
+  PORT_NAMES as PORT_ORDER,
+  PortReply,
+  attributeResolverPort,
+  customPredicatePort,
+  decisionHistoryPort,
+  encodeResourceWire,
+  isAllowed,
+  relationshipResolverPort,
+  sameVisibleFields,
+  scriptedPort,
+  signatureHistoryPort,
+  toJsonValue,
+} from "@qadi/core";
 import { unseededByReplay } from "./Replay.ts";
 import { FIELD_ORDER, FIXTURE_DATA, SIMULATION_FIELDS, fixtureData } from "./SimulationFields.ts";
 import type { SimulationField } from "./SimulationFields.ts";
 import type { Pin } from "./Pins.ts";
 import { simulate } from "./Simulation.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
-import { fixtures } from "./SimulationSource.ts";
+import { fixtures, live, portsOf } from "./SimulationSource.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 
 /** Where an export reads from: a timeline entry, one pin or several. Closed, so no question is a source. */
@@ -249,6 +269,8 @@ interface Case {
   readonly input: SimulationInput;
   readonly holes: ReadonlyArray<Hole>;
   readonly expected: Expected;
+  /** The port a recorded failure came from, written as a scripted port that fails. */
+  readonly failing: PortName | undefined;
   readonly reproduces: boolean;
 }
 
@@ -346,11 +368,81 @@ const PORT_NAMES: { readonly [K in PortName]: { readonly none: string; readonly 
   SignatureHistory: { none: "SignatureHistoryNone", fixture: "signatureHistoryFromSignatures" },
 };
 
+/** The cause a scripted port fails with: the record's own cause is host text a redaction may have erased. */
+const FAILURE_CAUSE = "the recorded port failure";
+
+/**
+ * What a record's failure becomes for each port: the error tag a failing port raises, the name of the
+ * port's description (the one `scriptedPort` takes), and how to replace it by a failing double. Closed over `PortName`,
+ * so a port added to core's registry is a missing key here (TS2741). A double is built per use, not once:
+ * `scriptedPort` logs every request it receives.
+ */
+const PORT_FAILURES: {
+  readonly [K in PortName]: {
+    readonly error: string;
+    readonly description: string;
+    /** The unseeded field the port's own data would fill: the scripted port takes none, so it has no stand-in. */
+    readonly field: SimulationField | undefined;
+    /** The ports with this one replaced by a scripted double that fails. */
+    readonly failingIn: (rest: Layer.Layer<PortServices>) => Layer.Layer<PortServices>;
+  };
+} = {
+  AttributeResolver: {
+    error: "AttributeResolveError",
+    description: "attributeResolverPort",
+    field: "attributes",
+    failingIn: (rest) => Layer.merge(rest, scriptedPort(attributeResolverPort, () => PortReply.fail(FAILURE_CAUSE)).layer),
+  },
+  DecisionHistory: {
+    error: "DecisionHistoryUnavailable",
+    description: "decisionHistoryPort",
+    field: "history",
+    failingIn: (rest) => Layer.merge(rest, scriptedPort(decisionHistoryPort, () => PortReply.fail(FAILURE_CAUSE)).layer),
+  },
+  RelationshipResolver: {
+    error: "RelationshipResolveError",
+    description: "relationshipResolverPort",
+    field: "relationships",
+    failingIn: (rest) => Layer.merge(rest, scriptedPort(relationshipResolverPort, () => PortReply.fail(FAILURE_CAUSE)).layer),
+  },
+  CustomPredicate: {
+    error: "CustomPredicateError",
+    description: "customPredicatePort",
+    field: undefined,
+    failingIn: (rest) => Layer.merge(rest, scriptedPort(customPredicatePort, () => PortReply.fail(FAILURE_CAUSE)).layer),
+  },
+  SignatureHistory: {
+    error: "SignatureHistoryUnavailable",
+    description: "signatureHistoryPort",
+    field: "signatures",
+    failingIn: (rest) => Layer.merge(rest, scriptedPort(signatureHistoryPort, () => PortReply.fail(FAILURE_CAUSE)).layer),
+  },
+};
+
+/** The port whose failure raises `tag`, if it is one of the five port errors. */
+const failingPortOf = (tag: string): PortName | undefined => PORT_ORDER.find((port) => PORT_FAILURES[port].error === tag);
+
+/** The input's fixtures with one port scripted to fail: what the written text builds, run by the dock first. */
+const failingSource = (port: PortName, input: SimulationInput) =>
+  live(PORT_FAILURES[port].failingIn(portsOf(fixtures, input)));
+
 /**
  * One port's line of `mergePorts`: the port's own fixture builder over the input's data, or its
- * fail-closed default, which is what `simulate` under `Fixtures` answers for a port with no data.
+ * fail-closed default, which is what `simulate` under `Fixtures` answers for a port with no data; or,
+ * for the port a recorded failure came from, a scripted port that fails.
  */
-const portLine = (port: PortName, data: unknown, stand: string | undefined, imports: Imports): string => {
+const portLine = (
+  port: PortName,
+  data: unknown,
+  stand: string | undefined,
+  failing: PortName | undefined,
+  imports: Imports,
+): string => {
+  if (failing === port) {
+    const { description } = PORT_FAILURES[port];
+    for (const name of ["PortReply", "scriptedPort", description]) imports.core.add(name);
+    return `${port}: scriptedPort(${description}, () => PortReply.fail(${stringLiteral(FAILURE_CAUSE)})).layer,`;
+  }
   const names = PORT_NAMES[port];
   const name = data === undefined ? names.none : names.fixture;
   imports.core.add(name);
@@ -426,11 +518,11 @@ const caseLines = (self: Case, holes: ReadonlyArray<NamedHole>, imports: Imports
   const evaluateText =
     options.length === 0 ? "evaluate(policy)" : `evaluate(policy, {\n${options.map((line) => `  ${line}`).join("\n")}\n})`;
   const ports = [
-    portLine("AttributeResolver", fixtureData(FIXTURE_DATA.AttributeResolver, input), standIn("attributes"), imports),
-    portLine("DecisionHistory", fixtureData(FIXTURE_DATA.DecisionHistory, input), standIn("history"), imports),
-    portLine("RelationshipResolver", fixtureData(FIXTURE_DATA.RelationshipResolver, input), standIn("relationships"), imports),
-    portLine("CustomPredicate", fixtureData(FIXTURE_DATA.CustomPredicate, input), undefined, imports),
-    portLine("SignatureHistory", fixtureData(FIXTURE_DATA.SignatureHistory, input), standIn("signatures"), imports),
+    portLine("AttributeResolver", fixtureData(FIXTURE_DATA.AttributeResolver, input), standIn("attributes"), self.failing, imports),
+    portLine("DecisionHistory", fixtureData(FIXTURE_DATA.DecisionHistory, input), standIn("history"), self.failing, imports),
+    portLine("RelationshipResolver", fixtureData(FIXTURE_DATA.RelationshipResolver, input), standIn("relationships"), self.failing, imports),
+    portLine("CustomPredicate", fixtureData(FIXTURE_DATA.CustomPredicate, input), undefined, self.failing, imports),
+    portLine("SignatureHistory", fixtureData(FIXTURE_DATA.SignatureHistory, input), standIn("signatures"), self.failing, imports),
   ];
   for (const name of ["currentSubjectLayer", "evaluate", "evaluationEnvironment", "makeSubject", "mergePorts"]) {
     imports.core.add(name);
@@ -589,13 +681,18 @@ const decisionCase = Effect.fn("qadi.devtools.exportTest.decision")(function* (
     ...(record.action === undefined ? {} : { action: record.action }),
     ...(resource === undefined ? {} : { resource: resource.success }),
   };
+  const failing = outcome._tag === "Failed" ? failingPortOf(outcome.error._tag) : undefined;
+  const scriptedField = failing === undefined ? undefined : PORT_FAILURES[failing].field;
   // What the record cannot give is a stand-in the run and the text share (ADR-QD-247).
   const { input, holes } = filled(
     recorded,
     record.erased?.paths ?? [],
-    unseededByReplay.map(({ key }) => key),
+    unseededByReplay.map(({ key }) => key).filter((key) => key !== scriptedField),
   );
-  const simulated = yield* simulate(record.policy, input, { source: fixtures, clock: "deterministic" });
+  const simulated = yield* simulate(record.policy, input, {
+    source: failing === undefined ? fixtures : failingSource(failing, input),
+    clock: "deterministic",
+  });
   const expected = expectedOf(outcome);
   const reproduces = holds(expected, simulated);
   // A failure the fixtures cannot give back leaves nothing to show how it came about.
@@ -611,6 +708,7 @@ const decisionCase = Effect.fn("qadi.devtools.exportTest.decision")(function* (
     input,
     holes,
     expected,
+    failing,
     reproduces,
   };
   return Result.succeed({ self });
@@ -642,6 +740,7 @@ const pinCase = Effect.fn("qadi.devtools.exportTest.pin")(function* (
         input,
         holes,
         expected,
+        failing: undefined,
         reproduces: false,
       },
     });
@@ -657,6 +756,7 @@ const pinCase = Effect.fn("qadi.devtools.exportTest.pin")(function* (
       input,
       holes,
       expected,
+      failing: undefined,
       reproduces: holds(expected, simulated),
     },
   });

@@ -8,9 +8,13 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import {
+  PortReply,
   ResourceRedaction,
   StoredRecord,
+  attributeResolverPort,
   eq,
+  fixturePortsLayer,
+  scriptedPort,
   hasAction,
   hasAttribute,
   hasResourceAttribute,
@@ -31,6 +35,7 @@ import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import type { ExportedTest } from "../../src/model/ExportTest.ts";
 import type { Pin } from "../../src/model/Pins.ts";
 import { simulate } from "../../src/model/Simulation.ts";
+import { live } from "../../src/model/SimulationSource.ts";
 import type { SimulationField } from "../../src/model/SimulationFields.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { decisionRecord, failedRecord, obligationRecord } from "../helpers.ts";
@@ -101,6 +106,28 @@ describe("exportTest refusals", () => {
     Effect.gen(function* () {
       const answer = yield* exportDecision(entryOf(failedRecord()));
       assert.deepStrictEqual(answer, { _tag: "NotExportable", reason: "FailedWithoutTrace" });
+    }),
+  );
+
+  it.effect("a failure a port raised is written as that port scripted to fail, and reproduces", () =>
+    Effect.gen(function* () {
+      const policy = hasAttribute("clearance", gte(1));
+      const outcome = yield* simulate(policy, { subject: { id: "alice" } }, {
+        clock: "deterministic",
+        source: live(
+          fixturePortsLayer({
+            AttributeResolver: { layer: scriptedPort(attributeResolverPort, () => PortReply.fail("down")).layer },
+          }),
+        ),
+      });
+      const answer = yield* exportDecision(entryOf(decisionRecord({ policy, subjectId: "alice", outcome })));
+      const text = textOf(answer);
+      assert.include(text, 'AttributeResolver: scriptedPort(attributeResolverPort, () => PortReply.fail("the recorded port failure")).layer,');
+      assert.include(text, 'expect(failure._tag).toBe("AttributeResolveError");');
+      // The scripted port takes no data, so no stand-in is written for it.
+      assert.notInclude(text, "ports.attributes");
+      assert.isTrue(answer._tag === "Exported" && answer.reproduces);
+      assert.deepStrictEqual(forbiddenIn(text), []);
     }),
   );
 
