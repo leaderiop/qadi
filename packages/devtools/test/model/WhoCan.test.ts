@@ -45,7 +45,7 @@ import { WhoCanLimit, whoCan, whoCanPlan } from "../../src/model/WhoCan.ts";
 import type { WhoCanOptions, WhoCanQuestion } from "../../src/model/WhoCan.ts";
 
 // Each `decideSubjects` call is counted by size, through a wrapper in this file and never by editing core.
-const decideSubjectsSizes = vi.hoisted(() => ({ sizes: [] as Array<number> }));
+const decideSubjectsSizes = vi.hoisted(() => ({ sizes: new Array<number>() }));
 vi.mock("@qadi/core", async (importOriginal) => {
   const original = await importOriginal<typeof import("@qadi/core")>();
   return {
