@@ -1150,6 +1150,7 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/core/test/UntrustedDecode.tst.ts": { callable: 9, constructable: 0 },
   "packages/core/test/WalkEnvironment.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/model/Diagnostics.tst.ts": { callable: 3, constructable: 0 },
+  "packages/devtools/test/model/ExportTest.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/model/Gates.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/server/DevtoolsServer.tst.ts": { callable: 7, constructable: 0 },
   "packages/devtools/test/surface.tst.ts": { callable: 1, constructable: 0 },

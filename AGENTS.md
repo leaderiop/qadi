@@ -586,6 +586,7 @@ an API.
 | `packages/core/test/UntrustedDecode.tst.ts` | 9 | 0 | `untrustedDecoder`: plain return |
 | `packages/core/test/WalkEnvironment.tst.ts` | 2 | 0 | `admit`: plain return |
 | `packages/devtools/test/model/Diagnostics.tst.ts` | 3 | 0 | `runDiagnostics` returns an `Effect`: refused through `Params<…>` |
+| `packages/devtools/test/model/ExportTest.tst.ts` | 2 | 0 | `exportTest` returns an `Effect`: refused through `Params<…>`, a `Question` and a `SimulationQuestion` |
 | `packages/devtools/test/model/Gates.tst.ts` | 2 | 0 | `RegistryRead.Failed`, `joinQuestions`: plain return |
 | `packages/devtools/test/server/DevtoolsServer.tst.ts` | 7 | 0 | `devtoolsServer`: plain return |
 | `packages/devtools/test/surface.tst.ts` | 1 | 0 | `rawRecordJson` refuses a `Question`: plain return (INV-QD-487) |
