@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 125
 current_phase_name: Policy work
-current_plan: 28
+current_plan: 29
 status: executing
-stopped_at: Completed 125-27-PLAN.md
-last_updated: "2026-12-09T05:35:49.086Z"
+stopped_at: Completed 125-28-PLAN.md
+last_updated: "2026-12-09T06:00:31.420Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 124 complete, transitioned to Phase 125
-state_head: 9ca852d358741f48080a72d907f58d4dafbeae3e
+state_head: 6f74bee55bbb9eb69a3a8855d85f8931596ee3ce
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 156
-  completed_plans: 149
+  completed_plans: 150
   percent: 56
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: QD-125 (Policy work) — EXECUTING
-Current Plan: 28
+Current Plan: 29
 Total Plans in Phase: 34
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 125-27 (the replay session, its words and its agreement member)
+Last activity: 2026-12-09 — Completed 125-28 (the replay seed upgrades pins, exports and the diff; the replay names are public)
 
-Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 149/156 planned plans executed (phase 125: 27/34)
+Progress: [██████░░░░] 5/9 phases ([██████░░░░] 56%), 150/156 planned plans executed (phase 125: 28/34)
 
 
 ## Performance Metrics
@@ -1207,6 +1207,7 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 | Phase 125 P25 | 25min | 3 tasks | 12 files |
 | Phase QD-125 P26 | 9 min | 3 tasks | 6 files |
 | Phase 125 P27 | 15 min | 3 tasks | 19 files |
+| Phase QD-125 P28 | 25 min | 3 tasks | 27 files |
 
 ## Accumulated Context
 
@@ -2295,6 +2296,10 @@ Progress: [██████░░░░] 5/9 phases ([██████░░
 - [Phase 125]: 125-25: replay-source verdict is stops (HasRelationship, HasActed, HasNotActed calibrated_share 0 against >= 0.9); STOP file written, plans 26 to 29 skipped, owner decides
 - [Phase QD-125]: 125-26: the replay source moved unchanged from the measured candidate; impactReplayPlan takes (base, entries) and carries the Y entries; replaySeed takes a TimelineDecision; REPLAY_CHUNK is 25; an allowed HasRelationship or HasActed record that carries its resource calibrates (rules unchanged)
 - [Phase 125]: 125-27: the replay session's scope (drops total, timeline capacity) is read when a run starts and kept with its result; Cancelled.partial comes from progress; the report states a window per environment (byEnvironment)
+- [Phase QD-125]: A pin from a log row is pinned at once with replayInput's input and upgraded by the seed under the same id when replaySeed calibrates; an edited or removed pin is left alone
+- [Phase QD-125]: An export from an entry keeps the record's wire-encoded resource under the seeded input and keeps erased paths as stand-ins
+- [Phase QD-125]: A Recorded DiffQuestion carries its record and policyDiff seeds it before the two evaluations; weakenings stay on replayInput's input
+- [Phase QD-125]: The ten replay types public signatures carry are exported; the surface compare is 81 ADDED lines (the stopped file stays 59)
 
 ### Pending Todos
 
@@ -2427,8 +2432,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T05:35:48.453Z
-Stopped at: Completed 125-27-PLAN.md
+Last session: 2026-12-09T06:00:30.507Z
+Stopped at: Completed 125-28-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
