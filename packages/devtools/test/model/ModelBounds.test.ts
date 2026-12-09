@@ -15,6 +15,7 @@ import type { Policy, StoredRecord } from "@qadi/core";
 import { dockModelOf } from "../builtFeeds.ts";
 import { logOf } from "../dockModelFixtures.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
+import { editorReads, recordedAt } from "../coverageFixtures.ts";
 import { decisionRecord, guard, heardOn, read, readPolicy, settleTurns } from "../helpers.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { DEFAULT_PORT_CALL_CAPACITY } from "../../src/model/PortCalls.ts";
@@ -595,6 +596,25 @@ describe("the model's bounds", () => {
       model.explorer.choose(loaded);
       yield* settleTurns;
       assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 }));
+    }),
+  );
+  it.effect("DVMOD-03 the coverage rows are a ring of the revision bound and a ring of the node bound: revisions counted, and the largest revision's nodes", () =>
+    Effect.gen(function* () {
+      const small: Policy = labeled("small", hasRole("editor"));
+      const large: Policy = labeled("large", anyOf([hasRole("editor"), hasRole("writer"), hasRole("owner")]));
+      const smallRecord = yield* recordedAt(small, editorReads, { evaluationId: "s1", at: 1 });
+      const largeRecord = yield* recordedAt(large, editorReads, { evaluationId: "l1", at: 2 });
+      const model = yield* dockModelOf({ source: sourceFromRecords([smallRecord, smallRecord, largeRecord]) });
+      yield* settleTurns;
+
+      const rows = model.bounds.getSnapshot();
+      // Two policies: the label and its leaf for the small one, the label, the anyOf and three leaves for the large one.
+      assert.deepStrictEqual(rows.coverage, StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: 2 }));
+      assert.deepStrictEqual(rows.coverageNodes, StoreBound.Ring({ capacity: COVERAGE_NODE_BOUND, occupancy: 5 }));
+
+      model.coverage.reset();
+      assert.deepStrictEqual(model.bounds.getSnapshot().coverage, StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: 0 }));
+      assert.deepStrictEqual(model.bounds.getSnapshot().coverageNodes, StoreBound.Ring({ capacity: COVERAGE_NODE_BOUND, occupancy: 0 }));
     }),
   );
 });
