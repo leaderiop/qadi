@@ -18,6 +18,7 @@ import {
   obligation,
   obliged,
   gte,
+  policyHashOf,
   Withheld,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
@@ -28,6 +29,7 @@ import { simulate } from "../../src/model/Simulation.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { decisionRecord, failedRecord, obligationRecord } from "../helpers.ts";
 import { canRead, partsOf, pinOf } from "../pinSessionFixtures.ts";
+import { newsroomCatalog, notSuspended } from "../exported/catalog.ts";
 import { entryOf } from "../simulationFixtures.ts";
 
 /** The tokens no exported text holds; `import * as` is the house namespace import, not a cast. */
@@ -220,6 +222,86 @@ describe("exportTest pins", () => {
       assert.strictEqual(answer.text.split("it.effect(").length - 1, 2);
       assert.include(answer.text, 'describe("exported pins"');
       assert.deepStrictEqual(forbiddenIn(answer.text), []);
+    }),
+  );
+});
+
+describe("exportTest catalog form", () => {
+  const CATALOG = { module: "./catalog.ts", exportName: "newsroomCatalog" };
+  const named = (policyRef: string | undefined) =>
+    entryOf(decisionRecord({ policy: notSuspended, subjectId: "alice", ...(policyRef === undefined ? {} : { policyRef }) }));
+
+  it.effect("a named policy is imported and resolved by name, with its hash in a comment and no body", () =>
+    Effect.gen(function* () {
+      const entry = named(newsroomCatalog.ref("notSuspended"));
+      const answer = yield* exportTest(ExportSource.Decision({ entry }), { catalog: CATALOG });
+      const text = textOf(answer);
+      const hash = policyHashOf(notSuspended);
+      assert.include(text, 'import { newsroomCatalog } from "./catalog.ts";');
+      assert.include(text, 'newsroomCatalog.resolve(newsroomCatalog.ref("notSuspended"))');
+      assert.include(text, `// Exported at policy hash ${hash._tag === "Some" ? hash.value : "none"}.`);
+      assert.notInclude(text, "fromJsonValue");
+      assert.notInclude(text, "suspended\"");
+      assert.isTrue(answer._tag === "Exported" && answer.reproduces);
+      assert.deepStrictEqual(forbiddenIn(text), []);
+    }),
+  );
+
+  it.effect("an unnamed policy is embedded even when a catalog is given", () =>
+    Effect.gen(function* () {
+      const answer = yield* exportTest(ExportSource.Decision({ entry: named(undefined) }), { catalog: CATALOG });
+      const text = textOf(answer);
+      assert.include(text, "fromJsonValue(");
+      assert.notInclude(text, "newsroomCatalog");
+    }),
+  );
+
+  it.effect("a policy ref the catalog form cannot use is embedded, never half-imported", () =>
+    Effect.gen(function* () {
+      for (const ref of ["notSuspended", "#12345678", "notSuspended#xyz"]) {
+        const answer = yield* exportTest(ExportSource.Decision({ entry: named(ref) }), { catalog: CATALOG });
+        assert.include(textOf(answer), "fromJsonValue(");
+      }
+    }),
+  );
+
+  it.effect("an export name that is not one usable identifier is refused for every source", () =>
+    Effect.gen(function* () {
+      const pin = pinOf(1, partsOf(canRead, undefined));
+      for (const exportName of ["not an identifier", "class", "a-b", "", "1x", "evaluate", "policy", "a.b"]) {
+        const catalog = { module: "./catalog.ts", exportName };
+        const sources = [
+          ExportSource.Decision({ entry: named(newsroomCatalog.ref("notSuspended")) }),
+          ExportSource.Pin({ pin }),
+          ExportSource.Pins({ pins: [pin] }),
+        ];
+        for (const source of sources) {
+          const answer = yield* exportTest(source, { catalog });
+          assert.deepStrictEqual(answer, { _tag: "NotExportable", reason: "CatalogNameNotIdentifier" });
+        }
+      }
+    }),
+  );
+
+  it.effect("a module specifier with a quote, a backtick and a template opener is one string literal", () =>
+    Effect.gen(function* () {
+      const module = 'a"b`c${d}\\e';
+      const answer = yield* exportTest(ExportSource.Decision({ entry: named(newsroomCatalog.ref("notSuspended")) }), {
+        catalog: { module, exportName: "newsroomCatalog" },
+      });
+      assert.include(textOf(answer), `import { newsroomCatalog } from ${JSON.stringify(module)};`);
+    }),
+  );
+
+  it.effect("a pin whose policy has no body in the export and a catalog is not run, so it does not reproduce", () =>
+    Effect.gen(function* () {
+      const named = asserted(pinOf(4, partsOf(canRead, "canRead")), "Allow");
+      assert.strictEqual(named.policy._tag, "Named");
+      const answer = yield* exportTest(ExportSource.Pin({ pin: named }), {
+        catalog: { module: "./catalog.ts", exportName: "newsroomCatalog" },
+      });
+      assert.isTrue(answer._tag === "Exported" && !answer.reproduces);
+      assert.include(textOf(answer), 'newsroomCatalog.resolve(newsroomCatalog.ref("canRead"))');
     }),
   );
 });
