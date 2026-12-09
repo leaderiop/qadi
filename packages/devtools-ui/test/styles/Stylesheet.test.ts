@@ -264,3 +264,63 @@ describe("the stylesheet's rules (DVISL-03, ADR-QD-242)", () => {
     expect(sheet.cssRules.length).toBeGreaterThanOrEqual(ISLAND_CSS.split("\n").length);
   });
 });
+
+describe("the Policies toolbar's groups and the Diff view (ADR-QD-247, DVPOL-03)", () => {
+  const narrow = { container: "(width < 560px)" } as const;
+
+  it("a toolbar group is inline-flex and nowrap with xs inside, so a reason never wraps away from its button", () => {
+    const group = declarationsOf(ISLAND_CSS, ".qd-explorer-group");
+    expect(group.get("display")).toBe("inline-flex");
+    expect(group.get("white-space")).toBe("nowrap");
+    expect(group.get("gap")).toBe("var(--qd-space-xs)");
+    expect(group.get("align-items")).toBe("center");
+    // The groups are sm apart: the toolbar's own gap.
+    const toolbar = declarationsOf(ISLAND_CSS, ".qd-explorer-toolbar");
+    expect(toolbar.get("gap")).toBe("var(--qd-space-sm)");
+    expect(toolbar.get("flex-wrap")).toBe("wrap");
+  });
+
+  it("the simplify sentence is the one flexible item, with an ellipsis", () => {
+    const sentence = declarationsOf(ISLAND_CSS, ".qd-explorer-sentence");
+    expect(sentence.get("flex")).toBe("1 1 0");
+    expect(sentence.get("min-width")).toBe("8ch");
+    expect(sentence.get("overflow")).toBe("hidden");
+    expect(sentence.get("text-overflow")).toBe("ellipsis");
+    expect(declarationsOf(ISLAND_CSS, ".qd-explorer-simplify").get("flex")).toBe("1 1 0");
+    // The view group does not flex: it keeps its segment and its reason at their own width.
+    expect(declarationsOf(ISLAND_CSS, ".qd-explorer-views").get("flex")).toBeUndefined();
+  });
+
+  it("below 560px the view group stacks its reason under the segment, and the sentence wraps under the controls", () => {
+    const views = declarationsOf(ISLAND_CSS, ".qd-explorer-views", narrow);
+    expect(views.get("flex-direction")).toBe("column");
+    expect(views.get("align-items")).toBe("flex-start");
+    const reason = declarationsOf(ISLAND_CSS, ".qd-explorer-reason", narrow);
+    expect(reason.get("white-space")).toBe("normal");
+    expect(reason.get("overflow-wrap")).toBe("anywhere");
+    const simplify = declarationsOf(ISLAND_CSS, ".qd-explorer-group.qd-explorer-simplify", narrow);
+    expect(simplify.get("flex-wrap")).toBe("wrap");
+    expect(simplify.get("white-space")).toBe("normal");
+    const sentence = declarationsOf(ISLAND_CSS, ".qd-explorer-sentence", narrow);
+    expect(sentence.get("flex")).toBe("1 1 100%");
+    expect(sentence.get("text-overflow")).toBe("clip");
+    expect(sentence.get("overflow")).toBe("visible");
+  });
+
+  it("the Diff view is one column with its sections lg apart, and its row cards space their lines by sm", () => {
+    const diff = declarationsOf(ISLAND_CSS, ".qd-diff");
+    expect(diff.get("display")).toBe("flex");
+    expect(diff.get("flex-direction")).toBe("column");
+    expect(diff.get("gap")).toBe("var(--qd-space-lg)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-diff-row > * + *").get("margin-top")).toBe("var(--qd-space-sm)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-diff-affected").get("overflow-wrap")).toBe("anywhere");
+    expect(declarationsOf(ISLAND_CSS, ".qd-diff p").get("overflow-wrap")).toBe("anywhere");
+    expect(declarationsOf(ISLAND_CSS, ".qd-diff-partial").get("margin-left")).toBe("var(--qd-space-xs)");
+  });
+
+  it("the opened explanations reuse the Changes tab's columns, which stack below 560px", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-compare-cols").get("grid-template-columns")).toBe("minmax(0, 1fr) minmax(0, 1fr)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-compare-cols", narrow).get("grid-template-columns")).toBe("minmax(0, 1fr)");
+  });
+});
+

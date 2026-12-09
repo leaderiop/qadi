@@ -28,7 +28,7 @@ const holdFrames = () => {
   return {
     release: (): Promise<void> =>
       inAct(() => {
-        for (const [id, callback] of [...held]) {
+        for (const [id, callback] of held) {
           held.delete(id);
           callback(0);
         }
