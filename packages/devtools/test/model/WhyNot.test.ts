@@ -34,7 +34,7 @@ import {
 } from "@qadi/core";
 import type { Decision, Policy } from "@qadi/core";
 import { flattenTree, inspect } from "../../src/model/Inspect.ts";
-import { WHY_NOT_BRANCH_BOUND, whyNot, WhyNotBlocker } from "../../src/model/WhyNot.ts";
+import { WHY_NOT_BRANCH_BOUND, whyNot, whyNotOf, WhyNotBlocker } from "../../src/model/WhyNot.ts";
 import type { WhyNot } from "../../src/model/WhyNot.ts";
 import { emptyTimeline, ingestAll } from "../../src/model/Timeline.ts";
 import type { TimelineEntry } from "../../src/model/Timeline.ts";
@@ -520,5 +520,24 @@ describe("whyNot over generated policies", () => {
         }
       }),
     );
+  });
+});
+
+describe("whyNotOf", () => {
+  it("reads the same ranking whyNot gives the timeline entry of that denial", async () => {
+    const policy = anyOf([hasRole("nobody"), allOf([hasRole("viewer"), hasAttribute("dept", eq(literal("hr")))])]);
+    const decision = await decide(policy);
+    const entry = entryOf(decisionRecord({ policy, outcome: new Decided({ decision }) }));
+
+    const timelineReading = whyNot(entry);
+    assert.strictEqual(timelineReading._tag, "Denied");
+    assert.isAbove(timelineReading._tag === "Denied" ? timelineReading.branches.length : 0, 1);
+    assert.deepStrictEqual(whyNotOf(policy, decision.trace), timelineReading);
+  });
+
+  it("reads a trace that is not there as nothing was asked", async () => {
+    const reading = whyNotOf(hasRole("nobody"), undefined);
+    assert.strictEqual(reading._tag, "Denied");
+    if (reading._tag === "Denied") assert.strictEqual(reading.branches[0]?.measured, false);
   });
 });

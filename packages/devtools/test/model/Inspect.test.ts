@@ -59,6 +59,7 @@ import {
   ObligationState,
   readOutcome,
   RecordOutcome,
+  wayIn,
 } from "../../src/model/Inspect.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import { emptyTimeline, ingestAll } from "../../src/model/Timeline.ts";
@@ -721,4 +722,50 @@ describe("a rule effect outside its closed union is shown as Deny (ADR-QD-213)",
       assert.strictEqual(tree.children[0]?.effect, "Deny");
     });
   }
+});
+
+describe("wayIn", () => {
+  const wayOf = async (policy: Policy) => wayIn(await treeOf(policy)).map((node) => node.path);
+
+  it("a leaf is its own way in", async () => {
+    assert.deepStrictEqual(await wayOf(hasPermission(read)), ["$"]);
+  });
+
+  it("goes into the first allowing part of an Any, past a denied one", async () => {
+    assert.deepStrictEqual(await wayOf(anyOf([hasRole("nobody"), hasPermission(read)])), ["$", "$.1"]);
+  });
+
+  it("goes into the first allowing Permit row of a table, never a Deny row that held", async () => {
+    const permitted = rules([permitWhen(hasRole("nobody")), permitWhen(hasPermission(read))]);
+    assert.deepStrictEqual(await wayOf(permitted), ["$", "$.1"]);
+    // The first allowing row is a Deny row, which is a blocker and no way in: the next allowing Permit row is.
+    const behindDeny = rules([denyWhen(hasPermission(read)), permitWhen(hasPermission(read))], { combining: "PermitOverrides" });
+    assert.deepStrictEqual(await wayOf(behindDeny), ["$", "$.1"]);
+  });
+
+  it("goes through a name and a duty to what they wrap", async () => {
+    const wrapped = labeled("gate", obliged(obligation("audit"), hasPermission(read)));
+    const tree = await treeOf(wrapped);
+    assert.deepStrictEqual(
+      wayIn(tree).map((node) => [node.kind, node.path]),
+      [
+        ["Named", "$"],
+        ["Owing", "$.0"],
+        ["Requirement", "$.0.0"],
+      ],
+    );
+  });
+
+  it("stops at an All, a Not and a node with no allowing way", async () => {
+    assert.deepStrictEqual(await wayOf(allOf([hasPermission(read), hasRole("reader")])), ["$"]);
+    assert.deepStrictEqual(await wayOf(not(hasRole("nobody"))), ["$"]);
+    assert.deepStrictEqual(await wayOf(anyOf([hasRole("nobody"), hasRole("nobody-either")])), ["$"]);
+  });
+
+  it("starts at the root and ends at the node the diff reads", async () => {
+    const tree = await treeOf(anyOf([hasPermission(read), hasRole("reader")]));
+    const way = wayIn(tree);
+    assert.strictEqual(way[0], tree);
+    assert.strictEqual(way[way.length - 1]?.path, "$.0");
+  });
 });
