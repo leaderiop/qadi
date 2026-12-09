@@ -139,6 +139,8 @@ export { StoreBound } from "./model/ModelBounds.ts";
 export type { ModelBounds } from "./model/ModelBounds.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";
 export type { PairRole, PairedEntry } from "./model/Pairing.ts";
+export { pinsText } from "./model/PinsText.ts";
+export type { PinsText } from "./model/PinsText.ts";
 export {
   DEFAULT_PORT_CALL_CAPACITY,
   PortCallOutcome,

@@ -122,6 +122,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "pairedEntries",
   "pairsOf",
   "pickedOf",
+  "pinsText",
   "policyLabel",
   "portActivity",
   "rawRecordJson",
