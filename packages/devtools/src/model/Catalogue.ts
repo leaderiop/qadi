@@ -77,17 +77,28 @@ export const sameSighting = (a: PolicySighting, b: PolicySighting): boolean =>
   Equal.equals(a.policy, b.policy);
 
 /**
+ * The name the catalogue declares for an equal policy, and nothing else.
+ *
+ * The declared half of {@link policyNameOf}. A pin takes only this half: a pin's name is resolved back through
+ * {@link policyNamed}, which reads declared policies alone, so a `Labeled` root's label is a name no pin can
+ * follow and is never offered as one.
+ */
+export const declaredNameOf = (
+  declared: Readonly<Record<string, Policy>> | undefined,
+  policy: Policy,
+): string | undefined => Object.entries(declared ?? {}).find(([, one]) => Equal.equals(one, policy))?.[0];
+
+/**
  * The name a policy has: the catalogue's declared name for an equal policy, else a `labeled` root's label.
  *
- * The one reading of "this policy has a name", shared by the pins (a named pin follows its name's newest
- * revision) and the policy diff (two revisions of one name), so the two cannot disagree (ADR-QD-247).
+ * The one reading of "this policy has a name", shared by the policy diff (two revisions of one name) and, through
+ * its declared half {@link declaredNameOf}, by the pins (a named pin follows its name's newest revision), so the
+ * two cannot disagree about a declared name (ADR-QD-247).
  */
 export const policyNameOf = (
   declared: Readonly<Record<string, Policy>> | undefined,
   policy: Policy,
-): string | undefined =>
-  Object.entries(declared ?? {}).find(([, one]) => Equal.equals(one, policy))?.[0] ??
-  (policy._tag === "Labeled" ? policy.label : undefined);
+): string | undefined => declaredNameOf(declared, policy) ?? (policy._tag === "Labeled" ? policy.label : undefined);
 
 /**
  * The policy the catalogue declares under `name`: the inverse of {@link policyNameOf}'s declared half.

@@ -37,7 +37,7 @@ import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { Policy, policyHashOf } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Trace } from "@qadi/core";
-import { policyNamed, type PolicySighting } from "./Catalogue.ts";
+import { declaredNameOf, policyNamed, type PolicySighting } from "./Catalogue.ts";
 import type { ExplorerSnapshot } from "./ExplorerSession.ts";
 import { callAll, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
@@ -602,8 +602,7 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
   };
 
   /** The name a declared policy has, so a pin made from it follows the name's newest revision. */
-  const declaredName = (policy: Policy): string | undefined =>
-    Object.entries(deps.declared?.() ?? {}).find(([, declared]) => Equal.equals(declared, policy))?.[0];
+  const declaredName = (policy: Policy): string | undefined => declaredNameOf(deps.declared?.(), policy);
 
   const simulatorParts = (): PinParts | undefined => {
     const now = deps.simulation.getSnapshot();

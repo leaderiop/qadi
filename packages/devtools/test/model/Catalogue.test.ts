@@ -27,6 +27,7 @@ import {
 import type { Policy } from "@qadi/core";
 import {
   catalogueOf,
+  declaredNameOf,
   policiesSeen,
   policyLabel,
   policyNamed,
@@ -349,5 +350,18 @@ describe("policyNamed", () => {
     assert.isUndefined(policyNamed(undefined, "canEdit"));
     assert.isUndefined(policyNamed(declared, "toString"));
     assert.isUndefined(policyNamed(declared, "__proto__"));
+  });
+});
+
+describe("declaredNameOf", () => {
+  const declared = { canEdit: hasRole("editor") };
+  const labelled = labeled("review", hasRole("reviewer"));
+
+  it("is the declared half of policyNameOf: a labeled root's label is a name only policyNameOf gives", () => {
+    assert.strictEqual(declaredNameOf(declared, declared.canEdit), "canEdit");
+    assert.strictEqual(policyNameOf(declared, declared.canEdit), "canEdit");
+    assert.isUndefined(declaredNameOf(declared, labelled));
+    assert.isUndefined(declaredNameOf(undefined, declared.canEdit));
+    assert.strictEqual(policyNameOf(declared, labelled), "review");
   });
 });
