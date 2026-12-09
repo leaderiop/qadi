@@ -2216,11 +2216,14 @@ const islandKey: ToggleKey = { code: "KeyQ", alt: true, shift: true };
 const islandShell: ShellOptions = { placement: islandPlacement, theme: islandTheme, toggleKey: islandKey };
 const islandOptions: MountDevtoolsOptions = { shell: islandShell };
 // The sixteenth option, ADR-QD-247's test export: a dropped or renamed \`testExport\` is a compile error here.
-const islandExport: MountDevtoolsOptions = { shell: islandShell, testExport: { catalog: { module: "./catalog.ts", exportName: "catalog" } } };
+const islandExport: MountDevtoolsOptions = { shell: islandShell, testExport: { catalog: { module: "./catalog.ts", exportName: "newsroomCatalog" } } };
 const islandHandle: DevtoolsHandle = {
   configure: (options) => {
     expect("an island handle is configured with the shell it was given", options.shell, islandShell);
-    expect("an island handle is configured with the catalog it was given", options.testExport?.catalog.exportName ?? "catalog", "catalog");
+    // Only the second call carries a test export, under a name no default could be mistaken for.
+    if (options.testExport !== undefined) {
+      expect("an island handle is configured with the catalog it was given", options.testExport.catalog.exportName, "newsroomCatalog");
+    }
   },
   open: () => {},
   unmount: () => {},
