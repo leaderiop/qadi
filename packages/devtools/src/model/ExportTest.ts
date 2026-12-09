@@ -36,7 +36,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
-import type { PortName, PortServices, EvaluationOutcome } from "@qadi/core";
+import type { PortName, PortServices, EvaluationOutcome, Policy } from "@qadi/core";
 import {
   PORT_NAMES as PORT_ORDER,
   PortReply,
@@ -93,6 +93,8 @@ export interface TestExportCatalog {
 
 export interface ExportTestOptions {
   readonly catalog?: TestExportCatalog | undefined;
+  /** The policies the host's catalogue declares, by name: what a named pin resolves through. */
+  readonly declared?: Readonly<Record<string, Policy>> | undefined;
 }
 
 /** What an export answers: the text and how honest it is, or the reason there is none. */

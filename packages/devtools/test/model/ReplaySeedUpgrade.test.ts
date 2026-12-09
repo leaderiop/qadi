@@ -7,7 +7,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { gte, hasAction, hasAttribute, hasRole, not } from "@qadi/core";
+import { anyOf, gte, hasAction, hasAttribute, hasRole, not } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { diffQuestions } from "../../src/model/DiffQuestions.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
@@ -17,6 +17,7 @@ import { makePinSession } from "../../src/model/PinSession.ts";
 import { policyDiff } from "../../src/model/PolicyDiff.ts";
 import type { DiffQuestion } from "../../src/model/PolicyDiff.ts";
 import { replayInput } from "../../src/model/Replay.ts";
+import { replaySeed } from "../../src/model/ReplaySeed.ts";
 import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
@@ -192,5 +193,58 @@ describe("the diff's recorded questions", () => {
       const result = yield* policyDiff(clearanceBelow, hasAction("read"), set.questions);
       if (result._tag !== "Diffed") throw new Error(`expected Diffed, got ${result._tag}`);
       assert.strictEqual(result.evaluated, set.questions.length);
+    }));
+});
+
+describe("the diff's derived questions are built from a recorded question's seed", () => {
+  // The newsroom setup: omar, an editor, published once; the draft also lets a reader publish.
+  const loaded: Policy = hasRole("editor");
+  const draft: Policy = anyOf([hasRole("editor"), hasRole("reader")]);
+  const omar: SimulationInput = { subject: { id: "omar", roles: ["editor"] } };
+
+  const seededSet = Effect.gen(function* () {
+    const entry = decisionOf(yield* recorded(loaded, omar, { evaluationId: "ev-omar" }));
+    const seed = yield* replaySeed(entry);
+    if (seed._tag !== "Calibrated") throw new Error("expected a Calibrated seed");
+    const set = diffQuestions({
+      simulator: undefined,
+      pins: [],
+      records: [entry],
+      loaded,
+      draft,
+      grant: RemediesGrant.Granted(),
+      seedOf: () => seed.input,
+    });
+    return { set, seed };
+  });
+
+  it.effect("asks no strengthening of a subject the seed shows holding the editor role", () =>
+    Effect.gen(function* () {
+      const { set } = yield* seededSet;
+      const readerOnly = set.questions.filter(
+        ({ input }) => input.subject.id === "omar" && input.subject.roles?.length === 1 && input.subject.roles[0] === "reader",
+      );
+      assert.deepStrictEqual(readerOnly, []);
+    }));
+
+  it.effect("builds a weakening of the seeded subject, which holds the role it drops", () =>
+    Effect.gen(function* () {
+      const { set } = yield* seededSet;
+      const weakened = set.questions.filter(({ from }) => from === "Weakening");
+      assert.deepStrictEqual(
+        weakened.map(({ input }) => [input.subject.id, input.subject.roles]),
+        [["omar", []]],
+      );
+    }));
+
+  it.effect("so the one widening's witness is the question with no subject behind it", () =>
+    Effect.gen(function* () {
+      const { set } = yield* seededSet;
+      const result = yield* policyDiff(loaded, draft, set.questions);
+      if (result._tag !== "Diffed") throw new Error(`expected Diffed, got ${result._tag}`);
+      assert.deepStrictEqual(
+        result.widenings.map(({ witness }) => [witness.from, witness.subjectId]),
+        [["Synthesised", "synthesised"]],
+      );
     }));
 });

@@ -48,6 +48,8 @@ export interface DiffQuestionSources {
   readonly loaded: Policy;
   readonly draft: Policy;
   readonly grant: RemediesGrant;
+  /** The input a record's calibrated seed gives, when it has landed: the question every derived one is built from. */
+  readonly seedOf?: ((record: TimelineDecision) => SimulationInput | undefined) | undefined;
 }
 
 /** The questions in order, and the limits building them set (`StrengtheningWithheld`, `Unsynthesisable`). */

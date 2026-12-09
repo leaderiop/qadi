@@ -7,6 +7,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import {
   PortReply,
   ResourceRedaction,
@@ -328,6 +329,60 @@ describe("exportTest catalog form", () => {
       assert.include(textOf(answer), `import { newsroomCatalog } from ${JSON.stringify(module)};`);
     }),
   );
+
+  describe("a named pin resolved through the host's declared policies", () => {
+    const publishArticle: Policy = hasRole("editor");
+    const omar: SimulationInput = { subject: { id: "omar", roles: ["editor"] }, action: "publish" };
+    const catalog = { module: "../src/domain/policies.ts", exportName: "newsroomCatalog" };
+    const declared = { publishArticle };
+    const namedPin = (expectation: "Allow" | "Deny"): Pin => {
+      const pin = asserted(pinOf(1, partsOf(publishArticle, "publishArticle", omar)), expectation);
+      assert.strictEqual(pin.policy._tag, "Named");
+      return pin;
+    };
+
+    it.effect("is run like an inline pin: it reproduces, is a running it.effect and is imported by name at its hash", () =>
+      Effect.gen(function* () {
+        const answer = yield* exportTest(ExportSource.Pin({ pin: namedPin("Allow") }), { catalog, declared });
+        const text = textOf(answer);
+        assert.isTrue(answer._tag === "Exported" && answer.reproduces);
+        assert.include(text, 'it.effect("');
+        assert.notInclude(text, "it.effect.skip");
+        assert.include(text, 'newsroomCatalog.resolve(newsroomCatalog.ref("publishArticle"))');
+        assert.include(text, `// Exported at policy hash ${Option.getOrThrow(policyHashOf(publishArticle))}.`);
+      }),
+    );
+
+    it.effect("whose expectation the run does not give is skipped, and says so without asking for placeholders", () =>
+      Effect.gen(function* () {
+        const answer = yield* exportTest(ExportSource.Pin({ pin: namedPin("Deny") }), { catalog, declared });
+        const text = textOf(answer);
+        assert.isTrue(answer._tag === "Exported" && !answer.reproduces);
+        assert.include(text, "it.effect.skip(");
+        assert.notInclude(text, "could not carry");
+      }),
+    );
+
+    it.effect("with no catalogue embeds the resolved body, as an inline pin does", () =>
+      Effect.gen(function* () {
+        const answer = yield* exportTest(ExportSource.Pin({ pin: namedPin("Allow") }), { declared });
+        const text = textOf(answer);
+        assert.isTrue(answer._tag === "Exported" && answer.reproduces);
+        assert.include(text, "fromJsonValue(");
+        assert.notInclude(text, "newsroomCatalog");
+      }),
+    );
+
+    it.effect("whose name the declared policies lack is PolicyUnresolved, with a catalogue or without", () =>
+      Effect.gen(function* () {
+        const pin = namedPin("Allow");
+        for (const options of [{ catalog, declared: {} }, { declared: {} }, { catalog }]) {
+          const answer = yield* exportTest(ExportSource.Pin({ pin }), options);
+          assert.deepStrictEqual(answer, { _tag: "NotExportable", reason: "PolicyUnresolved" });
+        }
+      }),
+    );
+  });
 
   it.effect("a pin whose policy has no body in the export and a catalog is not run, so it does not reproduce", () =>
     Effect.gen(function* () {
