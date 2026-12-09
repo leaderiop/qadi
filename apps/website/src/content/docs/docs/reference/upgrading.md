@@ -2542,3 +2542,11 @@ export const scope = impactReplayText.scope.replayed({
 ### What a host may add: `testExport`
 
 Optional, and nothing breaks without it. `testExport: { catalog: { module, exportName } }` tells the dock where the module that exports your policy catalogue lives, so a test exported from the dock imports a named policy instead of embedding its JSON. The specifier is written into the text as given, so give the path from the folder your exported tests live in to the catalogue module, or a package specifier. The [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/) has the mount, and the [`@qadi/devtools` README](https://github.com/leaderiop/qadi/blob/main/packages/devtools/README.md) the readings (`pinsText`, `exportTest`, `policyDiff`, `impactReplay`, `neverAsked`) a script or a report can print.
+
+## 0.13: a sealed evaluation also seals metrics, spans and log lines
+
+An evaluation environment built with `shadow: "sealed"` (the simulator's, and any you build to imagine a decision) used to shadow two things: the decision sink and the decision cache. It now shadows five. It also gives the run a registry of its own for metrics, switches tracing off for it and sets its minimum log level to `"None"`, so a sealed run is never counted in `qadi_decisions_total`, never opens a `qadi.evaluate` span in your tracer and never writes a denial line to your logger. The shadowing member itself is renamed: the old `EvaluationShadowing` member that sealed the sink and the cache is gone, and `"sealed"` takes its place, so the type is now `"none" | "sealed"`. There is no alias.
+
+What breaks is small. A call that passed the old member does not compile: write `"sealed"`. A hand-written test that ran a sealed environment and then counted spans or metrics (the `qadi.evaluate` spans a simulation opened, or `decisionsTotal` read after one) now reads zero, because a sealed run produces none; count the answers it returned instead. `"none"` is unchanged, and so is everything outside a sealed run: the host's tracer and loggers are not replaced, only switched off inside the environment.
+
+A metric written off the evaluating fiber is not an evaluation write and still reaches the default registry whatever the fiber carries; the hydration counters are the one such family, and nothing off-fiber runs inside an evaluation.
