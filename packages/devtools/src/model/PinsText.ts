@@ -90,6 +90,8 @@ export interface PinsText {
   /** What the polite region says of each pin command; an expectation set and a badge change are never announced. */
   readonly announce: {
     readonly pinned: (label: string, capturedFrom: CapturedFrom | undefined) => string;
+    /** A pin made from a record the viewer is not shown the outcome of: what it asserts is its own expectation, never that outcome. */
+    readonly pinnedFromWithheld: (label: string) => string;
     readonly full: (bound: number) => string;
     readonly notJson: () => string;
     readonly tooLong: (bound: number) => string;
@@ -250,6 +252,7 @@ export const pinsText: PinsText = {
       capturedFrom === undefined
         ? `Pinned: ${label}.`
         : `Pinned: ${label}. Its fixtures are pinned, not the captured answers.`,
+    pinnedFromWithheld: (label) => `Pinned: ${label}. The record was withheld from this viewer, so its outcome is not the pin's expectation.`,
     full: (bound) => `Not pinned: the pin list is full at ${counted(bound, "pin", "pins")}. Remove one first.`,
     notJson: () => "Not pinned: this question holds a value JSON cannot carry.",
     // The UI-SPEC states no sentence for this refusal; it is worded as `full` is (decided autonomously).

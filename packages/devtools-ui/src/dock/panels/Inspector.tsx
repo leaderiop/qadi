@@ -46,7 +46,7 @@ import {
   subViewsOf,
 } from "../../state/InspectorView.ts";
 import type { SubView } from "../../state/InspectorView.ts";
-import { pinAnnouncement } from "../../state/PinsView.ts";
+import { pinEntryAnnouncement } from "../../state/PinsView.ts";
 import { NOT_RECORDED, PAUSE_LABEL, PageControl, RESUME_LABEL, controlOf } from "../../state/PageSession.ts";
 import type { PageSession } from "../../state/PageSession.ts";
 import { entryVerdictWord } from "../../state/TestExportSession.ts";
@@ -190,7 +190,7 @@ function Detail(props: {
             type="button"
             data-testid="qadi-pin-entry"
             onClick={() => {
-              const said = pinAnnouncement(model.pins.pinEntry(entry));
+              const said = pinEntryAnnouncement(entry, model.pins.pinEntry(entry));
               if (said !== undefined) announce(said);
             }}
           >

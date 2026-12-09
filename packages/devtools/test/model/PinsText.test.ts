@@ -258,6 +258,10 @@ describe("the polite announcements", () => {
   });
 
   it("an update, a removal, a rename and a clear each say what happened", () => {
+    assert.strictEqual(
+      pinsText.announce.pinnedFromWithheld("a"),
+      "Pinned: a. The record was withheld from this viewer, so its outcome is not the pin's expectation.",
+    );
     assert.strictEqual(pinsText.announce.updated("a"), "Pin updated: a.");
     assert.strictEqual(pinsText.announce.removed("a"), "Pin removed: a.");
     assert.strictEqual(pinsText.announce.renamed("a"), "Pin renamed: a.");

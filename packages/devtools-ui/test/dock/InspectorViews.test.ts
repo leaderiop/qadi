@@ -3,6 +3,7 @@
  * (ADR-QD-246, DVEXP-07). The state half is pinned in `test/state/InspectorView.test.ts`.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DecisionRecord, StoredRecord, Withheld, hasPermission, makeSubjectId, permission } from "@qadi/core";
 import { dockText, entryKey, pinsText, rawRecordJson } from "@qadi/devtools";
 import { inAct } from "./act.ts";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
@@ -238,6 +239,29 @@ describe("Pin question in the actions row (ADR-QD-247, DVPOL-01)", () => {
     expect(politeText(dock)).toBe(pinsText.announce.pinned(pinned?.pin.label ?? "", undefined));
     expect(dock.root.activeElement).toBe(control);
     expect(dock.model.dock.getSnapshot().tab).toBe("inspector");
+  });
+
+  it("pinned from a withheld record, says the record was withheld and its outcome is not the pin's expectation", async () => {
+    const withheld = new StoredRecord({
+      environment: "Server",
+      record: new DecisionRecord({
+        evaluationId: "w0",
+        at: 0,
+        subjectId: makeSubjectId("alice"),
+        policy: hasPermission(permission("doc", "read")),
+        outcome: new Withheld({ kept: "Deny" }),
+      }),
+    });
+    const dock = await mountOpen([withheld], {}, 1);
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a timeline entry");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+
+    await inAct(() => dock.root.querySelector<HTMLElement>("[data-testid=qadi-pin-entry]")?.click());
+
+    const [pinned] = dock.model.pins.getSnapshot().rows;
+    expect(politeText(dock)).toBe(pinsText.announce.pinnedFromWithheld(pinned?.pin.label ?? ""));
+    expect(politeText(dock)).toContain("withheld");
   });
 
   it("is absent on an orphan row, which has nothing to replay or to pin", async () => {

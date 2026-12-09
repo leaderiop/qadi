@@ -11,7 +11,7 @@
  */
 import * as Match from "effect/Match";
 import { dockText, pinsText } from "@qadi/devtools";
-import type { PinBadge, PinExpectation, PinRow, PinSession, PinStorageMode, PinsSnapshot } from "@qadi/devtools";
+import type { PinBadge, PinExpectation, PinRow, PinSession, PinStorageMode, PinsSnapshot, TimelineEntry } from "@qadi/devtools";
 
 /** What a pin command answers; the model does not publish the type by name, so it is read off the command. */
 type PinCommandResult = ReturnType<PinSession["pin"]>;
@@ -284,6 +284,16 @@ export const renameAnnouncement = (result: PinCommandResult | undefined): string
 /** What the polite region says of a pin command: the refusal, or the pinned sentence (naming the captured source for a live or snapshot run). */
 export const pinAnnouncement = (result: PinCommandResult | undefined): string | undefined =>
   refusalAnnouncement(result) ?? (result?._tag === "Pinned" ? pinsText.announce.pinned(result.pin.label, result.pin.capturedFrom) : undefined);
+
+/**
+ * What the polite region says of `Pin question` on a log entry: the pin command's sentence, and for a record whose outcome
+ * was withheld from this viewer, the sentence that the pin asserts its own expectation and not that outcome (the `Test`
+ * sub-view refuses such a record, and the pin card's own export does not, so the two are not left to disagree unsaid).
+ */
+export const pinEntryAnnouncement = (entry: TimelineEntry, result: PinCommandResult | undefined): string | undefined =>
+  entry._tag === "TimelineDecision" && entry.decision.outcome._tag === "Withheld" && result?._tag === "Pinned"
+    ? pinsText.announce.pinnedFromWithheld(result.pin.label)
+    : pinAnnouncement(result);
 
 /** What the polite region says of an update of the pin the Simulator was opened from: the new label's sentence, or the refusal. */
 export const updateAnnouncement = (result: PinCommandResult | undefined): string | undefined =>
