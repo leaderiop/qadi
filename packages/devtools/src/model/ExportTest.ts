@@ -16,6 +16,14 @@
  * the text holds no cast, no non-null assertion, no `any`, no `// @ts-` directive, no `async` or
  * `await` and no `hasCustom(` call (INV-QD-492). The only record value in a comment is the evaluation
  * id, written through the same emitter.
+ *
+ * **What a record cannot give is a named stand-in, never a guess.** A resource field the sink's
+ * redaction erased (the record's `erased.paths`) and a field the replay leaves unseeded each become a
+ * top-level `const` named `stand_in_1`, `stand_in_2`, ... in order, holding the empty value of its JSON
+ * type and used where the value belongs. The written question, stand-ins filled, runs through
+ * `simulate` first: a case that does not give the asserted outcome is `it.effect.skip`, so a pasted file
+ * never asserts a guess (BEH-QD-1002, ADR-QD-247). A value an erasure removed is never read back from any
+ * source (INV-QD-493).
  */
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
@@ -23,7 +31,9 @@ import * as Match from "effect/Match";
 import * as Result from "effect/Result";
 import type { PortName, EvaluationOutcome } from "@qadi/core";
 import { encodeResourceWire, isAllowed, sameVisibleFields, toJsonValue } from "@qadi/core";
-import { FIXTURE_DATA, fixtureData } from "./SimulationFields.ts";
+import { unseededByReplay } from "./Replay.ts";
+import { FIELD_ORDER, FIXTURE_DATA, SIMULATION_FIELDS, fixtureData } from "./SimulationFields.ts";
+import type { SimulationField } from "./SimulationFields.ts";
 import type { Pin } from "./Pins.ts";
 import { simulate } from "./Simulation.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
@@ -84,6 +94,9 @@ export const ExportedTest = Data.taggedEnum<ExportedTest>();
 
 const LINE_SEPARATORS = /[\u2028\u2029]/g;
 
+/** A value written as the name of a stand-in `const`, not as a literal. Names come from a closed alphabet. */
+class Reference extends Data.TaggedClass("Reference")<{ readonly name: string }> {}
+
 /** A string as a literal: `JSON.stringify`, then the two separators JSON leaves raw, which end a `//` comment. */
 const stringLiteral = (text: string): string =>
   JSON.stringify(text).replace(LINE_SEPARATORS, (separator) => `\\u${separator.charCodeAt(0).toString(16)}`);
@@ -104,6 +117,7 @@ const keyLiteral = (key: string): string =>
  * `encodeResourceWire`), so those arms are a floor and no path.
  */
 const jsonLiteral = (value: unknown, depth: number): string => {
+  if (value instanceof Reference) return value.name;
   if (value === null) return "null";
   if (typeof value === "string") return stringLiteral(value);
   if (typeof value === "number") return Number.isFinite(value) ? JSON.stringify(value) : "null";
@@ -148,8 +162,12 @@ const UNUSABLE_NAMES: ReadonlySet<string> = new Set([
   "evaluationEnvironment", "fromJsonValue", "isAllowed", "makeSubject", "mergePorts",
 ]);
 
+/** The names the stand-in constants take; an import under one would shadow it. */
+const STAND_IN_NAME = /^stand_in_\d+$/;
+
 /** One identifier, and not a name the template or the language already uses. */
-const usableExportName = (name: string): boolean => BARE_KEY.test(name) && !UNUSABLE_NAMES.has(name);
+const usableExportName = (name: string): boolean =>
+  BARE_KEY.test(name) && !UNUSABLE_NAMES.has(name) && !STAND_IN_NAME.test(name);
 
 // ---------------------------------------------------------------------------
 // What a case asserts
@@ -205,15 +223,108 @@ type PolicyForm = Data.TaggedEnum<{
 }>;
 const PolicyForm = Data.taggedEnum<PolicyForm>();
 
+/**
+ * A value a case could not be given, before it has a name: a resource field the redaction erased, or a
+ * field the replay leaves unseeded. `json` is the stand-in the dock's own run used.
+ */
+type Hole = {
+  readonly path: string;
+  readonly json: unknown;
+  /** The TypeScript type the constant is declared with, and the `@qadi/core` types that names. */
+  readonly type: string;
+  readonly types: ReadonlyArray<string>;
+} & (
+  | { readonly kind: "Erased"; readonly key: string }
+  | { readonly kind: "Unseeded"; readonly field: SimulationField }
+);
+
+type NamedHole = Hole & { readonly name: string };
+
 /** One test, before it is written. Everything in it is a value the emitter writes or a word of the dock's. */
 interface Case {
   readonly title: string;
   readonly note: string;
   readonly policy: PolicyForm;
+  /** The input the case runs: the record's, with a stand-in in each hole. */
   readonly input: SimulationInput;
+  readonly holes: ReadonlyArray<Hole>;
   readonly expected: Expected;
   readonly reproduces: boolean;
 }
+
+/** What a stand-in for each field is: its path in the text, its type and its empty value. Closed over the fields. */
+const STAND_INS: {
+  readonly [K in SimulationField]: {
+    readonly path: string;
+    readonly type: string;
+    readonly types: ReadonlyArray<string>;
+    readonly json: unknown;
+  };
+} = {
+  roles: { path: "subject.roles", type: "ReadonlyArray<string>", types: [], json: [] },
+  permissions: { path: "subject.permissions", type: "ReadonlyArray<PermissionKey>", types: ["PermissionKey"], json: [] },
+  subjectAttributes: { path: "subject.attributes", type: "Readonly<Record<string, unknown>>", types: [], json: {} },
+  attributes: { path: "ports.attributes", type: "Readonly<Record<string, unknown>>", types: [], json: {} },
+  relationships: {
+    path: "ports.relationships",
+    type: "ReadonlyArray<RelationshipEdgeInput>",
+    types: ["RelationshipEdgeInput"],
+    json: [],
+  },
+  history: { path: "ports.history", type: "ReadonlyArray<ActedEventInput>", types: ["ActedEventInput"], json: [] },
+  signatures: { path: "ports.signatures", type: "ReadonlyArray<SignatureInput>", types: ["SignatureInput"], json: [] },
+};
+
+/** What an erased resource field stands in as: its form is gone with its value, so the empty string. */
+const ERASED_STAND_IN = "";
+
+/**
+ * The input a case runs, and the holes it has.
+ *
+ * A key of `erasedKeys` the resource no longer holds is a hole (a key still held was not erased), and so
+ * is each field of `unseeded` the input does not list; each takes its empty stand-in in the input, so the
+ * run the dock makes and the text it writes are the same question. Erased keys come first, in code-unit
+ * order, then the fields in the form's order.
+ */
+const filled = (
+  input: SimulationInput,
+  erasedKeys: ReadonlyArray<string>,
+  unseeded: ReadonlyArray<SimulationField>,
+): { readonly input: SimulationInput; readonly holes: ReadonlyArray<Hole> } => {
+  const resource = input.resource;
+  const keys =
+    resource === undefined ? [] : [...new Set(erasedKeys)].sort().filter((key) => !Object.hasOwn(resource, key));
+  const withErased: SimulationInput =
+    resource === undefined || keys.length === 0
+      ? input
+      : {
+          ...input,
+          resource: Object.fromEntries([...Object.entries(resource), ...keys.map((key) => [key, ERASED_STAND_IN])]),
+        };
+  const fields = FIELD_ORDER.filter((field) => unseeded.includes(field) && SIMULATION_FIELDS[field].read(input) === undefined);
+  return {
+    input: fields.reduce((next, field) => SIMULATION_FIELDS[field].write(next, []), withErased),
+    holes: [
+      ...keys.map(
+        (key): Hole => ({
+          kind: "Erased",
+          key,
+          path: `resource.${key}`,
+          json: ERASED_STAND_IN,
+          type: "string",
+          types: [],
+        }),
+      ),
+      ...fields.map((field): Hole => ({ kind: "Unseeded", field, ...STAND_INS[field] })),
+    ],
+  };
+};
+
+/** Each hole of each case named in order, `stand_in_1` first, so a name is unique in the file. */
+const nameHoles = (cases: ReadonlyArray<Case>): ReadonlyArray<ReadonlyArray<NamedHole>> => {
+  let next = 0;
+  return cases.map((self) => self.holes.map((hole) => ({ ...hole, name: `stand_in_${String((next += 1))}` })));
+};
 
 // ---------------------------------------------------------------------------
 // The template
@@ -222,6 +333,8 @@ interface Case {
 /** The names a text imports, collected as it is written so no import is unused. */
 interface Imports {
   readonly core: Set<string>;
+  /** `@qadi/core` names the stand-in constants are typed with. */
+  readonly types: Set<string>;
   readonly expect: { used: boolean };
 }
 
@@ -237,11 +350,11 @@ const PORT_NAMES: { readonly [K in PortName]: { readonly none: string; readonly 
  * One port's line of `mergePorts`: the port's own fixture builder over the input's data, or its
  * fail-closed default, which is what `simulate` under `Fixtures` answers for a port with no data.
  */
-const portLine = (port: PortName, data: unknown, imports: Imports): string => {
+const portLine = (port: PortName, data: unknown, stand: string | undefined, imports: Imports): string => {
   const names = PORT_NAMES[port];
   const name = data === undefined ? names.none : names.fixture;
   imports.core.add(name);
-  return data === undefined ? `${port}: ${name},` : `${port}: ${name}(${jsonLiteral(data, 1)}),`;
+  return data === undefined ? `${port}: ${name},` : `${port}: ${name}(${stand ?? jsonLiteral(data, 1)}),`;
 };
 
 const policyLines = (form: PolicyForm, imports: Imports): ReadonlyArray<string> =>
@@ -292,20 +405,32 @@ const assertionLines = (expected: Expected, imports: Imports): ReadonlyArray<str
   );
 
 /** One case as the lines of an `it.effect` at the `describe` body's indent. */
-const caseLines = (self: Case, imports: Imports): ReadonlyArray<string> => {
+const caseLines = (self: Case, holes: ReadonlyArray<NamedHole>, imports: Imports): ReadonlyArray<string> => {
   const input = self.input;
+  const standIn = (field: SimulationField): string | undefined =>
+    holes.flatMap((hole) => (hole.kind === "Unseeded" && hole.field === field ? [hole.name] : []))[0];
+  const erasedKeys: ReadonlyArray<readonly [string, Reference]> = holes.flatMap((hole) =>
+    hole.kind === "Erased" ? [[hole.key, new Reference({ name: hole.name })] as const] : [],
+  );
+  const resource =
+    input.resource === undefined || erasedKeys.length === 0
+      ? input.resource
+      : Object.fromEntries([
+          ...Object.entries(input.resource).filter(([key]) => !erasedKeys.some(([erased]) => erased === key)),
+          ...erasedKeys,
+        ]);
   const options = [
     ...(input.action === undefined ? [] : [`action: ${stringLiteral(input.action)},`]),
-    ...(input.resource === undefined ? [] : [`resource: ${jsonLiteral(input.resource, 1)},`]),
+    ...(resource === undefined ? [] : [`resource: ${jsonLiteral(resource, 1)},`]),
   ];
   const evaluateText =
     options.length === 0 ? "evaluate(policy)" : `evaluate(policy, {\n${options.map((line) => `  ${line}`).join("\n")}\n})`;
   const ports = [
-    portLine("AttributeResolver", fixtureData(FIXTURE_DATA.AttributeResolver, input), imports),
-    portLine("DecisionHistory", fixtureData(FIXTURE_DATA.DecisionHistory, input), imports),
-    portLine("RelationshipResolver", fixtureData(FIXTURE_DATA.RelationshipResolver, input), imports),
-    portLine("CustomPredicate", fixtureData(FIXTURE_DATA.CustomPredicate, input), imports),
-    portLine("SignatureHistory", fixtureData(FIXTURE_DATA.SignatureHistory, input), imports),
+    portLine("AttributeResolver", fixtureData(FIXTURE_DATA.AttributeResolver, input), standIn("attributes"), imports),
+    portLine("DecisionHistory", fixtureData(FIXTURE_DATA.DecisionHistory, input), standIn("history"), imports),
+    portLine("RelationshipResolver", fixtureData(FIXTURE_DATA.RelationshipResolver, input), standIn("relationships"), imports),
+    portLine("CustomPredicate", fixtureData(FIXTURE_DATA.CustomPredicate, input), undefined, imports),
+    portLine("SignatureHistory", fixtureData(FIXTURE_DATA.SignatureHistory, input), standIn("signatures"), imports),
   ];
   for (const name of ["currentSubjectLayer", "evaluate", "evaluationEnvironment", "makeSubject", "mergePorts"]) {
     imports.core.add(name);
@@ -327,9 +452,9 @@ const caseLines = (self: Case, imports: Imports): ReadonlyArray<string> => {
     "});",
     "const subject = makeSubject({",
     `  id: ${stringLiteral(input.subject.id)},`,
-    `  roles: ${jsonLiteral(input.subject.roles ?? [], 1)},`,
-    `  permissions: ${jsonLiteral(input.subject.permissions ?? [], 1)},`,
-    `  attributes: ${jsonLiteral(input.subject.attributes ?? {}, 1)},`,
+    `  roles: ${standIn("roles") ?? jsonLiteral(input.subject.roles ?? [], 1)},`,
+    `  permissions: ${standIn("permissions") ?? jsonLiteral(input.subject.permissions ?? [], 1)},`,
+    `  attributes: ${standIn("subjectAttributes") ?? jsonLiteral(input.subject.attributes ?? {}, 1)},`,
     "});",
     binding,
     ...assertionLines(self.expected, imports),
@@ -340,7 +465,9 @@ const caseLines = (self: Case, imports: Imports): ReadonlyArray<string> => {
       ? []
       : [
           "  // The dock's own run of this question did not give that outcome, so the case is skipped, never asserted:",
-          "  // fill in what the record could not carry (the subject's grants and the ports' answers), then remove .skip.",
+          holes.length === 0
+            ? "  // fill in what the record could not carry (the subject's grants and the ports' answers), then remove .skip."
+            : `  // fill in ${holes.map((hole) => hole.name).join(", ")} (the placeholders above), then remove .skip.`,
         ]),
     `  ${self.reproduces ? "it.effect" : "it.effect.skip"}(${stringLiteral(self.title)}, () =>`,
     "    Effect.gen(function* () {",
@@ -350,15 +477,28 @@ const caseLines = (self: Case, imports: Imports): ReadonlyArray<string> => {
   ];
 };
 
-/** The `@qadi/core` import, one name to a line once it would pass a hundred columns. */
-const coreImport = (names: ReadonlyArray<string>): string => {
-  const one = `import { ${names.join(", ")} } from "@qadi/core";`;
-  return one.length <= 100 ? one : `import {\n${names.map((name) => `  ${name},`).join("\n")}\n} from "@qadi/core";`;
+/** One stand-in constant: a comment saying what it stands for, then its declaration. */
+const standInLines = (hole: NamedHole, imports: Imports): ReadonlyArray<string> => {
+  for (const name of hole.types) imports.types.add(name);
+  return [
+    `// ${stringLiteral(hole.path)} (${hole.kind}): replace with the real value.`,
+    `const ${hole.name}: ${hole.type} = ${jsonLiteral(hole.json, 0)};`,
+  ];
 };
 
-const fileText = (label: string, cases: ReadonlyArray<Case>): string => {
-  const imports: Imports = { core: new Set(), expect: { used: false } };
-  const rendered = cases.flatMap((self, index) => [...(index === 0 ? [] : [""]), ...caseLines(self, imports)]);
+/** A `@qadi/core` import, one name to a line once it would pass a hundred columns. */
+const coreImport = (keyword: "import" | "import type", names: ReadonlyArray<string>): string => {
+  const one = `${keyword} { ${names.join(", ")} } from "@qadi/core";`;
+  return one.length <= 100 ? one : `${keyword} {\n${names.map((name) => `  ${name},`).join("\n")}\n} from "@qadi/core";`;
+};
+
+const fileText = (label: string, cases: ReadonlyArray<Case>, named: ReadonlyArray<ReadonlyArray<NamedHole>>): string => {
+  const imports: Imports = { core: new Set(), types: new Set(), expect: { used: false } };
+  const constants = named.flat().flatMap((hole) => [...standInLines(hole, imports), ""]);
+  const rendered = cases.flatMap((self, index) => [
+    ...(index === 0 ? [] : [""]),
+    ...caseLines(self, named[index] ?? [], imports),
+  ]);
   const catalogs = [
     ...new Set(
       cases.flatMap((self) =>
@@ -370,14 +510,17 @@ const fileText = (label: string, cases: ReadonlyArray<Case>): string => {
   ];
   const vitest = ["describe", ...(imports.expect.used ? ["expect"] : []), "it"].join(", ");
   const core = [...imports.core].sort();
+  const types = [...imports.types].sort();
   return [
     `import { ${vitest} } from "@effect/vitest";`,
     'import * as Effect from "effect/Effect";',
     'import * as Layer from "effect/Layer";',
     'import * as TestClock from "effect/testing/TestClock";',
-    ...(core.length === 0 ? [] : [coreImport(core)]),
+    ...(core.length === 0 ? [] : [coreImport("import", core)]),
+    ...(types.length === 0 ? [] : [coreImport("import type", types)]),
     ...catalogs,
     "",
+    ...constants,
     `describe(${stringLiteral(label)}, () => {`,
     ...rendered,
     "});",
@@ -409,13 +552,15 @@ const exported = (
   label: string,
   cases: ReadonlyArray<Case>,
   left: { readonly noExpectation: number; readonly unresolved: number },
-): ExportedTest =>
-  ExportedTest.Exported({
-    text: fileText(label, cases),
-    placeholders: [],
+): ExportedTest => {
+  const named = nameHoles(cases);
+  return ExportedTest.Exported({
+    text: fileText(label, cases, named),
+    placeholders: named.flat().map(({ name, path, kind, json }) => ({ name, path, kind, json })),
     left,
     reproduces: cases.every((self) => self.reproduces),
   });
+};
 
 const verdictWord: (expected: Expected) => string = Match.type<Expected>().pipe(
   Match.tagsExhaustive({
@@ -439,11 +584,17 @@ const decisionCase = Effect.fn("qadi.devtools.exportTest.decision")(function* (
   if (resource !== undefined && Result.isFailure(resource)) return refuse("Withheld");
   const encoded = yield* Effect.result(toJsonValue(record.policy));
   if (Result.isFailure(encoded)) return refuse("PolicyUnresolved");
-  const input: SimulationInput = {
+  const recorded: SimulationInput = {
     subject: { id: record.subjectId },
     ...(record.action === undefined ? {} : { action: record.action }),
     ...(resource === undefined ? {} : { resource: resource.success }),
   };
+  // What the record cannot give is a stand-in the run and the text share (ADR-QD-247).
+  const { input, holes } = filled(
+    recorded,
+    record.erased?.paths ?? [],
+    unseededByReplay.map(({ key }) => key),
+  );
   const simulated = yield* simulate(record.policy, input, { source: fixtures, clock: "deterministic" });
   const expected = expectedOf(outcome);
   const reproduces = holds(expected, simulated);
@@ -458,6 +609,7 @@ const decisionCase = Effect.fn("qadi.devtools.exportTest.decision")(function* (
         ? PolicyForm.Embedded({ json: encoded.success })
         : PolicyForm.Declared({ catalog, name: declared.name, hash: declared.hash }),
     input,
+    holes,
     expected,
     reproduces,
   };
@@ -478,6 +630,7 @@ const pinCase = Effect.fn("qadi.devtools.exportTest.pin")(function* (
     expected._tag === "Nothing"
       ? "This pin has no expectation, so the test only checks that its question can be evaluated."
       : `Pinned expectation: ${verdictWord(expected)}.`;
+  const { input, holes } = filled(pin.input, [], pin.unseeded ?? []);
   if (pin.policy._tag === "Named") {
     if (catalog === undefined) return refuse("PolicyUnresolved");
     // A named pin holds no body, so the dock cannot run it here and cannot say it reproduces.
@@ -486,7 +639,8 @@ const pinCase = Effect.fn("qadi.devtools.exportTest.pin")(function* (
         title,
         note,
         policy: PolicyForm.Declared({ catalog, name: pin.policy.name, hash: HASH.test(pin.policy.pinnedAt) ? pin.policy.pinnedAt : undefined }),
-        input: pin.input,
+        input,
+        holes,
         expected,
         reproduces: false,
       },
@@ -494,13 +648,14 @@ const pinCase = Effect.fn("qadi.devtools.exportTest.pin")(function* (
   }
   const encoded = yield* Effect.result(toJsonValue(pin.policy.policy));
   if (Result.isFailure(encoded)) return refuse("PolicyUnresolved");
-  const simulated = yield* simulate(pin.policy.policy, pin.input, { source: fixtures, clock: "deterministic" });
+  const simulated = yield* simulate(pin.policy.policy, input, { source: fixtures, clock: "deterministic" });
   return Result.succeed({
     self: {
       title,
       note,
       policy: PolicyForm.Embedded({ json: encoded.success }),
-      input: pin.input,
+      input,
+      holes,
       expected,
       reproduces: holds(expected, simulated),
     },

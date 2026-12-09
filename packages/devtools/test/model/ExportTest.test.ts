@@ -8,6 +8,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import {
+  ResourceRedaction,
+  StoredRecord,
   eq,
   hasAction,
   hasAttribute,
@@ -19,6 +21,9 @@ import {
   obliged,
   gte,
   policyHashOf,
+  redactRecord,
+  redaction,
+  subjectId,
   Withheld,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
@@ -26,6 +31,7 @@ import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import type { ExportedTest } from "../../src/model/ExportTest.ts";
 import type { Pin } from "../../src/model/Pins.ts";
 import { simulate } from "../../src/model/Simulation.ts";
+import type { SimulationField } from "../../src/model/SimulationFields.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { decisionRecord, failedRecord, obligationRecord } from "../helpers.ts";
 import { canRead, partsOf, pinOf } from "../pinSessionFixtures.ts";
@@ -302,6 +308,76 @@ describe("exportTest catalog form", () => {
       });
       assert.isTrue(answer._tag === "Exported" && !answer.reproduces);
       assert.include(textOf(answer), 'newsroomCatalog.resolve(newsroomCatalog.ref("canRead"))');
+    }),
+  );
+});
+
+/**
+ * A logged allow of `policy` over `resource`, as a sink with `kept` as its allowlist delivers it: the
+ * record is projected by core's own `redactRecord`, so what the entry holds is what that audience sees.
+ */
+const projectedEntry = (policy: Policy, resource: Record<string, unknown>, kept: ReadonlyArray<string>) => {
+  const stored = decisionRecord({ policy, subjectId: "alice", action: "read", resource });
+  const projected = redactRecord(redaction({ resource: ResourceRedaction.Paths({ paths: kept }) }), stored.record);
+  return entryOf(new StoredRecord({ environment: "Server", record: projected }));
+};
+
+describe("exportTest placeholders", () => {
+  const ownedBySubject = hasResourceAttribute("owner", eq(subjectId()));
+
+  it.effect("an erased resource field is a named stand-in and the case that cannot reproduce is skipped", () =>
+    Effect.gen(function* () {
+      const answer = yield* exportDecision(projectedEntry(ownedBySubject, { owner: "ZQOWNER", title: "t" }, ["title"]));
+      assert.strictEqual(answer._tag, "Exported");
+      if (answer._tag !== "Exported") return;
+      assert.include(answer.text, 'const stand_in_1: string = "";');
+      assert.include(answer.text, '// "resource.owner" (Erased): replace with the real value.');
+      assert.include(answer.text, "owner: stand_in_1,");
+      assert.include(answer.text, "it.effect.skip(");
+      assert.include(answer.text, "// fill in stand_in_1, stand_in_2");
+      assert.isFalse(answer.reproduces);
+      assert.notInclude(answer.text, "ZQOWNER");
+      assert.deepStrictEqual(answer.placeholders[0], { name: "stand_in_1", path: "resource.owner", kind: "Erased", json: "" });
+      assert.deepStrictEqual(forbiddenIn(answer.text), []);
+    }),
+  );
+
+  it.effect("a log row's unseeded fields follow the erased ones, each named in order and typed by its form", () =>
+    Effect.gen(function* () {
+      const answer = yield* exportDecision(yield* loggedOf(not(hasRole("suspended"))));
+      assert.strictEqual(answer._tag, "Exported");
+      if (answer._tag !== "Exported") return;
+      assert.deepStrictEqual(
+        answer.placeholders.map(({ name, path, kind }) => `${name} ${path} ${kind}`),
+        [
+          "stand_in_1 subject.roles Unseeded",
+          "stand_in_2 subject.permissions Unseeded",
+          "stand_in_3 subject.attributes Unseeded",
+          "stand_in_4 ports.attributes Unseeded",
+          "stand_in_5 ports.relationships Unseeded",
+          "stand_in_6 ports.history Unseeded",
+          "stand_in_7 ports.signatures Unseeded",
+        ],
+      );
+      assert.include(answer.text, "const stand_in_1: ReadonlyArray<string> = [];");
+      assert.include(answer.text, "const stand_in_2: ReadonlyArray<PermissionKey> = [];");
+      assert.include(answer.text, "roles: stand_in_1,");
+      assert.include(answer.text, "AttributeResolver: attributeResolverFromRecord(stand_in_4),");
+      assert.include(answer.text, "(Unseeded): replace with the real value.");
+      assert.isTrue(answer.reproduces);
+    }),
+  );
+
+  it.effect("a field the question already holds is seeded and gets no placeholder", () =>
+    Effect.gen(function* () {
+      const unseeded: ReadonlyArray<SimulationField> = ["permissions", "roles"];
+      const held = pinOf(1, partsOf(canRead, undefined, { subject: { id: "alice", permissions: ["doc:read"] }, action: "read" }));
+      const pin = { ...asserted(held, "Allow"), unseeded };
+      const answer = yield* exportTest(ExportSource.Pin({ pin }));
+      assert.strictEqual(answer._tag, "Exported");
+      if (answer._tag !== "Exported") return;
+      assert.deepStrictEqual(answer.placeholders.map(({ path }) => path), ["subject.roles"]);
+      assert.include(answer.text, 'permissions: [\n          "doc:read",\n        ]');
     }),
   );
 });
