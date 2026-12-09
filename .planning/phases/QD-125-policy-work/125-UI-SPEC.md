@@ -258,7 +258,7 @@ The voice is 122's: plain, cause first, one fix, no marketing, no exclamation ma
 | Badge line | the state tag: `ALLOW`, `DENY`, `ERROR`, `PENDING` or `UNRESOLVED`. Then, when asserted, `✓ ok` or `! fail`. Then, with a draft, the tag `draft`, the draft's state tag and its `ok` / `fail`. |
 | Allowed with fields or obligations | `exposing only {fields}` · `with obligations {kinds}` (muted, after the tag) |
 | Failed | `! failed: {error tag}. A failure is not a denial.` (warn). The assertion is `! fail` when an expectation is set, never `ok` for an expected `Deny`. |
-| Unresolved, named policy unknown | `No catalogue or log entry names {name} yet, so this pin cannot run.` |
+| Unresolved, named policy unknown | `The host's catalogue declares no policy named {name}, so this pin cannot run.` |
 | Unresolved, inline body no longer decodes | `This pin's policy no longer decodes: {reason}.` |
 | Unresolved, cannot run | `This pin cannot run: {reason}.` (for example `it has no action`) |
 | Pinned from a live or snapshot run (muted) | `Pinned from a {live / snapshot} run: the form's fixtures are pinned, not the answers that run captured.` |

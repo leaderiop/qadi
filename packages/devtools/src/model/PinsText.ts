@@ -155,7 +155,7 @@ const allowedDetail = (badge: PinBadge): string | undefined => {
 
 const unresolved: (reason: PinUnresolvedReason) => string = Match.type<PinUnresolvedReason>().pipe(
   Match.tagsExhaustive({
-    UnknownName: ({ name }) => `No catalogue or log entry names ${name} yet, so this pin cannot run.`,
+    UnknownName: ({ name }) => `The host's catalogue declares no policy named ${name}, so this pin cannot run.`,
     Undecodable: ({ detail }) => `This pin's policy no longer decodes: ${detail}.`,
     CannotRun: ({ detail }) => `This pin cannot run: ${detail}.`,
   }),

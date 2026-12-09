@@ -121,7 +121,7 @@ describe("a pin's badge line", () => {
   it("an unresolved pin says why it was not run, one sentence per reason", () => {
     assert.strictEqual(
       pinsText.unresolved(PinUnresolvedReason.UnknownName({ name: "documents" })),
-      "No catalogue or log entry names documents yet, so this pin cannot run.",
+      "The host's catalogue declares no policy named documents, so this pin cannot run.",
     );
     assert.strictEqual(
       pinsText.unresolved(PinUnresolvedReason.Undecodable({ detail: "a tag is missing" })),
