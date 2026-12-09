@@ -43,6 +43,7 @@ import type { SimulationField } from "../../src/model/SimulationFields.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { allow, decisionRecord, failedRecord, obligationRecord } from "../helpers.ts";
 import { canRead, partsOf, pinOf } from "../pinSessionFixtures.ts";
+import { GOLDENS, exportOf } from "../exported/cases.ts";
 import { newsroomCatalog, notSuspended } from "../exported/catalog.ts";
 import { entryOf } from "../simulationFixtures.ts";
 
@@ -329,6 +330,24 @@ describe("exportTest catalog form", () => {
       for (const ref of ["notSuspended", "#12345678", "notSuspended#xyz"]) {
         const answer = yield* exportTest(ExportSource.Decision({ entry: named(ref) }), { catalog: CATALOG });
         assert.include(textOf(answer), "fromJsonValue(");
+      }
+    }),
+  );
+
+  it.effect("no name any golden imports from core is usable as a catalog name: it would be imported twice", () =>
+    Effect.gen(function* () {
+      const imported = new Set<string>();
+      for (const golden of GOLDENS) {
+        for (const [, list = ""] of textOf(yield* exportOf(golden)).matchAll(/import (?:type )?\{([^}]*)\} from "@qadi\/core";/g)) {
+          for (const name of list.split(",")) if (name.trim() !== "") imported.add(name.trim());
+        }
+      }
+      // The port doubles and the five ports' own names come only with a failing port or a port's fixture.
+      assert.isAbove(imported.size, 20);
+      const pin = pinOf(1, partsOf(canRead, undefined));
+      for (const exportName of imported) {
+        const answer = yield* exportTest(ExportSource.Pin({ pin }), { catalog: { module: "./catalog.ts", exportName } });
+        assert.deepStrictEqual(answer, { _tag: "NotExportable", reason: "CatalogNameNotIdentifier" }, exportName);
       }
     }),
   );

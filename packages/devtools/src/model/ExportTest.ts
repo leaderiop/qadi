@@ -170,35 +170,6 @@ const jsonLiteral = (value: unknown, depth: number): string => {
 };
 
 // ---------------------------------------------------------------------------
-// The catalog name
-// ---------------------------------------------------------------------------
-
-/**
- * Names the text cannot import a catalog as: the reserved words, and every name the template itself
- * binds, because an import under one of those would shadow it and the file would not run.
- */
-const UNUSABLE_NAMES: ReadonlySet<string> = new Set([
-  "arguments", "await", "break", "case", "catch", "class", "const", "continue", "debugger", "default",
-  "delete", "do", "else", "enum", "eval", "export", "extends", "false", "finally", "for", "function", "if",
-  "implements", "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private",
-  "protected", "public", "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof",
-  "var", "void", "while", "with", "yield",
-  // What the template binds.
-  "Effect", "Layer", "TestClock", "describe", "expect", "it", "decision", "failure", "policy", "ports", "subject",
-  "AttributeResolverNone", "CustomPredicateNone", "DecisionHistoryUnknown", "RelationshipResolverNever",
-  "SignatureHistoryNone", "attributeResolverFromRecord", "decisionHistoryFromEvents",
-  "relationshipResolverFromEdges", "signatureHistoryFromSignatures", "currentSubjectLayer", "evaluate",
-  "evaluationEnvironment", "fromJsonValue", "isAllowed", "makeSubject", "mergePorts",
-]);
-
-/** The names the stand-in constants take; an import under one would shadow it. */
-const STAND_IN_NAME = /^stand_in_\d+$/;
-
-/** One identifier, and not a name the template or the language already uses. */
-const usableExportName = (name: string): boolean =>
-  BARE_KEY.test(name) && !UNUSABLE_NAMES.has(name) && !STAND_IN_NAME.test(name);
-
-// ---------------------------------------------------------------------------
 // What a case asserts
 // ---------------------------------------------------------------------------
 
@@ -420,6 +391,43 @@ const PORT_FAILURES: {
   CustomPredicate: { error: "CustomPredicateError", description: "customPredicatePort", field: undefined },
   SignatureHistory: { error: "SignatureHistoryUnavailable", description: "signatureHistoryPort", field: "signatures" },
 };
+
+// The catalog name: placed after the tables it reads, which it derives from at module load.
+
+/** The words of the language a catalog cannot be imported as. */
+const RESERVED_WORDS = [
+  "arguments", "await", "break", "case", "catch", "class", "const", "continue", "debugger", "default",
+  "delete", "do", "else", "enum", "eval", "export", "extends", "false", "finally", "for", "function", "if",
+  "implements", "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private",
+  "protected", "public", "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof",
+  "var", "void", "while", "with", "yield",
+];
+
+/**
+ * Names the text cannot import a catalog as: the reserved words, and every name the template itself binds or
+ * imports, because an import under one of those would shadow or repeat it and the file would not run.
+ *
+ * The port names and the stand-in types are read from the tables the template imports them from, so a port or
+ * a stand-in added there is covered; the rest are the template's own, and a test reads every golden's imports
+ * to show none is missing.
+ */
+const UNUSABLE_NAMES: ReadonlySet<string> = new Set([
+  ...RESERVED_WORDS,
+  // What the template binds.
+  "Effect", "Layer", "TestClock", "describe", "expect", "it", "decision", "failure", "policy", "ports", "subject",
+  // What it imports from `@qadi/core` whatever the port or the stand-in.
+  "PortReply", "scriptedPort", "currentSubjectLayer", "evaluate", "evaluationEnvironment", "fromJsonValue",
+  "isAllowed", "makeSubject", "mergePorts",
+  ...PORT_ORDER.flatMap((port) => [PORTS[port].none.name, FIXTURE_NAMES[port], PORT_FAILURES[port].description]),
+  ...Object.values(STAND_INS).flatMap(({ types }) => types),
+]);
+
+/** The names the stand-in constants take; an import under one would shadow it. */
+const STAND_IN_NAME = /^stand_in_\d+$/;
+
+/** One identifier, and not a name the template or the language already uses. */
+const usableExportName = (name: string): boolean =>
+  BARE_KEY.test(name) && !UNUSABLE_NAMES.has(name) && !STAND_IN_NAME.test(name);
 
 /** The port whose failure raises `tag`, if it is one of the five port errors. */
 const failingPortOf = (tag: string): PortName | undefined => PORT_ORDER.find((port) => PORT_FAILURES[port].error === tag);
