@@ -10,7 +10,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
-import { GapCount, hasPermission, NO_DROPS, permission, role } from "@qadi/core";
+import { anyOf, GapCount, hasPermission, hasRole, labeled, NO_DROPS, permission, role, toJson } from "@qadi/core";
 import type { Policy, StoredRecord } from "@qadi/core";
 import { dockModelOf } from "../builtFeeds.ts";
 import { logOf } from "../dockModelFixtures.ts";
@@ -554,6 +554,34 @@ describe("the model's bounds", () => {
       const rows = model.bounds.getSnapshot();
       assert.deepStrictEqual(rows.timeline, StoreBound.Ring({ capacity: 200, occupancy: 3 }));
       assert.deepStrictEqual(rows.pairIndex, StoreBound.Ring({ capacity: 200, occupancy: 5 }));
+    }),
+  );
+  it.effect("DVMOD-03 the policy diff row is a ring of the question bound: nothing while there is nothing to compare, the plan's candidates once a draft is planned", () =>
+    Effect.gen(function* () {
+      const loaded: Policy = labeled("docs.edit", hasRole("editor"));
+      const widened: Policy = labeled("docs.edit", anyOf([hasRole("editor"), hasRole("contractor")]));
+      const model = yield* makeDockModel();
+      model.configure({ catalogue: { policies: { docsEdit: loaded } } });
+      assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 }));
+
+      // Each pin asks its own question and one weakening of it, so fifteen pins plan thirty questions.
+      for (let index = 0; index < 15; index += 1) {
+        model.simulation.choosePolicy(loaded);
+        model.simulation.edit({ subject: { id: `user-${index}`, roles: ["contractor"] }, action: "read" });
+        model.pins.pinSimulator();
+      }
+      model.explorer.editJson(Effect.runSync(toJson(widened)));
+      model.explorer.load();
+      yield* settleTurns;
+
+      const state = model.policyDiff.getSnapshot();
+      if (state._tag !== "Planned") throw new Error(`expected Planned, read ${state._tag}`);
+      assert.strictEqual(state.plan.candidates, 30);
+      assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 30 }));
+
+      model.explorer.choose(loaded);
+      yield* settleTurns;
+      assert.deepStrictEqual(model.bounds.getSnapshot().policyDiff, StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 }));
     }),
   );
 });
