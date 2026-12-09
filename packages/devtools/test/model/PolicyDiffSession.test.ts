@@ -21,6 +21,7 @@ import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import type { Timeline } from "../../src/model/Timeline.ts";
 import { settleTurns } from "../helpers.ts";
 import { memoryStorage, partsOf } from "../pinSessionFixtures.ts";
+import { entriesOf, recorded } from "../replayFixtures.ts";
 import { sighting } from "../simulationFixtures.ts";
 
 const loaded: Policy = labeled("docs.edit", hasRole("editor"));
@@ -258,6 +259,11 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
         partial.limits.find((limit) => limit._tag === "QuestionsOnly"),
         { _tag: "QuestionsOnly", evaluated: 50, candidates: cancelled.total },
       );
+      // The partial reading keeps every limit of the run, with no `Omitted` while the bound left nothing out.
+      assert.deepStrictEqual(
+        partial.limits.map((limit) => limit._tag),
+        ["QuestionsOnly", "StrengtheningWithheld", "ClockFixed"],
+      );
       // The run's first chunk and the partial reading's own are the only frames: nothing went on after the stop.
       assert.isAtMost(frames, 2);
     }));
@@ -299,6 +305,85 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
       assert.strictEqual(session.getSnapshot()._tag, "RunFailed");
       assert.deepStrictEqual(seen.filter((tag) => tag.startsWith("Running 0")).length, 2);
       assert.isFalse(seen.includes("Done"));
+    }));
+
+  it.effect("run while a run is in flight, and stop once the run is over, change nothing", () =>
+    Effect.gen(function* () {
+      const latch = yield* Deferred.make<void>();
+      const { session, explorer, pins } = yield* rig([sighting(loaded)], { frame: Deferred.await(latch) });
+      pinSubjects(pins, 120, ["contractor"]);
+      drafting(explorer, widened);
+
+      session.run();
+      yield* until(session, (state) => state._tag === "Running" && state.done === 50);
+      const running = session.getSnapshot();
+      session.run();
+      assert.strictEqual(session.getSnapshot(), running);
+
+      yield* Deferred.succeed(latch, undefined);
+      yield* until(session, (state) => state._tag === "Done");
+      const done = session.getSnapshot();
+      session.stop();
+      assert.strictEqual(session.getSnapshot(), done);
+    }));
+
+  it.effect("a cancelled run keeps the questions the bound left out in its partial limits", () =>
+    Effect.gen(function* () {
+      const latch = yield* Deferred.make<void>();
+      const { session, explorer, pins, timeline } = yield* rig([sighting(loaded)], { frame: Deferred.await(latch) });
+      pinSubjects(pins, 200, ["contractor"]);
+      const records = yield* Effect.forEach(Array.from({ length: 320 }, (_, index) => index), (index) =>
+        recorded(loaded, { subject: { id: `rec-${index}`, roles: ["editor"] }, action: "read" }, { evaluationId: `ev-${index}`, at: index }),
+      );
+      timeline.set({ entries: entriesOf(records), capacity: 500 });
+      drafting(explorer, widened);
+      const omitted = planned(session.getSnapshot()).plan.omitted;
+      assert.isAbove(omitted, 0);
+
+      session.run();
+      yield* until(session, (state) => state._tag === "Running" && state.done === 50);
+      session.stop();
+      yield* Deferred.succeed(latch, undefined);
+      yield* until(session, (state) => state._tag === "Cancelled" && state.partial !== undefined);
+      const settled = session.getSnapshot();
+      const partial = settled._tag === "Cancelled" ? settled.partial : undefined;
+      assert.deepStrictEqual(
+        partial?.limits.find((limit) => limit._tag === "Omitted"),
+        { _tag: "Omitted", omitted, bound: 500 },
+      );
+    }));
+
+  it.effect("a draft edited after a stop returns to the plan, and the partial rows that land late are not shown", () =>
+    Effect.gen(function* () {
+      const latch = yield* Deferred.make<void>();
+      const { session, explorer, pins } = yield* rig([sighting(loaded)], { frame: Deferred.await(latch) });
+      pinSubjects(pins, 120, ["contractor"]);
+      drafting(explorer, widened);
+
+      session.run();
+      yield* until(session, (state) => state._tag === "Running" && state.done === 50);
+      session.stop();
+      drafting(explorer, another);
+      assert.strictEqual(session.getSnapshot()._tag, "Planned");
+
+      yield* Deferred.succeed(latch, undefined);
+      yield* settleTurns;
+      assert.strictEqual(session.getSnapshot()._tag, "Planned");
+    }));
+
+  it.effect("a notification that moved nothing leaves the very snapshot it had", () =>
+    Effect.gen(function* () {
+      const { session, explorer, pins, rail, timeline, grant } = yield* rig([sighting(loaded)]);
+      pins.pin(partsOf(loaded, undefined, carol));
+      drafting(explorer, widened);
+      const before = session.getSnapshot();
+
+      timeline.set({ ...timeline.getSnapshot() });
+      assert.strictEqual(session.getSnapshot(), before);
+      grant.set(RemediesGrant.NotGranted());
+      assert.strictEqual(session.getSnapshot(), before);
+      rail.set([...rail.getSnapshot()]);
+      assert.strictEqual(session.getSnapshot(), before);
     }));
 });
 

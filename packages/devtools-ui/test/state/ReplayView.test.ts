@@ -315,3 +315,65 @@ describe("the flips", () => {
     expect(layout.flips?.omitted).toBeUndefined();
   });
 });
+
+describe("the scope lines carry their ids and tones, and a state that runs or ends is no warning", () => {
+  const tones = (layout: ReplayLayout) => (layout.scope?.lines ?? []).map(({ id, warn }) => [id, warn]);
+
+  it("a report's lines are the replayed line, the drops, the other revisions and the retention, none a warning while nothing was lost", () => {
+    const layout = layoutOf(ImpactReplayState.Done({ report: reportOf({ plan: planOf(3, [], 2) }), scope }));
+    expect(tones(layout)).toEqual([["replayed-Server", false], ["drops", false], ["other-revisions", false], ["retention", false]]);
+    expect(layout.scope?.lines[2]?.text).toBe(impactReplayText.scope.otherRevisions(2, "docs.edit"));
+    expect(layout.scope?.lines[3]?.text).toBe(impactReplayText.scope.retention(500));
+  });
+
+  it("a report with no environment row states one replayed line for the calibration with no window and no environment", () => {
+    const layout = layoutOf(ImpactReplayState.Done({ report: reportOf({ byEnvironment: [] }), scope }));
+    expect(layout.scope?.lines[0]).toEqual({
+      id: "replayed-",
+      text: impactReplayText.scope.replayed({ replayed: 3, of: 3, name: "docs.edit", hash: "3fa2c1d0" }),
+      warn: false,
+    });
+  });
+
+  it("an environment states its window only when it replayed something and both ends are known", () => {
+    const line = (row: ImpactReplayReport["byEnvironment"][number]) =>
+      layoutOf(ImpactReplayState.Done({ report: reportOf({ byEnvironment: [row] }), scope })).scope?.lines[0]?.text;
+    const bare = impactReplayText.scope.replayed({ replayed: 3, of: 3, name: "docs.edit", hash: "3fa2c1d0" });
+    expect(line({ environment: "Server", of: 3, replayed: 0, first: 1_000, last: 3_000 })).not.toContain(":");
+    expect(line({ environment: "Server", of: 3, replayed: 3, first: undefined, last: 3_000 })).toBe(bare);
+    expect(line({ environment: "Server", of: 3, replayed: 3, first: 1_000, last: undefined })).toBe(bare);
+    expect(line({ environment: "Server", of: 3, replayed: 3, first: 1_000, last: 3_000 })).not.toBe(bare);
+  });
+
+  it("an unreplayable reason is not a warning, and the failed disclosure is", () => {
+    const done = ImpactReplayState.Done({
+      report: reportOf({ unreplayable: [{ reason: "Withheld", evaluationIds: ["ev-a"] }], failed: ["ev-f"] }),
+      scope,
+    });
+    const layout = layoutOf(done);
+    expect(layout.scope?.unreplayable?.reasons.map(({ warn }) => warn)).toEqual([false]);
+    expect(layout.scope?.failed?.warn).toBe(true);
+  });
+
+  it("a replay that is running, planned, stopped or done states no warning, and Done offers a run and no stop", () => {
+    const cancelled = layoutOf(
+      ImpactReplayState.Cancelled({ plan: planOf(120), scope, pass: "replay", done: 25, total: 90, partial: { calibrated: 90, replayed: 25 } }),
+    );
+    expect(cancelled.run?.status?.warn).toBe(false);
+    expect(cancelled.run?.stop).toBeUndefined();
+    expect(cancelled.run?.run).toEqual({ text: dockText.replay.run, disabled: false });
+    expect(tones(cancelled).every(([, warn]) => warn === false)).toBe(true);
+    const done = layoutOf(ImpactReplayState.Done({ report: reportOf(), scope }));
+    expect(done.run).toEqual({ run: { text: dockText.replay.run, disabled: false }, stop: undefined, status: undefined });
+    const failed = layoutOf(ImpactReplayState.RunFailed({ plan: planOf(3), scope, error: "Defect" }));
+    expect(failed.run?.run.disabled).toBe(false);
+    expect(failed.run?.status?.warn).toBe(true);
+  });
+
+  it("a flip whose record the plan no longer holds is named from its own verdicts, with no action and no resource", () => {
+    const layout = layoutOf(ImpactReplayState.Done({ report: reportOf({ changed: 1, flips: [flipOf("ev-gone")] }), scope }));
+    const question = layout.flips?.rows[0]?.question;
+    expect(question).toContain("no action");
+    expect(question).toContain("no resource");
+  });
+});

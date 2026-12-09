@@ -6,10 +6,11 @@
  */
 import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vitest";
-import { anyOf, hasRelationship, hasRole, labeled } from "@qadi/core";
+import { anyOf, hasRelationship, hasRole, labeled, obligation, obliged } from "@qadi/core";
 import type { Policy } from "@qadi/core";
-import { DiffBase, DiffLimit, PolicyDiff, PolicyDiffState, dockText, policyDiff, policyDiffPlan, policyDiffText } from "@qadi/devtools";
+import { DiffBase, DiffLimit, FAILURE_IS_NOT_A_DENIAL, PolicyDiff, PolicyDiffState, dockText, policyDiff, policyDiffPlan, policyDiffText } from "@qadi/devtools";
 import type { DiffQuestion, DiffResult, QuestionSources } from "@qadi/devtools";
+import { Explanation } from "../../src/state/ChangesSession.ts";
 import { diffView, noDiffViewState, toggled } from "../../src/state/DiffView.ts";
 import type { DiffContext, DiffViewState } from "../../src/state/DiffView.ts";
 
@@ -288,5 +289,54 @@ describe("toggled", () => {
   it("adds a key that was absent and removes one that was there", () => {
     expect(toggled(["a"], "b")).toEqual(["a", "b"]);
     expect(toggled(["a", "b"], "a")).toEqual(["b"]);
+  });
+});
+
+describe("a row of the field and duty classes is led by what changed, and a pair listed twice says so", () => {
+  const seeing = (fields: ReadonlyArray<string>): Policy => hasRole("editor", { fields });
+  const erin = asking("erin", "editor");
+  const rowsOf = async (from: Policy, to: Policy, direction: 0 | 1) => {
+    const diff = await diffOf(from, to, [erin]);
+    return view(PolicyDiffState.Done({ base: draftBase, diff }), noDiffViewState, { compared: { loaded: from, draft: to }, granted: true }).result?.sections[direction]?.rows ?? [];
+  };
+
+  it("a draft that shows more fields names the fields it shows, and one that shows fewer names the fields left", async () => {
+    const [more] = await rowsOf(seeing(["title"]), seeing(["title", "body"]), 0);
+    expect(more?.lead).toContain("title, body");
+    const [fewer] = await rowsOf(seeing(["title", "body"]), seeing(["title"]), 1);
+    expect(fewer?.lead).toContain("title");
+    expect(fewer?.lead).not.toContain("body");
+  });
+
+  it("a draft that shows nothing and one that shows everything are worded as no fields and all fields", async () => {
+    const [none] = await rowsOf(seeing(["title"]), seeing([]), 1);
+    expect(none?.lead).toContain("no fields");
+    const [all] = await rowsOf(seeing(["title"]), hasRole("editor"), 0);
+    expect(all?.lead).toContain("all fields");
+  });
+
+  it("a duty that was dropped is named in the widening and one that was added in the narrowing", async () => {
+    const owing = obliged(obligation("audit", { level: 1 }), hasRole("editor"));
+    const [dropped] = await rowsOf(owing, hasRole("editor"), 0);
+    expect(dropped?.lead).toContain("audit");
+    const [added] = await rowsOf(hasRole("editor"), owing, 1);
+    expect(added?.lead).toContain("audit");
+  });
+
+  it("a pair with incomparable fields is listed in both lists and each row says the other list holds it too", async () => {
+    const [widening] = await rowsOf(seeing(["a", "b"]), seeing(["b", "c"]), 0);
+    const [narrowing] = await rowsOf(seeing(["a", "b"]), seeing(["b", "c"]), 1);
+    expect(widening?.note).toBe(policyDiffText.incomparable);
+    expect(narrowing?.note).toBe(policyDiffText.incomparable);
+    const [plain] = await rowsOf(seeing(["title"]), seeing(["title", "body"]), 0);
+    expect(plain?.note).toBeUndefined();
+  });
+
+  it("a failed side opens to the sentence that a failure is not a denial, not to a tree", async () => {
+    const failing: Policy = labeled("docs.edit", hasRelationship("blocked"));
+    const diff = await diffOf(failing, widened, [asking("carol", "contractor")]);
+    const closed = view(PolicyDiffState.Done({ base: draftBase, diff })).result?.sections[2]?.rows[0];
+    const open = view(PolicyDiffState.Done({ base: draftBase, diff }), { ...noDiffViewState, explanations: [closed?.key ?? ""] }).result?.sections[2]?.rows[0];
+    expect(open?.explanations.columns?.[0]?.explanation).toEqual(Explanation.Note({ text: FAILURE_IS_NOT_A_DENIAL }));
   });
 });

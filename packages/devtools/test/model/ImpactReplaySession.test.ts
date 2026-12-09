@@ -302,3 +302,46 @@ describe("a stopped run states how far it got, and is partial", () => {
     }),
   );
 });
+
+describe("a run that ends on a defect, a second run, and a notification that moves nothing", () => {
+  it.effect("a run that dies is RunFailed with its plan and scope, never a result, and an edit of the draft plans it again", () =>
+    Effect.gen(function* () {
+      const { session, explorer } = yield* rig(yield* threeRecords, { frame: Effect.die("the frame died") });
+      drafting(explorer, withoutOwner);
+
+      session.run();
+      yield* until(session, (state) => state._tag === "RunFailed");
+      const failed = is(session.getSnapshot(), "RunFailed");
+      assert.strictEqual(failed.error, "Defect");
+      assert.strictEqual(failed.plan.records, 3);
+      assert.strictEqual(failed.scope.retained, 500);
+
+      drafting(explorer, withoutEditor);
+      assert.strictEqual(session.getSnapshot()._tag, "Planned");
+    }));
+
+  it.effect("run while a run is in flight changes nothing: the progress it stated stays", () =>
+    Effect.gen(function* () {
+      const latch = yield* Deferred.make<void>();
+      const { session, explorer } = yield* rig(yield* threeRecords, { frame: Deferred.await(latch) });
+      drafting(explorer, withoutOwner);
+
+      session.run();
+      yield* until(session, (state) => state._tag === "Calibrating" && state.done === 3);
+      const before = session.getSnapshot();
+      session.run();
+      assert.strictEqual(session.getSnapshot(), before);
+    }));
+
+  it.effect("a timeline or a ledger that moved to an equal value leaves the very snapshot it had", () =>
+    Effect.gen(function* () {
+      const { session, explorer, timeline, drops } = yield* rig(yield* threeRecords);
+      drafting(explorer, withoutOwner);
+      const planned = session.getSnapshot();
+
+      drops.set({ ...NO_LEDGER });
+      assert.strictEqual(session.getSnapshot(), planned);
+      timeline.set({ ...timeline.getSnapshot() });
+      assert.strictEqual(session.getSnapshot(), planned);
+    }));
+});
