@@ -241,12 +241,61 @@ describe("a result", () => {
   });
 });
 
+describe("a witness names its subject by what its question did to it", () => {
+  const contractor = { roles: ["contractor"] };
+  const witnessOf = async (question: DiffQuestion): Promise<string | undefined> => {
+    const diff = await diffOf(loaded, widened, [question]);
+    const layout = view(PolicyDiffState.Done({ base: draftBase, diff }));
+    return layout.result?.sections[0]?.rows[0]?.witness;
+  };
+
+  it("a weakening is the subject without the grant it dropped, never the subject itself", async () => {
+    const question: DiffQuestion = {
+      from: "Weakening",
+      of: "Pin",
+      edit: "without role editor",
+      subjectId: "omar",
+      input: { subject: { id: "omar", ...contractor }, action: "read" },
+    };
+    expect(await witnessOf(question)).toBe(
+      "Witness: omar without role editor · read · no resource: denied under the loaded policy, allowed under the draft.",
+    );
+  });
+
+  it("a synthesised question built on a known subject names it with the grants added, and an empty one names none", async () => {
+    const onKnown: DiffQuestion = {
+      from: "Synthesised",
+      of: "Pin",
+      grants: ["with role contractor"],
+      subjectId: "omar",
+      input: { subject: { id: "omar", ...contractor }, action: "read" },
+    };
+    expect(await witnessOf(onKnown)).toContain("Witness: omar with role contractor · read");
+    const onEmpty: DiffQuestion = { ...onKnown, of: undefined, subjectId: "synthesised" };
+    expect(await witnessOf(onEmpty)).toContain("Witness: any subject holding role contractor · read");
+  });
+
+  it("the affected line names the same phrase", async () => {
+    const question: DiffQuestion = {
+      from: "Weakening",
+      of: "Pin",
+      edit: "without role editor",
+      subjectId: "omar",
+      input: { subject: { id: "omar", ...contractor }, action: "read" },
+    };
+    const diff = await diffOf(loaded, widened, [question]);
+    const row = view(PolicyDiffState.Done({ base: draftBase, diff })).result?.sections[0]?.rows[0];
+    expect(row?.affected?.text).toBe("Reaches omar without role editor (pin).");
+  });
+});
+
 describe("a viewer without the remedies grant is shown no synthesised subject and no synthesised clause", () => {
   it("the questions line drops its clause, and a synthesised subject is not named", async () => {
     const synthesised: DiffQuestion = {
       from: "Synthesised",
       subjectId: "synthesised",
       grants: ["with role contractor"],
+      of: undefined,
       input: { subject: { id: "synthesised", roles: ["contractor"] }, action: "read" },
     };
     const diff = await diffOf(loaded, widened, [asking("carol", "contractor"), synthesised]);

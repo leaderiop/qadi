@@ -19,11 +19,12 @@ import type { EvaluationOutcome } from "@qadi/core";
 import { dockText } from "./DockText.ts";
 import type { DraftOrigin } from "./ExplorerSession.ts";
 import type { ChangeKind } from "./OutcomeChange.ts";
-import { DIFF_QUESTION_BOUND } from "./PolicyDiff.ts";
+import { DIFF_QUESTION_BOUND, affectedOf } from "./PolicyDiff.ts";
 import type {
   AffectedSubject,
   DiffFailure,
   DiffLimit,
+  DiffQuestion,
   KnownOrigin,
   PolicyDiffPlan,
   StructuralChange,
@@ -95,6 +96,13 @@ export interface PolicyDiffText {
   readonly lead: (direction: "Widening" | "Narrowing", kind: ChangeKind, parts: LeadParts) => string;
   /** The note of a row listed in both lists because two field sets differ both ways. */
   readonly incomparable: string;
+  /**
+   * Who a question is, in one phrase: the subject's id, then what was done to it. A weakening reads `omar without role
+   * editor`, a synthesised question on a known subject `omar with role reader`, and one on the empty subject `any
+   * subject holding role reader`. The witness, the failure rows and the affected line all name a subject by this
+   * phrase, so a row never names a subject its question did not ask about.
+   */
+  readonly subject: (question: DiffQuestion) => string;
   /** Who a row reaches, eight names and `and {n} more` unless `expanded`. */
   readonly affected: (subjects: ReadonlyArray<AffectedSubject>, expanded?: boolean) => string;
   readonly witness: (question: QuestionParts, loaded: EvaluationOutcome, draft: EvaluationOutcome) => string;
@@ -188,11 +196,23 @@ const LEADS: {
 const grantsOf = (grants: ReadonlyArray<string>): string =>
   grants.map((grant) => grant.replace(/^with /, "")).join(" and ");
 
-const subjectWords: (subject: AffectedSubject) => string = Match.type<AffectedSubject>().pipe(
+/** The phrase one reached subject is named by, without where it came from. */
+const phraseOf: (subject: AffectedSubject) => string = Match.type<AffectedSubject>().pipe(
   Match.tagsExhaustive({
-    Known: ({ subjectId, from }) => `${subjectId} (${ORIGIN[from]})`,
-    Synthesised: ({ grants }) => `any subject holding ${grantsOf(grants)}`,
+    Known: ({ subjectId, edit }) => (edit === undefined ? subjectId : `${subjectId} ${edit}`),
+    Synthesised: ({ subjectId, grants }) =>
+      subjectId === undefined ? `any subject holding ${grantsOf(grants)}` : `${subjectId} with ${grantsOf(grants)}`,
   }),
+);
+
+const subject: PolicyDiffText["subject"] = (question) => phraseOf(affectedOf(question));
+
+/** A listed subject: its phrase, and for a known one the part of the dock that asked it. */
+const subjectWords: (subject: AffectedSubject) => string = Match.type<AffectedSubject>().pipe(
+  Match.tags({
+    Known: (known) => `${phraseOf(known)} (${ORIGIN[known.from]})`,
+  }),
+  Match.orElse(phraseOf),
 );
 
 const affected: PolicyDiffText["affected"] = (subjects, expanded = false) => {
@@ -282,6 +302,7 @@ export const policyDiffText: PolicyDiffText = {
   empty: "None among these questions.",
   lead: (direction, kind, parts) => LEADS[direction][kind](parts),
   incomparable: "The field sets differ both ways, so this is listed as a widening and a narrowing.",
+  subject,
   affected,
   witness,
   failure,

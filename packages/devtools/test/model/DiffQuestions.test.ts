@@ -59,7 +59,11 @@ describe("diffQuestions, the known questions and their weakenings", () => {
 
       assert.strictEqual(result.evaluated, questions.length);
       assert.strictEqual(result.widenings.length, 1);
-      assert.deepStrictEqual(result.widenings[0]?.affected, [AffectedSubject.Known({ subjectId: "dana", from: "Pin" })]);
+      // The weakening that drops the clearance widens too, and it is named as dana without it, never as dana herself.
+      assert.deepStrictEqual(result.widenings[0]?.affected, [
+        AffectedSubject.Known({ subjectId: "dana", from: "Pin" }),
+        AffectedSubject.Known({ subjectId: "dana", from: "Pin", edit: "without subject attribute clearance" }),
+      ]);
       assert.strictEqual(result.widenings[0]?.witness.from, "Pin");
     }));
 });
@@ -138,7 +142,10 @@ describe("diffQuestions, without the remedies grant", () => {
       assert.deepStrictEqual(result.widenings, []);
       assert.deepStrictEqual(
         result.narrowings.flatMap((row) => row.affected),
-        [AffectedSubject.Known({ subjectId: "dana", from: "Pin" })],
+        [
+          AffectedSubject.Known({ subjectId: "dana", from: "Pin" }),
+          AffectedSubject.Known({ subjectId: "dana", from: "Pin", edit: "without subject attribute clearance" }),
+        ],
       );
     }));
 });
@@ -169,6 +176,7 @@ describe("diffQuestions, with the remedies grant", () => {
         result.narrowings.flatMap((row) => row.affected),
         [
           AffectedSubject.Known({ subjectId: "dana", from: "Pin" }),
+          AffectedSubject.Known({ subjectId: "dana", from: "Pin", edit: "without subject attribute clearance" }),
           AffectedSubject.Synthesised({ grants: ["with role editor"] }),
         ],
       );

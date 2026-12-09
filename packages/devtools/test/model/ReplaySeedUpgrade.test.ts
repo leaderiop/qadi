@@ -15,7 +15,6 @@ import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import { makePinSession } from "../../src/model/PinSession.ts";
 import { policyDiff } from "../../src/model/PolicyDiff.ts";
-import type { DiffQuestion } from "../../src/model/PolicyDiff.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { replaySeed } from "../../src/model/ReplaySeed.ts";
 import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
@@ -166,13 +165,23 @@ describe("the diff's recorded questions", () => {
   it.effect("asks a seeded one as it was answered, so a draft that drops the requirement is no widening", () =>
     Effect.gen(function* () {
       const { seeded } = yield* recordedQuestions;
-      const set = diffQuestions({ simulator: undefined, pins: [], records: [seeded], loaded, draft, grant: RemediesGrant.NotGranted() });
-      const asked = set.questions.filter(({ from }) => from === "Recorded");
-      assert.strictEqual(asked.length, 1);
+      const seed = yield* replaySeed(seeded);
+      if (seed._tag !== "Calibrated") throw new Error("expected a Calibrated seed");
+      const on = (seedOf?: () => SimulationInput) =>
+        diffQuestions({ simulator: undefined, pins: [], records: [seeded], loaded, draft, grant: RemediesGrant.NotGranted(), seedOf }).questions.filter(
+          ({ from }) => from === "Recorded",
+        );
+
       // Without its seed the record's subject holds no role, the loaded policy denies it and the draft appears to widen.
-      const bare = yield* policyDiff(loaded, draft, asked.map(({ subjectId, input }): DiffQuestion => ({ from: "Pin", subjectId, input })));
+      const bareAsked = on();
+      assert.strictEqual(bareAsked.length, 1);
+      const bare = yield* policyDiff(loaded, draft, bareAsked);
       assert.strictEqual(bare._tag === "Diffed" ? bare.widenings.length : -1, 1);
 
+      // The question is built on the seed, so the question run is the question the row would name.
+      const asked = on(() => seed.input);
+      assert.strictEqual(asked.length, 1);
+      assert.deepStrictEqual(asked[0]?.input, seed.input);
       const result = yield* policyDiff(loaded, draft, asked);
       if (result._tag !== "Diffed") throw new Error(`expected Diffed, got ${result._tag}`);
       assert.deepStrictEqual(result.widenings, []);

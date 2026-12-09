@@ -67,6 +67,12 @@ type Known = Exclude<DiffQuestion, { readonly from: "Synthesised" }>;
 
 const originOf = (question: Known) => (question.from === "Weakening" ? question.of : question.from);
 
+/** Who the sweep says a question is: a weakening is its subject without the grant it dropped, never the subject itself. */
+const subjectOf = (question: Known) =>
+  question.from === "Weakening"
+    ? AffectedSubject.Known({ subjectId: question.subjectId, from: question.of, edit: question.edit })
+    : AffectedSubject.Known({ subjectId: question.subjectId, from: question.from });
+
 /** The verdict `evaluate` gives a policy for a question, as the decision tag or undefined for a failure. */
 const decisionOf = (policy: Policy, input: SimulationInput) =>
   reference({ name: "oracle", policy, input }).pipe(Effect.map((verdict) => verdict.decision));
@@ -108,7 +114,7 @@ describe("P1 the diff reports every widening of the sweep and invents none (DVPO
         }
         const reported = diffed(result).widenings.filter((row) => row.kind === "verdict");
         for (const question of oracle) {
-          const subject = AffectedSubject.Known({ subjectId: question.subjectId, from: originOf(question) });
+          const subject = subjectOf(question);
           assert.isTrue(
             reported.some((row) => row.affected.some((affected) => Equal.equals(affected, subject))),
             `a widening for ${question.subjectId} from ${originOf(question)} was not reported`,

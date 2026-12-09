@@ -171,7 +171,7 @@ const nodeAt = (root: InspectNode, path: string): InspectNode | undefined => {
 };
 
 const questionOf = (question: DiffQuestion): QuestionParts => ({
-  subject: question.input.subject.id,
+  subject: policyDiffText.subject(question),
   action: question.input.action ?? "no action",
   resource: question.input.resource === undefined ? "no resource" : resourceText(question.input.resource),
 });

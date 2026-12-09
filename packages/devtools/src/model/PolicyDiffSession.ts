@@ -25,13 +25,14 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as FiberSet from "effect/FiberSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import type * as Scope from "effect/Scope";
 import { policyHashOf } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { policyNameOf, type PolicySighting } from "./Catalogue.ts";
-import { diffQuestions } from "./DiffQuestions.ts";
+import { diffQuestions, recordsOf } from "./DiffQuestions.ts";
 import type { DiffQuestionSet } from "./DiffQuestions.ts";
 import type { DraftOrigin, ExplorerSnapshot } from "./ExplorerSession.ts";
 import { makeDerivedStore } from "./ExternalStore.ts";
@@ -43,8 +44,9 @@ import type { DiffQuestion, PolicyDiff, PolicyDiffPlan } from "./PolicyDiff.ts";
 import type { RemediesGrant } from "./RemediesGrant.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import type { SimulationSession } from "./SimulationSession.ts";
+import { replaySeed } from "./ReplaySeed.ts";
 import { makeStatedRun } from "./StatedRun.ts";
-import type { Timeline } from "./Timeline.ts";
+import type { Timeline, TimelineDecision } from "./Timeline.ts";
 
 /**
  * What is compared: a draft with the policy it was made from, or two revisions of one name.
@@ -181,6 +183,8 @@ interface Key {
   readonly base: Policy | undefined;
   readonly choice: string | undefined;
   readonly flow: Flow | undefined;
+  /** How many times the seeds of the records have settled: a seed that lands moves the questions built on it. */
+  readonly seeds: number;
 }
 
 const hashOf = (policy: Policy): string | undefined => Option.getOrUndefined(policyHashOf(policy));
@@ -275,6 +279,39 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     return now.policy._tag === "Empty" || now.draft.action === undefined ? undefined : now.draft;
   };
 
+  // The seed each record of a loaded policy calibrated to (`undefined`: it has none), once the fork has answered.
+  const seedByRecord = new WeakMap<TimelineDecision, SimulationInput | undefined>();
+  const seedRequested = new WeakSet<TimelineDecision>();
+  const seedFibers = yield* FiberSet.make<void>();
+  const forkSeed = yield* FiberSet.runtime(seedFibers)<never>();
+  let seedsPending = 0;
+  let seedGeneration = 0;
+
+  /** Forks the seed of each record of `loaded` not asked yet; the state refreshes once, when the last one has landed. */
+  const requestSeeds = (entries: Timeline["entries"], loaded: Policy): void => {
+    for (const entry of recordsOf(entries, loaded)) {
+      if (seedRequested.has(entry)) continue;
+      seedRequested.add(entry);
+      seedsPending += 1;
+      forkSeed(
+        // A turn first: this is reached while the store is being built, and the store is what the landing refreshes.
+        Effect.yieldNow.pipe(
+          Effect.andThen(replaySeed(entry)),
+          Effect.map((seed) => (seed._tag === "Calibrated" ? seed.input : undefined)),
+          // A defect leaves the record on the replay's input, which is what it would be asked on without a seed.
+          Effect.catchCause(() => Effect.succeed(undefined)),
+          Effect.map((input) => {
+            seedByRecord.set(entry, input);
+            seedsPending -= 1;
+            if (seedsPending > 0) return;
+            seedGeneration += 1;
+            state.refresh();
+          }),
+        ),
+      );
+    }
+  };
+
   let planned:
     | {
         readonly loaded: Policy;
@@ -283,6 +320,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
         readonly pins: ReadonlyArray<Pin>;
         readonly entries: Timeline["entries"];
         readonly grant: RemediesGrant;
+        readonly seeds: number;
         readonly value: Planning;
       }
     | undefined;
@@ -295,6 +333,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     const grant = deps.grant.getSnapshot();
     if (
       planned !== undefined &&
+      planned.seeds === seedGeneration &&
       planned.loaded === target.loaded &&
       planned.draft === target.draft &&
       planned.simulator === simulator &&
@@ -304,7 +343,17 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
     ) {
       return planned.value;
     }
-    const set = diffQuestions({ simulator, pins, records: entries, loaded: target.loaded, draft: target.draft, grant });
+    // Only on a miss: a hit means the entries are the ones whose records were already asked.
+    requestSeeds(entries, target.loaded);
+    const set = diffQuestions({
+      simulator,
+      pins,
+      records: entries,
+      loaded: target.loaded,
+      draft: target.draft,
+      grant,
+      seedOf: (record) => seedByRecord.get(record),
+    });
     const plan = policyDiffPlan(set.questions);
     const running = set.questions.slice(0, plan.candidates);
     const from = (origin: DiffQuestion["from"]): number => running.filter((question) => question.from === origin).length;
@@ -313,7 +362,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       plan,
       sources: { simulator: from("Simulator"), pins: from("Pin"), recorded: from("Recorded"), synthesised: grant._tag === "Granted" },
     };
-    planned = { loaded: target.loaded, draft: target.draft, simulator, pins, entries, grant, value };
+    planned = { loaded: target.loaded, draft: target.draft, simulator, pins, entries, grant, seeds: seedGeneration, value };
     return value;
   };
 
@@ -374,6 +423,7 @@ export const makePolicyDiffSession = Effect.fn("qadi.devtools.makePolicyDiffSess
       base,
       choice,
       flow,
+      seeds: seedGeneration,
     }),
     compute: () => {
       const next = compute();

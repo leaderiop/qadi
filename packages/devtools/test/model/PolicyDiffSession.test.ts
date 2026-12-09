@@ -327,6 +327,25 @@ describe("a run publishes its progress per chunk and ends in a result, a cancell
       assert.strictEqual(session.getSnapshot(), done);
     }));
 
+  it.effect("builds a recorded question on its seed once the seed lands, so no witness names a subject the loaded policy allows", () =>
+    Effect.gen(function* () {
+      const { session, explorer, timeline } = yield* rig([sighting(loaded)], { grant: RemediesGrant.Granted() });
+      const omar = yield* recorded(loaded, { subject: { id: "omar", roles: ["editor"] }, action: "read" }, { evaluationId: "ev-omar" });
+      timeline.set({ entries: entriesOf([omar]), capacity: 500 });
+      drafting(explorer, widened);
+      yield* settleTurns;
+
+      session.run();
+      yield* until(session, (state) => state._tag === "Done");
+      const done = session.getSnapshot();
+      if (done._tag !== "Done") throw new Error(`expected Done, read ${done._tag}`);
+      // On the replay's input omar would hold nothing, and the widening would be witnessed by omar holding only `contractor`.
+      assert.deepStrictEqual(
+        done.diff.widenings.map(({ witness }) => [witness.from, witness.subjectId]),
+        [["Synthesised", "synthesised"]],
+      );
+    }));
+
   it.effect("a cancelled run keeps the questions the bound left out in its partial limits", () =>
     Effect.gen(function* () {
       const latch = yield* Deferred.make<void>();

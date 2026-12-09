@@ -8,6 +8,11 @@
  * nothing the viewer does not hold), then the strengthenings; a question whose input equals an earlier
  * one is dropped, so the first origin wins.
  *
+ * **Every question is built from what the dock can show for its subject.** A recorded question is built from its
+ * calibrated seed when one has landed (`seedOf`), else from the replay's input, and the weakenings and strengthenings
+ * of it are built from that same input, so a subject the seed shows holding a role is never asked as if it held
+ * nothing. A row's witness is exactly the question built here and run by `policyDiff`.
+ *
  * **A strengthened question is a recipe for access** (a subject that would be let in, described by
  * the grants that make it so), which the remedies permission governs (INV-QD-485, INV-QD-494). The
  * builder takes the `Granted` member of {@link RemediesGrant} as its first parameter and is called
@@ -20,7 +25,7 @@ import * as MutableHashSet from "effect/MutableHashSet";
 import type { Policy } from "@qadi/core";
 import { singleEdits } from "./Edits.ts";
 import { DiffLimit } from "./PolicyDiff.ts";
-import type { DiffQuestion } from "./PolicyDiff.ts";
+import type { DiffQuestion, KnownOrigin } from "./PolicyDiff.ts";
 import { remedyEdits } from "./Remedies.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
 import type { RemediesGrant } from "./RemediesGrant.ts";
@@ -35,7 +40,7 @@ const SYNTHESISED_SUBJECT_ID = "synthesised";
 
 type Granted = Extract<RemediesGrant, { readonly _tag: "Granted" }>;
 
-type KnownQuestion = Extract<DiffQuestion, { readonly from: "Pin" | "Simulator" | "Recorded" }>;
+type KnownQuestion = Extract<DiffQuestion, { readonly from: KnownOrigin }>;
 
 /** What the dock holds that the diff asks about. */
 export interface DiffQuestionSources {
@@ -58,35 +63,39 @@ export interface DiffQuestionSet {
   readonly limits: ReadonlyArray<DiffLimit>;
 }
 
-const known = (from: "Pin" | "Simulator", input: SimulationInput): KnownQuestion => ({
+const known = (from: KnownOrigin, input: SimulationInput): KnownQuestion => ({
   from,
   subjectId: input.subject.id,
   input,
 });
 
-/** A recorded decision's question, carrying the record so the run can try its seed. */
-const recordedQuestion = (record: TimelineDecision, input: SimulationInput): KnownQuestion => ({
-  from: "Recorded",
-  subjectId: input.subject.id,
-  input,
-  record,
-});
+/** The decisions of `loaded` among the entries: an orphan, or a record of another policy, asks nothing. */
+export const recordsOf = (records: ReadonlyArray<TimelineEntry>, loaded: Policy): ReadonlyArray<TimelineDecision> =>
+  records.filter(
+    (entry): entry is TimelineDecision => entry._tag === "TimelineDecision" && Equal.equals(entry.decision.policy, loaded),
+  );
 
-/** The question each record of the loaded policy asked; an orphan, or a record of another policy, asks none. */
-const recordedQuestions = (records: ReadonlyArray<TimelineEntry>, loaded: Policy): ReadonlyArray<KnownQuestion> =>
-  records.flatMap((entry) => {
-    if (entry._tag !== "TimelineDecision" || !Equal.equals(entry.decision.policy, loaded)) return [];
+/** The question each record of the loaded policy asked, on its seed when it has one and on the replay's input otherwise. */
+const recordedQuestions = (
+  records: ReadonlyArray<TimelineEntry>,
+  loaded: Policy,
+  seedOf: DiffQuestionSources["seedOf"],
+): ReadonlyArray<KnownQuestion> =>
+  recordsOf(records, loaded).flatMap((entry) => {
+    const seed = seedOf?.(entry);
+    if (seed !== undefined) return [known("Recorded", seed)];
     const replay = replayInput(entry);
-    return replay._tag === "Replayable" ? [recordedQuestion(entry, replay.input)] : [];
+    return replay._tag === "Replayable" ? [known("Recorded", replay.input)] : [];
   });
 
-/** One weakening per grant the base holds, each naming the base's subject and origin. */
+/** One weakening per grant the base holds, each naming the base's subject and origin and the grant it drops. */
 const weakenings = (bases: ReadonlyArray<KnownQuestion>): ReadonlyArray<DiffQuestion> =>
   bases.flatMap((base) =>
     singleEdits(base.input).map(
       (edit): DiffQuestion => ({
         from: "Weakening",
         of: base.from,
+        edit: edit.label,
         subjectId: base.subjectId,
         input: edit.apply(base.input),
       }),
@@ -103,8 +112,9 @@ const emptySubjectQuestions = (bases: ReadonlyArray<KnownQuestion>): ReadonlyArr
     Equal.equals,
   );
   return (asked.length === 0 ? [{ action: undefined, resource: undefined }] : asked).map(
-    ({ action, resource }) => ({
+    ({ action, resource }): SynthesisTarget => ({
       subjectId: SYNTHESISED_SUBJECT_ID,
+      of: undefined,
       input: {
         subject: { id: SYNTHESISED_SUBJECT_ID },
         ...(action === undefined ? {} : { action }),
@@ -114,8 +124,10 @@ const emptySubjectQuestions = (bases: ReadonlyArray<KnownQuestion>): ReadonlyArr
   );
 };
 
+/** What a strengthening is built on: a known question, named by its origin, or an empty subject, which names nobody. */
 interface SynthesisTarget {
   readonly subjectId: string;
+  readonly of: KnownOrigin | undefined;
   readonly input: SimulationInput;
 }
 
@@ -153,6 +165,7 @@ const strengthenings = (
           subjectId: target.subjectId,
           input: fix.apply(target.input),
           grants: editParts(fix).map((part) => part.label),
+          of: target.of,
         }),
       );
     }),
@@ -179,18 +192,19 @@ const distinctInputs = <Q extends { readonly input: SimulationInput }>(
  * the requirements it could not build an edit for are counted in `Unsynthesisable`. `NoBase` is the
  * diff's own reading of the questions it ran (`policyDiff`), because it depends on the bound.
  */
-export const diffQuestions = ({ simulator, pins, records, loaded, draft, grant }: DiffQuestionSources): DiffQuestionSet => {
+export const diffQuestions = ({ simulator, pins, records, loaded, draft, grant, seedOf }: DiffQuestionSources): DiffQuestionSet => {
   const bases: ReadonlyArray<KnownQuestion> = distinctInputs([
     ...(simulator === undefined ? [] : [known("Simulator", simulator)]),
     ...pins.map((pin) => known("Pin", pin.input)),
-    ...recordedQuestions(records, loaded),
+    ...recordedQuestions(records, loaded, seedOf),
   ]);
 
   const base = [...bases, ...weakenings(bases)];
   if (grant._tag !== "Granted") {
     return { questions: distinctInputs(base), limits: [DiffLimit.StrengtheningWithheld()] };
   }
-  const strengthened = strengthenings(grant, loaded, draft, [...bases, ...emptySubjectQuestions(bases)]);
+  const targets: ReadonlyArray<SynthesisTarget> = bases.map(({ subjectId, from, input }) => ({ subjectId, of: from, input }));
+  const strengthened = strengthenings(grant, loaded, draft, [...targets, ...emptySubjectQuestions(bases)]);
   return {
     questions: distinctInputs([...base, ...strengthened.questions]),
     limits: strengthened.skipped.length === 0 ? [] : [DiffLimit.Unsynthesisable({ skipped: strengthened.skipped })],

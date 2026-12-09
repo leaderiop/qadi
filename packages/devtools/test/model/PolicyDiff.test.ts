@@ -66,6 +66,7 @@ describe("policyDiff", () => {
       const dana: DiffQuestion = {
         from: "Weakening",
         of: "Simulator",
+        edit: "without role contractor",
         subjectId: "dana",
         input: { subject: { id: "dana", roles: ["contractor"] } },
       };
@@ -75,7 +76,7 @@ describe("policyDiff", () => {
       assert.strictEqual(result.widenings.length, 1);
       assert.deepStrictEqual(result.widenings[0]?.affected, [
         AffectedSubject.Known({ subjectId: "carol", from: "Pin" }),
-        AffectedSubject.Known({ subjectId: "dana", from: "Simulator" }),
+        AffectedSubject.Known({ subjectId: "dana", from: "Simulator", edit: "without role contractor" }),
       ]);
     }));
 
@@ -84,6 +85,7 @@ describe("policyDiff", () => {
       const synthesised: DiffQuestion = {
         from: "Synthesised",
         grants: ["role contractor"],
+        of: undefined,
         subjectId: "synthetic",
         input: { subject: { id: "synthetic", roles: ["contractor"] } },
       };

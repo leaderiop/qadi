@@ -244,8 +244,8 @@ describe("policyDiff, grouping and order", () => {
         subject: { id: subjectId, roles: ["contractor"] },
       });
       const questions: ReadonlyArray<DiffQuestion> = [
-        { from: "Synthesised", grants: ["role contractor"], subjectId: "s4", input: at("s4") },
-        { from: "Weakening", of: "Pin", subjectId: "s3", input: at("s3") },
+        { from: "Synthesised", grants: ["role contractor"], of: undefined, subjectId: "s4", input: at("s4") },
+        { from: "Weakening", of: "Pin", edit: "without role contractor", subjectId: "s3", input: at("s3") },
         { from: "Recorded", subjectId: "s2", input: at("s2") },
         { from: "Pin", subjectId: "s1", input: at("s1") },
         { from: "Simulator", subjectId: "s0", input: at("s0") },
@@ -258,7 +258,7 @@ describe("policyDiff, grouping and order", () => {
         AffectedSubject.Known({ subjectId: "s0", from: "Simulator" }),
         AffectedSubject.Known({ subjectId: "s1", from: "Pin" }),
         AffectedSubject.Known({ subjectId: "s2", from: "Recorded" }),
-        AffectedSubject.Known({ subjectId: "s3", from: "Pin" }),
+        AffectedSubject.Known({ subjectId: "s3", from: "Pin", edit: "without role contractor" }),
         AffectedSubject.Synthesised({ grants: ["role contractor"] }),
       ]);
     }));

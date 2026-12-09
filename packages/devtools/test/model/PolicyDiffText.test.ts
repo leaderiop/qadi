@@ -214,6 +214,41 @@ describe("who a row reaches", () => {
   });
 });
 
+describe("who a question is, in one phrase", () => {
+  const input = { subject: { id: "omar" } };
+
+  it("names a known question by its subject's id, and a weakening by the grant it dropped", () => {
+    for (const from of ["Pin", "Simulator", "Recorded"] as const) {
+      assert.strictEqual(text.subject({ from, subjectId: "omar", input }), "omar");
+    }
+    assert.strictEqual(
+      text.subject({ from: "Weakening", of: "Pin", edit: "without role editor", subjectId: "omar", input }),
+      "omar without role editor",
+    );
+  });
+
+  it("names a synthesised question by the subject it was built on and the grants it added, or by the grants alone", () => {
+    assert.strictEqual(
+      text.subject({ from: "Synthesised", of: "Recorded", grants: ["with role reader"], subjectId: "omar", input }),
+      "omar with role reader",
+    );
+    assert.strictEqual(
+      text.subject({ from: "Synthesised", of: undefined, grants: ["with role reader", "with permission doc:read"], subjectId: "synthesised", input }),
+      "any subject holding role reader and permission doc:read",
+    );
+  });
+
+  it("is the phrase the affected line names a weakened or built-on subject by, with where a known one came from", () => {
+    assert.strictEqual(
+      text.affected([
+        Subjects.Known({ subjectId: "omar", from: "Pin", edit: "without role editor" }),
+        Subjects.Synthesised({ grants: ["with role reader"], subjectId: "omar" }),
+      ]),
+      "Reaches omar without role editor (pin) and omar with role reader.",
+    );
+  });
+});
+
 describe("the changed nodes and the limits", () => {
   it("a changed, added or removed node is worded as text of the policies, at the root or at a path", () => {
     assert.deepStrictEqual(

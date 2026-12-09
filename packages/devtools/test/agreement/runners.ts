@@ -10,6 +10,7 @@
  */
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as FastCheck from "fast-check";
@@ -26,6 +27,7 @@ import {
 } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Obligation } from "@qadi/core";
 import { diffQuestions } from "../../src/model/DiffQuestions.ts";
+import { singleEdits } from "../../src/model/Edits.ts";
 import { exportTest, ExportSource } from "../../src/model/ExportTest.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
@@ -35,7 +37,7 @@ import type { InspectNode } from "../../src/model/Inspect.ts";
 import { makePinSession, memoryPinStorage } from "../../src/model/PinSession.ts";
 import type { PinBadge } from "../../src/model/Pins.ts";
 import { policyDiff } from "../../src/model/PolicyDiff.ts";
-import type { DiffRow } from "../../src/model/PolicyDiff.ts";
+import type { DiffQuestion, DiffRow, KnownOrigin } from "../../src/model/PolicyDiff.ts";
 import { remedyEdits } from "../../src/model/Remedies.ts";
 import { RemediesGrant } from "../../src/model/RemediesGrant.ts";
 import { replayInput } from "../../src/model/Replay.ts";
@@ -393,6 +395,17 @@ const exportTestRows: Runner = (question) =>
     return [{ name: "export", question: { ...question, input: written }, verdict: verdictOf(outcome) }];
   });
 
+/** The input a diff question must hold: its known origin's own, or that with the one grant a weakening names dropped. */
+const anchorOf = (
+  witness: DiffQuestion,
+  asked: Readonly<Record<KnownOrigin, SimulationInput | undefined>>,
+): SimulationInput | undefined => {
+  if (witness.from === "Synthesised") return undefined;
+  if (witness.from !== "Weakening") return asked[witness.from];
+  const base = asked[witness.of];
+  return base === undefined ? undefined : singleEdits(base).find((edit) => edit.label === witness.edit)?.apply(base);
+};
+
 /**
  * A diff of the corpus policy against a fixed weakening of it, every question it reports re-asked of
  * `evaluate`. The draft adds the role `contractor` as another way in, and the question set holds the
@@ -401,6 +414,10 @@ const exportTestRows: Runner = (question) =>
  * failure's, and gives two rows: the loaded outcome, the question under the loaded policy, and the draft
  * outcome, the same question under the draft. A diff runs under fixtures, so a question on replaced ports
  * has no row, as for a pin.
+ *
+ * Every reported question must also be the one it says it is: a witness of a known origin is the very input of the
+ * question that origin asked, and a weakening is that input with the one grant its label names dropped, so no row
+ * names a subject its question did not ask about (INV-QD-478).
  */
 const policyDiffRows: Runner = (question) =>
   Effect.gen(function* () {
@@ -421,6 +438,18 @@ const policyDiffRows: Runner = (question) =>
     });
     const result = yield* policyDiff(question.policy, draft, set.questions, { limits: set.limits });
     if (result._tag !== "Diffed") return yield* Effect.die(`${question.name}: the diff read as ${result._tag}`);
+    const asked: Readonly<Record<KnownOrigin, SimulationInput | undefined>> = {
+      Simulator: question.input,
+      Pin: withRole,
+      Recorded: undefined,
+    };
+    const questions = [...result.widenings, ...result.narrowings].map((row) => row.witness);
+    for (const witness of [...questions, ...result.failures.map((failure) => failure.question)]) {
+      const expected = anchorOf(witness, asked);
+      if (expected === undefined || !Equal.equals(witness.input, expected)) {
+        return yield* Effect.die(`${question.name}: a ${witness.from} witness is not the question its origin asked`);
+      }
+    }
     const reported = [
       ...result.widenings.map((row) => ({ name: `widening ${row.kind} ${row.path}`, ...witnessOf(row) })),
       ...result.narrowings.map((row) => ({ name: `narrowing ${row.kind} ${row.path}`, ...witnessOf(row) })),
