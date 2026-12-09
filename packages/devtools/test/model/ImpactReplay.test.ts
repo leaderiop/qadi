@@ -226,11 +226,30 @@ describe("the report's flips", () => {
       assert.deepStrictEqual(report.window, { first: 0, last: 249, environments: ["Server"] });
     }));
 
+  it.effect("states a window per environment, each on its own clock, with the share of its records that was replayed", () =>
+    Effect.gen(function* () {
+      const server = { environment: "Server" };
+      const records = [
+        yield* recorded(base, editorReads, { evaluationId: "s1", at: 100, ...server }),
+        yield* recorded(base, editorReads, { evaluationId: "s2", at: 300, ...server }),
+        yield* recorded(base, editorReads, { evaluationId: "b1", at: 5, environment: "Browser" }),
+        // A denied `hasRole` record reproduces too, so every record of both environments is replayed.
+        yield* recorded(base, { subject: { id: "dave", roles: [] }, action: "read" }, { evaluationId: "b2", at: 9, environment: "Browser" }),
+      ];
+      const report = yield* impactReplay(base, impactReplayPlan({ policy: base }, entriesOf(records)));
+
+      assert.deepStrictEqual(report.byEnvironment, [
+        { environment: "Browser", of: 2, replayed: 2, first: 5, last: 9 },
+        { environment: "Server", of: 2, replayed: 2, first: 100, last: 300 },
+      ]);
+      assert.deepStrictEqual(report.window, { first: 5, last: 300, environments: ["Browser", "Server"] });
+    }));
+
   it.effect("has no window when nothing reproduced", () =>
     Effect.gen(function* () {
       const plan = impactReplayPlan({ policy: base }, []);
       const report = yield* impactReplay(base, plan);
-      assert.deepStrictEqual([report.calibrated, report.window], [0, undefined]);
+      assert.deepStrictEqual([report.calibrated, report.window, report.byEnvironment], [0, undefined, []]);
     }));
 });
 

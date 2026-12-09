@@ -146,6 +146,21 @@ export interface ReplayWindow {
   readonly environments: ReadonlyArray<string>;
 }
 
+/**
+ * One environment's share of the plan's records: how many the timeline held of it, how many were
+ * replayed, and the window of those on that environment's own clock, which is why there is one per
+ * environment and not one for all (two environments' clocks are not one clock).
+ */
+export interface ReplayEnvironment {
+  readonly environment: string;
+  /** Its records among the plan's. */
+  readonly of: number;
+  readonly replayed: number;
+  /** `undefined` when none of its records was replayed. */
+  readonly first: number | undefined;
+  readonly last: number | undefined;
+}
+
 type Changed = Extract<ReplayResult, { readonly _tag: "Changed" }>;
 
 export interface ImpactReplayReport {
@@ -166,6 +181,8 @@ export interface ImpactReplayReport {
   readonly omittedFlips: number;
   /** Over the calibrated records; `undefined` when nothing was replayed. */
   readonly window: ReplayWindow | undefined;
+  /** The same, one row per environment of the plan's records, by environment name. */
+  readonly byEnvironment: ReadonlyArray<ReplayEnvironment>;
 }
 
 /**
@@ -223,6 +240,22 @@ const windowOf = (entries: ReadonlyArray<TimelineDecision>): ReplayWindow | unde
   };
 };
 
+const environmentsOf = (
+  all: ReadonlyArray<TimelineDecision>,
+  replayed: ReadonlyArray<TimelineDecision>,
+): ReadonlyArray<ReplayEnvironment> =>
+  [...new Set(all.map((entry) => entry.environment))].sort().map((environment) => {
+    const mine = replayed.filter((entry) => entry.environment === environment);
+    const window = windowOf(mine);
+    return {
+      environment,
+      of: all.filter((entry) => entry.environment === environment).length,
+      replayed: mine.length,
+      first: window?.first,
+      last: window?.last,
+    };
+  });
+
 /**
  * Replays `draft` over the plan's records and reports what changed.
  *
@@ -275,5 +308,9 @@ export const impactReplay = Effect.fn("qadi.devtools.replay.run")(function* (
     flips: flips.slice(0, REPLAY_FLIP_BOUND),
     omittedFlips: Math.max(0, flips.length - REPLAY_FLIP_BOUND),
     window: windowOf(calibrated.map(({ entry }) => entry)),
+    byEnvironment: environmentsOf(
+      plan.entries,
+      calibrated.map(({ entry }) => entry),
+    ),
   } satisfies ImpactReplayReport;
 });

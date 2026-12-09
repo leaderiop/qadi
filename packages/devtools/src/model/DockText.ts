@@ -8,7 +8,7 @@
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
  * Only what the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns, the Pins tab's labels, the export block's labels, the Diff view's labels and the coverage labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s and coverage's are `coverageText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
+ * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels and the replay labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
  */
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 
@@ -175,6 +175,18 @@ export interface DockText {
     /** The Roles tab section's heading. */
     readonly neverAsked: string;
   };
+  /** The replay section's labels; its heading and sentences are `impactReplayText`'s (ADR-QD-247, BEH-QD-1013). */
+  readonly replay: {
+    readonly run: string;
+    readonly stop: string;
+    /** The heading over the scope lines. */
+    readonly covers: string;
+    /** `Show both explanations` while they are hidden, `Hide both explanations` while they show: a flip row's disclosure. */
+    readonly explanations: (open: boolean) => string;
+    /** The two column headings of an opened flip: the record's own explanation and the draft's. */
+    readonly recorded: string;
+    readonly draft: string;
+  };
 }
 
 /** `one` for exactly one, else `many`. */
@@ -307,5 +319,13 @@ export const dockText: DockText = {
     reset: "Reset coverage",
     keep: "Keep coverage counts",
     neverAsked: "Never asked this session",
+  },
+  replay: {
+    run: "Replay decisions",
+    stop: "Stop replay",
+    covers: "what this covers",
+    explanations: explanationsDisclosure,
+    recorded: "Recorded",
+    draft: "Draft",
   },
 };

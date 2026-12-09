@@ -47,7 +47,8 @@ export interface TimelineDiffText {
   readonly omitted: (diff: Diff) => string | undefined;
 }
 
-const KIND_WORDS: { readonly [K in ChangeKind]: string } = {
+/** The three kinds of change in words; the replay's flip row says them the same way (ADR-QD-247). Package-private. */
+export const KIND_WORDS: { readonly [K in ChangeKind]: string } = {
   verdict: "verdict changed",
   visibleFields: "visible fields changed",
   obligations: "obligations changed",

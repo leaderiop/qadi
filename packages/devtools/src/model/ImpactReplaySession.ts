@@ -43,12 +43,27 @@ export interface ReplayScope {
   readonly retained: number;
 }
 
+/** The pass a stop came in. */
+export type ReplayPassName = "calibration" | "replay";
+
+/**
+ * What a cancelled run knew: the records that reproduce, once the replay pass had begun (`undefined` in the
+ * calibration pass, which has not finished counting them), and how many it had replayed through the draft.
+ * A stop in the calibration pass runs no draft, so `replayed` is zero there.
+ */
+export interface ReplayPartial {
+  readonly calibrated: number | undefined;
+  readonly replayed: number;
+}
+
 /**
  * What the session shows.
  *
  * `Planned` and `Empty` state the cost before the run. `Calibrating` and `Replaying` keep the plan beside the
  * progress: `Replaying.calibrated` is the records that reproduce (the `x` of "x of y reproduce") and is the
- * pass's own total. Only `Done` holds a report.
+ * pass's own total. Only `Done` holds a report. `Cancelled` holds the pass the stop came in and how far that pass
+ * had got, with the counts it knows in `partial`: an interrupted run yields no report, so these come from the
+ * progress it reported and never from a result.
  */
 export type ImpactReplayState = Data.TaggedEnum<{
   Unavailable: {};
@@ -67,6 +82,14 @@ export type ImpactReplayState = Data.TaggedEnum<{
     readonly done: number;
     readonly total: number;
   };
+  Cancelled: {
+    readonly plan: ImpactReplayPlan;
+    readonly scope: ReplayScope;
+    readonly pass: ReplayPassName;
+    readonly done: number;
+    readonly total: number;
+    readonly partial: ReplayPartial;
+  };
   Done: { readonly report: ImpactReplayReport; readonly scope: ReplayScope };
   RunFailed: { readonly plan: ImpactReplayPlan; readonly scope: ReplayScope; readonly error: string };
 }>;
@@ -77,6 +100,11 @@ export const ImpactReplayState = Data.taggedEnum<ImpactReplayState>();
 export interface ImpactReplaySession extends ReadableStore<ImpactReplayState> {
   /** Runs the replay; does nothing while there is no draft or nothing to replay, or while a run is in flight. */
   readonly run: () => void;
+  /**
+   * Interrupts the run in flight and states how far it got; does nothing when none is. Between the two passes
+   * (calibration finished, no replay chunk reported yet) it reads as the calibration pass done.
+   */
+  readonly stop: () => void;
 }
 
 /** What the session reads. */
@@ -102,6 +130,14 @@ type Stage =
       readonly plan: ImpactReplayPlan;
       readonly done: number;
       readonly total: number;
+    }
+  | {
+      readonly _tag: "Cancelled";
+      readonly plan: ImpactReplayPlan;
+      readonly pass: ReplayPassName;
+      readonly done: number;
+      readonly total: number;
+      readonly partial: ReplayPartial;
     }
   | { readonly _tag: "Done"; readonly report: ImpactReplayReport }
   | { readonly _tag: "RunFailed"; readonly plan: ImpactReplayPlan };
@@ -197,6 +233,8 @@ export const makeImpactReplaySession = Effect.fn("qadi.devtools.makeImpactReplay
         Calibrating: ({ plan, done, total }) => ImpactReplayState.Calibrating({ plan, scope, done, total }),
         Replaying: ({ plan, done, total }) =>
           ImpactReplayState.Replaying({ plan, scope, calibrated: total, done, total }),
+        Cancelled: ({ plan, pass, done, total, partial }) =>
+          ImpactReplayState.Cancelled({ plan, scope, pass, done, total, partial }),
         Done: ({ report }) => ImpactReplayState.Done({ report, scope }),
         RunFailed: ({ plan }) => ImpactReplayState.RunFailed({ plan, scope, error: "Defect" }),
       }),
@@ -286,6 +324,21 @@ export const makeImpactReplaySession = Effect.fn("qadi.devtools.makeImpactReplay
             progress: (pass, done, total) => step({ pass, done, total }),
           }).pipe(Effect.map(live.guard((report) => setFlow({ held, scope, stage: { _tag: "Done", report } }))));
         },
+      });
+    },
+    stop: () => {
+      runs.stop();
+      const current = flow;
+      if (current === undefined) return;
+      const { stage } = current;
+      if (stage._tag !== "Calibrating" && stage._tag !== "Replaying") return;
+      const { plan, done, total } = stage;
+      setFlow({
+        ...current,
+        stage:
+          stage._tag === "Calibrating"
+            ? { _tag: "Cancelled", plan, pass: "calibration", done, total, partial: { calibrated: undefined, replayed: 0 } }
+            : { _tag: "Cancelled", plan, pass: "replay", done, total, partial: { calibrated: total, replayed: done } },
       });
     },
   };

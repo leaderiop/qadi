@@ -6,8 +6,10 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Tracer from "effect/Tracer";
 import { GapCount, anyOf, hasRole, toJson } from "@qadi/core";
 import type { Policy, StoredRecord } from "@qadi/core";
+import { collectingTracer } from "@qadi/testing";
 import { NO_LEDGER, ledgerOf } from "../../src/model/DropLedger.ts";
 import type { DropLedger } from "../../src/model/DropLedger.ts";
 import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
@@ -202,4 +204,101 @@ describe("what a replay covers is stated with every state that has a plan", () =
       const done = is(session.getSnapshot(), "Done");
       assert.deepStrictEqual([done.scope.drops._tag, done.scope.drops.count], ["AtLeast", 4]);
     }));
+});
+
+const evaluations = (spans: ReadonlyArray<Tracer.Span>): number =>
+  spans.filter((span) => span.name === "qadi.evaluate").length;
+
+/** Sixty allowed records of `base`: three chunks of the default size in each pass. */
+const sixtyRecords = Effect.forEach(Array.from({ length: 60 }, (_, index) => index), (index) =>
+  recorded(base, alice, { evaluationId: `ev-${String(index)}`, at: index }),
+);
+
+/** A frame that waits on its own turn: the `block`th call (1-based) holds until `release`, the others pass. */
+const holdingFrame = (block: number) => {
+  const latch = Deferred.makeUnsafe<void>();
+  let calls = 0;
+  const frame = Effect.suspend(() => {
+    calls += 1;
+    return calls === block ? Deferred.await(latch) : Effect.void;
+  });
+  return { frame, release: Deferred.succeed(latch, undefined) };
+};
+
+describe("a stopped run states how far it got, and is partial", () => {
+  it.effect("stopping in pass one is Cancelled in the calibration pass with no counts of the draft, and no draft ran", () => {
+    const spans: Array<Tracer.Span> = [];
+    return Effect.gen(function* () {
+      const held = holdingFrame(1);
+      const { session, explorer } = yield* rig(yield* sixtyRecords, { frame: held.frame });
+      drafting(explorer, withoutOwner);
+      // Making the records evaluated their policy too: count from here.
+      const before = evaluations(spans);
+      session.run();
+      yield* until(session, (state) => state._tag === "Calibrating" && state.done === 25);
+
+      session.stop();
+      const cancelled = is(session.getSnapshot(), "Cancelled");
+      assert.deepStrictEqual(
+        [cancelled.pass, cancelled.done, cancelled.total, cancelled.partial],
+        ["calibration", 25, 60, { calibrated: undefined, replayed: 0 }],
+      );
+      assert.strictEqual(cancelled.plan.records, 60);
+
+      yield* held.release;
+      yield* settleTurns;
+      assert.strictEqual(session.getSnapshot(), cancelled);
+      // One chunk of calibration runs, and not one evaluation of the draft.
+      assert.strictEqual(evaluations(spans) - before, 25);
+    }).pipe(Effect.provide(collectingTracer(spans)));
+  });
+
+  it.effect("stopping in pass two is Cancelled in the replay pass with the records that reproduce and those replayed", () =>
+    Effect.gen(function* () {
+      // Three chunks of calibration, then the first chunk of the replay: the fourth frame holds.
+      const held = holdingFrame(4);
+      const { session, explorer } = yield* rig(yield* sixtyRecords, { frame: held.frame });
+      drafting(explorer, withoutOwner);
+      session.run();
+      yield* until(session, (state) => state._tag === "Replaying");
+
+      session.stop();
+      const cancelled = is(session.getSnapshot(), "Cancelled");
+      assert.deepStrictEqual(
+        [cancelled.pass, cancelled.done, cancelled.total, cancelled.partial],
+        ["replay", 25, 60, { calibrated: 60, replayed: 25 }],
+      );
+      yield* held.release;
+    }),
+  );
+
+  it.effect("a stop with no run in flight changes nothing, and a cancelled replay can be run again", () =>
+    Effect.gen(function* () {
+      const { session, explorer } = yield* rig(yield* threeRecords);
+      drafting(explorer, withoutOwner);
+      const planned = session.getSnapshot();
+      session.stop();
+      assert.strictEqual(session.getSnapshot(), planned);
+
+      session.run();
+      yield* until(session, (state) => state._tag === "Done");
+      const done = session.getSnapshot();
+      session.stop();
+      assert.strictEqual(session.getSnapshot(), done);
+    }),
+  );
+
+  it.effect("a draft edit after a cancel returns to the plan", () =>
+    Effect.gen(function* () {
+      const held = holdingFrame(1);
+      const { session, explorer } = yield* rig(yield* sixtyRecords, { frame: held.frame });
+      drafting(explorer, withoutOwner);
+      session.run();
+      yield* until(session, (state) => state._tag === "Calibrating" && state.done === 25);
+      session.stop();
+      drafting(explorer, withoutEditor);
+      assert.strictEqual(session.getSnapshot()._tag, "Planned");
+      yield* held.release;
+    }),
+  );
 });

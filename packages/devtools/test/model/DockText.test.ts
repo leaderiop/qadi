@@ -165,4 +165,17 @@ describe("the dock's own words are built from the values they are given", () => 
     ]);
     expect(labels.filter((label) => /unused/i.test(label))).toEqual([]);
   });
+
+  it("the replay labels are the UI-SPEC's, and its disclosure is the Changes tab's", () => {
+    const { replay } = dockText;
+    expect([replay.run, replay.stop, replay.covers, replay.recorded, replay.draft]).toEqual([
+      "Replay decisions",
+      "Stop replay",
+      "what this covers",
+      "Recorded",
+      "Draft",
+    ]);
+    expect(replay.explanations(false)).toBe(dockText.changes.disclosure(false));
+    expect(replay.explanations(true)).toBe("Hide both explanations");
+  });
 });
