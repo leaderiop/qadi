@@ -7,11 +7,12 @@
  * not ask about. A directory entry whose id the log holds is marked `seenInLog`, as a link of identity and never as evidence.
  */
 import * as Data from "effect/Data";
-import type * as Effect from "effect/Effect";
+import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import { fromRoles, makeSubject } from "@qadi/core";
 import type { AuthSubject, Role } from "@qadi/core";
 import type { Catalogue } from "./Catalogue.ts";
+import type { Grant } from "./Grants.ts";
 
 /** A subject the dock asks about, by where it came from. */
 export type CandidateSubject = Data.TaggedEnum<{
@@ -88,19 +89,56 @@ export interface CandidateParts {
 
 /**
  * The candidates for a question: the declared roles in catalogue order, then no role, then the typed subjects as given,
- * then the directory's subjects in list order.
+ * then the directory's subjects in list order, at most {@link CANDIDATE_BOUND} of them.
+ *
+ * No role is a candidate when the catalogue declares a role, and a set with no role, typed or directory subject is
+ * empty. A directory id the list repeats keeps its first entry, and a typed and a directory subject with one id are two
+ * candidates, never merged. Every input entry is a candidate or counted in `omitted`: what the bound cuts, each repeated
+ * directory id, and what the directory read itself left out.
  */
 export const candidatesOf = (parts: CandidateParts): CandidateSet => {
   const roles = parts.catalogue?.roles ?? [];
-  const directory = parts.directory?._tag === "Loaded" ? parts.directory.subjects : [];
   const seen = parts.seen ?? (() => false);
-  return {
-    candidates: [
-      ...roles.map((role) => CandidateSubject.Role({ role })),
-      ...(roles.length === 0 ? [] : [CandidateSubject.NoRole()]),
-      ...(parts.typed ?? []).map((subject) => CandidateSubject.Typed({ subject })),
-      ...directory.map((subject) => CandidateSubject.Directory({ subject, seenInLog: seen(subject.id) })),
-    ],
-    omitted: 0,
-  };
+  const loaded = parts.directory?._tag === "Loaded" ? parts.directory : undefined;
+
+  // The first entry of an id wins, and a `Map` keeps insertion order.
+  const first = new Map<string, AuthSubject>();
+  for (const subject of loaded?.subjects ?? []) if (!first.has(subject.id)) first.set(subject.id, subject);
+  const repeated = (loaded?.subjects.length ?? 0) - first.size;
+
+  const everyone: ReadonlyArray<CandidateSubject> = [
+    ...roles.map((role) => CandidateSubject.Role({ role })),
+    ...(roles.length === 0 ? [] : [CandidateSubject.NoRole()]),
+    ...(parts.typed ?? []).map((subject) => CandidateSubject.Typed({ subject })),
+    ...[...first.values()].map((subject) => CandidateSubject.Directory({ subject, seenInLog: seen(subject.id) })),
+  ];
+  const candidates = everyone.slice(0, CANDIDATE_BOUND);
+  return { candidates, omitted: everyone.length - candidates.length + repeated + (loaded?.omitted ?? 0) };
 };
+
+/**
+ * Reads the host's directory once, under the who-can grant, and answers what the dock holds of it (BEH-QD-1021).
+ *
+ * Package-private. `list` is never called without a `Granted` who-can grant and a directory the host gave: a missing
+ * grant answers `NotLoaded` and a missing directory `NoDirectory`. It is called once with `CANDIDATE_BOUND + 1`, the
+ * dock keeps the bound and counts the rest in `omitted` (a host that ignores the limit is counted the same), and the
+ * list is held by the caller's session only. A failure, a defect or a throw of `list` is `DirectoryFailed { cause }`,
+ * never an empty list. It never fails, and an interruption is not an answer and passes through.
+ */
+export const readDirectory = Effect.fn("qadi.devtools.readDirectory")(function* (
+  directory: SubjectDirectory | undefined,
+  grant: Grant,
+): Effect.fn.Return<DirectoryState> {
+  if (grant._tag === "NotGranted") return DirectoryState.NotLoaded();
+  if (directory === undefined) return DirectoryState.NoDirectory();
+  return yield* Effect.suspend(() => directory.list(CANDIDATE_BOUND + 1)).pipe(
+    Effect.map((subjects) =>
+      DirectoryState.Loaded({
+        subjects: subjects.slice(0, CANDIDATE_BOUND),
+        omitted: Math.max(0, subjects.length - CANDIDATE_BOUND),
+      }),
+    ),
+    Effect.catch((cause) => Effect.succeed(DirectoryState.DirectoryFailed({ cause }))),
+    Effect.catchDefect((cause) => Effect.succeed(DirectoryState.DirectoryFailed({ cause }))),
+  );
+});
