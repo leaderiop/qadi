@@ -170,6 +170,24 @@ export type {
 } from "./model/Pins.ts";
 export { pinsText } from "./model/PinsText.ts";
 export type { PinsText } from "./model/PinsText.ts";
+export { AffectedSubject, DiffLimit, PolicyDiff, policyDiff, policyDiffPlan } from "./model/PolicyDiff.ts";
+export type {
+  DiffFailure,
+  DiffQuestion,
+  DiffRow,
+  PolicyDiffPlan,
+  StructuralChange,
+} from "./model/PolicyDiff.ts";
+export { DiffBase, PolicyDiffState } from "./model/PolicyDiffSession.ts";
+export type { DiffResult, PolicyDiffSession, QuestionSources } from "./model/PolicyDiffSession.ts";
+export { policyDiffText } from "./model/PolicyDiffText.ts";
+export type {
+  DiffCounts,
+  LeadParts,
+  NodeLabels,
+  PolicyDiffText,
+  QuestionParts,
+} from "./model/PolicyDiffText.ts";
 export {
   DEFAULT_PORT_CALL_CAPACITY,
   PortCallOutcome,

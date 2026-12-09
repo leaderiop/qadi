@@ -18,6 +18,7 @@ import * as ServerEntry from "../src/server/index.ts";
 import * as Root from "../src/index.ts";
 
 const ROOT_VALUES: ReadonlyArray<string> = [
+  "AffectedSubject",
   "AskedRead",
   "CallsView",
   "ConnectionView",
@@ -27,6 +28,8 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "DEFAULT_TIMELINE_CAPACITY",
   "DiagnosticsStatus",
   "DiagnosticsWire",
+  "DiffBase",
+  "DiffLimit",
   "DisconnectCause",
   "DockExplanation",
   "DropTotal",
@@ -50,6 +53,8 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "PinUnresolvedReason",
   "PinWire",
   "PolicyComparison",
+  "PolicyDiff",
+  "PolicyDiffState",
   "PortCallOutcome",
   "QuestionsView",
   "RawRecordJson",
@@ -136,6 +141,9 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "pairsOf",
   "pickedOf",
   "pinsText",
+  "policyDiff",
+  "policyDiffPlan",
+  "policyDiffText",
   "policyLabel",
   "portActivity",
   "rawRecordJson",

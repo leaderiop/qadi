@@ -45,10 +45,12 @@ import {
   rawRecordJson,
   redecidedGates,
   type AskedQuestionLike,
+  type AffectedSubject,
   type CallRow,
   type CardTone,
   type ChangeKind,
   type ConnectionView,
+  type DiffLimit,
   type Diagnostics,
   type DiagnosticsFeed,
   type DiagnosticsOptions,
@@ -91,6 +93,9 @@ import {
   type PinStorageRead,
   type PinStorageRefusal,
   type PinUnresolvedReason,
+  type PolicyDiff,
+  type PolicyDiffSession,
+  type PolicyDiffState,
   type PortCallCollector,
   type PortCallLog,
   type PortCallOutcome,
@@ -106,6 +111,7 @@ import {
   type StoppedFeed,
   type StoreBound,
   type StreamSourceOptions,
+  type StructuralChange,
   type Timeline,
   type TimelineDiff,
   type TimelineEntry,
@@ -132,6 +138,7 @@ export type {
   AskedRead,
   AttributeCall,
   Baseline,
+  AffectedSubject,
   BaselineCaveat,
   BaselineReading,
   BecameError,
@@ -160,6 +167,13 @@ export type {
   DiagnosticsReadout,
   DiagnosticsSnapshot,
   DiagnosticsStatus,
+  DiffBase,
+  DiffCounts,
+  DiffFailure,
+  DiffLimit,
+  DiffQuestion,
+  DiffResult,
+  DiffRow,
   DiffVerdict,
   DisconnectCause,
   DisplayState,
@@ -210,9 +224,11 @@ export type {
   InspectKind,
   InspectNode,
   JsonPane,
+  LeadParts,
   LensSession,
   LensSnapshot,
   ModelBounds,
+  NodeLabels,
   NodeStatus,
   NotComparedCaveat,
   NotExportableReason,
@@ -239,6 +255,11 @@ export type {
   PinsText,
   PolicyChoice,
   PolicyComparison,
+  PolicyDiff,
+  PolicyDiffPlan,
+  PolicyDiffSession,
+  PolicyDiffState,
+  PolicyDiffText,
   PolicyMenu,
   PolicyMenuOption,
   PolicySighting,
@@ -253,7 +274,9 @@ export type {
   PortCallPort,
   PortCardRow,
   PortReport,
+  QuestionParts,
   QuestionRow,
+  QuestionSources,
   QuestionsSnapshot,
   QuestionsView,
   RawRecordJson,
@@ -296,6 +319,7 @@ export type {
   StoppedFeed,
   StoreBound,
   StreamSourceOptions,
+  StructuralChange,
   SweepCost,
   SweepPlan,
   TabId,
@@ -708,6 +732,7 @@ test("every member of the model is a public type, so a host names what it reads 
   expect<DockModel["remediesGrant"]>().type.toBe<ReadableStore<RemediesGrant>>();
   expect<DockModel["whyNot"]>().type.toBe<WhyNotSession>();
   expect<DockModel["pins"]>().type.toBe<PinSession>();
+  expect<DockModel["policyDiff"]>().type.toBe<PolicyDiffSession>();
 });
 
 test("the lens is a store of its snapshot, read by two functions", () => {
@@ -889,4 +914,23 @@ test("an export is a decision, a pin or pins, and writes a test or names why it 
   expect<NotExportableReason>().type.toBe<
     "Withheld" | "ObligationOnly" | "FailedWithoutTrace" | "PolicyUnresolved" | "CatalogNameNotIdentifier"
   >();
+});
+
+test("a policy diff is the same policy or a diff, every limit and subject is a closed case, and the session is a store (DVPOL-03, ADR-QD-247)", () => {
+  expect<PolicyDiff["_tag"]>().type.toBe<"Identical" | "Diffed">();
+  expect<DiffLimit["_tag"]>().type.toBe<
+    | "QuestionsOnly"
+    | "Omitted"
+    | "StrengtheningWithheld"
+    | "Unsynthesisable"
+    | "CustomAnsweredByDefault"
+    | "ClockFixed"
+    | "NoBase"
+  >();
+  expect<AffectedSubject["_tag"]>().type.toBe<"Known" | "Synthesised">();
+  expect<StructuralChange["change"]>().type.toBe<"Added" | "Removed" | "Changed">();
+  expect<PolicyDiffState["_tag"]>().type.toBe<
+    "Unavailable" | "Identical" | "Planned" | "Running" | "Cancelled" | "Done" | "RunFailed"
+  >();
+  expect<PolicyDiffSession>().type.toBeAssignableTo<ReadableStore<PolicyDiffState>>();
 });

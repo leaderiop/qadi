@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-247                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-08                                                         |
 > | Status         | Accepted — amends ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-055, ADR-QD-094, ADR-QD-146, ADR-QD-234, ADR-QD-235 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
+> | Change History | 1.4 (2026-12-09): Surface: seven more names the diff view needs (`DiffBase`, `DiffResult`, `QuestionSources`, `DiffCounts`, `LeadParts`, `QuestionParts`, `NodeLabels`) and `StructuralChange` is a type only, 71 lines and 59 if replay stops (CCR-QD-562)<br>1.3 (2026-12-08): Surface: the 64 pre-stated ADDED lines in compare form, 12 of them the replay unit's (52 if the spike stops it), and the shape changes the comparison cannot see (CCR-QD-562)<br>1.2 (2026-12-08): Consequences: the island owns two page-storage keys, preferences and pins, added alongside (CCR-QD-561)<br>1.1 (2026-12-08): Pre-registered criteria: the replay source's S1 to S5, their measures and bounds, and the decision rule, committed with spike/criteria.json before any spike code (CCR-QD-561)<br>1.0 (2026-12-08): accepted, with the pin, export, diff, replay, coverage and process decisions of Phase 125, their bounds and the replay-source spike's pre-registered criteria, stated before any source edit (CCR-QD-561) |
 
 ---
 
@@ -518,7 +518,7 @@ pin).
 
 **The pre-stated surface diff.** `node scripts/surface-diff.mjs compare` from the snapshot taken before the phase's first edit
 (`125-surface-base.json`, from a fresh `pnpm build` at the base sha in `125-01-base.sha`) to a snapshot of the final build must print
-exactly these 64 lines, with no removal and no kind change:
+exactly these 71 lines, with no removal and no kind change:
 
 ```
 ADDED @qadi/devtools AffectedSubject (both)
@@ -526,9 +526,12 @@ ADDED @qadi/devtools Coverage (type)
 ADDED @qadi/devtools CoverageSource (type)
 ADDED @qadi/devtools CoverageStore (type)
 ADDED @qadi/devtools CoverageText (type)
+ADDED @qadi/devtools DiffBase (both)
+ADDED @qadi/devtools DiffCounts (type)
 ADDED @qadi/devtools DiffFailure (type)
 ADDED @qadi/devtools DiffLimit (both)
 ADDED @qadi/devtools DiffQuestion (type)
+ADDED @qadi/devtools DiffResult (type)
 ADDED @qadi/devtools DiffRow (type)
 ADDED @qadi/devtools ExportPlaceholder (type)
 ADDED @qadi/devtools ExportSource (both)
@@ -540,8 +543,10 @@ ADDED @qadi/devtools ImpactReplayReport (type)
 ADDED @qadi/devtools ImpactReplaySession (type)
 ADDED @qadi/devtools ImpactReplayState (both)
 ADDED @qadi/devtools ImpactReplayText (type)
+ADDED @qadi/devtools LeadParts (type)
 ADDED @qadi/devtools NeverAsked (both)
 ADDED @qadi/devtools NodeCoverage (type)
+ADDED @qadi/devtools NodeLabels (type)
 ADDED @qadi/devtools NotExportableReason (type)
 ADDED @qadi/devtools Pin (type)
 ADDED @qadi/devtools PinAssertion (type)
@@ -565,10 +570,12 @@ ADDED @qadi/devtools PolicyDiffPlan (type)
 ADDED @qadi/devtools PolicyDiffSession (type)
 ADDED @qadi/devtools PolicyDiffState (both)
 ADDED @qadi/devtools PolicyDiffText (type)
+ADDED @qadi/devtools QuestionParts (type)
+ADDED @qadi/devtools QuestionSources (type)
 ADDED @qadi/devtools ReplayResult (both)
 ADDED @qadi/devtools ReplaySeed (both)
 ADDED @qadi/devtools RevisionCoverage (type)
-ADDED @qadi/devtools StructuralChange (both)
+ADDED @qadi/devtools StructuralChange (type)
 ADDED @qadi/devtools TestExportCatalog (type)
 ADDED @qadi/devtools UnreplayableReason (both)
 ADDED @qadi/devtools coverageText (value)
@@ -589,7 +596,7 @@ ADDED @qadi/devtools replaySeed (value)
 
 The twelve lines of the replay unit (`ReplaySeed`, `replaySeed`, `ImpactReplayPlan`, `ImpactReplayReport`, `ReplayResult`,
 `UnreplayableReason`, `impactReplay`, `impactReplayPlan`, `ImpactReplaySession`, `ImpactReplayState`, `ImpactReplayText` and
-`impactReplayText`) belong to the replay unit of d. and do not ship if the spike stops it; the expected compare is then the other 52
+`impactReplayText`) belong to the replay unit of d. and do not ship if the spike stops it; the expected compare is then the other 59
 lines (`125-surface-expected-stopped.txt`). A later plan that must add or rename a name records it in its SUMMARY and edits both files
 and this section in the same commit.
 
