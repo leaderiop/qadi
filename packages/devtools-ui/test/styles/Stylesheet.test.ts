@@ -10,7 +10,7 @@ const mounted = (options: Parameters<typeof mountIsland>[1] = {}) => {
   const element = document.createElement("div");
   document.body.appendChild(element);
   const renderer = recordingRenderer();
-  const handle = mountIsland(element, options, renderer);
+  const handle = mountIsland(element, options, renderer, "Tab");
   const root = renderer.inputs[0]?.root;
   if (root === undefined) throw new Error("the renderer was not handed a root");
   return { element, handle, root };

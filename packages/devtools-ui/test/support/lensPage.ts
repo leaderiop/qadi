@@ -60,7 +60,7 @@ export const mountedPage = (
   const element = document.createElement("div");
   document.body.appendChild(element);
   const renderer = recordingRenderer();
-  const handle = mountIsland(element, options, renderer);
+  const handle = mountIsland(element, options, renderer, "Tab");
   const input = renderer.inputs[0];
   if (input === undefined) throw new Error("the renderer was not handed an input");
   return { handle, input, element };

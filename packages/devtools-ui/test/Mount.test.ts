@@ -2,19 +2,29 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Stream from "effect/Stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { decodeStoredPins } from "@qadi/devtools";
+import type { PinStorageMode } from "@qadi/devtools";
+import { mountDevtools } from "../src/mount/Eager.ts";
 import { mountIsland as mountOnce, nextFrame } from "../src/Mount.ts";
 import type { DevtoolsHandle } from "../src/Options.ts";
+import { PINS_KEY } from "../src/PinStorage.ts";
 import { PREFERENCES_KEY } from "../src/Preferences.ts";
 import { ResizeOutcome, ShellState, sizeBounds } from "../src/state/Shell.ts";
 import { inAct } from "./dock/act.ts";
 import { mountDock } from "./support/mountDock.ts";
+import { pinOne, watchModels } from "./support/pinFixtures.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
 
 // Every mount a test makes is released after it, with its mocks and its elements, so one failing case leaves no
 // dock, key listener or element for the cases that follow. `unmount` is idempotent, so a test may unmount itself.
 const handles: Array<DevtoolsHandle> = [];
-const mountIsland: typeof mountOnce = (element, options, renderer) => {
-  const handle = mountOnce(element, options, renderer);
+const mountIsland = (
+  element: Parameters<typeof mountOnce>[0],
+  options: Parameters<typeof mountOnce>[1],
+  renderer: Parameters<typeof mountOnce>[2],
+  pins: PinStorageMode = "Browser",
+) => {
+  const handle = mountOnce(element, options, renderer, pins);
   handles.push(handle);
   return handle;
 };
@@ -539,5 +549,32 @@ describe("the handle's open (ADR-QD-245, DVPRE-02)", () => {
 
     expect(() => handle.open()).not.toThrow();
     expect(ShellState.$is("Collapsed")(sessions.shell.state.getSnapshot())).toBe(true);
+  });
+});
+
+describe("the mount's pins (ADR-QD-247, INV-QD-490)", () => {
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("a pin made in a mounted dock is stored under the pins key and is there after the dock is mounted again", () => {
+    const models = watchModels();
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const first = mountDevtools(element, {});
+    handles.push(first);
+
+    const made = pinOne(models.latest());
+    first.unmount();
+
+    expect(made?._tag).toBe("Pinned");
+    const stored = decodeStoredPins(localStorage.getItem(PINS_KEY));
+    if (stored._tag !== "Stored") throw new Error(`the pins key held ${stored._tag}`);
+    expect(stored.pins.length).toBe(1);
+    const second = mountDevtools(element, {});
+    handles.push(second);
+    expect(models.latest().pins.getSnapshot().rows.map(({ pin }) => pin)).toEqual(stored.pins);
+    expect(models.latest().pins.getSnapshot().storage._tag).toBe("Stored");
   });
 });

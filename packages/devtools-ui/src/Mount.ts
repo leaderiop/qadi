@@ -30,6 +30,7 @@ import { resolveRoleGraph } from "@qadi/core";
 import type { Role } from "@qadi/core";
 import { devtoolsPath } from "@qadi/http";
 import { fetchRemediesGrant, makeDockModel, makeExternalStore, RemediesGrant } from "@qadi/devtools";
+import type { PinStorageMode } from "@qadi/devtools";
 import type { DiagnosticsReading, DockModel, DockModelInputs, ReadableStore, Source, TabId } from "@qadi/devtools";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
@@ -37,6 +38,7 @@ import type { IslandOptions } from "./IslandOptions.ts";
 import { MOUNTED } from "./MountRecord.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, ToggleKey } from "./Options.ts";
+import { makePinStorage } from "./PinStorage.ts";
 import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts";
 import type { Preferences } from "./Preferences.ts";
 import { makePresetSource, pollReading, pollTargetOf, samePollTarget } from "./Preset.ts";
@@ -222,12 +224,15 @@ export const SELECTED_TAB = '[role="tab"][aria-selected="true"]';
  *
  * The host element, its root, the stylesheet, the preferences, the shell and the chord listener are the
  * mount's; the model, the preset's source and poll, the lens and the renderer are a run's, built again when
- * `subjectKey` changes (ADR-QD-245, DVPRE-02).
+ * `subjectKey` changes (ADR-QD-245, DVPRE-02). The pins are the mount's too: `pins` names the page storage they
+ * live in (`Browser` for the eager mount, `Tab` for the on-demand one), built once and handed to every run's model,
+ * so a rebuild keeps them (ADR-QD-247, INV-QD-490).
  */
 export const mountIsland = (
   element: Element,
   options: IslandOptions,
   renderer: IslandRenderer,
+  pins: PinStorageMode,
 ): IslandHandle => {
   if (MOUNTED.has(element)) {
     throw new Error(`mountIsland: ${describeElement(element)} already holds a mounted dock; unmount it first`);
@@ -255,6 +260,9 @@ export const mountIsland = (
   const panelFocus = makeExternalStore<number>(0);
   // The first options' pause, kept for every run: a `configure` hands the island no page, and a new subject's dock must still have one.
   const pause = options.page;
+  // Built once, before the first run, and handed to every run's model: the page's value is read at the mount, and a
+  // subject rebuild starts from what the mount holds.
+  const pinStorage = Effect.runSync(makePinStorage(pins));
 
   // What the model is told for `next`: the preset's source in place of the host's, and the polled reading while served.
   const inputsFor = (self: Run, next: IslandOptions, reading: DiagnosticsReading | undefined): DockModelInputs => ({
@@ -312,7 +320,7 @@ export const mountIsland = (
   // A run in `scope`: the model takes `next` or refuses it, which closes the scope, and the poll starts.
   const openRun = (scope: Scope.Closeable, next: IslandOptions): Effect.Effect<Run, ModelRefusedInputs> =>
     Effect.gen(function* () {
-      const model = yield* makeDockModel({ nextFrame });
+      const model = yield* makeDockModel({ nextFrame, pinStorage });
       const page = pause === undefined ? undefined : yield* makePageSession(model.timeline, pause);
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
       const self: Run = { scope, model, page, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grant: undefined, grantProbe: undefined };

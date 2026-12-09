@@ -14,7 +14,7 @@ import type { DevtoolsHandle } from "../Options.ts";
  * `@qadi/devtools-ui` resolves it under the `development` condition (ADR-QD-245, DVPRE-03).
  */
 export const mountDevtools = (element: Element, options: IslandOptions): DevtoolsHandle =>
-  mountIsland(element, options, dockRenderer);
+  mountIsland(element, options, dockRenderer, "Browser");
 
 // shortcut: a dock that has drawn no tab after this many frames is left unfocused; raise it if a slow first draw is measured.
 const FOCUS_FRAMES = 10;
@@ -29,12 +29,18 @@ const FOCUS_FRAMES = 10;
  */
 export const mountOpened: OpenedMount = (element, options, focusIf) => {
   let root: ShadowRoot | undefined;
-  const handle = mountIsland(element, options, {
-    render: (input) => {
-      root = input.root;
-      return dockRenderer.render(input);
+  // The tab only: a production-style mount keeps no pin past the tab (ADR-QD-247, T-125-35).
+  const handle = mountIsland(
+    element,
+    options,
+    {
+      render: (input) => {
+        root = input.root;
+        return dockRenderer.render(input);
+      },
     },
-  });
+    "Tab",
+  );
   handle.open();
   Effect.runFork(
     Effect.gen(function* () {

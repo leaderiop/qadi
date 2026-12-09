@@ -16,6 +16,7 @@ import type { DockModel } from "@qadi/devtools";
 import { dockRenderer } from "../../src/dock/Renderer.tsx";
 import { mountIsland } from "../../src/Mount.ts";
 import type { IslandHandle, IslandInput, IslandOptions, IslandSessions } from "../../src/Mount.ts";
+import { PINS_KEY } from "../../src/PinStorage.ts";
 import { inAct } from "../dock/act.ts";
 
 export { nameOf, within } from "./within.ts";
@@ -41,16 +42,23 @@ afterEach(async () => {
     await inAct(() => handle.unmount());
     container.remove();
   }
+  // The pins a test made are the tab's, so the next test starts with none.
+  sessionStorage.removeItem(PINS_KEY);
 });
 
 const mountInto = (container: HTMLElement, options: IslandOptions, adapt: ModelAdapter) => {
   const seen: Array<IslandInput> = [];
-  const handle = mountIsland(container, options, {
-    render: (input) => {
-      seen.push(input);
-      return dockRenderer.render({ ...input, model: adapt(input.model) });
+  const handle = mountIsland(
+    container,
+    options,
+    {
+      render: (input) => {
+        seen.push(input);
+        return dockRenderer.render({ ...input, model: adapt(input.model) });
+      },
     },
-  });
+    "Tab",
+  );
   const [input] = seen;
   if (input === undefined) throw new Error("the renderer was not handed its input");
   return { handle, input };
