@@ -73,7 +73,7 @@ export const dockRenderer: IslandRenderer = {
       }),
       (element) => Effect.sync(() => element.remove()),
     );
-    yield* mountPopover({ root, model, sessions });
+    yield* mountPopover({ root, model, sessions, announce: announcer.announce });
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);

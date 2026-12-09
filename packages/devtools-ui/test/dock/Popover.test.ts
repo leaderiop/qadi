@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Allow, Decided, DecisionRecord, NO_DROPS, StoredRecord, allOf, hasPermission, makeSubjectId, permission } from "@qadi/core";
 import type { Source } from "@qadi/devtools";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
-import { whyNot } from "@qadi/devtools";
+import { dockText, pinsText, whyNot } from "@qadi/devtools";
 import { deniedRecord } from "../support/denials.ts";
 import { mountDock, within } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
@@ -263,6 +263,7 @@ describe("focus and Escape (DVISL-07, UI-SPEC pick popover)", () => {
     expect(Array.from(dialog.querySelectorAll("button")).map((button) => button.textContent)).toEqual([
       "Decision e1",
       "Open in inspector",
+      dockText.pins.pinQuestion,
       "Close",
     ]);
     const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
@@ -447,5 +448,38 @@ describe("the popover's rules and the flash's, after this plan's stylesheet edit
     expect(reduced.get("background")).toBe("color-mix(in srgb, var(--qd-verdict) 24%, transparent)");
     const pulse = declarationsOf(ISLAND_CSS, ".qd-lens-box--flash", { media: "(prefers-reduced-motion: no-preference)" });
     expect(pulse.get("animation")).toBe("qd-lens-pulse 600ms ease-out");
+  });
+});
+
+describe("Pin question in the popover (ADR-QD-247, DVPOL-01)", () => {
+  it("reads Open in inspector, Pin question, Close for a linked gate, pins its decision with origin Lens, and keeps the popover open and the focus", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
+    const dialog = await picked(dock, guard);
+    const actions = Array.from(dialog.querySelectorAll(".qd-popover-actions button")).map((button) => button.textContent);
+    expect(actions).toEqual(["Open in inspector", dockText.pins.pinQuestion, "Close"]);
+    const pin = within(overlayRoot()).getByRole("button", dockText.pins.pinQuestion);
+    await inAct(() => pin.focus());
+
+    await inAct(() => pin.click());
+
+    const [pinned] = dock.model.pins.getSnapshot().rows;
+    expect(pinned?.pin.origin).toEqual({ _tag: "Lens", decisionId: "e1" });
+    expect(dialogs()).toBe(1);
+    expect(overlayRoot().activeElement).toBe(pin);
+    expect(dock.root.querySelector("[role=status]")?.textContent).toBe(pinsText.announce.pinned(pinned?.pin.label ?? "", undefined));
+  });
+
+  it("shows no Pin question for a gate whose decision is not linked", async () => {
+    const { page, dock } = await openDock([stored("e1", 1)]);
+    const guard = marker();
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "from-the-server" }));
+
+    const dialog = await picked(dock, guard);
+
+    expect(within(overlayRoot()).queryByRole("button", dockText.pins.pinQuestion)).toBeNull();
+    expect(dialog.querySelector("[data-testid=qadi-popover-pin]")).toBeNull();
+    expect(dock.model.pins.getSnapshot().rows).toHaveLength(0);
   });
 });

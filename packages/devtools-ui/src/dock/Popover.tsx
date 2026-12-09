@@ -21,6 +21,7 @@ import type { ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import type { GateInstance } from "@qadi/core";
+import { dockText, entryKey } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
 import { Locatability, boxOf, locatability, popoverPosition } from "../lens/Geometry.ts";
 import type { IslandSessions } from "../Mount.ts";
@@ -35,6 +36,7 @@ import {
   popoverViewOf,
 } from "../state/GuardsView.ts";
 import type { PopoverView } from "../state/GuardsView.ts";
+import { pinAnnouncement } from "../state/PinsView.ts";
 import { ShellState } from "../state/Shell.ts";
 import { treatmentOf } from "../state/VerdictTreatment.ts";
 import { focusWithRing } from "./Focus.ts";
@@ -46,6 +48,8 @@ export interface PopoverInput {
   readonly root: ShadowRoot;
   readonly model: DockModel;
   readonly sessions: IslandSessions;
+  /** Says a command's result in the dock's polite region. */
+  readonly announce: (text: string) => void;
 }
 
 /** Focuses the `Lens` toggle, or the pill where the dock is collapsed and has no toggle. */
@@ -96,7 +100,7 @@ function Explanation({ view }: { readonly view: PopoverView }): ReactElement {
 
 /** The popover's content for the guard `id`, inside the container that is the dialog. */
 function GatePopover({ id, container, input }: { readonly id: string; readonly container: HTMLElement; readonly input: PopoverInput }): ReactElement | null {
-  const { root, model, sessions } = input;
+  const { root, model, sessions, announce } = input;
   const questions = useStore(model.questions);
   const timeline = useStore(model.timeline);
   const instance = questions.instances.find((one) => one.id === id);
@@ -174,10 +178,25 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
       })}
       <div className="qd-popover-actions">
         {DecisionLink.$match(view.link, {
-          Linked: ({ entryKey }) => (
-            <button className="qd-button qd-button--primary" type="button" onClick={() => show(() => model.dock.select(entryKey))}>
-              {popoverActionText(view.link)}
-            </button>
+          Linked: ({ evaluationId, entryKey: key }) => (
+            <>
+              <button className="qd-button qd-button--primary" type="button" onClick={() => show(() => model.dock.select(key))}>
+                {popoverActionText(view.link)}
+              </button>
+              {/* Pins the linked decision and leaves the popover open, with focus where it was pressed. */}
+              <button
+                className="qd-button"
+                type="button"
+                data-testid="qadi-popover-pin"
+                onClick={() => {
+                  const linked = model.timeline.getSnapshot().entries.find((one) => entryKey(one) === key);
+                  const said = linked === undefined ? undefined : pinAnnouncement(model.pins.pinGate(linked, evaluationId));
+                  if (said !== undefined) announce(said);
+                }}
+              >
+                {dockText.pins.pinQuestion}
+              </button>
+            </>
           ),
           Unlinked: () => (
             <button className="qd-button qd-button--primary" type="button" onClick={() => show(() => model.dock.setTab("questions"))}>
