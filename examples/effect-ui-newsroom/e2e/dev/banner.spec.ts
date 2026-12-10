@@ -163,7 +163,7 @@ test.describe("the sandbox banner against a host's own modal dialog (T-126-19, T
     await expect.poll(async () => (await paintedBanner(page)).equals(clear), { message: "painted as before the modal, the dock collapsed" }).toBe(true);
 
     // The control: the same comparison sees a banner that is not above the modal, so "equal" is not a screenshot that cannot tell.
-    await bannerHost(page).evaluate((node) => node.hidePopover());
+    await bannerHost(page).evaluate((node) => (node instanceof HTMLElement ? node.hidePopover() : undefined));
     await expect.poll(async () => (await paintedBanner(page)).equals(clear), { message: "a banner taken out of the top layer is painted under the tint" }).toBe(false);
   });
 });
