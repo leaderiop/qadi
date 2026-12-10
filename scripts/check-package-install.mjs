@@ -2065,7 +2065,7 @@ import {
   WiringRead,
   withheldSentence,
 } from "@qadi/devtools";
-import { devtoolsServer } from "@qadi/devtools/server";
+import { DevtoolsPermissionShared, devtoolsServer } from "@qadi/devtools/server";
 import type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "@qadi/devtools/server";
 import type {
   DevtoolsHandle,
@@ -3666,18 +3666,21 @@ expect(
 
 // The server preset (\`@qadi/devtools/server\`): one call, and its routes are guarded by the permission it was given.
 const presetDeployment: DevtoolsDeployment = { deployment: "development" };
+// The who-can grant is behind a permission of its own, never the read permission (IN-A-06): the viewer here holds both.
+const explore = permission("document", "explore");
+const explorer = fromRoles({ id: "alice", roles: [role({ name: "explorer", permissions: [read, explore] })] });
 const presetOptions: DevtoolsServerOptions = {
   environment: "Consumer",
   redact: NO_REDACTION,
   permission: read,
-  whoCan: { permission: read },
+  whoCan: { permission: explore },
   ...presetDeployment,
 };
 const preset: DevtoolsServer = devtoolsServer(presetOptions);
 const { handler: presetHandler } = HttpRouter.toWebHandler(
   preset.routes.pipe(
     Layer.provideMerge(PermissionRegistryLive),
-    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(explorer))),
     Layer.provideMerge(services),
     Layer.provideMerge(HttpServer.layerServices),
   ),
@@ -3696,7 +3699,7 @@ expect(
 const { handler: presetRefusedHandler } = HttpRouter.toWebHandler(
   devtoolsServer({ ...presetOptions, whoCan: { permission: write } }).routes.pipe(
     Layer.provideMerge(PermissionRegistryLive),
-    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(explorer))),
     Layer.provideMerge(services),
     Layer.provideMerge(HttpServer.layerServices),
   ),
@@ -3706,6 +3709,16 @@ expect(
   (await presetRefusedHandler(new Request("http://localhost/__who-can", { headers: { authorization: "Bearer any" } }))).status,
   403,
 );
+const sharedGrant = (() => {
+  try {
+    devtoolsServer({ ...presetOptions, whoCan: { permission: read } });
+    return undefined;
+  } catch (thrown) {
+    return thrown;
+  }
+})();
+expect("the preset refuses a who-can permission equal to the read permission at the call", sharedGrant instanceof DevtoolsPermissionShared, true);
+expect("that refusal names the grant", sharedGrant instanceof DevtoolsPermissionShared ? sharedGrant.grant : undefined, "whoCan");
 // The hook that reads the provider's feed has no render to run in here; the gate holds that the run uses it as the function it is.
 const providedFeed: ProvidedDevtoolsFeed = {
   gates: coreGates,
