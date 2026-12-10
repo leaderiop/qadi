@@ -113,6 +113,61 @@ test.describe("the sandbox banner (UI-SPEC pin 4)", () => {
   });
 });
 
+test.describe("the sandbox banner against a host's own modal dialog (T-126-19, T-126-99)", () => {
+  /**
+   * The banner's painted pixels. A modal dialog makes everything outside it inert, so `elementFromPoint` would answer the dialog
+   * whether or not the banner is painted above it; what the viewer sees is the question, and a screenshot of the banner's own
+   * box is what it is painted as (a dialog above it would tint it).
+   */
+  const paintedBanner = async (page: Page): Promise<Buffer> => {
+    const bar = await boxOf(bannerHost(page));
+    return await page.screenshot({ clip: { x: bar.x, y: bar.y, width: bar.width, height: bar.height }, animations: "disabled", caret: "hide" });
+  };
+
+  const visible = (page: Page): Promise<boolean> =>
+    bannerHost(page).evaluate((node) => getComputedStyle(node).visibility === "visible" && node.getBoundingClientRect().height > 0 && node.matches(":popover-open"));
+
+  /** The host's own modal: a dialog covering the viewport, opened after the banner entered the top layer. */
+  const openModal = async (page: Page): Promise<void> => {
+    await page.evaluate(() => {
+      const dialog = document.createElement("dialog");
+      dialog.setAttribute("data-testid", "host-dialog");
+      dialog.style.cssText = "position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: rgba(0, 0, 0, 0.6)";
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+    // The control: the dialog is modal and covers the page, behind a dark tint.
+    await expect(page.getByTestId("host-dialog")).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector("dialog")?.matches(":modal"))).toBe(true);
+  };
+
+  const closeModal = (page: Page): Promise<void> => page.evaluate(() => document.querySelector("dialog")?.remove());
+
+  test("stays painted above a <dialog> the host opens with showModal(), with the dock open and again collapsed", async ({ page }) => {
+    await sandboxed(page);
+    expect(await visible(page), "the control: before any modal, the banner is shown").toBe(true);
+    const clear = await paintedBanner(page);
+
+    await openModal(page);
+    await expect.poll(() => visible(page), { message: "the dock open" }).toBe(true);
+    await expect(banner(page)).toBeVisible();
+    await expect.poll(async () => (await paintedBanner(page)).equals(clear), { message: "painted as before the modal, the dock open" }).toBe(true);
+
+    // A modal makes the dock inert, so it is collapsed with the modal shut and the modal opened again over the pill.
+    await closeModal(page);
+    await dock(page).getByRole("button", { name: "Collapse to pill" }).click();
+    await expect(page.locator('button[data-focus="pill"]')).toBeVisible();
+    await openModal(page);
+    await expect.poll(() => visible(page), { message: "the dock collapsed" }).toBe(true);
+    await expect(banner(page)).toBeVisible();
+    await expect.poll(async () => (await paintedBanner(page)).equals(clear), { message: "painted as before the modal, the dock collapsed" }).toBe(true);
+
+    // The control: the same comparison sees a banner that is not above the modal, so "equal" is not a screenshot that cannot tell.
+    await bannerHost(page).evaluate((node) => node.hidePopover());
+    await expect.poll(async () => (await paintedBanner(page)).equals(clear), { message: "a banner taken out of the top layer is painted under the tint" }).toBe(false);
+  });
+});
+
 test.describe("the Log toolbar with the sandbox lane present (UI-SPEC widths)", () => {
   test("is one control row at 1280 by 320, with the source segment in it, in both sources", async ({ page }) => {
     await sandboxed(page);
