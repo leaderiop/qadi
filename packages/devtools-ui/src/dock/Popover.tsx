@@ -23,7 +23,7 @@ import type { Root } from "react-dom/client";
 import type { GateInstance } from "@qadi/core";
 import { dockText, entryKey } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
-import { Locatability, boxOf, locatability, popoverPosition } from "../lens/Geometry.ts";
+import { Locatability, bannerInsetOf, boxOf, locatability, popoverPosition } from "../lens/Geometry.ts";
 import type { IslandSessions } from "../Mount.ts";
 import {
   DecisionLink,
@@ -63,8 +63,8 @@ const openDock = ({ sessions }: Pick<PopoverInput, "sessions">): void => {
   if (ShellState.$is("Collapsed")(sessions.shell.state.getSnapshot())) sessions.shell.toggle();
 };
 
-/** Puts the dock's popover container where the popover's gate is, in viewport coordinates, through the CSSOM. */
-const place = (container: HTMLElement, id: string, instances: ReadonlyArray<GateInstance>): void => {
+/** Puts the dock's popover container where the popover's gate is, in viewport coordinates and below the banner's `inset`, through the CSSOM. */
+const place = (container: HTMLElement, id: string, instances: ReadonlyArray<GateInstance>, inset: number): void => {
   const instance = instances.find((one) => one.id === id);
   const found = instance === undefined ? undefined : locatability(instance);
   const view = container.ownerDocument.defaultView;
@@ -74,6 +74,7 @@ const place = (container: HTMLElement, id: string, instances: ReadonlyArray<Gate
     { top: box.top - view.scrollY, left: box.left - view.scrollX, width: box.width, height: box.height },
     { width: container.offsetWidth, height: container.offsetHeight },
     { width: view.innerWidth, height: view.innerHeight },
+    inset,
   );
   container.style.setProperty("--qd-popover-x", `${String(spot.left)}px`);
   container.style.setProperty("--qd-popover-y", `${String(spot.top)}px`);
@@ -107,19 +108,19 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
 
   // Opening, and re-anchoring to another guard, moves focus into the dialog and the dialog to its guard.
   useLayoutEffect(() => {
-    place(container, id, questions.instances);
+    place(container, id, questions.instances, bannerInsetOf(sessions.lens.host.getSnapshot()));
     focusWithRing(container);
     // The guard list is read when the popover opens or moves: a later registration moves no popover.
     // The popover is fixed in the viewport, so it follows its guard when the page scrolls or the window resizes, as the
     // outline boxes do. The latest list is read through the model, not the render's.
     const view = container.ownerDocument.defaultView;
     if (view === null) return;
-    const follow = (): void => place(container, id, model.questions.getSnapshot().instances);
+    const follow = (): void => place(container, id, model.questions.getSnapshot().instances, bannerInsetOf(sessions.lens.host.getSnapshot()));
     const listening = new AbortController();
     view.addEventListener("scroll", follow, { capture: true, passive: true, signal: listening.signal });
     view.addEventListener("resize", follow, { signal: listening.signal });
     return () => listening.abort();
-  }, [id, container, model]);
+  }, [id, container, model, sessions]);
 
   if (instance === undefined) return null;
   const group = questions.groups.find((one) => one.instances.includes(instance));

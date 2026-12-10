@@ -75,6 +75,7 @@ const PAIRS: ReadonlyArray<Pair> = [
   { name: "muted on warn-tint", ink: "muted", ground: "warn-tint", over: "surface", dark: "4.81", light: "6.19", least: 4.5 },
   { name: "warn on warn-tint", ink: "warn", ground: "warn-tint", over: "surface", dark: "6.57", light: "5.46", least: 4.5, darkIsCt: true },
   { name: "warn on surface", ink: "warn", ground: "surface", over: undefined, dark: "8.02", light: "6.51", least: 4.5 },
+  { name: "surface on warn, the sandbox banner's ink on its fill", ink: "surface", ground: "warn", over: undefined, dark: "8.02", light: "6.51", least: 4.5 },
   { name: "warn on raised", ink: "warn", ground: "raised", over: undefined, dark: "7.30", light: "6.00", least: 4.5 },
   { name: "allow on surface", ink: "allow", ground: "surface", over: undefined, dark: "7.13", light: "6.38", least: 4.5 },
   { name: "allow on allow-tint over surface", ink: "allow", ground: "allow-tint", over: "surface", dark: "5.53", light: "5.35", least: 4.5 },
@@ -183,8 +184,8 @@ describe("the coverage shade's colour pairs", () => {
 });
 
 describe("the contract's table", () => {
-  it("lists twenty-eight pairs, and the CT rows pin the five dark pairs the table shares with them", () => {
-    assert.strictEqual(PAIRS.length, 28);
+  it("lists twenty-nine pairs, and the CT rows pin the five dark pairs the table shares with them", () => {
+    assert.strictEqual(PAIRS.length, 29);
     assert.strictEqual(PAIRS.filter((p) => p.darkIsCt === true).length, 5);
   });
 });
