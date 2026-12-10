@@ -7,8 +7,8 @@
  * text nodes. A sentence is built from the values it is given and nothing else, so a time arrives already
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
- * Only what the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels and the replay labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
+ * Only what the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
+ * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels and the replay labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
  */
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 
@@ -189,6 +189,86 @@ export interface DockText {
     readonly recorded: string;
     readonly draft: string;
   };
+  /**
+   * The Access tab's labels: its tab, the view segment, the question form and the source line. Its sentences, which read model
+   * values, are `matrixText`'s and `whoCanText`'s (ADR-QD-248, BEH-QD-1022).
+   */
+  readonly access: {
+    /** The tab's label; it carries no count. */
+    readonly tab: string;
+    /** The view segment's group label, then its two buttons. */
+    readonly viewGroup: string;
+    readonly matrixView: string;
+    readonly whoCanView: string;
+    /** `Edit question` while the form is hidden, `Hide question` while it shows. */
+    readonly editQuestion: (open: boolean) => string;
+    /** The question form's labels, one form shared by both views. */
+    readonly form: {
+      readonly policy: string;
+      /** The policy option that names the Simulator's inline policy. */
+      readonly inlinePolicy: string;
+      readonly candidates: string;
+      readonly declaredRoles: string;
+      /** The role toggle for the subjects that hold no role. */
+      readonly noRole: string;
+      readonly typedSubjects: string;
+      readonly addSubject: string;
+      readonly addSimulatorSubject: string;
+      readonly removeSubject: string;
+      readonly directoryHeading: string;
+      readonly directoryToggle: string;
+      /** `Load directory subjects`, and `Reload directory subjects` once they are loaded. */
+      readonly loadDirectory: (loaded: boolean) => string;
+      readonly actions: string;
+      readonly addAction: string;
+      readonly resources: string;
+      readonly addResource: string;
+      readonly observedResources: string;
+    };
+    /** The source segment's group label, then its three buttons. */
+    readonly source: {
+      readonly group: string;
+      readonly fixtures: string;
+      readonly snapshot: string;
+      readonly live: string;
+    };
+    /** The fault summary beside the source, and the disclosure of the list it summarises. */
+    readonly faults: {
+      /** `no faults`, `1 port fault`, `3 port faults`. */
+      readonly summary: (armed: number) => string;
+      readonly toggle: (open: boolean) => string;
+    };
+  };
+  /** The matrix view's buttons, axes and grid names; its sentences are `matrixText`'s (ADR-QD-248, BEH-QD-1022). */
+  readonly matrix: {
+    /** `Run matrix`, and `Run matrix live` while the source is Live. */
+    readonly run: (live: boolean) => string;
+    readonly stop: string;
+    /** The tags beside the summary: a stopped run's grid, and a result the question has moved on from. */
+    readonly partial: string;
+    readonly stale: string;
+    /** The axes segment's group label, then its two buttons. */
+    readonly axesGroup: string;
+    readonly actionsAxis: string;
+    readonly fieldsAxis: string;
+    /** The axis selects' labels. */
+    readonly resource: string;
+    readonly action: string;
+    /** The grid's corner header. */
+    readonly corner: string;
+    /** The grid's accessible name on the actions axis, and on the fields axis. */
+    readonly gridName: (policy: string, resource: string) => string;
+    readonly fieldsGridName: (action: string, resource: string) => string;
+  };
+  /** The who-can view's buttons; its sentences are `whoCanText`'s (ADR-QD-248, BEH-QD-1027). */
+  readonly whoCan: {
+    /** `Run who can`, and `Run who can live` while the source is Live. */
+    readonly run: (live: boolean) => string;
+    readonly stop: string;
+    /** The run row's two selects. */
+    readonly action: string;
+    readonly resource: string;
+  };
 }
 
 /** `one` for exactly one, else `many`. */
@@ -330,5 +410,56 @@ export const dockText: DockText = {
     explanations: explanationsDisclosure,
     recorded: "Recorded",
     draft: "Draft",
+  },
+  access: {
+    tab: "Access",
+    viewGroup: "Access view",
+    matrixView: "Matrix",
+    whoCanView: "Who can",
+    editQuestion: (open) => (open ? "Hide question" : "Edit question"),
+    form: {
+      policy: "Policy",
+      inlinePolicy: "The Simulator's policy (inline)",
+      candidates: "candidates",
+      declaredRoles: "Declared roles",
+      noRole: "no role",
+      typedSubjects: "typed subjects",
+      addSubject: "Add subject",
+      addSimulatorSubject: "Add the Simulator's subject",
+      removeSubject: "Remove subject",
+      directoryHeading: "directory subjects",
+      directoryToggle: "Directory subjects",
+      loadDirectory: (loaded) => (loaded ? "Reload directory subjects" : "Load directory subjects"),
+      actions: "Actions",
+      addAction: "Add action",
+      resources: "Resources",
+      addResource: "Add resource",
+      observedResources: "Observed resources",
+    },
+    source: { group: "Source", fixtures: "Fixtures", snapshot: "Snapshot", live: "Live" },
+    faults: {
+      summary: (armed) => (armed === 0 ? "no faults" : `${armed.toLocaleString("en-US")} ${plural(armed, "port fault", "port faults")}`),
+      toggle: (open) => (open ? "Hide port faults" : "Show port faults"),
+    },
+  },
+  matrix: {
+    run: (live) => (live ? "Run matrix live" : "Run matrix"),
+    stop: "Stop matrix",
+    partial: "partial",
+    stale: "stale",
+    axesGroup: "Matrix axes",
+    actionsAxis: "Actions",
+    fieldsAxis: "Fields",
+    resource: "Resource",
+    action: "Action",
+    corner: "subject",
+    gridName: (policy, resource) => `Permissions of ${policy} on ${resource}, by subject and action`,
+    fieldsGridName: (action, resource) => `Fields of ${action} on ${resource}, by subject`,
+  },
+  whoCan: {
+    run: (live) => (live ? "Run who can live" : "Run who can"),
+    stop: "Stop who can",
+    action: "Action",
+    resource: "Resource",
   },
 };

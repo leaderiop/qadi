@@ -179,3 +179,77 @@ describe("the dock's own words are built from the values they are given", () => 
     expect(replay.explanations(true)).toBe("Hide both explanations");
   });
 });
+
+describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", () => {
+  it("the tab, the view segment and the question form say what the spec says", () => {
+    const { access } = dockText;
+    expect([access.tab, access.viewGroup, access.matrixView, access.whoCanView]).toEqual(["Access", "Access view", "Matrix", "Who can"]);
+    expect([access.editQuestion(false), access.editQuestion(true)]).toEqual(["Edit question", "Hide question"]);
+    const { form } = access;
+    expect([
+      form.policy,
+      form.inlinePolicy,
+      form.candidates,
+      form.declaredRoles,
+      form.noRole,
+      form.typedSubjects,
+      form.addSubject,
+      form.addSimulatorSubject,
+      form.removeSubject,
+      form.directoryHeading,
+      form.directoryToggle,
+      form.actions,
+      form.addAction,
+      form.resources,
+      form.addResource,
+      form.observedResources,
+    ]).toEqual([
+      "Policy",
+      "The Simulator's policy (inline)",
+      "candidates",
+      "Declared roles",
+      "no role",
+      "typed subjects",
+      "Add subject",
+      "Add the Simulator's subject",
+      "Remove subject",
+      "directory subjects",
+      "Directory subjects",
+      "Actions",
+      "Add action",
+      "Resources",
+      "Add resource",
+      "Observed resources",
+    ]);
+    expect([form.loadDirectory(false), form.loadDirectory(true)]).toEqual(["Load directory subjects", "Reload directory subjects"]);
+  });
+
+  it("the source line and the fault summary name what they will do", () => {
+    const { source, faults } = dockText.access;
+    expect([source.group, source.fixtures, source.snapshot, source.live]).toEqual(["Source", "Fixtures", "Snapshot", "Live"]);
+    expect([faults.summary(0), faults.summary(1), faults.summary(1234)]).toEqual(["no faults", "1 port fault", "1,234 port faults"]);
+    expect([faults.toggle(false), faults.toggle(true)]).toEqual(["Show port faults", "Hide port faults"]);
+  });
+
+  it("the matrix view's buttons, axes and grid names are the UI-SPEC's", () => {
+    const { matrix, whoCan } = dockText;
+    expect([matrix.run(false), matrix.run(true), matrix.stop]).toEqual(["Run matrix", "Run matrix live", "Stop matrix"]);
+    expect([matrix.partial, matrix.stale, matrix.axesGroup, matrix.actionsAxis, matrix.fieldsAxis]).toEqual([
+      "partial",
+      "stale",
+      "Matrix axes",
+      "Actions",
+      "Fields",
+    ]);
+    expect([matrix.resource, matrix.action, matrix.corner]).toEqual(["Resource", "Action", "subject"]);
+    expect(matrix.gridName("docs.edit", "doc-1")).toBe("Permissions of docs.edit on doc-1, by subject and action");
+    expect(matrix.fieldsGridName("edit", "doc-1")).toBe("Fields of edit on doc-1, by subject");
+    expect([whoCan.run(false), whoCan.run(true), whoCan.stop, whoCan.action, whoCan.resource]).toEqual([
+      "Run who can",
+      "Run who can live",
+      "Stop who can",
+      "Action",
+      "Resource",
+    ]);
+  });
+});

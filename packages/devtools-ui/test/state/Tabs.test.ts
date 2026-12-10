@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { TAB_LABELS, TAB_ORDER, logTabCount, tabCount, tabKey } from "../../src/state/Tabs.ts";
 
 describe("TAB_ORDER and TAB_LABELS (DVISL-04, ADR-QD-242)", () => {
-  it("lists the nine tabs, Changes third and Pins after the Simulator", () => {
-    expect(TAB_ORDER).toEqual(["log", "inspector", "changes", "policies", "roles", "services", "simulator", "pins", "questions"]);
+  it("lists the ten tabs, Changes third, Pins after the Simulator and Access after Pins", () => {
+    expect(TAB_ORDER).toEqual(["log", "inspector", "changes", "policies", "roles", "services", "simulator", "pins", "access", "questions"]);
   });
 
   it("labels the guards tab Guards and keeps today's other labels", () => {
@@ -17,6 +17,7 @@ describe("TAB_ORDER and TAB_LABELS (DVISL-04, ADR-QD-242)", () => {
       services: "Services",
       simulator: "Simulator",
       pins: "Pins",
+      access: "Access",
       questions: "Guards",
     });
   });
@@ -28,9 +29,11 @@ describe("tabKey (DVISL-04)", () => {
     expect(tabKey("ArrowRight", "inspector")).toBe("changes");
     expect(tabKey("ArrowRight", "changes")).toBe("policies");
     expect(tabKey("ArrowRight", "simulator")).toBe("pins");
-    expect(tabKey("ArrowRight", "pins")).toBe("questions");
+    expect(tabKey("ArrowRight", "pins")).toBe("access");
+    expect(tabKey("ArrowRight", "access")).toBe("questions");
     expect(tabKey("ArrowLeft", "inspector")).toBe("log");
-    expect(tabKey("ArrowLeft", "questions")).toBe("pins");
+    expect(tabKey("ArrowLeft", "questions")).toBe("access");
+    expect(tabKey("ArrowLeft", "access")).toBe("pins");
     expect(tabKey("ArrowLeft", "pins")).toBe("simulator");
   });
 

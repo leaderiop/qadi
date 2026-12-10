@@ -42,13 +42,13 @@ describe("stopCardOf (DVISL-06, ADR-QD-242)", () => {
 
 describe("timelineStopCardAbove (DVISL-06, ADR-QD-242)", () => {
   const SCREENS: ReadonlyArray<TabId> = ["inspector", "policies", "simulator"];
-  const OTHERS: ReadonlyArray<TabId> = ["log", "roles", "services", "pins", "questions"];
+  const OTHERS: ReadonlyArray<TabId> = ["log", "roles", "services", "pins", "access", "questions"];
 
   it("is the timeline's card above the Inspector, Policies and Simulator, the old dock's timeline screens", () => {
     for (const tab of SCREENS) expect(timelineStopCardAbove(tab, timeline), tab).toEqual(stopCardOf(timeline));
   });
 
-  it("is nothing on the Log, which draws its own card, and nothing on the other three tabs", () => {
+  it("is nothing on the Log, which draws its own card, and nothing on the other tabs", () => {
     for (const tab of OTHERS) expect(timelineStopCardAbove(tab, timeline), tab).toBeUndefined();
   });
 

@@ -40,6 +40,7 @@ import type { TestExportSession } from "../state/TestExportSession.ts";
 import type { StripTone } from "../state/StatusStrip.ts";
 import { TAB_LABELS, tabCount, tabKey } from "../state/Tabs.ts";
 import { Log } from "./Log.tsx";
+import { AccessPanel } from "./panels/AccessPanel.tsx";
 import { ChangesPanel } from "./panels/ChangesPanel.tsx";
 import { StoppedBox } from "./panels/StoppedBox.tsx";
 import { Inspector } from "./panels/Inspector.tsx";
@@ -425,6 +426,7 @@ function OpenDock(props: {
           {tab === "pins" && (
             <PinsPanel model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} exporter={exporter} />
           )}
+          {tab === "access" && <AccessPanel model={model} />}
         </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />

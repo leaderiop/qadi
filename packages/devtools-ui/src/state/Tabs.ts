@@ -19,6 +19,7 @@ export const TAB_ORDER: ReadonlyArray<TabId> = Object.freeze([
   "services",
   "simulator",
   "pins",
+  "access",
   "questions",
 ]);
 
@@ -35,6 +36,7 @@ export const TAB_LABELS: Readonly<Record<TabId, string>> = Object.freeze({
   services: "Services",
   simulator: "Simulator",
   pins: dockText.pins.tab,
+  access: dockText.access.tab,
   questions: "Guards",
 });
 
@@ -76,6 +78,7 @@ const TAB_COUNTS: Readonly<Record<TabId, ((counts: TabCounts) => string | undefi
   services: undefined,
   simulator: undefined,
   pins: ({ pins }) => (pins === 0 ? undefined : formatCount(pins)),
+  access: undefined,
   questions: undefined,
 });
 
