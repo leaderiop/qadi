@@ -6,16 +6,16 @@ current_phase: 126
 current_phase_name: Exploring
 current_plan: 34
 status: executing
-stopped_at: Completed 126-36-PLAN.md
-last_updated: "2026-12-10T17:39:19.187Z"
+stopped_at: Completed 126-37-PLAN.md
+last_updated: "2026-12-10T20:55:05.939Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: af8276919f1675e43d854f0c4287c3913ac01bf5
+state_head: 19b4f315d8e59afc496a111f14ee226878ea21cf
 progress:
   total_phases: 9
   completed_phases: 6
-  total_plans: 192
-  completed_plans: 192
+  total_plans: 194
+  completed_plans: 193
   percent: 67
 ---
 
@@ -1251,6 +1251,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P34 | 40min | 3 tasks | 14 files |
 | Phase 126 P35 | 32 min | 3 tasks | 15 files |
 | Phase 126 P36 | 2h 30m | 3 tasks | 4 files |
+| Phase QD-126 P37 | 45 min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -2402,6 +2403,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: 126-35: the doc-example scratch tsconfig emits no declarations; TS2883 fired on every effect-ui example once devtools-ui linked @qadi/effect-ui as an optional peer
 - [Phase 126]: 126-35: one 0.13 upgrade-guide section per breaking changeset paragraph; TabId gaining sandbox is breaking in the devtools and devtools-ui changesets
 - [Phase 126]: 126-36: the final gate ran stepwise (pnpm example replaced by the three example checks, Next e2e from the throwaway 3299/3298 copy); every step, the surface compare (74 = expected lines) and the orchestrator's mutation run passed
+- [Phase QD-126]: Plan 37: port-fault arming is a closed FaultArming member of the #sandbox-resolved controller (Armable from the live module, Refused NotDevelopment from the off module); the headless @qadi/devtools FaultsSession has no build condition and refuses nothing
 
 ### Pending Todos
 
@@ -2534,8 +2536,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T17:39:18.423Z
-Stopped at: Completed 126-36-PLAN.md
+Last session: 2026-12-10T20:55:04.003Z
+Stopped at: Completed 126-37-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
