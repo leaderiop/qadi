@@ -405,7 +405,7 @@ describe("evidence is unchanged with every fault armed in the store", () => {
       // A remedy's edits are class values, so the comparison reads each remedy by what it says and what it ran.
       const remedySummary = (report: typeof plain.remedies) =>
         report?._tag === "Verified"
-          ? report.remedies.map(({ kind, branchRank, label, result, edits }) => ({ kind, branchRank, label, result, edits: edits.map((edit) => edit.label) }))
+          ? { remedies: report.remedies.map(({ kind, branchRank, label, result, edits }) => ({ kind, branchRank, label, result, edits: edits.map((edit) => edit.label) })), skipped: report.skipped }
           : report;
       assert.deepStrictEqual(remedySummary(faulted.remedies), remedySummary(plain.remedies), "a remedy verification");
 
