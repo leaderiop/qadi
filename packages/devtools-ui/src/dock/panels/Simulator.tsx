@@ -94,7 +94,7 @@ function SimulatedFailure({ error }: { readonly error: EvaluationError }): React
 }
 
 /** Inside the result card: the error, or the tree. */
-const resultBody: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>().pipe(
+export const resultBody: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>().pipe(
   Match.tagsExhaustive({
     Failed: ({ error }) => <SimulatedFailure error={error} />,
     // A simulation never withholds; the arm exists so the reading stays one closed union.
@@ -105,7 +105,7 @@ const resultBody: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>
 );
 
 /** Below the result card: what an allow grants and owes. A denial and a failure grant nothing. */
-const resultGrant: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>().pipe(
+export const resultGrant: (self: RecordOutcome) => ReactNode = Match.type<RecordOutcome>().pipe(
   Match.tagsExhaustive({
     Failed: () => null,
     Withheld: () => null,

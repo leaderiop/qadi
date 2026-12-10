@@ -250,6 +250,15 @@ describe("the cells", () => {
     assert.strictEqual(text.detail.none, "Select a cell to see its explanation.");
   });
 
+  it("MT16a the fields axis says in one sentence why it has no column: no candidate is allowed, or the allow narrows no field", () => {
+    assert.strictEqual(text.noFields("edit", doc), "No candidate is allowed edit on doc-1, so there are no fields to show.");
+    assert.strictEqual(
+      text.allFields("edit", doc),
+      "The policy narrows no field of doc-1 for edit: a candidate that is allowed sees every field.",
+    );
+    assert.strictEqual(text.noFields("read", { name: "x" }), 'No candidate is allowed read on {"name":"x"}, so there are no fields to show.');
+  });
+
   it("MT17 the empty card names the missing policy and its one fix", () => {
     assert.deepStrictEqual(text.empty, {
       title: "No policy to ask about.",
@@ -323,6 +332,8 @@ describe("no sentence claims a total", () => {
         text.fieldCell(cell),
         text.fieldCellName({ candidate: candidates.typed, field: "title", cell }),
       ]),
+      text.noFields("edit", doc),
+      text.allFields("edit", doc),
       text.detail.heading,
       text.detail.title({ candidate: candidates.typed, action: "edit", resource: doc }),
       text.detail.notCaptured("AttributeResolver"),

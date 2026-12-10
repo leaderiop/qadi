@@ -73,6 +73,13 @@ export interface MatrixText {
   readonly fieldCell: (cell: FieldCell) => string;
   /** The accessible name of a cell of the fields axis. */
   readonly fieldCellName: (entry: { readonly candidate: CandidateSubject; readonly field: string; readonly cell: FieldCell }) => string;
+  /** `No candidate is allowed {action} on {resource}, so there are no fields to show.`, muted, in place of an empty Fields grid. */
+  readonly noFields: (action: string, resource: Resource) => string;
+  /**
+   * Muted, in place of an empty Fields grid in which some candidate is allowed: an allow that narrows no field shows every
+   * field (INV-QD-004), and a policy that declares none gives the grid no column to draw, which `noFields` would misread as no allow.
+   */
+  readonly allFields: (action: string, resource: Resource) => string;
   /** The detail pane's words: its heading, the selected cell's title, the not-captured body, the button and the empty line. */
   readonly detail: {
     readonly heading: string;
@@ -312,6 +319,9 @@ export const matrixText: MatrixText = {
   cellName,
   fieldCell,
   fieldCellName,
+  noFields: (action, resource) => `No candidate is allowed ${action} on ${resourceLabel(resource)}, so there are no fields to show.`,
+  allFields: (action, resource) =>
+    `The policy narrows no field of ${resourceLabel(resource)} for ${action}: a candidate that is allowed sees every field.`,
   detail: {
     heading: "cell",
     title: ({ candidate: who, action, resource }) => `${candidate(who)} · ${action} · ${resourceLabel(resource)}`,

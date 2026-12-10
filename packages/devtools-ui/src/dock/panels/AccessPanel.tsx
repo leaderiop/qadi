@@ -18,9 +18,12 @@ import type { DockModel } from "@qadi/devtools";
 import { accessLayout, disclosureAfterPress, focusAfterRun, simulatorSubject } from "../../state/AccessView.ts";
 import type { FocusNow, Line, QuestionDisclosure } from "../../state/AccessView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
+import { INITIAL_AXES, chooseAction, chooseAxis, chooseResource, detailOf, matrixGridView, selectionAfter } from "../../state/MatrixGrid.ts";
+import type { CellKey, MatrixAxes } from "../../state/MatrixGrid.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { AccessForm } from "./AccessForm.tsx";
+import { MatrixAxesBar, MatrixGrid } from "./MatrixGrid.tsx";
 
 /** What the Access tab is drawn from. */
 export interface AccessPanelProps {
@@ -69,6 +72,14 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
   }, []);
 
   const phase = snapshot.state._tag;
+  const result = snapshot.state._tag === "Held" ? snapshot.state.result : undefined;
+  const [axes, setAxes] = useState<MatrixAxes>(INITIAL_AXES);
+  const [selection, setSelection] = useState<CellKey | undefined>(undefined);
+  // The selection is view state: it outlives a re-run, and a result that is dropped takes it (adjusted while rendering, React's own pattern).
+  const kept = selectionAfter(selection, phase);
+  if (kept !== selection) setSelection(kept);
+  const gridView = useMemo(() => (result === undefined ? undefined : matrixGridView(result, axes)), [result, axes]);
+  const detail = useMemo(() => (result === undefined ? undefined : detailOf(result, selection)), [result, selection]);
   const before = useRef(phase);
   useLayoutEffect(() => {
     const was = before.current;
@@ -224,6 +235,14 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
                 </span>
               ))}
             </div>
+            {result === undefined || gridView === undefined ? null : (
+              <MatrixAxesBar
+                view={gridView.axes}
+                onAxis={(axis) => setAxes(chooseAxis(axes, axis))}
+                onResource={(value) => setAxes(chooseResource(result, axes, value))}
+                onAction={(action) => setAxes(chooseAction(axes, action))}
+              />
+            )}
           </div>
           {head.lines.map((line) => (
             <p key={line.text} className={`qd-matrix-line ${toneOf(line)}`} data-testid="qadi-matrix-line">
@@ -231,6 +250,17 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
             </p>
           ))}
         </section>
+      )}
+      {result === undefined || gridView === undefined || detail === undefined ? null : (
+        <MatrixGrid
+          view={gridView}
+          detail={detail}
+          selection={selection}
+          idBase={idBase}
+          onSelect={setSelection}
+          // Wired with the Simulator's seed in the plan's third task.
+          onOpen={() => undefined}
+        />
       )}
     </div>
   );
