@@ -304,9 +304,21 @@ export interface DockText {
     readonly reset: string;
     /** The banner's region name, the landmark a screen reader's list reaches while a sandbox is on. */
     readonly bannerRegion: string;
-    /** The subject segment's group label, then its `Yourself` button. */
+    /** The subject segment's group label, then its two buttons: `Yourself` and `Another subject`. */
     readonly decideAs: string;
     readonly yourself: string;
+    readonly anotherSubject: string;
+    /**
+     * The subject select's label, its option groups (the directory's only under the who-can grant), the option that opens the shared
+     * subject card, and a pinned subject's option, `{id} (pin: {label})`, which the banner and the lane say the same way.
+     */
+    readonly subject: string;
+    readonly declaredRoles: string;
+    readonly typedSubjects: string;
+    readonly pinnedSubjects: string;
+    readonly directorySubjects: string;
+    readonly typeSubject: string;
+    readonly pinned: (id: string, label: string) => string;
     /** The source segment's group label, then its two buttons. */
     readonly source: string;
     readonly fixtures: string;
@@ -546,6 +558,14 @@ export const dockText: DockText = {
     bannerRegion: "Devtools sandbox",
     decideAs: "Decide as",
     yourself: "Yourself",
+    anotherSubject: "Another subject",
+    subject: "Subject",
+    declaredRoles: "Declared roles",
+    typedSubjects: "Typed subjects",
+    pinnedSubjects: "Pinned subjects",
+    directorySubjects: "Directory subjects",
+    typeSubject: "Type a subject",
+    pinned: (id, label) => `${id} (pin: ${label})`,
     source: "Source",
     fixtures: "Fixtures",
     snapshot: "Snapshot",

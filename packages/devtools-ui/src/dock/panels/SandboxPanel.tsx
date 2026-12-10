@@ -20,17 +20,19 @@
 import * as Effect from "effect/Effect";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { sandboxText } from "@qadi/devtools";
+import { Grant, dockText, sandboxText } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
 import type { IslandSessions } from "../../Mount.ts";
 import type { SandboxCommandResult, SandboxController, SandboxRefusal } from "../../sandbox/Sandbox.ts";
 import type { LaneSession } from "../../state/LaneView.ts";
 import { NO_PAGE, PauseState } from "../../state/PageSession.ts";
-import { holdOf, refusalLine, sandboxTabView, sourceChosen } from "../../state/SandboxView.ts";
-import type { HoldChoice, HoldRow, SandboxButton, SandboxSourceId } from "../../state/SandboxView.ts";
+import { addTypedSubject, blankSubject, removeTypedSubject, renameTypedSubject } from "../../state/AccessView.ts";
+import { TYPE_SUBJECT_KEY, choiceOfKey, holdOf, refusalLine, sandboxTabView, sourceChosen } from "../../state/SandboxView.ts";
+import type { DecideMode, HoldChoice, HoldRow, SandboxButton, SandboxSourceId, SubjectChoice } from "../../state/SandboxView.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FaultList } from "./FaultList.tsx";
+import { SubjectCard } from "./Simulator.tsx";
 
 /** What the Sandbox tab is drawn from. */
 export interface SandboxPanelProps {
@@ -77,9 +79,28 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
   const capture = useStore(model.simulation).capture;
   const { groups } = useStore(model.questions);
   const laneCount = useStore(model.sandboxLane).length;
+  const matrix = useStore(model.matrix);
+  const pins = useStore(model.pins).rows;
+  const whoCanGranted = Grant.$is("Granted")(useStore(model.grants).whoCan);
   const [startSource, setStartSource] = useState<SandboxSourceId>("Fixtures");
+  const [startSubject, setStartSubject] = useState<SubjectChoice | undefined>(undefined);
+  const [mode, setMode] = useState<DecideMode | undefined>(undefined);
+  const [typing, setTyping] = useState(false);
   const [refused, setRefused] = useState<SandboxRefusal | undefined>(undefined);
-  const view = sandboxTabView({ state, yourself: controller.yourself(), paused, capture, startSource, groups, laneCount });
+  const view = sandboxTabView({
+    state,
+    yourself: controller.yourself(),
+    paused,
+    capture,
+    startSource,
+    groups,
+    laneCount,
+    mode,
+    startSubject,
+    matrix,
+    pins,
+    whoCanGranted,
+  });
 
   const heading = useRef<HTMLDivElement | null>(null);
   const startButton = useRef<HTMLButtonElement | null>(null);
@@ -97,16 +118,22 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
   useLayoutEffect(() => {
     if (wasOn.current === isOn) return;
     wasOn.current = isOn;
+    // A start or an end is a new run of the choice: the sandbox's own subject says which button is pressed again.
+    setMode(undefined);
+    setStartSubject(undefined);
     const target = lostTo.current;
     lostTo.current = undefined;
     const element = target === "heading" && isOn ? heading.current : target === "start" && !isOn ? startButton.current : null;
     if (element !== null) focusWithRing(element);
   }, [isOn]);
 
-  const run = (command: Effect.Effect<SandboxCommandResult>): void => {
+  const run = (command: Effect.Effect<SandboxCommandResult>, onRefused?: () => void): void => {
     Effect.runFork(
       Effect.flatMap(command, (result) =>
-        Effect.sync(() => setRefused(result._tag === "Refused" ? result.reason : undefined)),
+        Effect.sync(() => {
+          setRefused(result._tag === "Refused" ? result.reason : undefined);
+          if (result._tag === "Refused") onRefused?.();
+        }),
       ),
     );
   };
@@ -125,6 +152,32 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
     }
     const source = sourceChosen(id, capture);
     if (source !== undefined) run(controller.setSource(source));
+  };
+
+  const pressYourself = (): void => {
+    setMode("Yourself");
+    setStartSubject(undefined);
+    if (state.sandbox !== undefined) run(controller.decideAsYourself(), () => setMode(undefined));
+  };
+
+  const chooseSubject = (key: string): void => {
+    if (key === TYPE_SUBJECT_KEY) {
+      model.matrix.setQuestion(addTypedSubject(matrix.draft, blankSubject(matrix.draft)));
+      setTyping(true);
+      return;
+    }
+    const choice = view.decide.select === undefined ? undefined : choiceOfKey(view.decide.select, key);
+    if (choice === undefined) return;
+    if (state.sandbox === undefined) setStartSubject(choice);
+    else run(controller.setSubject(choice.candidate, choice.pin), () => setMode(undefined));
+  };
+
+  // The pressed button is gone once the draft moves, so it is asked first: only a button that held the dock's focus hands it to the panel.
+  const removing = (next: ReturnType<typeof removeTypedSubject>, pressed: HTMLElement): void => {
+    const root = pressed.getRootNode();
+    const held = root instanceof ShadowRoot && root.activeElement === pressed;
+    model.matrix.setQuestion(next);
+    if (held) sessions.panelFocus.request();
   };
 
   const pressHold = (row: HoldRow, choice: HoldChoice): void => {
@@ -152,7 +205,12 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
                 onClick={() => {
                   if (card.refusal !== undefined) return;
                   const source = sourceChosen(startSource, capture);
-                  run(controller.start(source === undefined ? undefined : { source }));
+                  run(
+                    controller.start({
+                      ...(source === undefined ? {} : { source }),
+                      ...(startSubject === undefined ? {} : { subject: startSubject.candidate, pin: startSubject.pin }),
+                    }),
+                  );
                 }}
               >
                 {card.start}
@@ -196,15 +254,76 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
             type="button"
             aria-pressed={view.decide.yourself.pressed}
             aria-disabled={view.decide.yourself.enabled ? undefined : true}
-            aria-describedby={lineId}
+            aria-describedby={view.decide.line === undefined ? undefined : lineId}
             data-testid="qadi-sandbox-yourself"
+            onClick={() => {
+              if (acts(view.decide.yourself)) pressYourself();
+            }}
           >
             {view.decide.yourself.text}
           </button>
+          <button
+            className={on(view.decide.another.pressed)}
+            type="button"
+            aria-pressed={view.decide.another.pressed}
+            data-testid="qadi-sandbox-another"
+            onClick={() => {
+              if (acts(view.decide.another)) setMode("Another");
+            }}
+          >
+            {view.decide.another.text}
+          </button>
         </span>
-        <p className="qd-muted" id={lineId} data-testid="qadi-sandbox-yourself-line">
-          {view.decide.line}
-        </p>
+        {view.decide.line === undefined ? null : (
+          <p className="qd-muted" id={lineId} data-testid="qadi-sandbox-yourself-line">
+            {view.decide.line}
+          </p>
+        )}
+        {view.decide.select === undefined ? null : (
+          <label className="qd-access-field">
+            <span className="qd-muted qd-small">{view.decide.select.label}</span>
+            <select
+              className="qd-input"
+              value={view.decide.select.value}
+              data-testid="qadi-sandbox-subject"
+              onChange={(event) => chooseSubject(event.target.value)}
+            >
+              <option value="" disabled hidden />
+              {view.decide.select.groups.map((group) => (
+                <optgroup key={group.id} label={group.label} data-testid={`qadi-sandbox-subject-${group.id}`}>
+                  {group.options.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.text}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+              <option value={view.decide.select.type.key}>{view.decide.select.type.text}</option>
+            </select>
+          </label>
+        )}
+        {typing &&
+          matrix.draft.typed.map((subject, index) => (
+            // A typed subject is its place in the list, as the Access question's form keys it: two may share an id.
+            <SubjectCard
+              key={index}
+              heading={dockText.access.form.subjectHeading}
+              idLabel={dockText.access.form.subjectId}
+              idValue={subject.id}
+              idInputId={`${idBase}-sandbox-subject-${String(index)}`}
+              idTestId="qadi-sandbox-subject-id"
+              onRename={(next) => model.matrix.setQuestion(renameTypedSubject(matrix.draft, index, next))}
+              fields={matrix.form.typedFields[index] ?? []}
+              testId="qadi-sandbox-subject-card"
+              fieldTestId={(field) => `qadi-sandbox-subject-${field}`}
+              add={(field, text) => model.matrix.addSubjectChip(index, field, text)}
+              remove={(field, chip) => model.matrix.removeSubjectChip(index, field, chip)}
+            >
+              <button className="qd-button" type="button" onClick={(event) => removing(removeTypedSubject(matrix.draft, index), event.currentTarget)}>
+                {dockText.access.form.removeSubject}
+              </button>
+            </SubjectCard>
+          ))}
       </section>
       <section className="qd-sandbox-section" data-testid="qadi-sandbox-source">
         <span className="qd-sandbox-segment" role="group" aria-label={view.source.group}>

@@ -27,6 +27,7 @@ export const sandboxController: SandboxControllerOf = () =>
     start: () => refused,
     reset: () => refused,
     setSubject: () => refused,
+    decideAsYourself: () => refused,
     setSource: () => refused,
     hold: () => refused,
     release: () => refused,

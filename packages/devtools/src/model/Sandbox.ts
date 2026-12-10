@@ -31,6 +31,7 @@ import {
 import type { DecisionCacheShape, Question } from "@qadi/core";
 import { subjectOf as authSubjectOf } from "./Candidates.ts";
 import type { CandidateSubject } from "./Candidates.ts";
+import { dockText } from "./DockText.ts";
 import { matrixText } from "./MatrixText.ts";
 import type { FaultSet } from "./PortFaults.ts";
 import { Hold } from "./SandboxHolds.ts";
@@ -87,7 +88,7 @@ export const subjectPhraseOf = (sandbox: Pick<Sandbox, "subject" | "asYourself" 
     ? `yourself (${String(authSubjectOf(sandbox.subject).id)})`
     : sandbox.pin === undefined
       ? matrixText.candidate(sandbox.subject)
-      : `${String(authSubjectOf(sandbox.subject).id)} (pin: ${sandbox.pin})`;
+      : dockText.sandbox.pinned(String(authSubjectOf(sandbox.subject).id), sandbox.pin);
 
 /** The key a hold is set on: the guard's key (`gateKeyOf`), absent for a question that cannot be keyed and so cannot be held. */
 const holdKeyOf = (question: Question): Option.Option<string> =>

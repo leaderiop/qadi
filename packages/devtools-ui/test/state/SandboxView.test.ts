@@ -9,11 +9,13 @@ import * as Result from "effect/Result";
 import { describe, expect, it } from "vitest";
 import { GatePolicy, gateKeyOf, hasRole, makeSubject } from "@qadi/core";
 import type { Resource } from "@qadi/core";
-import { CandidateSubject, Hold, dockText, faultsText, sandboxText } from "@qadi/devtools";
+import { CandidateSubject, DirectoryState, Hold, PinBadge, dockText, faultsText, sandboxText } from "@qadi/devtools";
 import type { CapturedAnswers, GateGroup, Sandbox, SandboxSource } from "@qadi/devtools";
 import type { SandboxRefusal, SandboxState } from "../../src/sandbox/Sandbox.ts";
-import { holdOf, questionOf, refusalLine, sandboxTabView, sourceChosen } from "../../src/state/SandboxView.ts";
+import { TYPE_SUBJECT_KEY, choiceOfKey, holdOf, questionOf, refusalLine, sandboxTabView, sourceChosen } from "../../src/state/SandboxView.ts";
 import type { HoldsSection, SandboxViewInput } from "../../src/state/SandboxView.ts";
+import { editor, snapshotOf } from "../support/matrixSnapshot.ts";
+import { aPin } from "../support/pinFixtures.ts";
 
 const own = makeSubject({ id: "u1" });
 const capture: CapturedAnswers = Object.create(null);
@@ -59,6 +61,11 @@ const input = (over: Partial<SandboxViewInput> = {}): SandboxViewInput => ({
   startSource: "Fixtures",
   groups: [],
   laneCount: 0,
+  mode: undefined,
+  startSubject: undefined,
+  matrix: snapshotOf(),
+  pins: [],
+  whoCanGranted: false,
   ...over,
 });
 
@@ -160,6 +167,113 @@ describe("the Decide as section", () => {
       enabled: false,
       why: sandboxText.tab.startRefusedNoBinding,
     });
+  });
+});
+
+describe("the Another subject choice", () => {
+  const pinned = { pin: aPin(), badge: PinBadge.Pending() };
+  const typed = makeSubject({ id: "carol" });
+  const matrixWith = (directory: DirectoryState) =>
+    snapshotOf({
+      form: {
+        policies: [],
+        inline: undefined,
+        typedFields: [],
+        choices: [
+          { key: "Role:role:editor", candidate: CandidateSubject.Role({ role: editor }), on: false },
+          { key: "NoRole:no-role", candidate: CandidateSubject.NoRole(), on: false },
+          { key: "Typed:carol", candidate: CandidateSubject.Typed({ subject: typed }), on: true },
+        ],
+      },
+      directory,
+    });
+  const loaded = DirectoryState.Loaded({ subjects: [makeSubject({ id: "dana" })], omitted: 0 });
+  const select = (over: Partial<SandboxViewInput>) => sandboxTabView(input({ mode: "Another", ...over })).decide.select;
+
+  it("presses `Another subject` and draws the select only when the viewer asked for it, or the page's own subject is unknown", () => {
+    expect(sandboxTabView(input()).decide.another).toEqual({ id: "Another", text: dockText.sandbox.anotherSubject, pressed: false, enabled: true, why: undefined });
+    expect(sandboxTabView(input()).decide.select).toBeUndefined();
+    expect(sandboxTabView(input({ mode: "Another" })).decide).toMatchObject({ another: { pressed: true }, yourself: { pressed: false } });
+    expect(sandboxTabView(input({ yourself: Result.fail("KeyOnly") })).decide.select).toBeDefined();
+    expect(sandboxTabView(input({ state: on({ asYourself: false, subject: CandidateSubject.NoRole() }) })).decide.another.pressed).toBe(true);
+  });
+
+  it("drops the yourself line while another subject is pressed and `Yourself` is available, and keeps the reason when it is not", () => {
+    expect(sandboxTabView(input({ mode: "Another" })).decide.line).toBeUndefined();
+    expect(sandboxTabView(input({ yourself: Result.fail("KeyOnly") })).decide.line).toBe(sandboxText.tab.yourselfUnavailable);
+  });
+
+  it("lists the groups in the stated order, members in the model's order, and leaves out an empty group", () => {
+    const groups = select({ matrix: matrixWith(loaded), pins: [pinned], whoCanGranted: true })?.groups ?? [];
+
+    expect(groups.map((group) => group.label)).toEqual([
+      dockText.sandbox.declaredRoles,
+      dockText.sandbox.typedSubjects,
+      dockText.sandbox.pinnedSubjects,
+      dockText.sandbox.directorySubjects,
+    ]);
+    expect(groups[0]?.options.map((option) => option.text)).toEqual(["any subject holding role editor", "a subject with no role"]);
+    expect(groups[1]?.options.map((option) => option.text)).toEqual(["carol (typed)"]);
+    expect(groups[3]?.options.map((option) => option.text)).toEqual(["dana (directory)"]);
+    expect(select({ matrix: snapshotOf({ form: { policies: [], inline: undefined, typedFields: [], choices: [] } }) })?.groups).toEqual([]);
+    expect(select({ matrix: matrixWith(DirectoryState.NotLoaded()) })?.groups.map((group) => group.id)).toEqual(["roles", "typed"]);
+  });
+
+  it("offers every declared role whether or not the Access question has it switched on", () => {
+    expect(select({ matrix: matrixWith(DirectoryState.NotLoaded()) })?.groups[0]?.options.length).toBe(2);
+  });
+
+  it("words a pinned subject as the banner does, `{id} (pin: {label})`, and chooses it with its label", () => {
+    const [option] = select({ pins: [pinned] })?.groups.find((group) => group.id === "pinned")?.options ?? [];
+    const subject = makeSubject({ id: pinned.pin.input.subject.id });
+    const asBanner = sandboxText.banner(sandbox({ subject: CandidateSubject.Typed({ subject }), asYourself: false, pin: pinned.pin.label }), undefined).detail;
+
+    expect(option?.text).toBe(dockText.sandbox.pinned(subject.id, pinned.pin.label));
+    expect(asBanner).toContain(`as ${option?.text ?? ""},`);
+    expect(option?.choice.pin).toBe(pinned.pin.label);
+  });
+
+  it("offers no directory subject without the who-can grant, whatever directory the model holds", () => {
+    const refused = select({ matrix: matrixWith(loaded), whoCanGranted: false });
+
+    expect(refused?.groups.map((group) => group.id)).not.toContain("directory");
+    expect(JSON.stringify(refused)).not.toMatch(/directory/i);
+    expect(select({ matrix: matrixWith(loaded), whoCanGranted: true })?.groups.map((group) => group.id)).toContain("directory");
+  });
+
+  it("leaves the directory group out while the directory is not loaded, even under the grant", () => {
+    for (const directory of [DirectoryState.NotLoaded(), DirectoryState.Loading(), DirectoryState.NoDirectory(), DirectoryState.DirectoryFailed({ cause: "no" })]) {
+      expect(select({ matrix: matrixWith(directory), whoCanGranted: true })?.groups.map((group) => group.id)).not.toContain("directory");
+    }
+  });
+
+  it("selects the option the sandbox decides as, or the one a start would, and none while the page's own subject decides", () => {
+    const matrix = matrixWith(loaded);
+    const chosen = select({ matrix, whoCanGranted: true, state: on({ asYourself: false, subject: CandidateSubject.Directory({ subject: makeSubject({ id: "dana" }), seenInLog: false }) }) });
+    const before = select({ matrix, startSubject: { candidate: CandidateSubject.Typed({ subject: typed }) } });
+
+    expect(chosen?.value).toBe("directory:0");
+    expect(before?.value).toBe("typed:0");
+    expect(select({ matrix })?.value).toBe("");
+    expect(select({ matrix, pins: [pinned], startSubject: { candidate: CandidateSubject.Typed({ subject: makeSubject({ id: pinned.pin.input.subject.id }) }) } })?.value).toBe("");
+  });
+
+  it("maps a value back to its choice, and ends the select with `Type a subject`, which chooses nothing", () => {
+    const view = select({ matrix: matrixWith(DirectoryState.NotLoaded()), pins: [pinned] });
+
+    expect(view?.type).toEqual({ key: TYPE_SUBJECT_KEY, text: dockText.sandbox.typeSubject });
+    expect(view === undefined ? undefined : choiceOfKey(view, "typed:0")?.candidate).toEqual(CandidateSubject.Typed({ subject: typed }));
+    expect(view === undefined ? undefined : choiceOfKey(view, "pinned:0")?.pin).toBe(pinned.pin.label);
+    expect(view === undefined ? undefined : choiceOfKey(view, TYPE_SUBJECT_KEY)).toBeUndefined();
+    expect(view === undefined ? undefined : choiceOfKey(view, "roles:9")).toBeUndefined();
+  });
+
+  it("lifts the no-subject refusal of a start once a subject is chosen", () => {
+    const startSubject = { candidate: CandidateSubject.NoRole() };
+
+    expect(sandboxTabView(input({ yourself: Result.fail("KeyOnly") })).state).toMatchObject({ refusal: sandboxText.tab.startRefusedNoSubject });
+    expect(sandboxTabView(input({ yourself: Result.fail("KeyOnly"), startSubject })).state).toMatchObject({ refusal: undefined });
+    expect(sandboxTabView(input({ yourself: Result.fail("NoBinding"), startSubject })).state).toMatchObject({ refusal: sandboxText.tab.startRefusedNoBinding });
   });
 });
 

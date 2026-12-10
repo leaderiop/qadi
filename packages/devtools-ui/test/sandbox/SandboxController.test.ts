@@ -62,6 +62,33 @@ describe("start", () => {
     }),
   );
 
+  it.effect("decides as the chosen subject and its pin label, and starts without a page subject when one is chosen", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam("KeyOnly");
+      const { controller } = yield* controllerOver(stub);
+      const dana = makeSubject({ id: "dana" });
+
+      assert.deepStrictEqual(yield* controller.start({ subject: CandidateSubject.Typed({ subject: dana }), pin: "dana edits" }), done);
+      assert.strictEqual(lastEntry(stub).subject, dana);
+      const sandbox = controller.state.getSnapshot().sandbox;
+      assert.isFalse(sandbox?.asYourself);
+      assert.strictEqual(sandbox?.pin, "dana edits");
+    }),
+  );
+
+  it.effect("refuses a chosen directory subject without the who-can grant, entering nothing", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller, model } = yield* controllerOver(stub);
+      const directory = CandidateSubject.Directory({ subject: makeSubject({ id: "dana" }), seenInLog: false });
+
+      assert.deepStrictEqual(yield* controller.start({ subject: directory }), { _tag: "Refused", reason: "DirectoryNotGranted" });
+      assert.strictEqual(stub.entries.length, 0);
+      model.configure({ grants: grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted())) });
+      assert.deepStrictEqual(yield* controller.start({ subject: directory }), done);
+    }),
+  );
+
   it.effect("is refused with the binding's reason when it cannot key the subject, and leaves nothing started", () =>
     Effect.gen(function* () {
       const stub = stubSeam();
@@ -176,6 +203,42 @@ describe("the commands after a start", () => {
       yield* Effect.yieldNow;
       assert.strictEqual(stub.entries.length, before + 1);
       assert.isTrue(Result.isFailure(yield* run()));
+    }),
+  );
+});
+
+describe("decideAsYourself", () => {
+  it.effect("is refused until started, returns to the page's own subject in a fresh entry once, and does nothing when it already is", () =>
+    Effect.gen(function* () {
+      const own = makeSubject({ id: "page-user" });
+      const stub = stubSeam(own);
+      const { controller } = yield* controllerOver(stub);
+      assert.deepStrictEqual(yield* controller.decideAsYourself(), { _tag: "Refused", reason: "NotStarted" });
+
+      yield* controller.start();
+      assert.deepStrictEqual(yield* controller.decideAsYourself(), done);
+      assert.strictEqual(stub.entries.length, 1, "deciding as yourself while it already does rebuilt the override");
+
+      yield* controller.setSubject(CandidateSubject.NoRole(), "a pin");
+      assert.deepStrictEqual(yield* controller.decideAsYourself(), done);
+      assert.strictEqual(stub.entries.length, 3);
+      assert.strictEqual(lastEntry(stub).subject, own);
+      const sandbox = controller.state.getSnapshot().sandbox;
+      assert.isTrue(sandbox?.asYourself);
+      assert.isUndefined(sandbox?.pin);
+    }),
+  );
+
+  it.effect("says the switch once", () =>
+    Effect.gen(function* () {
+      const { controller } = yield* controllerOver(stubSeam());
+      const heard: Array<string> = [];
+      controller.events((event) => heard.push(event._tag));
+      yield* controller.start();
+      yield* controller.setSubject(CandidateSubject.NoRole());
+      yield* controller.decideAsYourself();
+
+      assert.deepStrictEqual(heard, ["Started", "Switched", "Switched"]);
     }),
   );
 });

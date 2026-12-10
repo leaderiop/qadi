@@ -152,9 +152,17 @@ export type SandboxEvent =
   | { readonly _tag: "Held"; readonly key: string; readonly hold: Hold }
   | { readonly _tag: "Released"; readonly key: string };
 
-/** What `start` takes: the source the sandbox answers from, `fixtures` unless the viewer chose another. */
+/**
+ * What `start` takes: the source the sandbox answers from, `fixtures` unless the viewer chose another, and the subject it decides as.
+ *
+ * Without `subject` the sandbox decides as the page's own subject (and a start the page cannot name one for is refused). `pin` is the
+ * label of the pin the subject was chosen from, as `setSubject` takes it. A `Directory` subject is refused with `DirectoryNotGranted`
+ * without the who-can grant, as a switch is.
+ */
 export interface SandboxStart {
   readonly source?: SandboxSource;
+  readonly subject?: CandidateSubject;
+  readonly pin?: string | undefined;
 }
 
 /**
@@ -187,6 +195,11 @@ export interface SandboxController {
    * unless the who-can grant is held, and the sandbox ends, announced, when the grant is later withdrawn (INV-QD-498).
    */
   readonly setSubject: (subject: CandidateSubject, pin?: string) => Effect.Effect<SandboxCommandResult>;
+  /**
+   * Decides as the page's own subject again, in a fresh override and announced as a switch; `Done` and no rebuild when it already does.
+   * Refused with the reason `yourself` gives when the page's subject is not one the dock can be.
+   */
+  readonly decideAsYourself: () => Effect.Effect<SandboxCommandResult>;
   readonly setSource: (source: SandboxSource) => Effect.Effect<SandboxCommandResult>;
   /** Holds the question at `key` (a `gateKeyOf` key) the way `hold` says. */
   readonly hold: (key: string, hold: Hold) => Effect.Effect<SandboxCommandResult>;

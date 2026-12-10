@@ -192,15 +192,19 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     Effect.gen(function* () {
       if (seam === undefined) return refused("NoBinding");
       if (state !== undefined) return done;
-      const yourself = seam.yourself();
-      if (Result.isFailure(yourself)) return refused(yourself.failure);
+      const chosen = settings?.subject;
+      if (chosen?._tag === "Directory" && !whoCanGranted()) return refused("DirectoryNotGranted");
+      const decided =
+        chosen === undefined
+          ? Result.map(seam.yourself(), (subject) => ({ subject: CandidateSubject.Typed({ subject }), asYourself: true, pin: undefined }))
+          : Result.succeed({ subject: chosen, asYourself: false, pin: settings?.pin });
+      if (Result.isFailure(decided)) return refused(decided.failure);
       const faults = model.faults.getSnapshot();
       const source: SandboxSource = settings?.source ?? { _tag: "Fixtures" };
       if (Result.isFailure(applyFaults(source._tag, faults))) return refused("FaultsRefused");
       yield* stamp(source);
       const entered = yield* enter({
-        subject: CandidateSubject.Typed({ subject: yourself.success }),
-        asYourself: true,
+        ...decided.success,
         source,
         faults,
         holds: HashMap.empty(),
@@ -249,6 +253,17 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
           ? Effect.succeed(refused("DirectoryNotGranted"))
           : enter({ ...current, subject, asYourself: false, pin }).pipe(Effect.map(saying(switched))),
       ),
+    decideAsYourself: () =>
+      whenStarted((current) => {
+        if (seam === undefined) return Effect.succeed(refused("NoBinding"));
+        const yourself = seam.yourself();
+        if (Result.isFailure(yourself)) return Effect.succeed(refused(yourself.failure));
+        return current.asYourself
+          ? Effect.succeed(done)
+          : enter({ ...current, subject: CandidateSubject.Typed({ subject: yourself.success }), asYourself: true, pin: undefined }).pipe(
+              Effect.map(saying(switched)),
+            );
+      }),
     setSource: (source) =>
       whenStarted((current) =>
         Result.isFailure(applyFaults(source._tag, current.faults))

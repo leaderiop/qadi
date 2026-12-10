@@ -72,7 +72,7 @@ describe("Decide as and Source", () => {
     expect(stub.entries.length).toBe(0);
   });
 
-  it("has `Fixtures` pressed, `Snapshot` refused with its reason while nothing is captured, and no Live button", async () => {
+  it("has `Fixtures` pressed, `Snapshot` refused with its reason while nothing is captured, and no Live button (the segments hold `Yourself`, `Another subject`, `Fixtures` and `Snapshot`)", async () => {
     const { dock } = await open();
     const snapshot = one(dock, "qadi-sandbox-source-Snapshot");
 
@@ -83,7 +83,7 @@ describe("Decide as and Source", () => {
     await inAct(() => snapshot.click());
     expect(snapshot.getAttribute("aria-pressed")).toBe("false");
     expect(one(dock, "qadi-sandbox-no-live").textContent).toBe(sandboxText.tab.noLive);
-    expect(dock.root.querySelectorAll("[data-testid=qadi-sandbox-decide] button, [data-testid=qadi-sandbox-source] button").length).toBe(3);
+    expect(dock.root.querySelectorAll("[data-testid=qadi-sandbox-decide] button, [data-testid=qadi-sandbox-source] button").length).toBe(4);
   });
 });
 

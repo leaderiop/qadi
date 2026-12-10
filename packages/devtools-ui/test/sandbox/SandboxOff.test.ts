@@ -24,6 +24,7 @@ describe("the off sandbox controller (INV-QD-501)", () => {
       assert.deepStrictEqual(yield* controller.start(), refused);
       assert.deepStrictEqual(yield* controller.reset(), refused);
       assert.deepStrictEqual(yield* controller.setSubject(CandidateSubject.NoRole()), refused);
+      assert.deepStrictEqual(yield* controller.decideAsYourself(), refused);
       assert.deepStrictEqual(yield* controller.setSource(fixtures), refused);
       assert.deepStrictEqual(yield* controller.hold("question", Hold.Pending()), refused);
       assert.deepStrictEqual(yield* controller.release("question"), refused);
@@ -39,6 +40,7 @@ describe("the off sandbox controller (INV-QD-501)", () => {
       assert.deepStrictEqual(yield* controller.reset(), refused);
       assert.deepStrictEqual(Object.keys(controller).sort(), [
         "build",
+        "decideAsYourself",
         "events",
         "hold",
         "release",

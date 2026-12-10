@@ -15,10 +15,12 @@
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import { makeSubject } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
-import { Hold, dockText, displayOfGateState, faultsText, listHolds, sandboxText } from "@qadi/devtools";
-import type { CapturedAnswers, GateGroup, Holds, SandboxSource } from "@qadi/devtools";
+import { CandidateSubject, Hold, candidateSubjectOf, dockText, displayOfGateState, faultsText, listHolds, matrixText, sandboxText } from "@qadi/devtools";
+import type { CapturedAnswers, DirectoryState, GateGroup, Holds, PinRow, SandboxSource } from "@qadi/devtools";
 import type { SandboxRefusal, SandboxState, SandboxYourselfRefusal } from "../sandbox/Sandbox.ts";
+import type { MatrixSnapshot } from "./AccessView.ts";
 import { treatmentOf } from "./VerdictTreatment.ts";
 import type { Tone } from "./VerdictTreatment.ts";
 import { resourceText } from "./Words.ts";
@@ -56,11 +58,55 @@ export interface OnCard {
   readonly reset: string;
 }
 
+/** Which `Decide as` button is pressed. */
+export type DecideMode = "Yourself" | "Another";
+
+/** A subject the viewer chose to decide as: the candidate, and the label of the pin it came from when it did. */
+export interface SubjectChoice {
+  readonly candidate: CandidateSubject;
+  readonly pin?: string | undefined;
+}
+
+/** One entry of the subject select: the value it is chosen by, its words and what choosing it means. */
+export interface SubjectOption {
+  readonly key: string;
+  readonly text: string;
+  readonly choice: SubjectChoice;
+}
+
+export type SubjectGroupId = "roles" | "typed" | "pinned" | "directory";
+
+/** One `<optgroup>` of the select. An empty group is never listed. */
+export interface SubjectGroup {
+  readonly id: SubjectGroupId;
+  readonly label: string;
+  readonly options: ReadonlyArray<SubjectOption>;
+}
+
+/** The value of the select's last option, which opens the shared subject card and chooses nothing. */
+export const TYPE_SUBJECT_KEY = "type-a-subject";
+
+/** The `Subject` select, drawn while `Another subject` is pressed. */
+export interface SubjectSelect {
+  readonly label: string;
+  /** The option now chosen, or `""` while none is: a switch the viewer has not made yet. */
+  readonly value: string;
+  readonly groups: ReadonlyArray<SubjectGroup>;
+  /** The last option, `Type a subject`. */
+  readonly type: { readonly key: string; readonly text: string };
+}
+
 export interface DecideSection {
   readonly group: string;
   readonly yourself: SandboxButton<"Yourself">;
-  /** The muted line under the segment: whose grants decide, or why the page's own subject cannot be one. */
-  readonly line: string;
+  readonly another: SandboxButton<"Another">;
+  /**
+   * The muted line under the segment: whose grants decide, or why the page's own subject cannot be one. Absent while
+   * `Another subject` is pressed and `Yourself` is available, when the detail line (or the select) says who decides.
+   */
+  readonly line: string | undefined;
+  /** Present while `Another subject` is pressed. */
+  readonly select: SubjectSelect | undefined;
 }
 
 export interface SourceSection {
@@ -119,6 +165,16 @@ export interface SandboxViewInput {
   readonly groups: ReadonlyArray<GateGroup>;
   /** How many decisions the sandbox lane holds. */
   readonly laneCount: number;
+  /** The viewer's press on the `Decide as` segment; absent while the sandbox (or, before a start, the subject chosen) says which is pressed. */
+  readonly mode: DecideMode | undefined;
+  /** The subject a start would decide as, chosen before a start; absent means the page's own. */
+  readonly startSubject: SubjectChoice | undefined;
+  /** The matrix's form and held directory, which the select's declared roles, typed subjects and directory subjects are read from. */
+  readonly matrix: Pick<MatrixSnapshot, "form" | "directory">;
+  /** The pins, whose subjects the select offers. */
+  readonly pins: ReadonlyArray<PinRow>;
+  /** Whether the who-can grant is held: without it no directory subject is offered, whatever the model holds. */
+  readonly whoCanGranted: boolean;
 }
 
 /**
@@ -128,7 +184,7 @@ export interface SandboxViewInput {
 const startRefusalOf = (input: SandboxViewInput): string | undefined => {
   if (Result.isFailure(input.yourself) && input.yourself.failure === "NoBinding") return sandboxText.tab.startRefusedNoBinding;
   if (input.paused) return sandboxText.tab.startRefusedPaused;
-  return Result.isFailure(input.yourself) ? sandboxText.tab.startRefusedNoSubject : undefined;
+  return Result.isFailure(input.yourself) && input.startSubject === undefined ? sandboxText.tab.startRefusedNoSubject : undefined;
 };
 
 /** The reason `Yourself` cannot be chosen: a shared subject that is a key only, or no subject known at all. */
@@ -171,23 +227,98 @@ const stateCard = (input: SandboxViewInput): OffCard | OnCard => {
 
 const FIXTURES: SandboxSource = { _tag: "Fixtures" };
 
+/** Which segment button is pressed: the viewer's press, else what the sandbox decides as, else what a start would. */
+const modeNow = (input: SandboxViewInput): DecideMode => {
+  if (input.mode !== undefined) return input.mode;
+  const { sandbox } = input.state;
+  if (sandbox !== undefined) return sandbox.asYourself ? "Yourself" : "Another";
+  return input.startSubject !== undefined || Result.isFailure(input.yourself) ? "Another" : "Yourself";
+};
+
+/** A subject's identity as the select compares it: its kind, its id and the pin it came from. */
+const choiceKeyOf = ({ candidate, pin }: SubjectChoice): string => `${candidate._tag}:${String(candidateSubjectOf(candidate).id)}:${pin ?? ""}`;
+
+const optionsOf = (id: SubjectGroupId, choices: ReadonlyArray<SubjectChoice>): ReadonlyArray<SubjectOption> =>
+  choices.map((choice, at) => ({
+    key: `${id}:${String(at)}`,
+    text: choice.pin === undefined ? matrixText.candidate(choice.candidate) : dockText.sandbox.pinned(String(candidateSubjectOf(choice.candidate).id), choice.pin),
+    choice,
+  }));
+
+/**
+ * The select's groups, in the stated order and each in the model's candidate order; an empty group is left out.
+ *
+ * Declared roles and typed subjects are the matrix form's choices (every one, whether or not the Access question has it switched
+ * on), pinned subjects are the pins' subjects, and directory subjects are the held directory's, only while the who-can grant is held.
+ */
+const groupsOf = (input: SandboxViewInput): ReadonlyArray<SubjectGroup> => {
+  const candidates = input.matrix.form.choices.map(({ candidate }) => candidate);
+  const directory: DirectoryState = input.matrix.directory;
+  const found: ReadonlyArray<readonly [SubjectGroupId, string, ReadonlyArray<SubjectChoice>]> = [
+    ["roles", dockText.sandbox.declaredRoles, candidates.filter((one) => one._tag === "Role" || one._tag === "NoRole").map((candidate) => ({ candidate }))],
+    ["typed", dockText.sandbox.typedSubjects, candidates.filter((one) => one._tag === "Typed").map((candidate) => ({ candidate }))],
+    [
+      "pinned",
+      dockText.sandbox.pinnedSubjects,
+      input.pins.map(({ pin }) => ({
+        candidate: CandidateSubject.Typed({
+          subject: makeSubject({ id: pin.input.subject.id, roles: pin.input.subject.roles ?? [], permissions: pin.input.subject.permissions ?? [], attributes: pin.input.subject.attributes ?? {} }),
+        }),
+        pin: pin.label,
+      })),
+    ],
+    [
+      "directory",
+      dockText.sandbox.directorySubjects,
+      input.whoCanGranted && directory._tag === "Loaded"
+        ? directory.subjects.map((subject) => ({ candidate: CandidateSubject.Directory({ subject, seenInLog: false }) }))
+        : [],
+    ],
+  ];
+  return found.flatMap(([id, label, choices]) => (choices.length === 0 ? [] : [{ id, label, options: optionsOf(id, choices) }]));
+};
+
+/** The choice the sandbox decides as now, or a start would: absent while the page's own subject decides. */
+const choiceNow = ({ state, startSubject }: SandboxViewInput): SubjectChoice | undefined =>
+  state.sandbox === undefined
+    ? startSubject
+    : state.sandbox.asYourself
+      ? undefined
+      : { candidate: state.sandbox.subject, pin: state.sandbox.pin };
+
+const selectOf = (input: SandboxViewInput): SubjectSelect => {
+  const groups = groupsOf(input);
+  const now = choiceNow(input);
+  const nowKey = now === undefined ? undefined : choiceKeyOf(now);
+  const value = groups.flatMap((group) => group.options).find((option) => choiceKeyOf(option.choice) === nowKey)?.key;
+  return { label: dockText.sandbox.subject, value: value ?? "", groups, type: { key: TYPE_SUBJECT_KEY, text: dockText.sandbox.typeSubject } };
+};
+
+/** The choice a select value stands for, `undefined` for the `Type a subject` option or a value the select does not hold. */
+export const choiceOfKey = (select: SubjectSelect, key: string): SubjectChoice | undefined =>
+  select.groups.flatMap((group) => group.options).find((option) => option.key === key)?.choice;
+
 const decideSection = (input: SandboxViewInput): DecideSection => {
   const { yourself, state } = input;
   const why = yourselfWhy(yourself);
   const sandbox = state.sandbox;
+  const mode = modeNow(input);
   return {
     group: dockText.sandbox.decideAs,
     yourself: {
       id: "Yourself",
       text: dockText.sandbox.yourself,
-      // Without view-as, "as yourself" is the one subject a sandbox can have: it is the pressed choice whenever it can be.
-      pressed: Result.isSuccess(yourself) && (sandbox === undefined || sandbox.asYourself),
+      pressed: Result.isSuccess(yourself) && mode === "Yourself",
       enabled: Result.isSuccess(yourself),
       why,
     },
+    another: { id: "Another", text: dockText.sandbox.anotherSubject, pressed: mode === "Another", enabled: true, why: undefined },
     line: Result.isSuccess(yourself)
-      ? sandboxText.tab.yourselfLine(String(yourself.success.id), sandbox?.source ?? sourceChosen(sourceIdNow(input), input.capture) ?? FIXTURES, capturedAtOf(state))
+      ? mode === "Yourself"
+        ? sandboxText.tab.yourselfLine(String(yourself.success.id), sandbox?.source ?? sourceChosen(sourceIdNow(input), input.capture) ?? FIXTURES, capturedAtOf(state))
+        : undefined
       : (why ?? sandboxText.tab.yourselfUnavailable),
+    select: mode === "Another" ? selectOf(input) : undefined,
   };
 };
 
