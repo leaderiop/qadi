@@ -1,0 +1,126 @@
+/**
+ * Every way a sandbox ends, through the one `end` (ADR-QD-248, BEH-QD-1038, INV-QD-501, T-126-94).
+ *
+ * Five paths, one case each: the Reset command, the dock unmounting, the page's `subjectKey` changing, a reload (a fresh
+ * mount on a page that held a sandbox), and the controller's scope closing. Each leaves the same state behind: the binding
+ * left once, every fault disarmed, a guard that was held settled, and the sandbox not started.
+ */
+import { assert, describe, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as HashMap from "effect/HashMap";
+import * as Option from "effect/Option";
+import { GatePolicy, gateKeyOf, hasRole, permission, role } from "@qadi/core";
+import { CandidateSubject, Hold, PortFault, makeDockModel } from "@qadi/devtools";
+import type { DockModel } from "@qadi/devtools";
+import type { SandboxCommandResult, SandboxController } from "../../src/sandbox/Sandbox.ts";
+import { makeSandboxController } from "../../src/sandbox/SandboxController.ts";
+import { inAct } from "../dock/act.ts";
+import { askedIn, doc } from "../support/askedIn.ts";
+import { mountDock } from "../support/mountDock.ts";
+import { stubSeam } from "../support/stubSeam.ts";
+import type { StubSeam } from "../support/stubSeam.ts";
+
+const editorRole = role({ name: "editor", permissions: [permission("docs", "edit")] });
+const editPolicy = hasRole("editor");
+const editKey = Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy: editPolicy }), doc));
+/** What the controller is, apart from the build marker the live module adds. */
+type Built = Omit<SandboxController, "build">;
+const notStarted: SandboxCommandResult = { _tag: "Refused", reason: "NotStarted" };
+
+/** A started sandbox with a fault armed and a guard held, so an end has something to undo. */
+const underWay = (model: DockModel, controller: Built, stub: StubSeam) =>
+  Effect.gen(function* () {
+    assert.deepStrictEqual(yield* controller.start(), { _tag: "Done" });
+    yield* controller.setSubject(CandidateSubject.Role({ role: editorRole }));
+    model.faults.arm("AttributeResolver", PortFault.Fail());
+    yield* controller.hold(editKey, Hold.Pending());
+    const guard = yield* Effect.forkChild(askedIn(stub, editPolicy));
+    yield* Effect.yieldNow;
+    assert.isUndefined(guard.pollUnsafe(), "the held guard settled before the sandbox ended");
+    assert.strictEqual(HashMap.size(model.faults.getSnapshot()), 1);
+    return guard;
+  });
+
+/** What every end leaves: the binding left once, no fault armed, the held guard settled, and nothing started. */
+const assertEnded = (model: DockModel, controller: Built, stub: StubSeam, guard: Fiber.Fiber<unknown, unknown>) =>
+  Effect.gen(function* () {
+    assert.strictEqual(stub.leaves(), 1);
+    assert.isFalse(stub.seam.active());
+    assert.strictEqual(HashMap.size(model.faults.getSnapshot()), 0);
+    yield* Fiber.join(guard);
+    assert.deepStrictEqual(yield* controller.setSubject(CandidateSubject.NoRole()), notStarted);
+  });
+
+describe("every end of a sandbox", () => {
+  it.effect("the Reset command ends it", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const model = yield* makeDockModel();
+      const controller = yield* makeSandboxController({ model, seam: stub.seam });
+      const guard = yield* underWay(model, controller, stub);
+
+      assert.deepStrictEqual(yield* controller.reset(), { _tag: "Done" });
+
+      yield* assertEnded(model, controller, stub, guard);
+    }),
+  );
+
+  it.live("the dock unmounting ends it", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const dock = mountDock({ sandboxSeam: stub.seam });
+      const guard = yield* underWay(dock.model, dock.sessions.sandbox, stub);
+
+      yield* Effect.promise(() => inAct(() => dock.handle.unmount()));
+
+      yield* assertEnded(dock.model, dock.sessions.sandbox, stub, guard);
+    }),
+  );
+
+  it.live("the page's subjectKey changing ends it", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const dock = mountDock({ subjectKey: "first", sandboxSeam: stub.seam });
+      const guard = yield* underWay(dock.model, dock.sessions.sandbox, stub);
+
+      yield* Effect.promise(() => inAct(() => dock.handle.configure({ subjectKey: "second", sandboxSeam: stub.seam })));
+
+      yield* assertEnded(dock.model, dock.sessions.sandbox, stub, guard);
+    }),
+  );
+
+  it.live("a reload, a fresh mount on the page, starts with no sandbox, no hold, no fault and nothing entered", () =>
+    Effect.gen(function* () {
+      const before = stubSeam();
+      const first = mountDock({ sandboxSeam: before.seam });
+      const guard = yield* underWay(first.model, first.sessions.sandbox, before);
+      yield* Effect.promise(() => inAct(() => first.handle.unmount()));
+      yield* Fiber.join(guard);
+
+      const after = stubSeam();
+      const reloaded = mountDock({ sandboxSeam: after.seam });
+
+      assert.strictEqual(after.entries.length, 0);
+      assert.strictEqual(after.leaves(), 0);
+      assert.strictEqual(HashMap.size(reloaded.model.faults.getSnapshot()), 0);
+      assert.deepStrictEqual(yield* reloaded.sessions.sandbox.hold(editKey, Hold.Pending()), notStarted);
+      assert.deepStrictEqual(yield* reloaded.sessions.sandbox.reset(), { _tag: "Done" });
+      // A reset with nothing started leaves nothing: the binding is not asked to leave an override it never held.
+      assert.strictEqual(after.leaves(), 0);
+    }),
+  );
+
+  it.effect("the controller's scope closing ends it", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const model = yield* makeDockModel();
+      const { controller, guard } = yield* Effect.gen(function* () {
+        const built = yield* makeSandboxController({ model, seam: stub.seam });
+        return { controller: built, guard: yield* underWay(model, built, stub) };
+      }).pipe(Effect.scoped);
+
+      yield* assertEnded(model, controller, stub, guard);
+    }),
+  );
+});

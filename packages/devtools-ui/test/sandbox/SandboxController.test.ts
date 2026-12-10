@@ -8,20 +8,18 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
-import { GatePolicy, currentSubjectLayer, evaluate, gateKeyOf, gte, hasAttribute, hasRole, makeSubject, permission, role } from "@qadi/core";
-import type { Policy } from "@qadi/core";
+import { GatePolicy, gateKeyOf, gte, hasAttribute, hasRole, makeSubject, permission, role } from "@qadi/core";
 import { CandidateSubject, Hold, PortFault, makeDockModel } from "@qadi/devtools";
 import { makeSandboxController } from "../../src/sandbox/SandboxController.ts";
+import { askedIn, doc, lastEntry } from "../support/askedIn.ts";
 import { stubSeam } from "../support/stubSeam.ts";
 import type { StubSeam } from "../support/stubSeam.ts";
 import type { SandboxCommandResult } from "../../src/sandbox/Sandbox.ts";
 
 const editorRole = role({ name: "editor", permissions: [permission("docs", "edit")] });
-const doc = { id: "doc-1" };
 const editPolicy = hasRole("editor");
 const editKey = Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy: editPolicy }), doc));
 const done: SandboxCommandResult = { _tag: "Done" };
@@ -33,18 +31,6 @@ const controllerOver = (stub: StubSeam | undefined) =>
     const controller = yield* makeSandboxController({ model, seam: stub?.seam });
     return { model, controller };
   });
-
-/** `policy` asked in the layer the controller last entered, as a binding asks it: the entry's subject is the current one. */
-const askedIn = (stub: StubSeam, policy: Policy) => {
-  const { layer, subject } = lastEntry(stub);
-  return evaluate(policy, { resource: doc, action: "edit" }).pipe(Effect.provide(Layer.merge(layer, currentSubjectLayer(subject))));
-};
-
-const lastEntry = (stub: StubSeam) => {
-  const entry = stub.entries.at(-1);
-  if (entry === undefined) throw new Error("the seam was never entered");
-  return entry;
-};
 
 describe("start", () => {
   it.effect("enters the page's own subject on fixtures, once, and answers Done", () =>
