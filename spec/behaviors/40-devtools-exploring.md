@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.12                                            |
+> | Revision       | 1.13                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.12 (2026-12-10): BEH-QD-1041 states view-as as built: setSubject's pin label, the DirectoryNotGranted refusal, the Withdrawn end and its sentence, the operator and a build number in every evaluation id (DVEXR-03, CCR-QD-568)<br>1.11 (2026-12-10): BEH-QD-1034 to BEH-QD-1037 state the sandbox model as built: the layer's options, the as-yourself flag, the holds module and the lane entry's timeline entry (DVEXR-03, DVEXR-04, CCR-QD-568)<br>1.10 (2026-12-10): BEH-QD-1031's signature is applyFaults(source, faults): Result<FaultSet, SlowNeedsAnAnswer> as built (DVEXR-04, CCR-QD-568)<br>1.9 (2026-12-10): BEH-QD-1030 states the Who can view as built: its run row, the limits panel before the three lists, a row's disclosure, the directory control, the typed-subject card, the observed resources and a withdrawal's announcement and focus (DVEXR-02, CCR-QD-568)<br>1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.13 (2026-12-10): the document is closed as built: every behaviour names the tests that hold it, BEH-QD-1030 to BEH-QD-1042 state the eleven tabs, the seam's `ownKey`, `Yourself` refused with `KeyOnly`, the held-question rows, the Sandbox tab's subject select and its `NoSubjectChosen` refusal, the key rule the dock keeps for its own sandbox and the React and Effect UI host differences (DVEXR-01 to DVEXR-04, CCR-QD-566)<br>1.12 (2026-12-10): BEH-QD-1041 states view-as as built: setSubject's pin label, the DirectoryNotGranted refusal, the Withdrawn end and its sentence, the operator and a build number in every evaluation id (DVEXR-03, CCR-QD-568)<br>1.11 (2026-12-10): BEH-QD-1034 to BEH-QD-1037 state the sandbox model as built: the layer's options, the as-yourself flag, the holds module and the lane entry's timeline entry (DVEXR-03, DVEXR-04, CCR-QD-568)<br>1.10 (2026-12-10): BEH-QD-1031's signature is applyFaults(source, faults): Result<FaultSet, SlowNeedsAnAnswer> as built (DVEXR-04, CCR-QD-568)<br>1.9 (2026-12-10): BEH-QD-1030 states the Who can view as built: its run row, the limits panel before the three lists, a row's disclosure, the directory control, the typed-subject card, the observed resources and a withdrawal's announcement and focus (DVEXR-02, CCR-QD-568)<br>1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -23,9 +23,10 @@ subject directory; the permissions matrix, its cells, its source and its explana
 grant concept; the Access tab; port faults, where they apply and their one list; the sandbox, its subject, its holds, its lane, its
 banner and its tab; the three development-only conditions; view-as; and the subject-key rule.
 
-**This revision states the behaviour as decided**, before any code, so the tests the later plans write cite behaviours that already say
-what must hold. Each section names its decision in ADR-QD-248, the requirement it serves, the invariant that holds it and the layer of
-test that will pin it; the plan that builds a behaviour rewrites its section as built, with the test paths, as file 39 was.
+**This revision states the behaviour as built.** Revisions 1.0 to 1.12 wrote each section as decided, before its code, so the tests
+the later plans wrote cite behaviours that already said what must hold, and each plan rewrote its own section as it landed; revision
+1.13 closes the document. Each section names its decision in ADR-QD-248, the requirement it serves, the invariant that holds it and,
+under **Tests**, the files that hold it, as file 39 does.
 
 **Nothing here computes a verdict.** Every verdict comes from core's `evaluate`, through `simulate` or core's own batch functions
 `decideEach` and `decideSubjects`, in the sealed environment ([INV-QD-486](../invariants.md#inv-qd-486-every-verdict-and-re-run-in-qadidevtools-and-qadidevtools-ui-comes-from-cores-evaluate-through-simulate), [ADR-QD-004](../decisions/004-single-effect-evaluator.md)).
@@ -82,10 +83,14 @@ seal for these runs; `@qadi/react`'s hydration counts are off-fiber by design (A
 would stop seeing the host's own events too. A sealed run with a denial MUST NOT leave a `qadi_decisions_total` count, a span or a log
 line behind it.
 
-**Tests.** `@qadi/core`'s `EvaluationEnvironment` test (the five outer services, over a denial, a port failure and a timing-out port),
-its type pin (the closed union), and, per feature, a seal test in `@qadi/devtools` for the matrix, who-can, a faulted `simulate` and the
-sandbox, each with a real sink, cache, metric registry, collecting tracer and logger and a counting live port layer in scope.
-Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md)
+**Tests.** `packages/core/test/EvaluationEnvironment.test.ts` (a sealed evaluation leaves an outer sink, cache, registry, tracer and logger
+untouched whatever the evaluation does, with `none`, the twin, writing to each of the same five probes), `packages/core/test/EvaluationEnvironment.tst.ts`
+(the closed union `"none" | "sealed"`), `packages/core/test/ShippedSinkReports.test.ts` (the shipped sink's report names the sealed arm), and one seal
+test per feature in `@qadi/devtools`, each with a real sink, cache, metric registry, collecting tracer and logger and a counting live port layer in scope:
+`packages/devtools/test/model/Matrix.sealed.test.ts`, `WhoCan.sealed.test.ts`, `PortFaults.sealed.test.ts` (a faulted `simulate`) and `Sandbox.sealed.test.ts`,
+beside the earlier `PolicyDiff.sealed.test.ts`, `ImpactReplay.sealed.test.ts`, `PinSession.sealed.test.ts` and `WhyNotRun.sealed.test.ts`, whose runs now go
+through the renamed arm. The four agreement members `matrix`, `whoCan`, `faults` and `sandbox` of `packages/devtools/test/agreement/Agreement.test.ts` hold that
+each answer equals core's `evaluate` under the same seal. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md)
 and [ADR-QD-146](../decisions/146-one-evaluation-environment-states-its-shadowing.md).
 
 ---
@@ -139,9 +144,10 @@ REQUIREMENT: The candidate set MUST be bounded by `CANDIDATE_BOUND` (200, a `Mod
 two equal subjects from two sources into one row; a directory candidate without the who-can grant (BEH-QD-1028); a fifth member of the
 union kept for compatibility.
 
-**Tests.** `@qadi/devtools` model tests over `candidatesOf` (the order above, a repeated directory id kept once and counted, a typed and a
-directory subject with one id as two rows, the bound and its `omitted`, a recorded id never a candidate, the "seen in the log" mark), and a
-type pin of the closed union. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**Tests.** `packages/devtools/test/model/Candidates.test.ts` (a role candidate decided by core's `evaluate`, the order above, a repeated directory
+id kept once and counted, a typed and a directory subject with one id as two rows, the bound and its `omitted`, a recorded id never a candidate, the
+"seen in the log" mark) and `packages/devtools/test/model/Candidates.property.test.ts` (the order, the bound and the accounting over random sources).
+Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -185,10 +191,15 @@ REQUIREMENT: Without a `subjects` option the state MUST be `NoDirectory` and the
 **Must not.** A read at mount; a read without the grant; an unbounded read; a failed read shown as "no subjects"; a server route that
 lists subjects (it would be a second oracle beside the grant route, with its own directory contract); a stored directory.
 
-**Tests.** `@qadi/devtools` model tests with a spy directory (never called at mount, never called without the grant, called once with
-`CANDIDATE_BOUND + 1`, ten thousand subjects yielding the bound and the "at least" wording, a throwing and a failing `list` each reading as
-`DirectoryFailed`, a withdrawal clearing the loaded state), the `@qadi/devtools-ui` option pin (seventeen options) and the DOM absence
-test for a refused viewer. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**Tests.** `packages/devtools/test/model/Candidates.test.ts` (`readDirectory` with a spy directory: no `list` call without the grant, one call with
+the bound plus one, a failing, dying or throwing list stated, an interruption passed through), `packages/devtools/test/model/MatrixSession.test.ts`
+(MS5 to MS8 and MS11 to MS13: a load without the grant calls nothing, a granted load reads once and marks a subject the log holds, a failing directory
+is stated and can be retried, a withdrawal forgets the directory and a read in flight never lands), `packages/devtools-ui/test/surface.tst.ts` (the
+seventeenth option's type), `packages/devtools-ui/test/Mount.test.ts` (the directory is handed to the model, read once by the viewer's own press and
+never at mount or on a `configure`), `packages/devtools-ui/test/Options.test.ts` (a `subjects` that is no record with a `list` function is refused by
+name), `packages/devtools-ui/test/dock/WhoCanAbsent.test.ts` (a refused viewer's dock never reads the directory) and
+`packages/devtools-ui/test/dock/AccessDirectory.test.ts` (the directory is read only by the press on its button, and a failing one adds no candidate).
+Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -242,10 +253,15 @@ REQUIREMENT: The matrix MUST write no host sink, cache, metric, span or log line
 dimensions no screen reads: resources are a selector over the batch); a truncated result; a run of a question that is not ready; a verdict
 computed by the dock.
 
-**Tests.** `@qadi/devtools` `Matrix` model tests under `it.effect` with the deterministic clock (the order, the counts, `NotReady` for each
-missing part, `TooLarge` at the bound and above it, stop and its partial counts), the `matrix` agreement member (each cell equals `evaluate`
-for its candidate, action and resource), the per-feature seal test (BEH-QD-1019), and property sweeps with an explicit 60,000 ms timeout.
-Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**Tests.** `packages/devtools/test/model/Matrix.test.ts` (one cell equal to core's `evaluate` under the same seal, the order candidate, action,
+resource, chunks of 50 candidates with progress counted in cells and the frame given after each, an interruption keeping no cell, `NotReady` naming
+each missing part, `TooLarge` at 2010 cells with no port reached and the bound exact), `packages/devtools/test/model/Matrix.sealed.test.ts` (BEH-QD-1019),
+`packages/devtools/test/agreement/Agreement.test.ts` (the `matrix` member), `packages/devtools/test/model/MatrixSession.test.ts` (MS24 to MS26: one
+run in flight with its progress, a second press changing nothing, a defect ending as `RunFailed`, a stop keeping the finished cells, and MS14: a stopped
+run's count against the count it was meant to cover), `packages/devtools/test/model/DockModel.matrix.test.ts` (the matrix asked through the model) and
+`examples/plain-page/e2e/access.spec.ts` (a run over the declared roles fills the grid in a real browser). No property sweep over the matrix itself was
+written: the order and the counts are held by the unit tests and the agreement member, and this phase's two sweeps are `Candidates.property.test.ts`
+and the grid's `MatrixGrid.property.test.ts`. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -297,8 +313,13 @@ REQUIREMENT: `subjectsByActions(result, resource)` and `fieldsBySubjects(result,
 **Must not.** A `Failed` or `NotCaptured` cell shown as `Deny` or `Allow`; folding `NotCaptured` into `Failed`; a cell whose state is told by colour alone; the
 word "complete" for a matrix with an unanswered cell; a re-evaluation to fill a cell.
 
-**Tests.** `@qadi/devtools` `Matrix` tests over a failing port, a snapshot miss and an injected fault, the `MatrixText` sentence tests (every
-state, the incomplete line, the refused word), and a type pin of both closed unions. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**Tests.** `packages/devtools/test/model/Matrix.test.ts` (each cell state: `Allow`, `AllowWithObligation`, `Deny`, `Failed` and `NotCaptured`; a
+captured outage replaying as `Failed` and only a never-seen request as `NotCaptured`; the result not completed with one; both projections, the columns in
+the policy's order then by name, and each field cell), `packages/devtools/test/model/MatrixText.test.ts` (MT13 to MT15: each cell's tag and accessible
+name and each field cell's glyph and word; MT3 and MT4: the head and the incomplete line, a zero part omitted; MT20 to MT22: no output says nobody else,
+only these, everyone or complete outside "incomplete", with a negative control), `packages/devtools-ui/test/dock/MatrixGrid.test.ts` (the four cells'
+names and the warn treatment) and `examples/plain-page/e2e/access.spec.ts` (an armed fault turns the cells that read the port to `Failed` and the head
+says so). Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -330,8 +351,12 @@ REQUIREMENT: A `Fixtures` plan MUST say "no I/O". A live run's capture MUST beco
 
 **Must not.** A remembered live choice; live as the default (it fans out reads); a live cost left unstated; a cost computed by walking the policy.
 
-**Tests.** `@qadi/devtools` `Matrix` source tests (default by capture, `Live` absent without `ports`, the cost line, a snapshot miss as
-`NotCaptured`, a counting live port layer called only under an explicit `Live` run and never by a faulted port). Specified in
+**Tests.** `packages/devtools/test/model/Matrix.test.ts` (a snapshot miss as `NotCaptured`, the plan's I/O and `cells × ports` under fixtures and
+live), `packages/devtools/test/model/Matrix.sealed.test.ts` (a counting live port layer called only under `Live`), `packages/devtools/test/model/MatrixSession.test.ts`
+(MS1: fixtures by default, `Snapshot` and `Live` offered disabled with their reasons; MS2: the Simulator's snapshot once it holds one, a chosen source
+dropping the default; MS3: a default snapshot answering a request the capture never saw as not captured; MS4: `Live` chosen once, reaching the host's
+ports only then, and the choice going back to the default) and `packages/devtools/test/model/MatrixText.test.ts` (MT8 to MT10: the plan's source line and
+its reason for fixtures, a snapshot and live, the port calls first and the real data of real subjects with the directory). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -395,8 +420,11 @@ The grid is pinned by `packages/devtools-ui/test/state/MatrixGrid.test.ts` (the 
 `packages/devtools-ui/test/state/MatrixGrid.property.test.ts` (the roving cell never leaves the grid), `packages/devtools-ui/test/dock/MatrixGrid.test.ts`
 (the four cells' names, no evaluation on a select, the warn treatment, the roving tab stop and the one scroll, `Open in Simulator`),
 `packages/devtools-ui/test/styles/AccessStyles.test.ts` (the sticky header, the scroll paddings), `packages/devtools/test/model/SimulationSession.test.ts`
-(`seedFrom` holds no result) and `packages/devtools/test/model/MatrixText.test.ts` (`noFields` and `allFields`).
-Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+(`seedFrom` holds no result) and `packages/devtools/test/model/MatrixText.test.ts` (`noFields` and `allFields`), and for the stale line
+`packages/devtools/test/model/MatrixSession.test.ts` (MS9, MS10 and MS29: a changed question, source or catalogue marks the result stale with that
+reason, in order, and a changed candidate, action, resource or policy is stale for the question; MS27 and MS28: the result states what it was measured
+under, a snapshot run dated by the capture) and `packages/devtools/test/model/MatrixText.test.ts` (MT2 and MT2b: the measured-under line and "Under
+faults"; MT6: the stale line). Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -467,10 +495,16 @@ REQUIREMENT: A denied row MUST offer remedies only when the remedies grant is al
 **Must not.** A per-subject `simulate` (the requirement names `decideSubjects`); a structural "which roles appear in the policy" answer (a
 second evaluator); a failure or an uncaptured answer under `Denied`; a verdict the dock computed; a remedy without the remedies grant.
 
-**Tests.** `@qadi/devtools` `WhoCan` tests (the three lists over a failing port and a snapshot miss, the path from `wayIn`, the closest
-path from `whyNotOf`, no candidate run nothing, stop and its partial counts), the `whoCan` agreement member (each row equals `evaluate` for
-its candidate), the per-feature seal test, `Inspect` and `WhyNot` tests for the two extractions, and the unmoved `POLICY_WALK_BUDGET`
-rows. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**Tests.** `packages/devtools/test/model/WhoCan.test.ts` (two candidates end to end against core's `evaluate` under the same seal, the three lists
+over a failing port and a snapshot miss with `denied` holding neither, the way in and the closest branch, `whoCanPlan`, 120 candidates as three
+`decideSubjects` calls of 50, 50 and 20, an interruption keeping no row, and no candidate running nothing), `packages/devtools/test/model/WhoCan.sealed.test.ts`
+(the seal), `packages/devtools/test/model/Inspect.test.ts` (`wayIn`), `packages/devtools/test/model/WhyNot.test.ts` (`whyNotOf`),
+`packages/devtools/test/agreement/Agreement.test.ts` (the `whoCan` member), `packages/devtools/test/model/DockModel.whoCan.test.ts` (who-can asked through
+the model under its grant, absent without it: zero runner calls and the absent snapshot), `packages/devtools/test/model/WhoCanSession.test.ts` (the
+borrowed question and its default action and resource, a question lacking a part saying what and running nothing, a stopped run's partial rows with the
+count it was meant to cover, a replaced run never writing over a new one, remedies planned and verified through why-not's path under both grants only),
+`examples/plain-page/e2e/access.spec.ts` and `examples/effect-ui-newsroom/e2e/dev/exploring.spec.ts` (the Who can view lists who is allowed and who is
+denied, with each one's way in or closest miss, in a real browser). The `POLICY_WALK_BUDGET` rows did not move. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -513,10 +547,14 @@ REQUIREMENT: No route MUST compute who-can. The grant route answers 204 with no 
 who-can under the read permission (an enumeration oracle); a client mount option that grants it (a permission a client grants itself is
 not a permission); a grant on any status but an exact 204.
 
-**Tests.** `@qadi/http` route tests (204 only to `allOf([read, whoCan])`, 403 to either alone, headers, the registry), `@qadi/devtools`
-server preset tests (development, and production with and without `allowInProduction`, the preset-time throw) and a route-list test over
-`devtoolsRoutes` and `devtoolsServer`, `@qadi/devtools` model tests with spies (the runner and the directory never called), a
-`@qadi/devtools-ui` DOM absence test for a refused viewer, and the newsroom's reader-only e2e. Specified in
+**Tests.** `packages/http/test/WhoCanRoute.test.ts` (204 only to `allOf([read, whoCan])`, 403 to either alone, the headers, the registry),
+`packages/http/test/DevtoolsRoutes.test.ts` and `packages/http/test/DevtoolsCors.test.ts`, `packages/devtools/test/server/DevtoolsServer.test.ts` (development,
+and production with and without `allowInProduction`, the preset-time throw), `packages/devtools/test/server/DevtoolsRouteList.test.ts` (the closed list of
+routes over `devtoolsRoutes` and `devtoolsServer`: none takes a subject, a policy or a resource and answers subjects), `packages/devtools/test/model/DockModel.whoCan.test.ts`
+(the runner never called without the grant), `packages/devtools-ui/test/dock/WhoCanAbsent.test.ts` (a refused viewer: no `Who can` button, no directory
+control, no who-can word, with a granted twin), `examples/plain-page/e2e/access.spec.ts` (each refusal of the grant leaves no Who can view and no request
+past the probe's own) and `examples/effect-ui-newsroom/e2e/dev/exploring.spec.ts` (the reader-only auditor's dock has no Who can view, and the route is asked
+at most once, the probe). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -553,9 +591,13 @@ REQUIREMENT: Each session that consumes a grant MUST record it in `measuredUnder
 **Must not.** A second per-capability grant type copied from `RemediesGrant` (two readings of one concept, and the MCP server adds more
 capabilities); a result that outlives its grant; a grant read from anything but an exact 204; a `Record<string, Grant>` widening.
 
-**Tests.** `@qadi/devtools` `Grants` tests (each status, a failure and a throw), the session tests that withdraw the grant with a held
-who-can result and a directory-row matrix and find both gone in the same model update, the store-name pins (`ModelBounds`), the
-`@qadi/devtools-ui` `Mount` probe tests (every capability once per poll), and a type pin of the mapped type. Specified in
+**Tests.** `packages/devtools/test/model/Grants.test.ts` (an exact 204 grants and every other answer, a failure and a throw do not),
+`packages/devtools/test/model/WhoCanSession.test.ts` and `packages/devtools/test/model/MatrixSession.test.ts` (a withdrawn grant drops a held who-can
+answer and a directory-row matrix in one update before a later listener reads, and a run in flight never lands), `packages/devtools/test/model/ModelBounds.test.ts`
+(the `grants` row, `Fixed`), `packages/devtools-ui/test/Mount.test.ts` (every capability probed at its own route once per poll, a replaced poll's answer
+dropped, both grants forgotten on a target change, an in-process mount granting every capability), `packages/devtools-ui/test/dock/AccessFocus.test.ts` and
+`packages/devtools-ui/test/state/RunAnnouncements.test.ts` (the island: a withdrawal while the Who can view is open returns the tab to Matrix, says the
+cleared sentence once, and moves focus only as rule F1 says). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -603,9 +645,10 @@ REQUIREMENT: A list with no row MUST be one muted sentence that never claims a t
 **Must not.** A heading or sentence that reads the allowed list as everyone who can; the refused words anywhere in the dock's text; a limit
 left out of an answer or hidden when rows are shown; an empty list that claims a total.
 
-**Tests.** `@qadi/devtools` `WhoCanText` sentence tests (every output of `whoCanText` and `matrixText` refused the words above, the heading
-`Allowed among`, each limit's line, the empty lists, the singular), `WhoCan` tests that every answer carries `CandidatesOnly`, and the
-`@qadi/devtools-ui` DOM test that the limits panel precedes the lists. Specified in
+**Tests.** `packages/devtools/test/model/WhoCanText.test.ts` (every sentence once in en-US counts, a heading that counts the candidates asked, `, partial`
+on a stopped run, every limit line, and a sweep over every output refusing a total's words with a negative control), `packages/devtools/test/model/MatrixText.test.ts`
+(MT20 to MT22, the same refusal over `matrixText`), `packages/devtools/test/model/WhoCan.test.ts` (the closed limits in their order, `CandidatesOnly` always
+carried) and `packages/devtools-ui/test/dock/WhoCanPanel.test.ts` (the limits panel precedes the three lists). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -696,10 +739,22 @@ a disabled `Who can` button in place of an absent one; a hand-written English st
 a who-can list (a list of who can is the oracle's output, and neither has an export this phase); keyboard journeys and axe on the new tabs,
 which Phase 128 owns.
 
-**Tests.** `@qadi/devtools-ui` state tests (`Tabs`, the access view, the who-can view, the grid keys, the run announcements), DOM tests (a
-granted and a refused viewer, the empty card, the grid's names, the who-can lists, the directory control, the typed-subject card and the
-observed resources, focus kept on a host input and moved on a withdrawal), the `dock-panel-words` rule with its planted violations,
-the plain-page e2e pins at 1280 by 320 and with the dock at 280 px, and the Effect UI newsroom's matrix journey. Specified in
+**As built.** The tablist holds eleven tabs, `Log`, `Inspector`, `Changes`, `Policies`, `Roles`, `Services`, `Simulator`, `Pins`, `Access`, `Sandbox` and
+`Guards`, and `Home` and `End` still reach the first and the last. The typed subject's card and the observed resources are the matrix session's
+(`addSubjectChip`, `removeSubjectChip` and `observed`), so the island lists and derives nothing.
+
+**Tests.** `packages/devtools/test/model/DockSession.test.ts`, `packages/devtools-ui/test/state/Tabs.test.ts` and `packages/devtools-ui/test/dock/Shell.test.ts`
+(the tab order, the eleven labels, `Home` and `End` unmoved), `packages/devtools/test/model/DockText.test.ts` (the Access labels),
+`packages/devtools-ui/test/dock/AccessPanel.test.ts` and `packages/devtools-ui/test/state/AccessView.test.ts` (the empty card, the toolbar, the question
+form, the run row and the result head in the model's words, the plan sentence before `Run matrix`), `packages/devtools-ui/test/dock/AccessFormCards.test.ts`
+(the typed subject's card and the observed resources), `packages/devtools-ui/test/dock/AccessFocus.test.ts` (the host page keeps its focus, the focus table),
+`packages/devtools-ui/test/state/RunAnnouncements.test.ts` (a run's end announced once from the mount), `packages/devtools-ui/test/styles/AccessStyles.test.ts`
+(the toolbar and region rules), `packages/devtools-ui/test/dock/MatrixGrid.test.ts` (the grid), `packages/devtools-ui/test/state/WhoCanView.test.ts` and
+`packages/devtools-ui/test/dock/WhoCanPanel.test.ts` (the Who can view), `packages/devtools-ui/test/dock/WhoCanAbsent.test.ts` and
+`packages/devtools-ui/test/dock/AccessDirectory.test.ts` (a refused viewer, and the directory control), `scripts/check-house-style.mjs` (`dock-panel-words`,
+with its planted violations), and in a real browser `examples/plain-page/e2e/access.spec.ts`, `examples/plain-page/e2e/access-widths.spec.ts` (the toolbar one
+control row, a twelve-action matrix scrolling inside its own box at 1280 px, the 280 px dock's right edge), `examples/plain-page/e2e/a11y.spec.ts` (axe on
+all eleven tabs) and `examples/effect-ui-newsroom/e2e/dev/exploring.spec.ts` (the matrix over the declared roles and a cell's explanation). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -750,10 +805,11 @@ REQUIREMENT: A `FaultSet` MUST hold one fault per port, so arming a second fault
 **Must not.** Wrapping the live port layer with delays (the "never wrap the live layer" note); imitating `timingOutPort`'s message; a
 `Record<string, PortFault>` (it widens past `PortName`); a second fault kept on one port; `Slow` delaying a live answer.
 
-**Tests.** `@qadi/devtools` `PortFaults` tests under `it.effect` with the deterministic clock (`Timeout` and `Slow` pinned with
-`TestClock.adjust`, each fault over each source where it applies against the unfaulted answer, `Slow` under `Live` refused, the second arm
-replacing the first, the empty set unchanged), the `faults` agreement member (a faulted `simulate` equals `evaluate` under the same
-scripted double), and a type pin of the closed union and the table. Specified in
+**Tests.** `packages/devtools/test/model/PortFaults.test.ts` (under `it.effect` with the deterministic clock: `Timeout` and `Slow` pinned with
+`TestClock.adjust`, each fault over each source where it applies against the unfaulted answer, `Slow` under `Live` refused, the second arm replacing the
+first, the empty set unchanged), `packages/devtools/test/model/PortFaults.sealed.test.ts` (a faulted run writes to none of the five host services and never
+calls a faulted live port), `packages/devtools/test/agreement/Agreement.test.ts` (the `faults` member: a faulted `simulate` equals `evaluate` under the same
+scripted double) and `examples/plain-page/e2e/access.spec.ts` (a fault armed on the attribute port, in a real browser). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -787,9 +843,11 @@ REQUIREMENT: With every fault armed, a host evaluation in the outer runtime MUST
 **Must not.** A `faults` parameter on any entry point of pins, the policy diff, impact replay, `exportTest`, why-not's evaluate-all or its
 remedy verification; a fault that reaches the host's runtime, ports or stores; a faulted result with no statement of its faults.
 
-**Tests.** `@qadi/devtools` tests that arm every fault and find pins, the diff, replay, export, why-not and remedy verification unchanged,
-type pins that refuse a `faults` argument on those entry points, the per-feature seal test for a faulted `simulate`, and a counting live
-port layer with an outer runtime evaluation unchanged. Specified in
+**Tests.** `packages/devtools/test/model/PortFaults.test.ts` and `packages/devtools/test/model/PortFaults.sealed.test.ts` (every fault armed, pins, the
+diff, replay, export, why-not and remedy verification unchanged, a counting live port layer seeing no call from a faulted port and an outer runtime
+evaluation unchanged), `packages/devtools/test/model/PortFaults.evidence.tst.ts` (the entry points of the evidence runs refuse a `faults` argument, by
+type), `packages/devtools/test/model/DockModel.faults.test.ts` and `packages/devtools/test/model/FaultsSession.test.ts` (one store the matrix, who-can and
+the Simulator read and record, and a changed fault set marking held results stale). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -823,9 +881,13 @@ REQUIREMENT: Faults MUST persist nothing: they are cleared on unmount, on a `sub
 **Must not.** Per-feature fault sets (three lists to reset is the "no reset ledger" failure); a confirmation before reset; a fault kept
 across a reload; a strip item that reads healthy while a fault is armed.
 
-**Tests.** `@qadi/devtools` `FaultsSession` tests (arm, a second arm replacing, disarm, reset, the `PORT_NAMES` order, the stale marking),
-`FaultsText` sentence tests, `@qadi/devtools-ui` strip and fault-list DOM tests (never healthy while armed, one click, the announcement),
-and a storage test that a fault writes no key. Specified in
+**Tests.** `packages/devtools/test/model/FaultsSession.test.ts` (arm, a second arm replacing, disarm, reset, the `PORT_NAMES` order, the stale marking),
+`packages/devtools/test/model/FaultsText.test.ts` and `packages/devtools/test/model/DockText.test.ts` (the sentences and the labels),
+`packages/devtools-ui/test/state/FaultsView.test.ts`, `packages/devtools-ui/test/state/StatusStrip.test.ts`, `packages/devtools-ui/test/dock/FaultList.test.ts`
+and `packages/devtools-ui/test/styles/FaultStyles.test.ts` (never healthy while armed, one click, the announcement, the layouts),
+`packages/devtools-ui/test/sandbox/SandboxPersists.test.ts` (a session that arms every fault writes no storage key), `examples/plain-page/e2e/access.spec.ts`
+(Reset faults clears the fault and marks the grid stale) and `examples/effect-ui-newsroom/e2e/dev/sandbox.spec.ts` (a fault reaching the page's guards, in a
+real browser). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -885,10 +947,28 @@ writes to none of the five host services, calls no live port and reaches the lan
 (`packages/devtools/test/agreement/Agreement.test.ts`, 59 comparisons, and its equality with `simulate`). The bindings' seams are built by the plans
 that name them.
 
-**Tests.** `@qadi/react` and `@qadi/effect-ui` seam tests (the override's layer, no host write, the live results unchanged on leaving, no
-re-ask), `@qadi/devtools` sandbox tests with a counting live port layer, the `sandbox` agreement member (a sandboxed decision equals
-`simulate` of the same input, faults and source), the per-feature seal test, and the Effect UI newsroom e2e that counts zero requests to the
-decisions route while sandboxed. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**As built (bindings).** Both bindings give the island's controller one seam shape, `{ enter, leave, active, yourself, subscribe, reask }`: `enter` takes a
+layer and a subject (in Effect UI it is an `Effect` that fails with `SandboxKeyUnavailable` before it changes anything), `yourself` says who the page is,
+`subscribe` hears every end the page makes, and `reask(key)` asks a held `Rechecking` question again once it has its first answer. The Effect UI seam also
+has `ownKey`, the key its active override minted, so the dock can tell its own sandbox's key from a change of subject (BEH-QD-1041); React's seam has no
+`ownKey`, because its override atom set keys nothing. A suspending guard reads the override's registry while one is set (`useDecisionSuspense`), never the
+host's, and a render suspended on an override that ends is released. The host's gate registry is written by the guards the sandbox renders, so the lens and
+the Guards tab show them.
+
+**Tests.** `packages/devtools/test/model/Sandbox.test.ts` (a role subject on fixtures decided in the layer, its record in the lane and none in the host's sink,
+a fault failing a guarded check only inside the sandbox), `packages/devtools/test/model/Sandbox.sealed.test.ts` (a denial, a failing fault and a held question
+write to none of the five host services and call no live port, with a twin for each probe), `packages/devtools/test/agreement/Agreement.test.ts` (the
+`sandbox` member, 59 comparisons, and its equality with `simulate`), `packages/react/test/SandboxSeam.test.tsx` (the React provider: a guard renders the
+override's verdict and the host's again on leaving, with no host evaluation and no write to the host's subject atom, and keeps registering with the host's
+gate registry; leave, a subject id change, unmount and a second enter each dispose the override's registry), `packages/react/test/SandboxRead.test.ts` (a
+suspending read of the override's registry, released when the override ends), `packages/effect-ui/test/SandboxSeam.test.ts` (a gate renders the override's
+verdict and the page's again on leaving with the host asked nothing, no `SetSubject` and the same real subject state, a `SecureRandom` that dies failing the
+entry with `SandboxKeyUnavailable`, and leave, a subject change and the decision layer's scope closing each ending the override),
+`packages/devtools-ui/test/react/SandboxReact.test.tsx` and `packages/devtools-ui/test/effect-ui/SandboxEffectUi.test.ts` (the island's controller driving each
+binding's seam), `packages/devtools-ui/test/react/SandboxLayer.tst.ts` and `packages/devtools-ui/test/effect-ui/SandboxLayer.tst.ts` (`sandboxLayer`'s return
+type is accepted by both seams' `enter`), and in a real browser `examples/effect-ui-newsroom/e2e/dev/sandbox.spec.ts` (a full session: a fault, a hold and a
+view-as reach the page's guards, no request reaches the decisions route and the page's storage is untouched) and `examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts`
+(a reader's page shows the editor's control only while the sandbox views it as an editor). Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -918,8 +998,14 @@ REQUIREMENT: "As yourself" MUST still run on the sandbox's fixtures or snapshot:
 **Must not.** "As yourself" over the host's live ports (a wrapped live layer in all but name, with faults then reaching real stores'
 callers); a sandbox that starts with no subject; a banner that omits the source.
 
-**Tests.** `@qadi/react` and `@qadi/effect-ui` seam tests (the subject taken from the prop and from the shared value, the key-only refusal),
-`@qadi/devtools` `SandboxText` sentence tests for the banner and the unavailable reason, and the newsroom e2e. Specified in
+**As built.** The two hosts differ, and the dock says which. In a React host `Yourself` works: the provider holds the page's subject as a prop. In the Effect
+UI newsroom the browser holds its subject as a key only, by design, so `Yourself` is refused with `KeyOnly` and the sentence above, and the proofs there start
+as a declared role. A page whose subject is not yet known is refused with `SubjectUnknown`.
+
+**Tests.** `packages/devtools/test/model/SandboxText.test.ts` (the as-yourself banner, strip and yourself line, and the unavailable and refused sentences),
+`packages/devtools/test/model/Sandbox.test.ts` (the phrase), `packages/effect-ui/test/SandboxSeam.test.ts` (`yourself` answers the full subject, `KeyOnly` or
+`SubjectUnknown`), `packages/react/test/SandboxSeam.test.tsx` (the subject taken from the provider's prop), `examples/effect-ui-newsroom/e2e/dev/sandbox.spec.ts`
+(`Yourself` is refused on a page that knows its subject by key only, and nothing starts) and `examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts`. Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -964,10 +1050,18 @@ cannot be held by a port reply, so port faults run through `scriptedPort` and ho
 `waiting` in a binding (a `DECISION_READ_BUDGET` breach and a write to the live result); a timed auto-expiry (surprising mid-inspection; the
 persistent banner does the job of not forgetting); a hold on the live page.
 
-**Tests.** `@qadi/devtools` hold tests under `it.effect` with an explicit release (each hold changes an answer only when applied), seam
-tests in `@qadi/react` and `@qadi/effect-ui` that the guard reads `Pending` and `Rechecking` through `outcomeOf`, the unmoved
-`DECISION_READ_BUDGET` rows, and `@qadi/devtools-ui` popover tests for the absence of the hold controls while the sandbox is off.
-Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**Where a hold is set.** In a React host the gates register their elements, so a hold is pressed from the lens popover (`Hold Pending`, `Hold Rechecking`,
+`Release hold`) or from the Sandbox tab's held-question rows. An Effect UI gate registers `element: undefined`, so the lens cannot pick or hold it: there a
+hold is pressed from the Sandbox tab's held-question rows, which list every question the registered guards ask. A `Rechecking` hold reads `Pending` on a gate
+in both bindings (pinned).
+
+**Tests.** `packages/devtools/test/model/Sandbox.test.ts` and `packages/devtools/test/model/Sandbox.sealed.test.ts` (the holds, above),
+`packages/react/test/SandboxSeam.test.tsx` and `packages/effect-ui/test/SandboxSeam.test.ts` (the guard reads `Pending` and `Rechecking` through `outcomeOf`),
+`packages/devtools-ui/test/react/SandboxHold.test.tsx` (`Hold Pending` from the popover on a sandboxed React page reads `Pending` on the guard, shows
+`Release hold`, settles on release and drops the buttons when the sandbox ends), `packages/devtools-ui/test/state/LaneView.test.ts` and
+`packages/devtools-ui/test/dock/Popover.test.ts` (the popover's actions, and none while the sandbox is off), `packages/devtools-ui/test/dock/SandboxSections.test.ts`
+(the held-question rows) and `examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts` (a hold set from the lens keeps the picked guard pending until released). The
+`DECISION_READ_BUDGET` rows did not move. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -1015,15 +1109,24 @@ REQUIREMENT: Coverage, impact replay, the diff's recorded questions, the Changes
 `SINK_DELIVER_BUDGET` does not move. `packages/devtools/test/model/SandboxLane.test.ts` (the ring's bound and eviction, `clear` notifying once, the origin
 each row was decided under kept after the sandbox changes, and the host timeline, coverage, the replay and diff drafts and the drop ledger unchanged,
 by identity, with no host store hearing a change, after a session with a denial, a fault and a hold) and `packages/devtools/test/model/ModelBounds.test.ts`
-(the row). The Log's segment and the inspector's origin line are built by the plans that name them.
+(the row). The Log's segment, the inspector's origin line and the raw copy are the island's: the segment is present only while the lane holds an entry (or
+while it is the source shown, so the way back never vanishes), the lane shows in the page grid's order (oldest first, the same grid component, keys and
+selection, selected by the entry's key and never its position), and its toolbar drops the page's controls (filter, environment and verdict segments, pause,
+clear view, mark and compare, counts, stop card), which are absent and not inert. A lane entry has no replay, pin, page pause, Why not, Test export or Pin
+question, and the lane key is never the row Mark or Compare acts on. `rawRecordJson` takes a `TimelineEntry` or a `SandboxLaneEntry`; for a lane entry the text
+is one object of exactly `sandbox` (the origin) and `record` (the entry's own encoding, byte for byte), so the copy carries the lane tag.
 
 **Must not.** Mixing tagged entries into the host timeline and filtering everywhere (every consumer would have to remember, which is the
 defect this design removes); a wire field on `SinkRecord`; an untagged lane entry; a lane entry in an evidence consumer; a lane persisted
 or sent anywhere.
 
-**Tests.** `@qadi/devtools` lane tests (a session leaves coverage, replay's records, the diff's questions and the timeline unchanged; the
-ring's bound and its count; the tag on every entry and in the raw JSON), the unmoved `SINK_DELIVER_BUDGET` row, and `@qadi/devtools-ui`
-Log tests for the segment's presence only while the lane is non-empty. Specified in
+**Tests.** `packages/devtools/test/model/SandboxLane.test.ts` and `packages/devtools/test/model/ModelBounds.test.ts` (above),
+`packages/devtools/test/model/RawRecord.test.ts` (a lane entry's raw JSON is `sandbox` and `record`), `packages/devtools/test/model/Verdict.test.ts` (a decision
+read as its verdict and a failure as an error, never a denial, for the lane's rows), `packages/devtools-ui/test/state/LaneView.test.ts` and
+`packages/devtools-ui/test/dock/LaneLog.test.ts` (the segment, its count, the lane in the grid, the first control of the toolbar),
+`packages/devtools-ui/test/state/InspectorView.test.ts` (the origin line), `packages/devtools-ui/test/styles/LaneStyles.test.ts` (the tag, the caption and the
+origin line's spacing) and `examples/effect-ui-newsroom/e2e/dev/banner.spec.ts` (the Log toolbar with the lane present is one control row at 1280 by 320). The
+`SINK_DELIVER_BUDGET` row did not move. Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -1061,9 +1164,17 @@ REQUIREMENT: The sandbox (subject, faults, holds) MUST write no storage key, in 
 impersonation footgun); a banner the host page can hide with a rule targeting its element; a banner that disables itself under a fault;
 any storage write.
 
-**Tests.** `@qadi/devtools-ui` tests (the banner's region and words, the geometry through the CSSOM, every end path driven once, both
-storages seeded and found byte-identical, Reset under every fault), the unit tests of `SandboxText`, and the e2e over host `!important`
-rules and an open host modal with the dock open and collapsed. Specified in
+**Tests.** `packages/devtools/test/model/SandboxText.test.ts` (the banner's closed `{ lead, detail }`), `packages/devtools-ui/test/banner/BannerHost.test.ts`
+(the full mount: the host on `body` outside the dock's root, an open root, the region `Devtools sandbox`, `popover="manual"` and `showPopover`, `Reset sandbox`,
+no `style` attribute or `cssText` write, the block size written on the dock's and the overlay's host, the modal re-show),
+`packages/devtools-ui/test/styles/BannerStyles.test.ts` (the four `!important` declarations, the geometry, forced colours, the three rules that read
+`--qd-banner-block`), `packages/devtools-ui/test/banner/BannerEnds.test.ts` and `packages/devtools-ui/test/sandbox/SandboxEnds.test.ts` (every end taking the
+banner and the property down, a collapsed dock keeping it, one case per way a sandbox ends), `packages/devtools-ui/test/sandbox/SandboxPersists.test.ts` (both
+storages byte-identical after a session), `packages/devtools-ui/test/dock/SandboxOperable.test.ts` (the tabs, the strip's Reset and the fault list answer under
+every fault and two holds), `scripts/check-package-install.mjs`'s check 3e (no default static closure holds the banner host) and, in a real browser,
+`examples/effect-ui-newsroom/e2e/dev/banner.spec.ts` (the banner covers the top edge and the dock yields to it in the bottom placement at its bound and in the
+right placement, and it stays visible under a host's own `body > *` hidden and transparent `div`, both `!important`). A rule hiding `<html>` or `<body>` is
+the stated limit. Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -1098,9 +1209,25 @@ REQUIREMENT: Outside development the tab MUST show exactly one sentence, "The sa
 **Must not.** A control on the production tab; a `Start sandbox` that starts a sandbox for a paused page; a state change a screen reader is
 not told; a sandbox state stored anywhere.
 
-**Tests.** `@qadi/devtools-ui` state and DOM tests (each state of the tab, the refusals, the announcements, focus landing on the on heading
-after `Start sandbox`), the production-condition test of the one sentence, and the e2e of the Effect UI newsroom (development and
-production). Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**As built.** The tab's subject select is the controller's `setSubject` (BEH-QD-1041), with `Yourself` and `Another subject` as the two ways to choose.
+Choosing `Another subject` before a choice has been made is refused: `Start sandbox` is `aria-disabled`, the run row says `Choose a subject to decide as.`
+(`sandboxText.tab.startRefusedNoChoice`) and `start` with no subject under `Another subject` is refused with `NoSubjectChosen`, never mapped to yourself, so a press
+that says another subject never runs as the viewer. The select's groups hold the declared roles, the no-role subject, the typed subjects and the pinned
+subjects, and a directory group only while the who-can grant is held **and** a directory has been loaded; the directory is loaded from the Access tab, which
+holds the one load control, so the Sandbox tab has none. `Type a subject` adds a subject to the Access question's draft and chooses nothing: it then appears in
+the select and is chosen from it, so a half-typed id never switches the sandbox. The select's first option is a hidden, disabled, empty placeholder, so it
+needs no word and choosing the first real option fires a change. `Show sandbox lane` switches to the Log tab and presses the Log's `Sandbox lane` segment.
+
+**Tests.** `packages/devtools-ui/test/dock/SandboxPanel.test.ts` (the tab, the off card, `Start sandbox`, the on heading focused, the strip's leading item, the
+tab's `on` count, the announcement, the 280 px rule text), `packages/devtools-ui/test/dock/SandboxSections.test.ts` (`Decide as`,
+`Source`, the shared fault list, the held questions, the lane line, the one production sentence, and `Another subject` with no choice leaving `Start sandbox`
+`aria-disabled` with the one sentence), `packages/devtools-ui/test/dock/SandboxFocus.test.ts` (Reset
+and every end: focus, the announcement once, the strip and the count), `packages/devtools-ui/test/state/SandboxView.test.ts` (each state of the tab, the paused-page refusal, `NoSubjectChosen` and its sentence),
+`packages/devtools-ui/test/sandbox/SandboxController.test.ts` (start as yourself, `Another subject` with no choice refused and announcing nothing, every command
+refused until started, each end said once), `packages/devtools-ui/test/dock/ViewAsPanel.test.ts` and `packages/devtools-ui/test/dock/ViewAsAbsent.test.ts`
+(the subject select), `examples/effect-ui-newsroom/test/Bundle.test.ts` (the development bundle's sentinel), `examples/plain-page/e2e/production.spec.ts`,
+`examples/effect-ui-newsroom/e2e/devtools.spec.ts` and `examples/nextjs-newsroom/e2e/production.spec.ts` (the production tab's one sentence and no control, in a
+real browser), and `examples/effect-ui-newsroom/e2e/dev/banner.spec.ts` (the tab at a 280 px side dock). Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
 
@@ -1142,9 +1269,13 @@ REQUIREMENT: The matrix and who-can MUST NOT be development-only: they run in pr
 production, settable by any script); a slot on core's `GateRegistry`; a run-time check that skips code instead of a condition that removes it; a
 direct import of a live module.
 
-**Tests.** The `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui` off-module tests (every command refused, no slot), gate 14 (`node scripts/check-package-install.mjs`) under both
-conditions for the three packages, the three production-build sentinel checks, the `sandbox-dev-only` rule with its planted violations
-(`scripts/check-house-style.mjs`), and the production e2e. Specified in
+**Tests.** `packages/devtools-ui/test/sandbox/SandboxOff.test.ts` and `packages/devtools-ui/test/sandbox/SandboxLive.test.ts`, `packages/react/test/SandboxSeamOff.test.ts`
+and `packages/effect-ui/test/SandboxSeamOff.test.ts` (every command refused, no slot), gate 14 (`node scripts/check-package-install.mjs`) under both conditions:
+check 3h for the island, 3i for `@qadi/react` and 3j for `@qadi/effect-ui`, each with its packed probe and its static closure, `scripts/check-bundle-sentinel.mjs`,
+`examples/effect-ui-newsroom/test/Bundle.test.ts` and `examples/nextjs-newsroom/test/SandboxBundle.test.ts` (the sentinel absent from the production builds, and in the
+Effect UI example present in its development twin), the `sandbox-dev-only` rule with its planted violations (`scripts/check-house-style.mjs`), and the production end-to-end:
+`examples/plain-page/e2e/production.spec.ts`, `examples/effect-ui-newsroom/e2e/devtools.spec.ts` and `examples/nextjs-newsroom/e2e/production.spec.ts` (the Sandbox
+tab's one sentence and no control, no script response holding the live sandbox's marker). Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -1191,9 +1322,21 @@ REQUIREMENT: No server route MUST exist for view-as or for anything in the sandb
 subject without the who-can grant; a result of the previous subject surviving a switch; a request to any server carrying the view-as subject;
 writing the host's subject.
 
-**Tests.** `@qadi/devtools` candidate tests (the choices, the directory subject refused without the grant), `@qadi/react` and
-`@qadi/effect-ui` switch tests (alice to bob mid-evaluation), the route-list test, `@qadi/devtools-ui` banner and lane-tag tests, and the
-newsroom e2e (view-as as an editor, with zero requests to the decisions route). Specified in
+**The dock's own key.** While a sandbox is on, an Effect UI page's shared subject value answers the sandbox's per-activation key, so the natural wiring
+(`subjectKey: h.reads.qadiSubject.key`) hands the dock that key. The dock ignores its own sandbox's minted key as a subject change (`heldSubjectKey`: the key the
+active seam reports as `ownKey` is not a change, any other key is, and the real key coming back equals the key held before), so the sandbox does not end the
+instant it begins, and a change of the page's own subject, or a third subject's key, still ends it. React's seam has no `ownKey`, so nothing is ignored there.
+
+**Tests.** `packages/devtools/test/model/Sandbox.viewas.test.ts` (a lane entry's origin for each candidate kind: the phrase, a pin's label, the operator),
+`packages/devtools-ui/test/sandbox/SandboxController.test.ts` (the directory refusal without the grant, the withdrawal ending the sandbox once, the pin
+label, the operator, a fresh layer and no repeated evaluation id across a switch), `packages/devtools-ui/test/state/HeldSubjectKey.test.ts` (the sandbox's own
+key is not a change), `packages/devtools-ui/test/react/ViewAsReact.test.tsx` and `packages/devtools-ui/test/effect-ui/ViewAsEffectUi.test.ts` (a declared role,
+the alice-to-bob switch with bob's question held), `packages/devtools-ui/test/dock/SandboxFocus.test.ts` (the withdrawal said once),
+`packages/devtools/test/server/DevtoolsRouteList.test.ts` (no route, GET or POST, for view-as, a sandbox, an impersonation or a subject),
+`packages/devtools-ui/test/dock/ViewAsPanel.test.ts`, `packages/devtools-ui/test/dock/ViewAsAbsent.test.ts`, `packages/devtools-ui/test/state/SandboxView.test.ts` and
+`packages/devtools-ui/test/dock/SandboxPanel.test.ts` (the subject select, its groups and their order, typed and pinned subjects, a choice before a start), and in
+a real browser `examples/effect-ui-newsroom/e2e/dev/sandbox.spec.ts` (view-as as an editor with no request to the decisions route, and a change of the page's own
+subject ending the sandbox while its own key does not) and `examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts`. Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
@@ -1226,7 +1369,9 @@ REQUIREMENT: In `@qadi/effect-ui`, the sandbox subject key MUST be minted per ac
 `ViewAs` flag inside `SubjectKey` (it would change core's brand format for a development feature); a key reused across activations; a seed read
 for the sandbox subject.
 
-**Tests.** A hydrated-seed test in each of `@qadi/react` and `@qadi/effect-ui` (the real user's seed, an identical subject, `Pending` and then
-the sandbox's own verdict), a per-activation key test (two activations, two keys; leaving restores the real key), and the newsroom and Next
-e2e that read a hydrated seed. The `SecureRandom` stability note is recorded in ADR-QD-248 so an upgrade that moves it is read against the
-sandbox first. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+**Tests.** `packages/react/test/SandboxSeed.test.tsx` (a seeded allow of the real subject, a sandbox entered as that same subject, the guard `Pending` and then
+the sandbox's own denial, and the seed's decision id never on the guard), `packages/effect-ui/test/hydration/SandboxSeed.test.ts` (a hydrated allow of the real
+subject, a sandbox entered as that same subject, the gate `Pending` and then the sandbox's own denial, the seed's decision id never on the gate registry and the
+five hydration counters unmoved), `packages/effect-ui/test/SandboxSeam.test.ts` (two activations mint two keys, and leaving restores the real key) and
+`examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts` (the seed the server rendered never answers for the sandbox subject, and leaving restores it with no request
+to the decisions route). The `SecureRandom` stability note is recorded in ADR-QD-248 so an upgrade that moves it is read against the sandbox first. Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
