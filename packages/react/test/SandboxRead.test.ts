@@ -13,6 +13,7 @@ import * as Layer from "effect/Layer";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { describe, expect, it } from "vitest";
 import { makeQadiAtoms } from "../src/index.ts";
+import { makeQuestionInvalidator } from "../src/QadiAtoms.ts";
 import { sandboxedDecision } from "../src/SandboxRead.ts";
 import type { SandboxOverride } from "../src/SandboxSeam.ts";
 import { settle } from "./support/settle.ts";
@@ -52,7 +53,13 @@ describe("a re-checked question under an override", () => {
     );
     const atoms = makeQadiAtoms(Layer.merge(EvaluationServicesNone, cache));
     const registry = AtomRegistry.make({ initialValues: [[atoms.subject, editor]] });
-    const over: SandboxOverride = { atoms, registry, subject: editor, ended: Deferred.makeUnsafe<void>() };
+    const over: SandboxOverride = {
+      atoms,
+      invalidateQuestion: makeQuestionInvalidator(atoms.runtime),
+      registry,
+      subject: editor,
+      ended: Deferred.makeUnsafe<void>(),
+    };
     const question = atoms.decision(isEditor, undefined);
     registry.mount(question);
     await settle();
@@ -82,6 +89,7 @@ describe("a re-checked question under an override", () => {
     const stuckAtoms = makeQadiAtoms(Layer.merge(EvaluationServicesNone, endless));
     const stuck: SandboxOverride = {
       atoms: stuckAtoms,
+      invalidateQuestion: makeQuestionInvalidator(stuckAtoms.runtime),
       registry: AtomRegistry.make({ initialValues: [[stuckAtoms.subject, editor]] }),
       subject: editor,
       ended: never,

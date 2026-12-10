@@ -769,11 +769,11 @@ describe("the key an entry is minted under", () => {
 describe("the live seam's marker", () => {
   it.effect("is carried on the override service the live layer provides, and names this binding", () =>
     Effect.gen(function* () {
-      const overrides = yield* SandboxOverrides.pipe(
+      const provided = yield* Effect.serviceOption(SandboxOverrides).pipe(
         Effect.provide(sandboxSeamLayer(makeGateRegistry()).pipe(Layer.provideMerge(AtomRegistry.layer))),
       );
-      assert.strictEqual(overrides.build, liveBuild);
-      assert.strictEqual(overrides.build, "qadi-sandbox-live:effect-ui");
-    }),
+      assert.strictEqual(Option.getOrUndefined(provided)?.build, liveBuild);
+      assert.strictEqual(liveBuild, "qadi-sandbox-live:effect-ui");
+    }).pipe(Effect.scoped),
   );
 });
