@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 29
+current_plan: 30
 status: executing
-stopped_at: Completed 126-28-PLAN.md
-last_updated: "2026-12-10T08:56:08.086Z"
+stopped_at: Completed 126-29-PLAN.md
+last_updated: "2026-12-10T09:19:32.157Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 81000cfc6901258cc8cea08014b99b2d6b996272
+state_head: e291b001bd873b9482f42d2c02a9bfc788f9b98b
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 184
+  completed_plans: 185
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 29
+Current Plan: 30
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1243,6 +1243,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P26 | 4h | 3 tasks | 28 files |
 | Phase 126 P27 | 90min | 4 tasks | 25 files |
 | Phase 126 P28 | 25min | 3 tasks | 21 files |
+| Phase 126 P29 | 70min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -2385,6 +2386,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 28: a directory subject is refused with DirectoryNotGranted without the who-can grant and its withdrawal ends the sandbox through the one end as the Withdrawn event, said once (decided autonomously)
 - [Phase 126]: Plan 28: a pin's label rides on Sandbox.pin (a Typed candidate), not a new CandidateSubject member; every evaluation id carries its layer's build number so no two lane entries share an id across a switch (decided autonomously)
 - [Phase 126]: Plan 28: the route-list case extends packages/devtools/test/server/DevtoolsRouteList.test.ts because @qadi/http cannot import devtoolsServer; Show sandbox lane now sets the Log's lane source
+- [Phase 126]: 126-29: the Sandbox subject select's typed subjects are the Access draft's, edited through the shared SubjectCard; the directory group needs the who-can grant and a Loaded directory (decided autonomously)
 
 ### Pending Todos
 
@@ -2517,8 +2519,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T08:56:05.859Z
-Stopped at: Completed 126-28-PLAN.md
+Last session: 2026-12-10T09:19:24.645Z
+Stopped at: Completed 126-29-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
