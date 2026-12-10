@@ -1131,7 +1131,121 @@ Plans:
   - Write a threat model before planning: MCP is a prompt-injection and disclosure channel (`readOnlyHint` is advisory; read-only is a construction-time property), and the proxy is a credentialed open proxy without the loopback bind and per-run secret.
   - Research flags: `effect/ai/McpServer` and `effect/cli` are `@stability unstable` at 4.2.0 (write against the installed declarations; `protocols` is required on `McpServer.layerStdio`); the `redis` peer of `@effect/platform-node` and the Node floor (CLI e2e skips below it); bundling `effect/ui` for the island asset (LOW; pick esbuild or Vite 8 and ship it in `files`).
   - Take the AGENTS section 16 new-package checklist: `tsconfig.build.json` and `tsconfig.json`, vitest config and coverage threshold, a Stryker config, `exports`, `spec/overview.md`, README. `effect` is a regular `~4.2.0` dependency of the CLI (an app), a conscious exception recorded in an ADR.
-**Plans**: TBD
+**Plans**: 38 plans
+
+**Wave 1**
+- [ ] 127-01-PLAN.md — Base sha and surface snapshot, the CCR ledger, ADR-QD-249 and ADR-QD-250, ADR-QD-049 rev 1.1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 127-02-PLAN.md — Behaviour document 41 (BEH-QD-1043 to 1072), INV-QD-506 to 516, and the expected surface lists (17 lines, 13 if the joins are deferred)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 127-03-PLAN.md — The `whyNot` capability, `whyNotRoute` and the preset's `whyNot` option, gated in production
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 127-04-PLAN.md — The diagnostics reading names its `deployment` (`Development | Production | Undeclared`)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 127-05-PLAN.md — `logLine` and `LogLine` in `@qadi/devtools`; the island's log row reads them
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 127-06-PLAN.md — `cliText` and the new dock and why-not words, every sentence the CLI and the served dock share
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 127-07-PLAN.md — `CatalogueWire`, `decodeCatalogue` and `CATALOGUE_TEXT_BOUND`: a catalogue file decoded through `untrustedDecoder`
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 127-08-PLAN.md — The `packages/cli` skeleton: the bin, `qadiCommand`, the vitest project, the Node-floor helper, DVCLI-04 amended
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 127-09-PLAN.md — The `cli-imports` rule, the empty `CLI_BIN_BUDGET`, the policy-walk prefix, AGENTS section 13c
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 127-10-PLAN.md — The bin-only package in gates 13 and 14 (check 3l), the Commands table, the fixed release group
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 127-11-PLAN.md — Exit codes and teardown, credentials through `Config.Redacted`, the shared flags, `stryker.cli.mjs`
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 127-12-PLAN.md — The upstream client and probe, the fixture upstream and the secret search
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 127-13-PLAN.md — `terminalSafe`, the escapes and caps, `Untrusted` and its fence, the hostile corpus
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 127-14-PLAN.md — `qadi tail`: backlog, live lines, states and colour
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 127-15-PLAN.md — `qadi explain`: the explanation, why-not and remedies under their grants
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 127-16-PLAN.md — The upstreams strip item in the island
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 127-17-PLAN.md — The island asset: the Vite build, the session read, the config decoder, the sentinel and gate 14's asset check
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 127-18-PLAN.md — `qadi devtools`, part one: the loopback listener, the per-run secret, the guards, the page and the config route
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 127-19-PLAN.md — `qadi devtools`, part two: the proxy's route table, headers, redirects and streaming
+
+**Wave 20** *(blocked on Wave 19 completion)*
+- [ ] 127-20-PLAN.md — `qadi devtools`, part three: several upstreams by environment, and the catalogue file
+
+**Wave 21** *(blocked on Wave 20 completion)*
+- [ ] 127-21-PLAN.md — The MCP core: stdio server, stderr logger, the read toolkit, the grant table, the redaction boundary, `list_decisions`
+
+**Wave 22** *(blocked on Wave 21 completion)*
+- [ ] 127-22-PLAN.md — `--redact`, the input decoding, the sentinel property and the annotations pin
+
+**Wave 23** *(blocked on Wave 22 completion)*
+- [ ] 127-23-PLAN.md — The MCP `explain` tool
+
+**Wave 24** *(blocked on Wave 23 completion)*
+- [ ] 127-24-PLAN.md — The MCP `check` and `simulate` tools over fixtures through the published `simulate`
+
+**Wave 25** *(blocked on Wave 24 completion)*
+- [ ] 127-25-PLAN.md — The MCP `who_can` and `run_assertions` tools
+
+**Wave 26** *(blocked on Wave 25 completion)*
+- [ ] 127-26-PLAN.md — The MCP `diff_policy` tool, the exact read-only tool list, the counting-upstream seal, the agreement member `mcp`
+
+**Wave 27** *(blocked on Wave 26 completion)*
+- [ ] 127-27-PLAN.md — `--dev-writes`: the mode decided at construction, the draft toolkit over an in-memory overlay
+
+**Wave 28** *(blocked on Wave 27 completion)*
+- [ ] 127-28-PLAN.md — Call bounds: deadline, rate, concurrency and a text-free call log; every CLI bound pinned
+
+**Wave 29** *(blocked on Wave 28 completion)*
+- [ ] 127-29-PLAN.md — Spawned-bin proofs: the MCP stdout discipline, `tail` under SIGINT, the proxy's guards over a real socket
+
+**Wave 30** *(blocked on Wave 29 completion)*
+- [ ] 127-30-PLAN.md — The newsroom's browser proof of `qadi devtools` against its production server
+
+**Wave 31** *(blocked on Wave 30 completion)*
+- [ ] 127-31-PLAN.md — Joins, part one: the failing-first proof that a Command's trace reaches its decision (or the joins defer here), then `CommandIndex`, `causedBy`, `dockText.joins`, `DockModelInputs.commands` (deferrable with 32 to 34)
+
+**Wave 32** *(blocked on Wave 31 completion)*
+- [ ] 127-32-PLAN.md — Joins, part two: the recorder's index, `#joins`, the cause column and line, out of production four ways
+
+**Wave 33** *(blocked on Wave 32 completion)*
+- [ ] 127-33-PLAN.md — Joins, part three: the trace chip, effect's DevTools layer in the newsroom, the same-trace proof, DVJOIN-01 amended
+
+**Wave 34** *(blocked on Wave 33 completion)*
+- [ ] 127-34-PLAN.md — Joins, part four: the browser proof in development and the absence in two production builds
+
+**Wave 35** *(blocked on Wave 34 completion)*
+- [ ] 127-35-PLAN.md — Records: behaviours and invariants as built, traceability, the ADRs, gate 12's retired claims, AGENTS.md
+
+**Wave 36** *(blocked on Wave 35 completion)*
+- [ ] 127-36-PLAN.md — READMEs, four changesets and the upgrade guide, and a re-verify of phases 120 to 126
+
+**Wave 37** *(blocked on Wave 36 completion)*
+- [ ] 127-37-PLAN.md — The mutation runs, each new pure module at 80 on its own, and the measured tree recorded
+
+**Wave 38** *(blocked on Wave 37 completion)*
+- [ ] 127-38-PLAN.md — The final gate: the surface compare, every `check` step, the three examples, mutation on the shipped tree
 
 ### Phase 128: Verification
 
