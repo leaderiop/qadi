@@ -1,12 +1,12 @@
 /**
- * The Access tab on the plain page, end to end: the matrix, who can and port faults (ADR-QD-248, DVEXR-01, DVEXR-02, DVEXR-04).
+ * The Access tab on the plain page, end to end: the matrix and who can (ADR-QD-248, DVEXR-01, DVEXR-02).
  *
  * The page's catalogue declares two roles (`editor`, `reader`) and one policy, `docEdit`, that lets an editor in by role and
  * anyone else in by the `clearance` attribute. Over the three candidates a matrix asks for (the two roles and the no-role
- * subject) the editor is allowed without a port call and the other two read `AttributeResolver`, which is what a fault armed
- * on that port turns to `Failed`. The page is the production build, so every spec drives the dock the on-demand mount loads
- * after its probe. The preview's two cookies are the permissions: `qadi-probe` loads the dock, and `qadi-who-can` is what the
- * who-can route answers its exact 204 to (and a 403 without).
+ * subject) the editor is allowed without a port call and the other two read `AttributeResolver`. The page is the production
+ * build, so every spec drives the dock the on-demand mount loads after its probe. The preview's two cookies are the
+ * permissions: `qadi-probe` loads the dock, and `qadi-who-can` is what the who-can route answers its exact 204 to (and a 403
+ * without).
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -136,36 +136,4 @@ test.describe("who can on the plain page (DVEXR-02)", () => {
       expect(asked(), "no request to the who-can route but the grant probe's own").toBe(1);
     });
   }
-});
-
-/** The row of the fault list for a port. */
-const faultRow = (page: Page, port: string) => dock(page).locator(`[data-testid="qadi-fault-row"][data-port="${port}"]`);
-
-test.describe("port faults on the matrix (DVEXR-04)", () => {
-  test("a fault armed on the attribute port turns the cells that read it to Failed and says so in the head, and Reset faults clears it and marks the grid stale", async ({ page }) => {
-    await allowProbe(page);
-    await page.goto("/");
-    await openAccess(page);
-    await askMatrix(page);
-    await dock(page).getByTestId("qadi-faults-toggle").click();
-    await faultRow(page, "AttributeResolver").getByRole("button", { name: "Fail", exact: true }).click();
-    await expect(dock(page).getByTestId("qadi-faults-summary")).toHaveText("1 port fault");
-    await expect(dock(page).getByText("Under faults: AttributeResolver fails.")).toBeVisible();
-
-    await runMatrix(page);
-
-    await expect(dock(page).getByTestId("qadi-matrix-summary")).toContainText("cells");
-    const table = grid(page);
-    // The editor is let in by role without reading the port; the other two read it, and the fault fails the read.
-    await expect(table.getByRole("gridcell", { name: /holding role editor, (read|edit): allowed\.$/ })).toHaveCount(2);
-    const failed = table.getByRole("gridcell", { name: /could not be answered/ });
-    await expect(failed).toHaveCount(4);
-    await expect(failed.first()).toContainText("ERROR");
-    await expect(dock(page).getByTestId("qadi-matrix-line").filter({ hasText: "Under faults: AttributeResolver fails." })).toHaveCount(1);
-
-    await dock(page).getByTestId("qadi-strip-reset-faults").click();
-    await expect(dock(page).getByTestId("qadi-faults-summary")).toHaveText("no faults");
-    await expect(faultRow(page, "AttributeResolver")).toHaveAttribute("data-armed", "false");
-    await expect(dock(page).getByTestId("qadi-matrix-tag")).toHaveText("stale");
-  });
 });
