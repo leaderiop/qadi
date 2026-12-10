@@ -90,7 +90,7 @@ describe("the run row and the result head in each state (ADR-QD-248, BEH-QD-1030
     expect(dock.root.getElementById(describedBy)).toBe(one(dock, "qadi-access-plan"));
 
     // A press on a disabled button asks for nothing.
-    await press(run as HTMLElement);
+    await press(run);
     expect(dock.model.matrix.getSnapshot().state._tag).toBe("Idle");
   });
 
@@ -112,7 +112,7 @@ describe("the run row and the result head in each state (ADR-QD-248, BEH-QD-1030
 
     expect(live?.getAttribute("aria-disabled")).toBe("true");
     expect(live?.getAttribute("title")).not.toBe("");
-    await press(live as HTMLElement);
+    await press(live);
     expect(dock.model.matrix.getSnapshot().source.chosen).toBe("Fixtures");
     expect(one(dock, "qadi-access-source-Fixtures")?.getAttribute("aria-pressed")).toBe("true");
     expect(live?.getAttribute("aria-pressed")).toBe("false");
@@ -122,7 +122,7 @@ describe("the run row and the result head in each state (ADR-QD-248, BEH-QD-1030
     const { ports } = gatedPorts();
     const dock = await accessDock({ catalogue: gatedCatalogue, ports });
     await askReadOfDoc(dock);
-    await press(one(dock, "qadi-access-source-Live") as HTMLElement);
+    await press(one(dock, "qadi-access-source-Live"));
 
     expect(one(dock, "qadi-access-source-Live")?.getAttribute("aria-pressed")).toBe("true");
     expect(one(dock, "qadi-access-run-button")?.textContent).toBe(dockText.matrix.run(true));
@@ -134,15 +134,15 @@ describe("the run row and the result head in each state (ADR-QD-248, BEH-QD-1030
     const { ports } = gatedPorts();
     const dock = await accessDock({ catalogue: gatedCatalogue, ports });
     await askReadOfDoc(dock);
-    await press(one(dock, "qadi-access-source-Live") as HTMLElement);
-    await press(one(dock, "qadi-access-run-button") as HTMLElement);
+    await press(one(dock, "qadi-access-source-Live"));
+    await press(one(dock, "qadi-access-run-button"));
 
     expect(one(dock, "qadi-access-form")).toBeNull();
     expect(sentence(dock, "qadi-access-progress")).toBe(matrixText.running({ done: 0, total: 1 }));
     expect(one(dock, "qadi-access-run-button")?.getAttribute("aria-disabled")).toBe("true");
     expect(one(dock, "qadi-access-run-button")?.getAttribute("aria-describedby")).toBe(one(dock, "qadi-access-progress")?.id);
 
-    await press(one(dock, "qadi-access-stop") as HTMLElement);
+    await press(one(dock, "qadi-access-stop"));
 
     expect(one(dock, "qadi-access-stop")).toBeNull();
     expect(sentence(dock, "qadi-access-outcome")).toBe(matrixText.stopped({ done: 0, total: 1 }));

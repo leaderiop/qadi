@@ -39,7 +39,11 @@ export const named = (dock: MountedDock, name: string): HTMLButtonElement => {
   return only;
 };
 
-export const press = (element: HTMLElement): Promise<void> => inAct(() => element.click());
+export const press = (element: HTMLElement | null): Promise<void> =>
+  inAct(() => {
+    if (element === null) throw new Error("there is nothing to press");
+    element.click();
+  });
 
 /** Types `text` into the input labelled `label` and presses Enter in it. */
 export const addTo = async (dock: MountedDock, label: string, text: string): Promise<void> => {
