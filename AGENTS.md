@@ -1049,6 +1049,12 @@ state-management layer of its own. The rules that keep it that way:
   The wording this bullet once had, and two corrections to it: `spec/process/house-rules-evidence.md` §5.
   The sentence it once had about module-scope state, and why it changed:
   `spec/process/house-rules-evidence.md` §7.
+- **The sandbox seam is development-only, and it is not React state for decisions.** `QadiProvider` resolves `#sandbox` (the package
+  `imports` condition, `SandboxSeam.ts`) to a live slot under `development` and to an empty one under every other condition, and under
+  `development` hands the island `ProvidedDevtoolsFeed.sandbox`, a seam `{ enter, leave, active, yourself, subscribe, reask }` over an
+  override atom set in its **own** `AtomRegistry`: the sandbox's verdicts are held there, so no seed of the real user can be read for
+  the sandbox subject and nothing is written to the host's subject atom or registry (ADR-QD-248, INV-QD-502, INV-QD-503). The seam
+  carries no `ownKey`, because the override keys nothing. The `sandbox-dev-only` house-style rule holds every reach of the live module.
 - **Instrumentation is opt-in, and off means absent.** `QadiProvider`'s
   `instrument` defaults to `false`, and with it off no guard registers and no
   marker element is rendered — not a wrapper that does nothing, no wrapper. A
@@ -1068,7 +1074,8 @@ state-management layer of its own. The rules that keep it that way:
   makes one `scrollIntoView` call, from a ref, to bring a picked row into view, `dock/Shell.tsx`
   makes the second, on a tab's focus, to bring the focused tab into the tablist's view, and
   `dock/panels/Inspector.tsx` makes the third, on a sub-tab's focus, to bring the focused sub-tab into the sub-tablist's
-  view; all three are `block: "nearest"`, and a test of each tab's call pins it (§13b states what the island's other
+  view, and `dock/panels/MatrixGrid.tsx` makes the fourth, from a ref, to bring the roving cell into the grid's own scroll box
+  on a key that moves it; all four are `block: "nearest"` (the last three with `inline: "nearest"` too), and a test of each tab's call pins it (§13b states what the island's other
   directories may reach).
   `dock/panels/RawJsonPanel.tsx` makes one Selection API call, `globalThis.getSelection()?.selectAllChildren(pre)`,
   so "Select JSON" selects the text it shows where the Clipboard API is refused, and `dock/panels/TestExportPanel.tsx`
@@ -1104,6 +1111,14 @@ Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-
 - **`Query.Service` and `Command.Service` are Effect UI's own constructors.** §2's `Context.Service` shape does not apply to them,
   and their layers are top-level constants (§3), never `static layer`.
 - **A gate registers only through `decisionLayer({ gates })`, only on the client, and only through `GateRegistration.ts`.** Absent the option, with a registry that has no writer (`gateWriterFor`) or under the server role, the registration service is absent and no gate registers; a gate reads it with `Effect.serviceOption`, and its registered state is read through the same `readKeyed` its render uses (ADR-QD-240).
+- **The sandbox seam is reached only through `sandboxSeamOf(gates)`, and only under `development`.** `SandboxReach.ts` is the one module
+  that names `#sandbox`, which resolves to `SandboxSeamLive.ts` under `development` and to `SandboxSeamOff.ts` (every command refused,
+  no slot) elsewhere; `decisionLayer({ gates })` in a client role registers the seam for its registry in a module-scope `const`
+  `WeakMap` keyed by the registry, so no module holds state of its own (§6's `MODULE_STATE_BUDGET` is untouched). Entering a sandbox
+  mints a per-activation HMAC subject key (`SecureRandom`, `@stability unstable` at effect 4.2.0), puts an override service in front of the
+  fetcher and never calls `SetSubject`, so the host's real subject and its server round trips are untouched. The seam is the React one
+  plus `ownKey`, the minted key of the active override; `yourself` answers `KeyOnly` for a page that knows its subject by key only,
+  and `enter` fails with `SandboxKeyUnavailable` when no key can be minted (ADR-QD-248, BEH-QD-1034, BEH-QD-1035, INV-QD-503).
 - **Hydration is counted in one module.** `HydrationCounts.ts` is the only file in `packages/effect-ui/src` that names one of core's five
   hydration counters, and it writes them off-fiber into the default registry, where `@qadi/devtools`' `hydrationActivity` reads
   (ADR-QD-052, ADR-QD-240). A refused page state is a hydration drop through `PageState.ts`'s one closed `dropReasonOf` table, so a
@@ -1120,7 +1135,7 @@ stream it reads is guarded where it is served (ADR-QD-242, BEH-QD-933 to BEH-QD-
 like §13a, so no later section renumbers.
 
 - **Imports are a closed set, enforced, one row per directory.** In `packages/devtools-ui/src`: `state/` and `lens/` reach neither
-  `react*` nor `effect/ui*`; `react/` reaches `react` and `@qadi/react` only; `effect-ui/` reaches `effect/ui`, imported by name (§1), and `effect/ui/html`, imported as a namespace (the time-travel layer's one reach, ADR-QD-246; `effect/ui/html/testing` and every other `effect/ui/*` path stay refused there), and no React; and
+  `react*` nor `effect/ui*`; `banner/`, the sandbox banner's host, and `sandbox/`, the sandbox controller, are held to the same set as `state/` (no `react*`, no `effect/ui*`, and `sandbox/` not `@qadi/effect-ui` either, so what it holds is the same under either binding, ADR-QD-248); `react/` reaches `react` and `@qadi/react` only; `effect-ui/` reaches `effect/ui`, imported by name (§1), and `effect/ui/html`, imported as a namespace (the time-travel layer's one reach, ADR-QD-246; `effect/ui/html/testing` and every other `effect/ui/*` path stay refused there), the `@qadi/effect-ui` root and nothing else of that package (an optional peer, ADR-QD-248), and no React; and
   every other file reaches neither. `dock/`, the renderer, is the one other row: `react` and `react-dom/client` and nothing else of
   either package (no `react-dom/server`, no `react-dom` itself, no `react/jsx-runtime` written by hand), and no `effect/ui*`. Three test
   directories have a row of their own, because a test of a wrapper drives its framework: `test/react/` reaches `react`,
@@ -1130,6 +1145,20 @@ like §13a, so no later section renumbers.
   neither React, `effect/ui*` nor `@testing-library/*`, and no test outside `test/effect-ui/` and `test/host-kinds/` reaches `effect/ui/testing`
   or `effect/ui/html*`. A specifier that is not a string literal is refused in every row. The house-style rule is `devtools-ui-imports`, which
   reads each file's syntax tree and plants its own violations on every run.
+- **The sandbox resolves through `#sandbox`, to the live controller only under `development`.** `@qadi/devtools-ui`'s `imports` map binds
+  `#sandbox` as `#mount` and `#timeTravel` are: `SandboxLive.ts` under `development`, `SandboxOff.ts`, a controller that refuses every
+  command, under every other condition, so a production bundle holds no sandbox and the Sandbox tab shows one sentence and no control
+  (INV-QD-501, BEH-QD-1040). `@qadi/react` and `@qadi/effect-ui` bind the same condition for their seams. Four layers hold it: the
+  `sandbox-dev-only` rule (it reads every module reach of the three packages and plants its own violations on every run), gate 14
+  (`node scripts/check-package-install.mjs`, checks 3e, 3h, 3i and 3j) under both conditions, the build-output sentinel
+  (`scripts/check-bundle-sentinel.mjs` and the Next build's `SandboxBundle.test.ts`), and the production browser specs. A sandbox is
+  development-only and is not enforcement: it decides nothing for the page's server, writes neither storage nor the host's subject
+  state, and a lane entry is never a page record (INV-QD-502).
+- **The sandbox banner is one host on `body`, outside the dock's root, and the dock yields to it.** `banner/BannerHost.ts` draws the
+  region `Devtools sandbox` (`popover="manual"`, `showPopover`) and writes its height as the custom property `--qd-banner-block`
+  through the CSSOM; the dock's and the overlay's hosts read it, so the dock never sits under the banner in any placement, and its
+  four rules carry `!important` so a host's own style cannot hide it (BEH-QD-1038). Every end of the sandbox takes the banner and the
+  property down. A rule that hides `<html>` or `<body>` is the stated limit.
 - **Time travel resolves through `#timeTravel`, to the real layer only under `development`, and is Effect UI only.** `devtoolsTimeTravel`
   (`@qadi/devtools-ui/effect-ui`, ADR-QD-246) is bound by the package `imports` condition `#timeTravel` as the mount is bound by `#mount`:
   `TimeTravelLive.ts` under `development` (and bun's), `TimeTravelOff.ts`, an empty layer of the same type, under every other condition, so a
@@ -1149,7 +1178,7 @@ like §13a, so no later section renumbers.
   reaches the DOM as a text node. The HTML names are read as identifiers and as strings used as an element index, an object-literal key or
   the property-name argument of `Reflect.*`, `defineProperty` and `setAttribute`. The house-style rule is `devtools-ui-renderer`, read from
   the syntax tree, with a planted violation for each token and form on every run. Not read: an alias of a sink, and a key built at run time.
-- **A dock panel writes no English word.** The panels in `scripts/check-house-style.mjs`'s closed `PANEL_WORDS_FILES` list (the Access panel, and each new panel in the plan that builds it) write no ASCII letter in JSX text, in a string or template that is a JSX child, or in the string value of `aria-label`, `aria-description`, `title`, `placeholder`, `alt` or `label`: every word is `@qadi/devtools`' (`dockText` and the `*Text` modules, which the CLI and an MCP server read too) and the panel paints it as a text node. The house-style rule is `dock-panel-words`, read from the syntax tree, with a planted violation for each form and an accepted one each on every run (ADR-QD-248).
+- **A dock panel writes no English word.** The panels in `scripts/check-house-style.mjs`'s closed `PANEL_WORDS_FILES` list (today the Access panel and its form, the matrix grid, the Who can panel, the fault list, the Sandbox panel and the sandbox banner) write no ASCII letter in JSX text, in a string or template that is a JSX child, or in the string value of `aria-label`, `aria-description`, `title`, `placeholder`, `alt` or `label`: every word is `@qadi/devtools`' (`dockText` and the `*Text` modules, which the CLI and an MCP server read too) and the panel paints it as a text node. The house-style rule is `dock-panel-words`, read from the syntax tree, with a planted violation for each form and an accepted one each on every run (ADR-QD-248).
 - **The renderer decides nothing, and so does the mount.** A component in `src/dock/` paints what a function of `src/state/` or a public
   name of `@qadi/devtools` answered and forwards commands: no counting, ranking, wording, key mapping or bound of its own (INV-QD-478).
   `mountDevtools` is `mountIsland` bound to the renderer with no branch, and decides no authorization question (INV-QD-479); the host
