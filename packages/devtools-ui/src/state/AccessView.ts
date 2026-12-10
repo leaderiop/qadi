@@ -11,6 +11,7 @@
  * **Nothing is evaluated by showing the tab or by editing the question**: the layout reads a plan, never a run, and the one
  * command that evaluates is the model's `run`, which only a press reaches.
  */
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import { makeSubject } from "@qadi/core";
 import type { AuthSubject, Policy, Resource } from "@qadi/core";
@@ -492,10 +493,17 @@ export const toggleCandidate = (draft: MatrixDraft, key: string): MatrixDraft =>
 /** The draft with the directory's subjects included among the candidates if they were left out, and left out if they were included. */
 export const toggleDirectory = (draft: MatrixDraft): MatrixDraft => ({ ...draft, directory: !draft.directory });
 
-/** The draft with the observed resource at `value` of the select added, unless it is not one the reading lists or is already there. */
+/**
+ * The draft with the observed resource at `value` of the select added, unless it is not one the reading lists or is already there.
+ *
+ * The resource is the one the log recorded, every field and its real id, and "already there" is `Equal.equals` on the whole
+ * resource: a display text names neither (CR-B-01).
+ */
 export const addObserved = (draft: MatrixDraft, observed: ObservedReading, value: string): MatrixDraft => {
   const resource = observed.resources[Number(value)];
-  return resource === undefined ? draft : addResource(draft, resourceText(resource));
+  return resource === undefined || draft.resources.some((held) => Equal.equals(held, resource))
+    ? draft
+    : withResources(draft, [...draft.resources, resource]);
 };
 
 /** The draft asking about the option at `value` of the policy select: a catalogue name, or the Simulator's inline policy. */

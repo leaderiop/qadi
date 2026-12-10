@@ -3,6 +3,7 @@ import { MatrixState, dockText, matrixText } from "@qadi/devtools";
 import {
   accessLayout,
   addAction,
+  addObserved,
   addResource,
   addTypedSubject,
   blankSubject,
@@ -280,5 +281,25 @@ describe("the draft's edits", () => {
     expect(renamed.typed.map(({ id }) => id)).toEqual(["carla"]);
     expect([...(renamed.typed[0]?.roles ?? [])]).toEqual(["editor"]);
     expect(removeTypedSubject(renamed, 0).typed).toEqual([]);
+  });
+});
+
+describe("addObserved keeps the resource the log recorded (CR-B-01)", () => {
+  const seen = { resources: [{ id: "doc-1", type: "doc", ownerId: "alice" }, { id: 7, tags: ["a"] }], omitted: 0 };
+
+  it("adds the observed resource with every field and its real id, not an id made of its display text", () => {
+    const first = addObserved(draft, seen, "0");
+    expect(first.resources).toEqual([{ id: "doc-1" }, { id: "doc-1", type: "doc", ownerId: "alice" }]);
+    expect(addObserved(draft, seen, "1").resources[1]).toEqual({ id: 7, tags: ["a"] });
+  });
+
+  it("de-duplicates by the whole resource, so a second pick of it changes nothing and a different resource with its id is another", () => {
+    const once = addObserved(draft, seen, "1");
+    expect(addObserved(once, seen, "1")).toBe(once);
+    expect(addObserved(once, { resources: [{ id: 7, tags: ["b"] }], omitted: 0 }, "0").resources).toHaveLength(3);
+  });
+
+  it("answers the draft it was given for an index the reading does not list", () => {
+    expect(addObserved(draft, seen, "9")).toBe(draft);
   });
 });
