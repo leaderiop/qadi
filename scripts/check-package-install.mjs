@@ -29,8 +29,10 @@
  *   3e. sentinel — no static closure of the island holds the renderer's sentinel, the one
  *                 dynamic import holds it once, and each condition resolves its own mount
  *   3f. on demand — the default-condition mount loads the dock after a 200 and after nothing else
- *   3h. sandbox — the default conditions load the off sandbox controller alone, `development` the live one alone,
+ *   3h. sandbox — the default conditions load the off sandbox controller alone, `development` the live one with the controller it wraps,
  *                 and no static closure of the island holds the live controller's sentinel
+ *   3k. optional peer — `@qadi/effect-ui` is a ranged, optional peer, no static closure of the root or `./react` names it,
+ *                 and both import with it refused, under the default conditions and `development`
  *   3i. react sandbox — the same two probes for `@qadi/react`'s provider slot (`SandboxSeamOff.js` and
  *                 `SandboxSeamLive.js`), and no static closure of its entry points holds the live slot's sentinel
  *   3j. effect-ui sandbox — the same probes for `@qadi/effect-ui`'s decision-layer seam (`SandboxSeamOff.js` and
@@ -1236,7 +1238,7 @@ try {
 // probe sits inside the installed package, where a `#` specifier resolves, and builds the controller under each
 // condition in a child process of its own, behind a resolve hook that records which sandbox file was loaded. The
 // default conditions must load `SandboxOff.js` alone and give a controller that is marked off and refuses `start`;
-// `--conditions=development` must load `SandboxLive.js` alone and give the one marked with the sentinel. A production
+// `--conditions=development` must load `SandboxLive.js` and the controller it wraps, and never `SandboxOff.js`, and give the one marked with the sentinel. A production
 // bundle that carried the live controller would fail the first.
 // ---------------------------------------------------------------------------
 
@@ -1255,12 +1257,23 @@ registerHooks({
     return resolved;
   },
 });
+const Effect = await import("effect/Effect");
+const { makeDockModel } = await import("@qadi/devtools");
 const { sandboxController } = await import("#sandbox");
-const controller = sandboxController();
+// A controller is an Effect in a scope, built over a model and no binding: the off module refuses every command and the
+// live one, with no seam to drive, refuses \`start\` for want of one (ADR-QD-248).
+const answer = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const controller = yield* sandboxController({ model, seam: undefined });
+      return { build: controller.build, start: yield* controller.start() };
+    }),
+  ),
+);
 console.log(
   JSON.stringify({
-    build: controller.build,
-    start: controller.start(),
+    ...answer,
     files: seen.filter((url) => url.includes("/@qadi/devtools-ui/lib/sandbox/")).map((url) => url.split("/").at(-1)),
   }),
 );
@@ -1281,14 +1294,91 @@ process.exit(0);
       if (loads(off) !== "SandboxOff.js" || off.build !== "off" || off.start?.reason !== "NotDevelopment") {
         fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)} and start ${JSON.stringify(off.start)}, wanted SandboxOff.js alone, build "off" and a NotDevelopment refusal`);
       }
-      if (loads(live) !== "SandboxLive.js" || live.build !== SANDBOX_SENTINEL || live.start?._tag !== "Done") {
-        fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)} and start ${JSON.stringify(live.start)}, wanted SandboxLive.js alone, build "${SANDBOX_SENTINEL}" and Done`);
+      // The live module is the entry and builds on the controller, so the two load together and the off module never.
+      const liveFiles = [...(live.files ?? [])].sort().join(", ");
+      if (liveFiles !== "SandboxController.js, SandboxLive.js" || live.build !== SANDBOX_SENTINEL || live.start?.reason !== "NoBinding") {
+        fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)} and start ${JSON.stringify(live.start)}, wanted SandboxLive.js and SandboxController.js, build "${SANDBOX_SENTINEL}" and a NoBinding refusal`);
       }
-      if (loads(off) === "SandboxOff.js" && loads(live) === "SandboxLive.js" && off.build === "off" && live.build === SANDBOX_SENTINEL) {
+      if (loads(off) === "SandboxOff.js" && liveFiles === "SandboxController.js, SandboxLive.js" && off.build === "off" && live.build === SANDBOX_SENTINEL) {
         console.log("sandbox: the default conditions load SandboxOff.js and refuse, --conditions=development loads SandboxLive.js and carries the sentinel");
       }
     } catch (error) {
       fail(`resolving the packed sandbox controller under each condition failed:\n${why(error)}`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Check 3k — `@qadi/effect-ui` is an optional peer of the island, reached by the `./effect-ui` entry alone (ADR-QD-248).
+//
+// The packed manifest declares it a peer with a range (no workspace protocol), marked optional, so a React or plain-page
+// host installs the island without it. Two probes hold the other half: no file in the static closure of the root or of
+// `./react`, under either `#` condition, names the package, and both entries import in a child process whose resolve
+// hook refuses it, under the default conditions and under `development`.
+// ---------------------------------------------------------------------------
+
+{
+  const island = installed.find((candidate) => candidate.name === "@qadi/devtools-ui");
+  if (island === undefined) fail("@qadi/devtools-ui is not packed, so the optional-peer check has nothing to read");
+  else {
+    const packed = JSON.parse(readFileSync(join(island.target, "package.json"), "utf8"));
+    const range = packed.peerDependencies?.["@qadi/effect-ui"];
+    if (typeof range !== "string" || UNRESOLVED.test(range)) {
+      fail(`@qadi/devtools-ui peers @qadi/effect-ui as ${JSON.stringify(range)}, wanted a version range`);
+    }
+    if (packed.peerDependenciesMeta?.["@qadi/effect-ui"]?.optional !== true) {
+      fail("@qadi/devtools-ui does not mark its @qadi/effect-ui peer optional, so a host that renders without Effect UI would be told to install it");
+    }
+    const rel = (path) => path.replace(/^\.\//, "");
+    const hashTargets = ["#mount", "#timeTravel", "#sandbox"].flatMap((name) =>
+      [packed.imports?.[name]?.default, packed.imports?.[name]?.development].filter((path) => typeof path === "string"),
+    );
+    const headless = [packed.exports?.["."]?.import, packed.exports?.["./react"]?.import].filter((path) => typeof path === "string");
+    const seen = new Set();
+    const queue = [...headless, ...hashTargets].map(rel);
+    while (queue.length > 0) {
+      const file = queue.pop();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      const path = join(island.target, file);
+      if (!existsSync(path)) continue;
+      for (const specifier of [...staticSpecifiers(readFileSync(path, "utf8")), ...dynamicSpecifiers(readFileSync(path, "utf8"))]) {
+        if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
+        else if (specifier === "@qadi/effect-ui" || specifier.startsWith("@qadi/effect-ui/")) {
+          fail(`@qadi/devtools-ui/${file} names "${specifier}" and is in the closure of the root, ./react or a \`#\` import, so a host without Effect UI could not load it`);
+        }
+      }
+    }
+    writeFileSync(
+      join(island.target, "probe-no-effect-ui.mjs"),
+      `import { registerHooks } from "node:module";
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === "@qadi/effect-ui" || specifier.startsWith("@qadi/effect-ui/")) throw new Error("refused: " + specifier);
+    return next(specifier, context);
+  },
+});
+const root = await import("@qadi/devtools-ui");
+const react = await import("@qadi/devtools-ui/react");
+console.log(JSON.stringify({ root: typeof root.mountDevtools, react: typeof react.QadiDevtools }));
+process.exit(0);
+`,
+    );
+    try {
+      for (const flags of [[], ["--conditions=development"]]) {
+        const answer = JSON.parse(
+          execFileSync("node", [...flags, "probe-no-effect-ui.mjs"], { cwd: island.target, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS })
+            .trim()
+            .split("\n")
+            .at(-1) ?? "{}",
+        );
+        if (answer.root !== "function" || answer.react !== "function") {
+          fail(`without @qadi/effect-ui${flags.length > 0 ? ` under ${flags[0]}` : ""} the island's root answered ${JSON.stringify(answer)}, wanted mountDevtools and QadiDevtools functions`);
+        }
+      }
+      console.log("optional peer: @qadi/effect-ui is an optional peer, and the root and ./react load with it refused");
+    } catch (error) {
+      fail(`importing the packed island without @qadi/effect-ui failed:\n${why(error)}`);
     }
   }
 }

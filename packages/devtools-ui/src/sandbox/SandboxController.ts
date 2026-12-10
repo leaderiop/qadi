@@ -69,24 +69,31 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     if (Option.isSome(hold) && Hold.$is("Rechecking")(hold.value)) seam?.reask(key);
   });
 
-  /** Enters `next` and keeps it when the binding takes it; the sandbox is unchanged when it does not. */
-  const enter = (next: Sandbox): Effect.Effect<SandboxCommandResult> =>
-    seam === undefined
-      ? Effect.succeed(refused("NoBinding"))
-      : Effect.suspend(() =>
-          seam.enter({
-            layer: sandboxLayer(next, { lane: model.sandboxLane, latches, answered }),
-            subject: candidateSubjectOf(next.subject),
-          }),
-        ).pipe(
-          Effect.match({
-            onFailure: refused,
-            onSuccess: () => {
-              state = next;
-              return done;
-            },
-          }),
-        );
+  /**
+   * Enters `next` and keeps it when the binding takes it; the sandbox is as it was when it does not.
+   *
+   * `next` is held before the binding is handed its layer, because a guard may ask the moment the override is set and the
+   * first ask of a `Rechecking` hold looks the hold up in what is held now.
+   */
+  const enter = (next: Sandbox): Effect.Effect<SandboxCommandResult> => {
+    if (seam === undefined) return Effect.succeed(refused("NoBinding"));
+    const previous = state;
+    state = next;
+    return Effect.suspend(() =>
+      seam.enter({
+        layer: sandboxLayer(next, { lane: model.sandboxLane, latches, answered }),
+        subject: candidateSubjectOf(next.subject),
+      }),
+    ).pipe(
+      Effect.match({
+        onFailure: (reason) => {
+          state = previous;
+          return refused(reason);
+        },
+        onSuccess: () => done,
+      }),
+    );
+  };
 
   /** Every way out: nothing is left held, armed or entered, and a controller never started has nothing to end. */
   const endNow = (): void => {

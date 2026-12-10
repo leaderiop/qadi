@@ -1275,7 +1275,7 @@ which a consumer cannot reach.
 protocols — `"effect": "catalog:"` in `devDependencies` and `"effect": "catalog:peer"` in
 `peerDependencies` (a range, never a pin: it expands verbatim at pack time), and `"@qadi/core": "workspace:^"`
 in every public package that depends on it, and the optional host peers as `workspace:^` too: `@qadi/http` is an optional peer
-of `@qadi/devtools` (a regular dependency of `@qadi/devtools-ui`) and `@qadi/react` an optional peer of `@qadi/devtools-ui` (currently ten: `@qadi/http`,
+of `@qadi/devtools` (a regular dependency of `@qadi/devtools-ui`), and `@qadi/react` and `@qadi/effect-ui` are optional peers of `@qadi/devtools-ui`, each also a `workspace:^` development dependency, marked optional in `peerDependenciesMeta`, and the second reached only by the island's `./effect-ui` entry (gate 14, `node scripts/check-package-install.mjs`, check 3k, imports the packed root and `./react` with it refused) (currently ten: `@qadi/http`,
 `promise`, `react`, `effect-ui`, `devtools`, `devtools-ui`, `audit`, `testing`, `predicate-sql` and
 `predicate-prisma` — check each package's `package.json` for the current set
 rather than trusting this count to stay in sync). `workspace:^` publishes a

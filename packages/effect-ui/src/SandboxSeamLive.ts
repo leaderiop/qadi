@@ -25,6 +25,7 @@
  * `build` is the sentinel `qadi-sandbox-live`: a value a minifier keeps in a development build and no production
  * build holds, so the bundle checks and gate 14 find a live seam where none belongs.
  */
+import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -36,8 +37,11 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as CryptoError from "effect/crypto/CryptoError";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import { encodeAuthSubject, makeSubject, subjectKeyOf } from "@qadi/core";
+import type { Query } from "effect/ui";
+import { GatePolicy, currentDecision, encodeAuthSubject, gateKeyOf, makeSubject, subjectKeyOf } from "@qadi/core";
 import type { AuthSubject, GateRegistry, SubjectKey } from "@qadi/core";
+import { QadiDecision } from "./DecisionQuery.ts";
+import type { DecisionArgs } from "./DecisionQuery.ts";
 import { localEvaluation } from "./Evaluation.ts";
 import { SandboxKeyUnavailable, SandboxOverrides } from "./SandboxSeam.ts";
 import type {
@@ -116,11 +120,14 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
       });
       const listeners = new Set<() => void>();
       let active: Active | undefined = undefined;
+      // What the fetcher decided under the override now set, by gate key, with the cache each was asked through; an end drops it.
+      const asked = new Map<string, Map<string, { readonly args: DecisionArgs; readonly cache: Context.Context<Query.Cache> }>>();
 
       // The atom is cleared before the listeners hear of it, and the scope closes even if a listener throws.
       const swap = (next: Active | undefined): void => {
         const previous = active;
         active = next;
+        asked.clear();
         setSandboxSubject(registry, next?.override.state);
         try {
           for (const listener of Array.from(listeners)) listener();
@@ -153,6 +160,32 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
         });
       };
 
+      const track = (args: DecisionArgs, cache: Context.Context<Query.Cache>): void => {
+        const key = Option.getOrUndefined(gateKeyOf(GatePolicy.Ref({ ref: args.policy }), args.resource));
+        if (key === undefined) return;
+        const entries = asked.get(key) ?? new Map();
+        entries.set(JSON.stringify(args), { args, cache });
+        asked.set(key, entries);
+      };
+
+      // Each entry is invalidated once it holds a settled decision: before that, the invalidation would restart the first
+      // ask and leave a re-check with no verdict to read over. The wait ends with the override it began under.
+      const reask = (key: string): void => {
+        const under = active;
+        for (const { args, cache } of asked.get(key)?.values() ?? []) {
+          Effect.runFork(
+            Effect.gen(function* () {
+              while (active === under) {
+                if (currentDecision(yield* QadiDecision.peek(args), args.subject) !== undefined) {
+                  return yield* QadiDecision.invalidate(args);
+                }
+                yield* Effect.sleep("5 millis");
+              }
+            }).pipe(Effect.provideContext(cache)),
+          );
+        }
+      };
+
       const seam: SandboxSeam = {
         enter,
         leave: () => {
@@ -166,6 +199,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
             listeners.delete(listener);
           };
         },
+        reask,
       };
 
       yield* Effect.acquireRelease(
@@ -184,7 +218,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
           }),
       );
 
-      return { current: () => active?.override };
+      return { current: () => active?.override, track };
     }),
   );
 

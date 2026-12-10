@@ -7,3 +7,5 @@
 `MountDevtoolsOptions`, and `devtoolsMount`'s args, gain `subjects`, the host's list of subjects (`{ list(limit) }`). The mount hands it to the model and never calls it, at mount or on a `configure`: the dock reads it only when the viewer presses `Load directory subjects`, only under the who-can grant, and a read that fails is shown as a failure, not an empty list. A `subjects` that is not a record with a `list` function is refused by name before anything moves.
 
 Upgrade: a test or an end-to-end spec that counts or reads the dock's tabs expects ten and finds `Access` ninth, before `Guards`; a structural copy of the options type (a hand-written type that must stay equal to `MountDevtoolsOptions`) adds `readonly subjects?: SubjectDirectory | undefined`. A host that does not use the Access tab needs nothing.
+
+`@qadi/effect-ui` is an optional peer of `@qadi/devtools-ui` (ADR-QD-248): the Effect UI wrapper, `@qadi/devtools-ui/effect-ui`, reads the decision layer's sandbox seam through it, and a host that renders with React or a plain page installs the island without it. Upgrade: an Effect UI host already has `@qadi/effect-ui`; nothing else changes.

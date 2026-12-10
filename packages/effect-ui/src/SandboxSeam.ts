@@ -17,6 +17,8 @@ import type * as Layer from "effect/Layer";
 import type * as Result from "effect/Result";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { AuthSubject, GateRegistry, StandingEvaluationServices } from "@qadi/core";
+import type { Query } from "effect/ui";
+import type { DecisionArgs } from "./DecisionQuery.ts";
 import type { DecisionEvaluator } from "./Evaluation.ts";
 import type { SubjectState } from "./Subject.ts";
 
@@ -59,6 +61,14 @@ export interface SandboxSeam {
   readonly active: () => boolean;
   readonly yourself: () => Result.Result<AuthSubject, YourselfUnavailable>;
   readonly subscribe: (listener: () => void) => () => void;
+  /**
+   * Asks the entries decided under the hold's `key` (a `gateKeyOf` key) again, each once it holds its first answer.
+   *
+   * A `Rechecking` hold answers the first ask and holds the next, and an entry only asks again when it is invalidated,
+   * so the island calls this once the first ask has begun: the invalidation lands on a settled entry, restarts its
+   * fetch, and that second ask is the one that waits. An entry the override has not decided is left alone.
+   */
+  readonly reask: (key: string) => void;
 }
 
 /**
@@ -74,6 +84,8 @@ export interface SandboxOverride {
 /** What the override service holds: the override now set, or `undefined`. */
 export interface SandboxOverridesShape {
   readonly current: () => SandboxOverride | undefined;
+  /** Tells the seam the fetcher is deciding `args` under the override, with the cache it was asked through, so `reask` can reach it. */
+  readonly track: (args: DecisionArgs, cache: Context.Context<Query.Cache>) => void;
 }
 
 /**

@@ -448,6 +448,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(vitest@5.1.0)
+      '@qadi/effect-ui':
+        specifier: workspace:^
+        version: link:../effect-ui
       '@qadi/react':
         specifier: workspace:^
         version: link:../react

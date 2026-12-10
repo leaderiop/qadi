@@ -12,6 +12,9 @@ const clientCode = async (mode: "production" | "e2e"): Promise<string> => {
     configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
     mode,
     logLevel: "silent",
+    // Vitest runs with NODE_ENV=test, so Vite's own `development|production` condition would resolve to `development` and
+    // a production build would take the live sandbox. A shell build has no NODE_ENV and resolves `production`; say so.
+    resolve: mode === "production" ? { conditions: ["module", "browser", "production"] } : {},
     build: { write: false },
   });
   const outputs = (Array.isArray(built) ? built : [built]).flatMap((result) => ("output" in result ? result.output : []));

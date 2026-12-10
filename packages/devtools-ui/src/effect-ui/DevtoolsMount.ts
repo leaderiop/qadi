@@ -21,7 +21,8 @@
  *
  * The body reads `DevtoolsTimeTravel` with `Effect.serviceOption` in its own context and, when `devtoolsTimeTravel()`
  * was provided, mounts with the page's pause (ADR-QD-246, BEH-QD-992). The pause is fixed at mount, so a host that
- * adds the layer later remounts the dock; it is no arg and no `MountDevtoolsOptions` field.
+ * adds the layer later remounts the dock; it is no arg and no `MountDevtoolsOptions` field. The decision layer's sandbox
+ * seam (`sandboxSeamOf(gates)`) is read at mount the same way and reaches the island the same way (ADR-QD-248).
  *
  * **The dock belongs in a root of its own.** A pause hides every root registered with the page, so a dock inside
  * one is hidden with its own Resume control. The usage above is therefore for a second root, mounted with
@@ -41,6 +42,7 @@ import * as Stream from "effect/Stream";
 import { Component, Mount } from "effect/ui";
 import { mountDevtoolsWith } from "../MountDevtools.ts";
 import type { MountDevtoolsOptions } from "../Options.ts";
+import { effectUiSandboxSeam } from "./EffectUiSandboxSeam.ts";
 import { DevtoolsTimeTravel, guardedPage } from "./TimeTravelService.ts";
 
 /** What the questions derivation reads of a catalog: any `PolicyCatalog`, whatever policies it names, is one. */
@@ -118,7 +120,13 @@ export const devtoolsMount = Mount.make(
     Effect.gen(function* () {
       const page = Option.getOrUndefined(yield* Effect.serviceOption(DevtoolsTimeTravel))?.page;
       const handle = yield* Effect.acquireRelease(
-        Effect.sync(() => mountDevtoolsWith(node, { ...optionsOf(args), page: page === undefined ? undefined : guardedPage(node, page) })),
+        Effect.sync(() =>
+          mountDevtoolsWith(node, {
+            ...optionsOf(args),
+            page: page === undefined ? undefined : guardedPage(node, page),
+            sandboxSeam: args.gates === undefined ? undefined : effectUiSandboxSeam(args.gates),
+          }),
+        ),
         (mounted) => Effect.sync(() => mounted.unmount()),
       );
       // `changes` starts a reader with the args of now, which the island was just handed.

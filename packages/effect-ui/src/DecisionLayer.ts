@@ -172,8 +172,10 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
           const policy = catalog.resolve(args.policy);
           if (Option.isNone(policy)) return yield* new DecisionUnavailable({ reason: "UnknownPolicy" });
           // A sandbox's entry is answered sealed and local: no seed is held for its key, so nothing is re-checked.
-          const sandboxed = Option.getOrUndefined(Option.map(sandbox, (overrides) => overrides.current()));
-          if (sandboxed !== undefined && sandboxed.state.key === state.key) {
+          const overrides = Option.getOrUndefined(sandbox);
+          const sandboxed = overrides?.current();
+          if (overrides !== undefined && sandboxed !== undefined && sandboxed.state.key === state.key) {
+            overrides.track(args, yield* Effect.context<Query.Cache>());
             return yield* sandboxed.evaluate({ args, policy: policy.value, state, includeTrace: false });
           }
           const held = server ? Option.none() : yield* heldSeed(args);

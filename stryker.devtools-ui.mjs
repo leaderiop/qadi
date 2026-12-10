@@ -8,7 +8,7 @@
  * wrong answer on screen: a double mount admitted, an invalid option accepted, a key chord that
  * toggles the wrong thing, a lens box in the wrong place (ADR-QD-242, INV-QD-479), and the page state a
  * time-travel pause paints (`effect-ui/Recorded.ts`, ADR-QD-246), and the development-only sandbox controller
- * (`sandbox/SandboxController.ts` and `SandboxLive.ts`, ADR-QD-248), whose commands decide what the sandbox does to a page. `src/dock/**` and the two wrapper
+ * (`sandbox/`, ADR-QD-248), whose commands decide what the sandbox does to a page. `src/dock/**` and the two wrapper
  * directories, but for that one pure module, are left out on purpose: they are projections of what those
  * files decided, a branch in them that decides what to show is a review finding, and a mutant
  * there is a rendering difference the end-to-end tests already pin. They stay at the coverage

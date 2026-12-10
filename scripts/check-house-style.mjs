@@ -93,7 +93,8 @@
  * not a string literal is refused in every row. It fails when its walk of `src` finds no file or its scan
  * cannot run, and it carries planted self-tests in both directions (BEH-QD-935, INV-QD-478, AGENTS.md
  * section 13b). Its `src/sandbox/` row, and the tests beside it, hold the sandbox controller to the headless set of `state/`
- * (no `react*`, no `effect/ui*`). Its `src/dock/` row is the renderer's, from the spike's verdict: `react` and
+ * (no `react*`, no `effect/ui*`). The `@qadi/effect-ui` root, an optional peer of the island, is reached by `src/effect-ui/`
+ * and `test/effect-ui/` alone and by no path under it (ADR-QD-248). Its `src/dock/` row is the renderer's, from the spike's verdict: `react` and
  * `react-dom/client` only, no `effect/ui*`. Three test directories have a row of their own, because a test
  * of a wrapper drives its framework: `test/react/` reaches `react`, `react-dom/client` and
  * `@testing-library/react`, `test/effect-ui/` the four `effect/ui` modules a test may name and no React, and
@@ -4940,7 +4941,8 @@ const DEVTOOLS_UI_ROWS = [
   },
   {
     prefix: `${DEVTOOLS_UI_SRC}effect-ui/`,
-    description: "effect/ui and effect/ui/html only among effect/ui*, no react*",
+    qadiEffectUi: true,
+    description: "effect/ui and effect/ui/html only among effect/ui*, @qadi/effect-ui, no react*",
     refuses: (specifier) =>
       underReact(specifier) || (underEffectUi(specifier) && specifier !== "effect/ui" && specifier !== "effect/ui/html"),
   },
@@ -4987,6 +4989,7 @@ const DEVTOOLS_UI_TEST_ROWS = [
   },
   {
     prefix: `${DEVTOOLS_UI_TEST}effect-ui/`,
+    qadiEffectUi: true,
     description: "effect/ui, effect/ui/testing, effect/ui/html and effect/ui/html/testing, no react*",
     refuses: (specifier) =>
       underReact(specifier) ||
@@ -5019,10 +5022,17 @@ const devtoolsUiImportRefusal = (rel, reach) => {
   if (reach.specifier.startsWith("@testing-library/") && row.testingLibrary !== true) {
     return `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}, and no @testing-library module`;
   }
+  // The Effect UI binding's root belongs to the Effect UI wrapper and the tests that drive it (ADR-QD-248): an optional
+  // peer, so no other directory may name it, and no path under it is reachable at all.
+  if (underQadiEffectUi(reach.specifier) && (row.qadiEffectUi !== true || reach.specifier !== "@qadi/effect-ui")) {
+    return `${describeSignatureLeafReach(reach)}: only src/effect-ui and test/effect-ui reach the \`@qadi/effect-ui\` root, the optional peer`;
+  }
   return row.refuses(reach.specifier)
     ? `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}`
     : undefined;
 };
+/** Whether a specifier is the Effect UI binding or a path under it, compared whole. */
+const underQadiEffectUi = (specifier) => specifier === "@qadi/effect-ui" || specifier.startsWith("@qadi/effect-ui/");
 const DEVTOOLS_UI_PLANT_STATE = `${DEVTOOLS_UI_SRC}state/P.ts`;
 const devtoolsUiImportPlants = [
   { what: "`useState` import from `react` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import { useState } from "react";\n', refused: true },
@@ -5054,6 +5064,16 @@ const devtoolsUiImportPlants = [
   { what: "`effect/ui` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
   { what: "`@testing-library/react` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
   { what: "`effect/Effect` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import * as Effect from \"effect/Effect\";\n", refused: false },
+  { what: "`@qadi/effect-ui` import in src/dock, the renderer", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in src/sandbox, the headless controller", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in a file of src outside every directory row", rel: "packages/devtools-ui/src/P.ts", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` root import in src/effect-ui, the Effect UI wrapper's row", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: false },
+  { what: "`@qadi/effect-ui` deep path import in src/effect-ui, where only the root is reachable", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { sandboxSeamLayer } from \"@qadi/effect-ui/SandboxSeamLive\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { Can } from \"@qadi/effect-ui\";\n", refused: false },
+  { what: "`@qadi/effect-ui` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { Can } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { Can } from \"@qadi/effect-ui\";\n", refused: true },
   { what: "`react` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { useRef } from \"react\";\n", refused: false },
   { what: "`react-dom/server` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
   { what: "`react-dom` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { createRoot } from \"react-dom\";\n", refused: true },

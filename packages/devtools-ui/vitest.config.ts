@@ -15,9 +15,9 @@ const sandboxConditions = (): Plugin => ({
   enforce: "pre",
   resolveId(source, importer) {
     if (source !== "#sandbox") return null;
-    return importer?.includes("/packages/react/src/") === true
-      ? here("../react/src/SandboxSeamLive.ts")
-      : here("./src/sandbox/SandboxLive.ts");
+    if (importer?.includes("/packages/react/src/") === true) return here("../react/src/SandboxSeamLive.ts");
+    if (importer?.includes("/packages/effect-ui/src/") === true) return here("../effect-ui/src/SandboxSeamLive.ts");
+    return here("./src/sandbox/SandboxLive.ts");
   },
 });
 
@@ -28,6 +28,7 @@ export default defineConfig({
       // Resolve workspace packages to source, matching tsconfig `paths`.
       "@qadi/core": fileURLToPath(new URL("../core/src/index.ts", import.meta.url)),
       "@qadi/devtools": fileURLToPath(new URL("../devtools/src/index.ts", import.meta.url)),
+      "@qadi/effect-ui": fileURLToPath(new URL("../effect-ui/src/index.ts", import.meta.url)),
       "@qadi/http": fileURLToPath(new URL("../http/src/index.ts", import.meta.url)),
       "@qadi/react": fileURLToPath(new URL("../react/src/index.ts", import.meta.url)),
       // The suite exercises the eager mount; the on-demand one is tested directly (`test/OnDemand.test.ts`).

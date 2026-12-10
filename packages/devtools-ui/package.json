@@ -84,18 +84,23 @@
     "@qadi/http": "workspace:^"
   },
   "peerDependencies": {
+    "@qadi/effect-ui": "workspace:^",
     "@qadi/react": "workspace:^",
     "effect": "catalog:peerUi",
     "react": ">=19.2.4",
     "react-dom": ">=19.2.4"
   },
   "peerDependenciesMeta": {
+    "@qadi/effect-ui": {
+      "optional": true
+    },
     "@qadi/react": {
       "optional": true
     }
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
+    "@qadi/effect-ui": "workspace:^",
     "@qadi/react": "workspace:^",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
