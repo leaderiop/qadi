@@ -28,7 +28,7 @@ import {
 } from "../../state/AccessView.ts";
 import type { ChipsView, DirectoryView, FormView, MatrixDraft, MatrixSnapshot } from "../../state/AccessView.ts";
 import { useStore } from "../Store.ts";
-import { SubjectCard } from "./Simulator.tsx";
+import { SubjectCard } from "./SubjectCard.tsx";
 
 /** What the form is drawn from, and the commands it forwards. */
 export interface AccessFormProps {

@@ -36,7 +36,7 @@ import type { DecideMode, HoldChoice, HoldRow, SandboxButton, SandboxSourceId, S
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FaultList } from "./FaultList.tsx";
-import { SubjectCard } from "./Simulator.tsx";
+import { SubjectCard } from "./SubjectCard.tsx";
 
 /** What the Sandbox tab is drawn from. */
 export interface SandboxPanelProps {

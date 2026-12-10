@@ -190,6 +190,16 @@ export interface DockText {
     readonly draft: string;
   };
   /**
+   * The chip editors' labels: the accessible names of a field's input and of one of its chips' remove buttons, which the Simulator's
+   * subject card and the typed-subject cards of the Access and Sandbox tabs share (WR-B-07).
+   */
+  readonly fields: {
+    /** `Add {field label}`, the accessible name of a field's input. */
+    readonly add: (label: string) => string;
+    /** `Remove {chip}`, the accessible name of a chip's remove button. */
+    readonly remove: (name: string) => string;
+  };
+  /**
    * The Access tab's labels: its tab, the view segment, the question form and the source line. Its sentences, which read model
    * values, are `matrixText`'s and `whoCanText`'s (ADR-QD-248, BEH-QD-1022).
    */
@@ -485,6 +495,10 @@ export const dockText: DockText = {
     explanations: explanationsDisclosure,
     recorded: "Recorded",
     draft: "Draft",
+  },
+  fields: {
+    add: (label) => `Add ${label}`,
+    remove: (name) => `Remove ${name}`,
   },
   access: {
     tab: "Access",

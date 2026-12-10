@@ -33,6 +33,10 @@ describe("the dock's own words are built from the values they are given", () => 
     expect(dockText.points.markLabel(false)).toBe("Mark as point A");
   });
 
+  it("a chip editor's input and remove button are named for their field and their chip (WR-B-07)", () => {
+    expect([dockText.fields.add("roles"), dockText.fields.remove("editor")]).toEqual(["Add roles", "Remove editor"]);
+  });
+
   it("a record with no encoding says why, and the trace columns keep traceText's row order", () => {
     expect(dockText.rawJson.notEncodable("a cycle")).toBe("This record cannot be encoded: a cycle.");
     expect(dockText.trace.columns).toEqual(["step", "starts", "takes", "outcome"]);
