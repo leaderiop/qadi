@@ -75,10 +75,10 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Exploring (DVEXR)
 
-- [ ] **DVEXR-01**: A permissions matrix (subjects × actions, fields × subjects) shows Allow, Deny or Allow-with-obligation cells computed in batch through `decideEach`, opens a cell's explanation on click, and uses snapshot data unless live evaluation is chosen with its cost shown.
-- [ ] **DVEXR-02**: Who-can lists allowed subjects with their granting path and denied ones with their closest path, through `decideSubjects`, behind its own permission, with live ports an explicit opt-in.
-- [ ] **DVEXR-03**: View-as (development only) re-decides the guards as a chosen subject through the sealed environment, shows a persistent banner, persists nothing, tags its records, has no server route, and is refused outside development.
-- [ ] **DVEXR-04**: Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
+- [x] **DVEXR-01**: A permissions matrix (subjects × actions, fields × subjects) shows Allow, Deny or Allow-with-obligation cells computed in batch through `decideEach`, opens a cell's explanation on click, and uses snapshot data unless live evaluation is chosen with its cost shown.
+- [x] **DVEXR-02**: Who-can lists allowed subjects with their granting path and denied ones with their closest path, through `decideSubjects`, behind its own permission, with live ports an explicit opt-in.
+- [x] **DVEXR-03**: View-as (development only) re-decides the guards as a chosen subject through the sealed environment, shows a persistent banner, persists nothing, tags its records, has no server route, and is refused outside development.
+- [x] **DVEXR-04**: Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
 
 ### Command line (DVCLI)
 
@@ -176,10 +176,10 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVPOL-03 | Phase 125 | Complete |
 | DVPOL-04 | Phase 125 | Complete |
 | DVPOL-05 | Phase 125 | Complete |
-| DVEXR-01 | Phase 126 | Pending |
-| DVEXR-02 | Phase 126 | Pending |
-| DVEXR-03 | Phase 126 | Pending |
-| DVEXR-04 | Phase 126 | Pending |
+| DVEXR-01 | Phase 126 | Complete |
+| DVEXR-02 | Phase 126 | Complete |
+| DVEXR-03 | Phase 126 | Complete |
+| DVEXR-04 | Phase 126 | Complete |
 | DVCLI-01 | Phase 127 | Pending |
 | DVCLI-02 | Phase 127 | Pending |
 | DVCLI-03 | Phase 127 | Pending |
