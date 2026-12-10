@@ -20,6 +20,7 @@ export const TAB_ORDER: ReadonlyArray<TabId> = Object.freeze([
   "simulator",
   "pins",
   "access",
+  "sandbox",
   "questions",
 ]);
 
@@ -37,6 +38,7 @@ export const TAB_LABELS: Readonly<Record<TabId, string>> = Object.freeze({
   simulator: "Simulator",
   pins: dockText.pins.tab,
   access: dockText.access.tab,
+  sandbox: dockText.sandbox.tab,
   questions: "Guards",
 });
 
@@ -67,7 +69,12 @@ export interface TabCounts {
   readonly changed: number | undefined;
   /** How many pins the Pins tab holds. */
   readonly pins: number;
+  /** Whether a sandbox is active, which the Sandbox tab says as its count. */
+  readonly sandboxOn: boolean;
 }
+
+/** What the Sandbox tab's count says while a sandbox is active: a word in the tab's label style, not a number. */
+const SANDBOX_ON = "on";
 
 const TAB_COUNTS: Readonly<Record<TabId, ((counts: TabCounts) => string | undefined) | undefined>> = Object.freeze({
   log: ({ logRows }) => logTabCount(logRows),
@@ -79,14 +86,15 @@ const TAB_COUNTS: Readonly<Record<TabId, ((counts: TabCounts) => string | undefi
   simulator: undefined,
   pins: ({ pins }) => (pins === 0 ? undefined : formatCount(pins)),
   access: undefined,
+  sandbox: ({ sandboxOn }) => (sandboxOn ? SANDBOX_ON : undefined),
   questions: undefined,
 });
 
 /**
  * The count a tab shows after its label, or `undefined` for a tab that shows none.
  *
- * The Log tab shows its row count, the Changes tab the changed-question count of a shown diff and the Pins tab its pin count
- * once there is one; a closed
+ * The Log tab shows its row count, the Changes tab the changed-question count of a shown diff, the Pins tab its pin count
+ * once there is one and the Sandbox tab `on` while a sandbox is active; a closed
  * row per tab, so a tab the model gains is a compile error until it says whether it counts.
  */
 export const tabCount = (tab: TabId, counts: TabCounts): string | undefined => TAB_COUNTS[tab]?.(counts);

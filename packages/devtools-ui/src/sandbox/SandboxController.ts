@@ -11,6 +11,10 @@
  * seam is left, so a held guard settles to its live verdict, and it disarms the faults the sandbox shared with the
  * Simulator. The controller holds no storage module: nothing it does survives a reload (T-126-93, T-126-94).
  *
+ * The controller is also the one holder of what the sandbox is now: `state` publishes the sandbox and the time its snapshot
+ * was first held, and `events` tells the mount's announcer which moment was just reached, so the Sandbox tab, the strip and
+ * the tablist read one value and a sentence is said once however the command was pressed. It holds no words.
+ *
  * Commands run one at a time, so a rebuild begun by a fault change cannot interleave with a command.
  */
 import {
@@ -18,6 +22,7 @@ import {
   Hold,
   applyFaults,
   candidateSubjectOf,
+  makeExternalStore,
   sandboxLayer,
 } from "@qadi/devtools";
 import type { Sandbox, SandboxSource } from "@qadi/devtools";
@@ -32,11 +37,15 @@ import type * as Scope from "effect/Scope";
 import type {
   SandboxCommandResult,
   SandboxController,
+  SandboxEvent,
   SandboxInputs,
   SandboxRefusal,
+  SandboxStart,
+  SandboxState,
 } from "./SandboxService.ts";
 
 const done: SandboxCommandResult = { _tag: "Done" };
+const NO_SANDBOX: SandboxState = { sandbox: undefined, capturedAt: undefined };
 const refused = (reason: SandboxRefusal): SandboxCommandResult => ({ _tag: "Refused", reason });
 
 /** The questions whose first ask has begun, which tells the controller when to ask a `Rechecking` hold's question again. */
@@ -63,6 +72,26 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
   const latches = new Map<string, Latch.Latch>();
   let state: Sandbox | undefined = undefined;
   let stops: Array<() => void> = [];
+  const store = makeExternalStore<SandboxState>(NO_SANDBOX);
+  const listeners = new Set<(event: SandboxEvent) => void>();
+  // The capture the sandbox's snapshot answers from, and when the dock first held it; the stamp is kept while it is the same capture.
+  let stampedFor: object | undefined = undefined;
+  let stampedAt: number | undefined = undefined;
+
+  const emit = (event: SandboxEvent): void => {
+    for (const listener of Array.from(listeners)) listener(event);
+  };
+  const capturedAtNow = (): number | undefined => (state?.source._tag === "Snapshot" ? stampedAt : undefined);
+  /** Publishes what the sandbox is now, a new value only when it moved. */
+  const publish = (): void => store.set(state === undefined ? NO_SANDBOX : { sandbox: state, capturedAt: capturedAtNow() });
+  /** The time `source`'s capture was first held: now for a capture not yet stamped, `undefined` for fixtures. */
+  const stamp = (source: SandboxSource): Effect.Effect<void> =>
+    source._tag !== "Snapshot" || (source.answers === stampedFor && stampedAt !== undefined)
+      ? Effect.void
+      : Effect.map(Clock.currentTimeMillis, (now) => {
+          stampedFor = source.answers;
+          stampedAt = now;
+        });
 
   const answered = new AnsweredKeys((key) => {
     const hold = state === undefined ? Option.none() : HashMap.get(state.holds, key);
@@ -90,13 +119,16 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
           state = previous;
           return refused(reason);
         },
-        onSuccess: () => done,
+        onSuccess: () => {
+          publish();
+          return done;
+        },
       }),
     );
   };
 
-  /** Every way out: nothing is left held, armed or entered, and a controller never started has nothing to end. */
-  const endNow = (): void => {
+  /** Every way out: nothing is left held, armed or entered, and a controller never started has nothing to end. Answers whether one was. */
+  const endNow = (): boolean => {
     const was = state;
     state = undefined;
     for (const stop of stops.splice(0)) stop();
@@ -107,8 +139,17 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     for (const latch of latches.values()) latch.openUnsafe();
     latches.clear();
     answered.clear();
+    publish();
+    return was !== undefined;
   };
-  const end: Effect.Effect<void> = lock.withPermits(1)(Effect.sync(endNow));
+  /** The one end, telling the announcer which end it was when one happened: `undefined` is the scope closing, which has no one left to tell. */
+  const endTelling = (said: "Reset" | "Ended" | undefined): Effect.Effect<void> =>
+    lock.withPermits(1)(
+      Effect.sync(() => {
+        if (endNow() && said !== undefined) emit({ _tag: said });
+      }),
+    );
+  const end = endTelling(undefined);
   yield* Effect.addFinalizer(() => end);
 
   /** Rebuilds the entered sandbox from the faults armed now, unless the source cannot take them. */
@@ -130,15 +171,17 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
       Effect.suspend(() => (state === undefined ? Effect.succeed(refused("NotStarted")) : change(state))),
     );
 
-  const start = lock.withPermits(1)(
+  const start = (settings?: SandboxStart) =>
+    lock.withPermits(1)(
     Effect.gen(function* () {
       if (seam === undefined) return refused("NoBinding");
       if (state !== undefined) return done;
       const yourself = seam.yourself();
       if (Result.isFailure(yourself)) return refused(yourself.failure);
       const faults = model.faults.getSnapshot();
-      const source: SandboxSource = { _tag: "Fixtures" };
+      const source: SandboxSource = settings?.source ?? { _tag: "Fixtures" };
       if (Result.isFailure(applyFaults(source._tag, faults))) return refused("FaultsRefused");
+      yield* stamp(source);
       const entered = yield* enter({
         subject: CandidateSubject.Typed({ subject: yourself.success }),
         asYourself: true,
@@ -151,38 +194,66 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
         // A change of the binding's override that this controller did not make ends the sandbox; a rebuild keeps it active.
         stops.push(
           seam.subscribe(() => {
-            if (state !== undefined && !seam.active()) Effect.runFork(end);
+            if (state !== undefined && !seam.active()) Effect.runFork(endTelling("Ended"));
           }),
           model.faults.subscribe(() => Effect.runFork(refit)),
         );
+        if (state !== undefined) emit({ _tag: "Started", sandbox: state });
       }
       return entered;
     }),
-  );
+    );
+
+  /** Tells the announcer a command that changed the sandbox took, and answers what the command answered. */
+  const saying =
+    (said: () => SandboxEvent | undefined) =>
+    (result: SandboxCommandResult): SandboxCommandResult => {
+      const event = result._tag === "Done" ? said() : undefined;
+      if (event !== undefined) emit(event);
+      return result;
+    };
+  const switched = (): SandboxEvent | undefined =>
+    state === undefined ? undefined : { _tag: "Switched", sandbox: state, capturedAt: capturedAtNow() };
 
   return {
-    start: () => start,
-    reset: () => end.pipe(Effect.as(done)),
+    state: { subscribe: store.subscribe, getSnapshot: store.getSnapshot },
+    events: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    yourself: () => (seam === undefined ? Result.fail("NoBinding") : seam.yourself()),
+    start,
+    reset: () => endTelling("Reset").pipe(Effect.as(done)),
     setSubject: (subject) =>
-      whenStarted((current) => enter({ ...current, subject, asYourself: false })),
+      whenStarted((current) => enter({ ...current, subject, asYourself: false }).pipe(Effect.map(saying(switched)))),
     setSource: (source) =>
       whenStarted((current) =>
         Result.isFailure(applyFaults(source._tag, current.faults))
           ? Effect.succeed(refused("FaultsRefused"))
-          : enter({ ...current, source }),
+          : stamp(source).pipe(
+              Effect.andThen(enter({ ...current, source })),
+              Effect.map(saying(switched)),
+            ),
       ),
     hold: (key, hold) =>
       whenStarted((current) => {
         // A `Rechecking` hold answers the first ask after it, so the key is forgotten before the rebuild.
         answered.delete(key);
-        return enter({ ...current, holds: HashMap.set(current.holds, key, hold) });
+        return enter({ ...current, holds: HashMap.set(current.holds, key, hold) }).pipe(
+          Effect.map(saying(() => ({ _tag: "Held", key, hold }))),
+        );
       }),
     release: (key) =>
       whenStarted((current) =>
         Effect.sync(() => {
           // No rebuild: opening the latch settles the waiting ask, and the held keys are the next rebuild's.
           latches.get(key)?.openUnsafe();
+          const held = HashMap.has(current.holds, key);
           state = { ...current, holds: HashMap.remove(current.holds, key) };
+          publish();
+          if (held) emit({ _tag: "Released", key });
           return done;
         }),
       ),

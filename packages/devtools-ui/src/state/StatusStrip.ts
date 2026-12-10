@@ -9,7 +9,7 @@
  */
 import * as Match from "effect/Match";
 import type { DecisionRecord } from "@qadi/core";
-import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal, faultsText, pinsText } from "@qadi/devtools";
+import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal, faultsText, pinsText, sandboxText } from "@qadi/devtools";
 import type {
   ConnectionView,
   DiagnosticsSnapshot,
@@ -21,13 +21,14 @@ import type {
   TimelineEntry,
   WiringReport,
 } from "@qadi/devtools";
+import type { SandboxState } from "../sandbox/Sandbox.ts";
 import { PauseState, fallbackSentence, pageTime } from "./PageSession.ts";
 
 /** How an item reads at a glance: a filled green, amber or red dot, or one of two hollow muted ones. */
 export type StripTone = "Healthy" | "Warn" | "Absent" | "NotHanded" | "Muted";
 
 /** Which fact an item states. */
-export type StripItemId = "faults" | "pause" | "pauseFallbacks" | "source" | "sink" | "portCalls" | "guards" | "erases" | "drops" | "pins";
+export type StripItemId = "sandbox" | "faults" | "pause" | "pauseFallbacks" | "source" | "sink" | "portCalls" | "guards" | "erases" | "drops" | "pins";
 
 export interface StripItem {
   readonly id: StripItemId;
@@ -56,6 +57,8 @@ export interface StripInput {
   readonly pins?: PinsStripInput | undefined;
   /** The port faults armed; absent or empty leaves the item out. */
   readonly faults?: FaultSet | undefined;
+  /** The sandbox now; absent or off leaves the item out. */
+  readonly sandbox?: SandboxState | undefined;
 }
 
 /** What the pins item is made from: the model's tally, and the tally of the draft badges while one exists. */
@@ -136,6 +139,13 @@ const faultsItem = (faults: FaultSet | undefined): ReadonlyArray<StripItem> => {
   return sentence === undefined ? [] : [item("faults", sentence, "Warn")];
 };
 
+/**
+ * The sandbox item: the model's sentence, always `Warn`, and first of all, because the page is not deciding for itself while it
+ * is on, which the dock's other items would otherwise read around (T-126-10, DVEXR-03).
+ */
+const sandboxItem = (state: SandboxState | undefined): ReadonlyArray<StripItem> =>
+  state?.sandbox === undefined ? [] : [item("sandbox", sandboxText.strip(state.sandbox, state.capturedAt), "Warn")];
+
 /** The two items of a paused page, first in the strip: when it was paused, and what could not be shown as it was. */
 const pausedItems = (page: PauseState | undefined): ReadonlyArray<StripItem> =>
   page === undefined || !PauseState.$is("Paused")(page)
@@ -179,6 +189,8 @@ export interface StripSources {
   readonly pins?: PinsSnapshot | undefined;
   /** The armed port faults; absent for a model that holds none. */
   readonly faults?: FaultSet | undefined;
+  /** The run's sandbox; absent for a dock that has none to show. */
+  readonly sandbox?: SandboxState | undefined;
 }
 
 /** The newest decision record's erased classes: the record the strip's redaction item speaks of. */
@@ -217,6 +229,7 @@ export const stripInputOf = (sources: StripSources): StripInput => {
     page: sources.page,
     pins: pinsInputOf(sources.pins),
     faults: sources.faults,
+    sandbox: sources.sandbox,
   };
 };
 
@@ -227,9 +240,11 @@ export const stripInputOf = (sources: StripSources): StripInput => {
  *
  * A paused page leads with `page paused at {time}` and, when components fell back, the fallback item, ahead of the
  * rest: the most consequential state comes first. While any port fault is armed the `faults` item leads even that, because it
- * says the dock's answers are not real. A live page with no fault has neither, so the order above is the whole strip.
+ * says the dock's answers are not real, and an active sandbox leads those two: the page itself is decided by the dock. A live
+ * page with no fault and no sandbox has none of them, so the order above is the whole strip.
  */
 export const stripItems = (input: StripInput): ReadonlyArray<StripItem> => [
+  ...sandboxItem(input.sandbox),
   ...faultsItem(input.faults),
   ...pausedItems(input.page),
   sourceItem(input.connection, input.timeline),

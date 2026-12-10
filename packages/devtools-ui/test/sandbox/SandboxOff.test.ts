@@ -3,6 +3,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Result from "effect/Result";
 import { CandidateSubject, Hold, makeDockModel } from "@qadi/devtools";
 import type { SandboxSource } from "@qadi/devtools";
 import type { SandboxCommandResult } from "../../src/sandbox/Sandbox.ts";
@@ -36,7 +37,23 @@ describe("the off sandbox controller (INV-QD-501)", () => {
       yield* controller.start();
 
       assert.deepStrictEqual(yield* controller.reset(), refused);
-      assert.deepStrictEqual(Object.keys(controller).sort(), ["build", "hold", "release", "reset", "setSource", "setSubject", "start"]);
+      assert.deepStrictEqual(Object.keys(controller).sort(), [
+        "build",
+        "events",
+        "hold",
+        "release",
+        "reset",
+        "setSource",
+        "setSubject",
+        "start",
+        "state",
+        "yourself",
+      ]);
+      // It holds no sandbox to show, tells no listener anything and knows no page to be.
+      assert.deepStrictEqual(controller.state.getSnapshot(), { sandbox: undefined, capturedAt: undefined });
+      assert.strictEqual(controller.state.getSnapshot(), controller.state.getSnapshot());
+      controller.events(() => assert.fail("the off controller told a listener something"))();
+      assert.deepStrictEqual(controller.yourself(), Result.fail("NoBinding"));
     }),
   );
 });

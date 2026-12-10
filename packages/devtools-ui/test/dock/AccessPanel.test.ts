@@ -17,11 +17,11 @@ const tabNames = (dock: MountedDock): ReadonlyArray<string> =>
   dock.within.queryAllByRole("tab").map((tab) => nameOf(dock.root, tab));
 
 describe("the Access tab (ADR-QD-248, BEH-QD-1022)", () => {
-  it("sits between Pins and Guards", async () => {
+  it("sits between Pins and Sandbox", async () => {
     const dock = await inAct(() => mountDock());
     await openDock(dock);
 
-    expect(tabNames(dock).slice(-3)).toEqual(["Pins", "Access", "Guards"]);
+    expect(tabNames(dock).slice(-4)).toEqual(["Pins", "Access", "Sandbox", "Guards"]);
   });
 
   it("says in its three sentences that there is no policy to ask about, with no toolbar and no grid", async () => {

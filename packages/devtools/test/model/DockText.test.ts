@@ -260,4 +260,22 @@ describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", 
     expect([faults.none, faults.fail, faults.kill, faults.timeout, faults.slow]).toEqual(["None", "Fail", "Kill", "Timeout", "Slow"]);
     expect([faults.after, faults.by]).toEqual(["after", "by"]);
   });
+
+  it("the Sandbox tab's labels are the UI-SPEC's", () => {
+    const { sandbox } = dockText;
+    expect([sandbox.tab, sandbox.start, sandbox.reset, sandbox.decideAs, sandbox.yourself]).toEqual([
+      "Sandbox",
+      "Start sandbox",
+      "Reset sandbox",
+      "Decide as",
+      "Yourself",
+    ]);
+    expect([sandbox.source, sandbox.fixtures, sandbox.snapshot, sandbox.showLane]).toEqual(["Source", "Fixtures", "Snapshot", "Show sandbox lane"]);
+    expect([sandbox.holdGroup("hasRole editor · doc-1"), sandbox.notHeld, sandbox.pending, sandbox.rechecking]).toEqual([
+      "Hold for hasRole editor · doc-1",
+      "Not held",
+      "Pending",
+      "Rechecking",
+    ]);
+  });
 });

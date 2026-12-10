@@ -12,14 +12,16 @@ import {
   emptyTimeline,
   ingestAll,
 } from "@qadi/devtools";
-import { PinBadge, PinUnresolvedReason, PortFault, faultsText, pinsText } from "@qadi/devtools";
-import type { Diagnostics, DropLedger, FaultSet, PinRow, PinTally, PinsSnapshot, PortReport, WiringReport } from "@qadi/devtools";
+import { CandidateSubject, PinBadge, PinUnresolvedReason, PortFault, faultsText, pinsText, sandboxText } from "@qadi/devtools";
+import type { Diagnostics, DropLedger, FaultSet, PinRow, PinTally, PinsSnapshot, PortReport, Sandbox, WiringReport } from "@qadi/devtools";
 import { aPin } from "../support/pinFixtures.ts";
 import { decisionRecord } from "../support/records.ts";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as HashMap from "effect/HashMap";
 import { describe, expect, it } from "vitest";
+import { makeSubject } from "@qadi/core";
+import type { SandboxState } from "../../src/sandbox/Sandbox.ts";
 import { LIVE, PauseState } from "../../src/state/PageSession.ts";
 import { stripInputOf, stripItems } from "../../src/state/StatusStrip.ts";
 import type { StripInput, StripItem } from "../../src/state/StatusStrip.ts";
@@ -445,5 +447,69 @@ describe("the faults item (DVEXR-04, ADR-QD-248, T-126-10)", () => {
 
     expect(stripInputOf({ ...sources, faults: one }).faults).toBe(one);
     expect(stripInputOf(sources).faults).toBeUndefined();
+  });
+});
+
+describe("the sandbox item (DVEXR-03, ADR-QD-248, T-126-96)", () => {
+  const sandbox: Sandbox = {
+    subject: CandidateSubject.Typed({ subject: makeSubject({ id: "u1" }) }),
+    asYourself: true,
+    source: { _tag: "Fixtures" },
+    faults: HashMap.empty(),
+    holds: HashMap.empty(),
+    activatedAt: 0,
+  };
+  const on: SandboxState = { sandbox, capturedAt: undefined };
+  const off: SandboxState = { sandbox: undefined, capturedAt: undefined };
+  const fault: FaultSet = HashMap.fromIterable([["AttributeResolver", PortFault.Fail()] as const]);
+  const live = stripItems(base).map(({ id }) => id);
+
+  it("is the model's sentence in the warn tone while a sandbox is on, and absent while it is off or not handed", () => {
+    expect(item({ ...base, sandbox: on }, "sandbox")).toEqual({
+      id: "sandbox",
+      text: "sandbox · as yourself (u1), on fixtures",
+      tone: "Warn",
+    });
+    expect(item({ ...base, sandbox: on }, "sandbox").text).toBe(sandboxText.strip(sandbox, undefined));
+    expect(stripItems({ ...base, sandbox: off }).map(({ id }) => id)).toEqual(live);
+    expect(stripItems(base).map(({ id }) => id)).toEqual(live);
+  });
+
+  it("names the snapshot's time when it answers from a snapshot", () => {
+    const snapshot: SandboxState = { sandbox: { ...sandbox, source: { _tag: "Snapshot", answers: Object.create(null) } }, capturedAt: 7_200_000 };
+
+    expect(item({ ...base, sandbox: snapshot }, "sandbox").text).toBe(sandboxText.strip(snapshot.sandbox ?? sandbox, 7_200_000));
+  });
+
+  it("leads the whole strip, before the faults and a paused page's items, and moves no other item", () => {
+    const paused = PauseState.Paused({ entryKey: "k", at: 1_000, unshown: 0 });
+
+    expect(stripItems({ ...base, sandbox: on }).map(({ id }) => id)).toEqual(["sandbox", ...live]);
+    expect(stripItems({ ...base, sandbox: on, faults: fault }).map(({ id }) => id)).toEqual(["sandbox", "faults", ...live]);
+    expect(stripItems({ ...base, sandbox: on, faults: fault, page: paused }).map(({ id }) => id)).toEqual(["sandbox", "faults", "pause", ...live]);
+    expect(stripItems({ ...base, sandbox: on }).filter(({ id }) => id !== "sandbox")).toEqual(stripItems(base));
+  });
+
+  it("leaves the strip on every end: the item is a function of the state handed, so an off state has none", () => {
+    expect(stripItems({ ...base, sandbox: on, faults: fault }).map(({ id }) => id)).toContain("sandbox");
+    expect(stripItems({ ...base, sandbox: off, faults: fault }).map(({ id }) => id)).toEqual(["faults", ...live]);
+  });
+
+  it("reads the sandbox from the model's sources", () => {
+    const sources = {
+      connection: base.connection,
+      timeline: base.timeline,
+      drops: base.drops,
+      gates: GatesView.Listed(),
+      guardCount: 0,
+      diagnostics: {
+        status: DiagnosticsStatus.Off(),
+        reading: { wiring: WiringRead.NotHanded(), activity: [], hydration: undefined, portCalls: undefined },
+      },
+      entries: [],
+    };
+
+    expect(stripInputOf({ ...sources, sandbox: on }).sandbox).toBe(on);
+    expect(stripInputOf(sources).sandbox).toBeUndefined();
   });
 });

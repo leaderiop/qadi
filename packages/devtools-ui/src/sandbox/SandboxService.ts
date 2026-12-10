@@ -7,7 +7,7 @@
  * live build, so the off module, which imports it, carries none either.
  */
 import type { AuthSubject, StandingEvaluationServices } from "@qadi/core";
-import type { CandidateSubject, DockModel, Hold, SandboxSource } from "@qadi/devtools";
+import type { CandidateSubject, DockModel, Hold, ReadableStore, Sandbox, SandboxSource } from "@qadi/devtools";
 import type * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import type * as Result from "effect/Result";
@@ -86,15 +86,58 @@ export type SandboxCommandResult =
 export type SandboxBuild = "off" | "qadi-sandbox-live";
 
 /**
+ * What a run's sandbox is now: the sandbox while one is active, and when the dock first held the snapshot it answers from.
+ *
+ * `capturedAt` is the stamp the sentences that name a snapshot take (`the snapshot of HH:MM`): the Simulator states no
+ * capture time, so the controller stamps one from `Clock` when the sandbox first takes a capture, as the matrix does for
+ * its own. It is `undefined` while the source is fixtures. The state is the controller's alone: no panel keeps a copy.
+ */
+export interface SandboxState {
+  readonly sandbox: Sandbox | undefined;
+  readonly capturedAt: number | undefined;
+}
+
+/**
+ * What the controller tells a listener beside the state: the moments a polite announcement is owed, each said once.
+ *
+ * `Started`, `Switched` (a new subject or source), `Held` and `Released` follow a command that took; `Reset` follows the
+ * reset command; `Ended` is an end the binding made by itself (a change of the page's subject), which no command of the
+ * dock caused. The scope closing says nothing: no dock is left to hear it. Arming a fault says nothing either.
+ */
+export type SandboxEvent =
+  | { readonly _tag: "Started"; readonly sandbox: Sandbox }
+  | { readonly _tag: "Switched"; readonly sandbox: Sandbox; readonly capturedAt: number | undefined }
+  | { readonly _tag: "Reset" }
+  | { readonly _tag: "Ended" }
+  | { readonly _tag: "Held"; readonly key: string; readonly hold: Hold }
+  | { readonly _tag: "Released"; readonly key: string };
+
+/** What `start` takes: the source the sandbox answers from, `fixtures` unless the viewer chose another. */
+export interface SandboxStart {
+  readonly source?: SandboxSource;
+}
+
+/**
  * The sandbox's commands, one controller per run of a mount.
  *
  * Each command is an `Effect` that answers and never fails: a binding's key mint is asynchronous, so a sync answer
- * could not be given. The commands of one controller run one at a time.
+ * could not be given. The commands of one controller run one at a time. `state` is what the Sandbox tab, the strip and
+ * the tablist read, and `events` is what the mount's announcer listens to (the controller holds no words).
  */
 export interface SandboxController {
   readonly build: SandboxBuild;
-  /** Starts the sandbox as the page's own subject, on fixtures. */
-  readonly start: () => Effect.Effect<SandboxCommandResult>;
+  readonly state: ReadableStore<SandboxState>;
+  /** Hears every {@link SandboxEvent}, and answers the function that stops hearing. */
+  readonly events: (listener: (event: SandboxEvent) => void) => () => void;
+  /**
+   * The page's own subject, which "as yourself" decides as, or why the dock cannot say who the page is.
+   *
+   * `NoBinding` is a page that handed the dock no sandbox to enter. Read when drawn: a page whose subject changes is a
+   * new run of the dock.
+   */
+  readonly yourself: () => Result.Result<AuthSubject, SandboxYourselfRefusal | "NoBinding">;
+  /** Starts the sandbox as the page's own subject, on `settings.source` or fixtures. */
+  readonly start: (settings?: SandboxStart) => Effect.Effect<SandboxCommandResult>;
   /** Leaves the sandbox: disarms its faults and releases its holds, and shows the live page as it was. */
   readonly reset: () => Effect.Effect<SandboxCommandResult>;
   readonly setSubject: (subject: CandidateSubject) => Effect.Effect<SandboxCommandResult>;

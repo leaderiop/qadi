@@ -293,6 +293,30 @@ export interface DockText {
     readonly after: string;
     readonly by: string;
   };
+  /**
+   * The Sandbox tab's labels; its sentences are `sandboxText`'s (ADR-QD-248, BEH-QD-1038).
+   * The banner's, the lens popover's and the lane's labels join this block and `lane` with the plans that draw them.
+   */
+  readonly sandbox: {
+    /** The tab's label; its count, `on`, is the tablist's while a sandbox is active. */
+    readonly tab: string;
+    readonly start: string;
+    readonly reset: string;
+    /** The subject segment's group label, then its `Yourself` button. */
+    readonly decideAs: string;
+    readonly yourself: string;
+    /** The source segment's group label, then its two buttons. */
+    readonly source: string;
+    readonly fixtures: string;
+    readonly snapshot: string;
+    /** The button of the lane line, which shows the lane in the Log. */
+    readonly showLane: string;
+    /** A hold row's segment group label, `Hold for {question}`, then its three buttons. */
+    readonly holdGroup: (question: string) => string;
+    readonly notHeld: string;
+    readonly pending: string;
+    readonly rechecking: string;
+  };
 }
 
 /** `one` for exactly one, else `many`. */
@@ -499,5 +523,20 @@ export const dockText: DockText = {
     slow: "Slow",
     after: "after",
     by: "by",
+  },
+  sandbox: {
+    tab: "Sandbox",
+    start: "Start sandbox",
+    reset: "Reset sandbox",
+    decideAs: "Decide as",
+    yourself: "Yourself",
+    source: "Source",
+    fixtures: "Fixtures",
+    snapshot: "Snapshot",
+    showLane: "Show sandbox lane",
+    holdGroup: (question) => `Hold for ${question}`,
+    notHeld: "Not held",
+    pending: "Pending",
+    rechecking: "Rechecking",
   },
 };

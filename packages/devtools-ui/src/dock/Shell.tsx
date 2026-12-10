@@ -47,6 +47,7 @@ import { Inspector } from "./panels/Inspector.tsx";
 import { PinsPanel } from "./panels/PinsPanel.tsx";
 import { PolicyExplorer } from "./panels/PolicyExplorer.tsx";
 import { RoleViewer } from "./panels/RoleViewer.tsx";
+import { SandboxPanel } from "./panels/SandboxPanel.tsx";
 import { QuestionsPanel } from "./panels/QuestionsPanel.tsx";
 import { ServicesPanel } from "./panels/ServicesPanel.tsx";
 import { Simulator } from "./panels/Simulator.tsx";
@@ -206,6 +207,7 @@ function Toolbar(props: {
   const dock = useStore(model.dock);
   const changed = changedCount(useStore(changes.view));
   const pins = useStore(model.pins).rows.length;
+  const sandboxOn = useStore(sessions.sandbox.state).sandbox !== undefined;
   const theme = useStore(sessions.shell.theme);
   const control = placementControl(placement);
   const questions = useStore(model.questions);
@@ -233,7 +235,7 @@ function Toolbar(props: {
       </span>
       <div className="qd-tablist" role="tablist" aria-label="Qadi devtools sections">
         {ids.tabs.map(({ tab: value, id }) => {
-          const count = tabCount(value, { logRows: dock.rows.length, changed, pins });
+          const count = tabCount(value, { logRows: dock.rows.length, changed, pins, sandboxOn });
           return (
             <button
               key={value}
@@ -355,7 +357,8 @@ function Strip(props: {
   const page = useStore(sessions.page?.state ?? NO_PAGE.state);
   const pins = useStore(model.pins);
   const faults = useStore(model.faults);
-  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page, pins, faults }));
+  const sandbox = useStore(sessions.sandbox.state);
+  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page, pins, faults, sandbox }));
   return (
     <div className="qd-strip">
       {items.map((item) => (
@@ -451,6 +454,7 @@ function OpenDock(props: {
             <PinsPanel model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} exporter={exporter} />
           )}
           {tab === "access" && <AccessPanel model={model} idBase={ids.panel} runs={runs} focusPanel={sessions.panelFocus.request} />}
+          {tab === "sandbox" && <SandboxPanel model={model} sessions={sessions} idBase={ids.panel} />}
         </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />

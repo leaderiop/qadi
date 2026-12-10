@@ -30,6 +30,11 @@ export interface SandboxText {
     readonly startRefusedPaused: string;
     /** Why `Start sandbox` is refused while no subject is chosen. */
     readonly startRefusedNoSubject: string;
+    /** Why `Start sandbox` is refused on a page that handed the dock no sandbox to enter. */
+    readonly startRefusedNoBinding: string;
+    /** What a press that the page refused says: the subject could not be keyed, or the key could not be made. */
+    readonly subjectRefused: string;
+    readonly keyNotMinted: string;
     readonly onHeading: string;
     /** `As {subject}, on {source}`, then the faults and holds when present: the banner's parts. */
     readonly onDetail: (sandbox: Sandbox, capturedAt: number | undefined) => string;
@@ -94,6 +99,9 @@ export const sandboxText: SandboxText = {
       "Start it and devtools decides this page's guards itself, from fixtures or a snapshot, with the faults and holds you choose. The page's own subject, stores, cache, log and server are not touched, and nothing is kept after a reload.",
     startRefusedPaused: "Resume the page first: a paused page shows a recorded moment, not the sandbox.",
     startRefusedNoSubject: "Choose a subject to decide as: this page's own subject is not known to the dock.",
+    startRefusedNoBinding: "This page gave the dock no sandbox to enter: its guards are not wired to the dock.",
+    subjectRefused: "The page refused this subject: it holds an attribute the sandbox's key cannot carry, or it is too large.",
+    keyNotMinted: "The page could not make a sandbox key, so the sandbox did not start.",
     onHeading: "Sandbox on: this page is decided by devtools.",
     onDetail: (sandbox, capturedAt) => `As ${subjectPhraseOf(sandbox)}, on ${sourceOf(sandbox.source, capturedAt)}${extrasOf(sandbox)}`,
     yourselfLine: (id, source, capturedAt) =>

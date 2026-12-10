@@ -13,12 +13,14 @@ import * as Effect from "effect/Effect";
 import { createRoot } from "react-dom/client";
 import { makeExternalStore } from "@qadi/devtools";
 import type { Filters } from "@qadi/devtools";
+import { nextFrame } from "../Mount.ts";
 import type { IslandInput, IslandRenderer } from "../Mount.ts";
 import { makeAnnouncer } from "../state/Announcer.ts";
 import { makeChangesSession } from "../state/ChangesSession.ts";
 import { makeGridSession } from "../state/GridSession.ts";
 import { makePointsSession } from "../state/PointsSession.ts";
 import { makeRunAnnouncements } from "../state/RunAnnouncements.ts";
+import { announceInheritedEnd, makeSandboxAnnouncements } from "../state/SandboxAnnouncements.ts";
 import { makeTestExportSession } from "../state/TestExportSession.ts";
 import { TAB_ORDER } from "../state/Tabs.ts";
 import { mountPopover } from "./Popover.tsx";
@@ -73,6 +75,9 @@ export const dockRenderer: IslandRenderer = {
     });
     // A diff or replay run outlives the panel that pressed it, so the end it owes is said from here.
     const runs = yield* makeRunAnnouncements(model, announcer.announce);
+    // What the sandbox says is the controller's moments, said once whoever pressed; the run that replaced one whose sandbox was
+    // still on says its end, which no controller was left to report.
+    yield* makeSandboxAnnouncements({ controller: sessions.sandbox, questions: model.questions, announce: announcer.announce });
     const viewport = viewportOf(root);
     const container = yield* Effect.acquireRelease(
       Effect.sync(() => {
@@ -92,5 +97,8 @@ export const dockRenderer: IslandRenderer = {
       }),
       (react) => Effect.sync(() => queueMicrotask(() => react.unmount())),
     );
+    // After the first frame, so the polite region is in the page before its text changes, which is what a reader announces; forked,
+    // so the dock is drawn at once.
+    if (sessions.sandboxEnded) yield* Effect.forkScoped(nextFrame.pipe(Effect.andThen(Effect.sync(() => announceInheritedEnd(announcer.announce)))));
   }),
 };

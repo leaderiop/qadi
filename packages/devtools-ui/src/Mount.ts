@@ -77,6 +77,8 @@ export interface IslandSessions {
   readonly page: PageSession | undefined;
   /** The sandbox's commands, a run's: one that refuses every command outside development, and ends its sandbox when the run's scope closes (ADR-QD-248). */
   readonly sandbox: SandboxController;
+  /** Whether the run this one replaced still had its sandbox on, which ended with it; the new dock says so once (BEH-QD-1038). */
+  readonly sandboxEnded: boolean;
   /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
   readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
   /** The host's invalidate function as last handed; the Guards tab offers `invalidate all` while it is held. */
@@ -214,6 +216,8 @@ interface Run {
 interface Carry {
   readonly tab: TabId;
   readonly focused: boolean;
+  /** Whether a replaced run's sandbox was still on, so its end is the new run's to announce. */
+  readonly sandboxEnded: boolean;
 }
 
 /** What the mount keeps across runs: its scope, and how it draws a run with the shell and sessions it built once. */
@@ -362,9 +366,11 @@ export const mountIsland = (
     const before = rebuilding;
     const refused: Array<unknown> = [];
     let opened = false;
-    const carry: Carry = carrying ?? {
-      tab: (drawn ?? previous).model.dock.getSnapshot().tab,
-      focused: root.activeElement !== null,
+    const carry: Carry = {
+      tab: carrying?.tab ?? (drawn ?? previous).model.dock.getSnapshot().tab,
+      focused: carrying?.focused ?? root.activeElement !== null,
+      // A rebuild in flight keeps what an earlier one found: the sandbox it saw on is gone with its run, however many runs ago.
+      sandboxEnded: carrying?.sandboxEnded === true || previous.sandbox.state.getSnapshot().sandbox !== undefined,
     };
     rebuilding = Effect.runFork(
       Effect.gen(function* () {
@@ -414,7 +420,7 @@ export const mountIsland = (
       PubSub.publishUnsafe(toggles, undefined);
       shell.toggle();
     }, toggleKey);
-    const sessions: Omit<IslandSessions, "lens" | "page" | "sandbox"> = {
+    const sessions: Omit<IslandSessions, "lens" | "page" | "sandbox" | "sandboxEnded"> = {
       ids: (name) => `${name}-${nextId++}`,
       preferences,
       toggles: Stream.fromPubSub(toggles),
@@ -436,7 +442,7 @@ export const mountIsland = (
       Effect.gen(function* () {
         if (carry !== undefined) self.model.dock.setTab(carry.tab);
         const lens = yield* makeLensDriver({ model: self.model, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
-        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox } });
+        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox, sandboxEnded: carry?.sandboxEnded === true } });
         drawn = self;
         if (carry?.focused !== true) return;
         yield* nextFrame;

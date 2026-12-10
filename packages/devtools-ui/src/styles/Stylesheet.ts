@@ -322,6 +322,20 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `@container (width < 560px) { .qd-fault-port { flex-basis: 100%; } }`,
   `.qd-strip-item--faults { font-variant-numeric: tabular-nums; }`,
   `.qd-strip-action { min-height: var(--qd-space-xl); padding: 0 var(--qd-space-sm); }`,
+  // The Sandbox tab (ADR-QD-248): its sections a column `--qd-space-lg` apart; the on row and a hold row wrap by item, and a segment wraps
+  // between buttons, never inside one.
+  `.qd-sandbox { display: flex; flex-direction: column; gap: var(--qd-space-lg); }`,
+  `.qd-sandbox p { margin: 0; overflow-wrap: anywhere; }`,
+  `.qd-sandbox-section { display: flex; flex-direction: column; gap: var(--qd-space-sm); }`,
+  `.qd-sandbox-on { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); }`,
+  `.qd-sandbox-detail { flex: 1 1 32ch; min-width: 0; }`,
+  `.qd-sandbox-segment { display: inline-flex; flex-wrap: wrap; gap: var(--qd-space-xs); }`,
+  `.qd-sandbox-segment .qd-button { white-space: nowrap; }`,
+  `.qd-sandbox-holds { margin: 0; padding: 0; list-style: none; }`,
+  `.qd-sandbox-hold { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); }`,
+  `.qd-sandbox-question { flex: 1 1 24ch; min-width: 0; overflow-wrap: anywhere; }`,
+  `.qd-sandbox-lane { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); font-variant-numeric: tabular-nums; }`,
+  `@container (width < 560px) { .qd-sandbox-question { flex-basis: 100%; } }`,
   // The Who can view (ADR-QD-248): its regions a column `--qd-space-lg` apart, the limits panel a raised card before the lists, and
   // each row a card whose sentence wraps by word and never widens the panel.
   `.qd-whocan { display: flex; flex-direction: column; gap: var(--qd-space-lg); }`,

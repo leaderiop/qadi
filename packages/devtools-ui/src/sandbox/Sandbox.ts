@@ -16,9 +16,12 @@ export type {
   SandboxController,
   SandboxControllerOf,
   SandboxEnterRefusal,
+  SandboxEvent,
   SandboxInputs,
   SandboxRefusal,
   SandboxSeam,
+  SandboxStart,
+  SandboxState,
   SandboxYourselfRefusal,
 } from "./SandboxService.ts";
 

@@ -7,9 +7,11 @@
  * environment variable and no host flag: the package's `imports` map is the only thing that chooses it.
  */
 import * as Effect from "effect/Effect";
-import type { SandboxCommandResult, SandboxController, SandboxControllerOf } from "./SandboxService.ts";
+import * as Result from "effect/Result";
+import type { SandboxCommandResult, SandboxController, SandboxControllerOf, SandboxState } from "./SandboxService.ts";
 
 const refused: Effect.Effect<SandboxCommandResult> = Effect.succeed({ _tag: "Refused", reason: "NotDevelopment" });
+const NO_SANDBOX: SandboxState = { sandbox: undefined, capturedAt: undefined };
 
 /**
  * A controller whose every command answers `Refused { reason: "NotDevelopment" }`.
@@ -19,6 +21,9 @@ const refused: Effect.Effect<SandboxCommandResult> = Effect.succeed({ _tag: "Ref
 export const sandboxController: SandboxControllerOf = () =>
   Effect.succeed<SandboxController>({
     build: "off",
+    state: { subscribe: () => () => undefined, getSnapshot: () => NO_SANDBOX },
+    events: () => () => undefined,
+    yourself: () => Result.fail("NoBinding"),
     start: () => refused,
     reset: () => refused,
     setSubject: () => refused,
