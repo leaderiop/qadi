@@ -36,19 +36,23 @@ const whenAnswered = (over: SandboxOverride, policy: Policy, resource: Resource 
   const waiting = byAtom.get(atom);
   if (waiting !== undefined) return waiting;
   const release = over.registry.mount(atom);
+  const run = { settled: false };
   const settled = Effect.raceFirst(
     AtomRegistry.getResult(over.registry, atom, { suspendOnWaiting: true }).pipe(Effect.ignore),
     Deferred.await(over.ended),
   ).pipe(
     Effect.tap(() =>
       Effect.sync(() => {
+        run.settled = true;
         byAtom.delete(atom);
         Effect.runFork(Effect.sleep("1 second").pipe(Effect.andThen(Effect.sync(release))));
       }),
     ),
   );
   const promise = Effect.runPromise(settled);
-  byAtom.set(atom, promise);
+  // An answer already in hand settles the run before `runPromise` returns, and its own cleanup has run: caching the promise then
+  // would hand a later re-check an answered one, which React would render against at once, for ever.
+  if (!run.settled) byAtom.set(atom, promise);
   return promise;
 };
 
