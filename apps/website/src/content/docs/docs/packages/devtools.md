@@ -108,7 +108,9 @@ export const server = devtoolsServer({
 ```
 
 In production the route is mounted only when `allowInProduction` names `"remedies"` as well, and naming it
-without the `remedies` option throws at the call. The client side is a probe: `fetchGrant` makes the one
+without the `remedies` option throws at the call. A `remedies` (or `whoCan`) permission equal to the read permission would give every
+reader the grant, so `devtoolsServer` throws `@qadi/http`'s `DevtoolsPermissionShared` at the call: give each grant a permission of its own.
+The client side is a probe: `fetchGrant` makes the one
 request the diagnostics read makes, with the host's headers, and answers `Granted` only for an exact `204`.
 Every other answer (a `200` that is some other server's page, a `403`, a `404`, a redirect, a network failure)
 is `NotGranted`, and it never fails. One concept serves every route that grants a capability: the dock model reads
@@ -133,8 +135,8 @@ Who-can lists the subjects a policy admits, which is an enumeration oracle, so i
 permission. `devtoolsServer` takes `whoCan?: { permission, policy? }` and mounts `GET /__who-can`, an exact empty `204` to a viewer holding
 both the read permission and the who-can permission (the policy you give replaces that default) and the guard's `403` to everyone else. The
 route answers no subjects and computes nothing: who-can is the dock's, over candidates the dock holds. In production it is mounted only when
-`allowInProduction` names `"whoCan"` as well, and naming it without the option throws when the preset is built. The client side is the same
-`fetchGrant`, with `"whoCan"`.
+`allowInProduction` names `"whoCan"` as well, and naming it without the option throws when the preset is built. Its permission must differ from
+the read permission, as the remedies one must (`DevtoolsPermissionShared`). The client side is the same `fetchGrant`, with `"whoCan"`.
 
 ```typescript
 import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
@@ -584,12 +586,16 @@ triple, in the question's order. A candidate is a closed `CandidateSubject`: a d
 wrote (`Typed`) or, only under the who-can grant, a subject the host's `SubjectDirectory` supplied (`Directory`). `candidatesOf` builds the set from
 the catalogue, the typed subjects, the directory state and the log, bounded at `CANDIDATE_BOUND`, and states how many it left out. A cell is one
 closed `MatrixCell`: an allow (with its visible fields), a denial, or a state that is never a verdict (a failed answer, a snapshot that held none),
-and a matrix with one never reads complete. `matrixPlan(question)` states the cost first (`candidates × actions × resources`, bounded by
+and a matrix with one never reads complete. A run that is stopped keeps the candidates it finished: `subjectsByActions` still draws the whole grid, the
+cells it never reached as `NotRunCell.NotRun()` (a `GridCell` is a `MatrixCell` or one of these; no verdict, nothing to open) and `fieldsBySubjects`
+reads them as `FieldCell.NotRun`. Candidates are unique: an equal typed subject is one candidate, a typed subject that shares an id with a different
+one carries an `ordinal`, and `candidateKeyOf(candidate)` is the key to look one up by. `matrixPlan(question)` states the cost first (`candidates × actions × resources`, bounded by
 `MATRIX_CELL_BOUND`): a question with an empty part is `NotReady`, one over the bound is `TooLarge` and a source that cannot take the armed faults
 is `Refused`, and none of them runs. The run is chunked and cancellable.
 
-A result says what it was measured under (`MeasuredUnder`: the question, the source, the faults, the grants and a hash of the catalogue), and
-`staleReasonsOf` names what has changed since, so a result is marked stale and never silently reused. `subjectsByActions` and `fieldsBySubjects`
+A result says what it was measured under (`MeasuredUnder`: the question, the source, the faults, the grants and the catalogue), and
+`staleReasonsOf` names what has changed since, comparing the catalogue and every candidate's whole subject (roles, permissions and attributes) with
+`Equal` rather than by a hash, so a result is marked stale and never silently reused. `subjectsByActions` and `fieldsBySubjects`
 project the cells for the two ways the dock reads them.
 
 ```typescript

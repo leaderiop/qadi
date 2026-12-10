@@ -47,8 +47,12 @@ dock's Sandbox tab decides a page's `Can`, `Cannot` and `decision` entries as an
 a client-role `decisionLayer({ gates })` registers under the `development` package condition (`#sandbox`); every other
 condition resolves to an empty layer, `sandboxSeamOf` answers `undefined`, and a production bundle holds no override.
 While one is set the entries are decided in its own services under a key minted for the activation, never
-through `evaluate`, the decisions route or `SetSubject`, and no seed of the real subject is read for it. The guide
-has the page's `Yourself` limit and an example.
+through `evaluate`, the decisions route or `SetSubject`, and no seed of the real subject is read for it. `QadiSubject`
+stays the page's real subject for the whole sandbox: only the binding's own entries read the sandbox's key, through
+`qadiReads.qadiAsking`, so list `reads: qadiReads` and pass `h.reads.qadiAsking` to the readers (`gate`, `isAllowed`,
+`decisionAt`, `visibleOf`, `isVisible`), and leaving the sandbox asks the host nothing again. Its key is made with Web
+Crypto, so a development page needs a secure context (`https` or `localhost`) or `enter` is refused with `KeyNotMinted`.
+The guide has the page's `Yourself` limit and an example.
 
 **On a refused page state, empty the container before mounting fresh.** `readPageState`
 answers `Adopt` or `Fresh`; on `Fresh` call `container.replaceChildren()` before

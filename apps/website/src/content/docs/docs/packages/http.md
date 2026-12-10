@@ -332,6 +332,9 @@ the read policy and `hasPermission(permission)` together, so neither permission 
 `devtoolsServer` takes the same `whoCan` option, and in production mounts the route only when `allowInProduction`
 names `"whoCan"` as well; naming it without the option throws when the preset is built.
 
+A `whoCan` or `remedies` permission equal to the read `permission` would give every reader the grant, so
+`devtoolsRoutes` (and `devtoolsServer`) throws a `DevtoolsPermissionShared`, whose `grant` names which, at the call.
+
 ```typescript
 import { allOf, hasPermission, labeled, permission } from "@qadi/core";
 import type { DecisionLog } from "@qadi/core";

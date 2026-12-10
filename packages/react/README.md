@@ -115,7 +115,8 @@ script to set. With the seam present, the provider holds an override slot, a sec
 override is set, every guard (`Can`, `Cannot`, `useCan`, `useDecision`, `usePolicies`, `useQuestions`, `useProjected` and `useDecisionSuspense`)
 renders the override's answer and never the host's, keeps its question with the host mounted so leaving asks the host nothing again, and keeps
 registering with the provider's gate registry. The override ends when it is left, when the provider's subject id changes and when the provider unmounts,
-and a hydration seed of the real subject is never read for it. The seam's type is package-private and no export was added: a host that does not mount
+and a hydration seed of the real subject is never read for it. Re-asking after a held question answers invalidates only the questions a hold is on, so the other
+guards keep their answers, and a seam kept past the provider's unmount refuses `enter` with `NoBinding` and sets nothing. The seam's type is package-private and no export was added: a host that does not mount
 the dock needs nothing.
 
 ## Developer signals
