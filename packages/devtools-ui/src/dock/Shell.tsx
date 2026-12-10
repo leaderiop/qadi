@@ -454,7 +454,7 @@ function OpenDock(props: {
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} coverage={model.coverage} />}
           {tab === "services" && <ServicesPanel model={model} />}
           {tab === "questions" && <QuestionsPanel model={model} sessions={sessions} />}
-          {tab === "simulator" && <Simulator session={model.simulation} pins={model.pins} faults={model.faults} announce={announce} />}
+          {tab === "simulator" && <Simulator session={model.simulation} pins={model.pins} faults={model.faults} idBase={ids.panel} announce={announce} />}
           {tab === "pins" && (
             <PinsPanel model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} exporter={exporter} />
           )}

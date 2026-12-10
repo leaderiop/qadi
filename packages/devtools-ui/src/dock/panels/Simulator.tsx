@@ -55,12 +55,11 @@ export interface SimulatorProps {
   readonly pins: PinSession;
   /** The dock's one faults store: the list behind `Show port faults` writes it, and a run is asked under it. */
   readonly faults: FaultsSession;
+  /** The dock's minted panel id, which the fault list's id derives from, as the other tabs' ids do (INV-QD-476). */
+  readonly idBase: string;
   /** Says a command's result in the dock's polite region. */
   readonly announce: (text: string) => void;
 }
-
-/** The fault list's region id, which its disclosure button names. */
-const FAULTS_ID = "qadi-simulator-faults";
 
 const CLOCKS: ReadonlyArray<EvaluationClock> = inOrder<EvaluationClock>({ live: 0, deterministic: 1 });
 
@@ -316,9 +315,10 @@ function Controls(props: {
   readonly announce: (text: string) => void;
   readonly faults: FaultsSession;
   readonly faultsOpen: boolean;
+  readonly faultsId: string;
   readonly onFaultsToggle: () => void;
 }): ReactElement {
-  const { snapshot, session, buttons, pins, announce, faults, faultsOpen, onFaultsToggle } = props;
+  const { snapshot, session, buttons, pins, announce, faults, faultsOpen, faultsId, onFaultsToggle } = props;
   const running = snapshot.run._tag === "Running";
   const { policyMenu, cost } = snapshot;
   return (
@@ -339,7 +339,7 @@ function Controls(props: {
       </select>
 
       <SourceSelector source={snapshot.sourceChoice} options={snapshot.options} onSource={session.chooseSource} />
-      <FaultsToggle session={faults} open={faultsOpen} controls={FAULTS_ID} onToggle={onFaultsToggle} />
+      <FaultsToggle session={faults} open={faultsOpen} controls={faultsId} onToggle={onFaultsToggle} />
 
       {/* The clock is labelled, never inferred from the number. */}
       <span className="qd-sim-group">
@@ -512,7 +512,8 @@ function FixturesCard({ snapshot, session }: CardProps): ReactElement {
 }
 
 /** The Simulator tab: controls, the form, the result, the baseline and the sweep. */
-export function Simulator({ session, pins, faults, announce }: SimulatorProps): ReactElement {
+export function Simulator({ session, pins, faults, idBase, announce }: SimulatorProps): ReactElement {
+  const faultsId = `${idBase}-simulator-faults`;
   const snapshot = useStore(session);
   const [faultsOpen, setFaultsOpen] = useState(false);
   const pinning = simulatorPinControls(useStore(pins), snapshot.run._tag === "Running");
@@ -544,9 +545,10 @@ export function Simulator({ session, pins, faults, announce }: SimulatorProps): 
         announce={announce}
         faults={faults}
         faultsOpen={faultsOpen}
+        faultsId={faultsId}
         onFaultsToggle={() => setFaultsOpen(!faultsOpen)}
       />
-      {faultsOpen && <FaultList session={faults} live={snapshot.sourceChoice === "Live"} id={FAULTS_ID} />}
+      {faultsOpen && <FaultList session={faults} live={snapshot.sourceChoice === "Live"} id={faultsId} />}
       <SimulatorSubjectCard snapshot={snapshot} session={session} />
       <CheckCard snapshot={snapshot} session={session} />
       <FixturesCard snapshot={snapshot} session={session} />

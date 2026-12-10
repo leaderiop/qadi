@@ -112,6 +112,16 @@ describe("arming a fault in the Simulator, end to end", () => {
     expect(maybe(dock, "qadi-simulator-under-faults")).toBeNull();
   });
 
+  it("names its list by an id minted from the dock's panel id, which the toggle's aria-controls resolves (IN-B-03)", async () => {
+    const dock = await openOn("simulator");
+    await inAct(() => one(dock, "qadi-faults-toggle").click());
+
+    const list = one(dock, "qadi-faults");
+    expect(one(dock, "qadi-faults-toggle").getAttribute("aria-controls")).toBe(list.id);
+    expect(list.id).toBe(`${dock.within.getByRole("tabpanel").id}-simulator-faults`);
+    expect(list.id).not.toBe("qadi-simulator-faults");
+  });
+
   it("lists every port in PORT_NAMES order, armed or not", async () => {
     const dock = await openOn("simulator");
     await inAct(() => one(dock, "qadi-faults-toggle").click());
