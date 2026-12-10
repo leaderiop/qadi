@@ -76,7 +76,7 @@ export interface SandboxLayerOptions {
 /** The phrase for the sandbox's subject, which the lane's origin and the banner both read. */
 export const subjectPhraseOf = (sandbox: Pick<Sandbox, "subject" | "asYourself">): string =>
   sandbox.asYourself
-    ? `yourself (${authSubjectOf(sandbox.subject).id})`
+    ? `yourself (${String(authSubjectOf(sandbox.subject).id)})`
     : matrixText.candidate(sandbox.subject);
 
 /** The key a hold is set on: the guard's key (`gateKeyOf`), absent for a question that cannot be keyed and so cannot be held. */

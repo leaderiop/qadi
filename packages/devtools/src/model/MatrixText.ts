@@ -177,8 +177,9 @@ const candidate: (candidate: CandidateSubject) => string = Match.type<CandidateS
   Match.tagsExhaustive({
     Role: ({ role }) => `any subject holding role ${role.name}`,
     NoRole: () => "a subject with no role",
-    Typed: ({ subject }) => `${subject.id} (typed)`,
-    Directory: ({ subject }) => `${subject.id} (directory)`,
+    // `String`, not interpolation: a subject whose id is not a string (a host's own type) must not throw a phrase out of a layer.
+    Typed: ({ subject }) => `${String(subject.id)} (typed)`,
+    Directory: ({ subject }) => `${String(subject.id)} (directory)`,
   }),
 );
 

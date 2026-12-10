@@ -12,9 +12,12 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
+import * as HashMap from "effect/HashMap";
+import { PortFault } from "../../src/model/PortFaults.ts";
+import { simulate } from "../../src/model/Simulation.ts";
 import type { AgreementFeature } from "./AgreementFeature.ts";
 import { BLOCKER_QUESTIONS, CORPUS, DENIED, FAILED, LEAF_QUESTIONS, OWES, OWES_TWICE, UNKEYABLE } from "./corpus.ts";
-import { reference, runners } from "./runners.ts";
+import { reference, runners, sandboxed, snapshotOf, verdictOf } from "./runners.ts";
 import type { Runner, Verdict } from "./runners.ts";
 import type { Question } from "./corpus.ts";
 
@@ -32,6 +35,7 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   matrix: { runner: runners.matrix, comparisons: 20 },
   whoCan: { runner: runners.whoCan, comparisons: 20 },
   faults: { runner: runners.faults, comparisons: 79 },
+  sandbox: { runner: runners.sandbox, comparisons: 59 },
 };
 
 /** Each row of `runner` over `questions` (`CORPUS` unless given), in order, that disagrees with `evaluate`, and how many rows there were. */
@@ -222,6 +226,24 @@ describe("DVEXR-04 the faults member compares a fault that bites and a policy th
       assert.isTrue(rows.some((row) => row.name !== "Slow" && row.verdict.decision !== undefined), "no run decided under a fault");
       assert.isTrue(rows.every((row) => row.name !== "Slow" || row.question.ports === undefined));
       assert.deepStrictEqual([...new Set(rows.map((row) => row.name))].sort(), ["Fail", "Kill", "Slow", "Timeout"]);
+    }),
+  );
+});
+
+describe("DVEXR-03 the sandbox decides what simulate decides, for the same input, source and faults", () => {
+  it.effect("each corpus question over the snapshot of its own ports, plain and with a Fail on every port, equals simulate's verdict", () =>
+    Effect.gen(function* () {
+      const faulted = HashMap.set(HashMap.empty(), "AttributeResolver", PortFault.Fail());
+      const mismatches: Array<string> = [];
+      for (const question of CORPUS) {
+        const held = yield* snapshotOf(question);
+        for (const faults of [HashMap.empty(), faulted] as const) {
+          const simulated = yield* simulate(question.policy, question.input, { source: held, faults });
+          const decided = yield* sandboxed(question, held, faults);
+          if (!Equal.equals(decided, verdictOf(simulated))) mismatches.push(`${question.name} | ${HashMap.size(faults)}`);
+        }
+      }
+      assert.deepStrictEqual(mismatches, []);
     }),
   );
 });

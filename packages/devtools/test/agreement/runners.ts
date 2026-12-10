@@ -57,13 +57,17 @@ import { remedyEdits } from "../../src/model/Remedies.ts";
 import { Grant } from "../../src/model/Grants.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { replaySeed } from "../../src/model/ReplaySeed.ts";
+import { capturing } from "../../src/model/Capture.ts";
+import { sandboxLayer } from "../../src/model/Sandbox.ts";
+import { makeSandboxLane } from "../../src/model/SandboxLane.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import { FIELD_ORDER, SIMULATION_FIELDS } from "../../src/model/SimulationFields.ts";
 import type { SimulationOptions } from "../../src/model/Simulation.ts";
 import { applyEdits } from "../../src/model/SimulationEdit.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
-import { live, prepareSource } from "../../src/model/SimulationSource.ts";
+import { fixtures, live, prepareSource, snapshot } from "../../src/model/SimulationSource.ts";
+import type { SandboxSource } from "../../src/model/Sandbox.ts";
 import { whatIf } from "../../src/model/WhatIf.ts";
 import { whoCan } from "../../src/model/WhoCan.ts";
 import type { WhoCan } from "../../src/model/WhoCan.ts";
@@ -713,6 +717,70 @@ const faultRows: Runner = (question) =>
     return [...live3, { name: "Slow", question, verdict: verdictOf(slow) }];
   });
 
+/**
+ * What the sandbox decides for a question asked as a `Typed` subject: the decision or the failure, in the sandbox's own layer
+ * with a lane of its own, so nothing is shared between two rows.
+ */
+export const sandboxed = (question: Question, source: SandboxSource, faults: FaultSet): Effect.Effect<Verdict> => {
+  const { resource, action } = question.input;
+  return evaluate(question.policy, {
+    ...(resource === undefined ? {} : { resource }),
+    ...(action === undefined ? {} : { action }),
+  }).pipe(
+    Effect.provide(
+      sandboxLayer(
+        {
+          subject: CandidateSubject.Typed({ subject: subjectOfQuestion(question) }),
+          asYourself: false,
+          source,
+          faults,
+          holds: HashMap.empty(),
+          activatedAt: 0,
+        },
+        { lane: makeSandboxLane(), latches: new Map() },
+      ),
+    ),
+    Effect.result,
+    Effect.map((result) =>
+      result._tag === "Success"
+        ? decided(result.success)
+        : { decision: undefined, failure: result.failure._tag, obligations: [] },
+    ),
+  );
+};
+
+/** The answers a question's own ports give when it is run once, captured as a snapshot a sandbox can decide from. */
+export const snapshotOf = (question: Question) =>
+  Effect.gen(function* () {
+    const recorder = capturing(portsOfQuestion(question));
+    yield* simulate(question.policy, question.input, { source: live(recorder.layer) });
+    return snapshot(yield* recorder.answers);
+  });
+
+/**
+ * Each question decided in the sandbox three ways: over fixtures (only where the question is answered from them, and with the
+ * input the sandbox has, a subject), over the snapshot of the question's own ports, and over that snapshot with every port failing.
+ * A fixtures row is re-asked of `evaluate` for the subject-only input it was decided from, a snapshot row for the question
+ * itself, and a faulted row over a double written beside the runner.
+ */
+const sandboxRows: Runner = (question) =>
+  Effect.gen(function* () {
+    const held = yield* snapshotOf(question);
+    const plain = yield* sandboxed(question, held, HashMap.empty());
+    const faulted = yield* sandboxed(question, held, everyPort(PortFault.Fail()));
+    const rows: Array<Row> = [
+      { name: "Snapshot", question, verdict: plain },
+      { name: "Fail", question: { ...question, ports: doubledBy("Fail") }, verdict: faulted },
+    ];
+    if (question.ports !== undefined) return rows;
+    const { subject, action, resource } = question.input;
+    const subjectOnly: Question = {
+      ...question,
+      input: { subject, ...(action === undefined ? {} : { action }), ...(resource === undefined ? {} : { resource }) },
+    };
+    return [{ name: "Fixtures", question: subjectOnly, verdict: yield* sandboxed(subjectOnly, fixtures, HashMap.empty()) }, ...rows];
+  });
+
 export const runners: Record<AgreementFeature, Runner> = {
   simulation,
   whatIf: whatIfRows,
@@ -726,4 +794,5 @@ export const runners: Record<AgreementFeature, Runner> = {
   matrix: matrixRows,
   whoCan: whoCanRows,
   faults: faultRows,
+  sandbox: sandboxRows,
 };

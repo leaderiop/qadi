@@ -25,6 +25,8 @@
  *   re-asked of `evaluate` for the question's own subject, action and resource.
  * - `faults`: each corpus question asked of `simulate` with every port armed with one fault, whose verdict is re-asked of
  *   `evaluate` over a double written beside the runner; `Slow` is asked only where the question is answered from fixtures.
+ * - `sandbox`: each corpus question decided in the sandbox's layer by a `Typed` subject over fixtures, over the snapshot of its own
+ *   ports, and over that snapshot with a fault on every port, each row re-asked of `evaluate` for what it answers.
  */
 export type AgreementFeature =
   | "simulation"
@@ -38,4 +40,5 @@ export type AgreementFeature =
   | "impactReplay"
   | "matrix"
   | "whoCan"
-  | "faults";
+  | "faults"
+  | "sandbox";
