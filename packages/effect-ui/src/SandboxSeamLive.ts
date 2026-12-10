@@ -154,21 +154,41 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
         }
       };
 
+      // Set when the decision layer's scope closes: the seam's `enter` is refused from then on, and one that was still
+      // working when it closed builds nothing and sets nothing (WR-C-06).
+      let closed = false;
+      const refuseClosed = Effect.fail(new SandboxKeyUnavailable({ reason: "NoBinding" }));
+
       const enter = ({ layer, subject }: SandboxEntry): Effect.Effect<void, SandboxKeyUnavailable> =>
         Effect.gen(function* () {
+          if (closed) return yield* refuseClosed;
           const wire = yield* Effect.fromResult(encodeAuthSubject(subject)).pipe(
             Effect.mapError(() => new SandboxKeyUnavailable({ reason: "SubjectRefused" })),
           );
           const key = yield* mintKey(subject, random);
-          const scope = yield* Scope.make();
-          const evaluate = yield* localEvaluation(layer).pipe(Scope.provide(scope));
-          // Before the swap moves the gates to the sandbox's key, so no host entry is left unwatched for an instant.
-          yield* keepHosted(scope);
-          swap({
-            override: { state: { key, subject: Option.some(Redacted.make(wire)) }, evaluate },
-            scope,
-            realKey: realSubjectState(registry)?.key,
-          });
+          if (closed) return yield* refuseClosed;
+          // The scope is closed again unless the swap took it over, so an interrupt or a failure between its making and
+          // the swap leaves no evaluator layer built (IN-C-05).
+          let handedOver = false;
+          yield* Effect.acquireUseRelease(
+            Scope.make(),
+            (scope) =>
+              Effect.gen(function* () {
+                const evaluate = yield* localEvaluation(layer).pipe(Scope.provide(scope));
+                // Before the swap moves the gates to the sandbox's key, so no host entry is left unwatched for an instant.
+                yield* keepHosted(scope);
+                if (closed) return yield* refuseClosed;
+                yield* Effect.sync(() => {
+                  handedOver = true;
+                  swap({
+                    override: { state: { key, subject: Option.some(Redacted.make(wire)) }, evaluate },
+                    scope,
+                    realKey: realSubjectState(registry)?.key,
+                  });
+                });
+              }),
+            (scope, exit) => (handedOver ? Effect.void : Scope.close(scope, exit)),
+          );
         });
 
       const yourself = (): Result.Result<AuthSubject, YourselfUnavailable> => {
@@ -265,6 +285,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
         }),
         (unsubscribe) =>
           Effect.sync(() => {
+            closed = true;
             unsubscribe();
             if (seams.get(gates) === seam) seams.delete(gates);
             if (active !== undefined) swap(undefined);

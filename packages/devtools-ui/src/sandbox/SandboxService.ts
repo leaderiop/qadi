@@ -46,8 +46,8 @@ export type SandboxRefusal =
   | "DirectoryNotGranted"
   | "NoSubjectChosen";
 
-/** Why a binding could not enter a sandbox: the subject could not be keyed. */
-export type SandboxEnterRefusal = "SubjectRefused" | "KeyNotMinted";
+/** Why a binding could not enter a sandbox: the subject could not be keyed, or the binding is closed and has no seam any more. */
+export type SandboxEnterRefusal = "SubjectRefused" | "KeyNotMinted" | "NoBinding";
 
 /** Why "as yourself" is not available: the page has no subject yet, or its shared value holds its key only. */
 export type SandboxYourselfRefusal = "SubjectUnknown" | "KeyOnly";

@@ -23,15 +23,17 @@ import type { DecisionEvaluator } from "./Evaluation.ts";
 import type { SubjectState } from "./Subject.ts";
 
 /**
- * Why a sandbox could not be entered: its subject could not be keyed.
+ * Why a sandbox could not be entered: its subject could not be keyed, or the seam is closed.
  *
  * `SubjectRefused` for a subject the key refuses (an attribute the wire cannot carry, or a subject past the
  * bound), `KeyNotMinted` for a per-activation key that `SecureRandom` or `Mac` could not make. A sandbox
  * entered without its own key would be keyed like the real subject, and a server's seed could answer for it,
- * so a failed mint is this refusal and never a fallback (INV-QD-503).
+ * so a failed mint is this refusal and never a fallback (INV-QD-503). `NoBinding` is the controller's word for a page
+ * with no seam: the decision layer's scope has closed, so an `enter` after it, or one whose key was still being minted when
+ * it closed, is refused and sets nothing (WR-C-06).
  */
 export class SandboxKeyUnavailable extends Data.TaggedError("SandboxKeyUnavailable")<{
-  readonly reason: "SubjectRefused" | "KeyNotMinted";
+  readonly reason: "SubjectRefused" | "KeyNotMinted" | "NoBinding";
 }> {}
 
 /** What the island asks for: this subject's guards decided in this sealed layer. */

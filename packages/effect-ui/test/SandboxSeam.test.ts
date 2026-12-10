@@ -22,12 +22,13 @@ import {
 import type { GateRegistry } from "@qadi/core";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
+import * as Fiber from "effect/Fiber";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Supervisor from "effect/Supervisor";
-import type * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -530,6 +531,96 @@ describe("a sandbox that outlasts the query's idle time", () => {
       }).pipe(Effect.scoped, Effect.provide(localHost(real, gates, asked)));
       assert.deepStrictEqual(seen, { asksBefore: 1, sandboxed: "allowed", during: 0, left: "denied", after: 0 });
     }),
+  );
+});
+
+describe("a seam whose decision layer has closed", () => {
+  /** The decision layer built in a scope of its own, over a registry whose real subject is `real`, with `extra` beneath it. */
+  const closable = (real: NonNullable<SubjectState>, gates: GateRegistry, extra: Layer.Layer<never> = Layer.empty) =>
+    Effect.gen(function* () {
+      const outer = Layer.mergeAll(
+        AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(real)] }),
+        TestHost.layer(),
+        extra,
+      );
+      const context = yield* Layer.build(outer);
+      const registry = Context.get(context, AtomRegistry.AtomRegistry);
+      const layerScope = yield* Scope.make();
+      yield* Layer.buildWithScope(
+        decisionLayer(catalog, { role: "client", evaluate: counting([]), gates }).pipe(Layer.provide(outer)),
+        layerScope,
+      );
+      return { registry, layerScope, seam: yield* seamOf(gates) };
+    });
+
+  it.effect("refuses an enter, with a typed refusal, and sets nothing", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const { registry, layerScope, seam } = yield* closable(real, gates);
+      yield* Scope.close(layerScope, Exit.void);
+      const exit = yield* Effect.exit(seam.enter({ layer: EvaluationServicesNone, subject: carol }));
+      const failure = Exit.isFailure(exit) ? Option.getOrUndefined(Cause.findErrorOption(exit.cause)) : undefined;
+      assert.instanceOf(failure, SandboxKeyUnavailable);
+      assert.strictEqual(failure?.reason, "NoBinding");
+      assert.isFalse(seam.active());
+      const effective = yield* currentSubjectState.pipe(Effect.provideService(AtomRegistry.AtomRegistry, registry));
+      assert.strictEqual(effective?.key, real.key);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("discards an enter whose key was still being minted when the layer closed, and builds nothing for it", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const gate = yield* Deferred.make<void>();
+      const base = SecureRandom.make((size) => new Uint8Array(size).fill(7));
+      const slow = { ...base, randomBytes: (size: number) => Deferred.await(gate).pipe(Effect.andThen(base.randomBytes(size))) };
+      const built = { count: 0 };
+      const counted = Layer.effectDiscard(Effect.sync(() => void (built.count += 1)));
+      const { registry, layerScope, seam } = yield* closable(real, gates, Layer.succeed(SecureRandom.SecureRandom, slow));
+      const entering = yield* Effect.forkChild(
+        Effect.exit(seam.enter({ layer: Layer.merge(EvaluationServicesNone, counted), subject: carol })),
+      );
+      yield* Effect.yieldNow;
+      yield* Scope.close(layerScope, Exit.void);
+      yield* Deferred.succeed(gate, undefined);
+      const exit = yield* Fiber.join(entering);
+      const failure = Exit.isFailure(exit) ? Option.getOrUndefined(Cause.findErrorOption(exit.cause)) : undefined;
+      assert.strictEqual(failure?.reason, "NoBinding");
+      assert.isFalse(seam.active());
+      assert.strictEqual(built.count, 0);
+      const effective = yield* currentSubjectState.pipe(Effect.provideService(AtomRegistry.AtomRegistry, registry));
+      assert.strictEqual(effective?.key, real.key);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("an enter that ends before the swap closes the scope its evaluator layer was built in", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const gate = yield* Deferred.make<void>();
+      const closed = { count: 0 };
+      // Built in the scope the enter made: it registers its finalizer, then holds the build open until released.
+      const reached = yield* Deferred.make<void>();
+      const holding = Layer.effectDiscard(
+        Effect.addFinalizer(() => Effect.sync(() => void (closed.count += 1))).pipe(
+          Effect.andThen(Deferred.succeed(reached, undefined)),
+          Effect.andThen(Deferred.await(gate)),
+        ),
+      );
+      const { layerScope, seam } = yield* closable(real, gates);
+      const entering = yield* Effect.forkChild(
+        Effect.exit(seam.enter({ layer: Layer.merge(EvaluationServicesNone, holding), subject: carol })),
+      );
+      yield* Deferred.await(reached);
+      yield* Scope.close(layerScope, Exit.void);
+      assert.strictEqual(closed.count, 0);
+      yield* Deferred.succeed(gate, undefined);
+      yield* Fiber.join(entering);
+      assert.strictEqual(closed.count, 1);
+      assert.isFalse(seam.active());
+    }).pipe(Effect.scoped),
   );
 });
 
