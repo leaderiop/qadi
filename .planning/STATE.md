@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 33
+current_plan: 34
 status: executing
-stopped_at: Completed 126-32-PLAN.md
-last_updated: "2026-12-10T13:51:58.190Z"
+stopped_at: Completed 126-33-PLAN.md
+last_updated: "2026-12-10T14:18:43.532Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 589fe055b23703f65aed836cd24bc2ca4e129919
+state_head: 730dcb0fadc954fff98d80b7fa6a6cc5e13366e3
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 188
+  completed_plans: 189
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 33
+Current Plan: 34
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1247,6 +1247,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P30 | 4h | 3 tasks | 22 files |
 | Phase 126 P31 | 45 min | 3 tasks | 7 files |
 | Phase 126 P32 | 80 min | 3 tasks | 14 files |
+| Phase 126 P33 | 20 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -2393,6 +2394,8 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 30: extra modules (ObservedResources, SandboxHolds, Coverage, Verdict, SandboxAnnouncements, TimeTravelLive, Stylesheet, SandboxRead) held at 80 per file; adding four check-mutation-files steps to pnpm mutation leaves the DoD table to plan 34
 - [Phase 126]: Plan 31: the plain page's who-can route grants on an exact 204 under qadi-who-can=allow, refuses with 403 under =deny and is unanswered with no cookie, so no spec that pins a quiet console sees a network error; the catalogue lists the page's own policy first so the Policies tab keeps opening on it (decided autonomously)
 - [Phase 126]: 126-32: the Effect UI newsroom keys the dock on the cookie's real subject key, not the shared value a sandbox overrides; a key-only host refuses Yourself, so its sandbox proofs run as a declared role, and holds are pressed on the Sandbox tab (Effect UI gates have no element for the lens). Decided autonomously.
+- [Phase 126]: 126-33: the Next newsroom's dock gets its catalogue through Shell directly (roles and policies cross the Server Component boundary); the editor-only control on /newsroom is the draft body, since the source line's binding obligation makes Can render its fallback for every subject
+- [Phase 126]: 126-33: a seeded guard is held on its seed by holding /api/ports/** in the e2e, and one lens popover that stays open reads the decision id before, during and after the sandbox, because the lens ignores a click on the guard it already holds as the pick
 
 ### Pending Todos
 
@@ -2525,8 +2528,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T13:51:56.856Z
-Stopped at: Completed 126-32-PLAN.md
+Last session: 2026-12-10T14:18:40.851Z
+Stopped at: Completed 126-33-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

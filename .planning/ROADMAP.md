@@ -1000,7 +1000,7 @@ Plans:
   4. Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
 **Notes**:
   - Write a threat model before planning: who-can and why-not are enumeration oracles, and view-as and fault injection must never wrap the live layer. View-as goes last and honours the subject-key rule (INV-QD-463).
-**Plans**: 32/36 plans executed
+**Plans**: 33/36 plans executed
 
 Plans:
 **Wave 1**
@@ -1100,7 +1100,7 @@ Plans:
 - [x] 126-32-PLAN.md — Effect UI newsroom e2e on 3221/3222: every exploring feature in development, banner pin 4, production absence
 
 **Wave 33** *(blocked on Wave 32 completion)*
-- [ ] 126-33-PLAN.md — Next newsroom e2e from the throwaway 3299/3298 config: view-as, a hold, the seed rule, production absence
+- [x] 126-33-PLAN.md — Next newsroom e2e from the throwaway 3299/3298 config: view-as, a hold, the seed rule, production absence
 
 **Wave 34** *(blocked on Wave 33 completion)*
 - [ ] 126-34-PLAN.md — Records: behaviours and invariants as built, traceability, ADR, overview, devtools-spec screens and claims, AGENTS.md
@@ -1158,6 +1158,6 @@ Plans:
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 34/34 | Complete    | 2026-12-09 |
-| 126. Exploring | 32/36 | In Progress | - |
+| 126. Exploring | 33/36 | In Progress | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
 | 128. Verification | 0/TBD | Not started | - |
