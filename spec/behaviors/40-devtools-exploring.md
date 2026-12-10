@@ -1000,7 +1000,7 @@ callers); a sandbox that starts with no subject; a banner that omits the source.
 
 **As built.** The two hosts differ, and the dock says which. In a React host `Yourself` works: the provider holds the page's subject as a prop. In the Effect
 UI newsroom the browser holds its subject as a key only, by design, so `Yourself` is refused with `KeyOnly` and the sentence above, and the proofs there start
-as a declared role. A page whose subject is not yet known is refused with `SubjectUnknown`.
+as a declared role. A page whose subject is not yet known is refused with `SubjectUnknown`. The React host's catalogue of roles and policies is a prop of `QadiDevtools`, which is what the Sandbox tab's role subjects and the matrix's declared roles are read from; the Effect UI wrapper reads them from the gate registry and a catalogue under the host's explicit options.
 
 **Tests.** `packages/devtools/test/model/SandboxText.test.ts` (the as-yourself banner, strip and yourself line, and the unavailable and refused sentences),
 `packages/devtools/test/model/Sandbox.test.ts` (the phrase), `packages/effect-ui/test/SandboxSeam.test.ts` (`yourself` answers the full subject, `KeyOnly` or
