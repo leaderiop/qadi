@@ -27,7 +27,7 @@ export type Holds = HashMap.HashMap<string, Hold>;
  * The held keys in registration order: the keys of `registered` that hold one, in that order, then any held key the registry
  * does not list, by key.
  *
- * Package-private. A `HashMap` has no order of its own, so the registry's order (the order the guards registered) is what
+ * Public (`@qadi/devtools` exports it, `spec/overview.md` lists it). A `HashMap` has no order of its own, so the registry's order (the order the guards registered) is what
  * a list of holds reads in, and a hold on a question no guard has registered yet is never lost from the list.
  */
 export const listHolds = (holds: Holds, registered: ReadonlyArray<string>): ReadonlyArray<string> => {
