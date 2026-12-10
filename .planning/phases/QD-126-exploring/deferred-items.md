@@ -19,3 +19,11 @@
   and neither fails on a path plan 25 touches. Plan 25 raised both specs' tab counts to eleven and, with a throwaway copy of each spec that visits the
   Sandbox tab alone (deleted after), found the production Sandbox tab (one sentence) clean under axe in both schemes and not scrolling sideways at 320 px.
   The Sandbox tab under a development build is not covered by that e2e (it serves the production build).
+
+### Fixed after plan 25
+
+- The Access tab's 320 px overflow is fixed in `d80b52037`: the cause was the Access form's `<select>` (a long option, such as a whole resource id,
+  gave it a 2202 px width inside an `inline-flex` field), not the matrix grid; the field and its select now have `min-width: 0`.
+- The Simulator's `incomplete` color-contrast result is fixed in the commit that follows `d80b52037` as an accepted-undecided row in
+  `examples/plain-page/e2e/a11y.spec.ts`: nothing overlaps the label; the form is taller than the dock body, so the scroll edge (the viewport's bottom
+  edge) cuts the label of the row it reaches, and axe cannot hit-test the cut part. The same class as the accepted `.qd-ink--deny` row.

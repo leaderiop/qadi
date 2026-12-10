@@ -68,6 +68,16 @@ const INCOMPLETE_ACCEPTED: ReadonlyArray<{
       "dock's token colours, whose pairs `theme.contrast.test.ts` computes, and the lines in view are decided by this same scan.",
   },
   {
+    rule: "color-contrast",
+    target: ".qd-sim-label",
+    summary: /partially obscured/,
+    reason:
+      "The Simulator's form is taller than the dock body's scrolling area, so the scroll edge (which is the page's bottom edge) cuts " +
+      "the label of whichever field row it reaches and axe cannot hit-test the cut part of it; it reports it partially obscured. " +
+      "Measured on the Simulator tab: the cut label's box straddles the body's bottom edge and no element overlaps it. Its tone is " +
+      "one of the dock's token colours, whose pairs `theme.contrast.test.ts` computes, and the labels in view are decided by this same scan.",
+  },
+  {
     rule: "label-content-name-mismatch",
     target: 'button[aria-label="Collapse to pill"]',
     summary: /visible text is part of the accessible name/,
