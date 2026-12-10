@@ -200,6 +200,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
           };
         },
         reask,
+        ownKey: () => active?.override.state.key,
       };
 
       yield* Effect.acquireRelease(

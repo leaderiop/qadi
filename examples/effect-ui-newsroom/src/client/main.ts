@@ -16,7 +16,7 @@ import * as EffectHtml from "effect/ui/html";
 import { DevtoolsApart, holdDevtoolsArgs } from "../ui/Devtools.ts";
 import { routes } from "../ui/routes.ts";
 import { devtoolsArgsOf } from "./devtools.ts";
-import { SubjectCookie, SubjectCookieBrowser, subjectKeyFromHeader } from "./SubjectCookie.ts";
+import { SubjectCookie, SubjectCookieBrowser } from "./SubjectCookie.ts";
 import { clientLayer, start, stateTextOf } from "./start.ts";
 
 /** One decisions fetch as the end-to-end suite reads it: when it started, and what started it. */
@@ -76,7 +76,7 @@ if (import.meta.env.MODE === "e2e") {
  * Only a development build makes a registry: a production page registers no gate and its dock reads none.
  */
 const gates = import.meta.env.DEV ? makeGateRegistry() : undefined;
-holdDevtoolsArgs(devtoolsArgsOf(gates), { apart: import.meta.env.DEV, key: () => subjectKeyFromHeader(document.cookie) });
+holdDevtoolsArgs(devtoolsArgsOf(gates), { apart: import.meta.env.DEV });
 
 /**
  * The page's log, provided to everything the program mounts. A development build also records the page for the dock's

@@ -69,6 +69,8 @@ export interface SandboxSeam {
    * fetch, and that second ask is the one that waits. An entry the override has not decided is left alone.
    */
   readonly reask: (key: string) => void;
+  /** The key the active override's state holds, minted for that activation, or `undefined` when none is set. */
+  readonly ownKey: () => string | undefined;
 }
 
 /**

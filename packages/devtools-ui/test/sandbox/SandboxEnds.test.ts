@@ -90,6 +90,47 @@ describe("every end of a sandbox", () => {
     }),
   );
 
+  it.live("the key the sandbox minted handed as the subjectKey is its own: nothing ends, and the real key coming back ends nothing either", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      let renders = 0;
+      const dock = mountDock({ subjectKey: "first", sandboxSeam: stub.seam }, false, (model) => {
+        renders += 1;
+        return model;
+      });
+      yield* underWay(dock.model, dock.sessions.sandbox, stub);
+      stub.mint("minted");
+      const drawn = dock.sessions.sandbox;
+
+      yield* Effect.promise(() => inAct(() => dock.handle.configure({ subjectKey: "minted", sandboxSeam: stub.seam })));
+
+      assert.strictEqual(stub.leaves(), 0);
+      assert.isTrue(stub.seam.active());
+      assert.strictEqual(renders, 1, "the dock was rebuilt");
+
+      stub.mint(undefined);
+      yield* drawn.reset();
+      yield* Effect.promise(() => inAct(() => dock.handle.configure({ subjectKey: "first", sandboxSeam: stub.seam })));
+
+      assert.strictEqual(stub.leaves(), 1);
+      assert.strictEqual(renders, 1, "the dock was rebuilt");
+    }),
+  );
+
+  it.live("another key while the sandbox holds its own is a real change: it ends once", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const dock = mountDock({ subjectKey: "first", sandboxSeam: stub.seam });
+      yield* underWay(dock.model, dock.sessions.sandbox, stub);
+      stub.mint("minted");
+
+      yield* Effect.promise(() => inAct(() => dock.handle.configure({ subjectKey: "third", sandboxSeam: stub.seam })));
+
+      assert.strictEqual(stub.leaves(), 1);
+      assert.isFalse(stub.seam.active());
+    }),
+  );
+
   it.live("a reload, a fresh mount on the page, starts with no sandbox, no hold, no fault and nothing entered", () =>
     Effect.gen(function* () {
       const before = stubSeam();

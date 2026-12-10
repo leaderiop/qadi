@@ -179,6 +179,23 @@ describe("the sandbox key", () => {
     }),
   );
 
+  it.effect("ownKey answers the key the override holds while one is set, and nothing before and after", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(carol);
+      yield* Effect.gen(function* () {
+        const seam = yield* seamOf(gates);
+        assert.isUndefined(seam.ownKey());
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        const held = (yield* currentSubjectState)?.key;
+        assert.isDefined(held);
+        assert.strictEqual(seam.ownKey(), held);
+        seam.leave();
+        assert.isUndefined(seam.ownKey());
+      }).pipe(Effect.scoped, Effect.provide(localHost(real, gates)));
+    }),
+  );
+
   it.effect("a key that cannot be minted fails the entry with SandboxKeyUnavailable and sets no override", () =>
     Effect.gen(function* () {
       const gates = makeGateRegistry();

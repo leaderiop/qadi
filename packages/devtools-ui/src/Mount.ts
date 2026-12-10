@@ -43,6 +43,7 @@ import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts
 import type { Preferences } from "./Preferences.ts";
 import { makePresetSource, pollReading, pollTargetOf, samePollTarget } from "./Preset.ts";
 import type { PollTarget } from "./Preset.ts";
+import { heldSubjectKey } from "./state/HeldSubjectKey.ts";
 import { makePageSession } from "./state/PageSession.ts";
 import type { PageSession } from "./state/PageSession.ts";
 import { ShellState, makeShellSessions } from "./state/Shell.ts";
@@ -479,7 +480,9 @@ export const mountIsland = (
       if (MOUNTED.get(element) !== handle || run === undefined || outer === undefined) return;
       validateMountOptions(next);
       const self = run;
-      if (next.subjectKey === self.options.subjectKey) {
+      // The key the active sandbox minted is its own, never a change of subject (ADR-QD-248).
+      const key = heldSubjectKey(self.options.subjectKey, next.subjectKey, sandboxSeam?.ownKey?.());
+      if (key === self.options.subjectKey) {
         const target = pollTargetOf(next);
         const restarts = !samePollTarget(self.poll?.target, target);
         const held = self.grants;
@@ -493,7 +496,7 @@ export const mountIsland = (
           self.grants = held;
           throw refused;
         }
-        self.options = next;
+        self.options = { ...next, subjectKey: key };
         if (restarts) startPoll(self, target);
       } else {
         rebuild(outer, self, next);
