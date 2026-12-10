@@ -131,11 +131,20 @@ const resourceSelect = (who: WhoCanSnapshot): SelectView => ({
   options: optionsOf(who.resources.map(resourceText)),
 });
 
+/** The position a select's `value` names: an unsigned integer, and nothing else (the empty value names no option). */
+const positionOf = (value: string): number | undefined => (/^\d+$/.test(value) ? Number(value) : undefined);
+
 /** The action the select's `value` names, or `undefined` when it names none. */
-export const actionAt = (who: Pick<WhoCanSnapshot, "actions">, value: string): string | undefined => who.actions[Number(value)];
+export const actionAt = (who: Pick<WhoCanSnapshot, "actions">, value: string): string | undefined => {
+  const at = positionOf(value);
+  return at === undefined ? undefined : who.actions[at];
+};
 
 /** The resource the select's `value` names, or `undefined` when it names none. */
-export const resourceAt = (who: Pick<WhoCanSnapshot, "resources">, value: string): Resource | undefined => who.resources[Number(value)];
+export const resourceAt = (who: Pick<WhoCanSnapshot, "resources">, value: string): Resource | undefined => {
+  const at = positionOf(value);
+  return at === undefined ? undefined : who.resources[at];
+};
 
 /** The plan's sentence: what a ready run costs, what the question lacks, or why it is too large to run. */
 const planLine = (who: WhoCanSnapshot, matrix: MatrixSnapshot): Line => {
