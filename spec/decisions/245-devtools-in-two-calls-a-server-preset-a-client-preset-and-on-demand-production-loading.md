@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-245                                                       |
-> | Revision       | 1.5                                                                |
+> | Revision       | 1.6                                                                |
 > | Effective Date | 2026-12-07                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-08 (ADR-QD-247: the `testExport` option); amended 2026-12-09 (ADR-QD-248: the `whoCan` option and route); amended 2026-12-10 (ADR-QD-248: the `subjects` option, the seventeenth) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-08 (ADR-QD-247: the `testExport` option); amended 2026-12-09 (ADR-QD-248: the `whoCan` option and route); amended 2026-12-10 (ADR-QD-248: the `subjects` option, the seventeenth); amended 2026-12-10 (ADR-QD-248: the provided feed's `sandbox` seam) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.5 (2026-12-10): Note: amended by ADR-QD-248, the subjects option, the seventeenth (CCR-QD-568)<br>1.4 (2026-12-09): Note: amended by ADR-QD-248, the whoCan option and route (CCR-QD-568)<br>1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
+> | Change History | 1.6 (2026-12-10): Note: amended by ADR-QD-248, ProvidedDevtoolsFeed's development-only sandbox seam (CCR-QD-565)<br>1.5 (2026-12-10): Note: amended by ADR-QD-248, the subjects option, the seventeenth (CCR-QD-568)<br>1.4 (2026-12-09): Note: amended by ADR-QD-248, the whoCan option and route (CCR-QD-568)<br>1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
 
 ---
 
@@ -387,4 +387,11 @@ exact-shape type pins and the packed-package probe hold them, one name each. In 
 > only under the who-can grant and bounded, so a viewer the who-can route refuses never causes a read of real subjects. A
 > `subjects` that is not a record with a `list` function is refused by name, as `testExport` is. The options are seventeen, and
 > the pins that said sixteen move with them. **Breaking** for a structural copy of the options type. See
+> [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+
+> **Amended 2026-12-10 by ADR-QD-248 (CCR-QD-565): the provided feed's sandbox seam.** `ProvidedDevtoolsFeed` gains `sandbox`, the
+> React binding's seam for the sandbox (`{ enter, leave, active, yourself, subscribe, reask }`), present only where the package's
+> `#sandbox` condition resolves to the live slot (`development`) and absent otherwise, so `QadiDevtools` hands the island a seam only in
+> a development build and no mount option carries it. The Effect UI wrapper reads the same seam from `sandboxSeamOf(gates)` of the
+> host's gate registry. The seventeen mount options are unchanged. The text above is history and stays as written. See
 > [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).

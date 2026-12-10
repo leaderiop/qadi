@@ -165,7 +165,7 @@ None: no route, auth path or schema was added; the example mounts the library's 
 ## For later plans
 
 - **Plan 34 (traceability and spec notes).** Rows for the sandbox behaviours and INV-QD-501/502 can list `examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts`, `e2e/production.spec.ts` and `test/SandboxBundle.test.ts`. A React host differs from the Effect UI host: `Yourself` works (the page holds the subject), gates register elements so a hold is pressed from the lens popover, and the catalogue is a prop of `QadiDevtools`.
-- **A library observation, for the owner.** With the lens on, picking a guard, closing its popover with `Close guard details`, and clicking the same guard again opens nothing: `Driver.ts`'s `onClick` calls `lens.choose(id)` for the guard that is already the pick, which changes nothing, so no popover opens (`popover.set` runs only on a lens change). The spec keeps one popover open through its run instead. It predates this phase and is not changed here.
+- **Closing the popover switches the lens off, by design.** With the lens on, picking a guard and closing its popover with `Close guard details` turns the lens off (`lensControl.pressed`, pinned by existing tests), so a second click on the same guard opens nothing; reopening a popover is pressing Lens again. This is the island's behaviour, not a defect, and no code changed. The spec keeps one popover open through its run instead.
 - The plan's verify commands need `--project=development`; the spec and `package.json`'s own `check`/`test:e2e` still use the committed 3211/3212.
 
 ## Self-Check: PASSED

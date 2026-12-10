@@ -507,6 +507,7 @@ dock is open or collapsed (125-REVIEW WR-A-02).
 | Subject or source switched while on | `sandboxText.switchedAnnounced` | `Sandbox now decides as {candidate phrase}, on {source}.` |
 | Reset sandbox (banner or tab) | `sandboxText.resetAnnounced` | `Sandbox reset: the page is live again, faults disarmed and holds released.` |
 | Sandbox ended by a subject change | `sandboxText.endedAnnounced` | `Sandbox ended: the page's subject changed.` |
+| Sandbox ended by a who-can grant withdrawal | `sandboxText.withdrawnAnnounced` | `Sandbox ended: the who-can permission was withdrawn.` |
 | Hold set / released | `sandboxText.heldAnnounced` / `sandboxText.releasedAnnounced` | `Held {Pending / Rechecking}: {question}.` / `Released: {question}.` |
 
 The member names above are the contract's; the planner may rename one only together with this table. Every other sentence in
@@ -714,7 +715,8 @@ heading.
 
 - The `Log source` segment is in the Log toolbar's first group, and is **present only while the lane holds an entry**, so a
   page that never sandboxes keeps today's toolbar.
-- `Sandbox lane` shows the lane in the same grid (same columns, keys and selection), under its caption. The Log tab's count
+- `Sandbox lane` shows the lane in the same grid (same columns, keys and selection), under its caption, in the page grid's order
+  (oldest first, as the page's rows are), selected by the entry's key and never by position. The Log tab's count
   stays the page's row count.
 - The plain page's toolbar height pin (`examples/plain-page/e2e/toolbar.spec.ts`) gains a lane-present case: still one
   control row at 1280×320.
