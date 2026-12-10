@@ -15,11 +15,15 @@
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { GatePolicy, gateKeyOf, outcomeOf } from "@qadi/core";
 import type { DecisionResult } from "@qadi/core";
-import { makeQadiAtoms } from "./QadiAtoms.ts";
+import { makeQadiAtoms, makeQuestionInvalidator } from "./QadiAtoms.ts";
+import type { AskedQuestion } from "./QuestionBook.ts";
+import { questionReactivityKey } from "./SeededQuestion.ts";
 import type {
+  SandboxEnterRefusal,
   SandboxEntry,
   SandboxOverride,
   SandboxSeamBuild,
@@ -28,11 +32,13 @@ import type {
 } from "./SandboxSeam.ts";
 
 /** Which module this is. */
-export const build: SandboxSeamBuild = "qadi-sandbox-live";
+export const build: SandboxSeamBuild = "qadi-sandbox-live:react";
 
 /** A slot for one provider. Building it opens nothing, so a render React discards leaves nothing behind. */
 export const sandboxSlot: SandboxSlotOf = (yourself): SandboxSlot => {
   let override: SandboxOverride | undefined = undefined;
+  // Closed once the provider has unmounted: an `enter` kept past it sets nothing (WR-C-06).
+  let closed = false;
   const listeners = new Set<() => void>();
 
   // Listeners hear the change before the old registry goes, so a reader leaves it before it is disposed;
@@ -48,14 +54,17 @@ export const sandboxSlot: SandboxSlotOf = (yourself): SandboxSlot => {
     }
   };
 
-  const enter = ({ layer, subject }: SandboxEntry): void => {
+  const enter = ({ layer, subject }: SandboxEntry): Result.Result<void, SandboxEnterRefusal> => {
+    if (closed) return Result.fail("NoBinding");
     const atoms = makeQadiAtoms(layer);
     swap({
       atoms,
+      invalidateQuestion: makeQuestionInvalidator(atoms.runtime),
       registry: AtomRegistry.make({ initialValues: [[atoms.subject, subject]] }),
       subject,
       ended: Deferred.makeUnsafe<void>(),
     });
+    return Result.succeed(undefined);
   };
 
   const subscribe = (listener: () => void): (() => void) => {
@@ -72,11 +81,13 @@ export const sandboxSlot: SandboxSlotOf = (yourself): SandboxSlot => {
     const outcome = outcomeOf(result)._tag;
     return outcome !== "Pending" && outcome !== "Rechecking";
   };
-  // The atoms of one atom set share a single reactivity key, so asking one question again is asking every question of the
-  // override again: the override's own `invalidate`, which clears its cache first. A question not held answers at once.
-  const reaskAll = (current: SandboxOverride): void => {
-    const release = current.registry.mount(current.atoms.invalidate);
-    current.registry.set(current.atoms.invalidate, undefined);
+  // One question is asked again through its own reactivity key, which clears the override's cache first: the other questions
+  // of the override keep their answers, so a held question is the only guard that shows `Rechecking` (WR-C-05).
+  const reaskQuestion = (current: SandboxOverride, question: AskedQuestion): void => {
+    const reactivityKey = questionReactivityKey(question.policy, question.resource);
+    if (reactivityKey === undefined) return;
+    const release = current.registry.mount(current.invalidateQuestion);
+    current.registry.set(current.invalidateQuestion, reactivityKey);
     release();
   };
   const reask = (key: string): void => {
@@ -87,18 +98,19 @@ export const sandboxSlot: SandboxSlotOf = (yourself): SandboxSlot => {
       if (!Option.isSome(questionKey) || questionKey.value !== key) continue;
       const atom = current.atoms.decision(question.policy, question.resource);
       if (asksAgain(current.registry.get(atom))) {
-        reaskAll(current);
+        reaskQuestion(current, question);
         continue;
       }
       const stop = current.registry.subscribe(atom, (result) => {
         if (!asksAgain(result)) return;
         stop();
-        reaskAll(current);
+        reaskQuestion(current, question);
       });
     }
   };
 
   return {
+    build,
     seam: {
       enter,
       leave: () => {
@@ -111,5 +123,12 @@ export const sandboxSlot: SandboxSlotOf = (yourself): SandboxSlot => {
     },
     current: () => override,
     subscribe,
+    open: () => {
+      closed = false;
+    },
+    close: () => {
+      closed = true;
+      if (override !== undefined) swap(undefined);
+    },
   };
 };

@@ -370,6 +370,12 @@ export const QadiProvider = ({
   // id changes (the same id with other attributes keeps it) and when the provider unmounts.
   const subjectId = askedSubject?.id;
   useEffect(() => () => slot?.seam.leave(), [slot, subjectId]);
+  // The slot is open while the provider is mounted and closed after it: a seam a script kept past the unmount takes no
+  // override. Paired, so StrictMode's second setup of the same instance opens it again.
+  useEffect(() => {
+    slot?.open();
+    return () => slot?.close();
+  }, [slot]);
 
   // Memoised, or every render of the provider gives every consumer a new
   // context value and re-renders the whole guarded subtree.

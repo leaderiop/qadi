@@ -12,10 +12,11 @@ import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { act, render, screen } from "@testing-library/react";
-import { Component, Suspense } from "react";
+import { Component, StrictMode, Suspense } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Can, QadiProvider, makeQadiAtoms, useDecisionSuspense, useProvidedDevtoolsFeed, useQadiContext } from "../src/index.ts";
@@ -23,6 +24,7 @@ import type { ProvidedDevtoolsFeed } from "../src/index.ts";
 import { settle } from "./support/settle.ts";
 
 const isEditor = hasRole("editor");
+const isAdmin = hasRole("admin");
 const visitor = makeSubject({ id: "u1" });
 const editor = makeSubject({ id: "sandbox-user", roles: ["editor"] });
 
@@ -616,3 +618,93 @@ describe("a suspending read under an override, by what the override answered", (
   });
 });
 
+describe("a held question under the override", () => {
+  /** The override's cache, counting every ask that reaches it, by the question's policy. */
+  const countingByPolicy = (asks: { editor: number; admin: number }) =>
+    Layer.effect(
+      DecisionCache,
+      Effect.gen(function* () {
+        const inner = Context.get(yield* Layer.build(decisionCacheLayer()), DecisionCache);
+        return {
+          ...inner,
+          getOrCompute: (...args: Parameters<typeof inner.getOrCompute>) =>
+            Effect.sync(() => {
+              if (args[0].policy === isEditor) asks.editor += 1;
+              else asks.admin += 1;
+            }).pipe(Effect.andThen(inner.getOrCompute(...args))),
+        };
+      }),
+    );
+
+  it("asks only the held question again: a second guard of the override keeps its answer", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    const asks = { editor: 0, admin: 0 };
+    render(
+      <QadiProvider atoms={atoms} subject={visitor}>
+        <Can policy={isEditor} pending="pending" fallback="denied-editor">
+          allowed-editor
+        </Can>
+        <Can policy={isAdmin} pending="pending" fallback="denied-admin">
+          allowed-admin
+        </Can>
+        <Probe />
+      </QadiProvider>,
+    );
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+    act(() => sandbox.enter({ layer: Layer.merge(EvaluationServicesNone, countingByPolicy(asks)), subject: editor }));
+    await settle();
+    expect(asks).toEqual({ editor: 1, admin: 1 });
+
+    const key = gateKeyOf(GatePolicy.Body({ policy: isEditor }), undefined);
+    act(() => sandbox.reask(key._tag === "Some" ? key.value : "no key"));
+    await settle();
+    // Only the held question was asked again; the admin guard kept its answer and never read `Rechecking`.
+    expect(asks).toEqual({ editor: 2, admin: 1 });
+  });
+});
+
+describe("a seam kept past its provider", () => {
+  it("is refused an enter once the provider has unmounted, and sets nothing", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    const view = render(
+      <QadiProvider atoms={atoms} subject={visitor}>
+        <Probe />
+      </QadiProvider>,
+    );
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+    expect(Result.isSuccess(sandbox.enter({ layer: EvaluationServicesNone, subject: editor }))).toBe(true);
+    view.unmount();
+    await settle();
+
+    const refused = sandbox.enter({ layer: EvaluationServicesNone, subject: editor });
+    expect(refused).toEqual(Result.fail("NoBinding"));
+    expect(sandbox.active()).toBe(false);
+  });
+
+  it("stays open under StrictMode's second setup of the same provider", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    render(
+      <StrictMode>
+        <QadiProvider atoms={atoms} subject={visitor}>
+          <Can policy={isEditor} pending="pending" fallback="denied">
+            allowed
+          </Can>
+          <Probe />
+        </QadiProvider>
+      </StrictMode>,
+    );
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+    expect(Result.isSuccess(sandbox.enter({ layer: EvaluationServicesNone, subject: editor }))).toBe(true);
+    await settle();
+    expect(screen.getByText("allowed")).toBeDefined();
+  });
+});

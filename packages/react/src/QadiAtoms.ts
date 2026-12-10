@@ -65,6 +65,27 @@ export type QadiLayer = Layer.Layer<
 >;
 
 /**
+ * Clears the decision cache and then invalidates `keys`, so a question re-asked is asked of the ports and not answered from memory.
+ *
+ * The ordering is the whole of `QadiAtoms.invalidate`'s fix (see there). `serviceOption`, because `DecisionCache` is optional.
+ */
+const invalidateKeys = (keys: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const cache = yield* Effect.serviceOption(DecisionCache);
+    if (Option.isSome(cache)) yield* cache.value.clear;
+    yield* Reactivity.invalidate(keys);
+  });
+
+/**
+ * A write-only atom that re-asks the questions registered under one reactivity key, for `atoms`' runtime.
+ *
+ * The sandbox seam's way to re-ask one held question without re-asking the others: the key is
+ * {@link questionReactivityKey}'s. Package-private: out of the barrel.
+ */
+export const makeQuestionInvalidator = (runtime: QadiAtoms["runtime"]): Atom.AtomResultFn<string, void> =>
+  runtime.fn<string>()((key) => invalidateKeys([key]));
+
+/**
  * An atom set: the runtime, the subject and every question one provider tree asks.
  *
  * It states `hydrate` through {@link HydrationTarget}, so the signature is written
@@ -308,13 +329,7 @@ export const makeQadiAtoms = (
    * `serviceOption`, because `DecisionCache` is optional — an atom set without
    * one must not fail here, and most do not have one.
    */
-  const invalidate = runtime.fn<void>()(() =>
-    Effect.gen(function* () {
-      const cache = yield* Effect.serviceOption(DecisionCache);
-      if (Option.isSome(cache)) yield* cache.value.clear;
-      yield* Reactivity.invalidate([DECISIONS_KEY]);
-    })
-  );
+  const invalidate = runtime.fn<void>()(() => invalidateKeys([DECISIONS_KEY]));
 
   const atoms: QadiAtoms = {
     runtime,
