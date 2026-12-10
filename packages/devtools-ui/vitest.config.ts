@@ -1,7 +1,28 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import type { Plugin } from "vite";
+
+const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
+
+/**
+ * Resolves `#sandbox` to the live module of the package that names it.
+ *
+ * Every package that takes part in the sandbox has its own `#sandbox` entry in its `imports` map, and this
+ * suite loads `@qadi/react`'s source through an alias, so one alias cannot serve both: the importer decides.
+ */
+const sandboxConditions = (): Plugin => ({
+  name: "qadi-sandbox-live-per-package",
+  enforce: "pre",
+  resolveId(source, importer) {
+    if (source !== "#sandbox") return null;
+    return importer?.includes("/packages/react/src/") === true
+      ? here("../react/src/SandboxSeamLive.ts")
+      : here("./src/sandbox/SandboxLive.ts");
+  },
+});
 
 export default defineConfig({
+  plugins: [sandboxConditions()],
   resolve: {
     alias: {
       // Resolve workspace packages to source, matching tsconfig `paths`.
@@ -13,8 +34,7 @@ export default defineConfig({
       "#mount": fileURLToPath(new URL("./src/mount/Eager.ts", import.meta.url)),
       // Likewise the real time-travel layer; the empty one is tested directly (`test/effect-ui/TimeTravel.test.ts`).
       "#timeTravel": fileURLToPath(new URL("./src/effect-ui/TimeTravelLive.ts", import.meta.url)),
-      // Likewise the live sandbox controller; the off one is tested directly (`test/sandbox/SandboxOff.test.ts`).
-      "#sandbox": fileURLToPath(new URL("./src/sandbox/SandboxLive.ts", import.meta.url)),
+      // Likewise the live sandbox controller (`sandboxConditions` above); the off one is tested directly (`test/sandbox/SandboxOff.test.ts`).
     },
   },
   test: {

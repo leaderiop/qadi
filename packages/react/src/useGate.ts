@@ -37,7 +37,17 @@ import { useAtomValue } from "@effect/atom-react/Hooks";
 import * as Record from "effect/Record";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import { createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import type { RefObject } from "react";
 import { awaitingSubject, subjectPending } from "./SubjectPending.ts";
 import { KIND_FACTS, reconcile } from "./GateWriter.ts";
@@ -45,6 +55,7 @@ import type { GateWanted, Registered } from "./GateWriter.ts";
 import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
+import type { SandboxOverride, SandboxSeam } from "./SandboxSeam.ts";
 
 /**
  * Whether an outcome is an allow with no binding (non-advisory) obligation left to discharge.
@@ -139,6 +150,16 @@ export interface GateScope {
     question: AskedQuestion,
     subject: AuthSubject | undefined,
   ) => Atom.Atom<DecisionResult>;
+  /**
+   * The sandbox override while one is set, development only (ADR-QD-248).
+   *
+   * A gate then renders this atom set's answer, read from this registry, and still reads the host's
+   * so the host's question stays mounted and leaving asks nothing again. Always `undefined` outside
+   * development, where the provider has no slot.
+   */
+  readonly override: SandboxOverride | undefined;
+  /** The seam the provider's feed hands the island; `undefined` outside development. */
+  readonly sandbox: SandboxSeam | undefined;
 }
 
 /**
@@ -189,6 +210,34 @@ export interface Gates<K extends string> {
  */
 const NOT_YET: DecisionResult = AsyncResult.initial();
 
+/** What an override's group reads before its registry has answered: every question not yet there. */
+const NO_RESULTS: Readonly<Record<string, DecisionResult>> = {};
+
+const noUnsubscribe = (): void => {};
+
+/**
+ * Reads an atom from a registry that is not the context's, or `undefined` while there is none.
+ *
+ * Only a sandbox override reads this way: the library's `useAtomValue` reads the context's registry,
+ * which stays the host's. It is an external-store read of one atom, holds nothing of its own, and
+ * is called on every render so the hook order never depends on whether an override is set.
+ */
+const useRegistryValue = <A>(
+  registry: AtomRegistry.AtomRegistry | undefined,
+  atom: Atom.Atom<A> | undefined,
+): A | undefined => {
+  const subscribe = useCallback(
+    (notify: () => void) =>
+      registry === undefined || atom === undefined ? noUnsubscribe : registry.subscribe(atom, notify),
+    [registry, atom],
+  );
+  const read = useCallback(
+    () => (registry === undefined || atom === undefined ? undefined : registry.get(atom)),
+    [registry, atom],
+  );
+  return useSyncExternalStore(subscribe, read, read);
+};
+
 /** The enclosing scope, or `MissingQadiProviderError` naming `kind` outside a provider. */
 export const useGateScope = (kind: GateKind): GateScope => {
   const scope = useContext(GateScopeContext);
@@ -222,9 +271,19 @@ export const useGates = <K extends string>(
   // A performance hoist, not the source of correctness: the atom set's `decisions`
   // family keys structurally, so a fresh call every render returns the same atom.
   const group = useMemo(() => scope.atoms.decisions(questions), [scope.atoms, questions]);
-  const results = useAtomValue(group);
-  const held = useAtomValue(scope.atoms.subject);
-  const pending = subjectPending(scope.subject, held);
+  // The host's read stays mounted whatever renders, so a sandbox leaves the host's questions answered
+  // and leaving it re-asks none (ADR-QD-248).
+  const hostResults = useAtomValue(group);
+  const hostHeld = useAtomValue(scope.atoms.subject);
+  const over = scope.override;
+  const overGroup = useMemo(() => over?.atoms.decisions(questions), [over, questions]);
+  const overResults = useRegistryValue(over?.registry, overGroup);
+  const overHeld = useRegistryValue(over?.registry, over?.atoms.subject);
+  const results = over === undefined ? hostResults : (overResults ?? NO_RESULTS);
+  const pending =
+    over === undefined
+      ? subjectPending(scope.subject, hostHeld)
+      : subjectPending(over.subject, overHeld);
   // Memoised, so a re-render that changes nothing keeps the record it handed out: a
   // consumer keying an effect on it must not loop while the window lasts.
   const marked = useMemo(

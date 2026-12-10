@@ -44,8 +44,10 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { sandboxSlot as resolvedSandboxSlot } from "#sandbox";
 import type { InitialValues } from "./HydrationEngine.ts";
 import {
   instrumentedWriter,
@@ -63,6 +65,7 @@ import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
 import { makeRegistryOwner } from "./RegistryOwner.ts";
 import type { RegistryOwner } from "./RegistryOwner.ts";
+import type { SandboxOverride, SandboxSlotOf } from "./SandboxSeam.ts";
 import { makeSubjectDecisions } from "./SeededQuestion.ts";
 import { subjectsEqual } from "./SubjectAtom.ts";
 import { GateScopeContext } from "./useGate.ts";
@@ -78,6 +81,17 @@ export interface QadiContextValue {
 }
 
 const QadiContext = createContext<QadiContextValue | null>(null);
+
+/**
+ * The slot a provider builds, chosen by this package's `imports` map: the development-only override slot
+ * under `development`, and none under every other condition (ADR-QD-248, INV-QD-501). This is the one file
+ * that names the specifier, and the binding is annotated with the shared type so no emitted declaration does.
+ */
+const sandboxSlot: SandboxSlotOf = resolvedSandboxSlot;
+
+/** What a provider without a slot subscribes to, and reads. */
+const noListening = (): (() => void) => () => {};
+const noOverride = (): SandboxOverride | undefined => undefined;
 
 /**
  * Reads the enclosing guard context.
@@ -342,6 +356,21 @@ export const QadiProvider = ({
   }
   const subjectDecision = subjectDecisions.current.open;
 
+  // One slot per provider, `undefined` outside development. Building it opens nothing, so a render
+  // React discards leaves nothing behind. The override it holds is an atom set and a registry, never a
+  // decision (ADR-QD-248).
+  const slotRef = useRef<{ readonly slot: ReturnType<SandboxSlotOf> } | undefined>(undefined);
+  const { slot } = (slotRef.current ??= { slot: sandboxSlot() });
+  const override = useSyncExternalStore(
+    slot?.subscribe ?? noListening,
+    slot?.current ?? noOverride,
+    slot?.current ?? noOverride,
+  );
+  // An override ends with the subject it was entered beside: the cleanup runs when the provider's subject
+  // id changes (the same id with other attributes keeps it) and when the provider unmounts.
+  const subjectId = askedSubject?.id;
+  useEffect(() => () => slot?.seam.leave(), [slot, subjectId]);
+
   // Memoised, or every render of the provider gives every consumer a new
   // context value and re-renders the whole guarded subtree.
   const value = useMemo(
@@ -352,8 +381,15 @@ export const QadiProvider = ({
   // What gates read through: the atoms and the once-resolved writer, on a context
   // of their own so the writer never reaches the public `value` above.
   const gateScope = useMemo(
-    () => ({ atoms, writer, subject: askedSubject, subjectDecision }),
-    [atoms, writer, askedSubject, subjectDecision],
+    () => ({
+      atoms,
+      writer,
+      subject: askedSubject,
+      subjectDecision,
+      override,
+      sandbox: slot?.seam,
+    }),
+    [atoms, writer, askedSubject, subjectDecision, override, slot],
   );
 
   return (

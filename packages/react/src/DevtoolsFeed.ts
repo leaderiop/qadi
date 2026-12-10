@@ -42,9 +42,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useContext, useEffect, useMemo } from "react";
 import { useInvalidate } from "./hooks.ts";
 import { useAtomValue, useOptionalQadiContext, useQadiContext } from "./QadiProvider.tsx";
+import { GateScopeContext } from "./useGate.ts";
+import type { SandboxSeam } from "./SandboxSeam.ts";
 import type { QadiAtoms, QadiRuntimeServices } from "./QadiAtoms.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 
@@ -140,6 +142,9 @@ export const useDevtoolsFeed = <
  * it rebuilds when the provider's subject changes, so no record of one subject is
  * shown under the next (ADR-QD-245); a subject with the same id and other attributes
  * keeps the dock.
+ *
+ * `sandbox` is the provider's override seam, and `undefined` outside development: a production
+ * page's feed has no slot for a script to reach (ADR-QD-248, INV-QD-501).
  */
 export interface ProvidedDevtoolsFeed {
   readonly gates: GateRegistry;
@@ -148,6 +153,7 @@ export interface ProvidedDevtoolsFeed {
   readonly questions: () => ReadonlyArray<AskedQuestion>;
   readonly diagnostics: DevtoolsDiagnosticsFeed;
   readonly subjectKey: string | undefined;
+  readonly sandbox: SandboxSeam | undefined;
 }
 
 /** Read in place of a provider's subject atom outside a provider, so the hook order holds. */
@@ -179,11 +185,12 @@ export const useProvidedDevtoolsFeed = (): ProvidedDevtoolsFeed | undefined => {
     [atoms, registry],
   );
   const subjectKey = subject?.id;
+  const sandbox = useContext(GateScopeContext)?.sandbox;
   return useMemo(
     () =>
       atoms === undefined || gates === undefined || diagnostics === undefined
         ? undefined
-        : { gates, onInvalidate, questions: atoms.asked, diagnostics, subjectKey },
-    [atoms, gates, onInvalidate, diagnostics, subjectKey],
+        : { gates, onInvalidate, questions: atoms.asked, diagnostics, subjectKey, sandbox },
+    [atoms, gates, onInvalidate, diagnostics, subjectKey, sandbox],
   );
 };
