@@ -10,6 +10,7 @@ import * as HashMap from "effect/HashMap";
 import * as Stream from "effect/Stream";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_DROPS } from "@qadi/core";
+import type { PortName } from "@qadi/core";
 import { PortFault, dockText, entryKey, sandboxText } from "@qadi/devtools";
 import type { Source } from "@qadi/devtools";
 import { mountDock } from "../support/mountDock.ts";
@@ -156,7 +157,7 @@ describe("a lane entry in the Inspector", () => {
   };
 
   it("opens by its key and reads the SANDBOX tag, then devtools sandbox, the subject, the faults and `operator: this page`", async () => {
-    const dock = await openEntry(originOf({ faults: HashMap.make(["AttributeResolver", PortFault.Fail()]) }));
+    const dock = await openEntry(originOf({ faults: HashMap.fromIterable<PortName, PortFault>([["AttributeResolver", PortFault.Fail()]]) }));
 
     const origin = dock.root.querySelector("[data-testid=qadi-inspector-origin]");
     expect(origin?.querySelector(".qd-tag")?.textContent).toBe("SANDBOX");

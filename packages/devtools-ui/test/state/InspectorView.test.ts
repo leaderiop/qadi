@@ -6,6 +6,7 @@ import type { SubView } from "../../src/state/InspectorView.ts";
 import { deniedRecord } from "../support/denials.ts";
 import { decisionRecord, failedRecord, obligationRecord } from "../support/records.ts";
 import { originOf } from "../support/laneEntries.ts";
+import type { PortName } from "@qadi/core";
 import { PortFault } from "@qadi/devtools";
 import * as HashMap from "effect/HashMap";
 
@@ -133,7 +134,7 @@ describe("a sandbox lane entry's sub-views and origin line (BEH-QD-1035, INV-QD-
   });
 
   it("reads the SANDBOX tag, then `devtools sandbox · as {candidate phrase} · {fault phrases} · operator: {operator}`", () => {
-    const origin = originOf({ faults: HashMap.make(["AttributeResolver", PortFault.Fail()]), operator: "staging-tab" });
+    const origin = originOf({ faults: HashMap.fromIterable<PortName, PortFault>([["AttributeResolver", PortFault.Fail()]]), operator: "staging-tab" });
     expect(originLineOf(origin)).toEqual({
       tag: "SANDBOX",
       text: "devtools sandbox · as any subject holding role editor · AttributeResolver fails · operator: staging-tab",

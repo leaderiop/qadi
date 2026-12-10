@@ -9,6 +9,7 @@ import * as Duration from "effect/Duration";
 import * as HashMap from "effect/HashMap";
 import * as Result from "effect/Result";
 import { encodeSinkRecordString } from "@qadi/core";
+import type { PortName } from "@qadi/core";
 import { PortFault } from "../../src/model/PortFaults.ts";
 import { erasedText, rawRecordJson } from "../../src/model/RawRecord.ts";
 import { Hold } from "../../src/model/SandboxHolds.ts";
@@ -45,10 +46,10 @@ describe("rawRecordJson (BEH-QD-985, INV-QD-487, ADR-QD-246)", () => {
 describe("rawRecordJson of a sandbox lane entry (BEH-QD-1035, INV-QD-487, ADR-QD-248)", () => {
   const origin = new SandboxOrigin({
     subjectPhrase: "any subject holding role editor",
-    faults: HashMap.make(
+    faults: HashMap.fromIterable<PortName, PortFault>([
       ["RelationshipResolver", PortFault.Slow({ by: Duration.millis(250) })],
       ["AttributeResolver", PortFault.Fail()],
-    ),
+    ]),
     holds: HashMap.make(["question-b", Hold.Rechecking()], ["question-a", Hold.Pending()]),
     activatedAt: 1234,
     operator: "this page",

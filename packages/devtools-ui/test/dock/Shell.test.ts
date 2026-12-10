@@ -10,6 +10,7 @@ import type { DroppedRecords } from "@qadi/core";
 import { makeExternalStore, noFilters } from "@qadi/devtools";
 import type { Filters, Source } from "@qadi/devtools";
 import { Dock } from "../../src/dock/Shell.tsx";
+import { makeLaneSession } from "../../src/state/LaneView.ts";
 import { mountDevtools } from "../../src/MountDevtools.ts";
 import { PREFERENCES_KEY } from "../../src/Preferences.ts";
 import { makeChangesSession } from "../../src/state/ChangesSession.ts";
@@ -574,6 +575,7 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
       host.remove();
     });
     const grid = Effect.runSync(makeGridSession(dock.model.timeline, makeExternalStore<Filters>(noFilters)).pipe(Scope.provide(scope)));
+    const lane = Effect.runSync(makeLaneSession(dock.model.sandboxLane).pipe(Scope.provide(scope)));
     const points = Effect.runSync(makePointsSession().pipe(Scope.provide(scope)));
     const changes = Effect.runSync(makeChangesSession(dock.model, points).pipe(Scope.provide(scope)));
     const exporter = Effect.runSync(makeTestExportSession({ catalog: () => undefined, declared: () => undefined }).pipe(Scope.provide(scope)));
@@ -582,6 +584,7 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
       react.render(
         createElement(Dock, {
           grid,
+          lane,
           points,
           changes,
           exporter,

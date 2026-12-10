@@ -39,3 +39,5 @@
   `packages/devtools-ui/test/dock/LaneLog.test.ts:159`, `packages/devtools-ui/test/state/InspectorView.test.ts:136` and `packages/devtools/test/model/RawRecord.test.ts:48`
   build a `FaultSet` from a `HashMap<string, ...>` (the key type is the closed port-name union), and `packages/devtools-ui/test/dock/Shell.test.ts:583` renders
   `Dock` without the `lane` prop plan 27 made required. A later plan (or plan 36's gate run) must fix them; they are type errors only, the suites pass.
+  status: resolved
+  **Fixed by plan 29 (first task):** the three `FaultSet`s are built with `HashMap.fromIterable<PortName, PortFault>` and `Shell.test.ts` passes a `makeLaneSession(dock.model.sandboxLane)` lane; no assertion changed, `pnpm exec tsc -p tsconfig.test.json` exits 0.
