@@ -4,14 +4,15 @@
  * candidate, remedies only where the model holds a plan, and the sentences a run's end and a withdrawal owe.
  */
 import { describe, expect, it } from "vitest";
-import { WhoCanState, dockText, matrixText, whoCanText } from "@qadi/devtools";
+import * as HashMap from "effect/HashMap";
+import { FAILURE_IS_NOT_A_DENIAL, MatrixCell, PortFault, WhoCan, WhoCanState, dockText, faultsText, matrixText, whoCanText } from "@qadi/devtools";
 import type { CapturedAnswers } from "@qadi/devtools";
 import { DetailBody } from "../../src/state/MatrixGrid.ts";
 import { actionAt, resourceAt, toggleRow, whoCanAnnouncement, whoCanLayout, withdrawalAnnouncement } from "../../src/state/WhoCanView.ts";
 import type { OpenRows, RemedyReaders, WhoCanSnapshot } from "../../src/state/WhoCanView.ts";
 import { snapshotOf } from "../support/matrixSnapshot.ts";
 import { answerOf, heldAnswer, whoCanSnapshot } from "../support/whoCanSnapshot.ts";
-import { doc1 } from "../support/matrixGrid.ts";
+import { aliceCandidate, doc1 } from "../support/matrixGrid.ts";
 
 const none: RemedyReaders = { plan: () => undefined, held: () => undefined };
 const ready: WhoCanSnapshot["plan"] = { _tag: "Ready", candidates: 3, evaluations: 3, causesIO: false, ports: 0, maxPortCalls: 0 };
@@ -61,6 +62,25 @@ describe("the run row", () => {
   });
 });
 
+describe("a plan that cannot run (WR-B-06)", () => {
+  const tooLarge: WhoCanSnapshot["plan"] = { _tag: "TooLarge", candidates: 300, bound: 200 };
+  const refused: WhoCanSnapshot["plan"] = { _tag: "Refused", reason: { _tag: "LiveWithoutPorts", reason: "The host gave no ports" } };
+
+  it("says a refused plan in the refusal's own words, in warn, and holds the run button disabled and described by the plan", () => {
+    const { run } = layoutOf({ plan: refused });
+    expect(run.plan).toEqual({ text: whoCanText.refused({ reason: { _tag: "LiveWithoutPorts", reason: "The host gave no ports" } }), warn: true });
+    expect(run.plan.text).toBe("The host gave no ports.");
+    expect(run.run).toEqual({ text: dockText.whoCan.run(false), disabled: true, describedBy: "plan" });
+  });
+
+  it("holds the run button disabled for a question that is too large, and for none that is not ready", () => {
+    expect(layoutOf({ plan: tooLarge }).run.run).toEqual({ text: dockText.whoCan.run(false), disabled: true, describedBy: "plan" });
+    expect(layoutOf({ plan: undefined }).run.run.disabled).toBe(true);
+    expect(layoutOf({ plan: { _tag: "NotReady", missing: ["candidate"] } }).run.run.disabled).toBe(true);
+    expect(layoutOf({ plan: ready }).run.run.disabled).toBe(false);
+  });
+});
+
 describe("the result", () => {
   const head = (change: Partial<WhoCanSnapshot> = {}, opened: OpenRows = noneOpen, readers = none) => {
     const layout = layoutOf({ state: heldAnswer(), ...change }, opened, readers);
@@ -106,6 +126,67 @@ describe("the result", () => {
     const [allowed, denied, failed] = head({ state: heldAnswer(answer) }).lists;
     expect([allowed?.empty, denied?.empty, failed?.empty]).toEqual([whoCanText.emptyAllowed(answer), whoCanText.emptyDenied, whoCanText.emptyFailed]);
     expect([allowed?.rows.length, denied?.rows.length, failed?.rows.length]).toEqual([0, 0, 0]);
+  });
+});
+
+describe("a result that holds failures, a stop or a fault (WR-B-06, INV-QD-499)", () => {
+  const failedRow = WhoCan.Failed({ candidate: aliceCandidate, error: { _tag: "AttributeResolveError" } });
+  const withFailure = answerOf({ failed: [failedRow, WhoCan.NotCaptured({ candidate: aliceCandidate, port: "AttributeResolver" })] });
+  const headOf = (state: WhoCanSnapshot["state"], opened: OpenRows = noneOpen) => {
+    const { head } = whoCanLayout(whoCanSnapshot({ state }), snapshotOf(), opened, none);
+    if (head === undefined) throw new Error("expected a result");
+    return head;
+  };
+
+  it("says that candidates could not be answered, that a failure is not a denial, and warns", () => {
+    const { lines } = headOf(heldAnswer(withFailure));
+    expect(lines).toContainEqual({ text: whoCanText.failureLine(withFailure), warn: true });
+    expect(whoCanText.failureLine(withFailure)).toBe("2 candidates could not be answered. A failure is not a denial.");
+  });
+
+  it("says nothing of a failure when none failed", () => {
+    const { lines } = headOf(heldAnswer(answerOf({ failed: [] })));
+    expect(lines.map(({ text }) => text)).not.toContain(whoCanText.failureLine(answerOf({ failed: [] })));
+    expect(lines.every(({ text }) => !text.includes("could not be answered"))).toBe(true);
+  });
+
+  it("discloses a Failed row with the model's sentence and the note that a failure is not a denial, and a missed one as not captured", () => {
+    const [, , failed] = headOf(heldAnswer(withFailure), new Set(withFailure.failed.map(({ candidate }) => candidate))).lists;
+    const [failedBody, missedBody] = failed?.rows.map((row) => row.body) ?? [];
+    expect(failedBody?._tag).toBe("Failed");
+    expect(DetailBody.$is("Failed")(failedBody) ? [failedBody.sentence, failedBody.note] : []).toEqual([
+      matrixText.cellName({ candidate: aliceCandidate, action: "edit", cell: MatrixCell.Failed({ error: { _tag: "AttributeResolveError" } }) }),
+      FAILURE_IS_NOT_A_DENIAL,
+    ]);
+    expect(missedBody?._tag).toBe("NotCaptured");
+  });
+
+  it("marks a Failed row unanswered, in the warn treatment, and offers it no remedies", () => {
+    const [, , failed] = headOf(heldAnswer(withFailure), new Set(withFailure.failed.map(({ candidate }) => candidate))).lists;
+    expect(failed?.rows.map((row) => [row.tone, row.unanswered, row.remedies])).toEqual([["error", true, undefined], ["error", true, undefined]]);
+  });
+
+  it("heads each list as partial after a stop, and not otherwise", () => {
+    const answer = answerOf();
+    const stopped = headOf(WhoCanState.Held({ answer, stale: [], partial: { of: 9 } }));
+    expect(stopped.lists.map(({ heading }) => heading)).toEqual([
+      whoCanText.allowedHeading(answer, true),
+      whoCanText.deniedHeading(answer, true),
+      whoCanText.failedHeading(answer, true),
+    ]);
+    expect(stopped.lists.every(({ heading }) => heading.endsWith(", partial"))).toBe(true);
+    expect(headOf(heldAnswer(answer)).lists.some(({ heading }) => heading.includes("partial"))).toBe(false);
+  });
+
+  it("states the faults the answer was measured under, from the answer and not from what is armed now", () => {
+    const faults = HashMap.fromIterable([["AttributeResolver", PortFault.Fail()]] as const);
+    const answer = answerOf({ measured: { ...answerOf().measured, faults } });
+    expect(headOf(heldAnswer(answer)).lines[0]).toEqual({ text: faultsText.underFaults(faults), warn: true });
+  });
+
+  it("holds exactly the measured-under line for an answer with no faults, no failure and nothing stale", () => {
+    const answer = answerOf({ failed: [] });
+    expect(headOf(heldAnswer(answer)).lines).toEqual([{ text: matrixText.measuredUnder(answer.measured), warn: false }]);
   });
 });
 
