@@ -27,8 +27,9 @@
  * keeps a watcher on each of them in the override's scope, and answers the query's own refetch of one with what the host
  * last answered, so a leave finds them as they were whatever the sandbox's duration (WR-C-03, BEH-QD-1034).
  *
- * `build` is the sentinel `qadi-sandbox-live`: a value a minifier keeps in a development build and no production
- * build holds, so the bundle checks and gate 14 find a live seam where none belongs.
+ * `build` is the sentinel `qadi-sandbox-live:effect-ui`, carried on the override service the layer provides, so it is
+ * reached from the live seam's own code path: a minifier keeps it in a development build and no production build holds
+ * it, and the example bundle scans and gate 14 find a live seam where none belongs (IN-C-04).
  */
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -63,7 +64,7 @@ import type {
 import { onRealSubjectChange, realSubjectState, setSandboxSubject } from "./Subject.ts";
 
 /** Which module this is. */
-export const build: SandboxSeamBuild = "qadi-sandbox-live";
+export const build: SandboxSeamBuild = "qadi-sandbox-live:effect-ui";
 
 /** What a fetch of a decision runs in: the query's cache and its own service, which a watcher of the entry needs. */
 type QueryContext = Context.Context<Query.Cache | QadiDecision>;
@@ -292,7 +293,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
           }),
       );
 
-      return { current: () => active?.override, track, remember, hostAnswer };
+      return { build, current: () => active?.override, track, remember, hostAnswer };
     }),
   );
 

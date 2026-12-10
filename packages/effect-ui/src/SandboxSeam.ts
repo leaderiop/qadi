@@ -89,6 +89,8 @@ export interface SandboxOverride {
 
 /** What the override service holds: the override now set, or `undefined`. */
 export interface SandboxOverridesShape {
+  /** The live module's marker, carried here so a bundle that holds the live service holds the marker (IN-C-04). */
+  readonly build: SandboxSeamBuild;
   readonly current: () => SandboxOverride | undefined;
   /**
    * Tells the seam the fetcher is deciding `args` under the override, with the context it was asked through (the query's cache
@@ -117,8 +119,13 @@ export class SandboxOverrides extends Context.Service<SandboxOverrides, SandboxO
   "qadi/effect-ui/SandboxOverrides",
 ) {}
 
-/** Which module made a seam: `"off"` outside development, the live module's own marker under it. */
-export type SandboxSeamBuild = "off" | "qadi-sandbox-live";
+/**
+ * Which module made a seam: `"off"` outside development, the live module's own marker under it.
+ *
+ * The live marker names this binding and keeps `qadi-sandbox-live` as its prefix, so every scan for the island's own marker
+ * finds it too, and a scan that wants this binding's seam looks for the whole of it.
+ */
+export type SandboxSeamBuild = "off" | "qadi-sandbox-live:effect-ui";
 
 /** The function both modules export for `decisionLayer`: registers a seam for `gates` and the service, or nothing. */
 export type SandboxSeamLayerOf = (gates: GateRegistry) => Layer.Layer<never, never, AtomRegistry.AtomRegistry>;

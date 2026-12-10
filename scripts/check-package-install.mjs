@@ -1017,6 +1017,9 @@ try {
 const SENTINEL = "qadi-dock-renderer";
 // The one value the live sandbox controller carries; the default conditions' closure must hold none (ADR-QD-248, T-126-14).
 const SANDBOX_SENTINEL = "qadi-sandbox-live";
+// Each binding's own live module carries its own marker, with the island's as its prefix (IN-C-04).
+const REACT_SANDBOX_SENTINEL = `${SANDBOX_SENTINEL}:react`;
+const EFFECT_UI_SANDBOX_SENTINEL = `${SANDBOX_SENTINEL}:effect-ui`;
 // The banner host's file in the packed island: only the live sandbox module imports it, so no default static closure holds it.
 const BANNER_HOST_FILE = "lib/banner/BannerHost.js";
 
@@ -1479,8 +1482,8 @@ process.exit(0);
         if (loads(off) !== "SandboxSeamOff.js" || off.build !== "off" || off.slot !== "none") {
           fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)} and slot ${JSON.stringify(off.slot)}, wanted SandboxSeamOff.js alone, build "off" and no slot`);
         }
-        if (loads(live) !== "SandboxSeamLive.js" || live.build !== SANDBOX_SENTINEL || live.slot !== "slot") {
-          fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)} and slot ${JSON.stringify(live.slot)}, wanted SandboxSeamLive.js alone, build "${SANDBOX_SENTINEL}" and a slot`);
+        if (loads(live) !== "SandboxSeamLive.js" || live.build !== REACT_SANDBOX_SENTINEL || live.slot !== "slot") {
+          fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)} and slot ${JSON.stringify(live.slot)}, wanted SandboxSeamLive.js alone, build "${REACT_SANDBOX_SENTINEL}" and a slot`);
         }
         if (loads(off) === "SandboxSeamOff.js" && loads(live) === "SandboxSeamLive.js" && off.slot === "none" && live.slot === "slot") {
           console.log(`react sandbox: the default conditions load SandboxSeamOff.js and answer no slot, --conditions=development loads SandboxSeamLive.js and carries the sentinel; ${seen.size} file(s) in the static closure of ${entries.length} entry point(s) hold no sentinel`);
@@ -1581,10 +1584,10 @@ process.exit(0);
         if (loads(off) !== "SandboxSeamOff.js" || off.build !== "off" || off.seam !== "none" || off.layer !== "function") {
           fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)} and seam ${JSON.stringify(off.seam)}, wanted SandboxSeamOff.js alone, build "off" and no seam from sandboxSeamOf`);
         }
-        if (loads(live) !== "SandboxSeamLive.js" || live.build !== SANDBOX_SENTINEL || live.seam !== "none" || live.layer !== "function") {
-          fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)}, wanted SandboxSeamLive.js alone and build "${SANDBOX_SENTINEL}"`);
+        if (loads(live) !== "SandboxSeamLive.js" || live.build !== EFFECT_UI_SANDBOX_SENTINEL || live.seam !== "none" || live.layer !== "function") {
+          fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)}, wanted SandboxSeamLive.js alone and build "${EFFECT_UI_SANDBOX_SENTINEL}"`);
         }
-        if (loads(off) === "SandboxSeamOff.js" && loads(live) === "SandboxSeamLive.js" && off.seam === "none" && live.build === SANDBOX_SENTINEL) {
+        if (loads(off) === "SandboxSeamOff.js" && loads(live) === "SandboxSeamLive.js" && off.seam === "none" && live.build === EFFECT_UI_SANDBOX_SENTINEL) {
           console.log(`effect-ui sandbox: the default conditions load SandboxSeamOff.js and sandboxSeamOf answers undefined, --conditions=development loads SandboxSeamLive.js and carries the sentinel; ${seen.size} file(s) in the static closure of ${entries.length} entry point(s) hold no sentinel`);
         }
       } catch (error) {

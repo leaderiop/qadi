@@ -8,8 +8,9 @@
  * registry, and the atom set is built new, so a seed of the real subject is never read for the sandbox subject
  * (T-126-16).
  *
- * `build` is the sentinel `qadi-sandbox-live`: a value a minifier keeps in a development build and no production
- * build holds, so the bundle checks and gate 14 find a live slot where none belongs. The state is the closure of
+ * `build` is the sentinel `qadi-sandbox-live:react`, carried on the slot this module makes, so it is reached from the live
+ * slot's own code path: a minifier keeps it in a development build and no production build holds it, and the example
+ * bundle scans and gate 14 find a live slot where none belongs (IN-C-04). The state is the closure of
  * one slot, never the module's, so two providers hold two overrides.
  */
 import * as Deferred from "effect/Deferred";

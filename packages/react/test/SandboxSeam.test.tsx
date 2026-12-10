@@ -19,6 +19,7 @@ import { act, render, screen } from "@testing-library/react";
 import { Component, StrictMode, Suspense } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { build as liveBuild, sandboxSlot } from "../src/SandboxSeamLive.ts";
 import { Can, QadiProvider, makeQadiAtoms, useDecisionSuspense, useProvidedDevtoolsFeed, useQadiContext } from "../src/index.ts";
 import type { ProvidedDevtoolsFeed } from "../src/index.ts";
 import { settle } from "./support/settle.ts";
@@ -744,5 +745,13 @@ describe("a suspending read under an override that answers late", () => {
     });
     expect(screen.getByText("Allow")).toBeDefined();
     expect(slow.asks.count).toBe(1);
+  });
+});
+
+describe("the live slot's marker", () => {
+  it("is carried on the slot the live module makes, and names this binding", () => {
+    const slot = sandboxSlot(() => undefined);
+    expect(slot?.build).toBe(liveBuild);
+    expect(slot?.build).toBe("qadi-sandbox-live:react");
   });
 });

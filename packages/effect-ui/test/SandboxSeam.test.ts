@@ -42,7 +42,8 @@ import { localEvaluation, remoteEvaluation } from "../src/Evaluation.ts";
 import type { DecisionEvaluation } from "../src/Evaluation.ts";
 import { Can } from "../src/Gates.ts";
 import { sandboxSeamOf } from "../src/SandboxReach.ts";
-import { SandboxKeyUnavailable } from "../src/SandboxSeam.ts";
+import { SandboxKeyUnavailable, SandboxOverrides } from "../src/SandboxSeam.ts";
+import { build as liveBuild, sandboxSeamLayer } from "../src/SandboxSeamLive.ts";
 import { SetSubject, currentSubjectState, realSubjectState, subjectInitialValue } from "../src/Subject.ts";
 import type { SubjectState } from "../src/Subject.ts";
 import { clientFor, serve } from "./fixtures/CountingRoute.ts";
@@ -765,3 +766,14 @@ describe("the key an entry is minted under", () => {
   );
 });
 
+describe("the live seam's marker", () => {
+  it.effect("is carried on the override service the live layer provides, and names this binding", () =>
+    Effect.gen(function* () {
+      const overrides = yield* SandboxOverrides.pipe(
+        Effect.provide(sandboxSeamLayer(makeGateRegistry()).pipe(Layer.provideMerge(AtomRegistry.layer))),
+      );
+      assert.strictEqual(overrides.build, liveBuild);
+      assert.strictEqual(overrides.build, "qadi-sandbox-live:effect-ui");
+    }),
+  );
+});
