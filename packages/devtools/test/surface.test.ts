@@ -104,6 +104,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "announcesStop",
   "applyFilters",
   "callsOf",
+  "candidateKeyOf",
   "candidateSubjectOf",
   "candidatesOf",
   "catalogueOf",

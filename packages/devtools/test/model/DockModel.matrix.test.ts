@@ -6,8 +6,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { makeDockModel } from "../../src/model/DockModel.ts";
-import { CandidateSubject } from "../../src/model/Candidates.ts";
-import { candidateKeyOf, EMPTY_DRAFT } from "../../src/model/MatrixSession.ts";
+import { CandidateSubject, candidateKeyOf } from "../../src/model/Candidates.ts";
+import { EMPTY_DRAFT } from "../../src/model/MatrixSession.ts";
 import { matrixText } from "../../src/model/MatrixText.ts";
 import { editCatalogue, untilMatrix } from "../matrixFixtures.ts";
 

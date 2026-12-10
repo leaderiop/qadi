@@ -8,6 +8,7 @@
  */
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import { fromRoles, makeSubject } from "@qadi/core";
 import type { AuthSubject, Role } from "@qadi/core";
@@ -20,8 +21,15 @@ export type CandidateSubject = Data.TaggedEnum<{
   Role: { readonly role: Role };
   /** A subject with no role. */
   NoRole: {};
-  /** A subject the viewer wrote in the Simulator's subject form. */
-  Typed: { readonly subject: AuthSubject };
+  /**
+   * A subject the viewer wrote in the Simulator's subject form.
+   *
+   * `ordinal` is set by `candidatesOf` on a typed subject that shares its id with an earlier one: the position among
+   * the typed subjects of that id (1 for the second, 2 for the third), so two typed subjects that differ in roles,
+   * permissions or attributes are two keys. The first of an id has none, so a key is the same as it was before there was a
+   * second (WR-B-04).
+   */
+  Typed: { readonly subject: AuthSubject; readonly ordinal?: number | undefined };
   /** A real subject the host supplied, which exists only under the who-can grant. */
   Directory: { readonly subject: AuthSubject; readonly seenInLog: boolean };
 }>;
@@ -78,6 +86,16 @@ export const subjectOf: (candidate: CandidateSubject) => AuthSubject = Match.typ
   }),
 );
 
+/**
+ * The key a candidate is switched off, looked up and keyed by: its tag and its subject's id, and for a typed subject that
+ * repeats an earlier one's id the ordinal `candidatesOf` gave it, so a typed and a directory subject sharing an id are two
+ * keys and so are two typed subjects sharing one (WR-B-04).
+ */
+export const candidateKeyOf = (candidate: CandidateSubject): string =>
+  candidate._tag === "Typed" && candidate.ordinal !== undefined
+    ? `Typed:${subjectOf(candidate).id}#${String(candidate.ordinal)}`
+    : `${candidate._tag}:${subjectOf(candidate).id}`;
+
 /** What the candidates are made of. */
 export interface CandidateParts {
   readonly catalogue?: Catalogue | undefined;
@@ -92,9 +110,9 @@ export interface CandidateParts {
  * then the directory's subjects in list order, at most {@link CANDIDATE_BOUND} of them.
  *
  * No role is a candidate when the catalogue declares a role, and a set with no role, typed or directory subject is
- * empty. A directory id the list repeats keeps its first entry, and a typed and a directory subject with one id are two
- * candidates, never merged. Every input entry is a candidate or counted in `omitted`: what the bound cuts, each repeated
- * directory id, and what the directory read itself left out.
+ * empty. A directory id the list repeats keeps its first entry, a typed subject equal to an earlier one (`Equal.equals` on the
+ * whole subject) is that candidate once, and a typed and a directory subject with one id are two candidates, never merged. Every input entry is a candidate or counted in `omitted`: what the bound cuts, each repeated
+ * directory id, each repeated typed subject, and what the directory read itself left out.
  */
 export const candidatesOf = (parts: CandidateParts): CandidateSet => {
   const roles = parts.catalogue?.roles ?? [];
@@ -106,14 +124,26 @@ export const candidatesOf = (parts: CandidateParts): CandidateSet => {
   for (const subject of loaded?.subjects ?? []) if (!first.has(subject.id)) first.set(subject.id, subject);
   const repeated = (loaded?.subjects.length ?? 0) - first.size;
 
+  // A typed subject equal to an earlier one (the same id, roles, permissions and attributes) is the same candidate, counted in `omitted`;
+  // one that shares an id and differs is another, told apart by its ordinal among that id's typed subjects.
+  const typed: Array<CandidateSubject> = [];
+  const perId = new Map<string, Array<AuthSubject>>();
+  for (const subject of parts.typed ?? []) {
+    const same = perId.get(subject.id) ?? [];
+    if (same.some((held) => Equal.equals(held, subject))) continue;
+    typed.push(CandidateSubject.Typed(same.length === 0 ? { subject } : { subject, ordinal: same.length }));
+    perId.set(subject.id, [...same, subject]);
+  }
+  const duplicated = (parts.typed?.length ?? 0) - typed.length;
+
   const everyone: ReadonlyArray<CandidateSubject> = [
     ...roles.map((role) => CandidateSubject.Role({ role })),
     ...(roles.length === 0 ? [] : [CandidateSubject.NoRole()]),
-    ...(parts.typed ?? []).map((subject) => CandidateSubject.Typed({ subject })),
+    ...typed,
     ...[...first.values()].map((subject) => CandidateSubject.Directory({ subject, seenInLog: seen(subject.id) })),
   ];
   const candidates = everyone.slice(0, CANDIDATE_BOUND);
-  return { candidates, omitted: everyone.length - candidates.length + repeated + (loaded?.omitted ?? 0) };
+  return { candidates, omitted: everyone.length - candidates.length + repeated + duplicated + (loaded?.omitted ?? 0) };
 };
 
 /**

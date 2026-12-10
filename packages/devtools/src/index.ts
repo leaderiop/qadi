@@ -31,6 +31,7 @@ export {
   CANDIDATE_BOUND,
   CandidateSubject,
   DirectoryState,
+  candidateKeyOf,
   subjectOf as candidateSubjectOf,
   candidatesOf,
 } from "./model/Candidates.ts";

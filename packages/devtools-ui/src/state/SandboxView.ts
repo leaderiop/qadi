@@ -17,7 +17,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { makeSubject } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
-import { CandidateSubject, Hold, candidateSubjectOf, dockText, displayOfGateState, faultsText, listHolds, matrixText, sandboxText } from "@qadi/devtools";
+import { CandidateSubject, Hold, candidateKeyOf, candidateSubjectOf, dockText, displayOfGateState, faultsText, listHolds, matrixText, sandboxText } from "@qadi/devtools";
 import type { CapturedAnswers, DirectoryState, GateGroup, Holds, PinRow, SandboxSource } from "@qadi/devtools";
 import type { SandboxRefusal, SandboxState, SandboxYourselfRefusal } from "../sandbox/Sandbox.ts";
 import type { MatrixSnapshot } from "./AccessView.ts";
@@ -241,7 +241,7 @@ const modeNow = (input: SandboxViewInput): DecideMode => {
 };
 
 /** A subject's identity as the select compares it: its kind, its id and the pin it came from. */
-const choiceKeyOf = ({ candidate, pin }: SubjectChoice): string => `${candidate._tag}:${String(candidateSubjectOf(candidate).id)}:${pin ?? ""}`;
+const choiceKeyOf = ({ candidate, pin }: SubjectChoice): string => `${candidateKeyOf(candidate)}:${pin ?? ""}`;
 
 const optionsOf = (id: SubjectGroupId, choices: ReadonlyArray<SubjectChoice>): ReadonlyArray<SubjectOption> =>
   choices.map((choice, at) => ({

@@ -166,20 +166,20 @@ describe("a cell is worded by its state, and a failure or a miss is never a deni
   });
 
   it("says a failed cell in the model's sentence with the note that a failure is not a denial, and a miss as the not-captured sentence", async () => {
-    const failed = await drawGrid(mixed, { axis: "actions", candidate: "any subject holding role reader", column: "read", action: "read", resource: "id:doc-1" });
+    const failed = await drawGrid(mixed, { axis: "actions", candidate: "Role:role:reader", column: "read", action: "read", resource: "id:doc-1" });
     expect(failed.querySelector("[data-testid=qadi-matrix-failed] .qd-ink--error")?.textContent).toBe(
       "any subject holding role reader, read: could not be answered, AttributeResolveError failed.",
     );
     expect(failed.querySelector("[data-testid=qadi-matrix-failed] .qd-muted")?.textContent).toMatch(/not a denial/i);
     expect(failed.querySelector("[data-verdict]")).toBeNull();
 
-    const missed = await drawGrid(mixed, { axis: "actions", candidate: "alice (typed)", column: "edit", action: "edit", resource: "id:doc-1" });
+    const missed = await drawGrid(mixed, { axis: "actions", candidate: "Typed:alice", column: "edit", action: "edit", resource: "id:doc-1" });
     expect(missed.querySelector("[data-testid=qadi-matrix-not-captured]")?.textContent).toBe(matrixText.detail.notCaptured("AttributeResolver"));
     expect(missed.querySelector("[data-testid=qadi-matrix-not-captured]")?.className).toContain("qd-ink--error");
   });
 
   it("explains an allow with its obligation through the Simulator's own components", async () => {
-    const host = await drawGrid(mixed, { axis: "actions", candidate: "any subject holding role editor", column: "read", action: "read", resource: "id:doc-1" });
+    const host = await drawGrid(mixed, { axis: "actions", candidate: "Role:role:editor", column: "read", action: "read", resource: "id:doc-1" });
     expect(host.querySelector("[data-verdict]")?.getAttribute("data-verdict")).toBe("Allow");
     expect(host.querySelector("[data-testid=qadi-fields]")).not.toBeNull();
     expect(host.querySelector("[data-testid=qadi-simulator-obligations]")).not.toBeNull();
@@ -373,8 +373,8 @@ describe("the grid is one tab stop, and its keys move the roving cell (BEH-QD-10
     }
 
     expect(selected.map(({ candidate, column }) => [candidate, column])).toEqual([
-      ["any subject holding role editor", "read"],
-      ["any subject holding role reader", "edit"],
+      ["Role:role:editor", "read"],
+      ["Role:role:reader", "edit"],
     ]);
   });
 

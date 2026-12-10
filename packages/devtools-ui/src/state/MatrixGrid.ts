@@ -14,7 +14,7 @@ import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import { Decided } from "@qadi/core";
 import type { Decision, Policy, Resource } from "@qadi/core";
-import { FAILURE_IS_NOT_A_DENIAL, dockText, fieldsBySubjects, matrixText, policyLabel, readOutcome, subjectsByActions, verdictOfOutcome } from "@qadi/devtools";
+import { FAILURE_IS_NOT_A_DENIAL, candidateKeyOf, dockText, fieldsBySubjects, matrixText, policyLabel, readOutcome, subjectsByActions, verdictOfOutcome } from "@qadi/devtools";
 import type { CandidateSubject, CapturedAnswers, FieldCell, GridCell, MatrixEntry, MatrixResult, RecordOutcome, Verdict } from "@qadi/devtools";
 import type { Tone } from "./VerdictTreatment.ts";
 import { resourceText } from "./Words.ts";
@@ -104,7 +104,7 @@ export const matrixGridKey = (shape: GridShape, at: GridPosition, event: MatrixK
 export type MatrixAxis = "actions" | "fields";
 
 /**
- * What names a cell: its candidate (the phrase the dock gives it), its column, the action it answers and its resource.
+ * What names a cell: its candidate (the model's key for it), its column, the action it answers and its resource.
  *
  * Never a position, so a matrix re-run with its candidates in another order keeps the same cell selected. On the actions
  * axis the column is the action; on the fields axis it is the field, and the action is the one the grid is read under.
@@ -123,8 +123,11 @@ export const resourceKeyOf = (resource: Resource): string => {
   return typeof id === "string" ? `id:${id}` : `keys:${Object.keys(resource).sort().join(",")}`;
 };
 
-/** The one phrase for a candidate: what it is keyed and headed by. */
-export const candidateKeyOf = (candidate: CandidateSubject): string => matrixText.candidate(candidate);
+/**
+ * A candidate's key is the model's: its tag and its id, and for a typed subject that shares an id the ordinal that tells it from the
+ * other, so two such candidates are two rows and two cells, never one (WR-B-04). The row is headed by the candidate's phrase.
+ */
+export { candidateKeyOf };
 
 /** Whether two selections name the same cell. */
 export const sameCell = (a: CellKey | undefined, b: CellKey | undefined): boolean =>
@@ -297,7 +300,7 @@ const axesViewOf = (result: MatrixResult, axes: MatrixAxes): AxesView => {
 
 const rowOf = (candidate: CandidateSubject, cells: ReadonlyArray<GridCellView>): GridRowView => ({
   key: candidateKeyOf(candidate),
-  header: candidateKeyOf(candidate),
+  header: matrixText.candidate(candidate),
   seenInLog: candidate._tag === "Directory" && candidate.seenInLog ? matrixText.seenInLog : undefined,
   cells,
 });

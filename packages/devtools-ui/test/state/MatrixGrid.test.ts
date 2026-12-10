@@ -3,7 +3,8 @@
  * a selected cell, what the pane reads, and the tone of a failure. Nothing here renders.
  */
 import { describe, expect, it } from "vitest";
-import { dockText, matrixText } from "@qadi/devtools";
+import { makeSubject } from "@qadi/core";
+import { CandidateSubject, dockText, matrixText } from "@qadi/devtools";
 import type { CapturedAnswers } from "@qadi/devtools";
 import {
   INITIAL_AXES,
@@ -107,14 +108,14 @@ describe("a selection is keyed by candidate, column and resource, never by a pos
   it("names a cell by its candidate's phrase, its action column and its resource", () => {
     expect(cell?.key).toEqual({
       axis: "actions",
-      candidate: "any subject holding role reader",
+      candidate: "Role:role:reader",
       column: "edit",
       action: "edit",
       resource: "id:doc-1",
     });
     expect(resourceKeyOf({ id: "doc-1" })).toBe("id:doc-1");
     expect(resourceKeyOf({ b: 1, a: 2 })).toBe("keys:a,b");
-    expect(candidateKeyOf(readerCandidate)).toBe(matrixText.candidate(readerCandidate));
+    expect(candidateKeyOf(readerCandidate)).toBe("Role:role:reader");
   });
 
   it("holds the same cell when the run is re-held with its candidates in the other order", () => {
@@ -273,5 +274,30 @@ describe("the pane reads the held decision and seeds the Simulator from the cell
       resource: doc1,
       source: "Fixtures",
     });
+  });
+});
+
+describe("two typed subjects that share an id are two rows and two cells (WR-B-04)", () => {
+  const editing = CandidateSubject.Typed({ subject: makeSubject({ id: "alice", roles: ["editor"] }) });
+  const reading = CandidateSubject.Typed({ subject: makeSubject({ id: "alice", roles: ["reader"] }), ordinal: 1 });
+  const both = resultOfGrid({
+    candidates: [editing, reading],
+    actions: ["edit"],
+    resources: [doc1],
+    cell: (candidate) => (candidate === editing ? allowCell("e-editing") : denyCell("e-reading")),
+  });
+  const { grid } = matrixGridView(both, INITIAL_AXES);
+  if (grid === undefined) throw new Error("the result draws a grid");
+
+  it("keys each row apart, and each row's cell by its own candidate", () => {
+    expect(grid.rows.map((row) => row.key)).toEqual(["Typed:alice", "Typed:alice#1"]);
+    expect(grid.rows.map((row) => row.header)).toEqual([matrixText.candidate(editing), matrixText.candidate(reading)]);
+    expect(cellAt(grid, { row: 2, column: 1 })?.key.candidate).toBe("Typed:alice#1");
+  });
+
+  it("opens the second candidate's own decision from its cell, not the first's", () => {
+    const entry = entryAt(both, cellAt(grid, { row: 2, column: 1 })?.key ?? { axis: "actions", candidate: "", column: "", action: "", resource: "" });
+    expect(entry?.candidate).toBe(reading);
+    expect(entry?.cell._tag).toBe("Deny");
   });
 });

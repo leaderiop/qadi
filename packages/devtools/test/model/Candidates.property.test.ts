@@ -2,7 +2,8 @@
  * `candidatesOf` over random role, typed and directory lists (BEH-QD-1020, DVEXR-02).
  *
  * The expectation is a small reference model written beside the property, not `candidatesOf`'s own steps: the
- * sources in order, a directory id kept once, then the first `CANDIDATE_BOUND`.
+ * sources in order, a directory id kept once, a typed subject equal to an earlier one kept once (these subjects differ by id
+ * alone, so a repeated id is an equal subject), then the first `CANDIDATE_BOUND`.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as FastCheck from "fast-check";
@@ -43,12 +44,13 @@ describe("candidatesOf over random sources", () => {
             seen: (id) => seen.includes(id),
           });
 
-          // Reference model: sources in order, the first of a repeated directory id, then the bound.
+          // Reference model: sources in order, the first of a repeated directory or typed id, then the bound.
           const firstOnly = directory.filter((id, index) => directory.indexOf(id) === index);
+          const typedOnce = typed.filter((id, index) => typed.indexOf(id) === index);
           const expected = [
             ...declared.map((one) => `Role:${one.name}`),
             ...(roles === 0 ? [] : ["NoRole"]),
-            ...typed.map((id) => `Typed:${id}`),
+            ...typedOnce.map((id) => `Typed:${id}`),
             ...firstOnly.map((id) => `Directory:${id}:${seen.includes(id)}`),
           ];
 

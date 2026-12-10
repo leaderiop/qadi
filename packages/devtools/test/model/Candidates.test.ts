@@ -21,6 +21,7 @@ import {
 import type { AuthSubject, Policy } from "@qadi/core";
 import {
   CANDIDATE_BOUND,
+  candidateKeyOf,
   candidatesOf,
   CandidateSubject,
   DirectoryState,
@@ -139,6 +140,29 @@ describe("candidatesOf keeps source order and the bound (BEH-QD-1020)", () => {
     });
     assert.deepStrictEqual(named(candidates), ["Typed:alice", "Directory:alice"]);
     assert.strictEqual(omitted, 0);
+  });
+
+  it("keeps a typed subject equal to an earlier one once and counts the repeat as omitted (WR-B-04)", () => {
+    const { candidates, omitted } = candidatesOf({
+      typed: [makeSubject({ id: "alice", roles: ["editor"] }), makeSubject({ id: "alice", roles: ["editor"] }), makeSubject({ id: "bob" })],
+    });
+    assert.deepStrictEqual(named(candidates), ["Typed:alice", "Typed:bob"]);
+    assert.strictEqual(omitted, 1);
+  });
+
+  it("keys two typed subjects that share an id apart by their ordinal among that id's typed subjects (WR-B-04)", () => {
+    const { candidates } = candidatesOf({
+      typed: [
+        makeSubject({ id: "alice", roles: ["editor"] }),
+        makeSubject({ id: "bob" }),
+        makeSubject({ id: "alice", roles: ["reader"] }),
+        makeSubject({ id: "alice" }),
+      ],
+      directory: loaded(["alice"]),
+    });
+    const keys = candidates.map(candidateKeyOf);
+    assert.deepStrictEqual(keys, ["Typed:alice", "Typed:bob", "Typed:alice#1", "Typed:alice#2", "Directory:alice"]);
+    assert.strictEqual(new Set(keys).size, keys.length);
   });
 
   it("answers an empty set with nothing omitted when there is no role, typed or directory subject", () => {

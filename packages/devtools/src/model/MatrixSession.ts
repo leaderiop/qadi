@@ -34,7 +34,7 @@ import * as Equal from "effect/Equal";
 import type * as Scope from "effect/Scope";
 import type { AuthSubject, Policy, Resource } from "@qadi/core";
 import type { CapturedAnswers } from "./Capture.ts";
-import { candidatesOf, DirectoryState, readDirectory, subjectOf } from "./Candidates.ts";
+import { candidateKeyOf, candidatesOf, DirectoryState, readDirectory, subjectOf } from "./Candidates.ts";
 import type { CandidateSet, CandidateSubject, SubjectDirectory } from "./Candidates.ts";
 import { policyNamed } from "./Catalogue.ts";
 import type { Catalogue } from "./Catalogue.ts";
@@ -341,12 +341,6 @@ const matrixFormOf = (draft: MatrixDraft, catalogue: Catalogue | undefined, simu
     ),
   };
 };
-
-/**
- * The key a candidate is switched off by: its tag and its subject's id, so a typed and a directory subject sharing an id
- * are two keys.
- */
-export const candidateKeyOf = (candidate: CandidateSubject): string => `${candidate._tag}:${subjectOf(candidate).id}`;
 
 const sameList = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>
   a.length === b.length && a.every((value, index) => Equal.equals(value, b[index]));

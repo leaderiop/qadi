@@ -280,6 +280,25 @@ describe("the Another subject choice", () => {
     expect(select({ matrix, pins: [pinned], startSubject: { candidate: CandidateSubject.Typed({ subject: makeSubject({ id: pinned.pin.input.subject.id }) }) } })?.value).toBe("");
   });
 
+  it("tells two typed subjects that share an id apart: choosing the second shows the second as selected (WR-B-04)", () => {
+    const first = CandidateSubject.Typed({ subject: makeSubject({ id: "carol", roles: ["editor"] }) });
+    const second = CandidateSubject.Typed({ subject: makeSubject({ id: "carol", roles: ["reader"] }), ordinal: 1 });
+    const matrix = snapshotOf({
+      form: {
+        policies: [],
+        inline: undefined,
+        typedFields: [],
+        choices: [
+          { key: "Typed:carol", candidate: first, on: true },
+          { key: "Typed:carol#1", candidate: second, on: true },
+        ],
+      },
+    });
+
+    expect(select({ matrix, startSubject: { candidate: first } })?.value).toBe("typed:0");
+    expect(select({ matrix, startSubject: { candidate: second } })?.value).toBe("typed:1");
+  });
+
   it("maps a value back to its choice, and ends the select with `Type a subject`, which chooses nothing", () => {
     const view = select({ matrix: matrixWith(DirectoryState.NotLoaded()), pins: [pinned] });
 
