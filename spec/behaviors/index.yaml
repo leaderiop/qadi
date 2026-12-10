@@ -122,3 +122,6 @@ entries:
   - id: "BEH-QD-1019"
     file: "40-devtools-exploring.md"
     title: "40 — Exploring"
+  - id: "BEH-QD-1043"
+    file: "41-devtools-beyond-the-browser.md"
+    title: "41 — Beyond the Browser"
