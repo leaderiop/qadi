@@ -7,11 +7,20 @@
  * live build, so the off module, which imports it, carries none either.
  */
 import type { AuthSubject, StandingEvaluationServices } from "@qadi/core";
-import type { CandidateSubject, DockModel, Hold, ReadableStore, Sandbox, SandboxSource } from "@qadi/devtools";
+import type {
+  CandidateSubject,
+  DockModel,
+  ExternalStore,
+  Hold,
+  ReadableStore,
+  Sandbox,
+  SandboxSource,
+} from "@qadi/devtools";
 import type * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import type * as Result from "effect/Result";
 import type * as Scope from "effect/Scope";
+import type { ThemeChoice } from "../Options.ts";
 
 /**
  * Why a command was refused.
@@ -60,10 +69,35 @@ export interface SandboxSeam {
   readonly reask: (key: string) => void;
 }
 
-/** What a controller is built from: the run's model, and the binding's seam when the page has one. */
+/**
+ * What the renderer gives the banner once the dock is drawn: the theme the banner follows, the lens overlay's host while one
+ * exists (it yields to the banner as the dock does), and how to draw the banner's content into its root, which answers the
+ * function that takes it down again.
+ */
+export interface SandboxBannerContent {
+  readonly theme: ReadableStore<ThemeChoice>;
+  readonly lensHost: ReadableStore<HTMLElement | undefined>;
+  readonly draw: (root: ShadowRoot) => () => void;
+}
+
+/**
+ * Where a run's banner comes from, which the mount owns so the controller names no renderer.
+ *
+ * The document, the nonce and the dock's host are the mount's own; `content` is empty until the renderer has drawn the dock
+ * and again once it is gone, and the banner opens only while it holds one (ADR-QD-248, BEH-QD-1038).
+ */
+export interface SandboxBannerSlot {
+  readonly document: Document;
+  readonly nonce: string | undefined;
+  readonly dockHost: HTMLElement;
+  readonly content: ExternalStore<SandboxBannerContent | undefined>;
+}
+
+/** What a controller is built from: the run's model, the binding's seam when the page has one, and the banner's slot when the mount gives one. */
 export interface SandboxInputs {
   readonly model: DockModel;
   readonly seam: SandboxSeam | undefined;
+  readonly banner?: SandboxBannerSlot | undefined;
 }
 
 /**

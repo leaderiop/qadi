@@ -48,7 +48,7 @@ import type { PageSession } from "./state/PageSession.ts";
 import { ShellState, makeShellSessions } from "./state/Shell.ts";
 import type { ShellSessions } from "./state/Shell.ts";
 import { sandboxController } from "./sandbox/Sandbox.ts";
-import type { SandboxController } from "./sandbox/Sandbox.ts";
+import type { SandboxBannerContent, SandboxBannerSlot, SandboxController } from "./sandbox/Sandbox.ts";
 import { adoptIslandStyles } from "./styles/Stylesheet.ts";
 import { bindTheme } from "./styles/Theme.ts";
 import { toggleListener } from "./ToggleKey.ts";
@@ -77,6 +77,8 @@ export interface IslandSessions {
   readonly page: PageSession | undefined;
   /** The sandbox's commands, a run's: one that refuses every command outside development, and ends its sandbox when the run's scope closes (ADR-QD-248). */
   readonly sandbox: SandboxController;
+  /** Where the live sandbox controller finds the banner's content, which the renderer fills while the dock is drawn (BEH-QD-1038). */
+  readonly banner: SandboxBannerSlot;
   /** Whether the run this one replaced still had its sandbox on, which ended with it; the new dock says so once (BEH-QD-1038). */
   readonly sandboxEnded: boolean;
   /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
@@ -202,6 +204,8 @@ interface Run {
   readonly page: PageSession | undefined;
   /** The run's sandbox controller, which leaves its sandbox when the run's scope closes. */
   readonly sandbox: SandboxController;
+  /** What the controller shows its banner from: the mount's page and host, and the content the run's renderer fills. */
+  readonly banner: SandboxBannerSlot;
   readonly source: (options: IslandOptions) => Source | undefined;
   options: IslandOptions;
   poll: Poll | undefined;
@@ -343,9 +347,15 @@ export const mountIsland = (
     Effect.gen(function* () {
       const model = yield* makeDockModel({ nextFrame, pinStorage });
       const page = pause === undefined ? undefined : yield* makePageSession(model.timeline, pause);
-      const sandbox = yield* sandboxController({ model, seam: sandboxSeam });
+      const banner: SandboxBannerSlot = {
+        document: element.ownerDocument,
+        nonce: options.shell?.styleNonce,
+        dockHost: host,
+        content: makeExternalStore<SandboxBannerContent | undefined>(undefined),
+      };
+      const sandbox = yield* sandboxController({ model, seam: sandboxSeam, banner });
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
-      const self: Run = { scope, model, page, sandbox, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
+      const self: Run = { scope, model, page, sandbox, banner, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
       yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
       yield* Effect.addFinalizer(() => Effect.sync(() => startPoll(self, undefined)));
       startPoll(self, pollTargetOf(next));
@@ -420,7 +430,7 @@ export const mountIsland = (
       PubSub.publishUnsafe(toggles, undefined);
       shell.toggle();
     }, toggleKey);
-    const sessions: Omit<IslandSessions, "lens" | "page" | "sandbox" | "sandboxEnded"> = {
+    const sessions: Omit<IslandSessions, "lens" | "page" | "sandbox" | "banner" | "sandboxEnded"> = {
       ids: (name) => `${name}-${nextId++}`,
       preferences,
       toggles: Stream.fromPubSub(toggles),
@@ -442,7 +452,7 @@ export const mountIsland = (
       Effect.gen(function* () {
         if (carry !== undefined) self.model.dock.setTab(carry.tab);
         const lens = yield* makeLensDriver({ model: self.model, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
-        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox, sandboxEnded: carry?.sandboxEnded === true } });
+        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox, banner: self.banner, sandboxEnded: carry?.sandboxEnded === true } });
         drawn = self;
         if (carry?.focused !== true) return;
         yield* nextFrame;

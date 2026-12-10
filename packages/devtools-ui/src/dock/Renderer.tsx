@@ -24,6 +24,7 @@ import { announceInheritedEnd, makeSandboxAnnouncements } from "../state/Sandbox
 import { makeTestExportSession } from "../state/TestExportSession.ts";
 import { TAB_ORDER } from "../state/Tabs.ts";
 import { mountPopover } from "./Popover.tsx";
+import { drawSandboxBanner } from "./SandboxBanner.tsx";
 import { Dock } from "./Shell.tsx";
 import type { ShellIds, ViewportStores } from "./Shell.tsx";
 
@@ -89,6 +90,14 @@ export const dockRenderer: IslandRenderer = {
       (element) => Effect.sync(() => element.remove()),
     );
     yield* mountPopover({ root, model, sessions, announce: announcer.announce });
+    // The banner is the sandbox's, shown by the live controller while a sandbox is on; the renderer gives it what to draw and
+    // takes it back with the dock, so a banner is never left drawing a dock that is gone.
+    yield* Effect.acquireRelease(
+      Effect.sync(() =>
+        sessions.banner.content.set({ theme: sessions.shell.theme, lensHost: sessions.lens.host, draw: drawSandboxBanner({ root, sessions }) }),
+      ),
+      () => Effect.sync(() => sessions.banner.content.set(undefined)),
+    );
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);

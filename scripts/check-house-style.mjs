@@ -93,7 +93,7 @@
  * not a string literal is refused in every row. It fails when its walk of `src` finds no file or its scan
  * cannot run, and it carries planted self-tests in both directions (BEH-QD-935, INV-QD-478, AGENTS.md
  * section 13b). Its `src/sandbox/` row, and the tests beside it, hold the sandbox controller to the headless set of `state/`
- * (no `react*`, no `effect/ui*`). The `@qadi/effect-ui` root, an optional peer of the island, is reached by `src/effect-ui/`
+ * (no `react*`, no `effect/ui*`), as its `src/banner/` row holds the banner's framework-free host. The `@qadi/effect-ui` root, an optional peer of the island, is reached by `src/effect-ui/`
  * and `test/effect-ui/` alone and by no path under it (ADR-QD-248). Its `src/dock/` row is the renderer's, from the spike's verdict: `react` and
  * `react-dom/client` only, no `effect/ui*`. Three test directories have a row of their own, because a test
  * of a wrapper drives its framework: `test/react/` reaches `react`, `react-dom/client` and
@@ -120,7 +120,7 @@
  * `document.write` or `document.writeln` call. A comment or any other string names nothing. It fails when its walk finds no
  * file or its scan cannot run, and carries planted self-tests in both directions (INV-QD-478).
  *
- * **`dock-panel-words`** reads the syntax tree of each file in its closed `PANEL_WORDS_FILES` list, today the Access panel, its form, the matrix grid, the Who can panel, the fault list and the Sandbox panel
+ * **`dock-panel-words`** reads the syntax tree of each file in its closed `PANEL_WORDS_FILES` list, today the Access panel, its form, the matrix grid, the Who can panel, the fault list, the Sandbox panel and the Sandbox banner
  * (`scripts/lib/panel-words-scan.mjs`), and refuses an ASCII letter in JSX text, in a string or template that is a JSX child
  * (directly or as a branch of a conditional or logical expression), and in the string value of `aria-label`,
  * `aria-description`, `title`, `placeholder`, `alt` or `label`, so a panel's English words live in `@qadi/devtools`' text modules
@@ -4927,6 +4927,12 @@ const DEVTOOLS_UI_ROWS = [
     description: "no react*, no effect/ui*",
     refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
   },
+  // The sandbox banner's host row: framework-free like `lens/`, a second island host the renderer draws its content into (ADR-QD-248).
+  {
+    prefix: `${DEVTOOLS_UI_SRC}banner/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
   // The sandbox controller's row: headless like `state/`, so what it holds is the same under either binding (ADR-QD-248).
   {
     prefix: `${DEVTOOLS_UI_SRC}sandbox/`,
@@ -5056,6 +5062,12 @@ const devtoolsUiImportPlants = [
   { what: "`react` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
   { what: "`effect/ui` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
   { what: "`effect/Effect` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import * as Effect from \"effect/Effect\";\n", refused: false },
+  { what: "`react` import in src/banner", rel: "packages/devtools-ui/src/banner/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`react-dom/client` import in src/banner, where the renderer's row does not reach", rel: "packages/devtools-ui/src/banner/P.ts", text: "import { createRoot } from \"react-dom/client\";\n", refused: true },
+  { what: "`effect/ui` import in src/banner", rel: "packages/devtools-ui/src/banner/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/Effect` and `@qadi/devtools` imports in src/banner", rel: "packages/devtools-ui/src/banner/P.ts", text: "import * as Effect from \"effect/Effect\";\nimport type { ReadableStore } from \"@qadi/devtools\";\n", refused: false },
+  { what: "`react` import in a test of src/banner", rel: "packages/devtools-ui/test/banner/P.test.ts", text: "import { useState } from \"react\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/banner", rel: "packages/devtools-ui/test/banner/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
   { what: "`react` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
   { what: "`@qadi/react` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: true },
   { what: "`effect/ui` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
@@ -5417,6 +5429,7 @@ const PANEL_WORDS_FILES = [
   `${DEVTOOLS_UI_SRC}dock/panels/WhoCanPanel.tsx`,
   `${DEVTOOLS_UI_SRC}dock/panels/FaultList.tsx`,
   `${DEVTOOLS_UI_SRC}dock/panels/SandboxPanel.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/SandboxBanner.tsx`,
 ];
 const PANEL_WORDS_PLANT = `${DEVTOOLS_UI_SRC}dock/panels/P.tsx`;
 const panelWordsPlants = [

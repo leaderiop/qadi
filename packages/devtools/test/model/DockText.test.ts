@@ -270,6 +270,7 @@ describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", 
       "Decide as",
       "Yourself",
     ]);
+    expect(sandbox.bannerRegion).toBe("Devtools sandbox");
     expect([sandbox.source, sandbox.fixtures, sandbox.snapshot, sandbox.showLane]).toEqual(["Source", "Fixtures", "Snapshot", "Show sandbox lane"]);
     expect([sandbox.holdGroup("hasRole editor · doc-1"), sandbox.notHeld, sandbox.pending, sandbox.rechecking]).toEqual([
       "Hold for hasRole editor · doc-1",

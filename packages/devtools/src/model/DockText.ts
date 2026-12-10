@@ -295,13 +295,15 @@ export interface DockText {
   };
   /**
    * The Sandbox tab's labels; its sentences are `sandboxText`'s (ADR-QD-248, BEH-QD-1038).
-   * The banner's, the lens popover's and the lane's labels join this block and `lane` with the plans that draw them.
+   * The banner's region name is here; the lens popover's and the lane's labels join this block and `lane` with the plans that draw them.
    */
   readonly sandbox: {
     /** The tab's label; its count, `on`, is the tablist's while a sandbox is active. */
     readonly tab: string;
     readonly start: string;
     readonly reset: string;
+    /** The banner's region name, the landmark a screen reader's list reaches while a sandbox is on. */
+    readonly bannerRegion: string;
     /** The subject segment's group label, then its `Yourself` button. */
     readonly decideAs: string;
     readonly yourself: string;
@@ -528,6 +530,7 @@ export const dockText: DockText = {
     tab: "Sandbox",
     start: "Start sandbox",
     reset: "Reset sandbox",
+    bannerRegion: "Devtools sandbox",
     decideAs: "Decide as",
     yourself: "Yourself",
     source: "Source",

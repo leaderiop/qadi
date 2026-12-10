@@ -50,6 +50,7 @@ export default {
   mutate: [
     "packages/devtools-ui/src/state/**/*.ts",
     "packages/devtools-ui/src/lens/**/*.ts",
+    "packages/devtools-ui/src/banner/BannerHost.ts",
     "packages/devtools-ui/src/styles/**/*.ts",
     "packages/devtools-ui/src/Clipboard.ts",
     "packages/devtools-ui/src/Mount.ts",

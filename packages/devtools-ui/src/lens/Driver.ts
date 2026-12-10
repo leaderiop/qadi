@@ -56,6 +56,8 @@ export interface LensSessions {
   readonly snapshot: ReadableStore<LensSnapshot>;
   /** The overlay's popover container while the overlay exists, and `undefined` while it does not. */
   readonly overlay: ReadableStore<HTMLElement | undefined>;
+  /** The overlay's host element on `body` while the overlay exists: what the sandbox banner writes its block size on. */
+  readonly host: ReadableStore<HTMLElement | undefined>;
   /** The id of the gate whose popover is open, or `undefined`. */
   readonly popover: ReadableStore<string | undefined>;
   /** Closes the popover and keeps the session's pick. */
@@ -112,6 +114,7 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
   const clock = yield* Clock.clockWith(Effect.succeed);
   const popover = makeExternalStore<string | undefined>(undefined);
   const container = makeExternalStore<HTMLElement | undefined>(undefined);
+  const overlayHost = makeExternalStore<HTMLElement | undefined>(undefined);
   const flashing = makeExternalStore<ReadonlySet<string>>(new Set());
   // The decision ids each gate key held, so a re-decision is a change from them; the gates present now are
   // the baseline, because a first decision does not flash.
@@ -218,6 +221,7 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
       }
     })();
     live = { scope, overlay };
+    overlayHost.set(overlay.host);
     container.set(overlay.popover);
   };
 
@@ -226,6 +230,7 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
     if (current === undefined) return;
     live = undefined;
     container.set(undefined);
+    overlayHost.set(undefined);
     Effect.runSync(Scope.close(current.scope, Exit.void));
   };
 
@@ -292,6 +297,7 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
     toggle: lens.toggle,
     snapshot: lens,
     overlay: { subscribe: container.subscribe, getSnapshot: container.getSnapshot },
+    host: { subscribe: overlayHost.subscribe, getSnapshot: overlayHost.getSnapshot },
     popover: { subscribe: popover.subscribe, getSnapshot: popover.getSnapshot },
     closePopover,
     flashing: { subscribe: flashing.subscribe, getSnapshot: flashing.getSnapshot },

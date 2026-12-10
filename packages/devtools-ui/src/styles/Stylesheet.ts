@@ -68,7 +68,7 @@ const LENS_RULES: ReadonlyArray<string> = [
   `.qd-lens-box--empty { background: var(--qd-verdict); }`,
   `.qd-lens-chip { position: absolute; left: 0; bottom: calc(100% + 4px); font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; background: var(--qd-surface); color: var(--qd-text); border: 1px solid var(--qd-verdict); padding: 0 var(--qd-space-xs); white-space: nowrap; }`,
   `.qd-lens-chip--below { bottom: auto; top: calc(100% + 4px); }`,
-  `.qd-lens-legend { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); padding: var(--qd-space-sm) var(--qd-space-md); font-size: ${String(TYPE_SIZE.body)}px; max-width: 90vw; box-shadow: var(--qd-shadow); pointer-events: none; }`,
+  `.qd-lens-legend { position: fixed; top: calc(var(--qd-banner-block, 0px) + var(--qd-space-sm)); left: 50%; transform: translateX(-50%); background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); padding: var(--qd-space-sm) var(--qd-space-md); font-size: ${String(TYPE_SIZE.body)}px; max-width: 90vw; box-shadow: var(--qd-shadow); pointer-events: none; }`,
   `.qd-lens-popover { pointer-events: auto; position: fixed; left: var(--qd-popover-x); top: var(--qd-popover-y); }`,
   `.qd-lens-popover { width: 280px; max-width: calc(100vw - 16px); padding: var(--qd-space-md); background: var(--qd-surface); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 8px; box-shadow: var(--qd-shadow); font-size: ${String(TYPE_SIZE.body)}px; }`,
   `.qd-lens-popover:empty { display: none; }`,
@@ -103,8 +103,10 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-pill-failed { color: var(--qd-warn); font-weight: 600; }`,
   `.qd-pill-hint { color: var(--qd-muted); }`,
   `.qd-dock { position: fixed; z-index: 2147483647; display: flex; flex-direction: column; background: var(--qd-surface); color: var(--qd-text); box-shadow: var(--qd-shadow); }`,
-  `.qd-dock--bottom { left: 0; right: 0; bottom: 0; height: var(--qd-size); border-top: 1px solid var(--qd-border-strong); }`,
+  `.qd-dock--bottom { left: 0; right: 0; bottom: 0; height: var(--qd-size); max-height: calc(100vh - var(--qd-banner-block, 0px)); border-top: 1px solid var(--qd-border-strong); }`,
   `.qd-dock--right { top: 0; right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); }`,
+  // The banner owns the viewport's top edge and a side dock starts under it: a rule of its own, because the placement's `top: 0` is pinned (ADR-QD-248).
+  `.qd-dock.qd-dock--right { top: var(--qd-banner-block, 0px); }`,
   `.qd-dock-body { display: flex; flex-direction: column; flex: 1; min-height: 0; container-type: inline-size; overflow-x: hidden; }`,
   `.qd-separator { position: absolute; z-index: 1; padding: var(--qd-space-xs); background-color: var(--qd-border-strong); background-clip: content-box; touch-action: none; }`,
   `.qd-separator--bottom { top: 0; left: 0; right: 0; height: 12px; padding-inline: 0; cursor: ns-resize; }`,
@@ -459,6 +461,25 @@ const PANEL_RULES: ReadonlyArray<string> = [
 ];
 
 /**
+ * The sandbox banner's rules (ADR-QD-248, BEH-QD-1038, T-126-19). The banner's host is the banner's box, so the geometry is on
+ * its `:host` rule, reached by the class the host module gives it so the dock's and the overlay's hosts take none of it.
+ *
+ * An `!important` declaration in a shadow tree wins over the page's `!important` rule for the same host element, so no host
+ * rule that targets the banner's host can hide it. The host also carries no `style` attribute: its size travels as a custom
+ * property, written with `style.setProperty` (INV-QD-477). Where the Popover API is absent the host takes the maximum `z-index`.
+ */
+const BANNER_RULES: ReadonlyArray<string> = [
+  `:host(.qd-banner-host) { display: block !important; visibility: visible !important; opacity: 1 !important; position: fixed !important; inset: 0 0 auto 0; margin: 0; border: 0; width: auto; height: auto; overflow: visible; padding: var(--qd-space-xs) var(--qd-space-sm); background: var(--qd-warn); color: var(--qd-surface); box-shadow: var(--qd-shadow); pointer-events: auto; }`,
+  `:host(.qd-banner-host--fallback) { z-index: 2147483647; }`,
+  `.qd-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); min-height: var(--qd-space-2xl); }`,
+  `.qd-banner-text { flex: 1 1 24ch; min-width: 0; overflow-wrap: anywhere; }`,
+  `.qd-banner-lead { font-weight: 600; }`,
+  `.qd-banner .qd-button { flex: none; white-space: nowrap; }`,
+  `.qd-banner .qd-button:focus-visible, .qd-banner .qd-button[data-programmatic-focus] { outline-offset: -2px; }`,
+  `@media (forced-colors: active) { :host(.qd-banner-host) { background: Canvas; color: CanvasText; border: 3px solid CanvasText; } }`,
+];
+
+/**
  * The shade of a node some decision reached (ADR-QD-247): the text colour at 6% over the surface, declared once on the
  * root so it follows both themes and the system preference from the tokens it is made of, with no token of its own.
  */
@@ -479,6 +500,7 @@ export const ISLAND_CSS: string = [
   ...LOG_RULES,
   ...PANEL_RULES,
   ...LENS_RULES,
+  ...BANNER_RULES,
 ].join("\n");
 
 /** What a root's `adoptedStyleSheets` held, or the `<style>` the fallback added. */

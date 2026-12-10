@@ -20,9 +20,11 @@ import * as Scope from "effect/Scope";
 import { makeExternalStore } from "@qadi/devtools";
 import { afterEach } from "vitest";
 import {
+  BANNER_BLOCK_PROPERTY,
   CLOSED_ROOT_REASON,
   HEADLESS_REASON,
   Locatability,
+  bannerInsetOf,
   boxOf,
   boxesOf,
   gateIdAt,
@@ -604,6 +606,13 @@ describe("popoverPosition", () => {
     assert.strictEqual(popoverPosition({ top: 10, left: 0, width: 10, height: 10 }, { width: 280, height: 790 }, viewport).top, 8);
   });
 
+  it("holds the popover below the banner's block size when one is on, 8 px under it", () => {
+    // Above and still off the top: held 8 px under a 40 px banner, where it was 8 px from the top.
+    assert.strictEqual(popoverPosition({ top: 10, left: 0, width: 10, height: 10 }, { width: 280, height: 700 }, viewport, 40).top, 48);
+    // Below the box and clear of the banner: the inset moves nothing.
+    assert.strictEqual(popoverPosition({ top: 100, left: 50, width: 60, height: 20 }, size, viewport, 40).top, 128);
+  });
+
   it("holds a popover 8 px above the bottom edge when its gate is itself below the viewport", () => {
     // Below overflows, above is still under the fold: the bottom margin wins, 800 - 8 - 200.
     assert.strictEqual(popoverPosition({ top: 900, left: 0, width: 10, height: 10 }, size, viewport).top, 592);
@@ -613,5 +622,17 @@ describe("popoverPosition", () => {
     const narrow = popoverPosition({ top: 0, left: 150, width: 10, height: 10 }, size, { width: 200, height: 800 });
     assert.strictEqual(narrow.width, 184);
     assert.strictEqual(narrow.left, 8);
+  });
+});
+
+describe("bannerInsetOf", () => {
+  it("reads the block size the banner wrote on the overlay's host, and zero with no host, no banner or a value that is no number", () => {
+    const host = document.createElement("div");
+    assert.strictEqual(bannerInsetOf(undefined), 0);
+    assert.strictEqual(bannerInsetOf(host), 0);
+    host.style.setProperty(BANNER_BLOCK_PROPERTY, "40px");
+    assert.strictEqual(bannerInsetOf(host), 40);
+    host.style.setProperty(BANNER_BLOCK_PROPERTY, "auto");
+    assert.strictEqual(bannerInsetOf(host), 0);
   });
 });

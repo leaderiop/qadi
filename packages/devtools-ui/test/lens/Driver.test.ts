@@ -65,6 +65,22 @@ describe("what the driver draws (DVISL-07)", () => {
     }),
   );
 
+  it.effect("answers the overlay's host element while the overlay exists, for the sandbox banner to write its size on", () =>
+    Effect.gen(function* () {
+      const { page, lens } = yield* drivenLens;
+      page.register("a", marker());
+      assert.isUndefined(lens.host.getSnapshot());
+
+      lens.toggle();
+
+      assert.strictEqual(lens.host.getSnapshot(), overlayHosts()[0]);
+
+      lens.toggle();
+
+      assert.isUndefined(lens.host.getSnapshot());
+    }),
+  );
+
   it.effect("lists a gate with no node of its own as not locatable and never boxes it, an Effect UI gate included", () =>
     Effect.gen(function* () {
       const { page, lens } = yield* drivenLens;

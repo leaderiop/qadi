@@ -251,9 +251,18 @@ const MARGIN = 8;
 /** `value` held between `low` and `high`; when the range is empty, `low` wins. */
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(value, high));
 
+/** The custom property the sandbox banner writes its block size on, on the dock's host and the overlay's (`style.setProperty`, INV-QD-477). */
+export const BANNER_BLOCK_PROPERTY = "--qd-banner-block";
+
+/** The banner's block size in pixels as `host` carries it, or 0 where there is no host or no banner. */
+export const bannerInsetOf = (host: HTMLElement | undefined): number => {
+  const read = Number.parseFloat(host?.style.getPropertyValue(BANNER_BLOCK_PROPERTY) ?? "");
+  return Number.isFinite(read) ? read : 0;
+};
+
 /**
  * Where the popover sits against a gate's box: 8 px below it, flipped above when it would
- * overflow the viewport, then clamped to 8 px from every edge.
+ * overflow the viewport, then clamped to 8 px from every edge (the top one below the banner's `inset`).
  *
  * The width is the requested one, held to `viewport - 16`, so a popover wider than a narrow
  * viewport shrinks and does not leave it. All three are viewport coordinates, because the
@@ -263,12 +272,13 @@ export const popoverPosition = (
   box: AnchorBox,
   size: { readonly width: number; readonly height: number },
   viewport: { readonly width: number; readonly height: number },
+  inset = 0,
 ): PopoverPlacement => {
   const width = Math.min(size.width, viewport.width - 2 * MARGIN);
   const below = box.top + box.height + GAP;
   const top = below + size.height > viewport.height - MARGIN ? box.top - GAP - size.height : below;
   return {
-    top: clamp(top, MARGIN, viewport.height - MARGIN - size.height),
+    top: clamp(top, inset + MARGIN, viewport.height - MARGIN - size.height),
     left: clamp(box.left, MARGIN, viewport.width - MARGIN - width),
     width,
   };

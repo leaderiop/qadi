@@ -11,6 +11,8 @@ import { sandboxController as controller } from "#sandbox";
 import type { SandboxControllerOf } from "./SandboxService.ts";
 
 export type {
+  SandboxBannerContent,
+  SandboxBannerSlot,
   SandboxBuild,
   SandboxCommandResult,
   SandboxController,
