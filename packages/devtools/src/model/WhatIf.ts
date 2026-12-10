@@ -128,7 +128,7 @@ export const isChanged: (self: Comparison) => boolean = Match.type<Comparison>()
   }),
 );
 
-export interface WhatIfOptions extends SimulationOptions {
+export type WhatIfOptions = SimulationOptions & {
   /**
    * Edits to run instead of the derived ones.
    *
@@ -144,7 +144,7 @@ export interface WhatIfOptions extends SimulationOptions {
   /** Every unordered pair of the first-order edits. Default **off** — see `pairEdits`. */
   readonly pairs?: boolean;
   readonly maxPairs?: number;
-}
+};
 
 export interface SweepPlan {
   readonly edits: ReadonlyArray<SimulationEdit>;

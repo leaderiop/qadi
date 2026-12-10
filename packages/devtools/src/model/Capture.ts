@@ -187,7 +187,7 @@ const fieldOf = (error: unknown, key: "_tag" | "cause" | "reason"): unknown => {
  * is all it needs. A cause is `unknown`, so it may be an `Error`, a plain
  * object, or something that cannot be stringified at all.
  */
-const renderError = (error: unknown): string => {
+export const renderError = (error: unknown): string => {
   const cause = fieldOf(error, "cause");
   if (cause !== undefined) return thrownMessage(cause);
   const reason = fieldOf(error, "reason");

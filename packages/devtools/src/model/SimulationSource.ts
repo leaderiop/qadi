@@ -29,6 +29,8 @@ import { fixturePortsLayer } from "@qadi/core";
 import type { PortFixtureData, PortName } from "@qadi/core";
 import type { CapturedAnswers } from "./Capture.ts";
 import { capturing, replayLayer } from "./Capture.ts";
+import { faultedPorts } from "./PortFaults.ts";
+import type { FaultSet } from "./PortFaults.ts";
 import type { FixtureCell } from "./SimulationFields.ts";
 import { FIXTURE_DATA, fixtureData } from "./SimulationFields.ts";
 import type { EvaluationPorts, EvaluationPortsLayer, SimulationInput } from "./SimulationInput.ts";
@@ -87,19 +89,25 @@ export const causesIO: (self: SimulationSource) => boolean = Match.type<Simulati
 );
 
 /**
- * The ports for one run.
+ * The ports for one run, with each armed fault applied after the source's ports are built.
  *
  * A `Match` rather than a `switch`, per AGENTS.md §5a — and
  * `tagsExhaustive` rather than a default, so a fourth source is a compile error
  * at this site rather than a silent fall-through to fixtures. Falling through
  * to fixtures would be the worst possible failure here: the screen would answer
  * confidently from data nobody supplied.
+ *
+ * The one place a fault is applied (ADR-QD-248, INV-QD-500): `simulate`, the matrix and who-can all build their ports here,
+ * so no run applies one another way. With no faults the answer is the source's own ports, untouched.
  */
 export const portsOf = (
   source: SimulationSource | undefined,
   input: SimulationInput,
-): Layer.Layer<EvaluationPorts> =>
-  source === undefined ? fixtureLayer(input) : dispatch(source)(input);
+  faults?: FaultSet | undefined,
+): Layer.Layer<EvaluationPorts> => {
+  const ports = source === undefined ? fixtureLayer(input) : dispatch(source)(input);
+  return faults === undefined ? ports : faultedPorts(ports, faults);
+};
 
 const dispatch: (self: SimulationSource) => (input: SimulationInput) => Layer.Layer<EvaluationPorts> =
   Match.type<SimulationSource>().pipe(
