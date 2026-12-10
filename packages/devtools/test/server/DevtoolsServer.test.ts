@@ -24,7 +24,7 @@ import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
-import { devtoolsServer } from "../../src/server/index.ts";
+import { DevtoolsPermissionShared, devtoolsServer } from "../../src/server/index.ts";
 import type { DevtoolsServer, DevtoolsServerOptions } from "../../src/server/index.ts";
 import type { DevtoolsRoute } from "@qadi/http";
 
@@ -397,6 +397,26 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
         /whoCan\.permission/,
       );
       expect(() => untyped({ ...development(), whoCan: { permission: whoCanPermission } })).not.toThrow();
+    });
+
+    it("a grant given the read permission is refused with a typed error naming it (IN-A-06)", () => {
+      const shared = (options: unknown) => {
+        try {
+          untyped(options);
+        } catch (error) {
+          return error;
+        }
+        return undefined;
+      };
+      const whoCan = shared({ ...development(), whoCan: { permission: readPermission } });
+      assert.instanceOf(whoCan, DevtoolsPermissionShared);
+      assert.deepStrictEqual(whoCan instanceof DevtoolsPermissionShared ? [whoCan._tag, whoCan.grant] : [], ["DevtoolsPermissionShared", "whoCan"]);
+      expect(() => untyped({ ...development(), whoCan: { permission: readPermission } })).toThrow(/whoCan\.permission must differ/);
+      const remedies = shared({ ...development(), remedies: { permission: permission("devtools", "read") } });
+      assert.instanceOf(remedies, DevtoolsPermissionShared);
+      assert.strictEqual(remedies instanceof DevtoolsPermissionShared ? remedies.grant : undefined, "remedies");
+      // The grants' own permissions, and a policy of their own, are not shared.
+      expect(() => untyped({ ...development(), whoCan: { permission: whoCanPermission }, remedies: { permission: remediesPermission } })).not.toThrow();
     });
 
     it("capacity: zero, fractional, or past 10,000", () => {
