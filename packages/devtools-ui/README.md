@@ -125,7 +125,7 @@ loads the other.
 
 ## Options
 
-`MountDevtoolsOptions` is sixteen options, all optional:
+`MountDevtoolsOptions` is seventeen options, all optional:
 
 | Option | What it sets |
 | ------ | ------------ |
@@ -142,6 +142,7 @@ loads the other.
 | `subjectKey` | An opaque key for who is looking. A `configure` that changes it closes the dock's run and draws the next subject's over a fresh stream, so no record of one subject shows under the next. Key it on the subject's id, never on the subject object |
 | `onLoad` | Told how each attempt to load the dock came out, in production (see below) |
 | `testExport` | `{ catalog: { module, exportName } }`: where your policy catalogue lives, so a test exported from the dock imports a named policy from it instead of embedding its JSON. Host code, never read from the page; a `configure` with another value is used by the next export. `module` is written into the exported text as given, so it resolves from wherever the developer saves that text: give the path from the folder your exported tests live in (for example `test/`) to the catalogue module, or a package specifier |
+| `subjects` | The host's list of subjects, `{ list(limit) }`, which the Access tab names as candidates once the viewer presses `Load directory subjects` and the who-can grant is held. Host code: the dock never calls it at mount or on a `configure`, reads at most the bound it is told, and shows a failed read as a failure, never as an empty list. Absent, the Access tab evaluates the catalogue's roles and the subjects the viewer types |
 
 | `shell` field | Default | What it sets |
 | ------------- | ------- | ------------ |
@@ -252,7 +253,7 @@ record's policy ref (or `inline`), and a record whose redaction took something o
 lists what. The columns give way by the width of the dock itself and not of the page: `policy` hides below
 720 px, `ms` and `id` below 560 px and `pair` below 400 px.
 
-**Changes.** The dock has nine tabs (`Log`, `Inspector`, `Changes`, `Policies`, `Roles`, `Services`, `Simulator`, `Pins`, `Guards`), and `Changes` is the third. In the Log, **`m`** marks the selected row as
+**Changes.** The dock has ten tabs (`Log`, `Inspector`, `Changes`, `Policies`, `Roles`, `Services`, `Simulator`, `Pins`, `Access`, `Guards`), and `Changes` is the third. In the Log, **`m`** marks the selected row as
 point A (pressed on point A it clears both marks), and **`c`** compares the selected row with point A; the
 toolbar has the same two actions as buttons, and key and button follow one rule, so they never disagree. A
 compare opens the Changes tab, which lists every question whose decision changed between the two points, each

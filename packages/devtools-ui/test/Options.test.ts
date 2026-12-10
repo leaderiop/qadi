@@ -98,4 +98,14 @@ describe("validateMountOptions (DVISL-02, ADR-QD-242)", () => {
     expect(() => validateMountOptions({ testExport: { catalog: { module: "./policies.ts", exportName: "policies" } } })).not.toThrow();
     expect(() => validateMountOptions({ testExport: undefined })).not.toThrow();
   });
+
+  it("refuses a subjects that is no record with a list function, naming the field, and accepts a directory and none (ADR-QD-248, BEH-QD-1021)", () => {
+    for (const subjects of ["x", 3, null]) {
+      expect(() => validateUntyped({ subjects })).toThrow(/mountDevtools: subjects must be a record with a list function/);
+    }
+    expect(() => validateUntyped({ subjects: {} })).toThrow(/mountDevtools: subjects.list must be a function/);
+    expect(() => validateUntyped({ subjects: { list: "x" } })).toThrow(/mountDevtools: subjects.list must be a function/);
+    expect(() => validateMountOptions({ subjects: { list: () => Effect.succeed([]) } })).not.toThrow();
+    expect(() => validateMountOptions({ subjects: undefined })).not.toThrow();
+  });
 });

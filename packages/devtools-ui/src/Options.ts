@@ -37,7 +37,7 @@ export interface ShellOptions {
 }
 
 /**
- * What a host hands the island: exactly these sixteen options, each typed from its source (ADR-QD-245, DVPRE-02, ADR-QD-247).
+ * What a host hands the island: exactly these seventeen options, each typed from its source (ADR-QD-245, DVPRE-02, ADR-QD-247, ADR-QD-248).
  *
  * The role graph's dropped parents and a reading taken elsewhere are not options: the mount resolves the
  * catalogue's roles itself and the preset's `url` is where its reading comes from, so neither is a host's to hand.
@@ -123,6 +123,17 @@ export interface MountDevtoolsOptions {
    * embeds its policy, and a pin made from a named policy cannot be exported.
    */
   readonly testExport?: { readonly catalog: TestExportCatalog } | undefined;
+  /**
+   * The host's list of subjects, which the Access tab names as candidates once the viewer asks for them and the who-can grant is
+   * held: `list(limit)` answers at most that many subjects (ADR-QD-248, BEH-QD-1021).
+   *
+   * Host code, handed through to the model and never called at mount, on a `configure` or by the page: the dock reads it only when
+   * the viewer presses `Load directory subjects`, bounded, and a read that fails is shown as a failure, never as an empty list. The
+   * subjects it names are real people's, so a host that has no business showing them to a viewer omits the option, and the who-can
+   * route's permission is what lets a viewer read them. Absent, the Access tab evaluates the catalogue's roles and the subjects the
+   * viewer types.
+   */
+  readonly subjects?: DockModelInputs["subjects"];
 }
 
 /**
@@ -203,6 +214,12 @@ const checkedToggleKey = (key: unknown): void => {
   }
 };
 
+const checkedSubjects = (subjects: unknown): void => {
+  if (!Predicate.isObject(subjects)) return refuse("subjects", "a record with a list function", subjects);
+  const list: unknown = subjects["list"];
+  if (!Predicate.isFunction(list)) refuse("subjects.list", "a function", list);
+};
+
 const checkedTestExport = (testExport: unknown): void => {
   if (!Predicate.isObject(testExport)) return refuse("testExport", "a record with a catalog", testExport);
   const catalog: unknown = testExport["catalog"];
@@ -233,6 +250,8 @@ export const validateMountOptions = (options: MountDevtoolsOptions): void => {
   if (onLoad !== undefined && !Predicate.isFunction(onLoad)) refuse("onLoad", "a function", onLoad);
   const testExport: unknown = options.testExport;
   if (testExport !== undefined) checkedTestExport(testExport);
+  const subjects: unknown = options.subjects;
+  if (subjects !== undefined) checkedSubjects(subjects);
   const shell: unknown = options.shell;
   if (shell === undefined) return;
   if (!Predicate.isObject(shell)) return refuse("shell", "a record", shell);

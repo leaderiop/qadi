@@ -73,6 +73,7 @@ const optionArgs: {
   subjectKey: arg<"subjectKey">(Predicate.isString),
   onLoad: arg<"onLoad">(Predicate.isFunction),
   testExport: arg<"testExport">(Predicate.isObject),
+  subjects: arg<"subjects">(Predicate.isObject),
 };
 
 const MountArgs = {

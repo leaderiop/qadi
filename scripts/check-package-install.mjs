@@ -897,7 +897,7 @@ else if (escapes === 0) {
 // Check 3d — the packed island mounts and unmounts (ADR-QD-242, BEH-QD-933).
 //
 // `mountDevtools` is the island's only runtime export, so the probe runs it: one mount into an element of a
-// happy-dom window, the pill read out of the open root, one click, the region and the nine tabs read out, one
+// happy-dom window, the pill read out of the open root, one click, the region and the ten tabs read out, one
 // unmount, the element empty. It runs in a child process of its own, because registering a window's globals would
 // reach every other probe of this script. `happy-dom` is linked out of the island's own devDependencies, so
 // nothing is installed from a registry; where it is absent the probe cannot run and the gate fails rather than skip.
@@ -959,7 +959,7 @@ else if (!/^Qadi devtools: 0 allowed, 0 denied, 0 failed\. Open with (?:Alt\+Shi
   const region = await until(() => root.querySelector("[role=region][aria-label='Qadi devtools']"));
   if (!region) problems.push("the click opened no region");
   await until(() => root.querySelectorAll("[role=tab]").length === 9);
-  if (root.querySelectorAll("[role=tab]").length !== 9) problems.push("the open dock has " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 9");
+  if (root.querySelectorAll("[role=tab]").length !== 10) problems.push("the open dock has " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 10");
 }
 handle.unmount();
 await until(() => element.children.length === 0);
@@ -1206,7 +1206,7 @@ try {
 // it: `fetch` is stubbed in the probe's own process to answer the diagnostics route, a resolve hook counts the
 // resolutions of `lib/mount/Eager.js`, and the chord is pressed. A 403 must leave the host empty, tell `onLoad`
 // `Refused` with 403 and resolve the eager mount no time; a 200 with a decodable body must tell `Loaded`, resolve it
-// exactly once and leave the region and its nine tabs. Each answer runs in a child process of its own.
+// exactly once and leave the region and its ten tabs. Each answer runs in a child process of its own.
 // ---------------------------------------------------------------------------
 
 writeFileSync(
@@ -1245,7 +1245,7 @@ if (status === 200) {
   const root = element.children[0]?.shadowRoot;
   await until(() => root?.querySelectorAll("[role=tab]").length === 9);
   if (!root?.querySelector("[role=region][aria-label='Qadi devtools']")) problems.push("a 200 left no region");
-  else if (root.querySelectorAll("[role=tab]").length !== 9) problems.push("a 200 left " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 9");
+  else if (root.querySelectorAll("[role=tab]").length !== 10) problems.push("a 200 left " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 10");
 } else {
   if (outcome?._tag !== "Refused" || outcome.status !== status) problems.push("a " + status + " told onLoad " + JSON.stringify(outcome) + ", wanted Refused with " + status);
   if (eager !== 0) problems.push("a " + status + " resolved the eager mount " + eager + " time(s), wanted 0");
@@ -1270,7 +1270,7 @@ for (const status of [403, 200]) {
     if (problems.length === 0) {
       console.log(
         status === 200
-          ? "on-demand run: a 200 loads lib/mount/Eager.js exactly once and opens the region with nine tabs"
+          ? "on-demand run: a 200 loads lib/mount/Eager.js exactly once and opens the region with ten tabs"
           : "on-demand run: a 403 loads no lib/mount/Eager.js, leaves the host empty and tells onLoad Refused with 403",
       );
     }
@@ -2391,6 +2391,8 @@ const islandShell: ShellOptions = { placement: islandPlacement, theme: islandThe
 const islandOptions: MountDevtoolsOptions = { shell: islandShell };
 // The sixteenth option, ADR-QD-247's test export: a dropped or renamed \`testExport\` is a compile error here.
 const islandExport: MountDevtoolsOptions = { shell: islandShell, testExport: { catalog: { module: "./catalog.ts", exportName: "newsroomCatalog" } } };
+// The seventeenth option, ADR-QD-248's subject directory: a dropped or renamed \`subjects\` is a compile error here.
+const islandSubjects: MountDevtoolsOptions = { shell: islandShell, subjects: { list: () => Effect.succeed([]) } };
 const islandHandle: DevtoolsHandle = {
   configure: (options) => {
     expect("an island handle is configured with the shell it was given", options.shell, islandShell);
@@ -2398,12 +2400,17 @@ const islandHandle: DevtoolsHandle = {
     if (options.testExport !== undefined) {
       expect("an island handle is configured with the catalog it was given", options.testExport.catalog.exportName, "newsroomCatalog");
     }
+    // The directory is the host's own function and is only held here, never called.
+    if (options.subjects !== undefined) {
+      expect("an island handle is configured with the directory it was given", typeof options.subjects.list, "function");
+    }
   },
   open: () => {},
   unmount: () => {},
 };
 islandHandle.configure(islandOptions);
 islandHandle.configure(islandExport);
+islandHandle.configure(islandSubjects);
 // The one runtime value of the island's root is run by the mount probe (check 3d); its declared signature is held here.
 const islandMount: typeof mountDevtools = (_element, options) => {
   islandHandle.configure(options);

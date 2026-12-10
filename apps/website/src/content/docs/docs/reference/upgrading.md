@@ -2458,6 +2458,7 @@ export const tabLabel: Record<TabId, string> = {
   services: "Services",
   simulator: "Simulator",
   pins: "Pins",
+  access: "Access",
   questions: "Guards",
 };
 ```
@@ -2624,3 +2625,21 @@ export const directory: SubjectDirectory = { list: () => Effect.succeed([]) };
 export const inputs: DockModelInputs = { subjects: directory };
 ```
 
+## 0.13: the dock's Access tab and the subjects option
+
+The dock gains an **Access** tab between `Pins` and `Guards`, so it has ten tabs, and `TabId` in `@qadi/devtools` gains `"access"`. With no policy to ask about, the tab shows one card that says so and names its fix. `DockText` gains the `access`, `matrix` and `whoCan` label groups, every word of the tab being `@qadi/devtools`' so a second reader prints the same ones.
+
+`MountDevtoolsOptions`, and `devtoolsMount`'s, gain `subjects`, the seventeenth option: the host's list of subjects. The mount passes it to the dock's model and never calls it; the dock reads it only when the viewer asks for the directory subjects, and only under the who-can grant.
+
+What breaks is a test or an end-to-end spec that counts or reads the dock's tabs (it expects ten and finds `Access` ninth), a table you key by `TabId`, which gains its `access` row, and a structural copy of the options type, which adds the field. The earlier section's `testExport`, "the sixteenth option", is history and stays as written.
+
+```typescript
+import * as Effect from "effect/Effect";
+import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
+
+// The host's own list of subjects; the dock never calls it at mount, only when the viewer presses the directory button.
+export const options: MountDevtoolsOptions = {
+  url: "/api",
+  subjects: { list: () => Effect.succeed([]) },
+};
+```

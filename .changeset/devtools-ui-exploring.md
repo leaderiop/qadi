@@ -1,0 +1,9 @@
+---
+"@qadi/devtools-ui": minor
+---
+
+**Breaking.** The dock gains an **Access** tab and the mount a seventeenth option (ADR-QD-248). `Access` sits between `Pins` and `Guards`, so the dock has ten tabs; with no policy to ask about (the catalogue names none and the Simulator holds none) it shows one card that says so and names its fix. Every word of the tab is `@qadi/devtools`' (`dockText` and the `matrixText` and `whoCanText` sentences), and a house rule, `dock-panel-words`, refuses an English word written in a panel.
+
+`MountDevtoolsOptions`, and `devtoolsMount`'s args, gain `subjects`, the host's list of subjects (`{ list(limit) }`). The mount hands it to the model and never calls it, at mount or on a `configure`: the dock reads it only when the viewer presses `Load directory subjects`, only under the who-can grant, and a read that fails is shown as a failure, not an empty list. A `subjects` that is not a record with a `list` function is refused by name before anything moves.
+
+Upgrade: a test or an end-to-end spec that counts or reads the dock's tabs expects ten and finds `Access` ninth, before `Guards`; a structural copy of the options type (a hand-written type that must stay equal to `MountDevtoolsOptions`) adds `readonly subjects?: SubjectDirectory | undefined`. A host that does not use the Access tab needs nothing.

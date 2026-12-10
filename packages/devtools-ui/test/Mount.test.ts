@@ -168,6 +168,24 @@ describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
     handle.unmount();
   });
 
+  it("hands a subject directory to the model and never calls it at mount, on a configure or by the page (ADR-QD-248, BEH-QD-1021, T-126-62)", async () => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const list = vi.fn(() => Effect.succeed([]));
+    const subjects = { list };
+    const handle = mountIsland(element, { subjects }, renderer);
+    handle.configure({ subjects });
+    handle.configure({ subjects: { list }, capacity: 9 });
+    await inAct(async () => {});
+    expect(list).not.toHaveBeenCalled();
+
+    // The model holds the very directory, so the viewer's own press reads it, once, and nothing else does.
+    renderer.inputs[0]?.model.matrix.loadDirectory();
+    await vi.waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+    handle.unmount();
+  });
+
   it("refuses an untyped configure with an unknown placement before anything moves", () => {
     const element = document.createElement("div");
     document.body.appendChild(element);
