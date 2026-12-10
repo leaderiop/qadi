@@ -1,6 +1,9 @@
 /**
  * The port-fault list, one component in every place it appears (ADR-QD-248, BEH-QD-1032, DVEXR-04): inside the Simulator's and the
- * Access tab's `Show port faults` disclosures, and later the Sandbox tab.
+ * Access tab's `Show port faults` disclosures, and on the Sandbox tab.
+ *
+ * It and its toggle are drawn only from a run controller's `Armable` arming, which only the development module gives, so a
+ * production dock draws neither (INV-QD-501).
  *
  * It paints `faultListView` of the model's one faults store and forwards each press to that store; it holds no fault of its own, so
  * the Simulator, the matrix, who-can and this list can never disagree about which ports are pretended broken (T-126-10). Every

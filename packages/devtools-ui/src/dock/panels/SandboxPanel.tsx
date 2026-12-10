@@ -6,7 +6,8 @@
  * `Effect.runFork`; it holds no sandbox of its own, so the strip, the tablist and this tab read one state and can never disagree
  * about whether the page is sandboxed (T-126-96). The only state kept here is what the viewer has chosen before a start (the
  * source a start answers from) and the line a refused command is said with. The fault list is the shared component over the
- * model's one faults store, so the faults armed here are the Simulator's and the matrix's too.
+ * store the controller's arming hands the tab, the model's one faults store, so the faults armed here are the Simulator's and the
+ * matrix's too.
  *
  * **Development only.** Under the off module the controller's `build` is `off` and the whole panel is one `<p>` holding the
  * production sentence: no heading, no control, no input (T-126-97, INV-QD-501). The live module's `build` is written into the
@@ -146,6 +147,7 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
   const lineId = `${idBase}-sandbox-line`;
   const snapshotId = `${idBase}-sandbox-snapshot`;
   const faultsId = `${idBase}-sandbox-faults`;
+  const armed = controller.faults._tag === "Armable" ? controller.faults.session : undefined;
   const card = view.state;
   const refusedLine = refused === undefined ? undefined : refusalLine(refused);
 
@@ -360,7 +362,7 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
           {view.source.note}
         </p>
       </section>
-      <FaultList session={model.faults} live={false} id={faultsId} />
+      {armed !== undefined && <FaultList session={armed} live={false} id={faultsId} />}
       <section className="qd-sandbox-section" data-testid="qadi-sandbox-holds">
         <div className="qd-insp-heading">{view.holds.heading}</div>
         <p className="qd-muted">{view.holds.lead}</p>

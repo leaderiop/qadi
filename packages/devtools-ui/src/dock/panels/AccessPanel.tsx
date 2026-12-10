@@ -15,6 +15,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import type { DockModel } from "@qadi/devtools";
+import type { FaultArming } from "../../sandbox/Sandbox.ts";
 import { accessLayout, disclosureAfterPress, focusAfterRun, simulatorSubject, viewIn } from "../../state/AccessView.ts";
 import type { AccessViewId, Line, QuestionDisclosure } from "../../state/AccessView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
@@ -37,13 +38,15 @@ export interface AccessPanelProps {
   readonly runs: RunAnnouncements;
   /** Asks for the tabpanel's focus, after a press removed the control that held it. */
   readonly focusPanel: () => void;
+  /** Whether this run may arm port faults: the toolbar's disclosure and its list are drawn from `Armable` only. */
+  readonly faults: FaultArming;
 }
 
 const on = (active: boolean): string => (active ? "qd-button qd-button--on" : "qd-button");
 
 const toneOf = ({ warn }: Line): string => (warn ? "qd-ink--error" : "qd-muted");
 
-export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProps): ReactElement {
+export function AccessPanel({ model, idBase, runs, focusPanel, faults }: AccessPanelProps): ReactElement {
   const session = model.matrix;
   const snapshot = useStore(session);
   const [disclosure, setDisclosure] = useState<QuestionDisclosure | undefined>(undefined);
@@ -108,6 +111,7 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
   const progressId = `${idBase}-access-progress`;
   const formId = `${idBase}-access-form`;
   const faultsId = `${idBase}-access-faults`;
+  const armed = faults._tag === "Armable" ? faults.session : undefined;
 
   if (layout.empty !== undefined) {
     return (
@@ -151,9 +155,11 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
               </button>
             ))}
           </span>
-          <span className="qd-access-group">
-            <FaultsToggle session={model.faults} open={faultsOpen} controls={faultsId} onToggle={() => setFaultsOpen(!faultsOpen)} />
-          </span>
+          {armed !== undefined && (
+            <span className="qd-access-group">
+              <FaultsToggle session={armed} open={faultsOpen} controls={faultsId} onToggle={() => setFaultsOpen(!faultsOpen)} />
+            </span>
+          )}
           <span className="qd-access-question">
             <span className="qd-muted qd-access-line" title={toolbar.question.line} data-testid="qadi-access-question">
               {toolbar.question.line}
@@ -170,7 +176,7 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
           </span>
         </div>
       )}
-      {faultsOpen && <FaultList session={model.faults} live={snapshot.source.chosen === "Live"} id={faultsId} />}
+      {faultsOpen && armed !== undefined && <FaultList session={armed} live={snapshot.source.chosen === "Live"} id={faultsId} />}
       {form === undefined ? null : (
         <AccessForm
           id={formId}

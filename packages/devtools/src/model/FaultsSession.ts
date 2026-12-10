@@ -9,6 +9,11 @@
  * no key can fall outside the five ports. An arm that changes nothing (the fault the port already holds, a disarm of a port that
  * holds none, a reset of an empty set) notifies no one, so a held result is not marked stale for a pretence that did not move.
  *
+ * **It refuses nothing itself.** Whether a dock may arm the store is the island's `#sandbox` condition, which hands its renderer this
+ * store only from the development controller (INV-QD-501); the headless model has no build condition, as the sandbox model in this
+ * package has none, and a headless caller that arms a fault arms its own sealed runs, which state the faults they ran under
+ * (INV-QD-500, INV-QD-504).
+ *
  * **It lives as long as the model and persists nothing** (ADR-QD-248, T-126-76). A fault is never written to a storage, a new model starts
  * with none (a `subjectKey` change and a reload each build a new model), and closing the model's scope empties it.
  */
