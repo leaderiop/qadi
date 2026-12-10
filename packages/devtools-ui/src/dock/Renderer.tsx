@@ -18,6 +18,7 @@ import type { IslandInput, IslandRenderer } from "../Mount.ts";
 import { makeAnnouncer } from "../state/Announcer.ts";
 import { makeChangesSession } from "../state/ChangesSession.ts";
 import { makeGridSession } from "../state/GridSession.ts";
+import { makeLaneSession } from "../state/LaneView.ts";
 import { makePointsSession } from "../state/PointsSession.ts";
 import { makeRunAnnouncements } from "../state/RunAnnouncements.ts";
 import { announceInheritedEnd, makeSandboxAnnouncements } from "../state/SandboxAnnouncements.ts";
@@ -66,6 +67,8 @@ export const dockRenderer: IslandRenderer = {
       (release) => Effect.sync(release),
     );
     const grid = yield* makeGridSession(model.timeline, filters);
+    // The sandbox lane's source choice and grid, kept beside the page's so a visit to another tab leaves both where they were.
+    const lane = yield* makeLaneSession(model.sandboxLane);
     const points = yield* makePointsSession();
     const changes = yield* makeChangesSession(model, points);
     // The host's catalogue and the policies it declares are read when an export starts, so a `configure` that names
@@ -89,7 +92,7 @@ export const dockRenderer: IslandRenderer = {
       }),
       (element) => Effect.sync(() => element.remove()),
     );
-    yield* mountPopover({ root, model, sessions, announce: announcer.announce });
+    yield* mountPopover({ root, model, sessions, lane, announce: announcer.announce });
     // The banner is the sandbox's, shown by the live controller while a sandbox is on; the renderer gives it what to draw and
     // takes it back with the dock, so a banner is never left drawing a dock that is gone.
     yield* Effect.acquireRelease(
@@ -101,7 +104,7 @@ export const dockRenderer: IslandRenderer = {
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);
-        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} points={points} changes={changes} exporter={exporter} runs={runs} />);
+        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} lane={lane} points={points} changes={changes} exporter={exporter} runs={runs} />);
         return react;
       }),
       (react) => Effect.sync(() => queueMicrotask(() => react.unmount())),

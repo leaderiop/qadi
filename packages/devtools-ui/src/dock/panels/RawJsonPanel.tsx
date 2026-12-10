@@ -13,7 +13,7 @@ import * as Effect from "effect/Effect";
 import { useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { RawRecordJson, dockText, rawRecordJson } from "@qadi/devtools";
-import type { TimelineEntry } from "@qadi/devtools";
+import type { SandboxLaneEntry, TimelineEntry } from "@qadi/devtools";
 import { copyText } from "../../Clipboard.ts";
 import type { CopyResult } from "../../Clipboard.ts";
 import { COPY_VIEWS, RAW_JSON_BLOCK_LABEL, RAW_JSON_LEAD, notEncodableText } from "../../state/InspectorView.ts";
@@ -22,7 +22,8 @@ import { focusWithRing } from "../Focus.ts";
 
 /** What the Raw JSON view is drawn from. */
 export interface RawJsonPanelProps {
-  readonly entry: TimelineEntry;
+  /** A page entry, or a sandbox lane entry, whose text carries the lane tag. */
+  readonly entry: TimelineEntry | SandboxLaneEntry;
   /** Says a copy's result in the dock's polite region. */
   readonly announce: (text: string) => void;
 }

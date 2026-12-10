@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { emptyTimeline, ingestAll } from "@qadi/devtools";
 import type { TimelineEntry } from "@qadi/devtools";
-import { IDS_SEPARATOR, SUB_VIEW_LABELS, COPY_VIEWS, defaultSubView, headerLines, notEncodableText, subViewIds, subViewKey, subViewPanelId, subViewsOf } from "../../src/state/InspectorView.ts";
+import { IDS_SEPARATOR, SUB_VIEW_LABELS, COPY_VIEWS, defaultLaneSubView, defaultSubView, headerLines, laneSubViews, notEncodableText, originLineOf, subViewIds, subViewKey, subViewPanelId, subViewsOf } from "../../src/state/InspectorView.ts";
 import type { SubView } from "../../src/state/InspectorView.ts";
 import { deniedRecord } from "../support/denials.ts";
 import { decisionRecord, failedRecord, obligationRecord } from "../support/records.ts";
+import { originOf } from "../support/laneEntries.ts";
+import { PortFault } from "@qadi/devtools";
+import * as HashMap from "effect/HashMap";
 
 const entryOf = (...records: Parameters<typeof ingestAll>[1]): TimelineEntry => {
   const [entry] = ingestAll(emptyTimeline({ capacity: 10 }), records).entries;
@@ -120,5 +123,24 @@ describe("the Raw JSON words (DVEXP-07)", () => {
     expect(COPY_VIEWS.Refused.tone).toBe("warn");
     expect(COPY_VIEWS.Refused.sentence).toBe("The browser refused the copy. Select JSON, then copy it with your keyboard or menu.");
     expect(notEncodableText("Circular")).toBe("This record cannot be encoded: Circular.");
+  });
+});
+
+describe("a sandbox lane entry's sub-views and origin line (BEH-QD-1035, INV-QD-505)", () => {
+  it("has Explanation, Trace and Raw JSON only, opening on Explanation: no Why not and no Test, which take a decision into a run or into evidence", () => {
+    expect(laneSubViews()).toEqual(["explanation", "trace", "rawJson"]);
+    expect(defaultLaneSubView()).toBe("explanation");
+  });
+
+  it("reads the SANDBOX tag, then `devtools sandbox · as {candidate phrase} · {fault phrases} · operator: {operator}`", () => {
+    const origin = originOf({ faults: HashMap.make(["AttributeResolver", PortFault.Fail()]), operator: "staging-tab" });
+    expect(originLineOf(origin)).toEqual({
+      tag: "SANDBOX",
+      text: "devtools sandbox · as any subject holding role editor · AttributeResolver fails · operator: staging-tab",
+    });
+  });
+
+  it("leaves the fault part out when none is armed, and reads `operator: this page` when no subject key was given", () => {
+    expect(originLineOf(originOf()).text).toBe("devtools sandbox · as any subject holding role editor · operator: this page");
   });
 });

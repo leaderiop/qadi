@@ -12,11 +12,15 @@
  * Focus is the session's entry key and never an index: DOM focus follows the key once the row it names
  * is rendered. Every string reaches the DOM as a text node, so a record whose resource looks like markup
  * is text.
+ *
+ * While the sandbox lane holds a decision the toolbar offers a `Log source` segment, `Page` or `Sandbox lane`. The lane is
+ * drawn by this same grid over the lane's own session and rows, under its caption, and never through the page's rows, its
+ * filters, its marked points or its counts: a lane row is not page traffic (ADR-QD-248, BEH-QD-1035, INV-QD-505).
  */
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactElement, ReactNode } from "react";
-import { StoppedFeed, noFilters } from "@qadi/devtools";
-import type { DockModel, Verdict } from "@qadi/devtools";
+import { StoppedFeed, dockText, noFilters } from "@qadi/devtools";
+import type { DockModel, PairedEntry, Verdict } from "@qadi/devtools";
 import {
   GridCommand,
   COMPARE_KEY,
@@ -33,6 +37,8 @@ import {
 } from "../state/Grid.ts";
 import type { ChangesSession } from "../state/ChangesSession.ts";
 import type { GridSession } from "../state/GridSession.ts";
+import { laneCaptionOf, laneEntryOf, sourceSegmentOf } from "../state/LaneView.ts";
+import type { LaneSession, SourceSegment } from "../state/LaneView.ts";
 import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView } from "../state/LogRow.ts";
 import { compareButton, markButton, pointTag, pointsReason } from "../state/PointsSession.ts";
 import type { PointButton, Points, PointsSession } from "../state/PointsSession.ts";
@@ -47,6 +53,8 @@ export interface LogProps {
   readonly root: ShadowRoot;
   readonly model: DockModel;
   readonly grid: GridSession;
+  /** The sandbox lane's source choice and grid, built by the renderer beside the page's so they outlive a visit to another tab. */
+  readonly lane: LaneSession;
   /** The two marked points, built by the renderer so they outlive a visit to another tab. */
   readonly points: PointsSession;
   /** The Changes tab's session: a compare goes through it, so the tab switches and the result is said in one place. */
@@ -126,18 +134,41 @@ function PointControl(props: {
   );
 }
 
-function LogToolbar(props: Pick<LogProps, "model" | "points" | "changes" | "announce" | "focusPanel" | "titleId">): ReactElement {
-  const { model, points, changes, announce, titleId } = props;
+/** The `Log source` segment: the page's rows, or the sandbox lane's. */
+function SourceControl(props: { readonly segment: SourceSegment; readonly onChange: (source: "page" | "lane") => void }): ReactElement {
+  const { segment, onChange } = props;
+  return (
+    <div className="qd-segment" role="group" aria-label={segment.group} data-testid="qadi-log-source">
+      <button className="qd-button" type="button" aria-pressed={segment.page.pressed} onClick={() => onChange("page")}>
+        {segment.page.text}
+      </button>
+      <button className="qd-button" type="button" aria-pressed={segment.lane.pressed} onClick={() => onChange("lane")}>
+        {segment.lane.text} <span className="qd-label">{segment.lane.count}</span>
+      </button>
+    </div>
+  );
+}
+
+function LogToolbar(props: Pick<LogProps, "model" | "lane" | "points" | "changes" | "announce" | "focusPanel" | "titleId">): ReactElement {
+  const { model, lane, points, changes, announce, titleId } = props;
+  const source = useStore(lane.source);
+  const laneEntries = useStore(model.sandboxLane);
+  const segment = sourceSegmentOf(source, laneEntries.length);
   const dock = useStore(model.dock);
   const marked = useStore(points.points);
-  const selected = dock.selectedKey;
+  // A lane entry the Inspector holds is not a page row, so it is never the row a mark or a compare acts on.
+  const selected = laneEntryOf(laneEntries, dock.selectedKey) === undefined ? dock.selectedKey : undefined;
   const paused = useSyncExternalStore(model.timeline.subscribe, model.timeline.isPaused);
   const { filters, environments } = dock;
   const reason = pointsReason(marked, selected);
   const reasonId = `${titleId}-points`;
   const current = (): typeof filters => model.dock.getSnapshot().filters;
+  const sourceControl = segment === undefined ? null : <SourceControl segment={segment} onChange={lane.show} />;
+  // The page's filters, pause, clear and points act on the page's rows only, so while the lane is shown they are absent, not inert.
+  if (source === "lane") return <div className="qd-log-toolbar">{sourceControl}</div>;
   return (
     <div className="qd-log-toolbar">
+      {sourceControl}
       <label className="qd-filter">
         <span className="qd-label">filter</span>
         <input
@@ -272,8 +303,15 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
   );
 }
 
-function DecisionGrid(props: Pick<LogProps, "root" | "model" | "grid" | "points" | "changes" | "announce" | "focusPanel" | "titleId">): ReactElement {
-  const { root, model, grid, points, announce, titleId } = props;
+function DecisionGrid(
+  props: Pick<LogProps, "root" | "model" | "grid" | "points" | "changes" | "announce" | "focusPanel" | "titleId"> & {
+    /** The rows the grid draws, in the order of the session's keys: the page's, or the lane's. */
+    readonly rows: ReadonlyArray<PairedEntry>;
+    /** Whether the rows are the sandbox lane's, whose rows are never marked or compared. */
+    readonly lane: boolean;
+  },
+): ReactElement {
+  const { root, model, grid, points, announce, titleId, rows, lane } = props;
   const dock = useStore(model.dock);
   const marked: Points = useStore(points.points);
   const keys = useStore(grid.keys);
@@ -350,7 +388,7 @@ function DecisionGrid(props: Pick<LogProps, "root" | "model" | "grid" | "points"
         ref={scroller}
         className="qd-grid"
         role="grid"
-        aria-label="Decisions"
+        aria-label={lane ? dockText.lane.lane : "Decisions"}
         aria-rowcount={ariaRowCount(keys.length)}
         onScroll={(event) => {
           const element = event.currentTarget;
@@ -364,6 +402,7 @@ function DecisionGrid(props: Pick<LogProps, "root" | "model" | "grid" | "points"
           event.preventDefault();
           if (grid.focusKey.getSnapshot() !== before) moved.current = true;
           if (GridCommand.$is("Inspect")(command)) inspect(command.key);
+          if (lane) return;
           if (GridCommand.$is("Mark")(command)) announce(points.mark(command.key));
           if (GridCommand.$is("Compare")(command)) compareRow(props, command.key);
         }}
@@ -377,7 +416,7 @@ function DecisionGrid(props: Pick<LogProps, "root" | "model" | "grid" | "points"
         </div>
         <div className="qd-rows" role="rowgroup" style={rowsHeight}>
           {indices.flatMap((index) => {
-            const row = dock.rows[index];
+            const row = rows[index];
             if (row === undefined) return [];
             const view = logRowView(row);
             const selected = view.key === dock.selectedKey;
@@ -428,14 +467,46 @@ function DecisionGrid(props: Pick<LogProps, "root" | "model" | "grid" | "points"
  * one-line notice give way to it rather than say the same words twice; the rows, if there are any, stay.
  */
 export function Log(props: LogProps): ReactElement {
-  const { root, model, grid, points, changes, announce, titleId, focusPanel } = props;
+  const { root, model, grid, lane, points, changes, announce, titleId, focusPanel } = props;
   const dock = useStore(model.dock);
   const explanation = useStore(model.explanation);
+  const source = useStore(lane.source);
+  const laneRows = useStore(lane.rows);
   const body = logBody({ records: dock.counts.decisions + dock.counts.orphans, rows: dock.rows.length, explanation });
   const stop = stopCardOf(explanation);
+  if (source === "lane") {
+    const words = laneCaptionOf(laneRows.length);
+    return (
+      <div className="qd-log">
+        <LogToolbar model={model} lane={lane} points={points} changes={changes} announce={announce} focusPanel={focusPanel} titleId={titleId} />
+        <p className="qd-muted qd-lane-caption" data-testid="qadi-lane-caption">
+          {words.caption}
+        </p>
+        {words.empty === undefined ? (
+          <DecisionGrid
+            key="lane"
+            root={root}
+            model={model}
+            grid={lane.grid}
+            points={points}
+            changes={changes}
+            announce={announce}
+            focusPanel={focusPanel}
+            titleId={titleId}
+            rows={laneRows}
+            lane
+          />
+        ) : (
+          <p className="qd-muted" data-testid="qadi-lane-empty">
+            {words.empty}
+          </p>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="qd-log">
-      <LogToolbar model={model} points={points} changes={changes} announce={announce} focusPanel={focusPanel} titleId={titleId} />
+      <LogToolbar model={model} lane={lane} points={points} changes={changes} announce={announce} focusPanel={focusPanel} titleId={titleId} />
       {stop !== undefined && (
         <StoppedBox
           view={stop}
@@ -473,7 +544,19 @@ export function Log(props: LogProps): ReactElement {
                 <span id={titleId}>{notice}</span>
               </div>
             )}
-            <DecisionGrid root={root} model={model} grid={grid} points={points} changes={changes} announce={announce} focusPanel={focusPanel} titleId={titleId} />
+            <DecisionGrid
+              key="page"
+              root={root}
+              model={model}
+              grid={grid}
+              points={points}
+              changes={changes}
+              announce={announce}
+              focusPanel={focusPanel}
+              titleId={titleId}
+              rows={dock.rows}
+              lane={false}
+            />
           </>
         ),
       })}

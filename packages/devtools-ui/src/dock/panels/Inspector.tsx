@@ -9,6 +9,11 @@
  *
  * It reads the model's held selection and decides nothing: what an outcome earns is `readOutcome`, which
  * verdict a row has is `verdictOf`. Every string reaches the DOM as a text node.
+ *
+ * A sandbox lane entry is selected by its key like any other, and the timeline does not hold it, so the selection reads
+ * `Evicted` and the lane is asked for the key (ADR-QD-248, INV-QD-480). It opens read-only, under the `SANDBOX` tag and its
+ * origin line, with the views of the record alone: the replay, the pin, the page pause, `Why not` and `Test` take a decision into
+ * a run or into evidence, and the lane stays out of both.
  */
 import * as Match from "effect/Match";
 import { useMemo, useRef, useState } from "react";
@@ -29,6 +34,8 @@ import type {
   InspectNode,
   ObligationState,
   RecordOutcome,
+  SandboxLaneEntry,
+  SandboxOrigin,
   Selection,
   TimelineDecision,
   TimelineEntry,
@@ -38,14 +45,18 @@ import {
   IDS_SEPARATOR,
   SUB_VIEW_LABELS,
   SUB_VIEW_TABLIST_LABEL,
+  defaultLaneSubView,
   defaultSubView,
   headerLines,
+  laneSubViews,
+  originLineOf,
   subViewIds,
   subViewKey,
   subViewPanelId,
   subViewsOf,
 } from "../../state/InspectorView.ts";
 import type { SubView } from "../../state/InspectorView.ts";
+import { laneEntryOf } from "../../state/LaneView.ts";
 import { pinEntryAnnouncement } from "../../state/PinsView.ts";
 import { NOT_RECORDED, PAUSE_LABEL, PageControl, RESUME_LABEL, controlOf } from "../../state/PageSession.ts";
 import type { PageSession } from "../../state/PageSession.ts";
@@ -83,10 +94,12 @@ export interface InspectorProps {
  */
 export function Inspector({ model, idBase, announce, focusPanel, page, exporter }: InspectorProps): ReactElement {
   const { selection } = useStore(model.dock);
+  const lane = useStore(model.sandboxLane);
   return (
     <Selected
       model={model}
       selection={selection}
+      lane={lane}
       idBase={idBase}
       announce={announce}
       onReplay={(entry) => model.dock.replay(entry)}
@@ -100,6 +113,7 @@ export function Inspector({ model, idBase, announce, focusPanel, page, exporter 
 function Selected(props: {
   readonly model: DockModel;
   readonly selection: Selection;
+  readonly lane: ReadonlyArray<SandboxLaneEntry>;
   readonly idBase: string;
   readonly announce: (text: string) => void;
   readonly onReplay: (entry: TimelineEntry) => void;
@@ -107,12 +121,29 @@ function Selected(props: {
   readonly page: PageSession | undefined;
   readonly exporter: TestExportSession;
 }): ReactElement {
-  const { model, selection, idBase, announce, onReplay, focusPanel, page, exporter } = props;
+  const { model, selection, lane, idBase, announce, onReplay, focusPanel, page, exporter } = props;
   if (selection._tag === "NoSelection") {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-empty">
         Select a decision to inspect it.
       </p>
+    );
+  }
+  const held = selection._tag === "Evicted" ? laneEntryOf(lane, selection.key) : undefined;
+  if (held !== undefined) {
+    return (
+      <Detail
+        key={entryKey(held.entry)}
+        model={model}
+        entry={held.entry}
+        origin={held.origin}
+        idBase={idBase}
+        announce={announce}
+        onReplay={onReplay}
+        focusPanel={focusPanel}
+        page={page}
+        exporter={exporter}
+      />
     );
   }
   if (selection._tag === "Evicted") {
@@ -129,6 +160,7 @@ function Selected(props: {
       key={entryKey(selection.entry)}
       model={model}
       entry={selection.entry}
+      origin={undefined}
       idBase={idBase}
       announce={announce}
       onReplay={onReplay}
@@ -142,6 +174,8 @@ function Selected(props: {
 function Detail(props: {
   readonly model: DockModel;
   readonly entry: TimelineEntry;
+  /** Where a sandbox lane entry was decided; `undefined` for a page entry. */
+  readonly origin: SandboxOrigin | undefined;
   readonly idBase: string;
   readonly announce: (text: string) => void;
   readonly onReplay: (entry: TimelineEntry) => void;
@@ -149,11 +183,15 @@ function Detail(props: {
   readonly page: PageSession | undefined;
   readonly exporter: TestExportSession;
 }): ReactElement {
-  const { model, entry, idBase, announce, onReplay, focusPanel, page, exporter } = props;
+  const { model, entry, origin, idBase, announce, onReplay, focusPanel, page, exporter } = props;
   const lines = headerLines(entry);
-  const [chosen, setChosen] = useState<SubView>(() => defaultSubView(entry));
-  const available = useMemo(() => subViewsOf(entry), [entry]);
-  const current = available.includes(chosen) ? chosen : defaultSubView(entry);
+  const first = (): SubView => (origin === undefined ? defaultSubView(entry) : defaultLaneSubView());
+  const [chosen, setChosen] = useState<SubView>(first);
+  const available = useMemo(() => (origin === undefined ? subViewsOf(entry) : laneSubViews()), [entry, origin]);
+  const current = available.includes(chosen) ? chosen : first();
+  // What the Raw JSON view encodes: the entry, or the entry with where the sandbox decided it.
+  const raw = useMemo(() => (origin === undefined ? entry : { entry, origin }), [entry, origin]);
+  const originLine = origin === undefined ? undefined : originLineOf(origin);
   const tabRefs = useRef(new Map<SubView, HTMLButtonElement>());
   return (
     <div className="qd-inspector" data-testid="qadi-inspector">
@@ -174,13 +212,18 @@ function Detail(props: {
           </span>
         ))}
       </p>
+      {originLine !== undefined && (
+        <p className="qd-muted qd-insp-origin" data-testid="qadi-inspector-origin">
+          <span className="qd-tag qd-tag--sandbox">{originLine.tag}</span> {originLine.text}
+        </p>
+      )}
       {lines.erased !== undefined && (
         <p className="qd-muted qd-insp-erased" data-testid="qadi-inspector-erased">
           {lines.erased}
         </p>
       )}
       {/* A decision row only: an orphan carries no policy, so there is nothing to replay or to pin and both actions are absent rather than dead. */}
-      {entry._tag === "TimelineDecision" && (
+      {origin === undefined && entry._tag === "TimelineDecision" && (
         <div className="qd-sim-row">
           <button className="qd-button" type="button" data-testid="qadi-replay" onClick={() => onReplay(entry)}>
             replay in simulator
@@ -198,7 +241,7 @@ function Detail(props: {
           </button>
         </div>
       )}
-      {page !== undefined && <PagePauseControl page={page} entry={entry} announce={announce} />}
+      {origin === undefined && page !== undefined && <PagePauseControl page={page} entry={entry} announce={announce} />}
       <div className="qd-subtabs" role="tablist" aria-label={SUB_VIEW_TABLIST_LABEL}>
         {available.map((view) => (
           <button
@@ -240,7 +283,7 @@ function Detail(props: {
             }}
           />
         ) : current === "rawJson" ? (
-          <RawJsonPanel entry={entry} announce={announce} />
+          <RawJsonPanel entry={raw} announce={announce} />
         ) : current === "test" ? (
           <EntryExport entry={entry} exporter={exporter} announce={announce} />
         ) : current === "trace" ? (

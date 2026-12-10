@@ -279,4 +279,15 @@ describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", 
       "Rechecking",
     ]);
   });
+
+  it("the lens popover's hold labels and the Log's source labels are the UI-SPEC's", () => {
+    const { sandbox, lane } = dockText;
+    expect([sandbox.tag, sandbox.holdPending, sandbox.holdRechecking, sandbox.releaseHold]).toEqual([
+      "SANDBOX",
+      "Hold Pending",
+      "Hold Rechecking",
+      "Release hold",
+    ]);
+    expect([lane.group, lane.page, lane.lane]).toEqual(["Log source", "Page", "Sandbox lane"]);
+  });
 });

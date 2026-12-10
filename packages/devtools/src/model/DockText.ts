@@ -295,7 +295,7 @@ export interface DockText {
   };
   /**
    * The Sandbox tab's labels; its sentences are `sandboxText`'s (ADR-QD-248, BEH-QD-1038).
-   * The banner's region name is here; the lens popover's and the lane's labels join this block and `lane` with the plans that draw them.
+   * The banner's region name and the lens popover's hold labels are here; the Log's lane labels are `lane`.
    */
   readonly sandbox: {
     /** The tab's label; its count, `on`, is the tablist's while a sandbox is active. */
@@ -318,6 +318,19 @@ export interface DockText {
     readonly notHeld: string;
     readonly pending: string;
     readonly rechecking: string;
+    /** The tag that marks a decision, a note or an origin line as the sandbox's. */
+    readonly tag: string;
+    /** The lens popover's two hold buttons, and the one that releases a held question. */
+    readonly holdPending: string;
+    readonly holdRechecking: string;
+    readonly releaseHold: string;
+  };
+  /** The Log's source segment: it is present only while the sandbox lane holds a decision (ADR-QD-248, BEH-QD-1035). */
+  readonly lane: {
+    /** The segment's group label, then its two buttons; the lane's button carries its count. */
+    readonly group: string;
+    readonly page: string;
+    readonly lane: string;
   };
 }
 
@@ -541,5 +554,14 @@ export const dockText: DockText = {
     notHeld: "Not held",
     pending: "Pending",
     rechecking: "Rechecking",
+    tag: "SANDBOX",
+    holdPending: "Hold Pending",
+    holdRechecking: "Hold Rechecking",
+    releaseHold: "Release hold",
+  },
+  lane: {
+    group: "Log source",
+    page: "Page",
+    lane: "Sandbox lane",
   },
 };

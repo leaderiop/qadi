@@ -9,8 +9,8 @@
  *
  * The header's words are `@qadi/devtools`' (`erasedText`) or one literal here; the component paints them.
  */
-import { dockText, erasedText, whyNot } from "@qadi/devtools";
-import type { TimelineEntry } from "@qadi/devtools";
+import { dockText, erasedText, sandboxText, whyNot } from "@qadi/devtools";
+import type { SandboxOrigin, TimelineEntry } from "@qadi/devtools";
 import type { CopyResult } from "../Clipboard.ts";
 import { inOrder } from "./Words.ts";
 
@@ -44,6 +44,27 @@ const WITHOUT_WHY_NOT: ReadonlyArray<SubView> = ORDER.filter((view) => view !== 
  */
 export const subViewsOf = (entry: TimelineEntry): ReadonlyArray<SubView> =>
   whyNot(entry)._tag === "NotADenial" ? WITHOUT_WHY_NOT : ORDER;
+
+const LANE_VIEWS: ReadonlyArray<SubView> = ORDER.filter((view) => view === "explanation" || view === "trace" || view === "rawJson");
+
+/**
+ * The sub-views a sandbox lane entry has, in tab order: the readings of the record itself.
+ *
+ * `Why not`, `Test`, the replay, the pin and the page pause are absent rather than disabled: each takes a decision into
+ * evidence or into a run, and the lane stays out of every evidence consumer (ADR-QD-248, INV-QD-505).
+ */
+export const laneSubViews = (): ReadonlyArray<SubView> => LANE_VIEWS;
+
+/** The sub-view a lane entry opens on: its first, `Explanation`. */
+export const defaultLaneSubView = (): SubView => LANE_VIEWS[0] ?? "explanation";
+
+/** A lane entry's origin line: the `SANDBOX` tag, then where the decision was made. */
+export interface OriginLine {
+  readonly tag: string;
+  readonly text: string;
+}
+
+export const originLineOf = (origin: SandboxOrigin): OriginLine => ({ tag: dockText.sandbox.tag, text: sandboxText.laneOrigin(origin) });
 
 /** The sub-view a newly selected entry opens on: its first, which is `Why not` for a denial (ADR-QD-246) and never `Test`. */
 export const defaultSubView = (entry: TimelineEntry): SubView => subViewsOf(entry)[0] ?? "explanation";

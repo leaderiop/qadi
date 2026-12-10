@@ -6,9 +6,11 @@
  * no hit testing. The popover lives in the lens overlay's own open root, so its queries are scoped there.
  */
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
+import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Allow, Decided, DecisionRecord, NO_DROPS, StoredRecord, allOf, hasPermission, makeSubjectId, permission } from "@qadi/core";
+import { Allow, Decided, DecisionRecord, GatePolicy, NO_DROPS, StoredRecord, allOf, gateKeyOf, hasPermission, makeSubjectId, permission } from "@qadi/core";
 import type { Source } from "@qadi/devtools";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { dockText, pinsText, whyNot } from "@qadi/devtools";
@@ -16,6 +18,8 @@ import { deniedRecord } from "../support/denials.ts";
 import { mountDock, within } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { gatePage } from "../support/lensPage.ts";
+import { laneEntry, originOf } from "../support/laneEntries.ts";
+import { stubSeam } from "../support/stubSeam.ts";
 import { stored } from "../support/timelines.ts";
 import { declarationsOf } from "../styles/cssRule.ts";
 import { inAct } from "./act.ts";
@@ -481,5 +485,105 @@ describe("Pin question in the popover (ADR-QD-247, DVPOL-01)", () => {
     expect(within(overlayRoot()).queryByRole("button", dockText.pins.pinQuestion)).toBeNull();
     expect(dialog.querySelector("[data-testid=qadi-popover-pin]")).toBeNull();
     expect(dock.model.pins.getSnapshot().rows).toHaveLength(0);
+  });
+});
+
+
+describe("the popover while the sandbox is on and off (ADR-QD-248, BEH-QD-1038, INV-QD-480, DVEXR-03)", () => {
+  const read = permission("doc", "read");
+  const heldKey = Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy: hasPermission(read) }), undefined));
+  const HOLD_LABELS = ["Hold Pending", "Hold Rechecking", "Release hold"] as const;
+
+  /** A dock over a sandboxable page with one guard picked, and the popover open on it. */
+  const picked = async (records: ReadonlyArray<StoredRecord> = [stored("e1", 1)]) => {
+    const page = gatePage();
+    const dock = await inAct(() => mountDock({ gates: page.registry, source: sourceOf(records), sandboxSeam: stubSeam().seam }));
+    await inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(records.length)));
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
+    const guard = marker();
+    await inAct(() => page.register("g1", guard, { state: "Allowed", decisionId: "e1" }));
+    await inAct(() => lensToggle(dock).click());
+    await press(guard);
+    return { dock, guard, popover: () => within(overlayRoot()) };
+  };
+
+  const hold = (popover: () => ReturnType<typeof within>, label: string): HTMLElement | null => popover().queryByRole("button", label);
+
+  it("draws no tag, no note and no hold button while the sandbox is off: the buttons are absent, not inert", async () => {
+    const { popover } = await picked();
+
+    for (const label of HOLD_LABELS) expect(hold(popover, label)).toBeNull();
+    expect(overlayRoot().querySelector("[data-testid=qadi-popover-sandbox]")).toBeNull();
+    expect(popover().queryByRole("button", "Open in inspector")).not.toBeNull();
+    expect(popover().queryByRole("button", "Pin question")).not.toBeNull();
+  });
+
+  it("says the guard is decided by the sandbox and offers both holds, once it is on", async () => {
+    const { dock, popover } = await picked();
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.start()));
+
+    const note = overlayRoot().querySelector("[data-testid=qadi-popover-sandbox]");
+    expect(note?.querySelector(".qd-tag")?.textContent).toBe("SANDBOX");
+    expect(note?.textContent).toBe("SANDBOX Decided by the devtools sandbox.");
+    expect(hold(popover, "Hold Pending")).not.toBeNull();
+    expect(hold(popover, "Hold Rechecking")).not.toBeNull();
+    expect(hold(popover, "Release hold")).toBeNull();
+    expect(popover().queryByRole("button", "Close guard details")).not.toBeNull();
+  });
+
+  it("holds the question on a press, offers one Release hold and the held line, keeps focus on a control, and releases it again", async () => {
+    const { dock, popover } = await picked();
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.start()));
+
+    await inAct(() => hold(popover, "Hold Pending")?.click());
+    expect(HashMap.get(dock.sessions.sandbox.state.getSnapshot().sandbox?.holds ?? HashMap.empty(), heldKey)._tag).toBe("Some");
+    expect(hold(popover, "Hold Pending")).toBeNull();
+    expect(hold(popover, "Hold Rechecking")).toBeNull();
+    expect(hold(popover, "Release hold")).not.toBeNull();
+    expect(overlayRoot().textContent).toContain("Held Pending.");
+
+    await inAct(() => hold(popover, "Release hold")?.click());
+    expect(HashMap.size(dock.sessions.sandbox.state.getSnapshot().sandbox?.holds ?? HashMap.empty())).toBe(0);
+    expect(hold(popover, "Hold Pending")).not.toBeNull();
+    expect(overlayRoot().textContent).not.toContain("Held ");
+
+    await inAct(() => hold(popover, "Hold Rechecking")?.click());
+    expect(overlayRoot().textContent).toContain("Held Rechecking.");
+  });
+
+  it("loses the tag, the note and the hold buttons when the sandbox ends, with a hold armed", async () => {
+    const { dock, popover } = await picked();
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.start()));
+    await inAct(() => hold(popover, "Hold Pending")?.click());
+
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.reset()));
+
+    for (const label of HOLD_LABELS) expect(hold(popover, label)).toBeNull();
+    expect(overlayRoot().querySelector("[data-testid=qadi-popover-sandbox]")).toBeNull();
+    expect(HashMap.size(dock.sessions.sandbox.state.getSnapshot().sandbox?.holds ?? HashMap.empty())).toBe(0);
+  });
+
+  it("links the guard's decision into the lane while sandboxed, and opens that lane entry in the inspector, with no Pin question", async () => {
+    const { dock, popover } = await picked();
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.start()));
+    // The page's own record "e1" is not what the sandbox decided: the lane's entry of the same decision id is.
+    await inAct(() => dock.model.sandboxLane.append(laneEntry("e1", 20, "allow", originOf({ operator: "this page" }))));
+
+    expect(popover().queryByRole("button", "Pin question")).toBeNull();
+    await inAct(() => popover().getByRole("button", "Open in inspector").click());
+
+    expect(dock.model.dock.getSnapshot().tab).toBe("inspector");
+    const origin = dock.root.querySelector("[data-testid=qadi-inspector-origin]");
+    expect(origin?.textContent).toContain("devtools sandbox ·");
+    expect(origin?.textContent).toContain("operator: this page");
+    expect(dock.model.timeline.getSnapshot().entries.map((entry) => entry.environment)).not.toContain("devtools sandbox");
+  });
+
+  it("links to nothing in the lane while the sandbox has not yet decided the guard, rather than to the page's own record", async () => {
+    const { dock, popover } = await picked();
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.start()));
+
+    expect(popover().queryByRole("button", "Open in inspector")).toBeNull();
+    expect(dock.model.dock.getSnapshot().selectedKey).toBeUndefined();
   });
 });

@@ -12,11 +12,17 @@
  *
  * It never traps focus: Tab past the last button continues in page order. Escape, and `Close`, close it and
  * return focus to the `Lens` toggle, or to the pill where the dock is collapsed. Every word and every choice
- * is `src/state/GuardsView.ts`'s; this file paints and forwards commands (INV-QD-478). Every string reaches
- * the DOM as a text node (T-122-51).
+ * is `src/state/GuardsView.ts`'s or `src/state/LaneView.ts`'s; this file paints and forwards commands (INV-QD-478). Every
+ * string reaches the DOM as a text node (T-122-51).
+ *
+ * While the sandbox is on the popover says the guard is decided by it, links the guard's decision into the sandbox lane
+ * (the lane is read in place of the page's timeline, matched by the guard's decision id), and offers the two holds, or the
+ * one release of a held question. While it is off none of that is drawn: a hold acts only inside the sandbox, so its button
+ * is absent rather than inert (ADR-QD-248, BEH-QD-1038). A guard linked into the lane has no `Pin question`: a pin
+ * is evidence kept in the page's storage, and the lane is neither read by evidence nor written to storage (INV-QD-505).
  */
 import * as Effect from "effect/Effect";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -36,6 +42,8 @@ import {
   popoverViewOf,
 } from "../state/GuardsView.ts";
 import type { PopoverView } from "../state/GuardsView.ts";
+import { HoldControl, laneEntryOf, laneTimelineOf, popoverSandboxOf } from "../state/LaneView.ts";
+import type { LaneSession } from "../state/LaneView.ts";
 import { pinAnnouncement } from "../state/PinsView.ts";
 import { ShellState } from "../state/Shell.ts";
 import { treatmentOf } from "../state/VerdictTreatment.ts";
@@ -48,6 +56,8 @@ export interface PopoverInput {
   readonly root: ShadowRoot;
   readonly model: DockModel;
   readonly sessions: IslandSessions;
+  /** The Log's lane session: a decision linked into the lane is shown there. */
+  readonly lane: LaneSession;
   /** Says a command's result in the dock's polite region. */
   readonly announce: (text: string) => void;
 }
@@ -104,7 +114,18 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
   const { root, model, sessions, announce } = input;
   const questions = useStore(model.questions);
   const timeline = useStore(model.timeline);
+  const sandbox = useStore(sessions.sandbox.state).sandbox;
+  const laneEntries = useStore(model.sandboxLane);
   const instance = questions.instances.find((one) => one.id === id);
+  // Where a hold's press leaves focus: its button is replaced by the other state's, so the new first control takes it.
+  const holdButton = useRef<HTMLButtonElement | null>(null);
+  const focusOwed = useRef(false);
+  const holding = instance === undefined ? undefined : popoverSandboxOf(instance, sandbox)?.control;
+  useLayoutEffect(() => {
+    if (!focusOwed.current || holding === undefined) return;
+    focusOwed.current = false;
+    if (holdButton.current !== null) focusWithRing(holdButton.current);
+  }, [holding?._tag]);
 
   // Opening, and re-anchoring to another guard, moves focus into the dialog and the dialog to its guard.
   useLayoutEffect(() => {
@@ -124,8 +145,21 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
 
   if (instance === undefined) return null;
   const group = questions.groups.find((one) => one.instances.includes(instance));
-  const view = popoverViewOf(instance, timeline, group?.label);
+  // While a sandbox is on, the guard was decided by it: its decision is looked for in the lane and not in the page's timeline.
+  const view = popoverViewOf(instance, sandbox === undefined ? timeline : laneTimelineOf(laneEntries), group?.label);
   const treatment = treatmentOf(view.tag);
+  const sandboxView = popoverSandboxOf(instance, sandbox);
+  const intoLane = DecisionLink.$is("Linked")(view.link) && laneEntryOf(laneEntries, view.link.entryKey) !== undefined;
+  const hold = (command: ReturnType<typeof sessions.sandbox.hold>): void => {
+    focusOwed.current = true;
+    Effect.runFork(
+      Effect.tap(command, (result) =>
+        Effect.sync(() => {
+          if (result._tag === "Refused") focusOwed.current = false;
+        }),
+      ),
+    );
+  };
 
   const close = (): void => {
     sessions.lens.closePopover();
@@ -145,6 +179,16 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
         <span className={`qd-tag qd-verdict qd-verdict--${treatment.tone}`}>{treatment.label}</span>
         {popoverTitleText(view)}
       </div>
+      {sandboxView === undefined ? null : (
+        <div className="qd-muted qd-popover-note qd-wrap" data-testid="qadi-popover-sandbox">
+          <span className="qd-tag qd-tag--sandbox">{sandboxView.tag}</span> {sandboxView.note}
+        </div>
+      )}
+      {sandboxView?.control?._tag === "Held" && (
+        <div className="qd-muted qd-popover-note" data-testid="qadi-popover-held">
+          {sandboxView.control.line}
+        </div>
+      )}
       <div>{view.state}</div>
       <div className="qd-muted qd-wrap" data-testid="qadi-popover-policy">
         {view.policy}
@@ -166,6 +210,8 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
               openDock(input);
               model.dock.select(entryKey);
               model.dock.setTab("log");
+              // The lane's rows are the lane source's, so a decision linked into the lane is shown where it is listed.
+              if (intoLane) input.lane.show("lane");
             }}
           >
             {decisionButtonText(evaluationId)}
@@ -184,19 +230,21 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
               <button className="qd-button qd-button--primary" type="button" onClick={() => show(() => model.dock.select(key))}>
                 {popoverActionText(view.link)}
               </button>
-              {/* Pins the linked decision and leaves the popover open, with focus where it was pressed. */}
-              <button
-                className="qd-button"
-                type="button"
-                data-testid="qadi-popover-pin"
-                onClick={() => {
-                  const linked = model.timeline.getSnapshot().entries.find((one) => entryKey(one) === key);
-                  const said = linked === undefined ? undefined : pinAnnouncement(model.pins.pinGate(linked, evaluationId));
-                  if (said !== undefined) announce(said);
-                }}
-              >
-                {dockText.pins.pinQuestion}
-              </button>
+              {/* Pins the linked decision and leaves the popover open, with focus where it was pressed. Absent for a lane entry. */}
+              {intoLane ? null : (
+                <button
+                  className="qd-button"
+                  type="button"
+                  data-testid="qadi-popover-pin"
+                  onClick={() => {
+                    const linked = model.timeline.getSnapshot().entries.find((one) => entryKey(one) === key);
+                    const said = linked === undefined ? undefined : pinAnnouncement(model.pins.pinGate(linked, evaluationId));
+                    if (said !== undefined) announce(said);
+                  }}
+                >
+                  {dockText.pins.pinQuestion}
+                </button>
+              )}
             </>
           ),
           Unlinked: () => (
@@ -205,6 +253,25 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
             </button>
           ),
         })}
+        {sandboxView?.control === undefined
+          ? null
+          : HoldControl.$match(sandboxView.control, {
+              NotHeld: ({ key, pending, rechecking }) => (
+                <>
+                  <button className="qd-button" type="button" data-testid="qadi-popover-hold-pending" ref={holdButton} onClick={() => hold(sessions.sandbox.hold(key, pending.hold))}>
+                    {pending.label}
+                  </button>
+                  <button className="qd-button" type="button" data-testid="qadi-popover-hold-rechecking" onClick={() => hold(sessions.sandbox.hold(key, rechecking.hold))}>
+                    {rechecking.label}
+                  </button>
+                </>
+              ),
+              Held: ({ key, release }) => (
+                <button className="qd-button" type="button" data-testid="qadi-popover-release" ref={holdButton} onClick={() => hold(sessions.sandbox.release(key))}>
+                  {release}
+                </button>
+              ),
+            })}
         <button className="qd-button" type="button" aria-label="Close guard details" onClick={close}>
           Close
         </button>

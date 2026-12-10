@@ -27,6 +27,7 @@ import type { ChangesSession } from "../state/ChangesSession.ts";
 import { changedCount } from "../state/ChangesSession.ts";
 import { resetFaults } from "../state/FaultsView.ts";
 import type { GridSession } from "../state/GridSession.ts";
+import type { LaneSession } from "../state/LaneView.ts";
 import type { PointsSession } from "../state/PointsSession.ts";
 import { NO_PAGE, PauseState, RESUME_LABEL } from "../state/PageSession.ts";
 import { pillView } from "../state/Pill.ts";
@@ -88,6 +89,8 @@ export interface DockProps {
   readonly viewport: ViewportStores;
   /** The log grid's session, built by the renderer so its focus and anchor outlive a visit to another tab. */
   readonly grid: GridSession;
+  /** The sandbox lane's source choice and grid, built by the renderer beside the page's grid for the same reason. */
+  readonly lane: LaneSession;
   /** The two marked log points, built by the renderer beside the grid session for the same reason. */
   readonly points: PointsSession;
   /** The Changes tab's session, built by the renderer after the points session; it reads them and holds the diff. */
@@ -400,13 +403,14 @@ function OpenDock(props: {
   readonly ids: ShellIds;
   readonly viewport: ViewportStores;
   readonly grid: GridSession;
+  readonly lane: LaneSession;
   readonly points: PointsSession;
   readonly changes: ChangesSession;
   readonly exporter: TestExportSession;
   readonly runs: RunAnnouncements;
   readonly announce: Announcer["announce"];
 }): ReactElement {
-  const { placement, size, root, model, sessions, ids, viewport, grid, points, changes, exporter, runs, announce } = props;
+  const { placement, size, root, model, sessions, ids, viewport, grid, lane, points, changes, exporter, runs, announce } = props;
   const tab = useStore(model.dock).tab;
   // The timeline's stop is drawn above every timeline screen but the Log; the Log draws its own, and the card is silent.
   const stop = timelineStopCardAbove(tab, useStore(model.explanation));
@@ -430,6 +434,7 @@ function OpenDock(props: {
               root={root}
               model={model}
               grid={grid}
+              lane={lane}
               points={points}
               changes={changes}
               announce={announce}
@@ -479,7 +484,7 @@ function LiveRegions({ announcer }: Pick<DockProps, "announcer">): ReactElement 
 
 /** The island's root component: the pill or the open dock, and both live regions, present from mount. */
 export function Dock(props: DockProps): ReactElement {
-  const { root, model, sessions, announcer, ids, viewport, grid, points, changes, exporter, runs } = props;
+  const { root, model, sessions, announcer, ids, viewport, grid, lane, points, changes, exporter, runs } = props;
   const shell = useStore(sessions.shell.state);
   const arrivedFrom = useRef<ShellState["_tag"] | undefined>(undefined);
 
@@ -521,6 +526,7 @@ export function Dock(props: DockProps): ReactElement {
             ids={ids}
             viewport={viewport}
             grid={grid}
+            lane={lane}
             points={points}
             changes={changes}
             exporter={exporter}
