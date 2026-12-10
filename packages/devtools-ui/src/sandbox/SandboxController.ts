@@ -15,10 +15,15 @@
  * was first held, and `events` tells the mount's announcer which moment was just reached, so the Sandbox tab, the strip and
  * the tablist read one value and a sentence is said once however the command was pressed. It holds no words.
  *
+ * A directory subject is a real subject, so choosing one needs the who-can grant, and the grant's withdrawal ends a sandbox that
+ * decides as one, announced once (BEH-QD-1041, INV-QD-498). Every layer the controller builds carries the build's own number, so no
+ * two lane entries of one run share an evaluation id across a switch, a hold or a fault.
+ *
  * Commands run one at a time, so a rebuild begun by a fault change cannot interleave with a command.
  */
 import {
   CandidateSubject,
+  Grant,
   Hold,
   applyFaults,
   candidateSubjectOf,
@@ -71,6 +76,8 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
   const lock = Semaphore.makeUnsafe(1);
   const latches = new Map<string, Latch.Latch>();
   let state: Sandbox | undefined = undefined;
+  // How many layers this run has built, so an evaluation id is never repeated by a rebuild (a switch, a hold, a fault).
+  let builds = 0;
   let stops: Array<() => void> = [];
   const store = makeExternalStore<SandboxState>(NO_SANDBOX);
   const listeners = new Set<(event: SandboxEvent) => void>();
@@ -110,7 +117,7 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     state = next;
     return Effect.suspend(() =>
       seam.enter({
-        layer: sandboxLayer(next, { lane: model.sandboxLane, latches, answered, operator }),
+        layer: sandboxLayer(next, { lane: model.sandboxLane, latches, answered, operator, build: (builds += 1) }),
         subject: candidateSubjectOf(next.subject),
       }),
     ).pipe(
@@ -143,7 +150,7 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     return was !== undefined;
   };
   /** The one end, telling the announcer which end it was when one happened: `undefined` is the scope closing, which has no one left to tell. */
-  const endTelling = (said: "Reset" | "Ended" | undefined): Effect.Effect<void> =>
+  const endTelling = (said: "Reset" | "Ended" | "Withdrawn" | undefined): Effect.Effect<void> =>
     lock.withPermits(1)(
       Effect.sync(() => {
         if (endNow() && said !== undefined) emit({ _tag: said });
@@ -151,6 +158,15 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     );
   const end = endTelling(undefined);
   yield* Effect.addFinalizer(() => end);
+
+  /** Whether the viewer holds the who-can grant, which a directory subject needs (INV-QD-498). */
+  const whoCanGranted = (): boolean => Grant.$is("Granted")(model.grants.getSnapshot().whoCan);
+  /** Ends the sandbox when it decides as a directory subject the grant no longer allows; read inside the lock, so a switch in flight is seen. */
+  const endIfWithdrawn = lock.withPermits(1)(
+    Effect.sync(() => {
+      if (state?.subject._tag === "Directory" && !whoCanGranted() && endNow()) emit({ _tag: "Withdrawn" });
+    }),
+  );
 
   /** Rebuilds the entered sandbox from the faults armed now, unless the source cannot take them. */
   const refit = lock.withPermits(1)(
@@ -197,6 +213,7 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
             if (state !== undefined && !seam.active()) Effect.runFork(endTelling("Ended"));
           }),
           model.faults.subscribe(() => Effect.runFork(refit)),
+          model.grants.subscribe(() => Effect.runFork(endIfWithdrawn)),
         );
         if (state !== undefined) emit({ _tag: "Started", sandbox: state });
       }
@@ -227,7 +244,11 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     start,
     reset: () => endTelling("Reset").pipe(Effect.as(done)),
     setSubject: (subject, pin) =>
-      whenStarted((current) => enter({ ...current, subject, asYourself: false, pin }).pipe(Effect.map(saying(switched)))),
+      whenStarted((current) =>
+        subject._tag === "Directory" && !whoCanGranted()
+          ? Effect.succeed(refused("DirectoryNotGranted"))
+          : enter({ ...current, subject, asYourself: false, pin }).pipe(Effect.map(saying(switched))),
+      ),
     setSource: (source) =>
       whenStarted((current) =>
         Result.isFailure(applyFaults(source._tag, current.faults))

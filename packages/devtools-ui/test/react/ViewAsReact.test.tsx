@@ -9,10 +9,28 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EvaluationIdLive, fromRoles, hasRole, makeSubject, permission, portsLayer, role } from "@qadi/core";
+import {
+  Allow,
+  AttributeResolver,
+  EvaluationIdLive,
+  EvaluationServicesNone,
+  GatePolicy,
+  eq,
+  fromRoles,
+  gateKeyOf,
+  hasAttribute,
+  hasRole,
+  literal,
+  makeSubject,
+  makeSubjectId,
+  permission,
+  portsLayer,
+  role,
+} from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
-import { Can, QadiProvider, makeQadiAtoms, useSubject } from "@qadi/react";
-import { CandidateSubject, sandboxText } from "@qadi/devtools";
+import { Can, QadiProvider, dehydrateDecisions, hydrateDecisions, makeQadiAtoms, useProvidedDevtoolsFeed, useSubject } from "@qadi/react";
+import { CandidateSubject, Hold, sandboxText } from "@qadi/devtools";
+import * as Option from "effect/Option";
 import { QadiDevtools } from "../../src/react/QadiDevtools.tsx";
 import type { IslandInput } from "../../src/Mount.ts";
 
@@ -101,4 +119,117 @@ describe("viewing a React page as a declared role", () => {
     expect(seen.subject).toBe(page);
     await Effect.runPromise(sessions.sandbox.reset());
   });
+});
+
+/** The gate registry the provider's feed carries, for reading what each guard registers. */
+const registered: { gates?: NonNullable<ReturnType<typeof useProvidedDevtoolsFeed>>["gates"] | undefined } = {};
+function GatesProbe() {
+  registered.gates = useProvidedDevtoolsFeed()?.gates;
+  return null;
+}
+
+describe("switching the subject on a React page", () => {
+  const alice = makeSubject({ id: "alice", roles: ["editor"] });
+  const bob = makeSubject({ id: "bob" });
+  const heldKey = Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy: needsEditor }), undefined));
+  const decisionIds = (): ReadonlyArray<string | undefined> => registered.gates?.instances().map((instance) => instance.decisionId) ?? [];
+
+  it("leaves no alice verdict on a bob guard, with bob's question held mid-evaluation", async () => {
+    render(
+      <QadiProvider atoms={atoms()} subject={page} instrument>
+        <Can policy={needsEditor} pending="pending" fallback="denied" failure="failed">
+          allowed
+        </Can>
+        <QadiDevtools />
+        <GatesProbe />
+      </QadiProvider>,
+    );
+    await settle();
+    const { sessions } = input();
+    await Effect.runPromise(sessions.sandbox.start());
+    await Effect.runPromise(sessions.sandbox.setSubject(CandidateSubject.Typed({ subject: alice })));
+    await settle();
+    expect(screen.getByText("allowed")).toBeDefined();
+    const aliceId = decisionIds()[0];
+    expect(aliceId).toBeDefined();
+
+    // Bob's question is asked and held, so it is mid-evaluation when the screen is read.
+    await Effect.runPromise(sessions.sandbox.hold(heldKey, Hold.Pending()));
+    await settle();
+    const seenWhileSwitching: Array<string | undefined> = [];
+    const stop = registered.gates?.subscribe(() => seenWhileSwitching.push(...decisionIds()));
+    await Effect.runPromise(sessions.sandbox.setSubject(CandidateSubject.Typed({ subject: bob })));
+    await settle();
+    expect(screen.getByText("pending")).toBeDefined();
+    expect(screen.queryByText("allowed")).toBeNull();
+
+    await Effect.runPromise(sessions.sandbox.release(heldKey));
+    await settle();
+    expect(screen.getByText("denied")).toBeDefined();
+    expect(screen.queryByText("allowed")).toBeNull();
+    expect(decisionIds()[0]).not.toBe(aliceId);
+    expect(seenWhileSwitching).not.toContain(aliceId);
+    stop?.();
+    await Effect.runPromise(sessions.sandbox.reset());
+  });
+});
+
+describe("a seed of the real user viewed as a subject with identical grants", () => {
+  const standing = hasAttribute("standing", eq(literal("good")));
+  const SEED_ID = "eval-seed-allow";
+  const real = makeSubject({ id: "u1", attributes: { standing: "good" } });
+  const twin = makeSubject({ id: "twin", attributes: { standing: "good" } });
+  const serverAllow = new Allow({
+    evaluationId: SEED_ID,
+    subjectId: makeSubjectId("u1"),
+    durationMillis: 2,
+    trace: { policyTag: "HasAttribute", allowed: true, children: [], obligations: [] },
+  });
+  const heldKey = Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy: standing }), undefined));
+
+  it("reads Pending, then the sandbox's own verdict, never the seed", async () => {
+    // The host's own attribute store never answers, so the seed is all the page has until the sandbox is on.
+    const hostLayer = Layer.merge(
+      Layer.merge(EvaluationServicesNone, Layer.succeed(AttributeResolver, { resolve: () => Effect.never })),
+      EvaluationIdLive,
+    );
+    const hostAtoms = makeQadiAtoms(hostLayer, { onHydrationMismatch: () => {} });
+    const initialValues = hydrateDecisions(hostAtoms, dehydrateDecisions([{ policy: standing, decision: serverAllow }]), real);
+    render(
+      <QadiProvider atoms={hostAtoms} subject={real} initialValues={initialValues} instrument>
+        <Can policy={standing} pending="pending" fallback="denied" failure="failed">
+          allowed
+        </Can>
+        <QadiDevtools />
+        <GatesProbe />
+      </QadiProvider>,
+    );
+    await settle();
+    expect(screen.getByText("allowed")).toBeDefined();
+    expect(decisionIds()).toEqual([SEED_ID]);
+
+    const { sessions } = input();
+    const seenEver: Array<string | undefined> = [];
+    const stop = registered.gates?.subscribe(() => seenEver.push(...decisionIds()));
+    await Effect.runPromise(sessions.sandbox.start());
+    await Effect.runPromise(sessions.sandbox.hold(heldKey, Hold.Pending()));
+    await settle();
+    await Effect.runPromise(sessions.sandbox.setSubject(CandidateSubject.Typed({ subject: twin })));
+    await settle();
+    expect(screen.getByText("pending")).toBeDefined();
+    expect(screen.queryByText("allowed")).toBeNull();
+
+    await Effect.runPromise(sessions.sandbox.release(heldKey));
+    await settle();
+    // The twin's grants are the real user's, so the sandbox allows it, with an answer of its own.
+    expect(screen.getByText("allowed")).toBeDefined();
+    expect(decisionIds()[0]).not.toBe(SEED_ID);
+    expect(seenEver).not.toContain(SEED_ID);
+    stop?.();
+    await Effect.runPromise(sessions.sandbox.reset());
+  });
+
+  function decisionIds(): ReadonlyArray<string | undefined> {
+    return registered.gates?.instances().map((instance) => instance.decisionId) ?? [];
+  }
 });

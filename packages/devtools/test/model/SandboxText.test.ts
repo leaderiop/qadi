@@ -143,6 +143,7 @@ describe("the tab", () => {
       "A hold keeps one of this page's questions Pending, or Rechecking over its last answer, until you release it.",
     );
     assert.strictEqual(sandboxText.tab.holdsWhileOff, "Holds are set while the sandbox is on.");
+    assert.strictEqual(sandboxText.tab.directoryNotGranted, "Directory subjects need the who-can permission, which this viewer does not hold.");
     assert.strictEqual(sandboxText.tab.noGuard, "This page has no guard registered, so there is nothing to hold.");
     assert.strictEqual(sandboxText.tab.laneLine(0), "0 decisions in the sandbox lane.");
     assert.strictEqual(sandboxText.tab.laneLine(1), "1 decision in the sandbox lane.");
@@ -156,6 +157,7 @@ describe("the announcements", () => {
     assert.strictEqual(sandboxText.switchedAnnounced(yourself, undefined), "Sandbox now decides as yourself (alice), on fixtures.");
     assert.strictEqual(sandboxText.resetAnnounced, "Sandbox reset: the page is live again, faults disarmed and holds released.");
     assert.strictEqual(sandboxText.endedAnnounced, "Sandbox ended: the page's subject changed.");
+    assert.strictEqual(sandboxText.withdrawnAnnounced, "Sandbox ended: the who-can permission was withdrawn.");
     assert.strictEqual(sandboxText.heldAnnounced(Hold.Pending(), "admin · doc-1"), "Held Pending: admin · doc-1.");
     assert.strictEqual(sandboxText.heldAnnounced(Hold.Rechecking(), "admin · doc-1"), "Held Rechecking: admin · doc-1.");
     assert.strictEqual(sandboxText.releasedAnnounced("admin · doc-1"), "Released: admin · doc-1.");

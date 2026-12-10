@@ -35,6 +35,8 @@ export interface SandboxText {
     /** What a press that the page refused says: the subject could not be keyed, or the key could not be made. */
     readonly subjectRefused: string;
     readonly keyNotMinted: string;
+    /** What a directory subject chosen without the who-can grant says. */
+    readonly directoryNotGranted: string;
     readonly onHeading: string;
     /** `As {subject}, on {source}`, then the faults and holds when present: the banner's parts. */
     readonly onDetail: (sandbox: Sandbox, capturedAt: number | undefined) => string;
@@ -71,6 +73,8 @@ export interface SandboxText {
   readonly switchedAnnounced: (sandbox: Sandbox, capturedAt: number | undefined) => string;
   readonly resetAnnounced: string;
   readonly endedAnnounced: string;
+  /** The end a withdrawn who-can grant made of a sandbox deciding as a directory subject (INV-QD-498). */
+  readonly withdrawnAnnounced: string;
   /** `Held {Pending / Rechecking}: {question}.` */
   readonly heldAnnounced: (hold: Hold, question: string) => string;
   /** `Released: {question}.` */
@@ -102,6 +106,7 @@ export const sandboxText: SandboxText = {
     startRefusedNoBinding: "This page gave the dock no sandbox to enter: its guards are not wired to the dock.",
     subjectRefused: "The page refused this subject: it holds an attribute the sandbox's key cannot carry, or it is too large.",
     keyNotMinted: "The page could not make a sandbox key, so the sandbox did not start.",
+    directoryNotGranted: "Directory subjects need the who-can permission, which this viewer does not hold.",
     onHeading: "Sandbox on: this page is decided by devtools.",
     onDetail: (sandbox, capturedAt) => `As ${subjectPhraseOf(sandbox)}, on ${sourceOf(sandbox.source, capturedAt)}${extrasOf(sandbox)}`,
     yourselfLine: (id, source, capturedAt) =>
@@ -133,6 +138,7 @@ export const sandboxText: SandboxText = {
   switchedAnnounced: (sandbox, capturedAt) => `Sandbox now decides ${asOn(sandbox, capturedAt)}.`,
   resetAnnounced: "Sandbox reset: the page is live again, faults disarmed and holds released.",
   endedAnnounced: "Sandbox ended: the page's subject changed.",
+  withdrawnAnnounced: "Sandbox ended: the who-can permission was withdrawn.",
   heldAnnounced: (hold, question) => `Held ${hold._tag}: ${question}.`,
   releasedAnnounced: (question) => `Released: ${question}.`,
 };

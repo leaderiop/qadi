@@ -310,6 +310,7 @@ describe("what a refused command says", () => {
     "SubjectRefused",
     "KeyNotMinted",
     "FaultsRefused",
+    "DirectoryNotGranted",
   ];
 
   it("says a sentence for every refusal the viewer can cause, and nothing for the two the screen already shows", () => {
@@ -322,6 +323,7 @@ describe("what a refused command says", () => {
       ["SubjectRefused", sandboxText.tab.subjectRefused],
       ["KeyNotMinted", sandboxText.tab.keyNotMinted],
       ["FaultsRefused", faultsText.slowLive],
+      ["DirectoryNotGranted", sandboxText.tab.directoryNotGranted],
     ]);
   });
 });

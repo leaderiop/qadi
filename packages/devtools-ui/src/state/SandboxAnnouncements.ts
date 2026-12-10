@@ -25,6 +25,7 @@ export const sentenceOf = (event: SandboxEvent, questions: QuestionsSnapshot): s
       Switched: ({ sandbox, capturedAt }) => sandboxText.switchedAnnounced(sandbox, capturedAt),
       Reset: () => sandboxText.resetAnnounced,
       Ended: () => sandboxText.endedAnnounced,
+      Withdrawn: () => sandboxText.withdrawnAnnounced,
       Held: ({ hold, key }) => sandboxText.heldAnnounced(hold, questionOf(questions.groups, key)),
       Released: ({ key }) => sandboxText.releasedAnnounced(questionOf(questions.groups, key)),
     }),

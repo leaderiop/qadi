@@ -12,7 +12,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
 import { GatePolicy, gateKeyOf, gte, hasAttribute, hasRole, makeSubject, permission, role } from "@qadi/core";
-import { CandidateSubject, Hold, PortFault, makeDockModel } from "@qadi/devtools";
+import { CandidateSubject, Grant, Hold, PortFault, grantsOf, makeDockModel, sandboxText } from "@qadi/devtools";
 import { makeSandboxController } from "../../src/sandbox/SandboxController.ts";
 import { askedIn, doc, lastEntry } from "../support/askedIn.ts";
 import { stubSeam } from "../support/stubSeam.ts";
@@ -25,10 +25,10 @@ const editKey = Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy: editPolicy
 const done: SandboxCommandResult = { _tag: "Done" };
 
 /** A controller over `stub` (or over no seam) and the model it reads. */
-const controllerOver = (stub: StubSeam | undefined) =>
+const controllerOver = (stub: StubSeam | undefined, operator?: string) =>
   Effect.gen(function* () {
     const model = yield* makeDockModel();
-    const controller = yield* makeSandboxController({ model, seam: stub?.seam });
+    const controller = yield* makeSandboxController({ model, seam: stub?.seam, operator });
     return { model, controller };
   });
 
@@ -176,6 +176,123 @@ describe("the commands after a start", () => {
       yield* Effect.yieldNow;
       assert.strictEqual(stub.entries.length, before + 1);
       assert.isTrue(Result.isFailure(yield* run()));
+    }),
+  );
+});
+
+describe("view-as", () => {
+  const dana = makeSubject({ id: "dana", roles: ["editor"] });
+  const directory = CandidateSubject.Directory({ subject: dana, seenInLog: false });
+  const granted = grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted()));
+
+  it.effect("a directory subject is refused without the who-can grant and accepted with it", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller, model } = yield* controllerOver(stub);
+      yield* controller.start();
+      const entered = stub.entries.length;
+
+      assert.deepStrictEqual(yield* controller.setSubject(directory), { _tag: "Refused", reason: "DirectoryNotGranted" });
+      assert.strictEqual(stub.entries.length, entered, "a refused directory subject entered the binding");
+      assert.isTrue(controller.state.getSnapshot().sandbox?.asYourself);
+
+      model.configure({ grants: granted });
+      assert.deepStrictEqual(yield* controller.setSubject(directory), done);
+      assert.strictEqual(lastEntry(stub).subject.id, "dana");
+      assert.strictEqual(controller.state.getSnapshot().sandbox?.subject, directory);
+    }),
+  );
+
+  it.effect("every other candidate is accepted without the grant, and a pin's label words its phrase", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller } = yield* controllerOver(stub);
+      yield* controller.start();
+      for (const candidate of [CandidateSubject.Role({ role: editorRole }), CandidateSubject.NoRole(), CandidateSubject.Typed({ subject: dana })]) {
+        assert.deepStrictEqual(yield* controller.setSubject(candidate), done);
+      }
+      assert.deepStrictEqual(yield* controller.setSubject(CandidateSubject.Typed({ subject: dana }), "dana edits"), done);
+      const sandbox = controller.state.getSnapshot().sandbox;
+      assert.strictEqual(sandbox === undefined ? undefined : sandboxText.banner(sandbox, undefined).detail, " — as dana (pin: dana edits), on fixtures");
+      // The next choice carries no pin: the label belongs to the choice and not to the sandbox.
+      yield* controller.setSubject(CandidateSubject.Typed({ subject: dana }));
+      assert.isUndefined(controller.state.getSnapshot().sandbox?.pin);
+    }),
+  );
+
+  it.effect("withdrawing the who-can grant ends a sandbox deciding as a directory subject, once, and says so", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller, model } = yield* controllerOver(stub);
+      model.configure({ grants: granted });
+      const events: Array<string> = [];
+      controller.events((event) => events.push(event._tag));
+      yield* controller.start();
+      yield* controller.setSubject(directory);
+      events.length = 0;
+      const leaves = stub.leaves();
+
+      model.configure({});
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      assert.isUndefined(controller.state.getSnapshot().sandbox);
+      assert.deepStrictEqual(events, ["Withdrawn"]);
+      assert.strictEqual(stub.leaves(), leaves + 1);
+      // A second change of the grants finds nothing to end.
+      model.configure({ grants: granted });
+      model.configure({});
+      yield* Effect.yieldNow;
+      assert.deepStrictEqual(events, ["Withdrawn"]);
+    }),
+  );
+
+  it.effect("a withdrawal leaves a sandbox deciding as any other subject on", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller, model } = yield* controllerOver(stub);
+      model.configure({ grants: granted });
+      yield* controller.start();
+      yield* controller.setSubject(CandidateSubject.Role({ role: editorRole }));
+
+      model.configure({});
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      assert.isDefined(controller.state.getSnapshot().sandbox);
+      assert.strictEqual(stub.leaves(), 0);
+    }),
+  );
+
+  it.effect("every lane entry's origin names the subject's phrase and the operator the mount gave, or `this page`", () =>
+    Effect.gen(function* () {
+      for (const operator of ["alice", undefined] as const) {
+        const stub = stubSeam();
+        const { controller, model } = yield* controllerOver(stub, operator);
+        yield* controller.start();
+        yield* controller.setSubject(CandidateSubject.Role({ role: editorRole }));
+        yield* askedIn(stub, editPolicy);
+        const row = model.sandboxLane.getSnapshot().at(-1);
+        assert.strictEqual(row?.origin.subjectPhrase, "any subject holding role editor");
+        assert.strictEqual(row?.origin.operator, operator ?? "this page");
+      }
+    }),
+  );
+
+  it.effect("each switch builds a fresh layer for the new subject, and no evaluation id repeats across the switch", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller, model } = yield* controllerOver(stub);
+      yield* controller.start();
+      yield* controller.setSubject(CandidateSubject.Typed({ subject: makeSubject({ id: "alice", roles: ["editor"] }) }));
+      const alice = lastEntry(stub);
+      assert.strictEqual((yield* askedIn(stub, editPolicy))._tag, "Allow");
+      yield* controller.setSubject(CandidateSubject.Typed({ subject: makeSubject({ id: "bob" }) }));
+      const bob = lastEntry(stub);
+      assert.notStrictEqual(bob.layer, alice.layer);
+      assert.strictEqual(bob.subject.id, "bob");
+      assert.strictEqual((yield* askedIn(stub, editPolicy))._tag, "Deny");
+      const ids = model.sandboxLane.getSnapshot().map((row) => row.entry.evaluationId);
+      assert.strictEqual(ids.length, 2);
+      assert.strictEqual(new Set(ids).size, 2, "two lane entries share an evaluation id");
     }),
   );
 });

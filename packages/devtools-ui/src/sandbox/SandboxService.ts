@@ -29,8 +29,9 @@ import type { ThemeChoice } from "../Options.ts";
  * closed word and no sentence, because the dock states the reason in its own text (INV-QD-478): `NoBinding` when
  * the page has no sandbox seam (no provider, or a layer with no gates), `NotStarted` for a command that needs a
  * sandbox before one was started, `SubjectUnknown` and `KeyOnly` when "as yourself" has no subject to be,
- * `SubjectRefused` and `KeyNotMinted` when the binding could not key the sandbox's subject and `FaultsRefused`
- * when the source cannot take an armed fault.
+ * `SubjectRefused` and `KeyNotMinted` when the binding could not key the sandbox's subject, `FaultsRefused`
+ * when the source cannot take an armed fault, and `DirectoryNotGranted` for a directory subject chosen without the
+ * who-can grant.
  */
 export type SandboxRefusal =
   | "NotDevelopment"
@@ -40,7 +41,8 @@ export type SandboxRefusal =
   | "KeyOnly"
   | "SubjectRefused"
   | "KeyNotMinted"
-  | "FaultsRefused";
+  | "FaultsRefused"
+  | "DirectoryNotGranted";
 
 /** Why a binding could not enter a sandbox: the subject could not be keyed. */
 export type SandboxEnterRefusal = "SubjectRefused" | "KeyNotMinted";
@@ -138,13 +140,15 @@ export interface SandboxState {
  *
  * `Started`, `Switched` (a new subject or source), `Held` and `Released` follow a command that took; `Reset` follows the
  * reset command; `Ended` is an end the binding made by itself (a change of the page's subject), which no command of the
- * dock caused. The scope closing says nothing: no dock is left to hear it. Arming a fault says nothing either.
+ * dock caused; `Withdrawn` is the end the who-can grant's withdrawal made of a sandbox deciding as a directory subject.
+ * The scope closing says nothing: no dock is left to hear it. Arming a fault says nothing either.
  */
 export type SandboxEvent =
   | { readonly _tag: "Started"; readonly sandbox: Sandbox }
   | { readonly _tag: "Switched"; readonly sandbox: Sandbox; readonly capturedAt: number | undefined }
   | { readonly _tag: "Reset" }
   | { readonly _tag: "Ended" }
+  | { readonly _tag: "Withdrawn" }
   | { readonly _tag: "Held"; readonly key: string; readonly hold: Hold }
   | { readonly _tag: "Released"; readonly key: string };
 
@@ -179,7 +183,8 @@ export interface SandboxController {
   /**
    * Decides as `subject` from now on, in a fresh override: nothing the previous subject was answered survives (BEH-QD-1041).
    *
-   * `pin` is the label of the pin the subject was chosen from.
+   * `pin` is the label of the pin the subject was chosen from. A `Directory` subject is refused with `DirectoryNotGranted`
+   * unless the who-can grant is held, and the sandbox ends, announced, when the grant is later withdrawn (INV-QD-498).
    */
   readonly setSubject: (subject: CandidateSubject, pin?: string) => Effect.Effect<SandboxCommandResult>;
   readonly setSource: (source: SandboxSource) => Effect.Effect<SandboxCommandResult>;

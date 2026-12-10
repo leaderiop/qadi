@@ -2,8 +2,10 @@
  * Reset and every end, from the tab (ADR-QD-248, BEH-QD-1038, DVEXR-03): where focus goes (rule F1), what is said once, and
  * what the strip and the tab's count read after each end.
  */
+import * as Effect from "effect/Effect";
 import { describe, expect, it, vi } from "vitest";
-import { dockText, sandboxText } from "@qadi/devtools";
+import { makeSubject } from "@qadi/core";
+import { CandidateSubject, Grant, dockText, grantsOf, sandboxText } from "@qadi/devtools";
 import { goTo, openDock } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
@@ -70,6 +72,29 @@ describe("an end the dock did not cause", () => {
 
     expect(document.activeElement).toBe(input);
     expect(log.said).toEqual([sandboxText.endedAnnounced]);
+    off(dock);
+    log.stop();
+    input.remove();
+  });
+});
+
+describe("a who-can grant withdrawn from a sandbox deciding as a directory subject", () => {
+  it("says so once, ends the sandbox, and leaves a host input focused", async () => {
+    const { dock, stub } = await started();
+    dock.model.configure({ grants: grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted())) });
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.setSubject(CandidateSubject.Directory({ subject: makeSubject({ id: "dana" }), seenInLog: false }))));
+    expect(stub.leaves()).toBe(0);
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    input.focus();
+    const log = politeLog(dock);
+
+    await inAct(() => dock.model.configure({}));
+    await inAct(() => vi.waitFor(() => expect(dock.within.queryByRole("button", dockText.sandbox.start)).not.toBeNull()));
+
+    expect(document.activeElement).toBe(input);
+    expect(log.said).toEqual([sandboxText.withdrawnAnnounced]);
+    expect(stub.leaves()).toBeGreaterThan(0);
     off(dock);
     log.stop();
     input.remove();

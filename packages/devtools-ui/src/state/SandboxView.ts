@@ -311,6 +311,7 @@ const REFUSAL_LINES: { readonly [R in SandboxRefusal]: string | undefined } = {
   KeyNotMinted: sandboxText.tab.keyNotMinted,
   // The sandbox has no source that refuses a fault; the sentence is the model's for a refused one all the same.
   FaultsRefused: faultsText.slowLive,
+  DirectoryNotGranted: sandboxText.tab.directoryNotGranted,
 };
 
 export const refusalLine = (reason: SandboxRefusal): string | undefined => REFUSAL_LINES[reason];

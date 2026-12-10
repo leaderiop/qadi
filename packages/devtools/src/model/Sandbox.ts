@@ -73,6 +73,12 @@ export interface SandboxLayerOptions {
   readonly answered?: Set<string>;
   /** Who activated the sandbox, as the origin line says it: `this page` when absent. */
   readonly operator?: string | undefined;
+  /**
+   * Which build of the layer this is, counted by the caller across rebuilds, so the evaluation ids of a rebuilt layer never
+   * repeat an earlier one's: a lane entry of one subject must not share its id with another's after a switch. Absent, the ids
+   * are `sandbox-1`, `sandbox-2` and so on from the layer's own counter.
+   */
+  readonly build?: number | undefined;
 }
 
 /** The phrase for the sandbox's subject, which the lane's origin and the banner both read. */
@@ -146,7 +152,7 @@ export const sandboxLayer = (sandbox: Sandbox, options: SandboxLayerOptions) => 
     currentSubjectLayer(subject),
     evaluationEnvironment({
       ports: portsOf(sandbox.source, { subject: simulatedOf(subject) }, sandbox.faults),
-      idPrefix: "sandbox",
+      idPrefix: options.build === undefined ? "sandbox" : `sandbox-${String(options.build)}`,
       clock: Layer.empty,
       shadow: "sealed",
     }),
