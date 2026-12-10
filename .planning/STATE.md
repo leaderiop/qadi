@@ -6,16 +6,16 @@ current_phase: 126
 current_phase_name: Exploring
 current_plan: 34
 status: executing
-stopped_at: Completed 127-02-PLAN.md
-last_updated: "2026-12-10T23:41:03.927Z"
+stopped_at: Completed 127-03-PLAN.md
+last_updated: "2026-12-10T23:57:55.388Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 9ccf62ec7a02d76de9d1af8aaf2e2e8552805999
+state_head: 6912c8a25daf93747bedc0a5c2542908325b6083
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 232
-  completed_plans: 196
+  completed_plans: 197
   percent: 67
 ---
 
@@ -1255,6 +1255,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P38 | 16 min | 3 tasks | 11 files |
 | Phase 127 P01 | 19 min | 3 tasks | 8 files |
 | Phase 127 P02 | 35 min | 3 tasks | 9 files |
+| Phase 127 P03 | 20 min | 3 tasks | 29 files |
 
 ## Accumulated Context
 
@@ -2411,6 +2412,7 @@ Progress: [███████░░░] 67%
 - [Phase 127]: ADR-QD-249 and ADR-QD-250 written; Config.Redacted (capital R) is the installed spelling; ADR-QD-250 amends ADR-QD-049 and reads ADR-QD-099
 - [Phase 127]: CCR ledger: ccr-adrs 572, ccr-behaviors 573, ccr-server 574, ccr-surface 575, ccr-claims 576, ccr-joins 577; only 572 is registered in spec/README.md
 - [Phase 127]: Plan 02: the proxy forwards the upstream's Cache-Control and then sets its own private, no-store, which wins (ADR-QD-249 section d); the surface lists carry simulate and SimulationOptions as a planner addition
+- [Phase 127]: 127-03: the why-not grant is a guarded GET /__why-not behind the read and why-not permissions together; devtoolsRoutes and devtoolsServer both take a whyNot option, and the island and dock are untouched (the dock never reads the grant)
 
 ### Pending Todos
 
@@ -2543,8 +2545,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T23:41:02.550Z
-Stopped at: Completed 127-02-PLAN.md
+Last session: 2026-12-10T23:57:45.982Z
+Stopped at: Completed 127-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
