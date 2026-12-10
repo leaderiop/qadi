@@ -3,9 +3,11 @@
  * verbatim, for representative values in the singular and the plural, and none of them claims a total.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as HashMap from "effect/HashMap";
 import { hasPermission, makeSubject, obligation, permission, role } from "@qadi/core";
 import { CANDIDATE_BOUND, CandidateSubject } from "../../src/model/Candidates.ts";
 import { inspect } from "../../src/model/Inspect.ts";
+import { NO_FAULTS, PortFault } from "../../src/model/PortFaults.ts";
 import { MeasuredSource } from "../../src/model/MeasuredUnder.ts";
 import { matrixText } from "../../src/model/MatrixText.ts";
 import type { PlanAbout } from "../../src/model/MatrixText.ts";
@@ -189,6 +191,12 @@ describe("the limits", () => {
       },
     ]);
     assert.deepStrictEqual(lines(WhoCanLimit.ClockFixed()), [{ text: "Time and history checks were answered at a fixed clock.", warn: false }]);
+    assert.deepStrictEqual(lines(WhoCanLimit.FaultsActive({ faults: HashMap.set(NO_FAULTS, "AttributeResolver", PortFault.Fail()) })), [
+      {
+        text: "Measured under port faults: AttributeResolver fails. These answers are not what the live page would give.",
+        warn: true,
+      },
+    ]);
     assert.deepStrictEqual(lines(WhoCanLimit.NotCaptured({ count: 2 })), [
       { text: "2 candidates were not captured by the snapshot; they are listed under Failed.", warn: true },
     ]);
@@ -199,6 +207,7 @@ describe("the limits", () => {
   });
 
   it("WCT11 a stale result names what changed, joined with and, and gives the one fix", () => {
+    assert.strictEqual(text.stale(["faults"]), "The port faults changed since this ran. Run who can again to read the current answer.");
     assert.strictEqual(text.stale(["question"]), "The question changed since this ran. Run who can again to read the current answer.");
     assert.strictEqual(
       text.stale(["question", "source", "catalogue"]),
@@ -271,6 +280,7 @@ describe("no sentence claims a total", () => {
       WhoCanLimit.DirectoryFailed({ cause: new Error("down") }),
       WhoCanLimit.CustomAnsweredByDefault(),
       WhoCanLimit.ClockFixed(),
+      WhoCanLimit.FaultsActive({ faults: HashMap.set(NO_FAULTS, "AttributeResolver", PortFault.Kill()) }),
       WhoCanLimit.NotCaptured({ count: 1 }),
       WhoCanLimit.NotCaptured({ count: 4 }),
     ];
@@ -301,7 +311,7 @@ describe("no sentence claims a total", () => {
       text.running({ done: 1, total: 2 }),
       text.stopped({ done: 1, total: 2 }),
       text.runFailed("Defect"),
-      text.stale(["question", "source", "catalogue"]),
+      text.stale(["question", "source", "faults", "catalogue"]),
       text.limitsHeading,
       text.emptyDenied,
       text.emptyFailed,

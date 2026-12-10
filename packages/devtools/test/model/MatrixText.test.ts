@@ -3,8 +3,10 @@
  * for representative values in the singular and the plural, and none of them claims a total.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Duration from "effect/Duration";
+import * as HashMap from "effect/HashMap";
 import { makeSubject, obligation, role } from "@qadi/core";
-import { NO_FAULTS } from "../../src/model/PortFaults.ts";
+import { NO_FAULTS, PortFault } from "../../src/model/PortFaults.ts";
 import { CANDIDATE_BOUND, CandidateSubject, DirectoryState } from "../../src/model/Candidates.ts";
 import { FieldCell, MatrixCell, MatrixPlan } from "../../src/model/Matrix.ts";
 import type { MatrixEntry } from "../../src/model/Matrix.ts";
@@ -114,7 +116,24 @@ describe("the result head", () => {
     assert.strictEqual(text.notCapturedFix(false), "Take a new snapshot with a live run in the Simulator.");
   });
 
+  it("MT2b a faulted run's line lists the faults in port order after the source, and a faulted plan ends with the Under faults line", () => {
+    const faults = HashMap.set(
+      HashMap.set(NO_FAULTS, "SignatureHistory", PortFault.Slow({ by: Duration.seconds(2) })),
+      "AttributeResolver",
+      PortFault.Fail(),
+    );
+    const base = { question: undefined, faults, grants, catalogueHash: 0, withDirectory: false, ranAt: 1_700_000_000_000, source: MeasuredSource.Fixtures() };
+    assert.match(text.measuredUnder(base), /^Measured under: fixtures, run at \d\d:\d\d:\d\d, faults: AttributeResolver fails, SignatureHistory slow 2 s\.$/);
+    const about: PlanAbout = { source: MeasuredSource.Fixtures(), chosen: false, withDirectory: false, faults };
+    assert.isTrue(text.plan(ready({ causesIO: false }), about).endsWith(" Under faults: AttributeResolver fails, SignatureHistory slow 2 s."));
+    assert.isFalse(text.plan(ready({ causesIO: false }), { ...about, faults: NO_FAULTS }).includes("Under faults"));
+  });
+
   it("MT6 a stale result names what changed, joined with and, and gives the one fix", () => {
+    assert.strictEqual(
+      text.stale(["faults"]),
+      "The port faults changed since this ran. Run the matrix again to read the current answer.",
+    );
     assert.strictEqual(text.stale(["question"]), "The question changed since this ran. Run the matrix again to read the current answer.");
     assert.strictEqual(
       text.stale(["question", "source"]),
@@ -292,6 +311,8 @@ describe("the directory", () => {
   });
 });
 
+const faulted = HashMap.set(NO_FAULTS, "AttributeResolver", PortFault.Timeout({ after: Duration.seconds(5) }));
+
 describe("no sentence claims a total", () => {
   const refused = ["nobody else", "only these", "everyone", "complete"];
 
@@ -320,8 +341,10 @@ describe("no sentence claims a total", () => {
       text.incomplete({ entries: entriesOf(cells.notCaptured) }) ?? "",
       text.notCapturedFix(true),
       text.notCapturedFix(false),
-      text.stale(["question", "source", "catalogue"]),
+      text.stale(["question", "source", "faults", "catalogue"]),
       ...plans,
+      ...sources.map((source) => text.plan(ready({ causesIO: source._tag === "Live" }), { source, chosen: false, withDirectory: false, faults: faulted })),
+      text.measuredUnder({ question: undefined, source: MeasuredSource.Fixtures(), faults: faulted, grants, catalogueHash: 0, withDirectory: false, ranAt: 0 }),
       text.notReady(["candidate", "action", "resource"]),
       text.tooLarge({ cells: 2001, bound: 2000 }),
       text.noResult,

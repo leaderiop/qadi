@@ -6,9 +6,10 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as TestClock from "effect/testing/TestClock";
 import { hasRole, permission, role } from "@qadi/core";
-import { NO_FAULTS } from "../../src/model/PortFaults.ts";
+import { NO_FAULTS, PortFault } from "../../src/model/PortFaults.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { Grant, grantsOf } from "../../src/model/Grants.ts";
 import {
@@ -74,6 +75,20 @@ describe("staleReasonsOf names what differs, in a fixed order (BEH-QD-1025)", ()
     );
   });
 
+  it("names the faults when the set armed differs, and not when an equal one was built again", () => {
+    const failing = HashMap.set(NO_FAULTS, "AttributeResolver", PortFault.Fail());
+    assert.deepStrictEqual(staleReasonsOf(measured(), measured({ faults: failing })), ["faults"]);
+    assert.deepStrictEqual(staleReasonsOf(measured({ faults: failing }), measured()), ["faults"]);
+    assert.deepStrictEqual(
+      staleReasonsOf(measured({ faults: failing }), measured({ faults: HashMap.set(NO_FAULTS, "AttributeResolver", PortFault.Fail()) })),
+      [],
+    );
+    assert.deepStrictEqual(
+      staleReasonsOf(measured({ faults: failing }), measured({ faults: HashMap.set(NO_FAULTS, "AttributeResolver", PortFault.Kill()) })),
+      ["faults"],
+    );
+  });
+
   it("names the catalogue when a policy changed", () => {
     assert.deepStrictEqual(
       staleReasonsOf(measured(), measured({ catalogueHash: catalogueHashOf(catalogueBuilt("editor")) })),
@@ -81,17 +96,18 @@ describe("staleReasonsOf names what differs, in a fixed order (BEH-QD-1025)", ()
     );
   });
 
-  it("names several reasons in the order question, source, catalogue", () => {
+  it("names several reasons in the order question, source, faults, catalogue", () => {
     assert.deepStrictEqual(
       staleReasonsOf(
         measured(),
         measured({
           catalogueHash: catalogueHashOf(catalogueBuilt("editor")),
+          faults: HashMap.set(NO_FAULTS, "AttributeResolver", PortFault.Fail()),
           source: MeasuredSource.Live(),
           question: { action: "write" },
         }),
       ),
-      ["question", "source", "catalogue"],
+      ["question", "source", "faults", "catalogue"],
     );
   });
 
