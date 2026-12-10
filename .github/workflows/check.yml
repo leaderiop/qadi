@@ -98,7 +98,7 @@ jobs:
           #
           # One step of `pnpm check` is runtime-scoped rather than identical
           # on both legs: the website build (`node scripts/check-website-build.mjs`,
-          # step 28 per spec/process/definitions-of-done.md) builds `apps/website`
+          # step 29 per spec/process/definitions-of-done.md) builds `apps/website`
           # on whichever leg satisfies Astro's own `engines.node` floor and
           # states the skip in one log line on the leg that does not. See
           # ADR-QD-059 — this does not change which steps run, only what one
