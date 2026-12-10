@@ -97,6 +97,9 @@ export { exportTestText } from "./model/ExportTestText.ts";
 export type { ExportTestText } from "./model/ExportTestText.ts";
 export { makeExternalStore } from "./model/ExternalStore.ts";
 export type { ExternalStore, ReadableStore } from "./model/ExternalStore.ts";
+export type { FaultsSession } from "./model/FaultsSession.ts";
+export { faultsText } from "./model/FaultsText.ts";
+export type { FaultsText } from "./model/FaultsText.ts";
 export {
   applyFilters,
   environmentsOf,
@@ -271,6 +274,14 @@ export type {
 } from "./model/PortCalls.ts";
 export { CallsView } from "./model/PortCards.ts";
 export type { CallRow, CardTone, PortCardRow, ServicesView } from "./model/PortCards.ts";
+export {
+  InjectedFault,
+  PortFault,
+  SlowNeedsAnAnswer,
+  applyFaults,
+  faultApplies,
+} from "./model/PortFaults.ts";
+export type { FaultSet } from "./model/PortFaults.ts";
 export { RawRecordJson, erasedText, rawRecordJson } from "./model/RawRecord.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
 export { fetchDiagnostics } from "./model/RemoteDiagnostics.ts";

@@ -277,6 +277,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "Grant",
   "HydrationDropsView",
   "ImpactReplayState",
+  "InjectedFault",
   "LensSnapshot",
   "MatrixCell",
   "MatrixState",
@@ -292,6 +293,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "PolicyDiff",
   "PolicyDiffState",
   "PortCallOutcome",
+  "PortFault",
   "QuestionsView",
   "RawRecordJson",
   "RecordCalls",
@@ -300,6 +302,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "ReplayResult",
   "ReplaySeed",
   "SequenceMessage",
+  "SlowNeedsAnAnswer",
   "SourceState",
   "StoppedFeed",
   "StoreBound",
@@ -313,6 +316,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "WhyNotBlocker",
   "WhyNotState",
   "accessMatrix",
+  "applyFaults",
   "announcesStop",
   "callsOf",
   "candidatesOf",
@@ -333,6 +337,8 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "explanationFix",
   "explanationText",
   "explanationTopOf",
+  "faultApplies",
+  "faultsText",
   "exportTest",
   "exportTestText",
   "fetchDiagnostics",
@@ -1292,6 +1298,7 @@ for (const status of [403, 200]) {
 const FIXTURE = `import * as Cause from "effect/Cause";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -1431,6 +1438,7 @@ import {
 import {
   AffectedSubject,
   announcesStop,
+  applyFaults,
   type CalibrationRefusal,
   CallsView,
   callsOf,
@@ -1489,6 +1497,11 @@ import {
   type ExplorerSession,
   type ExternalStore,
   FAILURE_IS_NOT_A_DENIAL,
+  faultApplies,
+  type FaultSet,
+  type FaultsSession,
+  faultsText,
+  type FaultsText,
   fetchDiagnostics,
   type FetchDiagnosticsOptions,
   fetchGrant,
@@ -1507,6 +1520,7 @@ import {
   heldValue,
   HydrationDropsView,
   type HydrationView,
+  InjectedFault,
   impactReplay,
   impactReplayPlan,
   type ImpactReplayReport,
@@ -1554,6 +1568,7 @@ import {
   PortCallOutcome,
   type PortCallLog,
   type PortCardRow,
+  PortFault,
   type QuestionRow,
   type QuestionsSnapshot,
   QuestionsView,
@@ -1574,6 +1589,7 @@ import {
   sequenceOf,
   SequenceMessage,
   type ServicesView,
+  SlowNeedsAnAnswer,
   type SourceConnection,
   sourceFromRecords,
   sourceFromStream,
@@ -2094,6 +2110,7 @@ const matrixQuestion: MatrixQuestion = {
   actions: ["read"],
   resources: [matrixResource],
   source: { _tag: "Fixtures" },
+  faults: HashMap.empty(),
 };
 const matrixOptions: MatrixOptions = { catalogue: { roles: [editor] }, grants: matrixGrants };
 const matrixPlanned: MatrixPlan = matrixPlan(matrixQuestion);
@@ -2116,6 +2133,30 @@ const matrixRead = await Effect.runPromise(
     }),
   ),
 );
+// Port faults (ADR-QD-248): the dock arms one fault per port, a source refuses the one it cannot apply, and the model's own store holds them.
+const packedFaults: FaultSet = HashMap.set(HashMap.empty(), "AttributeResolver", PortFault.Fail());
+const faultsOnFixtures = applyFaults("Fixtures", packedFaults);
+const slowOnLive = applyFaults("Live", HashMap.set(HashMap.empty(), "AttributeResolver", PortFault.Slow({ by: Duration.seconds(2) })));
+const faultWords: FaultsText = faultsText;
+const injected = new InjectedFault({ port: "AttributeResolver", fault: PortFault.Fail() });
+const faultsRead = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const store: FaultsSession = model.faults;
+      store.arm("AttributeResolver", PortFault.Kill());
+      const armed = HashMap.size(store.getSnapshot());
+      store.reset();
+      return { armed, left: HashMap.size(store.getSnapshot()) };
+    }),
+  ),
+);
+expect("a packed fault set that applies comes back unchanged", Result.isSuccess(faultsOnFixtures) && faultsOnFixtures.success === packedFaults, true);
+expect("a packed Slow under Live is refused and names the port", Result.isFailure(slowOnLive) && slowOnLive.failure instanceof SlowNeedsAnAnswer ? slowOnLive.failure.port : "", "AttributeResolver");
+expect("a packed fault table refuses Slow only under Live", [faultApplies.Slow.Live, faultApplies.Slow.Snapshot, faultApplies.Fail.Live].join(), "false,true,true");
+expect("a packed fault says its sentence in faultsText's words", faultWords.phrases(packedFaults), "AttributeResolver fails");
+expect("a packed injected fault names its port", injected.port, "AttributeResolver");
+expect("a packed model arms a fault and a reset empties the store", [faultsRead.armed, faultsRead.left].join(), "1,0");
 expect("a packed matrix plan is ready for a question that names each part", matrixPlanned._tag, "Ready");
 expect("a packed matrix is bounded at the cell and the candidate bound", [MATRIX_CELL_BOUND, CANDIDATE_BOUND].join(), "2000,200");
 expect("a packed matrix names the declared role, no role and the typed subject", matrixCandidates.candidates.map((candidate) => candidate._tag).join(), "Role,NoRole,Typed");
@@ -2143,6 +2184,7 @@ const whoCanQuestion: WhoCanQuestion = {
   resource: matrixResource,
   candidates: matrixCandidates.candidates,
   source: { _tag: "Fixtures" },
+  faults: HashMap.empty(),
 };
 const whoCanRunOptions: WhoCanOptions = { catalogue: { roles: [editor] }, grants: whoCanGrants, omitted: 0 };
 const whoCanPlanned: WhoCanPlan = whoCanPlan(whoCanQuestion);

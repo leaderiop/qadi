@@ -7,9 +7,11 @@
  * importable (ADR-QD-099). The values are pinned by `surface.test.ts`.
  */
 import type * as Effect from "effect/Effect";
+import type * as HashMap from "effect/HashMap";
 import type * as Headers from "effect/http/Headers";
 import type * as HttpClient from "effect/http/HttpClient";
 import type * as Layer from "effect/Layer";
+import type * as Result from "effect/Result";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { expect, test } from "tstyche";
@@ -21,6 +23,7 @@ import type {
   GateRegistry,
   Permission,
   Policy,
+  PortName,
   Question,
   Redaction,
   Role,
@@ -33,6 +36,8 @@ import {
   explanationTopOf,
   fetchDiagnostics,
   accessMatrix,
+  applyFaults,
+  faultsText,
   fetchGrant,
   gateDecisionLink,
   gateLinkReason,
@@ -86,6 +91,9 @@ import {
   type ExportSource,
   type ExportedTest,
   type ExternalStore,
+  type FaultSet,
+  type FaultsSession,
+  type FaultsText,
   type FetchDiagnosticsOptions,
   type GateDecisionLink,
   type GatesFeed,
@@ -158,6 +166,9 @@ import {
   type MeasuredUnder,
   type StaleReason,
   type SubjectDirectory,
+  type InjectedFault,
+  type PortFault,
+  type SlowNeedsAnAnswer,
   type CandidateSet,
   type CandidateSubject,
   type UnreplayableReason,
@@ -249,6 +260,9 @@ export type {
   ExportTestText,
   ExportedTest,
   ExternalStore,
+  FaultSet,
+  FaultsSession,
+  FaultsText,
   FetchDiagnosticsOptions,
   FieldView,
   Filters,
@@ -272,6 +286,7 @@ export type {
   ImpactReplaySession,
   ImpactReplayState,
   ImpactReplayText,
+  InjectedFault,
   InspectKind,
   InspectNode,
   JsonPane,
@@ -326,6 +341,7 @@ export type {
   PortCallOutcome,
   PortCallPort,
   PortCardRow,
+  PortFault,
   PortReport,
   QuestionParts,
   QuestionRow,
@@ -373,6 +389,7 @@ export type {
   SimulationSessionInit,
   SimulationSnapshot,
   SkippedRemedy,
+  SlowNeedsAnAnswer,
   Source,
   SourceChoice,
   SourceConnection,
@@ -717,6 +734,20 @@ test("the matrix is asked a question, answers a result that says what it was mea
     | "stop"
   >();
   expect(matrixText.candidate).type.toBe<(candidate: CandidateSubject) => string>();
+});
+
+test("a port fault is one of four, a set holds one per port, the model's store arms and resets it, and a source refuses the fault it cannot apply (ADR-QD-248)", () => {
+  expect<PortFault["_tag"]>().type.toBe<"Fail" | "Kill" | "Timeout" | "Slow">();
+  expect<FaultSet>().type.toBe<HashMap.HashMap<PortName, PortFault>>();
+  expect<DockModel["faults"]>().type.toBe<FaultsSession>();
+  expect<FaultsSession>().type.toBeAssignableTo<ReadableStore<FaultSet>>();
+  expect<keyof FaultsSession>().type.toBe<"subscribe" | "getSnapshot" | "arm" | "disarm" | "reset">();
+  expect<InjectedFault["port"]>().type.toBe<PortName>();
+  expect<SlowNeedsAnAnswer["port"]>().type.toBe<PortName>();
+  expect<ReturnType<typeof applyFaults>>().type.toBe<Result.Result<FaultSet, SlowNeedsAnAnswer>>();
+  expect<MeasuredUnder["faults"]>().type.toBe<FaultSet>();
+  expect(faultsText).type.toBe<FaultsText>();
+  expect<ReturnType<FaultsText["underFaults"]>>().type.toBe<string | undefined>();
 });
 
 test("who can is asked a question, answers three lists with limits it always carries, and is held by the model as a session (ADR-QD-248)", () => {
