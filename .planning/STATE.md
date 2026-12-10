@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 25
+current_plan: 26
 status: executing
-stopped_at: Completed 126-24-PLAN.md
-last_updated: "2026-12-10T06:06:54.413Z"
+stopped_at: Completed 126-25-PLAN.md
+last_updated: "2026-12-10T06:34:13.493Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 226942305a879ae3b96bc260c4075bf133ae3a24
+state_head: 37c7c2c8db1ad7499b2aa62607742c30a1de8de3
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 180
+  completed_plans: 181
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 25
+Current Plan: 26
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1239,6 +1239,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P22 | 22min | 3 tasks | 22 files |
 | Phase QD-126 P23 | 95min | 3 tasks | 19 files |
 | Phase 126 P24 | 80min | 3 tasks | 56 files |
+| Phase 126 P25 | n/a | 3 tasks | 41 files |
 
 ## Accumulated Context
 
@@ -2373,6 +2374,8 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 22: listHolds(holds, registered) is published from @qadi/devtools (decided autonomously) so the Sandbox tab lists holds in registration order without ordering them itself
 - [Phase QD-126]: Plan 23: the Effect UI override is a second atom read before the real subject inside the read-only projection, so no SetSubject and no Gates.ts change; its key is HMAC-minted per activation so no seed covers it
 - [Phase 126]: The sandbox seam is the neutral union (enter, leave, active, yourself, subscribe, reask); controller commands are Effects; a Rechecking hold reads Pending on a gate because a sandbox answer is a seed without a covering key (INV-QD-463); @qadi/effect-ui is an optional peer reached from src/effect-ui and test/effect-ui only, held by gate 14 check 3k
+- [Phase 126]: Plan 25: the sandbox controller owns its state and events, so every surface reads one source and each moment is announced once from the mount (decided autonomously)
+- [Phase 126]: Plan 25: a replaced run's active sandbox is announced as ended by the new run after its first frame, via IslandSessions.sandboxEnded (decided autonomously)
 
 ### Pending Todos
 
@@ -2505,8 +2508,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T06:06:53.119Z
-Stopped at: Completed 126-24-PLAN.md
+Last session: 2026-12-10T06:34:12.726Z
+Stopped at: Completed 126-25-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
