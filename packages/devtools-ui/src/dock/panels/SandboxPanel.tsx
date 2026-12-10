@@ -14,8 +14,12 @@
  *
  * **Rule F1, the host page keeps its focus.** `Start sandbox` leaves with the off card, and focus follows to the on heading;
  * `Reset sandbox` leaves with the on state, and focus follows to `Start sandbox`. Either happens only when that button held the
- * dock's focus as it went, so an end the dock did not cause (a change of the page's subject) leaves a host `<input>` focused. Every
- * word is `dockText.sandbox`'s or `sandboxText`'s, which the `dock-panel-words` house rule holds.
+ * dock's focus as it went, so an end the dock did not cause (a change of the page's subject) leaves a host `<input>` focused.
+ *
+ * **View-as (BEH-QD-1041).** `Decide as` holds `Yourself` and `Another subject`; the latter shows the grouped `Subject` select
+ * (declared roles, typed subjects, pinned subjects, and directory subjects only under the who-can grant), whose groups
+ * `sandboxTabView` reads. A choice is the controller's `setSubject` while the sandbox is on and the start's subject before it,
+ * the select keeps focus, and `Type a subject` opens the shared subject card. Every word is `dockText.sandbox`'s or `sandboxText`'s, which the `dock-panel-words` house rule holds.
  */
 import * as Effect from "effect/Effect";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
