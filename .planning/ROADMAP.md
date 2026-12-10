@@ -1000,7 +1000,7 @@ Plans:
   4. Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
 **Notes**:
   - Write a threat model before planning: who-can and why-not are enumeration oracles, and view-as and fault injection must never wrap the live layer. View-as goes last and honours the subject-key rule (INV-QD-463).
-**Plans**: 29/36 plans executed
+**Plans**: 30/36 plans executed
 
 Plans:
 **Wave 1**
@@ -1091,7 +1091,7 @@ Plans:
 - [x] 126-29-PLAN.md — View-as in the Sandbox tab: the grouped subject select, directory subjects under the grant, focus and widths
 
 **Wave 30** *(blocked on Wave 29 completion)*
-- [ ] 126-30-PLAN.md — Mutation scopes and the per-file check at 80, wired into `pnpm mutation`
+- [x] 126-30-PLAN.md — Mutation scopes and the per-file check at 80, wired into `pnpm mutation`
 
 **Wave 31** *(blocked on Wave 30 completion)*
 - [ ] 126-31-PLAN.md — Plain page e2e on 3231: the matrix, who-can by grant, faults, width pins 1 to 3, production absence
@@ -1158,6 +1158,6 @@ Plans:
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 34/34 | Complete    | 2026-12-09 |
-| 126. Exploring | 29/36 | In Progress | - |
+| 126. Exploring | 30/36 | In Progress | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
 | 128. Verification | 0/TBD | Not started | - |
