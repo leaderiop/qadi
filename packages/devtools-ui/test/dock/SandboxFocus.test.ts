@@ -1,0 +1,92 @@
+/**
+ * Reset and every end, from the tab (ADR-QD-248, BEH-QD-1038, DVEXR-03): where focus goes (rule F1), what is said once, and
+ * what the strip and the tab's count read after each end.
+ */
+import { describe, expect, it, vi } from "vitest";
+import { dockText, sandboxText } from "@qadi/devtools";
+import { goTo, openDock } from "../support/fixtures.ts";
+import { mountDock } from "../support/mountDock.ts";
+import type { MountedDock } from "../support/mountDock.ts";
+import { politeLog } from "../support/politeLog.ts";
+import { stubSeam } from "../support/stubSeam.ts";
+import type { StubSeam } from "../support/stubSeam.ts";
+import { inAct } from "./act.ts";
+import { startButton } from "../support/sandboxTab.ts";
+
+const started = async (): Promise<{ dock: MountedDock; stub: StubSeam }> => {
+  const stub = stubSeam();
+  const dock = await inAct(() => mountDock({ sandboxSeam: stub.seam }));
+  await openDock(dock);
+  await goTo(dock, /^Sandbox/);
+  await inAct(() => startButton(dock).click());
+  await inAct(() => vi.waitFor(() => expect(dock.within.queryByRole("button", dockText.sandbox.reset)).not.toBeNull()));
+  return { dock, stub };
+};
+
+const stripIds = (dock: MountedDock): ReadonlyArray<string> =>
+  Array.from(dock.root.querySelectorAll(".qd-strip-item")).map((item) => item.className.replace(/.*qd-strip-item--(\S+).*/, "$1"));
+
+const off = (dock: MountedDock): void => {
+  expect(dock.within.queryByRole("button", dockText.sandbox.start)).not.toBeNull();
+  expect(dock.root.querySelector(".qd-strip-item--sandbox")).toBeNull();
+  expect(dock.within.getByRole("tab", /^Sandbox/).querySelector(".qd-tab-count")).toBeNull();
+};
+
+describe("Reset sandbox", () => {
+  it("ends the sandbox, moves focus to `Start sandbox` when Reset held it, and says the reset once", async () => {
+    const { dock, stub } = await started();
+    const log = politeLog(dock);
+    const reset = dock.within.getByRole("button", dockText.sandbox.reset);
+    await inAct(() => reset.focus());
+    await inAct(() => reset.click());
+    await inAct(() => vi.waitFor(() => expect(dock.within.queryByRole("button", dockText.sandbox.start)).not.toBeNull()));
+
+    expect(dock.root.activeElement).toBe(startButton(dock));
+    expect(stub.leaves()).toBeGreaterThan(0);
+    expect(log.said).toEqual([sandboxText.resetAnnounced]);
+    off(dock);
+    log.stop();
+  });
+
+  it("leaves focus alone when Reset did not hold it", async () => {
+    const { dock } = await started();
+    await inAct(() => dock.within.getByRole("button", dockText.sandbox.reset).click());
+    await inAct(() => vi.waitFor(() => expect(dock.within.queryByRole("button", dockText.sandbox.start)).not.toBeNull()));
+
+    expect(dock.root.activeElement).not.toBe(startButton(dock));
+  });
+});
+
+describe("an end the dock did not cause", () => {
+  it("says the end once, clears the strip and the count, and leaves a host input focused", async () => {
+    const { dock, stub } = await started();
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    input.focus();
+    const log = politeLog(dock);
+
+    await inAct(() => stub.endByPage());
+    await inAct(() => vi.waitFor(() => expect(dock.within.queryByRole("button", dockText.sandbox.start)).not.toBeNull()));
+
+    expect(document.activeElement).toBe(input);
+    expect(log.said).toEqual([sandboxText.endedAnnounced]);
+    off(dock);
+    log.stop();
+    input.remove();
+  });
+});
+
+describe("the strip", () => {
+  it("leads with the sandbox item, before an armed fault and the rest, and drops it on an end", async () => {
+    const { dock, stub } = await started();
+    const row = dock.root.querySelector<HTMLElement>("[data-testid=qadi-sandbox] [data-testid=qadi-fault-row][data-port=AttributeResolver]");
+    await inAct(() => row?.querySelectorAll("button")[1]?.click());
+
+    const ids = stripIds(dock);
+    expect(ids.slice(0, 2)).toEqual(["sandbox", "faults"]);
+    expect(ids.indexOf("sandbox")).toBeLessThan(ids.indexOf("faults"));
+
+    await inAct(() => stub.endByPage());
+    expect(stripIds(dock)).not.toContain("sandbox");
+  });
+});
