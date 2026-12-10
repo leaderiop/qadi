@@ -92,13 +92,23 @@
  * first-match-wins from the longest path prefix, a specifier is compared whole, and a specifier that is
  * not a string literal is refused in every row. It fails when its walk of `src` finds no file or its scan
  * cannot run, and it carries planted self-tests in both directions (BEH-QD-935, INV-QD-478, AGENTS.md
- * section 13b). Its `src/dock/` row is the renderer's, from the spike's verdict: `react` and
+ * section 13b). Its `src/sandbox/` row, and the tests beside it, hold the sandbox controller to the headless set of `state/`
+ * (no `react*`, no `effect/ui*`). Its `src/dock/` row is the renderer's, from the spike's verdict: `react` and
  * `react-dom/client` only, no `effect/ui*`. Three test directories have a row of their own, because a test
  * of a wrapper drives its framework: `test/react/` reaches `react`, `react-dom/client` and
  * `@testing-library/react`, `test/effect-ui/` the four `effect/ui` modules a test may name and no React, and
  * `test/host-kinds/`, the one test that renders every host kind, the union of both. Every other test
  * directory follows its source directory's row and gains nothing: no `@testing-library/*` and no `effect/ui*`
  * module beyond what that row allows.
+ *
+ * **`sandbox-dev-only`** reads every module reach of `packages/{devtools-ui,react,effect-ui}/{src,test}` from the same
+ * syntax tree and refuses any reach whose specifier ends in a `Sandbox…Live` module (`SandboxLive`, `SandboxSeamLive`),
+ * with or without an extension, and any reach whose specifier is not a string literal. A live sandbox module is
+ * reached only through the package `imports` specifier `#sandbox`, which a production condition resolves to an off
+ * module; the one allowance is a test of a package naming a live module of its own `src/` by a relative path, to
+ * unit-test it. It fails when its walk finds no file or its scan cannot run, and every run plants a relative `.ts`
+ * import, a `.js` import, a dynamic `import()` and a re-export that it must refuse, and the `#sandbox` form and a
+ * same-package test import that it must accept (ADR-QD-248, INV-QD-501, T-126-14, AGENTS.md section 13b).
  *
  * **`devtools-ui-renderer`** reads the syntax tree of every file under `packages/devtools-ui/src/dock/`
  * (`scripts/lib/renderer-sink-scan.mjs`) and refuses an identifier `runSync` (and `runSyncExit`,
@@ -4916,6 +4926,12 @@ const DEVTOOLS_UI_ROWS = [
     description: "no react*, no effect/ui*",
     refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
   },
+  // The sandbox controller's row: headless like `state/`, so what it holds is the same under either binding (ADR-QD-248).
+  {
+    prefix: `${DEVTOOLS_UI_SRC}sandbox/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
   {
     prefix: `${DEVTOOLS_UI_SRC}react/`,
     description: "react and @qadi/react only among react*, no effect/ui*",
@@ -5030,6 +5046,14 @@ const devtoolsUiImportPlants = [
   { what: "`react` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
   { what: "`effect/ui` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
   { what: "`effect/Effect` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import * as Effect from \"effect/Effect\";\n", refused: false },
+  { what: "`react` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`@qadi/react` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: true },
+  { what: "`effect/ui` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/Effect` and `@qadi/devtools` imports in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import * as Effect from \"effect/Effect\";\nimport type { Hold } from \"@qadi/devtools\";\n", refused: false },
+  { what: "`react` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { useState } from \"react\";\n", refused: true },
+  { what: "`effect/ui` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
+  { what: "`effect/Effect` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import * as Effect from \"effect/Effect\";\n", refused: false },
   { what: "`react` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { useRef } from \"react\";\n", refused: false },
   { what: "`react-dom/server` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
   { what: "`react-dom` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { createRoot } from \"react-dom\";\n", refused: true },
@@ -5143,6 +5167,121 @@ const devtoolsUiImportPlants = [
     failures += 1;
     console.error(
       `scripts/lib/signature-leaf-scan.mjs  [devtools-ui-imports-scan] could not read the island's reaches ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-248 / INV-QD-501 / T-126-14 — a live sandbox module is reached only through `#sandbox`. Each of
+// `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui` resolves `#sandbox` by its package `imports`
+// map to the live module under `development` and to an off module elsewhere, so any other way of naming a
+// module called `Sandbox…Live` puts the development-only sandbox into a production bundle. Every reach of
+// `packages/{devtools-ui,react,effect-ui}/{src,test}` is read from the syntax tree through the scan
+// `effect-ui-imports` uses: an import, `export … from`, `import()`, `require()`, an `import("…")` type, whatever the
+// line break and the extension. A specifier whose last segment, without `.ts`, `.tsx`, `.js` or the like, is
+// `Sandbox` then any letters or digits then `Live` is refused, and so is a reach whose specifier is not a string
+// literal, in any form. The one allowance: a test of a package may name a live module of its own `src/`
+// by a relative path, to unit-test it. `#sandbox` names no such module and stands everywhere.
+// ---------------------------------------------------------------------------
+const SANDBOX_DEV_ONLY_ROOTS = ["devtools-ui", "react", "effect-ui"].flatMap((pkg) => [
+  `packages/${pkg}/src/`,
+  `packages/${pkg}/test/`,
+]);
+/** Whether the last segment of a specifier, extension dropped, names a live sandbox module. */
+const namesLiveSandboxModule = (specifier) =>
+  /^Sandbox[A-Za-z0-9]*Live$/.test((specifier.split("/").at(-1) ?? "").replace(/\.[cm]?[jt]sx?$/, ""));
+/** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
+const sandboxDevOnlyRefusal = (rel, reach) => {
+  if (reach.specifier === null) return `${reach.form} with a non-literal module specifier, which could name a live sandbox module`;
+  if (!namesLiveSandboxModule(reach.specifier)) return undefined;
+  const own = /^(packages\/[^/]+\/)test\//.exec(rel);
+  if (own !== null && reach.specifier.startsWith(".")) {
+    const target = posix.normalize(posix.join(posix.dirname(rel), reach.specifier));
+    if (target.startsWith(`${own[1]}src/`)) return undefined;
+  }
+  return `${describeSignatureLeafReach(reach)}: a live sandbox module is reached only through \`#sandbox\``;
+};
+const SANDBOX_PLANT_SRC = "packages/devtools-ui/src/sandbox/Sandbox.ts";
+const sandboxDevOnlyPlants = [
+  { what: "relative `.ts` import of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "./SandboxLive.ts";\n', refused: true },
+  { what: "relative `.js` import of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "./SandboxLive.js";\n', refused: true },
+  { what: "extensionless import of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "./SandboxLive";\n', refused: true },
+  { what: "type-only import of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import type { sandboxController } from "./SandboxLive.ts";\n', refused: true },
+  { what: "dynamic `import()` of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'const live = await import("./SandboxLive.ts");\n', refused: true },
+  { what: "dynamic `import()` of `SandboxLive` with the specifier on the next line", rel: SANDBOX_PLANT_SRC, text: 'const live = await import(\n  "./SandboxLive.ts",\n);\n', refused: true },
+  { what: "`export * from` of `SandboxLive` in src", rel: SANDBOX_PLANT_SRC, text: 'export * from "./SandboxLive.ts";\n', refused: true },
+  { what: "named `export … from` of `SandboxLive` in src", rel: SANDBOX_PLANT_SRC, text: 'export { sandboxController } from "./SandboxLive.ts";\n', refused: true },
+  { what: "`import(…)` type of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'type Live = import("./SandboxLive.ts").X;\n', refused: true },
+  { what: "`require` of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'const live = require("./SandboxLive.js");\n', refused: true },
+  { what: "import of `SandboxSeamLive` in react src", rel: "packages/react/src/P.tsx", text: 'import { slot } from "./SandboxSeamLive.ts";\n', refused: true },
+  { what: "import of `SandboxSeamLive` in effect-ui src", rel: "packages/effect-ui/src/P.ts", text: 'import { slot } from "./SandboxSeamLive.ts";\n', refused: true },
+  { what: "package import of the packed `SandboxLive.js` in react src", rel: "packages/react/src/P.tsx", text: 'import { sandboxController } from "@qadi/devtools-ui/lib/sandbox/SandboxLive.js";\n', refused: true },
+  { what: "non-literal `import(name)` in react src", rel: "packages/react/src/P.tsx", text: "const m = import(name);\n", refused: true },
+  { what: "import of `SandboxLive` in a test of another package", rel: "packages/react/test/P.test.tsx", text: 'import { sandboxController } from "../../devtools-ui/src/sandbox/SandboxLive.ts";\n', refused: true },
+  { what: "import of `SandboxLive` by a test, from the test directory and not its own `src`", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "./SandboxLive.ts";\n', refused: true },
+  { what: "package import of `SandboxLive.js` in a test of its own package", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "@qadi/devtools-ui/lib/sandbox/SandboxLive.js";\n', refused: true },
+  { what: "`#sandbox` import in src", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "#sandbox";\n', refused: false },
+  { what: "`#sandbox` import in a test", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "#sandbox";\n', refused: false },
+  { what: "import of `SandboxLive` by a test of its own package", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "../../src/sandbox/SandboxLive.ts";\n', refused: false },
+  { what: "import of `SandboxSeamLive` by a test of its own package", rel: "packages/react/test/P.test.tsx", text: 'import { slot } from "../src/SandboxSeamLive.ts";\n', refused: false },
+  { what: "import of `SandboxOff`", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "./SandboxOff.ts";\n', refused: false },
+  { what: "import of `SandboxService`", rel: SANDBOX_PLANT_SRC, text: 'import type { SandboxController } from "./SandboxService.ts";\n', refused: false },
+  { what: "import of a module whose name only begins with `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import { x } from "./SandboxLiveness.ts";\n', refused: false },
+  { what: "import of a module whose name only ends with `Live`", rel: SANDBOX_PLANT_SRC, text: 'import { x } from "./TimeTravelLive.ts";\n', refused: false },
+  { what: "a comment and a string that name `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: '// import { x } from "./SandboxLive.ts";\nexport const word = "./SandboxLive.ts";\n', refused: false },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "sandbox-dev-only-"));
+  try {
+    const real = SANDBOX_DEV_ONLY_ROOTS.flatMap((root) => listEffectUiFiles(join(ROOT, root))).map((file) => relative(ROOT, file));
+    if (!real.some((rel) => rel.startsWith("packages/devtools-ui/src/"))) {
+      throw new Error("the walk of packages/devtools-ui/src/ found no file, so there is nothing to judge");
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...sandboxDevOnlyPlants,
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const refusalsOf = (i) =>
+      parsed[i].flatMap((reach) => {
+        const reason = sandboxDevOnlyRefusal(judged[i].rel, reach);
+        return reason === undefined ? [] : [{ reach, reason }];
+      });
+    real.forEach((rel, i) => {
+      for (const { reach, reason } of refusalsOf(i)) {
+        failures += 1;
+        console.error(`${rel}:${reach.line}  [sandbox-dev-only] ${reason} (ADR-QD-248, INV-QD-501, AGENTS.md section 13b).`);
+      }
+    });
+    sandboxDevOnlyPlants.forEach((plant, j) => {
+      const refused = refusalsOf(real.length + j).length > 0;
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [sandbox-dev-only-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [sandbox-dev-only-scan] could not read the sandbox reaches ` +
         `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
