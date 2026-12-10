@@ -28,12 +28,34 @@ package's `imports` map does (`#mount`).
   page is Dormant. The toggle chord (`Alt+Shift+KeyQ`) makes one request to `/api/__diagnostics`; only a 200 whose body
   decodes loads the dock's own chunk, and a 403 loads nothing and shows nothing. The preview stands in for a host's
   devtools routes: `/api/__diagnostics` answers 200 when the request carries the cookie `qadi-probe=allow` and 403
-  without it, and `/api/__decisions` is an open event stream that never sends an event.
+  without it, `/api/__who-can` answers the second grant (below), and `/api/__decisions` is an open event stream that
+  never sends an event.
 
 `pnpm --filter @qadi/example-plain-page check` builds the page and runs `scripts/check-bundle-sentinel.mjs dist`: it reads
 the Vite manifest and fails when a chunk the entry loads holds the renderer's sentinel (`qadi-dock-renderer`), or when no
-chunk behind the dynamic `import()` does. The e2e then reads the network the same way: no script response holds the
+chunk behind the dynamic `import()` does, or when any chunk at all holds `qadi-sandbox-live`, the live sandbox's marker. The e2e then reads the network the same way: no script response holds the
 sentinel before the probe's 200, and none ever after a 403.
+
+## The Access tab and its cookies
+
+The page's catalogue declares two roles (`editor`, `reader`) and two policies: `docRead`, the policy every record carries
+(listed first, so the Policies tab keeps opening on it), and `docEdit`, which lets an editor in by role and anyone else in by
+the `clearance` attribute. The Access tab asks `docEdit` about the declared roles and the no-role subject: the viewer types the
+actions and resources (the catalogue declares none), presses `Run matrix`, and reads a grid. Over fixtures an editor is allowed
+without a port call and the other two read `AttributeResolver`, so a fault armed on that port in the toolbar turns exactly those
+cells to `Failed`, and `Reset faults` in the status strip clears the list and marks the grid stale.
+
+Two cookies stand for two permissions, each set by the spec that needs it:
+
+| Cookie | What the preview does |
+| ------ | --------------------- |
+| `qadi-probe=allow` | `/api/__diagnostics` answers 200, so the chord loads the dock. |
+| `qadi-who-can=allow` | `/api/__who-can` answers an exact 204, the status the dock grants the **Who can** view on and on nothing else. |
+
+With `qadi-who-can=deny` the route answers 403, and with no cookie it is not answered at all (the preview's fallback page, a
+200 that is no grant, as it was before the route existed): in both the dock has no **Who can** button and no word of it, and the
+page's one request to the route is the grant probe's own. A 403 on every load would put a network error in the console of every
+spec that pins a quiet console, so a refusal is one a spec asks for.
 
 ## The three style policies
 
@@ -55,19 +77,21 @@ three-engine measurement is in the phase's threat model.
 - `src/HostWidget.ts`: a custom element with its own open shadow root holding a marker. A guard is registered for it,
   so the lens has to descend into a root it does not own.
 - `src/main.ts`: forty-two fixed records (some with a 300-character resource id, and one evaluation seen by the server
-  and by the client that disagree), the registry, and the mount. `?hostile=off` drops the stylesheet, and
+  and by the client that disagree), the registry, the catalogue, and the mount. `?hostile=off` drops the stylesheet, and
   `?mount=button` leaves mounting to a host button, so a spec can read a host element before and after.
 
 ## What it proves
 
 | Spec | Claim |
 | ---- | ----- |
-| `e2e/isolation.spec.ts` | The dock's computed styles equal a reference captured without the hostile stylesheet; a host element's computed styles are the same before and after mounting; the pill is `position: fixed` and 36 px high, the open dock `position: fixed`, the bottom separator `cursor: ns-resize`; at a 320 px viewport nothing but the two tablists (the dock's sections and the Inspector's sub-views) scrolls sideways on any of the ten tabs. |
+| `e2e/isolation.spec.ts` | The dock's computed styles equal a reference captured without the hostile stylesheet; a host element's computed styles are the same before and after mounting; the pill is `position: fixed` and 36 px high, the open dock `position: fixed`, the bottom separator `cursor: ns-resize`; at a 320 px viewport nothing but the two tablists (the dock's sections and the Inspector's sub-views) scrolls sideways on any of the eleven tabs. |
 | `e2e/policies-toolbar.spec.ts` | The Policies tab's explorer toolbar is one 32 px line in the default bottom dock at 1280 px, with no draft (the `Diff` reason shown), with a draft held and with coverage on, and the reason lies on the `Diff` segment's own line, to its right; with the dock placed right at 280 px the reason sits under the segment, within the view group. |
+| `e2e/access.spec.ts` | The Access tab on this page (the on-demand mount): a matrix over the declared roles fills a grid with a row per candidate and a cell per action, and a cell opens its explanation (DVEXR-01); under the grant cookie the **Who can** view lists allowed and denied candidates with each one's way in or closest miss, and without it (a 403, or a route that does not answer) there is no view, no word of it and one request to the route, the probe's own (DVEXR-02); a fault armed on `AttributeResolver` turns the cells that read it to `Failed` with `Under faults: AttributeResolver fails.` in the head, and `Reset faults` clears it and marks the grid stale (DVEXR-04). |
+| `e2e/access-widths.spec.ts` | The Access tab's widths at 1280×800: the toolbar is one 32 px row in the Matrix view and the Who can view (pin 1); a twelve-action matrix scrolls inside a grid box at least 144 px tall and the page stays 1280 px wide (pin 2); in a 280 px side dock nothing of the panel passes the dock's right edge, the toolbar wraps by group in at most four lines, and the corner header stays in view with the box scrolled right and down (pin 3). The sandbox banner (pin 4) needs a host that binds the sandbox and is the Effect UI newsroom's. |
 | `e2e/toolbar.spec.ts` | The Log's toolbar is one 32 px line in the default bottom dock at 1280 px with no row selected (both point buttons disabled and the one shared reason shown on their line, to their right), with a row selected, and with a point A marked (BEH-QD-988). |
 | `e2e/keyboard.spec.ts` | `Alt+Shift+KeyQ` toggles the dock by code and is ignored inside a host input; the tablist and grid keys work with focus read through the dock's root; every keyboard stop draws a solid 2 px accent ring; Escape returns focus to the `Lens` toggle; the lens outlines the marker in the host widget's shadow root with `pointer-events: none` and the pick's popover takes a pointer. |
 | `e2e/a11y.spec.ts` | Axe at WCAG 2.0 and 2.1 A and AA, scoped into the dock's root, in both colour schemes: collapsed, open on each tab, and with the lens popover open. The collapsed pill is an open finding and is marked `test.fail()` (see the ADR's "Chromium findings"). |
-| `e2e/production.spec.ts` | The page is Dormant at load; the chord opens it through the probe. The three style policies above hold with the counts stated; the lens overlay from the lazily loaded chunk renders styled with no violation; focus stays where the viewer moved it during the probe, and otherwise lands on the selected tab; the network holds no renderer before the 200 or after a 403; the page's global property names and symbols are the same after the dock loads. |
+| `e2e/production.spec.ts` | The page is Dormant at load; the chord opens it through the probe. The three style policies above hold with the counts stated; the lens overlay from the lazily loaded chunk renders styled with no violation; focus stays where the viewer moved it during the probe, and otherwise lands on the selected tab; the network holds no renderer before the 200 or after a 403; the page's global property names and symbols are the same after the dock loads; the Sandbox tab's panel holds only `The sandbox is available in development builds only.` with no control, and no script response holds `qadi-sandbox-live` (ADR-QD-248). |
 | `e2e/csp-and-modal.spec.ts` | The pill, the open dock and the lens overlay render styled under `style-src 'self'` with no violation; a policy violation is observable, so a clean run is not vacuous; a host `showModal()` dialog puts the dock out of reach until it closes (the ADR's "Host modals"). |
 
 Chromium only, one worker, no retries, against the production build on port 3231. Every spec that needs the pill or the open dock

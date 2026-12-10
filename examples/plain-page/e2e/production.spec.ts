@@ -8,10 +8,16 @@
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { TOGGLE_CHORD, allowProbe, dock, dockHost, focusedInDock, openDock, pill, watchPolicy } from "./dock.ts";
+import { TOGGLE_CHORD, allowProbe, dock, dockHost, focusedInDock, openDock, pill, tab, watchPolicy } from "./dock.ts";
 
 /** The string the renderer writes into the DOM it builds, which only the dock's own chunk may hold. */
 const SENTINEL = "qadi-dock-renderer";
+
+/** The build marker of the sandbox's live controller, which only a development build may carry (INV-QD-501). */
+const SANDBOX_LIVE = "qadi-sandbox-live";
+
+/** The Sandbox tab's whole panel in a production build. */
+const PRODUCTION_SENTENCE = "The sandbox is available in development builds only.";
 
 test.describe("the production page loads the dock through the probe (DVPRE-03, ADR-QD-245)", () => {
   test("Dormant at load, and after the cookie and the chord the dock region shows", async ({ page }) => {
@@ -231,5 +237,37 @@ test.describe("what the network and the page's globals see (DVPRE-03, ADR-QD-245
 
     await openDock(page);
     expect(await globals()).toEqual(before);
+  });
+});
+
+test.describe("a production build holds no sandbox (ADR-QD-248, INV-QD-501, T-126-14)", () => {
+  test("the Sandbox tab's panel holds one sentence and no control", async ({ page }) => {
+    await page.goto("/");
+    await openDock(page);
+    await tab(page, /^Sandbox/).click();
+
+    const panel = dock(page).getByRole("tabpanel");
+    await expect(panel).toHaveText(PRODUCTION_SENTENCE);
+    const sentence = panel.getByTestId("qadi-sandbox-production");
+    await expect(sentence).toHaveText(PRODUCTION_SENTENCE);
+    // The off module's marker, and no sandbox section of any kind: no button, no field, no heading, no banner.
+    await expect(sentence).toHaveAttribute("data-qd-sandbox-build", "off");
+    for (const control of ["button", "textbox", "combobox", "checkbox", "heading", "group"] as const) {
+      await expect(panel.getByRole(control), `no ${control} in the panel`).toHaveCount(0);
+    }
+    await expect(page.locator(".qd-banner-host")).toHaveCount(0);
+    await expect(tab(page, /^Sandbox/)).toHaveText("Sandbox");
+  });
+
+  test("no script response holds the live sandbox's marker, with the dock open and the Sandbox tab shown", async ({ page }) => {
+    const scripts = collectScripts(page);
+    await page.goto("/");
+    await openDock(page);
+    await tab(page, /^Sandbox/).click();
+    await expect(dock(page).getByTestId("qadi-sandbox-production")).toBeVisible();
+
+    const all = await scripts();
+    expect(all.filter((script) => script.text.includes(SENTINEL)), "the control: the dock's own chunk was read").toHaveLength(1);
+    expect(all.filter((script) => script.text.includes(SANDBOX_LIVE)).map((script) => script.url)).toEqual([]);
   });
 });
