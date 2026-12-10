@@ -1054,7 +1054,7 @@ state-management layer of its own. The rules that keep it that way:
   `development` hands the island `ProvidedDevtoolsFeed.sandbox`, a seam `{ enter, leave, active, yourself, subscribe, reask }` over an
   override atom set in its **own** `AtomRegistry`: the sandbox's verdicts are held there, so no seed of the real user can be read for
   the sandbox subject and nothing is written to the host's subject atom or registry (ADR-QD-248, INV-QD-502, INV-QD-503). The seam
-  carries no `ownKey`, because the override keys nothing. The `sandbox-dev-only` house-style rule holds every reach of the live module.
+  carries no `owns`, because the override keys nothing. The `sandbox-dev-only` house-style rule holds every reach of the live module.
 - **Instrumentation is opt-in, and off means absent.** `QadiProvider`'s
   `instrument` defaults to `false`, and with it off no guard registers and no
   marker element is rendered — not a wrapper that does nothing, no wrapper. A
@@ -1117,7 +1117,7 @@ Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-
   `WeakMap` keyed by the registry, so no module holds state of its own (§6's `MODULE_STATE_BUDGET` is untouched). Entering a sandbox
   mints a per-activation HMAC subject key (`SecureRandom`, `@stability unstable` at effect 4.2.0), puts an override service in front of the
   fetcher and never calls `SetSubject`, so the host's real subject and its server round trips are untouched. The seam is the React one
-  plus `ownKey`, the minted key of the active override; `yourself` answers `KeyOnly` for a page that knows its subject by key only,
+  plus `owns(key)`, whether the seam minted that key for any override in its layer's life; `yourself` answers `KeyOnly` for a page that knows its subject by key only,
   and `enter` fails with `SandboxKeyUnavailable` when no key can be minted (ADR-QD-248, BEH-QD-1034, BEH-QD-1035, INV-QD-503).
 - **Hydration is counted in one module.** `HydrationCounts.ts` is the only file in `packages/effect-ui/src` that names one of core's five
   hydration counters, and it writes them off-fiber into the default registry, where `@qadi/devtools`' `hydrationActivity` reads

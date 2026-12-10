@@ -31,8 +31,8 @@ export interface StubSeam {
   readonly endByPage: () => void;
   /** Makes the next `enter` fail like a binding that could not key the subject, or stop doing so. */
   readonly refuse: (reason: SandboxEnterRefusal | undefined) => void;
-  /** The key the binding minted for its override, as a keying binding answers it, or none. */
-  readonly mint: (key: string | undefined) => void;
+  /** A key the binding minted for an override of its own: it owns it for good, as a keying binding does. */
+  readonly mint: (key: string) => void;
 }
 
 /** A stub seam whose page is `subject`, or one that cannot say who the page is. */
@@ -44,7 +44,7 @@ export const stubSeam = (own: AuthSubject | SandboxYourselfRefusal = makeSubject
   let leaves = 0;
   let reads = 0;
   let refusal: SandboxEnterRefusal | undefined;
-  let minted: string | undefined;
+  const minted = new Set<string>();
   const tell = (): void => {
     for (const listener of Array.from(listeners)) listener();
   };
@@ -78,7 +78,7 @@ export const stubSeam = (own: AuthSubject | SandboxYourselfRefusal = makeSubject
     reask: (key) => {
       reasks.push(key);
     },
-    ownKey: () => minted,
+    owns: (key) => minted.has(key),
   };
   return {
     seam,
@@ -94,7 +94,7 @@ export const stubSeam = (own: AuthSubject | SandboxYourselfRefusal = makeSubject
       refusal = reason;
     },
     mint: (key) => {
-      minted = key;
+      minted.add(key);
     },
   };
 };

@@ -108,11 +108,37 @@ describe("every end of a sandbox", () => {
       assert.isTrue(stub.seam.active());
       assert.strictEqual(renders, 1, "the dock was rebuilt");
 
-      stub.mint(undefined);
       yield* drawn.reset();
       yield* Effect.promise(() => inAct(() => dock.handle.configure({ subjectKey: "first", sandboxSeam: stub.seam })));
 
       assert.strictEqual(stub.leaves(), 1);
+      assert.strictEqual(renders, 1, "the dock was rebuilt");
+    }),
+  );
+
+  it.live("an earlier key of the sandbox's own arriving after a newer one, or after a reset, is still its own: nothing rebuilds or ends (WR-B-02)", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      let renders = 0;
+      const dock = mountDock({ subjectKey: "first", sandboxSeam: stub.seam }, false, (model) => {
+        renders += 1;
+        return model;
+      });
+      yield* underWay(dock.model, dock.sessions.sandbox, stub);
+      stub.mint("kA");
+      stub.mint("kB");
+
+      yield* Effect.promise(() => inAct(() => dock.handle.configure({ subjectKey: "kB", sandboxSeam: stub.seam })));
+      yield* Effect.promise(() => inAct(() => dock.handle.configure({ subjectKey: "kA", sandboxSeam: stub.seam })));
+
+      assert.strictEqual(stub.leaves(), 0);
+      assert.isTrue(stub.seam.active());
+
+      yield* dock.sessions.sandbox.reset();
+      const leavesAfterReset = stub.leaves();
+      yield* Effect.promise(() => inAct(() => dock.handle.configure({ subjectKey: "kA", sandboxSeam: stub.seam })));
+
+      assert.strictEqual(stub.leaves(), leavesAfterReset, "a late key after the reset ended nothing more");
       assert.strictEqual(renders, 1, "the dock was rebuilt");
     }),
   );

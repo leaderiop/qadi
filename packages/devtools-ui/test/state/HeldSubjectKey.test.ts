@@ -4,14 +4,22 @@
 import { describe, expect, it } from "vitest";
 import { heldSubjectKey } from "../../src/state/HeldSubjectKey.ts";
 
+const owning = (...keys: ReadonlyArray<string>) => (key: string): boolean => keys.includes(key);
+
 describe("heldSubjectKey", () => {
-  it("the key the active sandbox minted is not a change: the held key stays", () => {
-    expect(heldSubjectKey("alice", "minted", "minted")).toBe("alice");
+  it("a key the binding minted is not a change: the held key stays", () => {
+    expect(heldSubjectKey("alice", "minted", owning("minted"))).toBe("alice");
+  });
+
+  it("an earlier key the host's render reaches late is the sandbox's own too, whichever minted last or whether a reset cleared it (WR-B-02)", () => {
+    const owns = owning("kA", "kB");
+    expect(heldSubjectKey("alice", "kB", owns)).toBe("alice");
+    expect(heldSubjectKey("alice", "kA", owns)).toBe("alice");
   });
 
   it("any other key is the next one, a third subject's included", () => {
-    expect(heldSubjectKey("alice", "bob", "minted")).toBe("bob");
-    expect(heldSubjectKey("alice", undefined, "minted")).toBeUndefined();
+    expect(heldSubjectKey("alice", "bob", owning("minted"))).toBe("bob");
+    expect(heldSubjectKey("alice", undefined, owning("minted"))).toBeUndefined();
   });
 
   it("with no sandbox key, the next key is the next one, and the real key coming back equals the held one", () => {

@@ -138,6 +138,8 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
       const runFork = Effect.runForkWith(yield* Effect.context<never>());
       const listeners = new Set<() => void>();
       let active: Active | undefined = undefined;
+      // Every key an `enter` minted while this layer is open, so a host key that arrives after a later command is still the sandbox's own.
+      const minted = new Set<string>();
       // What the fetcher decided under the override now set, by gate key, with the cache each was asked through; an end drops it.
       const asked = new Map<string, Map<string, { readonly args: DecisionArgs; readonly context: QueryContext }>>();
 
@@ -166,6 +168,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
             Effect.mapError(() => new SandboxKeyUnavailable({ reason: "SubjectRefused" })),
           );
           const key = yield* mintKey(subject, random);
+          minted.add(key);
           if (closed) return yield* refuseClosed;
           // The scope is closed again unless the swap took it over, so an interrupt or a failure between its making and
           // the swap leaves no evaluator layer built (IN-C-05).
@@ -273,7 +276,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
           };
         },
         reask,
-        ownKey: () => active?.override.state.key,
+        owns: (key) => minted.has(key),
       };
 
       yield* Effect.acquireRelease(

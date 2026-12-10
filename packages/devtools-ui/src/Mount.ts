@@ -480,8 +480,8 @@ export const mountIsland = (
       if (MOUNTED.get(element) !== handle || run === undefined || outer === undefined) return;
       validateMountOptions(next);
       const self = run;
-      // The key the active sandbox minted is its own, never a change of subject (ADR-QD-248).
-      const key = heldSubjectKey(self.options.subjectKey, next.subjectKey, sandboxSeam?.ownKey?.());
+      // A key the sandbox seam minted, now or earlier, is its own, never a change of subject (ADR-QD-248, WR-B-02).
+      const key = heldSubjectKey(self.options.subjectKey, next.subjectKey, sandboxSeam?.owns);
       if (key === self.options.subjectKey) {
         const target = pollTargetOf(next);
         const restarts = !samePollTarget(self.poll?.target, target);

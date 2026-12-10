@@ -186,19 +186,27 @@ describe("the sandbox key", () => {
     }),
   );
 
-  it.effect("ownKey answers the key the override holds while one is set, and nothing before and after", () =>
+  it.effect("owns answers every key an enter minted in the layer's life, the active one and earlier ones, and no other key (WR-B-02)", () =>
     Effect.gen(function* () {
       const gates = makeGateRegistry();
       const real = yield* stateOf(carol);
       yield* Effect.gen(function* () {
         const seam = yield* seamOf(gates);
-        assert.isUndefined(seam.ownKey());
+        assert.isFalse(seam.owns(real.key));
         yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
-        const held = (yield* currentSubjectState)?.key;
-        assert.isDefined(held);
-        assert.strictEqual(seam.ownKey(), held);
+        const first = (yield* currentSubjectState)?.key;
+        assert.isDefined(first);
+        assert.isTrue(seam.owns(first ?? ""));
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        const second = (yield* currentSubjectState)?.key;
+        assert.notStrictEqual(first, second);
+        assert.isTrue(seam.owns(first ?? ""), "an earlier key is still its own");
+        assert.isTrue(seam.owns(second ?? ""));
         seam.leave();
-        assert.isUndefined(seam.ownKey());
+        assert.isTrue(seam.owns(first ?? ""), "a key stays its own after the sandbox ends");
+        assert.isTrue(seam.owns(second ?? ""));
+        assert.isFalse(seam.owns(real.key));
+        assert.isFalse(seam.owns("someone-else"));
       }).pipe(Effect.scoped, Effect.provide(localHost(real, gates)));
     }),
   );

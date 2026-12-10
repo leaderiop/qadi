@@ -72,12 +72,13 @@ export interface SandboxSeam {
   readonly subscribe: (listener: () => void) => () => void;
   readonly reask: (key: string) => void;
   /**
-   * The key the active sandbox minted for its own subject, or `undefined` when none is active or the binding keys nothing.
+   * Whether `key` is one the binding minted for a sandbox of its own, in the life of its layer.
    *
-   * A host that keys the dock on its shared subject value hands the dock this key while the sandbox is on, and the mount reads
-   * it as the sandbox's own, not a change of subject (`heldSubjectKey`). React's seam omits it: it keeps the page's key.
+   * A host that keys the dock on its shared subject value may hand the dock such a key while a sandbox is on, or after a later
+   * command or a reset minted another: the mount reads it as the sandbox's own, not a change of subject (`heldSubjectKey`).
+   * React's seam omits it: it keeps the page's key and mints none.
    */
-  readonly ownKey?: () => string | undefined;
+  readonly owns?: (key: string) => boolean;
 }
 
 /**

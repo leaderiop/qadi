@@ -73,8 +73,13 @@ export interface SandboxSeam {
    * the first answer is a fiber of the override's own scope, so ending the override interrupts it.
    */
   readonly reask: (key: string) => void;
-  /** The key the active override's state holds, minted for that activation, or `undefined` when none is set. */
-  readonly ownKey: () => string | undefined;
+  /**
+   * Whether `key` is one this seam minted for an override, in the life of its layer: the current one's or an earlier one's.
+   *
+   * The island reads a subject key it is handed back as its own sandbox's, not a change of subject, when this says so, however
+   * late the host's key reaches it (WR-B-02). One short string is kept per `enter`; a fresh secret's key cannot be a real one.
+   */
+  readonly owns: (key: string) => boolean;
 }
 
 /**

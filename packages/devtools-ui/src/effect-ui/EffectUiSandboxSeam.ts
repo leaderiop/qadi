@@ -22,6 +22,6 @@ export const effectUiSandboxSeam = (gates: GateRegistry): SandboxSeam | undefine
         yourself: seam.yourself,
         subscribe: seam.subscribe,
         reask: seam.reask,
-        ownKey: seam.ownKey,
+        owns: seam.owns,
       };
 };
