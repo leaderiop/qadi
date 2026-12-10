@@ -16,3 +16,15 @@ export const heldSubjectKey = (
   next: string | undefined,
   owns: ((key: string) => boolean) | undefined,
 ): string | undefined => (next !== undefined && owns?.(next) === true ? held : next);
+
+/** A `SubjectKey`'s tail: `#` and its 43-character base64url digest (`@qadi/core`'s `SubjectKey`). */
+const DIGEST_TAIL = /#[A-Za-z0-9_-]{43}$/;
+
+/**
+ * The id part of the subject key a host handed the dock: the key without its digest, whatever binding made it.
+ *
+ * An Effect UI host hands `h.reads.qadiSubject.key`, `alice#<digest>`; a React host hands the bare id. The lane's operator is the
+ * id, never the digest (BEH-QD-1037, T-126-30): the digest is derived from the subject's grants and would otherwise be
+ * written into every lane origin, the inspector's origin line and the raw JSON a viewer copies (WR-B-05).
+ */
+export const operatorOf = (subjectKey: string | undefined): string | undefined => subjectKey?.replace(DIGEST_TAIL, "");

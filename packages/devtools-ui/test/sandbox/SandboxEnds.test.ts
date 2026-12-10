@@ -143,6 +143,18 @@ describe("every end of a sandbox", () => {
     }),
   );
 
+  it.live("an Effect UI host's subject key names its id as the lane's operator, never the digest (WR-B-05, T-126-30)", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const dock = mountDock({ subjectKey: `alice#${"A".repeat(43)}`, sandboxSeam: stub.seam });
+      yield* dock.sessions.sandbox.start();
+      yield* dock.sessions.sandbox.setSubject(CandidateSubject.Role({ role: editorRole }));
+      yield* askedIn(stub, editPolicy);
+
+      assert.strictEqual(dock.model.sandboxLane.getSnapshot().at(-1)?.origin.operator, "alice");
+    }),
+  );
+
   it.live("another key while the sandbox holds its own is a real change: it ends once", () =>
     Effect.gen(function* () {
       const stub = stubSeam();
