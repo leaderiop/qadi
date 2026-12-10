@@ -990,6 +990,11 @@ A plan `<precondition>` that waits on one of these is satisfied by this record. 
 
 **Owner approval, fifth round (2026-12-10):** (10) the side dock's banner offset is folded into the base `.qd-dock--right` rule as UI-SPEC states (`top: var(--qd-banner-block, 0px)`), the more specific `.qd-dock.qd-dock--right` rule plan 26 added is deleted, and the pre-phase pin in `packages/devtools-ui/test/dock/ShellStyles.test.ts` moves from `top: 0` to the banner offset (2026-12-10).
 
+### Verification gap closure (decided autonomously, 2026-12-10)
+
+- **Port faults are development-only.** The verifier found the fault controls (Simulator, Access) and `FaultsSession.arm` reachable in a production dock, against SC4, DVEXR-04 and the behaviour document's opening. Decided autonomously (the owner's standing instruction: the cleanest solution): the code follows the spec. Fault arming goes behind the same `#sandbox` development condition as the sandbox: under every non-development condition no fault control is drawn and arming is refused, and each example's production e2e asserts the controls are absent. The matrix and who-can stay production features, unfaulted.
+- **Holds are latches, not `scriptedPort` replies (D-18, confirmed).** SC4's "through `scriptedPort`" is read as covering the port faults; the Pending/Rechecking holds stay `effect/Latch` in the sealed evaluation, because a hold is a question's state, not a port's answer, and a latch releases exactly the held question. Recorded as an autonomous decision, not an owner approval.
+
 </specifics>
 
 <deferred>
