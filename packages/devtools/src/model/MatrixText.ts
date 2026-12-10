@@ -16,6 +16,7 @@ import * as Predicate from "effect/Predicate";
 import type { Resource } from "@qadi/core";
 import { CANDIDATE_BOUND } from "./Candidates.ts";
 import type { CandidateSubject, DirectoryState } from "./Candidates.ts";
+import { OBSERVED_RESOURCE_BOUND } from "./ObservedResources.ts";
 import type { FieldCell, MatrixCell, MatrixEntry, MatrixPlan, MatrixResult } from "./Matrix.ts";
 import type { MeasuredSource, MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 
@@ -32,6 +33,14 @@ export interface MatrixText {
    * `and {n} more`, and no `on` clause while no resource is named.
    */
   readonly question: (asked: { readonly policy: string; readonly resources: ReadonlyArray<Resource> }) => string;
+  /**
+   * What the question form says of the resources the log named, beside its `Observed resources` select: that the log named
+   * none with an id, and how many more it named than the select lists.
+   */
+  readonly observed: {
+    readonly none: string;
+    readonly omitted: (omitted: number) => string;
+  };
   /**
    * `Measured under: {source}, {faults}.`, ending `, with directory subjects` when directory candidates were asked.
    * Who-can reuses it. A time reads in the page's zone.
@@ -181,7 +190,7 @@ export const errorTagOf = (error: unknown): string =>
   Predicate.hasProperty(error, "_tag") && typeof error._tag === "string" ? error._tag : "Defect";
 
 /** A resource as the dock names it: its id when it has one, else its JSON. */
-const resourceLabel = (resource: Resource): string =>
+export const resourceLabel = (resource: Resource): string =>
   typeof resource.id === "string" ? resource.id : JSON.stringify(resource);
 
 /** `candidates × actions × resources = evaluations`, each part counted by its own noun. */
@@ -285,6 +294,11 @@ export const matrixText: MatrixText = {
   candidate,
   seenInLog: "seen in the log",
   question: ({ policy, resources }) => `Matrix for ${policy}${resources.length === 0 ? "" : ` on ${resourcesOf(resources)}`}`,
+  observed: {
+    none: "The log has named no resource with an id.",
+    omitted: (omitted) =>
+      `${counted(omitted, "more resource", "more resources")} ${omitted === 1 ? "is" : "are"} in the log: the dock lists at most ${OBSERVED_RESOURCE_BOUND.toLocaleString("en-US")}.`,
+  },
   measuredUnder: ({ source, ranAt, withDirectory }) =>
     `Measured under: ${sourceClause(source, ranAt)}, no faults${withDirectory ? ", with directory subjects" : ""}.`,
   summary: ({ entries }) => {

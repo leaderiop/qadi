@@ -94,8 +94,8 @@ function CellMark({ cell }: { readonly cell: GridCellView }): ReactElement {
   );
 }
 
-/** The detail pane's body: the Simulator's reading of a decision, or the model's sentence for a failure or a miss. */
-const bodyOf = (body: DetailBody): ReactElement =>
+/** The detail pane's body: the Simulator's reading of a decision, or the model's sentence for a failure or a miss. Shared by the who-can rows' disclosure. */
+export const bodyOf = (body: DetailBody): ReactElement =>
   DetailBody.$match(body, {
     Explained: ({ reading, verdict }) => (
       <div className="qd-matrix-explanation" data-testid="qadi-matrix-explanation">

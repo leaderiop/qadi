@@ -14,7 +14,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { ReactElement, RefObject } from "react";
 import type { DockModel } from "@qadi/devtools";
 import { announcementAfter, focusAfter, whyNotIds, whyNotLayout } from "../../state/WhyNotView.ts";
-import type { BranchList, FocusTarget, Line, RefusalCard, RunBlock, Tone, WhyNotLayout } from "../../state/WhyNotView.ts";
+import type { BranchList, FocusTarget, Line, RefusalCard, RemedyResults, RunBlock, Tone, WhyNotLayout } from "../../state/WhyNotView.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 
@@ -45,7 +45,7 @@ function Said({ line, testId }: { readonly line: Line; readonly testId?: string 
   );
 }
 
-type Targets = RefObject<Map<FocusTarget, HTMLElement>>;
+export type Targets = RefObject<Map<FocusTarget, HTMLElement>>;
 
 const remember = (targets: Targets, target: FocusTarget) => (node: HTMLElement | null) => {
   if (node === null) targets.current.delete(target);
@@ -111,8 +111,34 @@ function Refusal(props: { readonly card: RefusalCard; readonly id: string; reado
   );
 }
 
+/** The verified remedies of a report, what none could be built for, or the sentence for none found. Shared by a who-can row's disclosure. */
+export function RemedyResultsView({ results, labelledBy }: { readonly results: RemedyResults; readonly labelledBy: string }): ReactElement {
+  return (
+    <>
+      {results.none === undefined ? null : <p className="qd-muted qd-whynot-line">{results.none}</p>}
+      <ul className="qd-whynot-remedy-list" aria-labelledby={labelledBy}>
+        {results.rows.map((row) => (
+          <li key={row.key} className="qd-whynot-remedy" data-testid="qadi-whynot-remedy">
+            <span>{row.text}</span> <span className={TONE_CLASS[row.result.tone]}>{row.result.text}</span>
+          </li>
+        ))}
+      </ul>
+      {results.skipped === undefined ? null : (
+        <div data-testid="qadi-whynot-skipped">
+          <div className="qd-insp-heading">{results.skipped.heading}</div>
+          {results.skipped.lines.map((skipped, index) => (
+            <div key={index} className="qd-muted qd-small qd-wrap">
+              {skipped}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** The plan, the run button and what the last run said: the controls both runs share. */
-function RunControls(props: {
+export function RunControls(props: {
   readonly block: RunBlock;
   readonly refusalId: string;
   readonly cardId: string;
@@ -250,28 +276,7 @@ export function WhyNotPanel({ model, idBase, announce, onOpenSimulator }: WhyNot
             onOpenSimulator={onOpenSimulator}
             testId="qadi-whynot-remedies-run"
           />
-          {remedies.results === undefined ? null : (
-            <>
-              {remedies.results.none === undefined ? null : <p className="qd-muted qd-whynot-line">{remedies.results.none}</p>}
-              <ul className="qd-whynot-remedy-list" aria-labelledby={ids.remedies}>
-                {remedies.results.rows.map((row) => (
-                  <li key={row.key} className="qd-whynot-remedy" data-testid="qadi-whynot-remedy">
-                    <span>{row.text}</span> <span className={TONE_CLASS[row.result.tone]}>{row.result.text}</span>
-                  </li>
-                ))}
-              </ul>
-              {remedies.results.skipped === undefined ? null : (
-                <div data-testid="qadi-whynot-skipped">
-                  <div className="qd-insp-heading">{remedies.results.skipped.heading}</div>
-                  {remedies.results.skipped.lines.map((skipped, index) => (
-                    <div key={index} className="qd-muted qd-small qd-wrap">
-                      {skipped}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+          {remedies.results === undefined ? null : <RemedyResultsView results={remedies.results} labelledBy={ids.remedies} />}
         </section>
       )}
     </div>

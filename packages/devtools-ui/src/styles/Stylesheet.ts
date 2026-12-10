@@ -309,6 +309,17 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-access-field { display: inline-flex; align-items: center; gap: var(--qd-space-sm); }`,
   `.qd-access-run { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); font-variant-numeric: tabular-nums; }`,
   `.qd-access-plan { flex: 1 1 32ch; min-width: 0; }`,
+  // The Who can view (ADR-QD-248): its regions a column `--qd-space-lg` apart, the limits panel a raised card before the lists, and
+  // each row a card whose sentence wraps by word and never widens the panel.
+  `.qd-whocan { display: flex; flex-direction: column; gap: var(--qd-space-lg); }`,
+  `.qd-whocan p { margin: 0; overflow-wrap: anywhere; }`,
+  `.qd-whocan-limits { margin-bottom: 0; background: var(--qd-raised); }`,
+  `.qd-whocan-list { display: flex; flex-direction: column; gap: var(--qd-space-sm); }`,
+  `.qd-whocan-rows { margin: 0; padding: 0; list-style: none; }`,
+  `.qd-whocan-row { margin-bottom: var(--qd-space-sm); }`,
+  `.qd-whocan-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); }`,
+  `.qd-whocan-sentence { flex: 1 1 24ch; min-width: 0; overflow-wrap: anywhere; }`,
+  `.qd-whocan-body { display: flex; flex-direction: column; gap: var(--qd-space-sm); margin-top: var(--qd-space-sm); min-width: 0; }`,
   `.qd-matrix-result { display: flex; flex-direction: column; gap: var(--qd-space-sm); font-variant-numeric: tabular-nums; }`,
   `.qd-matrix-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--qd-space-sm); font-variant-numeric: tabular-nums; }`,
   `.qd-matrix-title { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); }`,

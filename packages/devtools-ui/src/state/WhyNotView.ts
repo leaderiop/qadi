@@ -252,37 +252,45 @@ const resultsOf = (report: Extract<RemedyReport, { readonly _tag: "Verified" }>)
       : { heading: SECTION_HEADINGS.skipped, lines: report.skipped.map(skippedRemedyText) },
 });
 
-const remediesBlock = (state: Exclude<WhyNotState, { readonly _tag: "NoDenial" }>): RemediesBlock | undefined => {
-  const heading = SECTION_HEADINGS.remedies;
-  if (state._tag === "Running") {
-    return state.run === "remedies"
-      ? {
-          ...NO_BLOCK,
-          heading,
-          results: undefined,
-          button: { label: BUTTON_LABELS.verifyRemedies, disabled: true },
-          running: { line: whyNotText.verifying(state.done, state.total), stop: BUTTON_LABELS.stopVerifying },
-        }
-      : undefined;
-  }
-  // The model leaves the plan absent without the grant, so no remedy element exists for a viewer who may not see one.
-  if (state.remedies === undefined) return undefined;
-  const report = state.report;
+/** What verifying remedies would cost, or why it cannot: the model's own plan of a run. */
+type RemediesPlan = Parameters<typeof idleBlock>[0];
+
+/** The remedies block while a verification is in flight: its button held disabled, and the progress beside its stop. */
+export const remediesRunningBlock = (done: number, total: number): RemediesBlock => ({
+  ...NO_BLOCK,
+  heading: SECTION_HEADINGS.remedies,
+  results: undefined,
+  button: { label: BUTTON_LABELS.verifyRemedies, disabled: true },
+  running: { line: whyNotText.verifying(done, total), stop: BUTTON_LABELS.stopVerifying },
+});
+
+/**
+ * The remedies block with no verification in flight: the plan and its button until a report took their place, then what the
+ * report says. Shared by the Why not view and a who-can row's disclosure, so a remedy is worded and toned once.
+ */
+export const remediesIdleBlock = (plan: RemediesPlan, report: RemedyReport | undefined, stopped: boolean): RemediesBlock => {
   const verified = RemedyReport.$is("Verified")(report) ? report : undefined;
   const notes: ReadonlyArray<Line> = [
-    ...(state.stopped === "remedies" ? [line(whyNotText.stopped(), "muted")] : []),
+    ...(stopped ? [line(whyNotText.stopped(), "muted")] : []),
     ...(RemedyReport.$is("Refused")(report) ? [line(whyNotText.runRefused(report.reason), "warn")] : []),
   ];
   return {
-    ...idleBlock(state.remedies, BUTTON_LABELS.verifyRemedies, whyNotText.remediesPlan),
+    ...idleBlock(plan, BUTTON_LABELS.verifyRemedies, whyNotText.remediesPlan),
     // Its results took the button's place, so the plan sentence, said before a run and never after it, goes with it.
     ...(verified === undefined ? {} : { plan: undefined, button: undefined, refusal: undefined }),
-    heading,
+    heading: SECTION_HEADINGS.remedies,
     running: undefined,
     notes,
     card: RemedyReport.$is("NotCalibrated")(report) ? cardFor(report.refusal) : undefined,
     results: verified === undefined ? undefined : resultsOf(verified),
   };
+};
+
+const remediesBlock = (state: Exclude<WhyNotState, { readonly _tag: "NoDenial" }>): RemediesBlock | undefined => {
+  if (state._tag === "Running") return state.run === "remedies" ? remediesRunningBlock(state.done, state.total) : undefined;
+  // The model leaves the plan absent without the grant, so no remedy element exists for a viewer who may not see one.
+  if (state.remedies === undefined) return undefined;
+  return remediesIdleBlock(state.remedies, state.report, state.stopped === "remedies");
 };
 
 const NOTHING: WhyNotLayout = {

@@ -46,7 +46,11 @@ import type { MatrixEntry, MatrixPlan, MatrixQuestion, MatrixResult } from "./Ma
 import type { PlanAbout } from "./MatrixText.ts";
 import { MeasuredSource, catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
+import type { ObservedResources } from "./ObservedResources.ts";
 import type { PolicyChoice } from "./SeededChoice.ts";
+import { fieldOps, formOf as fieldsOf } from "./SimulationFields.ts";
+import type { ChipAdded, FieldView } from "./SimulationFields.ts";
+import { simulatedOf, subjectOf as subjectBuiltFrom } from "./SimulationInput.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
 import type { SimulationSession } from "./SimulationSession.ts";
 import { describeSource, fixtures, prepareSource } from "./SimulationSource.ts";
@@ -125,7 +129,23 @@ export interface MatrixForm {
   readonly policies: ReadonlyArray<string>;
   readonly inline: Policy | undefined;
   readonly choices: ReadonlyArray<CandidateChoice>;
+  /**
+   * What each typed subject's card edits, in the draft's order: the fields the Simulator's subject card holds (roles,
+   * permissions and attributes) with their chips, read through the Simulator's own field operations.
+   */
+  readonly typedFields: ReadonlyArray<ReadonlyArray<SubjectFieldView>>;
 }
+
+/** The fields of a subject the form edits: the ones the Simulator's subject card holds. */
+export type SubjectField = Extract<FieldView["key"], "roles" | "permissions" | "subjectAttributes">;
+
+/** One of those fields as the card shows it: its caption, placeholder and chips, keyed by a field a typed subject can be edited through. */
+export interface SubjectFieldView extends FieldView {
+  readonly key: SubjectField;
+}
+
+const isSubjectField = (key: FieldView["key"]): key is SubjectField =>
+  key === "roles" || key === "permissions" || key === "subjectAttributes";
 
 /** Everything a view reads, one value that changes only when something it holds did. */
 export interface MatrixSnapshot {
@@ -161,6 +181,18 @@ export interface MatrixSession extends ReadableStore<MatrixSnapshot> {
   readonly chooseSource: (choice: SourceChoice) => void;
   /** Reads the host's directory, under the who-can grant only; without it nothing is called. */
   readonly loadDirectory: () => void;
+  /**
+   * Commits typed text to one field of the typed subject at `index`, by the Simulator's own codec for that field: the draft
+   * moves, or the answer says why it did not. A subject that is not in the draft is refused and changes nothing.
+   */
+  readonly addSubjectChip: (index: number, field: SubjectField, text: string) => ChipAdded;
+  /** Removes the chip at `chip` from one field of the typed subject at `index`; a position that holds none changes nothing. */
+  readonly removeSubjectChip: (index: number, field: SubjectField, chip: number) => void;
+  /**
+   * The resources the log has named, read when asked: distinct, bounded, and only ones with an id. It reads what the dock
+   * holds, evaluates nothing and holds nothing, so it is a read and not a store.
+   */
+  readonly observed: () => ObservedResources;
   /** Runs the matrix; does nothing while the question is not ready, too large or a run is in flight. */
   readonly run: () => void;
   /** Interrupts the run in flight and holds the cells it finished; does nothing when none is. */
@@ -208,6 +240,8 @@ export interface MatrixDeps {
   readonly frame?: Effect.Effect<void> | undefined;
   /** The subject ids the log holds, read when the candidates are built: it marks a directory subject and makes no candidate. */
   readonly seen?: (() => ReadonlySet<string>) | undefined;
+  /** The resources the log names, read when the form asks. */
+  readonly observed?: (() => ObservedResources) | undefined;
 }
 
 /** A capture and when the dock first held it. */
@@ -281,7 +315,7 @@ const questionOf = (
 ): MatrixQuestion => ({ policy, candidates, actions: draft.actions, resources: draft.resources, source });
 
 /** What the form lists for a draft: see {@link MatrixForm}. */
-const formOf = (draft: MatrixDraft, catalogue: Catalogue | undefined, simulator: Policy | undefined): MatrixForm => {
+const matrixFormOf = (draft: MatrixDraft, catalogue: Catalogue | undefined, simulator: Policy | undefined): MatrixForm => {
   const declared = Object.values(catalogue?.policies ?? {});
   return {
     policies: Object.keys(catalogue?.policies ?? {}),
@@ -290,6 +324,9 @@ const formOf = (draft: MatrixDraft, catalogue: Catalogue | undefined, simulator:
       const key = candidateKeyOf(candidate);
       return { key, candidate, on: !draft.off.includes(key) };
     }),
+    typedFields: draft.typed.map((subject) =>
+      fieldsOf({ subject: simulatedOf(subject) }).flatMap((field): ReadonlyArray<SubjectFieldView> => (isSubjectField(field.key) ? [{ ...field, key: field.key }] : [])),
+    ),
   };
 };
 
@@ -466,7 +503,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
         draft: key.draft,
         policy: key.policy,
         candidates,
-        form: formOf(key.draft, key.catalogue, key.simulatorPolicy),
+        form: matrixFormOf(key.draft, key.catalogue, key.simulatorPolicy),
         plan: question === undefined ? undefined : matrixPlan(question),
         about: { source: measuredSourceOfView(view, false), chosen: view.choice !== undefined, withDirectory: holdsDirectory(candidates.candidates) },
         source: view,
@@ -552,6 +589,27 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
       afterLive = false;
       state.refresh();
     },
+    addSubjectChip: (index, field, text) => {
+      const subject = draft.typed[index];
+      if (subject === undefined) return { _tag: "Refused", reason: "there is no such subject" };
+      const added = fieldOps(field).addChip({ subject: simulatedOf(subject) }, text);
+      if (added._tag === "Refused") return { _tag: "Refused", reason: added.reason };
+      draft = { ...draft, typed: draft.typed.map((held, at) => (at === index ? subjectBuiltFrom(added.value.subject) : held)) };
+      publishOccupancy();
+      state.refresh();
+      return { _tag: "Ok" };
+    },
+    removeSubjectChip: (index, field, chip) => {
+      const subject = draft.typed[index];
+      if (subject === undefined) return;
+      const input = { subject: simulatedOf(subject) };
+      const removed = fieldOps(field).removeChip(input, chip);
+      if (removed === input) return;
+      draft = { ...draft, typed: draft.typed.map((held, at) => (at === index ? subjectBuiltFrom(removed.subject) : held)) };
+      publishOccupancy();
+      state.refresh();
+    },
+    observed: () => deps.observed?.() ?? { resources: [], omitted: 0 },
     loadDirectory: () => {
       // Checked here as well as in `readDirectory`, so a withdrawn grant never starts a read the viewer cannot see.
       if (!whoCanGranted()) return;

@@ -378,3 +378,11 @@ describe("no sentence claims a total", () => {
     assert.notInclude("this matrix is incomplete.".replaceAll("incomplete", ""), "complete");
   });
 });
+
+describe("the observed resources' sentences (ADR-QD-248, BEH-QD-1030)", () => {
+  it("MT30 states that the log named none, and counts what the select leaves out against its bound", () => {
+    assert.strictEqual(matrixText.observed.none, "The log has named no resource with an id.");
+    assert.strictEqual(matrixText.observed.omitted(1), "1 more resource is in the log: the dock lists at most 50.");
+    assert.strictEqual(matrixText.observed.omitted(3), "3 more resources are in the log: the dock lists at most 50.");
+  });
+});

@@ -87,4 +87,18 @@ describe("the Access tab's stylesheet rows", () => {
     }
     expect(rule(".qd-matrix-cell").get("padding")).toBe("var(--qd-space-xs) var(--qd-space-sm)");
   });
+
+  it("lays the Who can view out as a column, with the limits panel raised and each row a wrapping card", () => {
+    expect(rule(".qd-whocan").get("display")).toBe("flex");
+    expect(rule(".qd-whocan").get("flex-direction")).toBe("column");
+    expect(rule(".qd-whocan").get("gap")).toBe("var(--qd-space-lg)");
+    expect(rule(".qd-whocan-limits").get("background")).toBe("var(--qd-raised)");
+    const line = rule(".qd-whocan-line");
+    expect([line.get("display"), line.get("flex-wrap")]).toEqual(["flex", "wrap"]);
+    expect(rule(".qd-whocan-sentence").get("overflow-wrap")).toBe("anywhere");
+    expect(rule(".qd-whocan-sentence").get("min-width")).toBe("0");
+    for (const selector of [".qd-whocan-line", ".qd-whocan-list", ".qd-whocan-body"]) {
+      expect(rule(selector).get("gap") ?? "var(--qd-space-sm)").toMatch(/^var\(--qd-space-(xs|sm|md|lg)\)$/);
+    }
+  });
 });

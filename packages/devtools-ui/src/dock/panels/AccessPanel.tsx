@@ -15,15 +15,17 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import type { DockModel } from "@qadi/devtools";
-import { accessLayout, disclosureAfterPress, focusAfterRun, simulatorSubject } from "../../state/AccessView.ts";
-import type { FocusNow, Line, QuestionDisclosure } from "../../state/AccessView.ts";
+import { accessLayout, disclosureAfterPress, focusAfterRun, simulatorSubject, viewIn } from "../../state/AccessView.ts";
+import type { AccessViewId, Line, QuestionDisclosure } from "../../state/AccessView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { INITIAL_AXES, chooseAction, chooseAxis, chooseResource, detailOf, matrixGridView, seedOf, selectionAfter } from "../../state/MatrixGrid.ts";
 import type { CellKey, MatrixAxes } from "../../state/MatrixGrid.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
+import { focusNow } from "./AccessFocus.ts";
 import { AccessForm } from "./AccessForm.tsx";
 import { MatrixAxesBar, MatrixGrid } from "./MatrixGrid.tsx";
+import { WhoCanPanel } from "./WhoCanPanel.tsx";
 
 /** What the Access tab is drawn from. */
 export interface AccessPanelProps {
@@ -40,22 +42,16 @@ const on = (active: boolean): string => (active ? "qd-button qd-button--on" : "q
 
 const toneOf = ({ warn }: Line): string => (warn ? "qd-ink--error" : "qd-muted");
 
-/** Where the dock's focus is, read once a run has ended. */
-const focusNow = (container: HTMLElement, run: HTMLElement | null): FocusNow => {
-  const root = container.getRootNode();
-  if (!(root instanceof ShadowRoot)) return "elsewhere";
-  const active = root.activeElement;
-  if (active !== null) return active === run ? "run" : "elsewhere";
-  // Nothing in the dock holds focus: the page holds it only when it is on the body or on the island's own host.
-  const page = container.ownerDocument.activeElement;
-  return page === null || page === container.ownerDocument.body || page === root.host ? "lost" : "elsewhere";
-};
-
 export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProps): ReactElement {
   const session = model.matrix;
   const snapshot = useStore(session);
   const [disclosure, setDisclosure] = useState<QuestionDisclosure | undefined>(undefined);
-  const layout = useMemo(() => accessLayout(snapshot, disclosure), [snapshot, disclosure]);
+  const who = useStore(model.whoCan);
+  const [chosen, setChosen] = useState<AccessViewId>("matrix");
+  // A withdrawn grant returns the tab to the matrix and forgets the choice, so a later grant does not reopen a view the viewer left
+  // (adjusted while rendering, React's own pattern).
+  if (chosen !== viewIn(chosen, who.offered)) setChosen("matrix");
+  const layout = useMemo(() => accessLayout(snapshot, disclosure, { chosen, whoCan: who }), [snapshot, disclosure, chosen, who]);
 
   const container = useRef<HTMLDivElement | null>(null);
   const summary = useRef<HTMLDivElement | null>(null);
@@ -97,6 +93,15 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
     if (element !== null) focusWithRing(element);
   }, [phase]);
 
+  // A withdrawal removes the `Who can` button and the view it opened: where that took the dock's focus with it, the tabpanel takes it.
+  const offered = useRef(who.offered);
+  useLayoutEffect(() => {
+    const was = offered.current;
+    offered.current = who.offered;
+    if (!was || who.offered || container.current === null) return;
+    if (focusNow(container.current, null) === "lost") focusPanel();
+  }, [who.offered, focusPanel]);
+
   const planId = `${idBase}-access-plan`;
   const progressId = `${idBase}-access-progress`;
   const formId = `${idBase}-access-form`;
@@ -120,7 +125,7 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
         <div className="qd-access-toolbar" data-testid="qadi-access-toolbar">
           <span className="qd-access-group" role="group" aria-label={toolbar.views.group}>
             {toolbar.views.buttons.map((button) => (
-              <button key={button.id} className={on(button.pressed)} type="button" aria-pressed={button.pressed}>
+              <button key={button.id} className={on(button.pressed)} type="button" aria-pressed={button.pressed} data-testid={`qadi-access-view-${button.id}`} onClick={() => setChosen(button.id)}>
                 {button.text}
               </button>
             ))}
@@ -165,10 +170,15 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
           form={form}
           snapshot={snapshot}
           ask={session.setQuestion}
+          session={session}
+          timeline={model.timeline}
           simulatorSubject={() => simulatorSubject(model.simulation.getSnapshot().draft.subject)}
           focusPanel={focusPanel}
         />
       )}
+      {layout.view === "whoCan" ? (
+        <WhoCanPanel model={model} idBase={idBase} matrix={snapshot} runs={runs} focusPanel={focusPanel} />
+      ) : null}
       {run === undefined ? null : (
         <div className="qd-access-run" data-testid="qadi-access-run">
           <p id={planId} className={`qd-access-plan ${run.plan.warn ? "qd-ink--error" : ""}`} data-testid="qadi-access-plan">
@@ -251,7 +261,7 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
           ))}
         </section>
       )}
-      {result === undefined || gridView === undefined || detail === undefined ? null : (
+      {layout.view !== "matrix" || result === undefined || gridView === undefined || detail === undefined ? null : (
         <MatrixGrid
           view={gridView}
           detail={detail}

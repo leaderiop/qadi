@@ -53,7 +53,7 @@ describe("the toolbar", () => {
     const { toolbar } = accessLayout(
       snapshotOf({
         draft: { ...draft, policy: mayRead },
-        form: { policies: [], inline: mayRead, choices: [] },
+        form: { policies: [], inline: mayRead, typedFields: [], choices: [] },
         source: { choice: "Live", chosen: "Live", options: options(true, true), capturedAt: undefined },
       }),
       undefined,
@@ -86,7 +86,7 @@ describe("the form's open rule", () => {
     const { form } = accessLayout(
       snapshotOf({
         draft: { ...draft, typed: [alice] },
-        form: { policies: ["docsRead", "docsEdit"], inline: mayRead, choices: snapshotOf().form.choices },
+        form: { policies: ["docsRead", "docsEdit"], inline: mayRead, typedFields: [], choices: snapshotOf().form.choices },
       }),
       undefined,
     );
@@ -96,13 +96,13 @@ describe("the form's open rule", () => {
       { key: "Role:role:editor", text: "editor", on: true },
       { key: "NoRole:no-role", text: "no role", on: false },
     ]);
-    expect(form?.candidates.typed.subjects).toEqual([{ id: "alice" }]);
+    expect(form?.candidates.typed.subjects).toEqual([{ id: "alice", fields: [] }]);
     expect(form?.actions.chips).toEqual([{ text: "read", remove: "Remove read" }]);
     expect(form?.resources.chips).toEqual([{ text: "doc-1", remove: "Remove doc-1" }]);
   });
 
   it("selects the named policy, the inline option for a body, and nothing for a name the catalogue no longer holds", () => {
-    const form = { policies: ["a", "b"], inline: mayRead, choices: [] };
+    const form = { policies: ["a", "b"], inline: mayRead, typedFields: [], choices: [] };
     const selected = (policy: MatrixDraft["policy"]) => accessLayout(snapshotOf({ draft: { ...draft, policy }, form }), undefined).form?.policy.selected;
     expect([selected("b"), selected(mayRead), selected(undefined), selected("gone")]).toEqual(["1", "2", "0", undefined]);
   });
@@ -262,7 +262,7 @@ describe("the draft's edits", () => {
   });
 
   it("asks about the policy at the chosen option: a name, or the Simulator's inline body", () => {
-    const form = { policies: ["a", "b"], inline: mayRead, choices: [] };
+    const form = { policies: ["a", "b"], inline: mayRead, typedFields: [], choices: [] };
     expect(choosePolicy(draft, form, "1").policy).toBe("b");
     expect(choosePolicy(draft, form, "2").policy).toBe(mayRead);
     expect(choosePolicy(draft, { ...form, inline: undefined }, "2")).toBe(draft);

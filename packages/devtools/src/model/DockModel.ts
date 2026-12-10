@@ -109,6 +109,7 @@ import { sameRole } from "./RoleTree.ts";
 import { makePinSession, memoryPinStorage, storedLength, type PinSession } from "./PinSession.ts";
 import type { Pin, PinStorage } from "./Pins.ts";
 import { makeMatrixSession, type MatrixSession } from "./MatrixSession.ts";
+import { observedResourcesOf } from "./ObservedResources.ts";
 import { makeWhoCanSession, type WhoCanSession } from "./WhoCanSession.ts";
 import { makePolicyDiffSession, type PolicyDiffSession } from "./PolicyDiffSession.ts";
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
@@ -601,6 +602,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     grants,
     frame: options?.nextFrame,
     seen: () => loggedSubjectIds(timeline.getSnapshot().entries),
+    observed: () => observedResourcesOf(timeline.getSnapshot().entries),
   });
 
   // After the matrix whose question it asks and the model's grant store it reads: a withdrawn grant reaches it before the new input.

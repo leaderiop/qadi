@@ -90,6 +90,14 @@ export const subjectOf = (self: SimulatedSubject): AuthSubject =>
     attributes: self.attributes ?? {},
   });
 
+/** A subject as a form states it: the names and keys it holds, which {@link subjectOf} builds the same subject from. */
+export const simulatedOf = (subject: AuthSubject): SimulatedSubject => ({
+  id: subject.id,
+  roles: [...subject.roles],
+  permissions: [...subject.permissions],
+  attributes: subject.attributes,
+});
+
 /**
  * The *question* half of an input, in the shape `evaluate` takes.
  *

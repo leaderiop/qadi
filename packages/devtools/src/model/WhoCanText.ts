@@ -12,8 +12,9 @@
  * rows, so `{a} + {d} + {f}` is the candidates evaluated.
  */
 import * as Match from "effect/Match";
+import type { Resource } from "@qadi/core";
 import { CANDIDATE_BOUND } from "./Candidates.ts";
-import { causeText, clockOf, counted, errorTagOf, joined, matrixText } from "./MatrixText.ts";
+import { causeText, clockOf, counted, errorTagOf, joined, matrixText, resourceLabel } from "./MatrixText.ts";
 import type { PlanAbout } from "./MatrixText.ts";
 import type { StaleReason } from "./MeasuredUnder.ts";
 import type { WhoCan, WhoCanAnswer, WhoCanLimit, WhoCanPlan } from "./WhoCan.ts";
@@ -59,6 +60,8 @@ export interface FailedRowWords {
 }
 
 export interface WhoCanText {
+  /** `Who can {action} {resource} under {policy}`, the question read back in the toolbar; the resource reads as its id. */
+  readonly question: (asked: { readonly policy: string; readonly action: string | undefined; readonly resource: Resource | undefined }) => string;
   /** The sentence before the run button, in the form of its source, as the matrix's with who-can's counts. */
   readonly plan: (plan: WhoCanReadyPlan, about: PlanAbout) => string;
   /** `Add {missing} to run who can.`, the reason a run is not offered. */
@@ -197,6 +200,8 @@ const limitLines: (limit: WhoCanLimit) => ReadonlyArray<LimitLine> = Match.type<
 );
 
 export const whoCanText: WhoCanText = {
+  question: ({ policy, action, resource }) =>
+    `Who can${action === undefined ? "" : ` ${action}`}${resource === undefined ? "" : ` ${resourceLabel(resource)}`} under ${policy}`,
   plan: planOf,
   notReady: (missing) => `Add ${joined(missing.map((part) => MISSING_PART[part]))} to run who can.`,
   tooLarge: ({ candidates, bound }) =>

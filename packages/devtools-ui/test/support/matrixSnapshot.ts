@@ -31,6 +31,7 @@ export const snapshotOf = (change: Partial<MatrixSnapshot> = {}): MatrixSnapshot
   form: {
     policies: ["docsRead"],
     inline: undefined,
+    typedFields: [],
     choices: [
       { key: "Role:role:editor", candidate: CandidateSubject.Role({ role: editor }), on: true },
       { key: "NoRole:no-role", candidate: CandidateSubject.NoRole(), on: false },

@@ -22,6 +22,7 @@ import type { EvaluationClock, EvaluationError, EvaluationOutcome } from "@qadi/
 import { FAILURE_IS_NOT_A_DENIAL, verdictOfOutcome, withheldSentence } from "@qadi/devtools";
 import type {
   Baseline,
+  ChipAdded,
   FieldView,
   RecordOutcome,
   RunState,
@@ -400,16 +401,22 @@ const TEST_IDS: { readonly [K in SimulationField]: string } = {
 /**
  * One field: its chips as the session read them, and a typing buffer.
  *
- * A chip is the codec's text, so what is on screen is what decodes back to the element behind it; a refused
- * value is shown as the refusal, never as a lossy rendering. Committing goes through the session, whose
- * answer (the draft moved, or the reason it did not) is all this holds on to.
+ * A chip is the codec text, so what is on screen is what decodes back to the element behind it; a refused
+ * value is shown as the refusal, never as a lossy rendering. Committing goes through `add`, whose
+ * answer (the draft moved, or the reason it did not) is all this holds on to. The Simulator's card and the
+ * Access tab's typed-subject card both draw it, each handing its own commands (BEH-QD-1030).
  */
-function FieldEditor({ field, session }: { readonly field: FieldView; readonly session: SimulationSession }): ReactElement {
+export function FieldEditor(props: {
+  readonly field: FieldView;
+  readonly testId: string;
+  readonly add: (text: string) => ChipAdded;
+  readonly remove: (index: number) => void;
+}): ReactElement {
+  const { field, testId, add: commit, remove } = props;
   const [buffer, setBuffer] = useState<Buffer>(EMPTY_BUFFER);
-  const testId = TEST_IDS[field.key];
 
   const add = (): void => {
-    const added = session.addChip(field.key, buffer.text);
+    const added = commit(buffer.text);
     setBuffer(added._tag === "Ok" ? EMPTY_BUFFER : { text: buffer.text, error: added.reason });
   };
 
@@ -419,7 +426,7 @@ function FieldEditor({ field, session }: { readonly field: FieldView; readonly s
       {field.chips.map((one, index) => (
         <span key={`${String(index)}-${one.text}`} className="qd-chip">
           {one.text}
-          <button className="qd-chip-remove" type="button" aria-label={`Remove ${one.removeLabel}`} onClick={() => session.removeChip(field.key, index)}>
+          <button className="qd-chip-remove" type="button" aria-label={`Remove ${one.removeLabel}`} onClick={() => remove(index)}>
             ×
           </button>
         </span>
@@ -458,7 +465,13 @@ function Fields({
       {fields
         .filter((field) => field.holder === holder)
         .map((field) => (
-          <FieldEditor key={field.key} field={field} session={session} />
+          <FieldEditor
+            key={field.key}
+            field={field}
+            testId={TEST_IDS[field.key]}
+            add={(text) => session.addChip(field.key, text)}
+            remove={(index) => session.removeChip(field.key, index)}
+          />
         ))}
     </>
   );
@@ -469,24 +482,65 @@ interface CardProps {
   readonly session: SimulationSession;
 }
 
-function SubjectCard({ snapshot, session }: CardProps): ReactElement {
+/**
+ * A subject card: the heading, the id the viewer edits and the subject's fields, each as the Simulator's own chip editor.
+ *
+ * The Simulator draws it for its one subject and the Access tab's question form for each typed subject, with that subject's
+ * words, fields and commands and its own footer (`Remove subject`), so one card describes a subject in both places.
+ */
+export function SubjectCard<F extends FieldView>(props: {
+  readonly heading: string;
+  readonly idLabel: string;
+  readonly idValue: string;
+  readonly idInputId: string;
+  readonly idTestId: string;
+  readonly onRename: (id: string) => void;
+  readonly fields: ReadonlyArray<F>;
+  readonly testId: string;
+  readonly fieldTestId: (field: F["key"]) => string;
+  readonly add: (field: F["key"], text: string) => ChipAdded;
+  readonly remove: (field: F["key"], index: number) => void;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const { heading, idLabel, idValue, idInputId, idTestId, onRename, fields, testId, fieldTestId, add, remove, children } = props;
   return (
-    <section className="qd-insp-panel" data-testid="qadi-subject-card">
-      <div className="qd-insp-heading">subject</div>
+    <section className="qd-insp-panel" data-testid={testId}>
+      <div className="qd-insp-heading">{heading}</div>
       <div className="qd-sim-row">
-        <label className="qd-muted qd-small" htmlFor="qadi-subject-id">
-          id
+        <label className="qd-muted qd-small" htmlFor={idInputId}>
+          {idLabel}
         </label>
-        <input
-          id="qadi-subject-id"
-          className="qd-input"
-          value={snapshot.draft.subject.id}
-          data-testid="qadi-subject-id"
-          onChange={(event) => session.renameSubject(event.target.value)}
-        />
+        <input id={idInputId} className="qd-input" value={idValue} data-testid={idTestId} onChange={(event) => onRename(event.target.value)} />
+        {children}
       </div>
-      <Fields fields={snapshot.fields} holder="Subject" session={session} />
+      {fields.map((field) => (
+        <FieldEditor
+          key={field.key}
+          field={field}
+          testId={fieldTestId(field.key)}
+          add={(text) => add(field.key, text)}
+          remove={(index) => remove(field.key, index)}
+        />
+      ))}
     </section>
+  );
+}
+
+function SimulatorSubjectCard({ snapshot, session }: CardProps): ReactElement {
+  return (
+    <SubjectCard
+      heading="subject"
+      idLabel="id"
+      idValue={snapshot.draft.subject.id}
+      idInputId="qadi-subject-id"
+      idTestId="qadi-subject-id"
+      onRename={(id) => session.renameSubject(id)}
+      fields={snapshot.fields.filter((field) => field.holder === "Subject")}
+      testId="qadi-subject-card"
+      fieldTestId={(key) => TEST_IDS[key]}
+      add={(key, text) => session.addChip(key, text)}
+      remove={(key, index) => session.removeChip(key, index)}
+    />
   );
 }
 
@@ -568,7 +622,7 @@ export function Simulator({ session, pins, announce }: SimulatorProps): ReactEle
         </p>
       )}
       <Controls snapshot={snapshot} session={session} buttons={pinning.buttons} pins={pins} announce={announce} />
-      <SubjectCard snapshot={snapshot} session={session} />
+      <SimulatorSubjectCard snapshot={snapshot} session={session} />
       <CheckCard snapshot={snapshot} session={session} />
       <FixturesCard snapshot={snapshot} session={session} />
       {policy._tag === "Seeded" ? <UnseededCard unseeded={policy.unseeded} /> : null}

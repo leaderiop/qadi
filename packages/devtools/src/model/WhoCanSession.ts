@@ -25,7 +25,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import type * as Scope from "effect/Scope";
 import { Decided, DecisionRecord } from "@qadi/core";
-import type { AuthSubject, Resource } from "@qadi/core";
+import type { Resource } from "@qadi/core";
 import type { CapturedAnswers } from "./Capture.ts";
 import { DirectoryState, subjectOf } from "./Candidates.ts";
 import type { CandidateSubject } from "./Candidates.ts";
@@ -37,7 +37,8 @@ import { candidateKeyOf, measuredSourceOfView } from "./MatrixSession.ts";
 import type { MatrixLoan, MatrixSession, MatrixSnapshot } from "./MatrixSession.ts";
 import { catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
-import type { SimulatedSubject, SimulationInput } from "./SimulationInput.ts";
+import { simulatedOf } from "./SimulationInput.ts";
+import type { SimulationInput } from "./SimulationInput.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 import { TimelineDecision } from "./Timeline.ts";
 import { answerOfRows, whoCan, whoCanPlan } from "./WhoCan.ts";
@@ -108,6 +109,8 @@ export interface WhoCanSession extends ReadableStore<WhoCanSnapshot> {
   readonly remedyPlan: (candidate: CandidateSubject) => PlannedRun | undefined;
   /** Verifies a denied row's remedies, under both grants only; does nothing otherwise. */
   readonly verifyRemedies: (candidate: CandidateSubject) => void;
+  /** What verifying a row's remedies holds, the run in flight or its report; `undefined` while none has started or the remedies grant is not held. */
+  readonly remediesOf: (candidate: CandidateSubject) => RowRemedies | undefined;
 }
 
 /** What the session reads. */
@@ -162,14 +165,6 @@ const sameQuestion = (a: WhoCanQuestion | undefined, b: WhoCanQuestion | undefin
 
 const holdsDirectory = (candidates: ReadonlyArray<CandidateSubject>): boolean =>
   candidates.some((candidate) => candidate._tag === "Directory");
-
-/** A subject as the Simulator's form states it: the names and keys it holds, which `simulate` builds the same subject from. */
-const simulatedOf = (subject: AuthSubject): SimulatedSubject => ({
-  id: subject.id,
-  roles: [...subject.roles],
-  permissions: [...subject.permissions],
-  attributes: subject.attributes,
-});
 
 /** The rows a stage holds, for the bounds row. */
 const rowsHeld = (flow: Stage | undefined): number =>
@@ -462,6 +457,11 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
       afterLive = false;
       deps.matrix.lend().settle(undefined, measured.ranAt);
       setFlow({ _tag: "Done", answer: answerOfRows(question, options, measured, rows, false), partial: { of: total } });
+    },
+    remediesOf: (candidate) => {
+      if (!whoCanGranted() || !remediesGranted()) return undefined;
+      const key = candidateKeyOf(candidate);
+      return remedies.find((held) => held.key === key);
     },
     remedyPlan: (candidate) => {
       if (!whoCanGranted() || !remediesGranted()) return undefined;

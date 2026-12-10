@@ -17,7 +17,7 @@ export const readerCandidate = CandidateSubject.Role({ role: reader });
 export const noRoleCandidate = CandidateSubject.NoRole();
 export const aliceCandidate = CandidateSubject.Typed({ subject: makeSubject({ id: "alice" }) });
 
-const allowing = (evaluationId: string, visibleFields?: ReadonlyArray<string>, obligations: Allow["obligations"] = []): Allow =>
+export const allowing = (evaluationId: string, visibleFields?: ReadonlyArray<string>, obligations: Allow["obligations"] = []): Allow =>
   new Allow({
     evaluationId,
     subjectId: makeSubjectId("alice"),
@@ -25,7 +25,7 @@ const allowing = (evaluationId: string, visibleFields?: ReadonlyArray<string>, o
     trace: { policyTag: "HasPermission", allowed: true, children: [], obligations, ...(visibleFields === undefined ? {} : { visibleFields }) },
   });
 
-const denying = (evaluationId: string): Deny =>
+export const denying = (evaluationId: string): Deny =>
   new Deny({
     evaluationId,
     subjectId: makeSubjectId("alice"),

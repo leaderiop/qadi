@@ -13,7 +13,7 @@
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import { Decided } from "@qadi/core";
-import type { Decision, Resource } from "@qadi/core";
+import type { Decision, Policy, Resource } from "@qadi/core";
 import { FAILURE_IS_NOT_A_DENIAL, dockText, fieldsBySubjects, matrixText, policyLabel, readOutcome, subjectsByActions, verdictOfOutcome } from "@qadi/devtools";
 import type { CandidateSubject, FieldCell, MatrixCell, MatrixEntry, MatrixResult, RecordOutcome, Verdict } from "@qadi/devtools";
 import type { Tone } from "./VerdictTreatment.ts";
@@ -411,10 +411,13 @@ export interface DetailNone {
   readonly none: string;
 }
 
-const explained = (result: MatrixResult, decision: Decision): DetailBody => {
+/** The explanation of `decision`, read against `policy` as the Simulator reads a decision: the one reading every pane shares. */
+export const explainedBody = (policy: Policy, decision: Decision): DetailBody => {
   const outcome = new Decided({ decision });
-  return DetailBody.Explained({ reading: readOutcome(result.measured.question.policy, outcome, undefined), verdict: verdictOfOutcome(outcome) });
+  return DetailBody.Explained({ reading: readOutcome(policy, outcome, undefined), verdict: verdictOfOutcome(outcome) });
 };
+
+const explained = (result: MatrixResult, decision: Decision): DetailBody => explainedBody(result.measured.question.policy, decision);
 
 const bodyOf = (result: MatrixResult, entry: MatrixEntry): DetailBody =>
   Match.value(entry.cell).pipe(

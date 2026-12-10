@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { DiffBase, ImpactReplayState, MatrixState, PolicyDiffState, makeExternalStore, matrixText, policyDiffPlan, policyDiffText } from "@qadi/devtools";
 import { makeRunAnnouncements } from "../../src/state/RunAnnouncements.ts";
 import { allow, resultOf, snapshotOf } from "../support/matrixSnapshot.ts";
+import { whoCanSnapshot } from "../support/whoCanSnapshot.ts";
 
 const base = DiffBase.Draft({ name: "docs.edit", hash: "abc12345", how: "Pasted" });
 const plan = policyDiffPlan([{ from: "Pin", subjectId: "a", input: { subject: { id: "a", roles: ["editor"] }, action: "read" } }]);
@@ -19,12 +20,13 @@ const fixture = () => {
   const diff = makeExternalStore<PolicyDiffState>(PolicyDiffState.Unavailable());
   const replay = makeExternalStore<ImpactReplayState>(ImpactReplayState.Unavailable());
   const matrix = makeExternalStore(snapshotOf());
+  const whoCan = makeExternalStore(whoCanSnapshot());
   const said: Array<string> = [];
   const scope = Scope.makeUnsafe();
   const runs = Effect.runSync(
-    makeRunAnnouncements({ policyDiff: diff, impactReplay: replay, matrix }, (text) => said.push(text)).pipe(Scope.provide(scope)),
+    makeRunAnnouncements({ policyDiff: diff, impactReplay: replay, matrix, whoCan }, (text) => said.push(text)).pipe(Scope.provide(scope)),
   );
-  return { diff, replay, matrix, said, runs, close: () => Effect.runSync(Scope.close(scope, Exit.void)) };
+  return { diff, replay, matrix, whoCan, said, runs, close: () => Effect.runSync(Scope.close(scope, Exit.void)) };
 };
 
 describe("a run's end is announced once, when a press owes it", () => {

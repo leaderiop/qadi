@@ -14,8 +14,8 @@
 import * as Match from "effect/Match";
 import { makeSubject } from "@qadi/core";
 import type { AuthSubject, Policy, Resource } from "@qadi/core";
-import { dockText, matrixText, policyLabel } from "@qadi/devtools";
-import type { MatrixSession, MatrixText, SimulatedSubject, SourceChoice } from "@qadi/devtools";
+import { dockText, matrixText, policyLabel, whoCanText } from "@qadi/devtools";
+import type { MatrixSession, MatrixText, SimulatedSubject, SourceChoice, WhoCanSession } from "@qadi/devtools";
 import { resourceText } from "./Words.ts";
 
 /** What the matrix session holds, as a view reads it. */
@@ -30,7 +30,31 @@ type MatrixRun = MatrixSnapshot["state"];
 export type AccessEmptyCard = MatrixText["empty"];
 
 /** The views of the tab; a later view is one more member, and each place that lists them is a compile error until it does. */
-export type AccessViewId = "matrix";
+export type AccessViewId = "matrix" | "whoCan";
+
+type WhoCanSnapshot = ReturnType<WhoCanSession["getSnapshot"]>;
+
+/** The resources the log has named, as the model reads them. */
+export type ObservedReading = ReturnType<MatrixSession["observed"]>;
+
+/**
+ * What the layout reads beside the matrix session's snapshot: the view the viewer chose, and what the who-can session says of
+ * the question it asks (whether it is offered at all, and its action and resource).
+ */
+export interface AccessAround {
+  readonly chosen: AccessViewId;
+  readonly whoCan: Pick<WhoCanSnapshot, "offered" | "action" | "resource">;
+}
+
+/** A tab with no who-can grant and no chosen view: the matrix alone. */
+const NO_AROUND: AccessAround = { chosen: "matrix", whoCan: { offered: false, action: undefined, resource: undefined } };
+
+/**
+ * The view in effect: the viewer's choice while the who-can grant is held, and the matrix whenever it is not.
+ *
+ * The view list holds `Who can` only under the grant (INV-QD-498), so a choice of it outlives the grant as nothing.
+ */
+export const viewIn = (chosen: AccessViewId, offered: boolean): AccessViewId => (offered ? chosen : "matrix");
 
 /**
  * Whether the viewer opened or closed the question form, and in which phase of the run they did.
@@ -62,6 +86,24 @@ export interface SourceButton extends SegmentButton<SourceChoice> {
   readonly enabled: boolean;
   /** The model's reason: why a disabled source is disabled, what an enabled one reads. */
   readonly why: string;
+}
+
+/** The directory control of the question form: present only under the who-can grant. */
+export interface DirectoryView {
+  readonly heading: string;
+  /** The toggle that includes the loaded subjects; absent while the host gave no directory. */
+  readonly toggle: { readonly text: string; readonly on: boolean } | undefined;
+  /** The button that reads the directory, which is the same button after a load; absent while the host gave no directory. */
+  readonly load: { readonly text: string; readonly busy: boolean } | undefined;
+  readonly sentence: Line;
+}
+
+/** The select of resources the log has named, and what it says when it has none or lists only some. */
+export interface ObservedView {
+  readonly label: string;
+  readonly options: ReadonlyArray<PolicyOption>;
+  readonly none: string | undefined;
+  readonly omitted: string | undefined;
 }
 
 /** The toolbar: the view group, the source group, and the question line with its disclosure. */
@@ -105,8 +147,11 @@ export interface FormView {
       readonly cardHeading: string;
       readonly idLabel: string;
       readonly remove: string;
-      readonly subjects: ReadonlyArray<{ readonly id: string }>;
+      /** Each typed subject's id and the fields its card edits (roles, permissions, attributes), as the Simulator's card holds them. */
+      readonly subjects: ReadonlyArray<{ readonly id: string; readonly fields: MatrixForm["typedFields"][number] }>;
     };
+    /** Present only while the who-can grant is held. */
+    readonly directory: DirectoryView | undefined;
   };
   readonly actions: ChipsView;
   readonly resources: ChipsView;
@@ -147,6 +192,8 @@ export interface HeadView {
  * and the Simulator holds none, and the toolbar, form, run row and result head otherwise.
  */
 export interface AccessLayout {
+  /** The view in effect, which the panel draws: the matrix's regions below, or the who-can view's own. */
+  readonly view: AccessViewId;
   readonly empty: AccessEmptyCard | undefined;
   readonly toolbar: ToolbarView | undefined;
   /** Present only while the form is open. */
@@ -155,7 +202,7 @@ export interface AccessLayout {
   readonly head: HeadView | undefined;
 }
 
-const NO_LAYOUT: AccessLayout = { empty: matrixText.empty, toolbar: undefined, form: undefined, run: undefined, head: undefined };
+const NO_LAYOUT: AccessLayout = { view: "matrix", empty: matrixText.empty, toolbar: undefined, form: undefined, run: undefined, head: undefined };
 
 /** Each source's button text, closed over the choices: a source without a row is a compile error. */
 const SOURCE_TEXT: { readonly [K in SourceChoice]: string } = {
@@ -207,6 +254,36 @@ const chipsOf = (label: string, add: string, texts: ReadonlyArray<string>): Chip
   chips: texts.map((text) => ({ text, remove: dockText.access.form.removeItem(text) })),
 });
 
+/** Whether a directory state is one to warn about: a failed read, or a page the dock's bound cut short. */
+const directoryWarns = (state: MatrixSnapshot["directory"]): boolean =>
+  state._tag === "DirectoryFailed" || (state._tag === "Loaded" && state.omitted > 0);
+
+const directoryOf = (snapshot: MatrixSnapshot): DirectoryView | undefined => {
+  if (!snapshot.directoryOffered) return undefined;
+  const { directory, draft } = snapshot;
+  const words = dockText.access.form;
+  const given = directory._tag !== "NoDirectory";
+  return {
+    heading: words.directoryHeading,
+    toggle: given ? { text: words.directoryToggle, on: draft.directory } : undefined,
+    load: given ? { text: words.loadDirectory(directory._tag === "Loaded"), busy: directory._tag === "Loading" } : undefined,
+    sentence: { text: matrixText.directory(directory), warn: directoryWarns(directory) },
+  };
+};
+
+/**
+ * The select of the resources the log has named, with what it says when it has none or lists only some.
+ *
+ * Not part of the layout: the log moves on its own, so the form reads it with its own subscription, and a question that is
+ * being edited is never re-laid-out by a record arriving.
+ */
+export const observedView = ({ resources, omitted }: ObservedReading): ObservedView => ({
+  label: dockText.access.form.observedResources,
+  options: resources.map((resource, index) => ({ value: String(index), text: resourceText(resource) })),
+  none: resources.length === 0 ? matrixText.observed.none : undefined,
+  omitted: omitted === 0 ? undefined : matrixText.observed.omitted(omitted),
+});
+
 const formOf = (snapshot: MatrixSnapshot): FormView => {
   const { draft, form } = snapshot;
   const words = dockText.access.form;
@@ -223,16 +300,29 @@ const formOf = (snapshot: MatrixSnapshot): FormView => {
         cardHeading: words.subjectHeading,
         idLabel: words.subjectId,
         remove: words.removeSubject,
-        subjects: draft.typed.map(({ id }) => ({ id })),
+        subjects: draft.typed.map(({ id }, at) => ({ id, fields: form.typedFields[at] ?? [] })),
       },
+      directory: directoryOf(snapshot),
     },
     actions: chipsOf(words.actions, words.addAction, draft.actions),
     resources: chipsOf(words.resources, words.addResource, draft.resources.map(resourceText)),
   };
 };
 
-const toolbarOf = (snapshot: MatrixSnapshot, policy: Policy, open: boolean): ToolbarView => ({
-  views: { group: dockText.access.viewGroup, buttons: [{ id: "matrix", text: dockText.access.matrixView, pressed: true }] },
+/** The view buttons: `Matrix` always, `Who can` only while the grant is held. */
+const viewButtons = (view: AccessViewId, offered: boolean): ReadonlyArray<SegmentButton<AccessViewId>> => [
+  { id: "matrix", text: dockText.access.matrixView, pressed: view === "matrix" },
+  ...(offered ? [{ id: "whoCan" as const, text: dockText.access.whoCanView, pressed: view === "whoCan" }] : []),
+];
+
+/** The question line of the view in effect: the matrix's, or who-can's with its own action and resource. */
+const questionLine = (snapshot: MatrixSnapshot, policy: Policy, around: AccessAround, view: AccessViewId): string =>
+  view === "whoCan"
+    ? whoCanText.question({ policy: policyName(snapshot, policy), action: around.whoCan.action, resource: around.whoCan.resource })
+    : matrixText.question({ policy: policyName(snapshot, policy), resources: snapshot.draft.resources });
+
+const toolbarOf = (snapshot: MatrixSnapshot, policy: Policy, open: boolean, around: AccessAround, view: AccessViewId): ToolbarView => ({
+  views: { group: dockText.access.viewGroup, buttons: viewButtons(view, around.whoCan.offered) },
   source: {
     group: dockText.access.source.group,
     buttons: snapshot.source.options.map(({ id, enabled, why }) => ({
@@ -244,7 +334,7 @@ const toolbarOf = (snapshot: MatrixSnapshot, policy: Policy, open: boolean): Too
     })),
   },
   question: {
-    line: matrixText.question({ policy: policyName(snapshot, policy), resources: snapshot.draft.resources }),
+    line: questionLine(snapshot, policy, around, view),
     toggle: dockText.access.editQuestion(open),
     open,
   },
@@ -309,16 +399,23 @@ const headOf = (snapshot: MatrixSnapshot): HeadView | undefined => {
  *
  * Only a snapshot with a policy gets a toolbar: with none to ask about the layout is the empty card alone.
  */
-export const accessLayout = (snapshot: MatrixSnapshot, disclosure: QuestionDisclosure | undefined): AccessLayout => {
+export const accessLayout = (
+  snapshot: MatrixSnapshot,
+  disclosure: QuestionDisclosure | undefined,
+  around: AccessAround = NO_AROUND,
+): AccessLayout => {
   const { policy } = snapshot;
   if (policy === undefined) return NO_LAYOUT;
   const open = formOpen(snapshot.state._tag, disclosure);
+  const view = viewIn(around.chosen, around.whoCan.offered);
   return {
+    view,
     empty: undefined,
-    toolbar: toolbarOf(snapshot, policy, open),
+    toolbar: toolbarOf(snapshot, policy, open, around, view),
     form: open ? formOf(snapshot) : undefined,
-    run: runRowOf(snapshot),
-    head: headOf(snapshot),
+    // The who-can view draws its own run row and result; these are the matrix's.
+    run: view === "matrix" ? runRowOf(snapshot) : undefined,
+    head: view === "matrix" ? headOf(snapshot) : undefined,
   };
 };
 
@@ -387,6 +484,15 @@ export const toggleCandidate = (draft: MatrixDraft, key: string): MatrixDraft =>
   ...draft,
   off: draft.off.includes(key) ? draft.off.filter((one) => one !== key) : [...draft.off, key],
 });
+
+/** The draft with the directory's subjects included among the candidates if they were left out, and left out if they were included. */
+export const toggleDirectory = (draft: MatrixDraft): MatrixDraft => ({ ...draft, directory: !draft.directory });
+
+/** The draft with the observed resource at `value` of the select added, unless it is not one the reading lists or is already there. */
+export const addObserved = (draft: MatrixDraft, observed: ObservedReading, value: string): MatrixDraft => {
+  const resource = observed.resources[Number(value)];
+  return resource === undefined ? draft : addResource(draft, resourceText(resource));
+};
 
 /** The draft asking about the option at `value` of the policy select: a catalogue name, or the Simulator's inline policy. */
 export const choosePolicy = (draft: MatrixDraft, form: MatrixForm, value: string): MatrixDraft => {

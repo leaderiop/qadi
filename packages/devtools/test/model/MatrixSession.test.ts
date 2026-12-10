@@ -13,8 +13,9 @@ import type { SubjectDirectory } from "../../src/model/Candidates.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { Grant } from "../../src/model/Grants.ts";
 import { EMPTY_DRAFT, candidateKeyOf } from "../../src/model/MatrixSession.ts";
-import type { MatrixDraft, MatrixState } from "../../src/model/MatrixSession.ts";
+import type { MatrixDraft, MatrixSession, MatrixState } from "../../src/model/MatrixSession.ts";
 import { matrixText } from "../../src/model/MatrixText.ts";
+import { OBSERVED_RESOURCE_BOUND } from "../../src/model/ObservedResources.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import { dockModelOf } from "../builtFeeds.ts";
 import { decisionRecord, settleTurns } from "../helpers.ts";
@@ -476,6 +477,100 @@ describe("what the question form offers", () => {
       granted.matrix.loadDirectory();
       yield* untilMatrix(granted, ({ directory: state }) => state._tag === "Loaded");
       assert.isTrue(granted.matrix.getSnapshot().about.withDirectory);
+    }),
+  );
+});
+
+describe("the typed subject's card and the observed resources", () => {
+  const roleChips = (model: { readonly matrix: Pick<MatrixSession, "getSnapshot"> }, at: number, key: string) =>
+    model.matrix.getSnapshot().form.typedFields[at]?.find((field) => field.key === key)?.chips.map(({ text }) => text);
+
+  it.effect("MS19 a typed subject's card holds the Simulator's three subject fields, and a chip goes through the Simulator's own codec", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: editCatalogue });
+      model.matrix.setQuestion({ ...EMPTY_DRAFT, typed: [alice] });
+
+      assert.deepStrictEqual(model.matrix.getSnapshot().form.typedFields[0]?.map(({ key }) => key), ["roles", "permissions", "subjectAttributes"]);
+
+      assert.deepStrictEqual(model.matrix.addSubjectChip(0, "roles", "editor"), { _tag: "Ok" });
+      assert.deepStrictEqual(model.matrix.addSubjectChip(0, "permissions", "docs:edit"), { _tag: "Ok" });
+      assert.deepStrictEqual(model.matrix.addSubjectChip(0, "subjectAttributes", "clearance:5"), { _tag: "Ok" });
+
+      const [typed] = model.matrix.getSnapshot().draft.typed;
+      assert.deepStrictEqual([...(typed?.roles ?? [])], ["editor"]);
+      assert.deepStrictEqual([...(typed?.permissions ?? [])], ["docs:edit"]);
+      assert.deepStrictEqual(typed?.attributes, { clearance: 5 });
+      assert.strictEqual(typed?.id, "alice");
+      assert.deepStrictEqual(roleChips(model, 0, "roles"), ["editor"]);
+      assert.deepStrictEqual(roleChips(model, 0, "subjectAttributes"), ["clearance=5"]);
+    }),
+  );
+
+  it.effect("MS20 a chip the codec refuses, or one for a subject the draft does not hold, changes nothing and says why; removing a chip drops that one", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: editCatalogue });
+      model.matrix.setQuestion({ ...EMPTY_DRAFT, typed: [alice] });
+      model.matrix.addSubjectChip(0, "roles", "editor");
+      model.matrix.addSubjectChip(0, "roles", "reader");
+      const before = model.matrix.getSnapshot();
+
+      const blank = model.matrix.addSubjectChip(0, "roles", "  ");
+      const twice = model.matrix.addSubjectChip(0, "roles", "editor");
+      const nobody = model.matrix.addSubjectChip(3, "roles", "editor");
+      for (const answer of [blank, twice, nobody]) assert.strictEqual(answer._tag, "Refused");
+      assert.strictEqual(model.matrix.getSnapshot(), before);
+
+      model.matrix.removeSubjectChip(0, "roles", 9);
+      model.matrix.removeSubjectChip(3, "roles", 0);
+      assert.strictEqual(model.matrix.getSnapshot(), before);
+
+      model.matrix.removeSubjectChip(0, "roles", 0);
+      assert.deepStrictEqual([...(model.matrix.getSnapshot().draft.typed[0]?.roles ?? [])], ["reader"]);
+    }),
+  );
+
+  it.effect("MS21 the observed resources are the log's distinct ids, the most recently logged first, and a resource whose id was withheld is not one", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({
+        catalogue: editCatalogue,
+        source: sourceFromRecords([
+          decisionRecord({ evaluationId: "r1", at: 1_000, resource: { id: "doc-1" } }),
+          decisionRecord({ evaluationId: "r2", at: 3_000, resource: { id: "doc-2" } }),
+          decisionRecord({ evaluationId: "r3", at: 2_000, resource: { id: "doc-1" } }),
+          decisionRecord({ evaluationId: "r4", at: 4_000, resource: { owner: "someone" } }),
+          decisionRecord({ evaluationId: "r5", at: 5_000 }),
+        ]),
+      });
+      yield* settleTurns;
+
+      assert.deepStrictEqual(model.matrix.observed(), { resources: [{ id: "doc-2" }, { id: "doc-1" }], omitted: 0 });
+    }),
+  );
+
+  it.effect("MS22 a log that names more resources than the bound lists the bound and counts the rest", () =>
+    Effect.gen(function* () {
+      const count = OBSERVED_RESOURCE_BOUND + 3;
+      const model = yield* dockModelOf({
+        catalogue: editCatalogue,
+        source: sourceFromRecords(
+          Array.from({ length: count }, (_, at) => decisionRecord({ evaluationId: `r${String(at)}`, at: at + 1, resource: { id: `doc-${String(at)}` } })),
+        ),
+      });
+      yield* settleTurns;
+
+      const { resources, omitted } = model.matrix.observed();
+      assert.strictEqual(resources.length, OBSERVED_RESOURCE_BOUND);
+      assert.strictEqual(omitted, 3);
+      // The three oldest are the ones left out.
+      assert.deepStrictEqual(resources[0], { id: `doc-${String(count - 1)}` });
+      assert.isFalse(resources.some((resource) => resource["id"] === "doc-0"));
+    }),
+  );
+
+  it.effect("MS23 a model with no log reads no observed resource", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: editCatalogue });
+      assert.deepStrictEqual(model.matrix.observed(), { resources: [], omitted: 0 });
     }),
   );
 });

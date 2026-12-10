@@ -338,3 +338,14 @@ describe("no sentence claims a total", () => {
     assert.notInclude("this is incomplete.".replaceAll("incomplete", ""), "complete");
   });
 });
+
+describe("the question line (ADR-QD-248, BEH-QD-1030)", () => {
+  it("WT1 reads the question back as who can {action} {resource} under {policy}", () => {
+    assert.strictEqual(text.question({ policy: "docs.edit", action: "edit", resource: { id: "doc-1" } }), "Who can edit doc-1 under docs.edit");
+  });
+
+  it("WT2 leaves out a part the question does not hold yet, and reads a resource with no id as its JSON", () => {
+    assert.strictEqual(text.question({ policy: "docs.edit", action: undefined, resource: undefined }), "Who can under docs.edit");
+    assert.strictEqual(text.question({ policy: "docs.edit", action: "edit", resource: { owner: "x" } }), 'Who can edit {"owner":"x"} under docs.edit');
+  });
+});
