@@ -26,9 +26,10 @@ import { diagnosticsRoute } from "./DiagnosticsRoute.ts";
 import { permissionRegistryRoute } from "./PermissionRegistryRoute.ts";
 import { remediesRoute } from "./RemediesRoute.ts";
 import { whoCanRoute } from "./WhoCanRoute.ts";
+import { whyNotRoute } from "./WhyNotRoute.ts";
 
 /**
- * A grant (`whoCan` or `remedies`) is given the same permission as the read permission.
+ * A grant (`whoCan`, `whyNot` or `remedies`) is given the same permission as the read permission.
  *
  * Raised by `devtoolsRoutes` and by `@qadi/devtools/server`'s `devtoolsServer` at the call, before any layer exists: the one
  * class, here, because `@qadi/devtools/server` already imports `@qadi/http` and `@qadi/http` cannot import `@qadi/devtools`. A grant's policy defaults to the read policy and `hasPermission(permission)` together, so with one
@@ -37,7 +38,7 @@ import { whoCanRoute } from "./WhoCanRoute.ts";
  * carry the grant omits the option and states that elsewhere (IN-A-06).
  */
 export class DevtoolsPermissionShared extends Data.TaggedError("DevtoolsPermissionShared")<{
-  readonly grant: "remedies" | "whoCan";
+  readonly grant: "remedies" | "whoCan" | "whyNot";
 }> {
   override get message(): string {
     return `${this.grant}.permission must differ from the read permission, or every viewer who may read would hold the ${this.grant} grant`;
@@ -47,8 +48,8 @@ export class DevtoolsPermissionShared extends Data.TaggedError("DevtoolsPermissi
 /**
  * How `devtoolsRoutes` serves: `prefix` for every route, `onRefused` for the stream and the
  * backlog, `reauth` for the stream (on by default, `"off"` to opt out, as `decisionStreamRoute`
- * states), `diagnostics` for the host's diagnostics reading, and `remedies` and `whoCan` for the two
- * grants.
+ * states), `diagnostics` for the host's diagnostics reading, and `remedies`, `whoCan` and `whyNot` for the
+ * three grants.
  */
 export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
   /**
@@ -71,6 +72,13 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
    */
   readonly whoCan?: { readonly permission: Permission; readonly policy?: Policy | undefined };
   /**
+   * The why-not grant (DVMCP-02): its own permission and policy (absent, the read `policy` and
+   * `hasPermission(permission)` together), served at `devtoolsPath("whyNot", prefix)` as `whyNotRoute`
+   * answers. Absent, no why-not route is mounted. The default requires both, so the read permission never
+   * grants why-not and the why-not permission never grants a viewer who may not read.
+   */
+  readonly whyNot?: { readonly permission: Permission; readonly policy?: Policy | undefined };
+  /**
    * The origins that may read the routes from another origin, answered ahead of the guard by
    * `devtoolsCors` (BEH-QD-913). Absent, no CORS header is sent.
    */
@@ -81,13 +89,14 @@ export interface DevtoolsRoutesOptions extends DecisionStreamOptions {
  * Mounts `decisionStreamRoute`, `decisionBacklogRoute` and `permissionRegistryRoute`, and
  * `diagnosticsRoute` when `options.diagnostics` is given, each behind `permission` and `policy`,
  * at `devtoolsPath(route, options.prefix)`, and `remediesRoute` when `options.remedies` is given,
- * behind that option's own permission and policy, and `whoCanRoute` likewise for `options.whoCan`.
+ * behind that option's own permission and policy, and `whoCanRoute` and `whyNotRoute` likewise for
+ * `options.whoCan` and `options.whyNot`.
  *
  * `log` is anything that can `read` and `snapshot`, a `DecisionLog` or a structural fake, so the
  * routes cannot write to the log they serve. The stream reauthorizes by default, and a revocation
  * is seen only through a `SubjectExtractor` that consults a live store. Throws at construction for
  * a reauth interval that is not positive, as `decisionStreamRoute` does, and a
- * {@link DevtoolsPermissionShared} for a `remedies` or `whoCan` permission equal to `permission`.
+ * {@link DevtoolsPermissionShared} for a `remedies`, `whoCan` or `whyNot` permission equal to `permission`.
  */
 export const devtoolsRoutes = <P extends Permission>(
   permission: P,
@@ -100,6 +109,9 @@ export const devtoolsRoutes = <P extends Permission>(
   }
   if (options?.whoCan !== undefined && Equal.equals(options.whoCan.permission, permission)) {
     throw new DevtoolsPermissionShared({ grant: "whoCan" });
+  }
+  if (options?.whyNot !== undefined && Equal.equals(options.whyNot.permission, permission)) {
+    throw new DevtoolsPermissionShared({ grant: "whyNot" });
   }
   const routes = Layer.mergeAll(
     decisionStreamRoute(permission, policy, log, options),
@@ -121,11 +133,18 @@ export const devtoolsRoutes = <P extends Permission>(
         ),
       );
   const whoCan = options?.whoCan;
-  const served = whoCan === undefined
+  const withWhoCan = whoCan === undefined
     ? withRemedies
     : Layer.merge(
         withRemedies,
         whoCanRoute(whoCan.permission, whoCan.policy ?? allOf([policy, hasPermission(whoCan.permission)]), options),
+      );
+  const whyNot = options?.whyNot;
+  const served = whyNot === undefined
+    ? withWhoCan
+    : Layer.merge(
+        withWhoCan,
+        whyNotRoute(whyNot.permission, whyNot.policy ?? allOf([policy, hasPermission(whyNot.permission)]), options),
       );
   if (options?.cors === undefined) return served;
   const mounted: ReadonlyArray<DevtoolsRoute> = [
@@ -135,6 +154,7 @@ export const devtoolsRoutes = <P extends Permission>(
     ...(options.diagnostics === undefined ? [] : (["diagnostics"] as const)),
     ...(remedies === undefined ? [] : (["remedies"] as const)),
     ...(whoCan === undefined ? [] : (["whoCan"] as const)),
+    ...(whyNot === undefined ? [] : (["whyNot"] as const)),
   ];
   return Layer.merge(served, devtoolsCors({ ...options.cors, prefix: options.prefix, routes: mounted }));
 };

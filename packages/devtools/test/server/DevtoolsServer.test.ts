@@ -22,8 +22,11 @@ import { DevtoolsPermissionShared, PermissionRegistryLive, subjectExtractorBeare
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
+import { Grant, fetchGrant } from "../../src/model/Grants.ts";
 import { devtoolsServer } from "../../src/server/index.ts";
 import type { DevtoolsServer, DevtoolsServerOptions } from "../../src/server/index.ts";
 import type { DevtoolsRoute } from "@qadi/http";
@@ -47,9 +50,21 @@ const erin = makeSubject({
 });
 /** Holds the who-can permission alone: a viewer who may not read the decisions. */
 const frank = makeSubject({ id: "frank", permissions: [permissionKey(whoCanPermission)] });
+const whyNotPermission = permission("devtools", "why-not");
+/** Holds both permissions, which the why-not route's default policy requires. */
+const grace = makeSubject({
+  id: "grace",
+  permissions: [permissionKey(readPermission), permissionKey(whyNotPermission)],
+});
+/** Holds the why-not permission alone: a viewer who may not read the decisions. */
+const heidi = makeSubject({ id: "heidi", permissions: [permissionKey(whyNotPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
   Effect.succeed(
-    token === "alice-token"
+    token === "grace-token"
+      ? grace
+      : token === "heidi-token"
+        ? heidi
+        : token === "alice-token"
       ? alice
       : token === "carol-token"
         ? carol
@@ -334,6 +349,82 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
     }),
   );
 
+  it.effect("whyNot given: the holder of both permissions is answered 204 with no body; a reader, a why-not-only holder and an anonymous viewer 403", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...development(), whyNot: { permission: whyNotPermission } }),
+      );
+
+      const granted = yield* get(handler, "/__why-not", "grace-token");
+      assert.strictEqual(granted.status, 204);
+      assert.strictEqual(granted.headers.get("cache-control"), "private, no-store");
+      assert.strictEqual(granted.headers.get("vary"), "Cookie");
+      assert.strictEqual(yield* Effect.promise(() => granted.text()), "");
+      assert.strictEqual((yield* get(handler, "/__why-not", "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__why-not", "heidi-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__why-not")).status, 403);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("whyNot absent: the route does not exist, though whoCan is given", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...development(), whoCan: { permission: whoCanPermission } }),
+      );
+      assert.strictEqual((yield* get(handler, "/__why-not", "grace-token")).status, 404);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("fetchGrant(whyNot) against the preset: Granted with the option, NotGranted without it and to a reader", () =>
+    Effect.gen(function* () {
+      const asked = (handler: (request: Request) => Promise<Response>, token: string) =>
+        fetchGrant("whyNot", {
+          url: "http://srv.test/__why-not",
+          headers: Effect.succeed({ authorization: `Bearer ${token}` }),
+          httpClient: Layer.succeed(
+            HttpClient.HttpClient,
+            HttpClient.make((request) =>
+              Effect.map(
+                Effect.promise(() => handler(new Request(request.url, { headers: request.headers }))),
+                (response) => HttpClientResponse.fromWeb(request, response),
+              ),
+            ),
+          ),
+        });
+      const withOption = webHandler(devtoolsServer({ ...development(), whyNot: { permission: whyNotPermission } }));
+      assert.deepStrictEqual(yield* asked(withOption.handler, "grace-token"), Grant.Granted());
+      assert.deepStrictEqual(yield* asked(withOption.handler, "alice-token"), Grant.NotGranted());
+      yield* Effect.promise(withOption.dispose);
+      const without = webHandler(devtoolsServer(development()));
+      assert.deepStrictEqual(yield* asked(without.handler, "grace-token"), Grant.NotGranted());
+      yield* Effect.promise(without.dispose);
+    }),
+  );
+
+  it.effect("production naming whyNot mounts it with the option: 204 to the holder, 403 to a reader", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...production(["diagnostics", "whyNot"]), whyNot: { permission: whyNotPermission } }),
+      );
+      assert.strictEqual((yield* get(handler, "/__why-not", "grace-token")).status, 204);
+      assert.strictEqual((yield* get(handler, "/__why-not", "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, "/__diagnostics", "alice-token")).status, 200);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
+  it.effect("production with the option but not naming whyNot: the route is not mounted", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = webHandler(
+        devtoolsServer({ ...production(["diagnostics"]), whyNot: { permission: whyNotPermission } }),
+      );
+      assert.strictEqual((yield* get(handler, "/__why-not", "grace-token")).status, 404);
+      yield* Effect.promise(dispose);
+    }),
+  );
+
   it.effect("capacity reaches the log: a log of two keeps the last two records", () =>
     Effect.gen(function* () {
       const server = devtoolsServer({ ...development(), capacity: 2 });
@@ -397,6 +488,20 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
         /whoCan\.permission/,
       );
       expect(() => untyped({ ...development(), whoCan: { permission: whoCanPermission } })).not.toThrow();
+    });
+
+    it("whyNot: naming it in production without the option, or an option with no permission", () => {
+      expect(() =>
+        untyped({ ...BASE, deployment: "production", allowInProduction: ["diagnostics", "whyNot"] }),
+      ).toThrow(/allowInProduction names "whyNot" but no whyNot option was given/);
+      expect(() => untyped({ ...development(), whyNot: {} })).toThrow(/whyNot\.permission/);
+      expect(() => untyped({ ...development(), whyNot: { permission: "devtools:why-not" } })).toThrow(
+        /whyNot\.permission/,
+      );
+      expect(() => untyped({ ...development(), whyNot: { permission: whyNotPermission } })).not.toThrow();
+      expect(() => untyped({ ...development(), whyNot: { permission: readPermission } })).toThrow(
+        DevtoolsPermissionShared,
+      );
     });
 
     it("a grant given the read permission is refused with a typed error naming it (IN-A-06)", () => {

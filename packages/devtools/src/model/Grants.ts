@@ -20,13 +20,14 @@ import * as Result from "effect/Result";
 import { getOnce, neverFailing } from "./RemoteDiagnostics.ts";
 import type { FetchDiagnosticsOptions } from "./RemoteDiagnostics.ts";
 
-/** The devtools capabilities a server's route can grant a viewer: the remedies route and the who-can route. */
-export type DevtoolsCapability = "remedies" | "whoCan";
+/** The devtools capabilities a server's route can grant a viewer: the remedies, who-can and why-not routes. */
+export type DevtoolsCapability = "remedies" | "whoCan" | "whyNot";
 
 /** Each capability, spelled once: a missing member is a compile error, and the order is `DEVTOOLS_CAPABILITIES`'. */
 const CAPABILITY_ORDER: { readonly [C in DevtoolsCapability]: C } = {
   remedies: "remedies",
   whoCan: "whoCan",
+  whyNot: "whyNot",
 };
 
 /** Every {@link DevtoolsCapability}, in a fixed order. */
@@ -47,6 +48,7 @@ export type Grants = { readonly [C in DevtoolsCapability]: Grant };
 export const grantsOf = (answer: (capability: DevtoolsCapability) => Grant): Grants => ({
   remedies: answer("remedies"),
   whoCan: answer("whoCan"),
+  whyNot: answer("whyNot"),
 });
 
 const probe = Effect.fn("qadi.devtools.fetchGrant")(function* (

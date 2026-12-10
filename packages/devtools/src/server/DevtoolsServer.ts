@@ -16,7 +16,8 @@
  * The remedies grant (ADR-QD-246) is its own route behind its own permission: `remedies` mounts it, and
  * a production server mounts it only when `allowInProduction` names it too. The who-can grant (ADR-QD-248)
  * is the same shape behind a permission of its own, because who-can lists the subjects a policy admits
- * and so must never ride on the read permission.
+ * and so must never ride on the read permission. The why-not grant (DVMCP-02) is the same shape again, so the MCP can
+ * check server-side that a viewer may ask for a why-not explanation.
  */
 import type * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -34,6 +35,7 @@ import {
   permissionRegistryRoute,
   remediesRoute,
   whoCanRoute,
+  whyNotRoute,
 } from "@qadi/http";
 import type { DecisionStreamOptions, DevtoolsCorsOptions, DevtoolsRoute } from "@qadi/http";
 import type { DiagnosticsOptions } from "../model/Diagnostics.ts";
@@ -78,6 +80,13 @@ interface DevtoolsServerBase {
    * such route exists. The route answers an empty 204 and computes nothing: the answer is the dock's.
    */
   readonly whoCan?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
+  /**
+   * The why-not grant (DVMCP-02): the permission that lets a viewer ask why a question was denied through the MCP, its
+   * policy (absent, the read policy and `hasPermission(permission)` together), and with them the `/__why-not` route.
+   * Absent, no such route exists. The route answers an empty 204 and computes nothing, and the dock never reads
+   * it: a mounted dock under the read permission alone still shows a denial's why-not view.
+   */
+  readonly whyNot?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
   /** The origins that may read the routes from another origin. Absent, no CORS header is sent. */
   readonly cors?: Pick<DevtoolsCorsOptions, "origins" | "credentials"> | undefined;
   /** How the stream re-authorizes; on by default. */
@@ -97,6 +106,7 @@ type RouteRequirements =
   | Layer.Services<ReturnType<typeof diagnosticsRoute>>
   | Layer.Services<ReturnType<typeof remediesRoute>>
   | Layer.Services<ReturnType<typeof whoCanRoute>>
+  | Layer.Services<ReturnType<typeof whyNotRoute>>
   | Layer.Services<ReturnType<typeof devtoolsCors>>;
 
 /** What `devtoolsServer` returns: the two layers a server provides, and a way to feed its log. */
@@ -116,6 +126,7 @@ const ROUTE_ORDER: ReadonlyArray<DevtoolsRoute> = [
   "diagnostics",
   "remedies",
   "whoCan",
+  "whyNot",
 ];
 
 /** Membership tables: a route or deployment added to its union is a compile error here. */
@@ -126,6 +137,7 @@ const ROUTE_NAMES: { readonly [R in DevtoolsRoute]: true } = {
   diagnostics: true,
   remedies: true,
   whoCan: true,
+  whyNot: true,
 };
 const DEPLOYMENTS: { readonly [D in DevtoolsDeployment["deployment"]]: true } = { development: true, production: true };
 
@@ -164,7 +176,7 @@ const validate = (options: unknown): void => {
     } else {
       for (const route of allow) {
         if (typeof route !== "string" || !Object.hasOwn(ROUTE_NAMES, route)) {
-          refuse("allowInProduction", "routes among decisions, backlog, permissions, diagnostics, remedies and whoCan", route);
+          refuse("allowInProduction", "routes among decisions, backlog, permissions, diagnostics, remedies, whoCan and whyNot", route);
         }
       }
     }
@@ -189,9 +201,20 @@ const validate = (options: unknown): void => {
       throw new Error('devtoolsServer: allowInProduction names "whoCan" but no whoCan option was given');
     }
   }
+  const whyNot = fieldOf(options, "whyNot");
+  if (whyNot !== undefined && !Predicate.isObject(fieldOf(whyNot, "permission"))) {
+    refuse("whyNot.permission", "a Permission", fieldOf(whyNot, "permission"));
+  }
+  if (deployment === "production" && whyNot === undefined) {
+    const allow = fieldOf(options, "allowInProduction");
+    if (Array.isArray(allow) && allow.includes("whyNot")) {
+      throw new Error('devtoolsServer: allowInProduction names "whyNot" but no whyNot option was given');
+    }
+  }
   // Equal permissions would make the grant the read permission (IN-A-06): refused, as a typed error.
   if (remedies !== undefined && Equal.equals(fieldOf(remedies, "permission"), permission)) throw new DevtoolsPermissionShared({ grant: "remedies" });
   if (whoCan !== undefined && Equal.equals(fieldOf(whoCan, "permission"), permission)) throw new DevtoolsPermissionShared({ grant: "whoCan" });
+  if (whyNot !== undefined && Equal.equals(fieldOf(whyNot, "permission"), permission)) throw new DevtoolsPermissionShared({ grant: "whyNot" });
   const capacity = fieldOf(options, "capacity");
   if (capacity !== undefined && !(Number.isInteger(capacity) && Number(capacity) >= 1 && Number(capacity) <= MAX_CAPACITY)) {
     refuse("capacity", `an integer from 1 to ${MAX_CAPACITY}`, capacity);
@@ -201,13 +224,14 @@ const validate = (options: unknown): void => {
 /**
  * The routes the deployment mounts, in `DevtoolsRoute` order and without repeats.
  *
- * `remedies` and `whoCan` are each mounted only when their option is given, in production only when named as well.
+ * `remedies`, `whoCan` and `whyNot` are each mounted only when their option is given, in production only when named as well.
  */
 const mountedOf = (options: DevtoolsServerOptions): ReadonlyArray<DevtoolsRoute> =>
   ROUTE_ORDER.filter(
     (route) =>
       (route !== "remedies" || options.remedies !== undefined) &&
       (route !== "whoCan" || options.whoCan !== undefined) &&
+      (route !== "whyNot" || options.whyNot !== undefined) &&
       (options.deployment === "development" || options.allowInProduction.includes(route)),
   );
 
@@ -240,6 +264,7 @@ export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer =
   const mounted = mountedOf(options);
   const remedies = options.remedies;
   const whoCan = options.whoCan;
+  const whyNot = options.whyNot;
 
   const layer = Layer.merge(
     Layer.unwrap(Effect.map(log, (served) => served.layer)),
@@ -274,6 +299,14 @@ export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer =
             : whoCanRoute(
               whoCan.permission,
               whoCan.policy ?? allOf([policy, hasPermission(whoCan.permission)]),
+              routeOptions,
+            ),
+        whyNot: () =>
+          whyNot === undefined
+            ? Layer.empty
+            : whyNotRoute(
+              whyNot.permission,
+              whyNot.policy ?? allOf([policy, hasPermission(whyNot.permission)]),
               routeOptions,
             ),
       };
