@@ -31,6 +31,8 @@
  *   3f. on demand — the default-condition mount loads the dock after a 200 and after nothing else
  *   3h. sandbox — the default conditions load the off sandbox controller alone, `development` the live one alone,
  *                 and no static closure of the island holds the live controller's sentinel
+ *   3i. react sandbox — the same two probes for `@qadi/react`'s provider slot (`SandboxSeamOff.js` and
+ *                 `SandboxSeamLive.js`), and no static closure of its entry points holds the live slot's sentinel
  *   4. consumer — a TypeScript consumer type-checks against the shipped
  *                 `.d.ts` and then authorizes correctly when run
  *
@@ -360,6 +362,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "isChanged",
   "isLocatable",
   "isPicking",
+  "listHolds",
   "locatableIds",
   "makeDiagnosticsRead",
   "makeDockModel",
@@ -1288,6 +1291,104 @@ process.exit(0);
 }
 
 // ---------------------------------------------------------------------------
+// Check 3i — `@qadi/react`'s provider slot is the live module under `development` and the off module under every
+// other condition (ADR-QD-248, INV-QD-501, T-126-14).
+//
+// The same two probes as check 3h, for the React binding. `#sandbox` is resolved by the packed `imports` map and no
+// `exports` entry reaches it, so the probe sits inside the installed package. The default conditions must load
+// `SandboxSeamOff.js` alone and answer no slot; `--conditions=development` must load `SandboxSeamLive.js` alone and
+// answer a slot carrying the sentinel. Then the static closure of every `exports` entry, with `#sandbox` read as its
+// `default` file, must hold no file carrying the sentinel, so a production bundle of the binding carries no slot.
+// ---------------------------------------------------------------------------
+
+{
+  const react = installed.find((candidate) => candidate.name === "@qadi/react");
+  if (react === undefined) fail("@qadi/react is not packed, so the react sandbox condition check has nothing to read");
+  else {
+    const packed = JSON.parse(readFileSync(join(react.target, "package.json"), "utf8"));
+    const sandboxDefault = packed.imports?.["#sandbox"]?.default;
+    const entries = Object.values(packed.exports ?? {}).map((entry) => entry.import);
+    if (typeof sandboxDefault !== "string") fail("@qadi/react declares no `#sandbox` default target");
+    else if (entries.length === 0 || entries.some((entry) => typeof entry !== "string")) {
+      fail("@qadi/react declares an exports entry with no `import` file");
+    } else {
+      const rel = (path) => path.replace(/^\.\//, "");
+      const seen = new Set();
+      const queue = entries.map(rel);
+      while (queue.length > 0) {
+        const file = queue.pop();
+        if (seen.has(file)) continue;
+        seen.add(file);
+        const path = join(react.target, file);
+        if (!existsSync(path)) {
+          fail(`@qadi/react: ${file} is reached by a static import and is not in the tarball`);
+          continue;
+        }
+        const text = readFileSync(path, "utf8");
+        if (withoutComments(text).includes(SANDBOX_SENTINEL)) {
+          fail(`@qadi/react/${file} holds the sandbox sentinel "${SANDBOX_SENTINEL}" and is in the static closure of an entry point, so a production bundle carries the live slot`);
+        }
+        for (const specifier of staticSpecifiers(text)) {
+          if (specifier === "#sandbox") queue.push(rel(sandboxDefault));
+          else if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
+          // Any other way into the package is one this walk does not follow, so a sentinel reached through it would pass.
+          else if (specifier.startsWith("#") || specifier.startsWith("@qadi/react")) {
+            fail(`@qadi/react/${file} imports "${specifier}", a route into the package this check does not follow`);
+          }
+        }
+      }
+
+      writeFileSync(
+        join(react.target, "probe-sandbox-seam.mjs"),
+        `import { registerHooks } from "node:module";
+const seen = [];
+registerHooks({
+  resolve(specifier, context, next) {
+    const resolved = next(specifier, context);
+    seen.push(resolved.url);
+    return resolved;
+  },
+});
+const { build, sandboxSlot } = await import("#sandbox");
+const slot = sandboxSlot();
+console.log(
+  JSON.stringify({
+    build,
+    slot: slot === undefined ? "none" : "slot",
+    files: seen.filter((url) => /\\/@qadi\\/react\\/lib\\/SandboxSeam(Live|Off)\\.js$/.test(url)).map((url) => url.split("/").at(-1)),
+  }),
+);
+process.exit(0);
+`,
+      );
+      try {
+        const slotOf = (flags) =>
+          JSON.parse(
+            execFileSync("node", [...flags, "probe-sandbox-seam.mjs"], { cwd: react.target, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS })
+              .trim()
+              .split("\n")
+              .at(-1) ?? "{}",
+          );
+        const off = slotOf([]);
+        const live = slotOf(["--conditions=development"]);
+        const loads = (probe) => (probe.files ?? []).join(", ");
+        if (loads(off) !== "SandboxSeamOff.js" || off.build !== "off" || off.slot !== "none") {
+          fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)} and slot ${JSON.stringify(off.slot)}, wanted SandboxSeamOff.js alone, build "off" and no slot`);
+        }
+        if (loads(live) !== "SandboxSeamLive.js" || live.build !== SANDBOX_SENTINEL || live.slot !== "slot") {
+          fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)} and slot ${JSON.stringify(live.slot)}, wanted SandboxSeamLive.js alone, build "${SANDBOX_SENTINEL}" and a slot`);
+        }
+        if (loads(off) === "SandboxSeamOff.js" && loads(live) === "SandboxSeamLive.js" && off.slot === "none" && live.slot === "slot") {
+          console.log(`react sandbox: the default conditions load SandboxSeamOff.js and answer no slot, --conditions=development loads SandboxSeamLive.js and carries the sentinel; ${seen.size} file(s) in the static closure of ${entries.length} entry point(s) hold no sentinel`);
+        }
+      } catch (error) {
+        fail(`resolving the packed @qadi/react sandbox slot under each condition failed:\n${why(error)}`);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Check 3f — the packed on-demand mount fetches the dock only after a 200 (ADR-QD-245, DVPRE-03, D-18).
 //
 // The default conditions give the on-demand mount, so this runs the island as a consumer's bundler would leave
@@ -1617,6 +1718,7 @@ import {
   isPicking,
   LensSnapshot,
   type LensSession,
+  listHolds,
   locatableIds,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
@@ -2257,6 +2359,7 @@ const packedSandbox: Sandbox = {
   activatedAt: 0,
 };
 const sandboxWords: SandboxText = sandboxText;
+expect("a packed hold list reads the registry's order, then a hold no guard has registered", [listHolds(packedSandbox.holds, ["other:key", "unheld:key"]).join(), listHolds(packedSandbox.holds, []).join()].join(), "unheld:key,unheld:key");
 const sandboxRead = await Effect.runPromise(
   Effect.scoped(
     Effect.gen(function* () {
@@ -3403,9 +3506,12 @@ const providedFeed: ProvidedDevtoolsFeed = {
   questions: () => [],
   diagnostics: { layer: EvaluationServicesNone },
   subjectKey: "alice",
+  sandbox: undefined,
 };
 expect("a devtools wrapper reads the provider's feed through a hook", typeof useProvidedDevtoolsFeed, "function");
 expect("a provided feed carries the key of the provider's subject", providedFeed.subjectKey, "alice");
+// The seam is undefined outside development, so a feed built by hand states it and a production page's holds no slot.
+expect("a provided feed's sandbox seam is absent outside development", providedFeed.sandbox, undefined);
 
 console.log("consumer: the published artifact authorizes correctly");
 `;

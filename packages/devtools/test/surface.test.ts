@@ -157,6 +157,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "isPicking",
   "isTruncated",
   "isUnfiltered",
+  "listHolds",
   "locatableIds",
   "makeDiagnosticsFeed",
   "makeDiagnosticsRead",

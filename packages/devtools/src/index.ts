@@ -298,7 +298,7 @@ export { ReplaySeed, UnreplayableReason, replaySeed } from "./model/ReplaySeed.t
 export { grantPath, roleSummary } from "./model/RoleTree.ts";
 export { sandboxLayer } from "./model/Sandbox.ts";
 export type { Sandbox, SandboxSource } from "./model/Sandbox.ts";
-export { Hold } from "./model/SandboxHolds.ts";
+export { Hold, listHolds } from "./model/SandboxHolds.ts";
 export type { Holds } from "./model/SandboxHolds.ts";
 export { SandboxOrigin } from "./model/SandboxLane.ts";
 export type { SandboxLane, SandboxLaneEntry } from "./model/SandboxLane.ts";
