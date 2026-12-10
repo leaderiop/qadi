@@ -22,14 +22,15 @@
  * source — `Live` included — can reach the subject a request would use, write a
  * record, touch the application's cache, or count, trace or log as host traffic.
  */
-import type * as Effect from "effect/Effect";
-import type * as Layer from "effect/Layer";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as Result from "effect/Result";
 import { fixturePortsLayer } from "@qadi/core";
 import type { PortFixtureData, PortName } from "@qadi/core";
 import type { CapturedAnswers } from "./Capture.ts";
 import { capturing, replayLayer } from "./Capture.ts";
-import { faultedPorts } from "./PortFaults.ts";
+import { applyFaults, faultedPorts } from "./PortFaults.ts";
 import type { FaultSet } from "./PortFaults.ts";
 import type { FixtureCell } from "./SimulationFields.ts";
 import { FIXTURE_DATA, fixtureData } from "./SimulationFields.ts";
@@ -106,7 +107,13 @@ export const portsOf = (
   faults?: FaultSet | undefined,
 ): Layer.Layer<EvaluationPorts> => {
   const ports = source === undefined ? fixtureLayer(input) : dispatch(source)(input);
-  return faults === undefined ? ports : faultedPorts(ports, faults);
+  if (faults === undefined) return ports;
+  // Unreachable through `simulate`'s options and the matrix and who-can plans, which refuse the pair before a run; a
+  // fault that cannot apply is a defect and never one silently dropped, which would let a test pass without its fault.
+  return Result.match(applyFaults(source?._tag ?? "Fixtures", faults), {
+    onSuccess: (applicable) => faultedPorts(ports, applicable),
+    onFailure: (error) => Layer.unwrap(Effect.die(error)),
+  });
 };
 
 const dispatch: (self: SimulationSource) => (input: SimulationInput) => Layer.Layer<EvaluationPorts> =
@@ -172,7 +179,19 @@ export interface SourceOption {
 /** Why a chosen source cannot be honoured. A data state: nothing failed, the run was declined. */
 export type SourceRefusal =
   | { readonly _tag: "LiveWithoutPorts"; readonly reason: string }
-  | { readonly _tag: "SnapshotWithoutCapture"; readonly reason: string };
+  | { readonly _tag: "SnapshotWithoutCapture"; readonly reason: string }
+  | { readonly _tag: "SlowNeedsAnAnswer"; readonly reason: string; readonly port: PortName };
+
+/**
+ * Why a source cannot take the faults armed on it, as the refusal a plan carries, or `undefined` when it can.
+ *
+ * The matrix and who-can plans read it, so each states the refusal in the source's own vocabulary and runs nothing.
+ */
+export const faultRefusalOf = (source: SimulationSource, faults: FaultSet): SourceRefusal | undefined =>
+  Result.match(applyFaults(source._tag, faults), {
+    onSuccess: () => undefined,
+    onFailure: (error): SourceRefusal => ({ _tag: "SlowNeedsAnAnswer", port: error.port, reason: error.message }),
+  });
 
 /**
  * A source a run can evaluate against.

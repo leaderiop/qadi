@@ -48,9 +48,10 @@ import type { Grants } from "./Grants.ts";
 import { flattenTree, inspect } from "./Inspect.ts";
 import { MeasuredSource, measuredUnder } from "./MeasuredUnder.ts";
 import type { MeasuredUnder } from "./MeasuredUnder.ts";
+import type { FaultSet } from "./PortFaults.ts";
 import { clockLayer } from "./Simulation.ts";
-import { causesIO, portsOf } from "./SimulationSource.ts";
-import type { SimulationSource } from "./SimulationSource.ts";
+import { causesIO, faultRefusalOf, portsOf } from "./SimulationSource.ts";
+import type { SimulationSource, SourceRefusal } from "./SimulationSource.ts";
 
 /**
  * The most cells one matrix runs.
@@ -78,6 +79,8 @@ export interface MatrixQuestion {
   readonly resources: ReadonlyArray<Resource>;
   /** Where the answers come from: fixtures at their fail-closed defaults, a held snapshot, or the host's ports. */
   readonly source: SimulationSource;
+  /** The port faults armed for this run, one per port; the empty set leaves every answer as the unfaulted run gives it. */
+  readonly faults: FaultSet;
 }
 
 /**
@@ -133,6 +136,7 @@ export interface MatrixResult {
  *
  * - `NotReady`: a part of the question is empty, each named.
  * - `TooLarge`: the cells it would need exceed `bound`; nothing runs and nothing is truncated.
+ * - `Refused`: the source cannot take the faults armed on it, `Slow` under `Live`; nothing runs.
  */
 export type MatrixPlan = Data.TaggedEnum<{
   Ready: {
@@ -146,6 +150,7 @@ export type MatrixPlan = Data.TaggedEnum<{
   };
   NotReady: { readonly missing: ReadonlyArray<"candidate" | "action" | "resource"> };
   TooLarge: { readonly cells: number; readonly bound: number };
+  Refused: { readonly reason: SourceRefusal };
 }>;
 
 export const MatrixPlan = Data.taggedEnum<MatrixPlan>();
@@ -188,9 +193,9 @@ export const askedPortsOf = (policy: Policy): ReadonlySet<PortName> => {
 /**
  * What a question will cost, or why it will not run, before anything is evaluated.
  *
- * Pure. A part with nothing in it makes the question `NotReady` and names each such part; a question past
- * {@link MATRIX_CELL_BOUND} is `TooLarge` with the count it would need. Either way no evaluation runs and no port is called,
- * so a plan is safe to compute on every edit.
+ * Pure. A part with nothing in it makes the question `NotReady` and names each such part; a source that cannot take the armed
+ * faults makes it `Refused`; a question past {@link MATRIX_CELL_BOUND} is `TooLarge` with the count it would need. Either way no
+ * evaluation runs and no port is called, so a plan is safe to compute on every edit.
  */
 export const matrixPlan = (question: MatrixQuestion): MatrixPlan => {
   const missing: Array<"candidate" | "action" | "resource"> = [];
@@ -198,6 +203,9 @@ export const matrixPlan = (question: MatrixQuestion): MatrixPlan => {
   if (question.actions.length === 0) missing.push("action");
   if (question.resources.length === 0) missing.push("resource");
   if (missing.length > 0) return MatrixPlan.NotReady({ missing });
+
+  const refusal = faultRefusalOf(question.source, question.faults);
+  if (refusal !== undefined) return MatrixPlan.Refused({ reason: refusal });
 
   const cells = question.candidates.length * question.actions.length * question.resources.length;
   if (cells > MATRIX_CELL_BOUND) return MatrixPlan.TooLarge({ cells, bound: MATRIX_CELL_BOUND });
@@ -290,7 +298,7 @@ export interface MatrixOptions {
  * candidate's position, so no two cells of one matrix share an evaluation id.
  */
 const environmentOf = (
-  source: SimulationSource,
+  question: Pick<MatrixQuestion, "source" | "faults">,
   candidate: CandidateSubject,
   index: number,
   clock: EvaluationClock,
@@ -299,7 +307,7 @@ const environmentOf = (
   return Layer.merge(
     currentSubjectLayer(subject),
     evaluationEnvironment({
-      ports: portsOf(source, { subject: { id: subject.id } }),
+      ports: portsOf(question.source, { subject: { id: subject.id } }, question.faults),
       idPrefix: `matrix-${String(index)}`,
       clock: clockLayer(clock),
       shadow: "sealed",
@@ -327,7 +335,7 @@ const entriesOfCandidate = (
     ),
   ).pipe(
     Effect.map((perAction) => perAction.flat()),
-    Effect.provide(environmentOf(question.source, candidate, index, clock)),
+    Effect.provide(environmentOf(question, candidate, index, clock)),
   );
 
 /**

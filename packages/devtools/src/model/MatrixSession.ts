@@ -47,6 +47,7 @@ import type { PlanAbout } from "./MatrixText.ts";
 import { MeasuredSource, catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 import type { ObservedResources } from "./ObservedResources.ts";
+import { NO_FAULTS } from "./PortFaults.ts";
 import type { PolicyChoice } from "./SeededChoice.ts";
 import { fieldOps, formOf as fieldsOf } from "./SimulationFields.ts";
 import type { ChipAdded, FieldView } from "./SimulationFields.ts";
@@ -312,7 +313,14 @@ const questionOf = (
   draft: MatrixDraft,
   candidates: ReadonlyArray<CandidateSubject>,
   source: MatrixQuestion["source"],
-): MatrixQuestion => ({ policy, candidates, actions: draft.actions, resources: draft.resources, source });
+): MatrixQuestion => ({
+  policy,
+  candidates,
+  actions: draft.actions,
+  resources: draft.resources,
+  source,
+  faults: NO_FAULTS,
+});
 
 /** What the form lists for a draft: see {@link MatrixForm}. */
 const matrixFormOf = (draft: MatrixDraft, catalogue: Catalogue | undefined, simulator: Policy | undefined): MatrixForm => {

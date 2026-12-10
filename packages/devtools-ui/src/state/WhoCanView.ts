@@ -150,6 +150,7 @@ export const resourceAt = (who: Pick<WhoCanSnapshot, "resources">, value: string
 const planLine = (who: WhoCanSnapshot, matrix: MatrixSnapshot): Line => {
   const { plan } = who;
   if (plan === undefined || plan._tag === "NotReady") return { text: whoCanText.notReady(who.missing), warn: false };
+  if (plan._tag === "Refused") return { text: whoCanText.refused(plan), warn: true };
   return plan._tag === "TooLarge" ? { text: whoCanText.tooLarge(plan), warn: true } : { text: whoCanText.plan(plan, matrix.about), warn: false };
 };
 

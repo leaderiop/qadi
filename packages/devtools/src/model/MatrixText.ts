@@ -57,6 +57,8 @@ export interface MatrixText {
   readonly notReady: (missing: NotReadyPlan["missing"]) => string;
   /** The reason a question past the bound is not run, with the count it would need. */
   readonly tooLarge: (plan: Pick<TooLargePlan, "cells" | "bound">) => string;
+  /** The reason a source that cannot take the armed faults is not run: the refusal's own sentence. */
+  readonly refused: (plan: RefusedPlan) => string;
   /** Muted, under the run row, before any run. */
   readonly noResult: string;
   /** `Evaluated {i} of {c}.`, beside the stop button. */
@@ -111,6 +113,7 @@ export interface MatrixText {
 export type ReadyPlan = Extract<MatrixPlan, { readonly _tag: "Ready" }>;
 type NotReadyPlan = Extract<MatrixPlan, { readonly _tag: "NotReady" }>;
 type TooLargePlan = Extract<MatrixPlan, { readonly _tag: "TooLarge" }>;
+type RefusedPlan = Pick<Extract<MatrixPlan, { readonly _tag: "Refused" }>, "reason">;
 
 /** What a plan sentence says besides the counts: the source, whether the viewer chose it, and whether directory subjects are asked. */
 export interface PlanAbout {
@@ -309,6 +312,7 @@ export const matrixText: MatrixText = {
   notReady: (missing) => `Add ${joined(missing.map((part) => MISSING_PART[part]))} to run the matrix.`,
   tooLarge: ({ cells, bound }) =>
     `This matrix needs ${counted(cells, "evaluation", "evaluations")}; the dock runs at most ${bound.toLocaleString("en-US")}. Remove candidates, actions or resources.`,
+  refused: ({ reason }) => `${reason.reason}.`,
   noResult: "Run the matrix to fill the grid. Nothing is evaluated until you press Run matrix.",
   running: ({ done, total }) => `Evaluated ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}.`,
   stopped: ({ done, total }) =>

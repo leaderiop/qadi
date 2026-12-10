@@ -39,9 +39,10 @@ import { inspect, wayIn } from "./Inspect.ts";
 import { askedPortsOf } from "./Matrix.ts";
 import { MeasuredSource, measuredUnder } from "./MeasuredUnder.ts";
 import type { MeasuredUnder } from "./MeasuredUnder.ts";
+import type { FaultSet } from "./PortFaults.ts";
 import { clockLayer } from "./Simulation.ts";
-import { causesIO, portsOf } from "./SimulationSource.ts";
-import type { SimulationSource } from "./SimulationSource.ts";
+import { causesIO, faultRefusalOf, portsOf } from "./SimulationSource.ts";
+import type { SimulationSource, SourceRefusal } from "./SimulationSource.ts";
 import { whyNotOf } from "./WhyNot.ts";
 import type { WhyNotBranch } from "./WhyNot.ts";
 
@@ -60,6 +61,8 @@ export interface WhoCanQuestion {
   readonly candidates: ReadonlyArray<CandidateSubject>;
   /** Where the answers come from: fixtures at their fail-closed defaults, a held snapshot, or the host's ports. */
   readonly source: SimulationSource;
+  /** The port faults armed for this run, one per port; the empty set leaves every answer as the unfaulted run gives it. */
+  readonly faults: FaultSet;
 }
 
 /**
@@ -139,6 +142,7 @@ export interface WhoCanAnswer {
  *
  * - `NotReady`: a part of the question is empty, each named.
  * - `TooLarge`: more candidates than `bound`; nothing runs and nothing is truncated.
+ * - `Refused`: the source cannot take the faults armed on it, `Slow` under `Live`; nothing runs.
  */
 export type WhoCanPlan = Data.TaggedEnum<{
   Ready: {
@@ -150,6 +154,7 @@ export type WhoCanPlan = Data.TaggedEnum<{
   };
   NotReady: { readonly missing: ReadonlyArray<"candidate"> };
   TooLarge: { readonly candidates: number; readonly bound: number };
+  Refused: { readonly reason: SourceRefusal };
 }>;
 
 export const WhoCanPlan = Data.taggedEnum<WhoCanPlan>();
@@ -157,12 +162,15 @@ export const WhoCanPlan = Data.taggedEnum<WhoCanPlan>();
 /**
  * What a question will cost, or why it will not run, before anything is evaluated.
  *
- * Pure. A question with no candidate is `NotReady`, one past {@link CANDIDATE_BOUND} is `TooLarge`; either way no evaluation
- * runs and no port is called, so a plan is safe to compute on every edit. One candidate is one evaluation.
+ * Pure. A question with no candidate is `NotReady`, one whose source cannot take the armed faults is `Refused`, one past
+ * {@link CANDIDATE_BOUND} is `TooLarge`; either way no evaluation runs and no port is called, so a plan is safe to compute
+ * on every edit. One candidate is one evaluation.
  */
 export const whoCanPlan = (question: WhoCanQuestion): WhoCanPlan => {
   const candidates = question.candidates.length;
   if (candidates === 0) return WhoCanPlan.NotReady({ missing: ["candidate"] });
+  const refusal = faultRefusalOf(question.source, question.faults);
+  if (refusal !== undefined) return WhoCanPlan.Refused({ reason: refusal });
   if (candidates > CANDIDATE_BOUND) return WhoCanPlan.TooLarge({ candidates, bound: CANDIDATE_BOUND });
   const ports = askedPortsOf(question.policy).size;
   return WhoCanPlan.Ready({
@@ -271,7 +279,7 @@ const rowsOfChunk = (question: WhoCanQuestion, chunk: ReadonlyArray<Asked>, inde
     }),
     Effect.provide(
       evaluationEnvironment({
-        ports: portsOf(question.source, { subject: { id: "who-can" } }),
+        ports: portsOf(question.source, { subject: { id: "who-can" } }, question.faults),
         idPrefix: `who-can-${String(index)}`,
         clock: clockLayer(clock),
         shadow: "sealed",

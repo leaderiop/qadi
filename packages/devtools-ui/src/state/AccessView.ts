@@ -344,6 +344,7 @@ const toolbarOf = (snapshot: MatrixSnapshot, policy: Policy, open: boolean, arou
 const planLine = (snapshot: MatrixSnapshot): Line => {
   const { plan, about } = snapshot;
   if (plan === undefined || plan._tag === "NotReady") return { text: matrixText.notReady(plan === undefined ? [] : plan.missing), warn: false };
+  if (plan._tag === "Refused") return { text: matrixText.refused(plan), warn: true };
   return plan._tag === "TooLarge"
     ? { text: matrixText.tooLarge(plan), warn: true }
     : { text: matrixText.plan(plan, about), warn: false };

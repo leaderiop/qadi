@@ -37,6 +37,7 @@ import { candidateKeyOf, measuredSourceOfView } from "./MatrixSession.ts";
 import type { MatrixLoan, MatrixSession, MatrixSnapshot } from "./MatrixSession.ts";
 import { catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
+import { NO_FAULTS } from "./PortFaults.ts";
 import { simulatedOf } from "./SimulationInput.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import { makeStatedRun } from "./StatedRun.ts";
@@ -220,7 +221,7 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
     const { action, resource } = pickedOf(snapshot);
     return snapshot.policy === undefined || action === undefined || resource === undefined
       ? undefined
-      : { policy: snapshot.policy, action, resource, candidates: snapshot.candidates.candidates, source };
+      : { policy: snapshot.policy, action, resource, candidates: snapshot.candidates.candidates, source, faults: NO_FAULTS };
   };
 
   /** What the matrix says of the directory, as the run states it: not asked when the draft leaves it out. */

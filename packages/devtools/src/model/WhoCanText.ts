@@ -23,6 +23,7 @@ import type { WhyNotBranch } from "./WhyNot.ts";
 /** A plan that will run. */
 export type WhoCanReadyPlan = Extract<WhoCanPlan, { readonly _tag: "Ready" }>;
 type TooLargePlan = Extract<WhoCanPlan, { readonly _tag: "TooLarge" }>;
+type RefusedPlan = Pick<Extract<WhoCanPlan, { readonly _tag: "Refused" }>, "reason">;
 
 /** What a question lacks before it can run: the parts the viewer chooses. */
 export type WhoCanMissing = "candidate" | "action" | "resource";
@@ -68,6 +69,8 @@ export interface WhoCanText {
   readonly notReady: (missing: ReadonlyArray<WhoCanMissing>) => string;
   /** The reason a question past the bound is not run, with the count it would need. */
   readonly tooLarge: (plan: Pick<TooLargePlan, "candidates" | "bound">) => string;
+  /** The reason a source that cannot take the armed faults is not run: the refusal's own sentence. */
+  readonly refused: (plan: RefusedPlan) => string;
   /** Muted, under the run row, before any run. */
   readonly noResult: string;
   /** `Evaluated {i} of {n} candidates.`, beside the stop button. */
@@ -206,6 +209,7 @@ export const whoCanText: WhoCanText = {
   notReady: (missing) => `Add ${joined(missing.map((part) => MISSING_PART[part]))} to run who can.`,
   tooLarge: ({ candidates, bound }) =>
     `This who-can question needs ${counted(candidates, "evaluation", "evaluations")}; the dock runs at most ${bound.toLocaleString("en-US")}. Remove candidates.`,
+  refused: ({ reason }) => `${reason.reason}.`,
   noResult: "Run who can to fill the lists. Nothing is evaluated until you press Run who can.",
   running: ({ done, total }) => `Evaluated ${done.toLocaleString("en-US")} of ${counted(total, "candidate", "candidates")}.`,
   stopped: ({ done, total }) =>

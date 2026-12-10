@@ -19,7 +19,8 @@ import * as Exit from "effect/Exit";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { PortReply, mergePorts, scriptedPort, tabulatePorts } from "@qadi/core";
+import * as Result from "effect/Result";
+import { PORT_NAMES, PortReply, mergePorts, scriptedPort, tabulatePorts } from "@qadi/core";
 import type { DescriptionOf, PortName, PortTypes, ServiceOf, ShapeOf } from "@qadi/core";
 import { renderError } from "./Capture.ts";
 import type { EvaluationPorts } from "./SimulationInput.ts";
@@ -49,6 +50,12 @@ export const PortFault = Data.taggedEnum<PortFault>();
  * run by type.
  */
 export type FaultSet<F extends PortFault = PortFault> = HashMap.HashMap<PortName, F>;
+
+/**
+ * No fault armed. The sessions ask with it until the dock's `faults` store joins the question, and an empty set leaves every
+ * answer equal to the unfaulted answer.
+ */
+export const NO_FAULTS: FaultSet = HashMap.empty();
 
 /** The seconds or milliseconds a duration reads as: `5 s`, `500 ms`. */
 const durationText = (duration: Duration.Duration): string => {
@@ -91,6 +98,58 @@ const settled = <A, E>(call: Effect.Effect<A, E>) => {
   if (Exit.isSuccess(exit)) return PortReply.answer(exit.value);
   const squashed = Cause.squash(exit.cause);
   return Cause.hasFails(exit.cause) ? PortReply.fail(renderError(squashed)) : PortReply.die(squashed);
+};
+
+/**
+ * `Slow` under `Live` has nothing to delay: the dock holds no answer there, and delaying the host's own would mean wrapping its
+ * port. It reads as the sentence the dock states ("Slow replays an answer the dock holds: take a snapshot first, or disarm
+ * Slow on AttributeResolver").
+ */
+export class SlowNeedsAnAnswer extends Data.TaggedError("SlowNeedsAnAnswer")<{ readonly port: PortName }> {
+  override get message(): string {
+    return `Slow replays an answer the dock holds: take a snapshot first, or disarm Slow on ${this.port}`;
+  }
+}
+
+/**
+ * The answer sources a fault is applied under: `SimulationSource`'s tags, written here because `SimulationSource.ts` imports
+ * this module to apply faults and a type import back would be a cycle. `portsOf` passes its own `SourceChoice` to
+ * {@link applyFaults}, so a source added there and missing here does not compile.
+ */
+type FaultSource = "Fixtures" | "Snapshot" | "Live";
+
+/**
+ * Where each fault can apply, closed over both unions: a fault or a source added without a row is a compile error here.
+ *
+ * Every port is a scripted double under `Fixtures` and `Snapshot`, so all four apply. Under `Live`, `Fail`, `Kill` and
+ * `Timeout` replace the faulted port with a constant double, and `Slow` is refused (BEH-QD-1031).
+ */
+export const faultApplies: {
+  readonly [F in PortFault["_tag"]]: { readonly [S in FaultSource]: boolean };
+} = {
+  Fail: { Fixtures: true, Snapshot: true, Live: true },
+  Kill: { Fixtures: true, Snapshot: true, Live: true },
+  Timeout: { Fixtures: true, Snapshot: true, Live: true },
+  Slow: { Fixtures: true, Snapshot: true, Live: false },
+};
+
+/**
+ * The faults a source can take, or the first one it cannot.
+ *
+ * The first is the first port in `PortName`'s order, so a refusal names the same port on every run. The set comes back
+ * unchanged: a fault that applies is applied by `portsOf`, and one that does not is a refusal, never a fault dropped.
+ */
+export const applyFaults = (
+  source: FaultSource,
+  faults: FaultSet,
+): Result.Result<FaultSet, SlowNeedsAnAnswer> => {
+  const refused = PORT_NAMES.flatMap((port) =>
+    Option.match(HashMap.get(faults, port), {
+      onNone: () => [],
+      onSome: (fault) => (faultApplies[fault._tag][source] ? [] : [port]),
+    }),
+  )[0];
+  return refused === undefined ? Result.succeed(faults) : Result.fail(new SlowNeedsAnAnswer({ port: refused }));
 };
 
 /**
