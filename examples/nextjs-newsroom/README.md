@@ -43,7 +43,7 @@ const devtools = devtoolsServer({
 
 ```tsx
 // src/ui/Shell.tsx, inside the provider
-<QadiDevtools url="/api" />
+<QadiDevtools url="/api" catalogue={{ policies: catalogue, roles: allRoles }} />
 ```
 
 - **`deployment` comes from `NODE_ENV`**, chosen here in the host and never by the library. In development the
@@ -75,7 +75,7 @@ const devtools = devtoolsServer({
 | `src/server/runtime.ts` | One `ManagedRuntime` per process, pinned to `globalThis`. |
 | `src/server/decide.ts` | Name the questions, decide them in one pass, project the answers. |
 | `src/client/Providers.tsx` | `hydrateDecisions` → `initialValues` → `QadiProvider`. |
-| `src/ui/Shell.tsx` | The page frame, and the second of the two calls: `<QadiDevtools url="/api" />` inside the provider is the whole dock. It reads the provider's feed (`gates`, `questions`, `onInvalidate`, `diagnostics`, the subject key), so there is nothing to wire. The dock draws inside its own open shadow root and is a fixed overlay, so the page holds no spacer for it. |
+| `src/ui/Shell.tsx` | The page frame, and the second of the two calls: `<QadiDevtools url="/api" catalogue={…} />` inside the provider is the whole dock. It reads the provider's feed (`gates`, `questions`, `onInvalidate`, `diagnostics`, the subject key), so there is nothing to wire. The dock draws inside its own open shadow root and is a fixed overlay, so the page holds no spacer for it. |
 | `src/domain/` | Six policies chosen for coverage: every port, a rule table, a negation, an obligation, field restriction, and the label lattice. |
 
 Four topologies are hosted: client-only (`/spa`), SSR/hydration (`/newsroom`),
@@ -320,8 +320,8 @@ height alone.
 `playwright.config.ts` serves the build on port 3211, and `next dev` on port 3212 for the
 `development` project, which runs the specs under `e2e/dev/` and nothing else: the two
 `/api/__decisions/backlog` specs (the production build names only `decisions` and `diagnostics`,
-so that route is a 404 there) and `lens-geometry.spec.ts`, which needs the guard marker only an
-instrumented build renders. On a host where 3211 is held (an ssh tunnel, say), run the same
+so that route is a 404 there), `lens-geometry.spec.ts`, which needs the guard marker only an
+instrumented build renders, and `sandbox.spec.ts`, described below. On a host where 3211 is held (an ssh tunnel, say), run the same
 specs from an untracked copy of the config and of `e2e/` with `3211` replaced by `3299` and
 `3212` by `3298` (the specs name the port in a few direct `fetch` calls); never edit the
 committed config for it.
@@ -332,3 +332,18 @@ so the e2e run needs that lock free: a `pnpm dev` of this example (port 3210) ru
 production project too. Stop your own dev server first. Nothing is corrupted when both run: `next dev` keeps its
 build in `.next/dev` and `next start` reads only the production `.next`; `next dev` does rewrite the ignored
 `next-env.d.ts` to point at `.next/dev/types`.
+
+### The sandbox, in a React host
+
+In development the dock's Sandbox tab decides the page's guards itself, in the browser: `QadiDevtools` inside the provider
+hands the island the provider's sandbox seam, so `Another subject` (`any subject holding role Editor`, from the `catalogue` prop
+`Shell.tsx` hands it: roles and policies are plain data, so they cross from the Server Component) turns a reader's page into an editor's, with the banner naming the subject, and `Hold Pending` on a guard's
+lens popover keeps that guard pending until `Release hold`. `e2e/dev/sandbox.spec.ts` runs both on `next dev`, and a third case
+holds the page's own re-check (the port routes) on `/edge/divergent` so the server-rendered seed stays what the guard reads:
+sandboxed as yourself the guard's decision id carries the `sandbox` prefix and is not the seed's, no request reaches the decisions
+or port routes from the start to the reset, and leaving puts the seed's id and `Allowed` back, until the held re-check lands and
+answers `Denied`. The popover of one pick stays open through the run, because the lens keeps a pick until another guard is chosen
+and picking the same guard again opens nothing. A production build ships none of it: `e2e/production.spec.ts` shows the tab as one
+sentence with no control and finds no script holding the development build's marker (`qadi-sandbox-live`), and
+`test/SandboxBundle.test.ts` scans every file under `.next/static` for the marker, failing when the build output is absent
+rather than passing empty.
