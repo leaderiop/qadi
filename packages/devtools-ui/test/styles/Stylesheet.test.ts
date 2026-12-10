@@ -85,6 +85,60 @@ describe("the island's stylesheet on a mounted root (DVISL-03, ADR-QD-242)", () 
     expect(root.querySelectorAll("style").length).toBe(0);
   });
 
+  it("sets no nonce attribute on the fallback style element when the host gave none", () => {
+    vi.stubGlobal(
+      "CSSStyleSheet",
+      class {
+        constructor() {
+          throw new Error("constructable stylesheets are not supported");
+        }
+      },
+    );
+
+    const { handle, root } = mounted();
+
+    expect(root.querySelector("style")?.hasAttribute("nonce")).toBe(false);
+
+    handle.unmount();
+  });
+
+  it("falls back when adoptedStyleSheets is not an array, leaving what it holds alone", () => {
+    const attach = Element.prototype.attachShadow;
+    const held = new Set<unknown>();
+    vi.spyOn(Element.prototype, "attachShadow").mockImplementation(function (this: Element, init) {
+      const root = attach.call(this, init);
+      Object.defineProperty(root, "adoptedStyleSheets", { value: held, writable: true });
+      return root;
+    });
+
+    const { handle, root } = mounted();
+
+    expect(root.querySelectorAll("style").length).toBe(1);
+    expect(root.adoptedStyleSheets).toBe(held);
+
+    handle.unmount();
+  });
+
+  it("drops only its own sheet on unmount, leaving a sheet the host adopted", () => {
+    const attach = Element.prototype.attachShadow;
+    const hostSheet = new CSSStyleSheet();
+    vi.spyOn(Element.prototype, "attachShadow").mockImplementation(function (this: Element, init) {
+      const root = attach.call(this, init);
+      root.adoptedStyleSheets = [hostSheet];
+      return root;
+    });
+
+    const { handle, root } = mounted();
+
+    expect(root.adoptedStyleSheets.length).toBe(2);
+    expect(root.adoptedStyleSheets[0]).toBe(hostSheet);
+
+    handle.unmount();
+
+    expect(root.adoptedStyleSheets.length).toBe(1);
+    expect(root.adoptedStyleSheets[0]).toBe(hostSheet);
+  });
+
   it("holds no host-supplied string: the nonce is never in the text", () => {
     const { handle, root } = mounted({ shell: { styleNonce: "secret-nonce-value" } });
 

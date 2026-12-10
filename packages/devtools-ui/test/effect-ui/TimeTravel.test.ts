@@ -246,3 +246,101 @@ describe("devtoolsTimeTravel mounted under a page", () => {
     }).pipe(Effect.provide(devtoolsTimeTravel())),
   );
 });
+
+/** One recorded root in its own container, and the scope that ends it. */
+const counterRoot = Effect.gen(function* () {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const scope = yield* Scope.make();
+  yield* Effect.addFinalizer(() => Effect.andThen(Scope.close(scope, Exit.void), Effect.sync(() => container.remove())));
+  yield* UiHtml.BrowserHost.mountEffect(Counter, {}, container).pipe(Scope.provide(scope));
+  yield* settle;
+  const click = Effect.andThen(
+    Effect.sync(() => container.querySelector("button")?.click()),
+    settle,
+  );
+  return { container, click };
+});
+
+/** The entries of the layer's log, which is a memory log. */
+const entriesOf = Effect.gen(function* () {
+  const log = yield* MessageLog.MessageLog;
+  if (!("entries" in log) || typeof log.entries !== "function") return assert.fail("the log is not a memory log");
+  const entries: unknown = log.entries();
+  return Array.isArray(entries) ? entries.length : assert.fail("entries did not answer a list");
+});
+
+describe("devtoolsTimeTravel's own records", () => {
+  const painted: UiHtml.BrowserHost.Painted = { fellBack: [], fallbacks: [], skipped: [], topLayer: false };
+  const fake = (name: string, calls: Array<string>, session = name): UiHtml.BrowserHost.Controllable => ({
+    session,
+    path: "/" + name,
+    pause: () => Effect.sync(() => (calls.push(`pause ${name}`), painted)),
+    resume: Effect.sync(() => void calls.push(`resume ${name}`)),
+    instance: () => undefined,
+  });
+
+  it.effect("keeps the last `size` entries of the log, and a log of the default size when none is given", () =>
+    Effect.gen(function* () {
+      const root = yield* counterRoot;
+      for (let click = 0; click < 6; click += 1) yield* root.click;
+      assert.strictEqual(yield* entriesOf, 3);
+    }).pipe(Effect.provide(Layer.mergeAll(UiHtml.BrowserHost.layer(), devtoolsTimeTravel({ size: 3 })))),
+  );
+
+  it.effect("holds a log larger than the size of a test when none is asked", () =>
+    Effect.gen(function* () {
+      const root = yield* counterRoot;
+      for (let click = 0; click < 6; click += 1) yield* root.click;
+      assert.isAbove(yield* entriesOf, 6);
+    }).pipe(Effect.provide(Layer.mergeAll(UiHtml.BrowserHost.layer(), devtoolsTimeTravel()))),
+  );
+
+  it.effect("resumes with nothing to say, and a root that unmounted is neither paused again nor resumed", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      const controllables = yield* UiHtml.BrowserHost.Controllables;
+      const releaseA = controllables.register(fake("a", calls));
+      controllables.register(fake("b", calls));
+      const page = Option.getOrThrow(yield* Effect.serviceOption(DevtoolsTimeTravel)).page;
+      const at = new Map([["a", 1], ["b", 1]]);
+
+      yield* page.pauseAt(at);
+      releaseA();
+      assert.isUndefined(yield* page.resume);
+      assert.deepStrictEqual(calls, ["pause a", "pause b", "resume b"]);
+
+      yield* page.pauseAt(at);
+      assert.deepStrictEqual(calls, ["pause a", "pause b", "resume b", "pause b"]);
+    }).pipe(Effect.provide(devtoolsTimeTravel())),
+  );
+
+  it.effect("hands a root the entries of its own session only", () =>
+    Effect.gen(function* () {
+      const page = Option.getOrThrow(yield* Effect.serviceOption(DevtoolsTimeTravel)).page;
+      const first = yield* counterRoot;
+      yield* first.click;
+      const second = yield* counterRoot;
+      yield* second.click;
+      yield* second.click;
+      const stamp = page.latest();
+      const [sessionOfFirst] = [...stamp.keys()];
+      if (sessionOfFirst === undefined) return assert.fail("no session was recorded");
+
+      let seen: unknown = "unread";
+      const controllables = yield* UiHtml.BrowserHost.Controllables;
+      controllables.register({
+        session: sessionOfFirst,
+        path: "/Counter",
+        pause: (state) => Effect.sync(() => ((seen = state("/Counter")?.model), painted)),
+        resume: Effect.void,
+        instance: () => undefined,
+      });
+      yield* page.pauseAt(stamp);
+      yield* page.resume;
+
+      assert.deepStrictEqual(seen, { count: 1 });
+    }).pipe(Effect.provide(Layer.mergeAll(UiHtml.BrowserHost.layer(), devtoolsTimeTravel()))),
+  );
+});
+

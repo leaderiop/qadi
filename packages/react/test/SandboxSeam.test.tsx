@@ -9,14 +9,15 @@
  */
 import { DecisionCache, DecisionSink, EvaluationServicesNone, GatePolicy, decisionCacheLayer, gateKeyOf, hasRole, makeSubject } from "@qadi/core";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { act, render, screen } from "@testing-library/react";
-import { Suspense } from "react";
+import { Component, Suspense } from "react";
 import type { ReactElement } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Can, QadiProvider, makeQadiAtoms, useDecisionSuspense, useProvidedDevtoolsFeed, useQadiContext } from "../src/index.ts";
 import type { ProvidedDevtoolsFeed } from "../src/index.ts";
 import { settle } from "./support/settle.ts";
@@ -431,3 +432,187 @@ describe("a suspending read under an override", () => {
     expect(screen.getByText("Deny")).toBeDefined();
   });
 });
+
+/** A cache whose nth ask (counted from 1) waits until the test opens it, counting every ask that reaches it. */
+const gatedAsks = (waitFor: ReadonlyArray<number>) => {
+  const asks = { count: 0 };
+  const gates = new Map(waitFor.map((nth) => [nth, Deferred.makeUnsafe<void>()]));
+  const layer = Layer.effect(
+    DecisionCache,
+    Effect.gen(function* () {
+      const inner = Context.get(yield* Layer.build(decisionCacheLayer()), DecisionCache);
+      return {
+        ...inner,
+        getOrCompute: (...args: Parameters<typeof inner.getOrCompute>) =>
+          Effect.suspend(() => {
+            asks.count += 1;
+            const gate = gates.get(asks.count);
+            return (gate === undefined ? Effect.void : Deferred.await(gate)).pipe(Effect.andThen(inner.getOrCompute(...args)));
+          }),
+      };
+    }),
+  );
+  const open = (nth: number): void => {
+    const gate = gates.get(nth);
+    if (gate !== undefined) Deferred.doneUnsafe(gate, Effect.void);
+  };
+  return { asks, layer: Layer.merge(EvaluationServicesNone, layer), open };
+};
+
+describe("an override with nothing to end, and a question asked again at the wrong time", () => {
+  const tree = (atoms: ReturnType<typeof makeQadiAtoms>, probe: ReactElement): ReactElement => (
+    <QadiProvider atoms={atoms} subject={visitor}>
+      <Can policy={isEditor} pending="pending" fallback="denied">
+        allowed
+      </Can>
+      {probe}
+    </QadiProvider>
+  );
+  const keyOfEditor = (): string => {
+    const key = gateKeyOf(GatePolicy.Body({ policy: isEditor }), undefined);
+    return key._tag === "Some" ? key.value : "no key";
+  };
+
+  it("a leave and a reask with no override set tell no listener and change nothing", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    render(tree(atoms, <Probe />));
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+    const heard: Array<boolean> = [];
+    sandbox.subscribe(() => heard.push(sandbox.active()));
+
+    act(() => sandbox.leave());
+    act(() => sandbox.reask(keyOfEditor()));
+    await settle();
+    expect(heard).toEqual([]);
+    expect(sandbox.active()).toBe(false);
+  });
+
+  it("waits for a question that has no answer yet, and for one being asked again, before asking it once more", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    const gated = gatedAsks([1, 2]);
+    render(tree(atoms, <Probe />));
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+
+    act(() => sandbox.enter({ layer: gated.layer, subject: editor }));
+    await settle();
+    expect(gated.asks.count).toBe(1);
+    act(() => sandbox.reask(keyOfEditor()));
+    await settle();
+    expect(gated.asks.count).toBe(1);
+
+    // The first answer arrives, and only then is the question asked again: that ask is held.
+    act(() => gated.open(1));
+    await settle();
+    expect(gated.asks.count).toBe(2);
+
+    // Asked again while that ask is in flight: it waits for the answer, then asks once more.
+    act(() => sandbox.reask(keyOfEditor()));
+    await settle();
+    expect(gated.asks.count).toBe(2);
+    act(() => gated.open(2));
+    await settle();
+    expect(gated.asks.count).toBe(3);
+    expect(screen.getByText("allowed")).toBeDefined();
+  });
+});
+
+/** Shows what a render under it threw. */
+class Boundary extends Component<{ readonly children: ReactElement }, { readonly error: unknown }> {
+  override state: { readonly error: unknown } = { error: undefined };
+  static getDerivedStateFromError(error: unknown): { readonly error: unknown } {
+    return { error };
+  }
+  override render(): ReactElement {
+    return this.state.error === undefined ? this.props.children : <span>{`failed: ${String(this.state.error)}`}</span>;
+  }
+}
+
+describe("a suspending read under an override, by what the override answered", () => {
+  const Suspending = () => <span>{useDecisionSuspense(isEditor)._tag}</span>;
+  const suspended = (atoms: ReturnType<typeof makeQadiAtoms>, probe: ReactElement): ReactElement => (
+    <QadiProvider atoms={atoms} subject={visitor}>
+      <Boundary>
+        <Suspense fallback="loading">
+          <Suspending />
+        </Suspense>
+      </Boundary>
+      {probe}
+    </QadiProvider>
+  );
+
+  it("hands back a denial as the override decided it, where the host would have allowed", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    render(
+      <QadiProvider atoms={atoms} subject={editor}>
+        <Boundary>
+          <Suspense fallback="loading">
+            <Suspending />
+          </Suspense>
+        </Boundary>
+        <Probe />
+      </QadiProvider>,
+    );
+    await settle();
+    expect(screen.getByText("Allow")).toBeDefined();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+
+    act(() => sandbox.enter({ layer: EvaluationServicesNone, subject: makeSubject({ id: "sandbox-visitor" }) }));
+    await settle();
+    expect(screen.getByText("Deny")).toBeDefined();
+  });
+
+  it("throws what an override that could not decide failed with, as the host's read would", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    const failing = Layer.effect(
+      DecisionCache,
+      Effect.gen(function* () {
+        const inner = Context.get(yield* Layer.build(decisionCacheLayer()), DecisionCache);
+        return { ...inner, getOrCompute: () => Effect.die("the override failed") };
+      }),
+    );
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(suspended(atoms, <Probe />));
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+
+    act(() => sandbox.enter({ layer: Layer.merge(EvaluationServicesNone, failing), subject: editor }));
+    await settle();
+    quiet.mockRestore();
+    expect(screen.getByText("failed: the override failed")).toBeDefined();
+  });
+
+  it("suspends again while the override asks a question it already answered, and shows the new answer when it arrives", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    const gated = gatedAsks([2]);
+    render(suspended(atoms, <Probe />));
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+
+    act(() => sandbox.enter({ layer: gated.layer, subject: editor }));
+    await settle();
+    expect(screen.getByText("Allow")).toBeDefined();
+
+    const key = gateKeyOf(GatePolicy.Body({ policy: isEditor }), undefined);
+    act(() => sandbox.reask(key._tag === "Some" ? key.value : "no key"));
+    await settle();
+    expect(gated.asks.count).toBe(2);
+    expect(screen.queryByText("loading")).not.toBeNull();
+
+    act(() => gated.open(2));
+    await settle();
+    expect(screen.getByText("Allow")).toBeDefined();
+  });
+});
+

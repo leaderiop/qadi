@@ -2,7 +2,7 @@
  * Mutation testing for `@qadi/react`'s **decision read**, its **question
  * book**, its **hydration event projection**, its **hydration engine**, its **sweep
  * scheduler**, its **registry lease**, its **registry owner**, its **seed standing** and its
- * **subject atom**, and nothing else in that package.
+ * **subject atom**, its **sandbox slot** and its **sandboxed read**, and nothing else in that package.
  *
  * `stryker.config.mjs` keeps `@qadi/react` out of the core run because the
  * package is "a thin binding over `effect/reactivity` plus render code" — and
@@ -35,6 +35,12 @@
  * `InstrumentationPlan.ts` holds the provider's three instrumentation decisions, so a surviving mutant there is a
  * guard registering with instrumentation off, or an instrumentation signal told twice, never, or where its
  * situation does not exist; its covering test is `InstrumentationPlan.test.ts`.
+ * The sandbox slot is the one place the provider's sandbox override is built, swapped and ended, so a surviving mutant
+ * there is a sandbox answering from the host's registry, an override that outlives its end, or a listener told of
+ * a change after its registry is gone (ADR-QD-248, INV-QD-501); `SandboxRead.ts` is the one place a suspending read of a
+ * sandboxed question becomes a verdict, a throw or a wait, so a surviving mutant there is the host's answer shown inside
+ * the sandbox or a render suspended on a registry that is gone. Their covering tests are `SandboxSeam.test.tsx` and
+ * `SandboxSeed.test.tsx`; the off twin (`SandboxSeamOff.ts`) holds no logic and stays out.
  *
  * A separate configuration for the `vitest.dir` reason every per-package config
  * here gives: `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a
@@ -83,6 +89,8 @@ export default {
     "packages/react/src/SeedStanding.ts",
     "packages/react/src/SubjectAtom.ts",
     "packages/react/src/InstrumentationPlan.ts",
+    "packages/react/src/SandboxSeamLive.ts",
+    "packages/react/src/SandboxRead.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

@@ -4,7 +4,18 @@
  * page as it was.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { DECISIONS_ROUTE_PATH, EvaluationServicesNone, makeGateRegistry, makeSubject } from "@qadi/core";
+import {
+  AttributeResolver,
+  DECISIONS_ROUTE_PATH,
+  EvaluationServicesNone,
+  GatePolicy,
+  definePolicies,
+  gateKeyOf,
+  gte,
+  hasAttribute,
+  makeGateRegistry,
+  makeSubject,
+} from "@qadi/core";
 import type { GateRegistry } from "@qadi/core";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -343,3 +354,212 @@ describe("yourself", () => {
     }),
   );
 });
+
+/** A catalog whose one policy reads an attribute the subject lacks, so every evaluation reaches the attribute port. */
+const gatedCatalog = definePolicies({ gated: hasAttribute("clearance", gte(1)) });
+const gatedPage = Component.define({ name: "GatedPage", model: Schema.Number, message: Schema.Never }).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) =>
+    Can(h, {
+      props: { policy: gatedCatalog.ref("gated") },
+      view: ({ render }) =>
+        h.el("span").children(render({ allowed: () => "allowed", denied: () => "denied", pending: () => "…" }) ?? ""),
+    }),
+});
+const gatedKey = Option.getOrThrow(gateKeyOf(GatePolicy.Ref({ ref: gatedCatalog.ref("gated") }), undefined));
+
+/** The layer an entry is handed: every attribute read is one more `reads`, and answers 5. */
+const countingAttributes = (reads: { count: number }): Layer.Layer<AttributeResolver> =>
+  Layer.succeed(AttributeResolver, { resolve: () => Effect.sync(() => ((reads.count += 1), 5)) });
+
+const hostOver = (state: SubjectState, gates: GateRegistry, asked: Array<string> = []) =>
+  decisionLayer(gatedCatalog, { role: "client", evaluate: counting(asked), gates }).pipe(
+    Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
+    Layer.provideMerge(TestHost.layer()),
+  );
+
+describe("a question asked again under the sandbox", () => {
+  it.effect("is asked again once for the key that was asked, and never for a key nothing asked or an override that ended", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const reads = { count: 0 };
+      const asked: Array<string> = [];
+      yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(gatedPage, {});
+        yield* TestHost.settle;
+        const seam = yield* seamOf(gates);
+        yield* seam.enter({ layer: Layer.merge(EvaluationServicesNone, countingAttributes(reads)), subject: carol });
+        yield* TestHost.settle;
+        assert.strictEqual(root.text(), "allowed");
+        assert.strictEqual(reads.count, 1);
+
+        seam.reask("a key nothing asked");
+        yield* TestHost.settle;
+        yield* TestClock.adjust("20 millis");
+        yield* TestHost.settle;
+        assert.strictEqual(reads.count, 1);
+
+        seam.reask(gatedKey);
+        yield* TestHost.settle;
+        yield* TestClock.adjust("20 millis");
+        yield* TestHost.settle;
+        assert.strictEqual(reads.count, 2);
+        assert.strictEqual(root.text(), "allowed");
+
+        seam.leave();
+        yield* TestHost.settle;
+        const hostAsks = asked.length;
+        seam.reask(gatedKey);
+        yield* TestHost.settle;
+        yield* TestClock.adjust("20 millis");
+        yield* TestHost.settle;
+        assert.strictEqual(reads.count, 2);
+        assert.strictEqual(asked.length, hostAsks);
+      }).pipe(Effect.scoped, Effect.provide(hostOver(real, gates, asked)));
+    }),
+  );
+});
+
+describe("what ends an override, and who is told", () => {
+  /** An entry layer whose scope holds a finalizer that finishes a second later, counted once it has. */
+  const slowToClose = (closed: { count: number }): Layer.Layer<never> =>
+    Layer.effectDiscard(
+      Effect.addFinalizer(() => Effect.sleep("1 second").pipe(Effect.andThen(Effect.sync(() => void (closed.count += 1))))),
+    );
+
+  it.effect("closes the scope of an override a leave or another entry replaced, even when a finalizer takes time", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const closed = { count: 0 };
+      yield* Effect.gen(function* () {
+        const seam = yield* seamOf(gates);
+        yield* seam.enter({ layer: Layer.merge(EvaluationServicesNone, slowToClose(closed)), subject: carol });
+        seam.leave();
+        yield* TestClock.adjust("2 seconds");
+        assert.strictEqual(closed.count, 1);
+
+        yield* seam.enter({ layer: Layer.merge(EvaluationServicesNone, slowToClose(closed)), subject: carol });
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        yield* TestClock.adjust("2 seconds");
+        assert.strictEqual(closed.count, 2);
+      }).pipe(Effect.scoped, Effect.provide(localHost(real, gates)));
+    }),
+  );
+
+  it.effect("tells a listener of each change of the override and no one when there was none, and a listener removed hears nothing", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      yield* Effect.gen(function* () {
+        const seam = yield* seamOf(gates);
+        let heard = 0;
+        const off = seam.subscribe(() => {
+          heard += 1;
+        });
+        seam.leave();
+        assert.strictEqual(heard, 0);
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        assert.strictEqual(heard, 1);
+        off();
+        seam.leave();
+        assert.strictEqual(heard, 1);
+      }).pipe(Effect.scoped, Effect.provide(localHost(real, gates)));
+    }),
+  );
+
+  it.effect("a change of the real subject tells no one while no sandbox is set, and a new object under the same key ends nothing", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const again = yield* stateOf(dave);
+      const other = yield* stateOf(bob);
+      yield* Effect.gen(function* () {
+        const switchTo = (state: NonNullable<SubjectState>) =>
+          Effect.gen(function* () {
+            const root = yield* TestHost.mount(switchingPage(state), {});
+            yield* TestHost.settle;
+            root.send(Moves.Switched());
+            yield* TestHost.settle;
+          });
+        const seam = yield* seamOf(gates);
+        let heard = 0;
+        seam.subscribe(() => {
+          heard += 1;
+        });
+        yield* switchTo(other);
+        assert.strictEqual(heard, 0);
+        yield* switchTo(real);
+
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        assert.strictEqual(heard, 1);
+        yield* switchTo(again);
+        assert.strictEqual(heard, 1);
+        assert.isTrue(seam.active());
+        yield* switchTo(other);
+        assert.strictEqual(heard, 2);
+        assert.isFalse(seam.active());
+      }).pipe(Effect.scoped, Effect.provide(localHost(real, gates)));
+    }),
+  );
+
+  it.effect("closing the decision layer tells no one when no override was set", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const outer = Layer.mergeAll(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(real)] }), TestHost.layer());
+      const layerScope = yield* Scope.make();
+      yield* Layer.buildWithScope(
+        decisionLayer(catalog, { role: "client", evaluate: counting([]), gates }).pipe(Layer.provide(outer)),
+        layerScope,
+      );
+      const seam = yield* seamOf(gates);
+      let heard = 0;
+      seam.subscribe(() => {
+        heard += 1;
+      });
+      yield* Scope.close(layerScope, Exit.void);
+      assert.strictEqual(heard, 0);
+      assert.isUndefined(sandboxSeamOf(gates));
+    }).pipe(Effect.scoped),
+  );
+});
+
+describe("the key an entry is minted under", () => {
+  it.effect("is made from the bytes of the SecureRandom the layer was given", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const constant = SecureRandom.make((size) => new Uint8Array(size).fill(7));
+      const keys = yield* Effect.gen(function* () {
+        const seam = yield* seamOf(gates);
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        const first = (yield* currentSubjectState)?.key;
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        return [first, (yield* currentSubjectState)?.key];
+      }).pipe(Effect.scoped, Effect.provide(localHost(real, gates, [], Layer.succeed(SecureRandom.SecureRandom, constant))));
+      assert.isDefined(keys[0]);
+      assert.strictEqual(keys[0], keys[1]);
+    }),
+  );
+
+  it.effect("fails with SubjectRefused for a subject that cannot be encoded, and enters with no real subject at all", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const unencodable = makeSubject({ id: "erin", attributes: { reach: () => 1 } });
+      const seen = yield* Effect.gen(function* () {
+        const seam = yield* seamOf(gates);
+        const refused = yield* Effect.exit(seam.enter({ layer: EvaluationServicesNone, subject: unencodable }));
+        const failure = Exit.isFailure(refused) ? Option.getOrUndefined(Cause.findErrorOption(refused.cause)) : undefined;
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        return { reason: failure?.reason, active: seam.active(), key: (yield* currentSubjectState)?.key };
+      }).pipe(Effect.scoped, Effect.provide(localHost(undefined, gates)));
+      assert.strictEqual(seen.reason, "SubjectRefused");
+      assert.isTrue(seen.active);
+      assert.isDefined(seen.key);
+    }),
+  );
+});
+

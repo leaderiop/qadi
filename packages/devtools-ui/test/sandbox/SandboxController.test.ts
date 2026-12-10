@@ -13,6 +13,9 @@ import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
 import { GatePolicy, gateKeyOf, gte, hasAttribute, hasRole, makeSubject, permission, role } from "@qadi/core";
 import { CandidateSubject, Grant, Hold, PortFault, grantsOf, makeDockModel, sandboxText } from "@qadi/devtools";
+import * as Exit from "effect/Exit";
+import * as Scope from "effect/Scope";
+import type { CapturedAnswers } from "@qadi/devtools";
 import { makeSandboxController } from "../../src/sandbox/SandboxController.ts";
 import { askedIn, doc, lastEntry } from "../support/askedIn.ts";
 import { stubSeam } from "../support/stubSeam.ts";
@@ -383,3 +386,211 @@ describe("view-as", () => {
     }),
   );
 });
+
+describe("the snapshot a sandbox answers from", () => {
+  const captureA: CapturedAnswers = Object.create(null);
+  const captureB: CapturedAnswers = Object.create(null);
+
+  it.effect("is stamped when the dock first holds it, kept for the same capture, restamped for another and gone with fixtures", () =>
+    Effect.gen(function* () {
+      const { controller } = yield* controllerOver(stubSeam());
+      const heard: Array<unknown> = [];
+      controller.events((event) => heard.push(event._tag === "Switched" ? event.capturedAt : event._tag));
+      assert.deepStrictEqual(controller.state.getSnapshot(), { sandbox: undefined, capturedAt: undefined });
+
+      yield* TestClock.adjust("5 seconds");
+      yield* controller.start({ source: { _tag: "Snapshot", answers: captureA } });
+      assert.strictEqual(controller.state.getSnapshot().capturedAt, 5_000);
+
+      yield* TestClock.adjust("4 seconds");
+      yield* controller.setSource({ _tag: "Snapshot", answers: captureA });
+      assert.strictEqual(controller.state.getSnapshot().capturedAt, 5_000);
+      yield* controller.setSource({ _tag: "Snapshot", answers: captureB });
+      assert.strictEqual(controller.state.getSnapshot().capturedAt, 9_000);
+      yield* controller.setSource({ _tag: "Fixtures" });
+      assert.isUndefined(controller.state.getSnapshot().capturedAt);
+      assert.deepStrictEqual(heard, ["Started", 5_000, 9_000, undefined]);
+    }),
+  );
+
+  it.effect("starts on fixtures with no stamp, and a fixtures start stamps nothing a later snapshot reuses", () =>
+    Effect.gen(function* () {
+      const { controller } = yield* controllerOver(stubSeam());
+      yield* controller.start();
+      assert.isUndefined(controller.state.getSnapshot().capturedAt);
+      yield* TestClock.adjust("2 seconds");
+      yield* controller.setSource({ _tag: "Snapshot", answers: captureA });
+      assert.strictEqual(controller.state.getSnapshot().capturedAt, 2_000);
+    }),
+  );
+});
+
+describe("what the controller tells the announcer", () => {
+  it.effect("says each end once, nothing for a reset with no sandbox and nothing when the scope closes", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const model = yield* makeDockModel();
+      const scope = yield* Scope.make();
+      const controller = yield* makeSandboxController({ model, seam: stub.seam }).pipe(Scope.provide(scope));
+      const heard: Array<string> = [];
+      controller.events((event) => heard.push(event._tag));
+
+      assert.deepStrictEqual(yield* controller.reset(), done);
+      assert.deepStrictEqual(heard, []);
+      yield* controller.start();
+      assert.deepStrictEqual(yield* controller.reset(), done);
+      assert.deepStrictEqual(heard, ["Started", "Reset"]);
+
+      yield* controller.start();
+      yield* Scope.close(scope, Exit.void);
+      assert.deepStrictEqual(heard, ["Started", "Reset", "Started"]);
+      assert.isUndefined(controller.state.getSnapshot().sandbox);
+    }),
+  );
+
+  it.effect("says a command that was refused to no one, and a listener removed hears nothing more", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller } = yield* controllerOver(stub);
+      const heard: Array<unknown> = [];
+      const off = controller.events((event) => heard.push(event));
+      yield* controller.start();
+      assert.strictEqual(heard.length, 1);
+
+      stub.refuse("SubjectRefused");
+      yield* controller.setSubject(CandidateSubject.NoRole());
+      yield* controller.setSource({ _tag: "Fixtures" });
+      assert.strictEqual(heard.length, 1);
+      stub.refuse(undefined);
+
+      off();
+      yield* controller.setSubject(CandidateSubject.NoRole());
+      assert.strictEqual(heard.length, 1);
+    }),
+  );
+
+  it.effect("says a hold once it took, and a release only for a key that was held", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller } = yield* controllerOver(stub);
+      const heard: Array<unknown> = [];
+      controller.events((event) => heard.push(event));
+      yield* controller.start();
+      heard.length = 0;
+
+      const hold = Hold.Pending();
+      yield* controller.hold(editKey, hold);
+      assert.deepStrictEqual(heard, [{ _tag: "Held", key: editKey, hold }]);
+      heard.length = 0;
+      yield* controller.release("not-held");
+      assert.deepStrictEqual(heard, []);
+      yield* controller.release(editKey);
+      assert.deepStrictEqual(heard, [{ _tag: "Released", key: editKey }]);
+    }),
+  );
+
+  it.effect("keeps the sandbox on through the binding's own notices of a rebuild, and ends it when the binding ends it", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller } = yield* controllerOver(stub);
+      const heard: Array<string> = [];
+      controller.events((event) => heard.push(event._tag));
+      yield* controller.start();
+      yield* controller.setSource({ _tag: "Fixtures" });
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      assert.isDefined(controller.state.getSnapshot().sandbox);
+
+      stub.endByPage();
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      assert.isUndefined(controller.state.getSnapshot().sandbox);
+      assert.deepStrictEqual(heard, ["Started", "Switched", "Ended"]);
+    }),
+  );
+
+  it.effect("stops listening to the binding, the faults and the grants once the sandbox ends", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller, model } = yield* controllerOver(stub);
+      const heard: Array<string> = [];
+      controller.events((event) => heard.push(event._tag));
+      yield* controller.start();
+      yield* controller.reset();
+      const entered = stub.entries.length;
+
+      model.faults.arm("AttributeResolver", PortFault.Fail());
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      stub.endByPage();
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      assert.strictEqual(stub.entries.length, entered);
+      assert.deepStrictEqual(heard, ["Started", "Reset"]);
+    }),
+  );
+});
+
+describe("what an end leaves behind", () => {
+  it.effect("a hold on a key held in an earlier run is a hold again, and its first ask is rechecked again", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller } = yield* controllerOver(stub);
+      yield* controller.start();
+      yield* controller.setSubject(CandidateSubject.Role({ role: editorRole }));
+      yield* controller.hold(editKey, Hold.Rechecking());
+      assert.strictEqual((yield* askedIn(stub, editPolicy))._tag, "Allow");
+      assert.deepStrictEqual(stub.reasks, [editKey]);
+      yield* controller.reset();
+
+      yield* controller.start();
+      yield* controller.setSubject(CandidateSubject.Role({ role: editorRole }));
+      yield* controller.hold(editKey, Hold.Rechecking());
+      assert.strictEqual((yield* askedIn(stub, editPolicy))._tag, "Allow");
+      assert.deepStrictEqual(stub.reasks, [editKey, editKey]);
+
+      yield* controller.reset();
+      yield* controller.start();
+      yield* controller.setSubject(CandidateSubject.Role({ role: editorRole }));
+      yield* controller.hold(editKey, Hold.Pending());
+      const held = yield* Effect.forkChild(askedIn(stub, editPolicy));
+      yield* TestClock.adjust("1 hour");
+      assert.isUndefined(held.pollUnsafe(), "the earlier run's open latch answered a new hold");
+    }),
+  );
+
+  it.effect("a question already answered is rechecked when a Rechecking hold is placed after it", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const { controller } = yield* controllerOver(stub);
+      yield* controller.start();
+      yield* controller.setSubject(CandidateSubject.Role({ role: editorRole }));
+      assert.strictEqual((yield* askedIn(stub, editPolicy))._tag, "Allow");
+
+      yield* controller.hold(editKey, Hold.Rechecking());
+      assert.strictEqual((yield* askedIn(stub, editPolicy))._tag, "Allow");
+      assert.deepStrictEqual(stub.reasks, [editKey]);
+    }),
+  );
+});
+
+describe("yourself, read through the controller", () => {
+  it.effect("answers the binding's own subject, or says there is no binding", () =>
+    Effect.gen(function* () {
+      const own = makeSubject({ id: "page-user" });
+      const bound = yield* controllerOver(stubSeam(own));
+      assert.deepStrictEqual(bound.controller.yourself(), Result.succeed(own));
+      const bare = yield* controllerOver(undefined);
+      assert.deepStrictEqual(bare.controller.yourself(), Result.fail("NoBinding"));
+    }),
+  );
+
+  it.effect("a command that needs a started sandbox is refused NotStarted when there is no binding either", () =>
+    Effect.gen(function* () {
+      const bare = yield* controllerOver(undefined);
+      assert.deepStrictEqual(yield* bare.controller.decideAsYourself(), { _tag: "Refused", reason: "NotStarted" });
+      assert.deepStrictEqual(yield* bare.controller.reset(), done);
+    }),
+  );
+});
+
