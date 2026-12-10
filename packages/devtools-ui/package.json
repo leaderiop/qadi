@@ -36,6 +36,15 @@
       },
       "development": "./lib/effect-ui/TimeTravelLive.js",
       "default": "./lib/effect-ui/TimeTravelOff.js"
+    },
+    "#sandbox": {
+      "types": "./src/sandbox/SandboxOff.ts",
+      "bun": {
+        "development": "./src/sandbox/SandboxLive.ts",
+        "default": "./src/sandbox/SandboxOff.ts"
+      },
+      "development": "./lib/sandbox/SandboxLive.js",
+      "default": "./lib/sandbox/SandboxOff.js"
     }
   },
   "exports": {

@@ -13,6 +13,8 @@ export default defineConfig({
       "#mount": fileURLToPath(new URL("./src/mount/Eager.ts", import.meta.url)),
       // Likewise the real time-travel layer; the empty one is tested directly (`test/effect-ui/TimeTravel.test.ts`).
       "#timeTravel": fileURLToPath(new URL("./src/effect-ui/TimeTravelLive.ts", import.meta.url)),
+      // Likewise the live sandbox controller; the off one is tested directly (`test/sandbox/SandboxOff.test.ts`).
+      "#sandbox": fileURLToPath(new URL("./src/sandbox/SandboxLive.ts", import.meta.url)),
     },
   },
   test: {

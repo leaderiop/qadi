@@ -29,6 +29,8 @@
  *   3e. sentinel — no static closure of the island holds the renderer's sentinel, the one
  *                 dynamic import holds it once, and each condition resolves its own mount
  *   3f. on demand — the default-condition mount loads the dock after a 200 and after nothing else
+ *   3h. sandbox — the default conditions load the off sandbox controller alone, `development` the live one alone,
+ *                 and no static closure of the island holds the live controller's sentinel
  *   4. consumer — a TypeScript consumer type-checks against the shipped
  *                 `.d.ts` and then authorizes correctly when run
  *
@@ -1005,6 +1007,8 @@ try {
 // ---------------------------------------------------------------------------
 
 const SENTINEL = "qadi-dock-renderer";
+// The one value the live sandbox controller carries; the default conditions' closure must hold none (ADR-QD-248, T-126-14).
+const SANDBOX_SENTINEL = "qadi-sandbox-live";
 
 // shortcut: a regex tokenizer, not a parse; it keeps string and template literals whole and drops comments, which
 // holds for tsc's own output, and a regex literal holding a quote would end it early. Upgrade to a real parse then.
@@ -1046,9 +1050,11 @@ await import("./k.js");
     const packed = JSON.parse(readFileSync(join(island.target, "package.json"), "utf8"));
     const mountDefault = packed.imports?.["#mount"]?.default;
     const timeTravelDefault = packed.imports?.["#timeTravel"]?.default;
+    const sandboxDefault = packed.imports?.["#sandbox"]?.default;
     const entries = Object.values(packed.exports ?? {}).map((entry) => entry.import);
     if (typeof mountDefault !== "string") fail("@qadi/devtools-ui declares no `#mount` default target");
     else if (typeof timeTravelDefault !== "string") fail("@qadi/devtools-ui declares no `#timeTravel` default target");
+    else if (typeof sandboxDefault !== "string") fail("@qadi/devtools-ui declares no `#sandbox` default target");
     else if (entries.length === 0 || entries.some((entry) => typeof entry !== "string")) {
       fail("@qadi/devtools-ui declares an exports entry with no `import` file");
     } else {
@@ -1072,6 +1078,8 @@ await import("./k.js");
             if (specifier === "#mount") queue.push(rel(mountDefault));
             // `#timeTravel`'s default is the empty layer: the recorder is a development-only file no static chain reaches (ADR-QD-246).
             else if (specifier === "#timeTravel") queue.push(rel(timeTravelDefault));
+            // `#sandbox`'s default is the off module: the live controller is a development-only file no static chain reaches (ADR-QD-248).
+            else if (specifier === "#sandbox") queue.push(rel(sandboxDefault));
             else if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
             // Any other way into the island is one this walk does not follow, so a sentinel reached through it would pass.
             else if (specifier.startsWith("#") || specifier.startsWith("@qadi/devtools-ui")) {
@@ -1084,6 +1092,11 @@ await import("./k.js");
       const holders = (files) => [...files].filter((file) => withoutComments(readFileSync(join(island.target, file), "utf8")).includes(SENTINEL));
 
       const staticClosure = closureOf([...entries, mountDefault]);
+      for (const file of staticClosure) {
+        if (withoutComments(readFileSync(join(island.target, file), "utf8")).includes(SANDBOX_SENTINEL)) {
+          fail(`@qadi/devtools-ui/${file} holds the sandbox sentinel "${SANDBOX_SENTINEL}" and is in the static closure of an entry point, so a production bundle carries the live sandbox`);
+        }
+      }
       for (const file of holders(staticClosure)) {
         fail(`@qadi/devtools-ui/${file} holds the sentinel "${SENTINEL}" and is in the static closure of an entry point, so a bundle that never loads the dock still carries it`);
       }
@@ -1207,6 +1220,71 @@ try {
   }
 } catch (error) {
   fail(`resolving the packed time-travel layer under each condition failed:\n${why(error)}`);
+}
+
+// ---------------------------------------------------------------------------
+// Check 3h — the sandbox controller is the live module under `development` and the off module under every other
+// condition (ADR-QD-248, INV-QD-501, T-126-14).
+//
+// `#sandbox` is resolved by the packed `imports` map as `#timeTravel` is, and no `exports` entry reaches it, so the
+// probe sits inside the installed package, where a `#` specifier resolves, and builds the controller under each
+// condition in a child process of its own, behind a resolve hook that records which sandbox file was loaded. The
+// default conditions must load `SandboxOff.js` alone and give a controller that is marked off and refuses `start`;
+// `--conditions=development` must load `SandboxLive.js` alone and give the one marked with the sentinel. A production
+// bundle that carried the live controller would fail the first.
+// ---------------------------------------------------------------------------
+
+{
+  const island = installed.find((candidate) => candidate.name === "@qadi/devtools-ui");
+  if (island === undefined) fail("@qadi/devtools-ui is not packed, so the sandbox condition check has nothing to read");
+  else {
+    writeFileSync(
+      join(island.target, "probe-sandbox.mjs"),
+      `import { registerHooks } from "node:module";
+const seen = [];
+registerHooks({
+  resolve(specifier, context, next) {
+    const resolved = next(specifier, context);
+    seen.push(resolved.url);
+    return resolved;
+  },
+});
+const { sandboxController } = await import("#sandbox");
+const controller = sandboxController();
+console.log(
+  JSON.stringify({
+    build: controller.build,
+    start: controller.start(),
+    files: seen.filter((url) => url.includes("/@qadi/devtools-ui/lib/sandbox/")).map((url) => url.split("/").at(-1)),
+  }),
+);
+process.exit(0);
+`,
+    );
+    try {
+      const sandboxOf = (flags) =>
+        JSON.parse(
+          execFileSync("node", [...flags, "probe-sandbox.mjs"], { cwd: island.target, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS })
+            .trim()
+            .split("\n")
+            .at(-1) ?? "{}",
+        );
+      const off = sandboxOf([]);
+      const live = sandboxOf(["--conditions=development"]);
+      const loads = (probe) => (probe.files ?? []).join(", ");
+      if (loads(off) !== "SandboxOff.js" || off.build !== "off" || off.start?.reason !== "NotDevelopment") {
+        fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)} and start ${JSON.stringify(off.start)}, wanted SandboxOff.js alone, build "off" and a NotDevelopment refusal`);
+      }
+      if (loads(live) !== "SandboxLive.js" || live.build !== SANDBOX_SENTINEL || live.start?._tag !== "Done") {
+        fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)} and start ${JSON.stringify(live.start)}, wanted SandboxLive.js alone, build "${SANDBOX_SENTINEL}" and Done`);
+      }
+      if (loads(off) === "SandboxOff.js" && loads(live) === "SandboxLive.js" && off.build === "off" && live.build === SANDBOX_SENTINEL) {
+        console.log("sandbox: the default conditions load SandboxOff.js and refuse, --conditions=development loads SandboxLive.js and carries the sentinel");
+      }
+    } catch (error) {
+      fail(`resolving the packed sandbox controller under each condition failed:\n${why(error)}`);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
