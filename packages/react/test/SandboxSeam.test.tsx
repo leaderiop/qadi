@@ -708,3 +708,41 @@ describe("a seam kept past its provider", () => {
     expect(screen.getByText("allowed")).toBeDefined();
   });
 });
+
+describe("a suspending read under an override that answers late", () => {
+  const Suspending = () => <span>{useDecisionSuspense(isEditor)._tag}</span>;
+
+  it("evaluates once however many times React retries the render, and shows the answer when it lands", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    // The override's first ask is held, as a `Slow` fault holds a port: the render suspends and is retried while it waits.
+    const slow = gatedAsks([1]);
+    render(
+      <QadiProvider atoms={atoms} subject={visitor}>
+        <Suspense fallback="loading">
+          <Suspending />
+        </Suspense>
+        <Probe />
+      </QadiProvider>,
+    );
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+
+    act(() => sandbox.enter({ layer: slow.layer, subject: editor }));
+    // Several turns with the answer still held: each is a chance for a render to rebuild the question.
+    await settle();
+    await settle();
+    await settle();
+    expect(screen.queryByText("loading")).not.toBeNull();
+    expect(slow.asks.count).toBe(1);
+
+    await act(async () => {
+      slow.open(1);
+      await settle();
+      await settle();
+    });
+    expect(screen.getByText("Allow")).toBeDefined();
+    expect(slow.asks.count).toBe(1);
+  });
+});
