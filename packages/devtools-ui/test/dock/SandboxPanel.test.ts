@@ -12,6 +12,8 @@ import { politeLog } from "../support/politeLog.ts";
 import { openSandboxTab, startButton } from "../support/sandboxTab.ts";
 import { stubSeam } from "../support/stubSeam.ts";
 import { choose, found, optionsOf, pressAnother, sandboxNow, startSandbox, subjectSelect, viewAsDock } from "../support/subjectSelect.ts";
+import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { inAct } from "./act.ts";
 
 describe("the Sandbox tab, started from its own button", () => {
@@ -171,5 +173,30 @@ describe("a choice before a start", () => {
 
     expect(sandboxNow(dock)?.asYourself).toBe(true);
     expect(stub.entries[0]?.subject.id).toBe("u1");
+  });
+});
+
+describe("the Sandbox tab at the narrowest side dock (280px)", () => {
+  const rule = (selector: string) => declarationsOf(ISLAND_CSS, selector);
+
+  it("wraps its segments between buttons and never inside one, and its sections stack in a column", () => {
+    const segment = rule(".qd-sandbox-segment");
+    expect([segment.get("display"), segment.get("flex-wrap"), segment.get("gap")]).toEqual(["inline-flex", "wrap", "var(--qd-space-xs)"]);
+    expect(rule(".qd-sandbox-segment .qd-button").get("white-space")).toBe("nowrap");
+    expect([rule(".qd-sandbox").get("display"), rule(".qd-sandbox").get("flex-direction")]).toEqual(["flex", "column"]);
+    expect(rule(".qd-sandbox-section").get("flex-direction")).toBe("column");
+  });
+
+  it("wraps the subject label and select onto two lines and shrinks the select to the panel, so nothing passes the dock's right edge", () => {
+    const row = rule(".qd-sandbox-select");
+    expect([row.get("display"), row.get("flex-wrap"), row.get("min-width"), row.get("max-width")]).toEqual(["flex", "wrap", "0", "100%"]);
+    const select = rule(".qd-sandbox-select > .qd-input");
+    expect([select.get("flex"), select.get("min-width"), select.get("max-width"), select.get("text-overflow")]).toEqual(["1 1 16ch", "0", "100%", "ellipsis"]);
+  });
+
+  it("lets a long sentence, a held question and the detail line break by word, at a width of zero", () => {
+    expect(rule(".qd-sandbox p").get("overflow-wrap")).toBe("anywhere");
+    expect([rule(".qd-sandbox-detail").get("flex"), rule(".qd-sandbox-detail").get("min-width")]).toEqual(["1 1 32ch", "0"]);
+    expect(rule(".qd-sandbox-question").get("min-width")).toBe("0");
   });
 });

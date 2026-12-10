@@ -280,7 +280,7 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
           </p>
         )}
         {view.decide.select === undefined ? null : (
-          <label className="qd-access-field">
+          <label className="qd-sandbox-select">
             <span className="qd-muted qd-small">{view.decide.select.label}</span>
             <select
               className="qd-input"

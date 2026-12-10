@@ -337,6 +337,9 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-sandbox-detail { flex: 1 1 32ch; min-width: 0; }`,
   `.qd-sandbox-segment { display: inline-flex; flex-wrap: wrap; gap: var(--qd-space-xs); }`,
   `.qd-sandbox-segment .qd-button { white-space: nowrap; }`,
+  // The subject select: its label and the select wrap onto two lines at a narrow dock, and the select shrinks to the panel with an ellipsis.
+  `.qd-sandbox-select { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); min-width: 0; max-width: 100%; }`,
+  `.qd-sandbox-select > .qd-input { flex: 1 1 16ch; min-width: 0; max-width: 100%; text-overflow: ellipsis; }`,
   `.qd-sandbox-holds { margin: 0; padding: 0; list-style: none; }`,
   `.qd-sandbox-hold { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); }`,
   `.qd-sandbox-question { flex: 1 1 24ch; min-width: 0; overflow-wrap: anywhere; }`,

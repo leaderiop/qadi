@@ -12,6 +12,7 @@ import type { MountedDock } from "../support/mountDock.ts";
 import { politeLog } from "../support/politeLog.ts";
 import { stubSeam } from "../support/stubSeam.ts";
 import type { StubSeam } from "../support/stubSeam.ts";
+import { choose, pressAnother, startSandbox, subjectSelect, viewAsDock } from "../support/subjectSelect.ts";
 import { inAct } from "./act.ts";
 import { startButton } from "../support/sandboxTab.ts";
 
@@ -113,5 +114,51 @@ describe("the strip", () => {
 
     await inAct(() => stub.endByPage());
     expect(stripIds(dock)).not.toContain("sandbox");
+  });
+});
+
+describe("choosing another subject (rule F1)", () => {
+  it("keeps focus on the select after a switch the viewer made, and on the same element", async () => {
+    const { dock, stub } = await viewAsDock();
+    await startSandbox(dock);
+    await pressAnother(dock);
+    const select = subjectSelect(dock);
+    await inAct(() => select.focus());
+    expect(dock.root.activeElement).toBe(select);
+
+    await choose(dock, "a subject with no role");
+    await inAct(() => vi.waitFor(() => expect(stub.entries.length).toBe(2)));
+
+    expect(subjectSelect(dock)).toBe(select);
+    expect(dock.root.activeElement).toBe(select);
+  });
+
+  it("leaves a host input focused when the dock rebuilds the sandbox: the page's subject ended it and the dock started it again", async () => {
+    const { dock, stub } = await started();
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    input.focus();
+
+    await inAct(() => stub.endByPage());
+    await inAct(() => vi.waitFor(() => expect(dock.within.queryByRole("button", dockText.sandbox.start)).not.toBeNull()));
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.start()));
+    await inAct(() => vi.waitFor(() => expect(dock.within.queryByRole("button", dockText.sandbox.reset)).not.toBeNull()));
+
+    expect(stub.entries.length).toBe(2);
+    expect(document.activeElement).toBe(input);
+    input.remove();
+  });
+
+  it("leaves a host input focused through a switch made from outside the panel", async () => {
+    const { dock, stub } = await started();
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    input.focus();
+
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.setSubject(CandidateSubject.NoRole())));
+    await inAct(() => vi.waitFor(() => expect(stub.entries.length).toBe(2)));
+
+    expect(document.activeElement).toBe(input);
+    input.remove();
   });
 });
