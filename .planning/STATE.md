@@ -6,16 +6,16 @@ current_phase: 126
 current_phase_name: Exploring
 current_plan: 34
 status: executing
-stopped_at: Completed 126-38-PLAN.md
-last_updated: "2026-12-10T21:11:38.568Z"
+stopped_at: Completed 127-01-PLAN.md
+last_updated: "2026-12-10T23:12:44.677Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: e8648f69d7c03e012150bee1999d5b9c288a050d
+state_head: 36b2a339d18175a25f914f87ad25fae4e45c70a7
 progress:
   total_phases: 9
   completed_phases: 6
-  total_plans: 194
-  completed_plans: 194
+  total_plans: 232
+  completed_plans: 195
   percent: 67
 ---
 
@@ -1253,6 +1253,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P36 | 2h 30m | 3 tasks | 4 files |
 | Phase QD-126 P37 | 45 min | 3 tasks | 19 files |
 | Phase 126 P38 | 16 min | 3 tasks | 11 files |
+| Phase 127 P01 | 19 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2406,6 +2407,8 @@ Progress: [███████░░░] 67%
 - [Phase 126]: 126-36: the final gate ran stepwise (pnpm example replaced by the three example checks, Next e2e from the throwaway 3299/3298 copy); every step, the surface compare (74 = expected lines) and the orchestrator's mutation run passed
 - [Phase QD-126]: Plan 37: port-fault arming is a closed FaultArming member of the #sandbox-resolved controller (Armable from the live module, Refused NotDevelopment from the off module); the headless @qadi/devtools FaultsSession has no build condition and refuses nothing
 - [Phase 126]: 126-38: port faults are development-only, proven in a browser in each example and recorded in the spec as CCR-QD-571 (autonomous decision, not an owner approval)
+- [Phase 127]: ADR-QD-249 and ADR-QD-250 written; Config.Redacted (capital R) is the installed spelling; ADR-QD-250 amends ADR-QD-049 and reads ADR-QD-099
+- [Phase 127]: CCR ledger: ccr-adrs 572, ccr-behaviors 573, ccr-server 574, ccr-surface 575, ccr-claims 576, ccr-joins 577; only 572 is registered in spec/README.md
 
 ### Pending Todos
 
@@ -2538,8 +2541,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T21:11:36.343Z
-Stopped at: Completed 126-38-PLAN.md
+Last session: 2026-12-10T23:12:40.280Z
+Stopped at: Completed 127-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
