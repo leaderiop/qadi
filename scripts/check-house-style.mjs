@@ -109,6 +109,15 @@
  * `document.write` or `document.writeln` call. A comment or any other string names nothing. It fails when its walk finds no
  * file or its scan cannot run, and carries planted self-tests in both directions (INV-QD-478).
  *
+ * **`dock-panel-words`** reads the syntax tree of each file in its closed `PANEL_WORDS_FILES` list, today the Access panel
+ * (`scripts/lib/panel-words-scan.mjs`), and refuses an ASCII letter in JSX text, in a string or template that is a JSX child
+ * (directly or as a branch of a conditional or logical expression), and in the string value of `aria-label`,
+ * `aria-description`, `title`, `placeholder`, `alt` or `label`, so a panel's English words live in `@qadi/devtools`' text modules
+ * and the panel paints them as text nodes (ADR-QD-248 section i., INV-QD-478). Punctuation and glyphs are not words. A listed file
+ * that is missing is `[dock-panel-words-missing]`, a scan that cannot run is `[dock-panel-words-scan]`, and every run plants one
+ * violation per form and one accepted form each, failing `[dock-panel-words-self-test]` when the reading disagrees with a plant.
+ * A new panel joins the list in the plan that builds it.
+ *
  * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
  * `HydrationCounts.ts` (its one `EXEMPTIONS` entry) may name core's five hydration counters, which
  * it writes to the default registry the dock reads, so an on-fiber write cannot detach the reader
@@ -5227,6 +5236,92 @@ const rendererSinkPlants = [
     console.error(
       `scripts/lib/renderer-sink-scan.mjs  [devtools-ui-renderer-scan] could not read the renderer's ` +
         `names with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-248 section i. / INV-QD-478 — a dock panel writes no English word. Every label, sentence and card of a new
+// panel is `@qadi/devtools`' (`dockText` and the `*Text` modules), which the CLI and an MCP server read too, so a panel
+// that wrote a word itself would be a second wording nothing tests. Each file of the closed `PANEL_WORDS_FILES` list is read
+// from the syntax tree (`scripts/lib/panel-words-scan.mjs`); every run plants one violation per form and one accepted form
+// each, and a planted violation the reading does not refuse fails the gate.
+// ---------------------------------------------------------------------------
+const PANEL_WORDS_SCAN = join(ROOT, "scripts", "lib", "panel-words-scan.mjs");
+const PANEL_WORDS_FILES = [`${DEVTOOLS_UI_SRC}dock/panels/AccessPanel.tsx`];
+const PANEL_WORDS_PLANT = `${DEVTOOLS_UI_SRC}dock/panels/P.tsx`;
+const panelWordsPlants = [
+  { what: "JSX text", text: "export const v = <p>Planted words</p>;\n", forms: ["JSX text"] },
+  { what: "string-literal JSX child", text: 'export const v = <p>{"Planted"}</p>;\n', forms: ["string child"] },
+  { what: "template-literal JSX child", text: "export const v = <p>{`Planted`}</p>;\n", forms: ["string child"] },
+  { what: "template with a substitution as a JSX child", text: "export const v = <p>{`Planted ${n}`}</p>;\n", forms: ["string child"] },
+  { what: "string in a conditional JSX child", text: 'export const v = <p>{open ? "Hide" : label}</p>;\n', forms: ["string child"] },
+  { what: "string in a logical JSX child", text: 'export const v = <p>{open && "Open"}</p>;\n', forms: ["string child"] },
+  { what: "`aria-label` string", text: 'export const v = <p aria-label="Planted" />;\n', forms: ["`aria-label`"] },
+  { what: "`aria-description` string", text: 'export const v = <p aria-description="Planted" />;\n', forms: ["`aria-description`"] },
+  { what: "`title` string", text: 'export const v = <p title="Planted" />;\n', forms: ["`title`"] },
+  { what: "`placeholder` string", text: 'export const v = <input placeholder="Planted" />;\n', forms: ["`placeholder`"] },
+  { what: "`alt` string", text: 'export const v = <img alt="Planted" />;\n', forms: ["`alt`"] },
+  { what: "`label` string", text: 'export const v = <option label="Planted" />;\n', forms: ["`label`"] },
+  { what: "`title` expression holding a string", text: 'export const v = <p title={"Planted"} />;\n', forms: ["`title`"] },
+  { what: "an expression child, a class name, a data attribute and punctuation", text: 'export const v = <p className="qd-card" data-label="Planted" title={words.title}>{words.body} · ›</p>;\n', forms: [] },
+  { what: "glyphs, whitespace and a non-word attribute", text: 'export const v = <div id="access" role="tabpanel"> ✓ <b>{n}</b> </div>;\n', forms: [] },
+  { what: "a string outside any JSX child or attribute", text: 'const name = "Planted"; export const v = <p>{name}</p>;\n', forms: [] },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "dock-panel-words-"));
+  try {
+    const present = [];
+    for (const rel of PANEL_WORDS_FILES) {
+      if (existsSync(join(ROOT, rel))) present.push(rel);
+      else {
+        failures += 1;
+        console.error(`${rel}  [dock-panel-words-missing] the rule lists a panel that does not exist.`);
+      }
+    }
+    const judged = [
+      ...present.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...panelWordsPlants.map(({ text }) => ({ rel: PANEL_WORDS_PLANT, text })),
+    ];
+    const names = judged.map((_, i) => `f${i}.tsx`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(PANEL_WORDS_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    present.forEach((rel, i) => {
+      for (const { line, form } of parsed[i]) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [dock-panel-words] a ${form} writes an English word in a dock panel: the words are ` +
+            `\`@qadi/devtools\`' text modules, which the panel paints as text nodes (INV-QD-478, AGENTS.md section 13b).`,
+        );
+      }
+    });
+    panelWordsPlants.forEach((plant, j) => {
+      const forms = parsed[present.length + j].map(({ form }) => form);
+      if (JSON.stringify(forms) !== JSON.stringify(plant.forms)) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [dock-panel-words-self-test] the syntax-tree reading found ` +
+            `${JSON.stringify(forms)} in a planted ${plant.what}, expected ${JSON.stringify(plant.forms)}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/panel-words-scan.mjs  [dock-panel-words-scan] could not read the panels' words ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
   } finally {
