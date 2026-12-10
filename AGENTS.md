@@ -1040,11 +1040,15 @@ state-management layer of its own. The rules that keep it that way:
   This section previously read as forbidding it, and `@qadi/devtools`'s React
   panel said so on screen: *"an instance registry would breach AGENTS.md §13
   twice over."* It would not, and the two rules it was said to breach are both
-  still intact. Decisions are still not in React state, and the React glue in
-  `QadiProvider.tsx` is `@effect/atom-react`'s `useAtomValue` (CCR-QD-150), not
-  a hand-rolled subscription of its own — core's `makeGateRegistry` exposes its own,
-  separate `subscribe`/`instances` pair for exactly the instance-registry
-  purpose this bullet describes.
+  still intact. Decisions are still not in React state, and the React glue that
+  reads a decision is `@effect/atom-react`'s `useAtomValue` (CCR-QD-150). The package
+  does subscribe to external stores with `useSyncExternalStore`, and says so plainly:
+  `QadiProvider.tsx` reads the sandbox slot (the override it holds), `useGate.ts`'s
+  `useRegistryValue` reads one atom of the override's own registry (which `useAtomValue`
+  cannot, because it reads the context's), and `useGateInstances` reads core's gate
+  registry, whose `makeGateRegistry` exposes its own separate `subscribe`/`instances`
+  pair for exactly the instance-registry purpose this bullet describes. Each is a read
+  of a store that holds no verdict of its own; a decision stays in an atom.
 
   The wording this bullet once had, and two corrections to it: `spec/process/house-rules-evidence.md` §5.
   The sentence it once had about module-scope state, and why it changed:
@@ -1116,9 +1120,9 @@ Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-
   no slot) elsewhere; `decisionLayer({ gates })` in a client role registers the seam for its registry in a module-scope `const`
   `WeakMap` keyed by the registry, so no module holds state of its own (§6's `MODULE_STATE_BUDGET` is untouched). Entering a sandbox
   mints a per-activation HMAC subject key (`SecureRandom`, `@stability unstable` at effect 4.2.0), puts an override service in front of the
-  fetcher and never calls `SetSubject`, so the host's real subject and its server round trips are untouched. The seam is the React one
+  fetcher and never calls `SetSubject`, so the host's real subject and its server round trips are untouched: `QadiSubject` stays the page's real subject for the whole sandbox, and only the binding's own entries read the sandbox's key, through `qadiAsking` (`qadiReads` lists both; the readers take `qadiAsking`). The seam is the React one
   plus `owns(key)`, whether the seam minted that key for any override in its layer's life; `yourself` answers `KeyOnly` for a page that knows its subject by key only,
-  and `enter` fails with `SandboxKeyUnavailable` when no key can be minted (ADR-QD-248, BEH-QD-1034, BEH-QD-1035, INV-QD-503).
+  and `enter` fails with `SandboxKeyUnavailable` when no key can be minted, a development page over plain `http` on a LAN address included, since the mint needs Web Crypto's secure context (ADR-QD-248, BEH-QD-1034, BEH-QD-1035, INV-QD-503).
 - **Hydration is counted in one module.** `HydrationCounts.ts` is the only file in `packages/effect-ui/src` that names one of core's five
   hydration counters, and it writes them off-fiber into the default registry, where `@qadi/devtools`' `hydrationActivity` reads
   (ADR-QD-052, ADR-QD-240). A refused page state is a hydration drop through `PageState.ts`'s one closed `dropReasonOf` table, so a

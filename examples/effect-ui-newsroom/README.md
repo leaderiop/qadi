@@ -115,9 +115,9 @@ puts the dock on it once the browser has committed the element. A mount never ru
 served markup and the markup the browser adopts are identical: the dock adds no client-only element and
 cannot break adoption. The browser entry holds the mount's args (`src/client/devtools.ts`) before the app
 starts; a server render and the in-process tests hold none, so no dock starts there. `url` is the literal
-`"/"` (the routes are at the root, and the island trims the trailing `/`), `subjectKey` is the page's real subject
-key, read from the `qadi_subject` cookie (never from the shared subject value, which a devtools sandbox replaces with
-its own key), so a subject switch reconfigures the dock, and the Guards tab's questions are derived from
+`"/"` (the routes are at the root, and the island trims the trailing `/`), `subjectKey` is the key of the shared
+subject value the component reads (`h.reads.qadiSubject.key`), which is the page's real subject for the whole of a devtools
+sandbox (the binding's own entries read a sandbox-first value of their own, `qadiAsking`), so a subject switch reconfigures the dock, and the Guards tab's questions are derived from
 `gates` and `catalog` by the wrapper.
 
 - **`deployment` from `NODE_ENV`.** The server reads `NODE_ENV` through `Config` (default `development`):
@@ -208,7 +208,9 @@ its own key), so a subject switch reconfigures the dock, and the Guards tab's qu
   subject), so `Yourself`, which needs the subject's grants, is refused with its reason and every sandbox here chooses a
   subject (`any subject holding role editor`, and the like). An Effect UI `Can` registers no element, so the lens has
   nothing to point at and a hold is pressed on the Sandbox tab's held-question rows, which run the same command as the
-  lens popover's `Hold Pending`.
+  lens popover's `Hold Pending`. The sandbox's key is made with Web Crypto, which a browser offers only in a secure
+  context: over `https` or on `localhost`, so a development page opened on a LAN address over plain `http` is refused
+  with `KeyNotMinted` and the tab says so.
 
 Open the dock with `Alt+Shift+Q`, or from its pill once it has loaded.
 

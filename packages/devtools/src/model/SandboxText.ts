@@ -108,7 +108,8 @@ export const sandboxText: SandboxText = {
     startRefusedNoChoice: "Choose a subject to decide as.",
     startRefusedNoBinding: "This page gave the dock no sandbox to enter: its guards are not wired to the dock.",
     subjectRefused: "The page refused this subject: it holds an attribute the sandbox's key cannot carry, or it is too large.",
-    keyNotMinted: "The page could not make a sandbox key, so the sandbox did not start.",
+    keyNotMinted:
+      "The page could not make a sandbox key, so the sandbox did not start. An Effect UI page makes it with Web Crypto, which a browser offers only over https or on localhost.",
     directoryNotGranted: "Directory subjects need the who-can permission, which this viewer does not hold.",
     onHeading: "Sandbox on: this page is decided by devtools.",
     onDetail: (sandbox, capturedAt) => `As ${subjectPhraseOf(sandbox)}, on ${sourceOf(sandbox.source, capturedAt)}${extrasOf(sandbox)}`,

@@ -117,7 +117,10 @@ describe("the tab", () => {
     const { startRefusedNoBinding, subjectRefused, keyNotMinted } = sandboxText.tab;
     assert.strictEqual(startRefusedNoBinding, "This page gave the dock no sandbox to enter: its guards are not wired to the dock.");
     assert.strictEqual(subjectRefused, "The page refused this subject: it holds an attribute the sandbox's key cannot carry, or it is too large.");
-    assert.strictEqual(keyNotMinted, "The page could not make a sandbox key, so the sandbox did not start.");
+    assert.strictEqual(
+      keyNotMinted,
+      "The page could not make a sandbox key, so the sandbox did not start. An Effect UI page makes it with Web Crypto, which a browser offers only over https or on localhost.",
+    );
   });
 
   it("says the on heading and detail, the yourself lines and the source notes", () => {

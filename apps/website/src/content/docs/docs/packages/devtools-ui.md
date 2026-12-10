@@ -389,14 +389,14 @@ the sealed environment, which writes no sink, cache, metric, span or log line of
 
 **Access** sits between `Pins` and `Sandbox`. With no policy to ask about (the catalogue names none and the Simulator holds none) it is one
 card that says so and names its fix. Otherwise it has a **Matrix** view: candidate subjects (the declared roles, no role, subjects the viewer
-types and pinned subjects) against actions on a resource, each cell one closed state, and a result that says what it was measured under (the
-source, the faults, the clock) and is marked stale when that changes. A cell opens the explanation it holds. Under the who-can grant it also
+types and, under the who-can grant, directory subjects; pinned subjects are offered by the Sandbox tab's subject select only) against actions on a resource, each cell one closed state, and a result that says what it was measured under (the
+source, the faults, the clock) and is marked stale when that changes. A cell opens the explanation it holds, and **Open in Simulator** hands the Simulator the cell's own snapshot, so the re-run answers from what the cell was measured on. A stopped run draws the whole grid: the cells it never reached read as not run, with no verdict and nothing to open, and the partial line stays. Under the who-can grant it also
 has a **Who can** view: the same question, answered as three lists (allowed, denied, could not be answered) among the candidates asked, never as
 a total.
 
 Who-can lists the subjects a policy admits, which is an enumeration oracle, so it is behind its own permission: the dock reads
 `@qadi/http`'s `GET /__who-can` for an exact `204` and offers the view, and the host's `subjects` directory, only then, and a withdrawn
-grant clears what it allowed. The matrix and who-can run in production under their grants, because they are sealed reads.
+grant clears what it allowed. A row's **Stop verifying** stops the verification it started. The matrix and who-can run in production under their grants, because they are sealed reads.
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -441,8 +441,12 @@ layer's (`@qadi/effect-ui`, an optional peer of this package), registered by `de
 question with the host mounted, so leaving the sandbox asks the host nothing again, and the host's own subject and `SetSubject` are never written.
 
 Two hosts differ. A React page holds its subject, so `Yourself` works and a hold can be pressed from the lens popover. An Effect UI page
-holds its subject as a key only, so `Yourself` is refused (`KeyOnly`) and its gates register no element: start as a declared role and
-press a hold from the Sandbox tab's held-question rows.
+that holds its subject as a key only (as the newsroom does) is refused `Yourself` (`KeyOnly`), while one whose shared subject value carries
+the full subject can start as itself; its gates register no element either way, so start as a declared role and press a hold from the
+Sandbox tab's held-question rows.
+
+An Effect UI sandbox makes its key with Web Crypto, which a browser offers only in a secure context (`https` or `localhost`): a development page
+opened on a LAN address over plain `http` is refused with `KeyNotMinted`, and the Sandbox tab says so. A React page mints no key.
 
 ## Pausing an Effect UI page
 
