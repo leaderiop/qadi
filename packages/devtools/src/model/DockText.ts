@@ -212,6 +212,11 @@ export interface DockText {
       /** The role toggle for the subjects that hold no role. */
       readonly noRole: string;
       readonly typedSubjects: string;
+      /** A typed subject's card: its heading and the label of its id field. */
+      readonly subjectHeading: string;
+      readonly subjectId: string;
+      /** `Remove {name}`, the accessible name of a chip's remove button. */
+      readonly removeItem: (name: string) => string;
       readonly addSubject: string;
       readonly addSimulatorSubject: string;
       readonly removeSubject: string;
@@ -424,6 +429,9 @@ export const dockText: DockText = {
       declaredRoles: "Declared roles",
       noRole: "no role",
       typedSubjects: "typed subjects",
+      subjectHeading: "subject",
+      subjectId: "id",
+      removeItem: (name) => `Remove ${name}`,
       addSubject: "Add subject",
       addSimulatorSubject: "Add the Simulator's subject",
       removeSubject: "Remove subject",

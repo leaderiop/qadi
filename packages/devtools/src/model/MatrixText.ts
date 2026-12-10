@@ -28,6 +28,11 @@ export interface MatrixText {
   /** The muted tag after a directory candidate whose id the log holds: a link of identity, never evidence. */
   readonly seenInLog: string;
   /**
+   * `Matrix for {policy} on {resources}`, the question read back in the toolbar: up to three resources by their ids, then
+   * `and {n} more`, and no `on` clause while no resource is named.
+   */
+  readonly question: (asked: { readonly policy: string; readonly resources: ReadonlyArray<Resource> }) => string;
+  /**
    * `Measured under: {source}, {faults}.`, ending `, with directory subjects` when directory candidates were asked.
    * Who-can reuses it. A time reads in the page's zone.
    */
@@ -261,9 +266,18 @@ const planOf = (plan: ReadyPlan, { source, chosen, withDirectory }: PlanAbout): 
     }),
   );
 
+/** The resources of a question line: three ids at most, then how many more. */
+const QUESTION_RESOURCES = 3;
+
+const resourcesOf = (resources: ReadonlyArray<Resource>): string =>
+  resources.length <= QUESTION_RESOURCES
+    ? joined(resources.map(resourceLabel))
+    : `${resources.slice(0, QUESTION_RESOURCES).map(resourceLabel).join(", ")} and ${(resources.length - QUESTION_RESOURCES).toLocaleString("en-US")} more`;
+
 export const matrixText: MatrixText = {
   candidate,
   seenInLog: "seen in the log",
+  question: ({ policy, resources }) => `Matrix for ${policy}${resources.length === 0 ? "" : ` on ${resourcesOf(resources)}`}`,
   measuredUnder: ({ source, ranAt, withDirectory }) =>
     `Measured under: ${sourceClause(source, ranAt)}, no faults${withDirectory ? ", with directory subjects" : ""}.`,
   summary: ({ entries }) => {

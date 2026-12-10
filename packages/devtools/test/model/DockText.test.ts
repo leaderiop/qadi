@@ -222,6 +222,7 @@ describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", 
       "Observed resources",
     ]);
     expect([form.loadDirectory(false), form.loadDirectory(true)]).toEqual(["Load directory subjects", "Reload directory subjects"]);
+    expect([form.subjectHeading, form.subjectId, form.removeItem("read")]).toEqual(["subject", "id", "Remove read"]);
   });
 
   it("the source line and the fault summary name what they will do", () => {

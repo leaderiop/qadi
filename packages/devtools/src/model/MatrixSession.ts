@@ -43,6 +43,7 @@ import type { ReadableStore } from "./ExternalStore.ts";
 import type { Grants } from "./Grants.ts";
 import { accessMatrix, matrixPlan, measuredSourceOf } from "./Matrix.ts";
 import type { MatrixEntry, MatrixPlan, MatrixQuestion, MatrixResult } from "./Matrix.ts";
+import type { PlanAbout } from "./MatrixText.ts";
 import { MeasuredSource, catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 import type { PolicyChoice } from "./SeededChoice.ts";
@@ -102,14 +103,42 @@ export interface MatrixSourceView {
   readonly capturedAt: number | undefined;
 }
 
+/**
+ * One subject the viewer can switch on or off: the key `MatrixDraft.off` holds for it, and whether it is asked.
+ *
+ * The directory's subjects are not choices: the directory is one toggle of its own (`MatrixDraft.directory`).
+ */
+export interface CandidateChoice {
+  readonly key: string;
+  readonly candidate: CandidateSubject;
+  readonly on: boolean;
+}
+
+/**
+ * What the question form offers, read from the catalogue and the Simulator so a view lists and never derives.
+ *
+ * `policies` is the catalogue's names in declaration order. `inline` is the Simulator's policy when the catalogue declares
+ * no equal one: the form's inline option, which names a body and not a name. `choices` are the catalogue's roles, no role
+ * and the typed subjects, each with its switch.
+ */
+export interface MatrixForm {
+  readonly policies: ReadonlyArray<string>;
+  readonly inline: Policy | undefined;
+  readonly choices: ReadonlyArray<CandidateChoice>;
+}
+
 /** Everything a view reads, one value that changes only when something it holds did. */
 export interface MatrixSnapshot {
   readonly draft: MatrixDraft;
   /** The policy the draft names, resolved; `undefined` when there is none to ask about. */
   readonly policy: Policy | undefined;
   readonly candidates: CandidateSet;
+  /** What the question form lists: the policies, the Simulator's inline one and every switchable candidate. */
+  readonly form: MatrixForm;
   /** What a run would cost, or why it will not run; `undefined` while there is no policy. */
   readonly plan: MatrixPlan | undefined;
+  /** What the plan's sentence says besides the counts: the source the next run uses, whether the viewer chose it, and the directory. */
+  readonly about: PlanAbout;
   readonly source: MatrixSourceView;
   /**
    * What the dock knows of the host's directory: `NotLoaded` whenever the who-can grant is not held, and `NoDirectory`
@@ -204,6 +233,8 @@ interface Key {
   readonly catalogue: Catalogue | undefined;
   /** The policy the draft names now: keyed resolved, so a Simulator edit that changes nothing it reads recomputes nothing. */
   readonly policy: Policy | undefined;
+  /** The Simulator's policy, which the form offers as its inline option: a Simulator edit that moves it recomputes the form. */
+  readonly simulatorPolicy: Policy | undefined;
   readonly grants: Grants;
   readonly ports: EvaluationPortsLayer | undefined;
   /** Whether the host gave a subject directory: what separates "not loaded" from "there is none". */
@@ -248,6 +279,19 @@ const questionOf = (
   candidates: ReadonlyArray<CandidateSubject>,
   source: MatrixQuestion["source"],
 ): MatrixQuestion => ({ policy, candidates, actions: draft.actions, resources: draft.resources, source });
+
+/** What the form lists for a draft: see {@link MatrixForm}. */
+const formOf = (draft: MatrixDraft, catalogue: Catalogue | undefined, simulator: Policy | undefined): MatrixForm => {
+  const declared = Object.values(catalogue?.policies ?? {});
+  return {
+    policies: Object.keys(catalogue?.policies ?? {}),
+    inline: simulator !== undefined && !declared.some((policy) => Equal.equals(policy, simulator)) ? simulator : undefined,
+    choices: candidatesOf({ catalogue, typed: draft.typed, directory: undefined, seen: undefined }).candidates.map((candidate) => {
+      const key = candidateKeyOf(candidate);
+      return { key, candidate, on: !draft.off.includes(key) };
+    }),
+  };
+};
 
 /**
  * The key a candidate is switched off by: its tag and its subject's id, so a typed and a directory subject sharing an id
@@ -402,6 +446,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
       flow,
       catalogue: held.catalogue,
       policy: policyOfDraft(draft, held.catalogue, simulatorPolicy()),
+      simulatorPolicy: simulatorPolicy(),
       grants: deps.grants.getSnapshot(),
       ports: held.ports,
       subjectsGiven: held.subjects !== undefined,
@@ -421,7 +466,9 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
         draft: key.draft,
         policy: key.policy,
         candidates,
+        form: formOf(key.draft, key.catalogue, key.simulatorPolicy),
         plan: question === undefined ? undefined : matrixPlan(question),
+        about: { source: measuredSourceOfView(view, false), chosen: view.choice !== undefined, withDirectory: holdsDirectory(candidates.candidates) },
         source: view,
         // Under the grant, a host that gave no directory has none to load, and the sentence says so before any press.
         directory:

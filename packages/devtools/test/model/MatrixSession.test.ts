@@ -12,7 +12,7 @@ import { CANDIDATE_BOUND, CandidateSubject } from "../../src/model/Candidates.ts
 import type { SubjectDirectory } from "../../src/model/Candidates.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { Grant } from "../../src/model/Grants.ts";
-import { candidateKeyOf } from "../../src/model/MatrixSession.ts";
+import { EMPTY_DRAFT, candidateKeyOf } from "../../src/model/MatrixSession.ts";
 import type { MatrixDraft, MatrixState } from "../../src/model/MatrixSession.ts";
 import { matrixText } from "../../src/model/MatrixText.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
@@ -422,6 +422,60 @@ describe("a stopped run", () => {
       const snapshot = model.matrix.getSnapshot();
       model.matrix.stop();
       assert.strictEqual(model.matrix.getSnapshot(), snapshot);
+    }),
+  );
+});
+
+describe("what the question form offers", () => {
+  it.effect("MS16 lists the catalogue's names, its roles and no role with their switches, and the Simulator's policy only when no name stands for it", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: editCatalogue });
+      const { form } = model.matrix.getSnapshot();
+      assert.deepStrictEqual(form.policies, ["docsEdit"]);
+      assert.deepStrictEqual(
+        form.choices.map(({ candidate, on }) => [matrixText.candidate(candidate), on]),
+        [["any subject holding role editor", true], ["any subject holding role reader", true], ["a subject with no role", true]],
+      );
+      // A catalogue policy the Simulator holds is already a name; it is no second, inline option.
+      model.simulation.choosePolicy(editCatalogue.policies?.["docsEdit"] ?? needsClearance);
+      assert.isUndefined(model.matrix.getSnapshot().form.inline);
+
+      model.simulation.choosePolicy(needsClearance);
+      assert.strictEqual(model.matrix.getSnapshot().form.inline, needsClearance);
+    }),
+  );
+
+  it.effect("MS17 a switch is the draft's own off key, a typed subject joins the choices, and a draft that moves nothing keeps the form", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: editCatalogue });
+      const [first] = model.matrix.getSnapshot().form.choices;
+      if (first === undefined) throw new Error("the catalogue's role is a choice");
+      model.matrix.setQuestion({ ...EMPTY_DRAFT, off: [first.key], typed: [alice] });
+
+      const { form } = model.matrix.getSnapshot();
+      assert.deepStrictEqual(
+        form.choices.map(({ key, on }) => [key, on]),
+        [[first.key, false], [candidateKeyOf(form.choices[1]?.candidate ?? first.candidate), true], [candidateKeyOf(form.choices[2]?.candidate ?? first.candidate), true], ["Typed:alice", true]],
+      );
+      // The directory's subjects are one toggle of their own, never a choice.
+      assert.isTrue(form.choices.every(({ candidate }) => candidate._tag !== "Directory"));
+    }),
+  );
+
+  it.effect("MS18 states what the plan says besides the counts: the source the next run uses, whether the viewer chose it, and the directory", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: editCatalogue });
+      assert.deepStrictEqual(model.matrix.getSnapshot().about, { source: { _tag: "Fixtures" }, chosen: false, withDirectory: false });
+
+      model.matrix.chooseSource("Fixtures");
+      assert.isTrue(model.matrix.getSnapshot().about.chosen);
+
+      // A directory subject among the candidates is stated as real data about real subjects.
+      const directory = directoryOf([dora]);
+      const granted = yield* dockModelOf({ catalogue: editCatalogue, subjects: directory.directory, grants: onlyWhoCan(Grant.Granted()) });
+      granted.matrix.loadDirectory();
+      yield* untilMatrix(granted, ({ directory: state }) => state._tag === "Loaded");
+      assert.isTrue(granted.matrix.getSnapshot().about.withDirectory);
     }),
   );
 });

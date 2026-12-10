@@ -426,7 +426,7 @@ function OpenDock(props: {
           {tab === "pins" && (
             <PinsPanel model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} exporter={exporter} />
           )}
-          {tab === "access" && <AccessPanel model={model} />}
+          {tab === "access" && <AccessPanel model={model} idBase={ids.panel} runs={runs} focusPanel={sessions.panelFocus.request} />}
         </div>
       </div>
       <Separator placement={placement} size={size} sessions={sessions} viewport={viewport} />

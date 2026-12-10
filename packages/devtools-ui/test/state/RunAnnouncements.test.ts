@@ -1,13 +1,14 @@
 /**
- * What a diff or replay run owes a screen reader, held at the mount and not in a panel (ADR-QD-247, DVPOL-03,
+ * What a diff, replay or matrix run owes a screen reader, held at the mount and not in a panel (ADR-QD-247, DVPOL-03,
  * DVPOL-04, WR-A-02): a press records the debt, and the run's end pays it once, whichever panel is mounted.
  */
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
 import { describe, expect, it } from "vitest";
-import { DiffBase, ImpactReplayState, PolicyDiffState, makeExternalStore, policyDiffPlan, policyDiffText } from "@qadi/devtools";
+import { DiffBase, ImpactReplayState, MatrixState, PolicyDiffState, makeExternalStore, matrixText, policyDiffPlan, policyDiffText } from "@qadi/devtools";
 import { makeRunAnnouncements } from "../../src/state/RunAnnouncements.ts";
+import { allow, resultOf, snapshotOf } from "../support/matrixSnapshot.ts";
 
 const base = DiffBase.Draft({ name: "docs.edit", hash: "abc12345", how: "Pasted" });
 const plan = policyDiffPlan([{ from: "Pin", subjectId: "a", input: { subject: { id: "a", roles: ["editor"] }, action: "read" } }]);
@@ -17,12 +18,13 @@ const failed = PolicyDiffState.RunFailed({ base, error: "Defect" });
 const fixture = () => {
   const diff = makeExternalStore<PolicyDiffState>(PolicyDiffState.Unavailable());
   const replay = makeExternalStore<ImpactReplayState>(ImpactReplayState.Unavailable());
+  const matrix = makeExternalStore(snapshotOf());
   const said: Array<string> = [];
   const scope = Scope.makeUnsafe();
   const runs = Effect.runSync(
-    makeRunAnnouncements({ policyDiff: diff, impactReplay: replay }, (text) => said.push(text)).pipe(Scope.provide(scope)),
+    makeRunAnnouncements({ policyDiff: diff, impactReplay: replay, matrix }, (text) => said.push(text)).pipe(Scope.provide(scope)),
   );
-  return { diff, replay, said, runs, close: () => Effect.runSync(Scope.close(scope, Exit.void)) };
+  return { diff, replay, matrix, said, runs, close: () => Effect.runSync(Scope.close(scope, Exit.void)) };
 };
 
 describe("a run's end is announced once, when a press owes it", () => {
@@ -72,5 +74,55 @@ describe("a run's end is announced once, when a press owes it", () => {
     close();
     diff.set(cancelled);
     expect(said).toEqual([]);
+  });
+});
+
+describe("a matrix run's end is announced once, when a press owes it (DVEXR-01)", () => {
+  const result = resultOf(allow);
+
+  it("says a finished run's summary, from the mount, once", () => {
+    const { matrix, said, runs } = fixture();
+    runs.owe("matrix");
+    matrix.set(snapshotOf({ state: MatrixState.Running({ done: 0, total: 1 }) }));
+    expect(said).toEqual([]);
+    matrix.set(snapshotOf({ state: MatrixState.Held({ result, stale: [], partial: undefined }) }));
+    matrix.set(snapshotOf({ state: MatrixState.Held({ result, stale: ["question"], partial: undefined }) }));
+    expect(said).toEqual([matrixText.finishedAnnounced(result)]);
+  });
+
+  it("says the stopped sentence for a stopped run and the failure for one that could not finish", () => {
+    const stopped = fixture();
+    stopped.runs.owe("matrix");
+    stopped.matrix.set(snapshotOf({ state: MatrixState.Held({ result, stale: [], partial: { of: 4 } }) }));
+    expect(stopped.said).toEqual([matrixText.stoppedAnnounced]);
+
+    const broken = fixture();
+    broken.runs.owe("matrix");
+    broken.matrix.set(snapshotOf({ state: MatrixState.RunFailed({ error: "Defect" }) }));
+    expect(broken.said).toEqual([matrixText.runFailed("Defect")]);
+  });
+
+  it("says nothing for a run nobody pressed, and keeps its debt apart from the other runs'", () => {
+    const { matrix, diff, said, runs } = fixture();
+    matrix.set(snapshotOf({ state: MatrixState.Held({ result, stale: [], partial: undefined }) }));
+    expect(said).toEqual([]);
+
+    runs.owe("matrix");
+    diff.set(cancelled);
+    expect(said).toEqual([]);
+  });
+
+  it("forgets a debt whose run was abandoned, and says nothing once the scope is closed", () => {
+    const abandoned = fixture();
+    abandoned.runs.owe("matrix");
+    abandoned.matrix.set(snapshotOf({ state: MatrixState.Idle() }));
+    abandoned.matrix.set(snapshotOf({ state: MatrixState.Held({ result, stale: [], partial: undefined }) }));
+    expect(abandoned.said).toEqual([]);
+
+    const closed = fixture();
+    closed.runs.owe("matrix");
+    closed.close();
+    closed.matrix.set(snapshotOf({ state: MatrixState.Held({ result, stale: [], partial: undefined }) }));
+    expect(closed.said).toEqual([]);
   });
 });

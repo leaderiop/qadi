@@ -70,6 +70,19 @@ describe("the candidate phrase and the measured-under line", () => {
   });
 });
 
+describe("the question line", () => {
+  it("MT1b reads the asked question back: the policy, then up to three resources by id, then how many more", () => {
+    const docs = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `doc-${String(index + 1)}` }));
+    assert.strictEqual(text.question({ policy: "docs.edit", resources: [doc] }), "Matrix for docs.edit on doc-1");
+    assert.strictEqual(text.question({ policy: "docs.edit", resources: docs(2) }), "Matrix for docs.edit on doc-1 and doc-2");
+    assert.strictEqual(text.question({ policy: "docs.edit", resources: docs(3) }), "Matrix for docs.edit on doc-1, doc-2 and doc-3");
+    assert.strictEqual(text.question({ policy: "docs.edit", resources: docs(4) }), "Matrix for docs.edit on doc-1, doc-2, doc-3 and 1 more");
+    assert.strictEqual(text.question({ policy: "docs.edit", resources: docs(1200) }), "Matrix for docs.edit on doc-1, doc-2, doc-3 and 1,197 more");
+    assert.strictEqual(text.question({ policy: "docs.edit", resources: [] }), "Matrix for docs.edit");
+    assert.strictEqual(text.question({ policy: "p", resources: [{ id: 7 }] }), 'Matrix for p on {"id":7}');
+  });
+});
+
 describe("the result head", () => {
   it("MT3 the summary counts allowed and denied cells and keeps the singular", () => {
     assert.strictEqual(text.summary({ entries: entriesOf(cells.allow) }), "1 cell: 1 allowed, 0 denied.");
@@ -285,6 +298,8 @@ describe("no sentence claims a total", () => {
     return [
       ...Object.values(candidates).map((who) => text.candidate(who)),
       text.seenInLog,
+      text.question({ policy: "docs.edit", resources: [doc] }),
+      text.question({ policy: "docs.edit", resources: [] }),
       ...sources.flatMap((source) =>
         [true, false].map((withDirectory) => text.measuredUnder({ question: undefined, source, grants, catalogueHash: 0, withDirectory, ranAt: 0 })),
       ),
