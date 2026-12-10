@@ -87,9 +87,10 @@ it arrives.
 Inside a `QadiProvider`, `<QadiDevtools url="/api" />` from `@qadi/devtools-ui/react` needs nothing
 else from this package: it reads the provider through `useProvidedDevtoolsFeed()`, which returns
 `undefined` outside a provider and never throws. Inside one it returns `{ gates, onInvalidate,
-questions, diagnostics, subjectKey }`: the provider's gate registry, its invalidate function, the
+questions, diagnostics, subjectKey, sandbox }`: the provider's gate registry, its invalidate function, the
 asked questions (`atoms.asked`), a `diagnostics` whose `layer` is the provider's own built services,
-and the subject's key, so a change of subject rebuilds the dock over its own fresh stream. A prop the
+the subject's key, so a change of subject rebuilds the dock over its own fresh stream, and `sandbox`, the
+development-only override seam below. A prop the
 host passes explicitly wins over the provider's value, and an `undefined` prop leaves it.
 
 `useDevtoolsFeed(extra)` is the same feed with your own fields added, for a host that passes
@@ -104,6 +105,18 @@ Because the layer is the registry's own build, the dock's wiring read sees the d
 guards filled, with no layer hoisted out of the atom set. `runtimeLayer(atoms, registry)` is the same
 thing without React. Nothing here reads a decision or registers a gate, and `@qadi/devtools` takes the
 feed structurally, with no dependency on this package.
+
+### The sandbox seam
+
+`sandbox` is how the dock's Sandbox tab decides your guards as another subject without touching the page's own subject. It is `undefined` outside
+development, because the package's internal `#sandbox` import condition resolves to the real module only under `development` and to a module that
+builds no slot under every other condition (the shape of `@qadi/devtools-ui`'s own `#mount` and `#sandbox`): a production page's feed has no slot for a
+script to set. With the seam present, the provider holds an override slot, a second atom set in a registry of its own seeded with one subject. While an
+override is set, every guard (`Can`, `Cannot`, `useCan`, `useDecision`, `usePolicies`, `useQuestions`, `useProjected` and `useDecisionSuspense`)
+renders the override's answer and never the host's, keeps its question with the host mounted so leaving asks the host nothing again, and keeps
+registering with the provider's gate registry. The override ends when it is left, when the provider's subject id changes and when the provider unmounts,
+and a hydration seed of the real subject is never read for it. The seam's type is package-private and no export was added: a host that does not mount
+the dock needs nothing.
 
 ## Developer signals
 

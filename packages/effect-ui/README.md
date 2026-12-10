@@ -42,6 +42,14 @@ changed (a throw from it is contained and logged as one warning naming the throw
 and list `QadiDecision` in the `invalidates` of any mutation that can change a
 decision, or issue `RecheckDecisions`, to re-check on demand.
 
+**The sandbox seam is development only, and `sandboxSeamOf(gates)` is its one public name.** The devtools
+dock's Sandbox tab decides a page's `Can`, `Cannot` and `decision` entries as another subject through a seam
+a client-role `decisionLayer({ gates })` registers under the `development` package condition (`#sandbox`); every other
+condition resolves to an empty layer, `sandboxSeamOf` answers `undefined`, and a production bundle holds no override.
+While one is set the entries are decided in its own services under a key minted for the activation, never
+through `evaluate`, the decisions route or `SetSubject`, and no seed of the real subject is read for it. The guide
+has the page's `Yourself` limit and an example.
+
 **On a refused page state, empty the container before mounting fresh.** `readPageState`
 answers `Adopt` or `Fresh`; on `Fresh` call `container.replaceChildren()` before
 `BrowserHost.mountEffect`, which appends and does not adopt what is there.

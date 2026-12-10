@@ -332,6 +332,26 @@ the read policy and `hasPermission(permission)` together, so neither permission 
 `devtoolsServer` takes the same `whoCan` option, and in production mounts the route only when `allowInProduction`
 names `"whoCan"` as well; naming it without the option throws when the preset is built.
 
+```typescript
+import { allOf, hasPermission, labeled, permission } from "@qadi/core";
+import type { DecisionLog } from "@qadi/core";
+import { devtoolsRoutes, whoCanRoute } from "@qadi/http";
+
+const viewer = permission("devtools", "read");
+const explorer = permission("devtools", "who-can");
+const mayAskWhoCan = labeled("may ask who can", allOf([hasPermission(viewer), hasPermission(explorer)]));
+
+// The three routes for a viewer, and `/devtools/__who-can` for a viewer who holds both permissions.
+export const routes = (log: DecisionLog) =>
+  devtoolsRoutes(viewer, hasPermission(viewer), log, {
+    prefix: "/devtools",
+    whoCan: { permission: explorer, policy: mayAskWhoCan },
+  });
+
+// Or the route alone, behind a guard of its own.
+export const grant = whoCanRoute(explorer, mayAskWhoCan, { prefix: "/devtools" });
+```
+
 See [ADR-QD-036](https://github.com/leaderiop/qadi/blob/main/spec/decisions/036-qadi-http-package-shape.md)
 and [behavior 23](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/23-http.md)
 for the full rationale and normative requirements.

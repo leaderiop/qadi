@@ -128,7 +128,7 @@ loads the other.
 
 ## Options
 
-`MountDevtoolsOptions` is fifteen options, all optional:
+`MountDevtoolsOptions` is seventeen options, all optional:
 
 | Option | What it sets |
 | ------ | ------------ |
@@ -144,6 +144,8 @@ loads the other.
 | `shell` | The dock's own options, below |
 | `subjectKey` | An opaque key for who is looking. A `configure` that changes it closes the dock's run and draws the next subject's over a fresh stream, so no record of one subject shows under the next. Key it on the subject's id, never on the subject object |
 | `onLoad` | Told how each attempt to load the dock came out, in production (see below) |
+| `testExport` | `{ catalog: { module, exportName } }`: where your policy catalogue lives, so a test exported from the dock imports a named policy from it instead of embedding its JSON. Host code, never read from the page; a `configure` with another value is used by the next export. `module` is written into the exported text as given, so it resolves from wherever the developer saves that text: give the path from the folder your exported tests live in (for example `test/`) to the catalogue module, or a package specifier |
+| `subjects` | The host's list of subjects, `{ list(limit) }`, which the Access tab names as candidates once the viewer presses `Load directory subjects` and the who-can grant is held. Host code: the dock never calls it at mount or on a `configure`, reads at most the bound it is told, and shows a failed read as a failure, never as an empty list. Absent, the Access tab evaluates the catalogue's roles and the subjects the viewer types |
 
 | `shell` field | Default | What it sets |
 | ------------- | ------- | ------------ |
@@ -253,7 +255,7 @@ record's policy ref (or `inline`), and a record whose redaction took something o
 lists what. The columns give way by the width of the dock itself and not of the page: `policy` hides below
 720 px, `ms` and `id` below 560 px and `pair` below 400 px.
 
-**Changes.** The dock has eight tabs, and `Changes` is the third. In the Log, **`m`** marks the selected row as
+**Changes.** The dock has eleven tabs (`Log`, `Inspector`, `Changes`, `Policies`, `Roles`, `Services`, `Simulator`, `Pins`, `Access`, `Sandbox`, `Guards`), and `Changes` is the third. In the Log, **`m`** marks the selected row as
 point A (pressed on point A it clears both marks), and **`c`** compares the selected row with point A; the
 toolbar has the same two actions as buttons, and key and button follow one rule, so they never disagree. A
 compare opens the Changes tab, which lists every question whose decision changed between the two points, each
@@ -300,6 +302,70 @@ The remedies permission does not hide the policy: every record a read viewer rec
 In production, name `"remedies"` in `allowInProduction` as well, or the route is not mounted and no viewer is
 granted. A dock with no `url` (the development-only in-process source) has no server to ask and reads as
 granted, as its read side does.
+
+## Exploring access
+
+Two more tabs ask questions of the host's policies, and neither decides anything: every verdict is `@qadi/core`'s `evaluate`, run in
+the sealed environment, which writes no sink, cache, metric, span or log line of the host's. Every word of both tabs is
+`@qadi/devtools`' (`dockText`, `matrixText`, `whoCanText`, `sandboxText`); the renderer paints them as text nodes, and the
+`dock-panel-words` house rule refuses an English word written in a panel.
+
+**Access** sits between `Pins` and `Sandbox`. With no policy to ask about (the catalogue names none and the Simulator holds none) it is one
+card that says so and names its fix. Otherwise it has a **Matrix** view: candidate subjects (the declared roles, no role, subjects the viewer
+types and pinned subjects) against actions on a resource, each cell one closed state, and a result that says what it was measured under (the
+source, the faults, the clock) and is marked stale when that changes. A cell opens the explanation it holds. Under the who-can grant it also
+has a **Who can** view: the same question, answered as three lists (allowed, denied, could not be answered) among the candidates asked, never as
+a total.
+
+Who-can lists the subjects a policy admits, which is an enumeration oracle, so it is behind its own permission: the dock reads
+`@qadi/http`'s `GET /__who-can` for an exact `204` and offers the view, and the host's `subjects` directory, only then, and a withdrawn
+grant clears what it allowed. The matrix and who-can run in production under their grants, because they are sealed reads.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { makeSubject } from "@qadi/core";
+import { mountDevtools } from "@qadi/devtools-ui";
+
+declare const listUsers: (
+  limit: number,
+) => Effect.Effect<ReadonlyArray<{ readonly id: string; readonly roles: ReadonlyArray<string> }>>;
+
+// The directory is read only when the viewer presses `Load directory subjects`, only under the who-can grant, and at most `limit` rows.
+export const start = (host: Element) =>
+  mountDevtools(host, {
+    url: "/api",
+    subjects: {
+      list: (limit) =>
+        listUsers(limit).pipe(Effect.map((users) => users.map((user) => makeSubject({ id: user.id, roles: user.roles })))),
+    },
+  });
+```
+
+**Faults.** The Simulator, the matrix, who-can and the sandbox run under one list of armed port faults, at most one per port: `Fail`,
+`Kill`, `Timeout` or `Slow`, each injected through a scripted double that says it was injected. The status strip is never healthy while one
+is armed, and a result records the faults it ran under, so a faulted answer is never read as a real one. `Slow` under a `Live` source is
+refused, because it replays an answer the dock holds. Pins, the policy diff, impact replay, an exported test, why-not's evaluate-all and a
+remedy verification take no faults.
+
+**Sandbox.** The Sandbox tab decides the page's own guards in the dock's sealed environment instead of the host's, as yourself or as
+another subject (view-as: a declared role, no role, a typed or pinned subject and, only under the who-can grant, a directory subject loaded
+from the Access tab), over fixtures or a snapshot and never over the page's real stores. It holds a question `Pending` or `Rechecking`
+as a latch in the sealed evaluation, lists the faults, and keeps what it decided in a lane of its own that no traffic consumer reads.
+While it is on the page carries a banner, a region labelled `Devtools sandbox` on the top layer in a shadow root of its own, with the
+subject, the faults and the holds and a `Reset sandbox` control; it stays visible whether the dock is open or collapsed and over a host's
+own `!important` rules, and the dock starts under it. Nothing is persisted: the sandbox writes no storage key, and a reload, a
+`subjectKey` change, the dock's unmount or `Reset sandbox` ends it and releases every hold.
+
+The sandbox is development only, and by a package condition, not a flag. `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui` each resolve an
+internal `#sandbox` import condition: the real module under `development`, an off module under every other condition. A production
+bundle therefore holds none of the sandbox, the banner or either binding's override slot, and the Sandbox tab there is one sentence and
+no control. The binding is one of two. A React host gets the provider's override (`@qadi/react`); an Effect UI host gets the decision
+layer's (`@qadi/effect-ui`, an optional peer of this package), registered by `decisionLayer({ gates })`. In both, a guard keeps its
+question with the host mounted, so leaving the sandbox asks the host nothing again, and the host's own subject and `SetSubject` are never written.
+
+Two hosts differ. A React page holds its subject, so `Yourself` works and a hold can be pressed from the lens popover. An Effect UI page
+holds its subject as a key only, so `Yourself` is refused (`KeyOnly`) and its gates register no element: start as a declared role and
+press a hold from the Sandbox tab's held-question rows.
 
 ## Pausing an Effect UI page
 

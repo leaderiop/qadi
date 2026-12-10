@@ -127,6 +127,36 @@ export const mayShowRemedies = fetchGrant("remedies", {
 }).pipe(Effect.map(Grant.$is("Granted")));
 ```
 
+### The who-can grant
+
+Who-can lists the subjects a policy admits, which is an enumeration oracle, so it has its own permission and is never granted by the read
+permission. `devtoolsServer` takes `whoCan?: { permission, policy? }` and mounts `GET /__who-can`, an exact empty `204` to a viewer holding
+both the read permission and the who-can permission (the policy you give replaces that default) and the guard's `403` to everyone else. The
+route answers no subjects and computes nothing: who-can is the dock's, over candidates the dock holds. In production it is mounted only when
+`allowInProduction` names `"whoCan"` as well, and naming it without the option throws when the preset is built. The client side is the same
+`fetchGrant`, with `"whoCan"`.
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+const explorer = permission("devtools", "who-can");
+
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "diagnostics", "whoCan"],
+  prefix: "/api",
+  whoCan: {
+    permission: explorer,
+    policy: labeled("may ask who can", allOf([hasPermission(viewer), hasPermission(explorer)])),
+  },
+});
+```
+
 ## Stability
 
 The presets are the stable surface: `devtoolsServer` and its option and result types
@@ -539,6 +569,151 @@ export const copyable = (entry: TimelineEntry): string =>
     Encoded: ({ text }) => text,
     NotEncodable: ({ reason }) => `This record cannot be encoded: ${reason}.`,
   })(rawRecordJson(entry));
+```
+
+## Exploring access
+
+Four models ask questions of a policy and imagine answers, and none of them decides anything: every verdict is `@qadi/core`'s `evaluate`, run in
+the sealed environment, so nothing they run reaches the host's sinks, caches, metrics, tracer or log. Each is a function of its question that
+you can call without the dock, and each has the sentence a panel prints (`matrixText`, `whoCanText`, `faultsText`, `sandboxText`).
+
+### The matrix: `accessMatrix`
+
+`accessMatrix(question, options)` asks core's `decideEach` of every candidate subject for each action on each resource and answers one cell per
+triple, in the question's order. A candidate is a closed `CandidateSubject`: a declared role (`Role`), no role (`NoRole`), a subject the viewer
+wrote (`Typed`) or, only under the who-can grant, a subject the host's `SubjectDirectory` supplied (`Directory`). `candidatesOf` builds the set from
+the catalogue, the typed subjects, the directory state and the log, bounded at `CANDIDATE_BOUND`, and states how many it left out. A cell is one
+closed `MatrixCell`: an allow (with its visible fields), a denial, or a state that is never a verdict (a failed answer, a snapshot that held none),
+and a matrix with one never reads complete. `matrixPlan(question)` states the cost first (`candidates × actions × resources`, bounded by
+`MATRIX_CELL_BOUND`): a question with an empty part is `NotReady`, one over the bound is `TooLarge` and a source that cannot take the armed faults
+is `Refused`, and none of them runs. The run is chunked and cancellable.
+
+A result says what it was measured under (`MeasuredUnder`: the question, the source, the faults, the grants and a hash of the catalogue), and
+`staleReasonsOf` names what has changed since, so a result is marked stale and never silently reused. `subjectsByActions` and `fieldsBySubjects`
+project the cells for the two ways the dock reads them.
+
+```typescript
+import * as HashMap from "effect/HashMap";
+import { hasPermission, makeSubject, permission, role } from "@qadi/core";
+import { CandidateSubject, Grant, accessMatrix, grantsOf, matrixPlan } from "@qadi/devtools";
+import type { MatrixQuestion } from "@qadi/devtools";
+
+const edit = permission("docs", "edit");
+const editor = role({ name: "editor", permissions: [edit] });
+
+const question: MatrixQuestion = {
+  policy: hasPermission(edit),
+  candidates: [
+    CandidateSubject.Role({ role: editor }),
+    CandidateSubject.NoRole(),
+    CandidateSubject.Typed({ subject: makeSubject({ id: "alice" }) }),
+  ],
+  actions: ["edit"],
+  resources: [{ id: "doc-1" }],
+  source: { _tag: "Fixtures" },
+  faults: HashMap.empty(),
+};
+
+// The cost, before any evaluation: three candidates, one action, one resource.
+export const plan = matrixPlan(question);
+
+// Every cell is core's decision for that candidate, in the sealed environment.
+export const result = accessMatrix(question, {
+  catalogue: { roles: [editor] },
+  grants: grantsOf(() => Grant.NotGranted()),
+});
+```
+
+### Who can: `whoCan`
+
+`whoCan(question, options)` asks one action on one resource of the same candidates through core's `decideSubjects` and answers three lists,
+`allowed`, `denied` and `failed`, each in the candidate order and each candidate in exactly one. An allowed row has its way in (`wayIn`, the
+path of branches that let the subject through), a denied row its closest branch (`whyNotOf`), and a candidate whose answer could not be had is
+in `failed`, never among the denials. The answer carries `limits`, a closed list that is always shown (`CandidatesOnly`, `DirectoryNotRead`,
+`DirectoryFailed`, `CustomAnsweredByDefault`, `ClockFixed`, `FaultsActive`, `NotCaptured`), and its words never claim a total: it lists who
+among the candidates asked, not who can. It runs only under the who-can grant (above), and `whoCanPlan` states its cost first.
+
+```typescript
+import * as HashMap from "effect/HashMap";
+import { hasPermission, makeSubject, permission } from "@qadi/core";
+import { CandidateSubject, Grant, grantsOf, whoCan } from "@qadi/devtools";
+import type { WhoCanQuestion } from "@qadi/devtools";
+
+const edit = permission("docs", "edit");
+
+const question: WhoCanQuestion = {
+  policy: hasPermission(edit),
+  action: "edit",
+  resource: { id: "doc-1" },
+  candidates: [
+    CandidateSubject.Typed({ subject: makeSubject({ id: "alice", permissions: ["docs:edit"] }) }),
+    CandidateSubject.NoRole(),
+  ],
+  source: { _tag: "Fixtures" },
+  faults: HashMap.empty(),
+};
+
+// Alice is allowed and the no-role subject is denied; a candidate that could not be answered would be in `failed`.
+export const answer = whoCan(question, { catalogue: {}, grants: grantsOf(() => Grant.Granted()) });
+```
+
+### Port faults: `PortFault`, `applyFaults`
+
+A `PortFault` is a closed value armed on one port: `Fail`, `Kill`, `Timeout { after }` or `Slow { by }`, at most one per port in a `FaultSet`
+(a `HashMap` keyed by `PortName`). It is applied as a scripted double, and the cause it injects says it was injected, so a faulted answer cannot
+be mistaken for a real outage. The Simulator, the matrix, who-can and the sandbox take a `FaultSet`; a result records it in
+`MeasuredUnder.faults`, `StaleReason` gains `"faults"` and `WhoCanLimit` gains `FaultsActive`. Pins, the policy diff, impact replay, an exported
+test, why-not's evaluate-all and a remedy verification take none. `Slow` needs an answer to delay, so `applyFaults("Live", faults)` refuses it
+with `SlowNeedsAnAnswer` naming the port, and `faultApplies` is the table of which fault each source accepts.
+
+```typescript
+import * as Duration from "effect/Duration";
+import * as HashMap from "effect/HashMap";
+import * as Result from "effect/Result";
+import type { PortName } from "@qadi/core";
+import { PortFault, applyFaults, faultsText } from "@qadi/devtools";
+import type { FaultSet } from "@qadi/devtools";
+
+const faults: FaultSet = HashMap.fromIterable<PortName, PortFault>([
+  ["AttributeResolver", PortFault.Fail()],
+  ["RelationshipResolver", PortFault.Slow({ by: Duration.seconds(2) })],
+]);
+
+// What the panel says while these are armed.
+export const strip = faultsText.strip(faults);
+
+// Fixtures and snapshots take every fault; a live source refuses `Slow` and names the port.
+export const underFixtures = Result.isSuccess(applyFaults("Fixtures", faults));
+export const underLive = Result.isFailure(applyFaults("Live", faults));
+```
+
+### The sandbox: `sandboxLayer`
+
+`sandboxLayer(sandbox, { lane, latches })` is the environment a guard is decided in while the dock's sandbox is on. A `Sandbox` is who is asking (a
+`CandidateSubject`, or the page's own subject), where the answers come from (`Fixtures` or a `Snapshot`, never `Live`: the sandbox never reads the
+page's real stores), the armed faults, the holds and when it started. The layer is the sealed environment plus two things: the lane's sink, so a
+decision reaches the `SandboxLane` (the one store it may reach, at most 500 entries, each with the `SandboxOrigin` it was decided under) and no
+timeline, coverage, replay or diff reads it, and a cache that holds the questions the viewer held (`Hold`: `Pending` or `Rechecking`) until
+their latch opens. The caller owns the latches and the lane, and rebuilds the layer on any change. `listHolds(holds, registered)` lists the held
+keys in the order the guards registered, and `candidateSubjectOf(candidate)` is the one `AuthSubject` a candidate stands for, the mapping every
+model above decides by.
+
+The island binds this to a page's guards in development only, through a `#sandbox` import condition in `@qadi/devtools-ui`, `@qadi/react` and
+`@qadi/effect-ui` (see the [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/#exploring-access)); this package has no such condition, because the model decides nothing about a page.
+
+```typescript
+import * as HashMap from "effect/HashMap";
+import { Hold, candidateSubjectOf, listHolds, CandidateSubject } from "@qadi/devtools";
+import type { Holds } from "@qadi/devtools";
+import { makeSubject } from "@qadi/core";
+
+const holds: Holds = HashMap.make(["doc:edit", Hold.Pending()], ["zzz", Hold.Rechecking()]);
+
+// Registration order first, then any held key no guard has registered, by key.
+export const held = listHolds(holds, ["other", "doc:edit"]);
+
+// The subject a Typed candidate stands for is the subject itself.
+export const subject = candidateSubjectOf(CandidateSubject.Typed({ subject: makeSubject({ id: "alice" }) }));
 ```
 
 ## What it renders

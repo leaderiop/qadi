@@ -127,6 +127,11 @@ export const compileFencedExamples = ({ root, outDir, files, label, failOnEmpty 
         compilerOptions: {
           noEmit: true,
           composite: false,
+          // An example is never emitted, so no declaration is written for it. Left on, TS2883 ("cannot be named without a
+          // reference to ...") fires on every inferred export that mentions a package-private type of a workspace package
+          // another package links in its node_modules (`@qadi/effect-ui` under `@qadi/devtools-ui`, an optional peer).
+          declaration: false,
+          declarationMap: false,
           // Examples are illustrative: an unused import in a snippet is not a
           // defect, but an unresolved one is.
           noUnusedLocals: false,

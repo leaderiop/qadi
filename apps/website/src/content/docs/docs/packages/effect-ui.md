@@ -474,6 +474,33 @@ See it running: [`examples/effect-ui-newsroom`](https://github.com/leaderiop/qad
 renders a desk of 200 rows per request on the server, hydrates it without a flash,
 and enforces every action with `@qadi/http`.
 
+## The development sandbox seam
+
+The dock's Sandbox tab (the [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/)) decides a page's guards as another subject without touching the
+page's own state, and for an Effect UI page it does so through a seam on the decision layer. Built with `decisionLayer(catalog, { gates })` in the client
+role, the layer registers a seam that can hold an override. While one is set, every `Can`, `Cannot` and `decision` entry is decided in the override's own
+services under a subject key minted for that activation, never through your `evaluate`, your decisions route or `SetSubject`. A hydration seed of the real
+subject is never read for it and the hydration counters do not move. The override ends when it is left, when the page's own subject changes and when
+the layer's scope closes.
+
+`sandboxSeamOf(gates)` is the one public name for it: the seam of the layer built over that gate registry. It exists only under the `development`
+package condition, through an internal `#sandbox` import condition, and answers `undefined` under every other condition, for a layer built without
+`gates` and when none is built over the registry, so a production bundle holds no override and nothing on the page can set one. The seam's type is
+package-private, and the dock is its only caller.
+
+```typescript
+import { makeGateRegistry } from "@qadi/core";
+import { sandboxSeamOf } from "@qadi/effect-ui";
+
+const gates = makeGateRegistry();
+
+// `undefined` until a client-role `decisionLayer(catalog, { gates })` is built over this registry, and always outside development.
+export const seam = sandboxSeamOf(gates);
+```
+
+An Effect UI page holds its subject as a key, so the sandbox cannot decide as "yourself" there: start it as a declared role, a typed or a pinned subject.
+`@qadi/effect-ui` is an optional peer of `@qadi/devtools-ui`, read only by its Effect UI wrapper.
+
 ## What the binding does not do
 
 It does not enforce anything: a decisions allow is presentation, and every request
