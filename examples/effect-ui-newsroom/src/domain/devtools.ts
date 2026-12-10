@@ -9,6 +9,10 @@
  * `devtools:remedies` is the second, narrower grant: the dock's Why not view verifies remedies (edits that
  * would make a denial allow) only for a viewer who holds it, which only the editor does. The auditor reads
  * the same denials and is shown no remedy (ADR-QD-246).
+ *
+ * `devtools:whoCan` is the third: the Access tab's Who can view enumerates which candidates a policy lets through, an
+ * enumeration of the deployment's own access rules, so it is shown only to a viewer who holds it, which only the editor
+ * does (ADR-QD-248).
  */
 import { allOf, hasPermission, labeled, permission } from "@qadi/core";
 import type { Policy } from "@qadi/core";
@@ -29,4 +33,12 @@ export const readRemedies = permission("devtools", "remedies");
 export const canReadRemedies: Policy = labeled(
   "may verify fixes for this deployment's denials",
   allOf([hasPermission(readDevtools), hasPermission(readRemedies)]),
+);
+
+export const readWhoCan = permission("devtools", "whoCan");
+
+/** What guards `/__who-can`: a viewer who may read devtools at all and holds the who-can grant. */
+export const canReadWhoCan: Policy = labeled(
+  "may list who is let through by this deployment's policies",
+  allOf([hasPermission(readDevtools), hasPermission(readWhoCan)]),
 );

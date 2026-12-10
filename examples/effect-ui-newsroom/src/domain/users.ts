@@ -7,13 +7,13 @@
  *
  * Authentication is outside Qadi: a persona is an unsigned selector, as in the
  * Next.js newsroom. The editor and the auditor hold `devtools:read`, which the dock's decision stream asks
- * for; only the editor also holds `devtools:remedies`, so the auditor is the reader-only viewer: it sees why a
- * decision was denied and is shown no remedy.
+ * for; only the editor also holds `devtools:remedies` and `devtools:whoCan`, so the auditor is the reader-only viewer: it
+ * sees why a decision was denied and is shown no remedy and no Who can view.
  */
 import { makeSubject, permissionKey } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
 import * as Schema from "effect/Schema";
-import { readDevtools, readRemedies } from "./devtools.ts";
+import { readDevtools, readRemedies, readWhoCan } from "./devtools.ts";
 
 export const Persona = Schema.Literals(["editor", "reporter", "reader", "auditor"]);
 export type Persona = typeof Persona.Type;
@@ -31,7 +31,7 @@ const demoUsers: Readonly<Record<Persona, DemoUser>> = {
     subject: makeSubject({
       id: "omar",
       roles: ["editor"],
-      permissions: [permissionKey(readDevtools), permissionKey(readRemedies)],
+      permissions: [permissionKey(readDevtools), permissionKey(readRemedies), permissionKey(readWhoCan)],
       attributes: { desk: "politics" },
     }),
   },

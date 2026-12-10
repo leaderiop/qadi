@@ -25,6 +25,7 @@ const STREAM = devtoolsPath("decisions");
 const PERMISSIONS = devtoolsPath("permissions");
 const DIAGNOSTICS = devtoolsPath("diagnostics");
 const REMEDIES = devtoolsPath("remedies");
+const WHO_CAN = devtoolsPath("whoCan");
 const ARTICLE = "/api/articles/a-017";
 
 /** A harness whose browser is signed in as `persona`, or as nobody. */
@@ -133,6 +134,43 @@ describe("the remedies route answers only the viewer who holds devtools:remedies
       assert.strictEqual((yield* ask(DIAGNOSTICS)).status, 200, "production still serves diagnostics to the editor");
       const answer = yield* ask(REMEDIES);
       assert.strictEqual(answer.status, 404, "production mounts no remedies route");
+    }),
+  );
+});
+
+describe("the who-can route answers only the viewer who holds devtools:whoCan (ADR-QD-248)", () => {
+  it.effect("in development the editor is answered 204, and the auditor, the reporter and the reader are refused 403", () =>
+    Effect.gen(function* () {
+      for (const [persona, status] of [
+        ["editor", 204],
+        ["auditor", 403],
+        ["reporter", 403],
+        ["reader", 403],
+      ] as const) {
+        const harness = yield* signedIn(persona);
+        const answer = yield* harness.request(WHO_CAN, { method: "GET" });
+        assert.strictEqual(answer.status, status, persona);
+      }
+    }),
+  );
+
+  it.effect("in production the route is not served, even to the editor", () =>
+    Effect.gen(function* () {
+      const { handler, dispose } = HttpRouter.toWebHandler(
+        appLayer().pipe(
+          Layer.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: "production-route-test", NODE_ENV: "production" }),
+            ),
+          ),
+        ),
+        { disableLogger: true },
+      );
+      yield* Effect.addFinalizer(() => Effect.promise(dispose));
+      const answer = yield* Effect.promise(() =>
+        handler(new Request(`https://newsroom.test${WHO_CAN}`, { headers: { cookie: `${SESSION_COOKIE}=editor` } })),
+      );
+      assert.strictEqual(answer.status, 404, "production mounts no who-can route");
     }),
   );
 });
