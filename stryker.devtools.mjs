@@ -1,4 +1,33 @@
 /**
+ * Files held at the per-file mutation floor, each also named by `mutate` below. `scripts/check-mutation-files.mjs`
+ * reads this list and the report path from `jsonReporter` (DVEXR-01 to DVEXR-04, ADR-QD-248). Stryker reads only the
+ * default export, so a named export beside it is invisible to a run.
+ *
+ * @type {readonly string[]}
+ */
+export const perFileFloor = [
+  "packages/devtools/src/model/Grants.ts",
+  "packages/devtools/src/model/Candidates.ts",
+  "packages/devtools/src/model/MeasuredUnder.ts",
+  "packages/devtools/src/model/Matrix.ts",
+  "packages/devtools/src/model/MatrixSession.ts",
+  "packages/devtools/src/model/MatrixText.ts",
+  "packages/devtools/src/model/WhoCan.ts",
+  "packages/devtools/src/model/WhoCanSession.ts",
+  "packages/devtools/src/model/WhoCanText.ts",
+  "packages/devtools/src/model/PortFaults.ts",
+  "packages/devtools/src/model/FaultsSession.ts",
+  "packages/devtools/src/model/FaultsText.ts",
+  "packages/devtools/src/model/Sandbox.ts",
+  "packages/devtools/src/model/SandboxLane.ts",
+  "packages/devtools/src/model/SandboxText.ts",
+  "packages/devtools/src/model/ObservedResources.ts",
+  "packages/devtools/src/model/SandboxHolds.ts",
+  "packages/devtools/src/model/Coverage.ts",
+  "packages/devtools/src/model/Verdict.ts",
+];
+
+/**
  * Mutation testing for `@qadi/devtools`'s **model**.
  *
  * A second configuration rather than a second glob in `stryker.config.mjs`, and

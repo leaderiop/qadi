@@ -1,4 +1,15 @@
 /**
+ * Files held at the per-file mutation floor, each also named by `mutate` below. `scripts/check-mutation-files.mjs`
+ * reads this list and the report path from `jsonReporter` (DVEXR-01 to DVEXR-04, ADR-QD-248). Stryker reads only the
+ * default export, so a named export beside it is invisible to a run.
+ *
+ * @type {readonly string[]}
+ */
+export const perFileFloor = [
+  "packages/effect-ui/src/SandboxSeamLive.ts",
+];
+
+/**
  * Mutation testing for `@qadi/effect-ui`'s **readers** (`Reading.ts`), its **page-state
  * parse** (`PageState.ts`), its **request batcher** (`DecisionBatcher.ts`) and its **sandbox
  * slot**, and nothing else in that package.

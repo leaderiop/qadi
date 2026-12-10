@@ -1,4 +1,16 @@
 /**
+ * Files held at the per-file mutation floor, each also named by `mutate` below. `scripts/check-mutation-files.mjs`
+ * reads this list and the report path from `jsonReporter` (DVEXR-01 to DVEXR-04, ADR-QD-248). Stryker reads only the
+ * default export, so a named export beside it is invisible to a run.
+ *
+ * @type {readonly string[]}
+ */
+export const perFileFloor = [
+  "packages/react/src/SandboxSeamLive.ts",
+  "packages/react/src/SandboxRead.ts",
+];
+
+/**
  * Mutation testing for `@qadi/react`'s **decision read**, its **question
  * book**, its **hydration event projection**, its **hydration engine**, its **sweep
  * scheduler**, its **registry lease**, its **registry owner**, its **seed standing** and its

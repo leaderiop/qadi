@@ -1,4 +1,26 @@
 /**
+ * Files held at the per-file mutation floor, each also named by `mutate` below. `scripts/check-mutation-files.mjs`
+ * reads this list and the report path from `jsonReporter` (DVEXR-01 to DVEXR-04, ADR-QD-248). Stryker reads only the
+ * default export, so a named export beside it is invisible to a run.
+ *
+ * @type {readonly string[]}
+ */
+export const perFileFloor = [
+  "packages/devtools-ui/src/state/AccessView.ts",
+  "packages/devtools-ui/src/state/MatrixGrid.ts",
+  "packages/devtools-ui/src/state/WhoCanView.ts",
+  "packages/devtools-ui/src/state/FaultsView.ts",
+  "packages/devtools-ui/src/state/SandboxView.ts",
+  "packages/devtools-ui/src/state/LaneView.ts",
+  "packages/devtools-ui/src/state/SandboxAnnouncements.ts",
+  "packages/devtools-ui/src/sandbox/SandboxController.ts",
+  "packages/devtools-ui/src/sandbox/SandboxLive.ts",
+  "packages/devtools-ui/src/banner/BannerHost.ts",
+  "packages/devtools-ui/src/effect-ui/TimeTravelLive.ts",
+  "packages/devtools-ui/src/styles/Stylesheet.ts",
+];
+
+/**
  * Mutation testing for `@qadi/devtools-ui`'s **deciding modules**: its mount and option
  * validation, its preferences and toggle key, its clipboard write, and the `state/`, `lens/` and
  * `styles/` directories.
