@@ -651,6 +651,25 @@ describe("a run in flight", () => {
   );
 });
 
+describe("a stopped Live run", () => {
+  it.effect("MS26b is not stale for the source it ran on, as a finished Live run is not", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      model.configure({ catalogue: editCatalogue, ports: hostPorts().ports });
+      model.matrix.chooseSource("Live");
+      model.matrix.setQuestion({ ...askEdit, typed: many(120) });
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Running" && state.done === 50);
+      model.matrix.stop();
+
+      const state = held(model);
+      assert.strictEqual(state.result.measured.source._tag, "Live");
+      assert.deepStrictEqual(state.stale, []);
+    }),
+  );
+});
+
 describe("what a result says it was measured under", () => {
   it.effect("MS27 states the question, the grants, the faults, the catalogue, the directory and when it ran", () =>
     Effect.gen(function* () {

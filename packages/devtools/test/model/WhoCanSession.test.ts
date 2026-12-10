@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import * as Latch from "effect/Latch";
 import { afterEach, vi } from "vitest";
-import { makeSubject } from "@qadi/core";
+import { attributeResolverPort, makeSubject, PortReply, portsLayer, scriptedPort } from "@qadi/core";
 import { NO_FAULTS, PortFault } from "../../src/model/PortFaults.ts";
 import { CandidateSubject } from "../../src/model/Candidates.ts";
 import type { SubjectDirectory } from "../../src/model/Candidates.ts";
@@ -628,6 +628,27 @@ describe("a typed subject edited after a run", () => {
 
       model.matrix.setQuestion(asked);
       assert.deepStrictEqual(held(model).stale, []);
+    }),
+  );
+});
+
+describe("a stopped Live run", () => {
+  it.effect("WCS20c is not stale for the source it ran on, as a finished Live run is not", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      const ports = portsLayer({ AttributeResolver: scriptedPort(attributeResolverPort, () => PortReply.answer(5), "host").layer });
+      const typed = Array.from({ length: 120 }, (_, index) => makeSubject({ id: `u${String(index)}` }));
+      model.configure({ ...reading, catalogue: editCatalogue, ports });
+      model.matrix.chooseSource("Live");
+      model.matrix.setQuestion({ ...askEdit, typed });
+      model.whoCan.run();
+      yield* untilWhoCan(model, ({ state }) => state._tag === "Running" && state.done === 50);
+      model.whoCan.stop();
+
+      const { answer, stale } = held(model);
+      assert.strictEqual(answer.measured.source._tag, "Live");
+      assert.deepStrictEqual(stale, []);
     }),
   );
 });

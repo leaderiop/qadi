@@ -731,7 +731,8 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
       if (flow?._tag !== "Running") return;
       runs.stop();
       const { entries, measured, total } = flow;
-      afterLive = false;
+      // A stopped Live run answers for its source until the viewer picks another, as a finished one does (IN-A-04).
+      afterLive = measured.source._tag === "Live";
       choice = undefined;
       setFlow({ _tag: "Done", result: { entries, measured, completed: false }, partial: { of: total } });
     },

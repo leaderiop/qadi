@@ -459,7 +459,8 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
       if (flow?._tag !== "Running") return;
       runs.stop();
       const { rows, question, options, measured, total } = flow;
-      afterLive = false;
+      // A stopped Live run answers for its source until the viewer picks another, as a finished one does (IN-A-04).
+      afterLive = measured.source._tag === "Live";
       deps.matrix.lend().settle(undefined, measured.ranAt);
       setFlow({ _tag: "Done", answer: answerOfRows(question, options, measured, rows, false), partial: { of: total } });
     },
