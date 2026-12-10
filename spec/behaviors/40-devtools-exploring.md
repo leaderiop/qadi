@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.9 (2026-12-10): BEH-QD-1030 states the Who can view as built: its run row, the limits panel before the three lists, a row's disclosure, the directory control, the typed-subject card, the observed resources and a withdrawal's announcement and focus (DVEXR-02, CCR-QD-568)<br>1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -653,6 +653,42 @@ REQUIREMENT: A matrix run's end MUST be announced from the mount (the polite reg
              `Stop matrix` and paid by the run's finishing, stopping or failing, whichever tab is open. When the run ends with focus
              on `Run matrix`, or on the `Stop matrix` that the end removed, focus MUST move to the summary heading; after `Stop
              matrix` it MUST return to `Run matrix`; anywhere else, host page included, it MUST NOT move.
+
+REQUIREMENT: The Who can view MUST draw the shared question's action and resource as two selects (`Action`, `Resource`, each option
+             valued by its position, so two resources that read alike stay two), then the plan sentence, then `Run who can`, which is
+             `aria-disabled` and described by the sentence that says why while the question is not ready, too large or a run is in
+             flight. Opening the view or choosing an action or a resource MUST evaluate nothing. A held answer MUST be drawn in this
+             order: the summary heading, the measured-under line and the failure and stale lines, the limits panel (headed `limits of
+             this answer`, never collapsed), then the three lists, `Allowed among N candidates`, `Denied` and `Failed`, each with its count. A row is the
+             candidate phrase and the model's row sentence (`alice (typed) — via …`, `… — closest: …`), its tag in words, and a
+             disclosure whose body is the matrix detail pane's own reading of the decision the row already holds. A failed or
+             uncaptured row MUST take the warn treatment, MUST be listed apart from the denials and MUST say that a failure is not a
+             denial. An empty list MUST show the model's muted sentence, which claims no total. A denied row's disclosure MUST hold
+             its remedies (the Why not view's own controls) only when the model holds a plan for it, which it does only under both
+             grants; an allowed row, and a viewer without the remedies grant, MUST have no remedy element and no remedy word.
+             `Open in Simulator` MUST seed the Simulator with the row's candidate and the view's action and resource and run nothing.
+             No list MUST have a copy, export or download control.
+
+REQUIREMENT: The question form's directory control MUST exist only under the who-can grant: a heading, the toggle that includes the
+             loaded subjects, one button that reads the directory (`Load directory subjects`, the same element becoming `Reload
+             directory subjects` once it has) and the model's sentence for the state of the read, in the warn treatment for a failure
+             or a read the bound cut short. Where the host gave no directory the control MUST be that sentence and no button. A
+             failing directory MUST add no candidate. Nothing MUST read the directory but a press on that button.
+
+REQUIREMENT: Each typed subject in the form MUST be the Simulator's own subject card: the id the viewer edits and the roles,
+             permissions and attributes through the Simulator's chip editor and codec (`MatrixSession.addSubjectChip` and
+             `removeSubjectChip`, which refuse what the codec refuses and leave the question untouched), so a typed candidate can be
+             given what a policy reads. The form MUST also hold an `Observed resources` select listing the distinct resource ids the
+             log's decisions name (a record whose id was withheld names none), the most recently logged first, at most
+             `OBSERVED_RESOURCE_BOUND` (50), with the model's sentences for a log that names none and for the count beyond the bound
+             (`MatrixText.observed`); choosing one adds it to the question. The reading is a call-time member of the session, not a
+             store.
+
+REQUIREMENT: A who-can run's end MUST be announced once from the mount, owed by a press on `Run who can` or its `Stop`, whichever tab
+             is open, and a grant withdrawn while a result is held MUST say `Who-can results were cleared: the who-can permission
+             was withdrawn.` once, whichever tab is open. The view list holds `Who can` only under the grant, so the withdrawal MUST
+             return the tab to `Matrix` with the result gone; if the removed button or control held the dock's focus, focus MUST
+             move to the Access tabpanel, and where a host input held it, it MUST NOT move.
 ```
 
 **Must not.** Two tabs (the candidate form and the source are shared, and who-can is a projection of the same question over one action);
@@ -660,8 +696,9 @@ a disabled `Who can` button in place of an absent one; a hand-written English st
 a who-can list (a list of who can is the oracle's output, and neither has an export this phase); keyboard journeys and axe on the new tabs,
 which Phase 128 owns.
 
-**Tests.** `@qadi/devtools-ui` state tests (`Tabs`, the access view, the grid keys, the run announcements), DOM tests (a granted and a
-refused viewer, the empty card, the grid's names, focus kept on a host input), the `dock-panel-words` rule with its planted violations,
+**Tests.** `@qadi/devtools-ui` state tests (`Tabs`, the access view, the who-can view, the grid keys, the run announcements), DOM tests (a
+granted and a refused viewer, the empty card, the grid's names, the who-can lists, the directory control, the typed-subject card and the
+observed resources, focus kept on a host input and moved on a withdrawal), the `dock-panel-words` rule with its planted violations,
 the plain-page e2e pins at 1280 by 320 and with the dock at 280 px, and the Effect UI newsroom's matrix journey. Specified in
 [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
