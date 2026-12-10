@@ -275,6 +275,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "GateDecisionLink",
   "GatesView",
   "Grant",
+  "Hold",
   "HydrationDropsView",
   "ImpactReplayState",
   "InjectedFault",
@@ -301,6 +302,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "RemedyResult",
   "ReplayResult",
   "ReplaySeed",
+  "SandboxOrigin",
   "SequenceMessage",
   "SlowNeedsAnAnswer",
   "SourceState",
@@ -376,6 +378,8 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "redecidedGates",
   "replaySeed",
   "roleSummary",
+  "sandboxLayer",
+  "sandboxText",
   "sequenceOf",
   "sourceFromStream",
   "staleReasonsOf",
@@ -1518,6 +1522,7 @@ import {
   heldIndex,
   type HeldChoiceStore,
   heldValue,
+  Hold,
   HydrationDropsView,
   type HydrationView,
   InjectedFault,
@@ -1586,6 +1591,12 @@ import {
   ReplaySeed,
   replaySeed,
   roleSummary,
+  sandboxLayer,
+  SandboxOrigin,
+  sandboxText,
+  type Sandbox,
+  type SandboxLane,
+  type SandboxText,
   sequenceOf,
   SequenceMessage,
   type ServicesView,
@@ -2157,6 +2168,37 @@ expect("a packed fault table refuses Slow only under Live", [faultApplies.Slow.L
 expect("a packed fault says its sentence in faultsText's words", faultWords.phrases(packedFaults), "AttributeResolver fails");
 expect("a packed injected fault names its port", injected.port, "AttributeResolver");
 expect("a packed model arms a fault and a reset empties the store", [faultsRead.armed, faultsRead.left].join(), "1,0");
+// The sandbox (ADR-QD-248): a consumer decides a guard from fixtures in the packed \`sandboxLayer\`, reads what it decided from the model's
+// \`sandboxLane\` with the origin each row carries, holds a question with a latch, and says the banner in sandboxText's words.
+const packedSandbox: Sandbox = {
+  subject: CandidateSubject.Role({ role: editor }),
+  asYourself: false,
+  source: { _tag: "Fixtures" },
+  faults: packedFaults,
+  holds: HashMap.set(HashMap.empty(), "unheld:key", Hold.Pending()),
+  activatedAt: 0,
+};
+const sandboxWords: SandboxText = sandboxText;
+const sandboxRead = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const lane: SandboxLane = model.sandboxLane;
+      const decision = yield* evaluate(hasRole("editor"), { action: "read" }).pipe(
+        Effect.provide(sandboxLayer(packedSandbox, { lane, latches: new Map() })),
+      );
+      const [row] = lane.getSnapshot();
+      return { decided: decision._tag, rows: lane.getSnapshot().length, origin: row?.origin instanceof SandboxOrigin ? row.origin.operator : "" };
+    }),
+  ),
+);
+expect("a packed sandbox decides as a role on fixtures", sandboxRead.decided, "Allow");
+expect("a packed sandbox keeps its decision in the model's lane under its origin", [sandboxRead.rows, sandboxRead.origin].join(), "1,this page");
+expect(
+  "a packed sandbox says its banner in sandboxText's words",
+  \`\${sandboxWords.banner(packedSandbox, undefined).lead}\${sandboxWords.banner(packedSandbox, undefined).detail}\`,
+  "This page is decided by devtools — as any subject holding role editor, on fixtures · AttributeResolver fails · 1 hold",
+);
 expect("a packed matrix plan is ready for a question that names each part", matrixPlanned._tag, "Ready");
 expect("a packed matrix is bounded at the cell and the candidate bound", [MATRIX_CELL_BOUND, CANDIDATE_BOUND].join(), "2000,200");
 expect("a packed matrix names the declared role, no role and the typed subject", matrixCandidates.candidates.map((candidate) => candidate._tag).join(), "Role,NoRole,Typed");

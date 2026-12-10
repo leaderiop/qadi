@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.10                                            |
+> | Revision       | 1.11                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.10 (2026-12-10): BEH-QD-1031's signature is applyFaults(source, faults): Result<FaultSet, SlowNeedsAnAnswer> as built (DVEXR-04, CCR-QD-568)<br>1.9 (2026-12-10): BEH-QD-1030 states the Who can view as built: its run row, the limits panel before the three lists, a row's disclosure, the directory control, the typed-subject card, the observed resources and a withdrawal's announcement and focus (DVEXR-02, CCR-QD-568)<br>1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.11 (2026-12-10): BEH-QD-1034 to BEH-QD-1037 state the sandbox model as built: the layer's options, the as-yourself flag, the holds module and the lane entry's timeline entry (DVEXR-03, DVEXR-04, CCR-QD-568)<br>1.10 (2026-12-10): BEH-QD-1031's signature is applyFaults(source, faults): Result<FaultSet, SlowNeedsAnAnswer> as built (DVEXR-04, CCR-QD-568)<br>1.9 (2026-12-10): BEH-QD-1030 states the Who can view as built: its run row, the limits panel before the three lists, a row's disclosure, the directory control, the typed-subject card, the observed resources and a withdrawal's announcement and focus (DVEXR-02, CCR-QD-568)<br>1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -838,15 +838,20 @@ and a storage test that a fault writes no key. Specified in
 
 ```ts
 // packages/devtools/src/model/Sandbox.ts, public from "@qadi/devtools"
-export type SandboxSource = Data.TaggedEnum<{ Fixtures: {}; Snapshot: { readonly answers: CapturedAnswers } }>; // no `Live` member, by type
+export type SandboxSource = FixtureSource | SnapshotSource; // no `Live` member, by type
 export interface Sandbox {
-  readonly subject: CandidateSubject | "Yourself";
+  readonly subject: CandidateSubject;
+  readonly asYourself: boolean; // the subject is the page's own, so the dock says so (BEH-QD-1035)
   readonly source: SandboxSource;
   readonly faults: FaultSet;
   readonly holds: Holds;
   readonly activatedAt: number;
 }
-export const sandboxLayer: (sandbox: Sandbox, lane: SandboxLane) => /* the sealed evaluating layer the bindings' override reads */ ...;
+export const sandboxLayer: (
+  sandbox: Sandbox,
+  options: { lane: SandboxLane; latches: Map<string, Latch>; answered?: Set<string>; operator?: string },
+) => /* the sealed evaluating layer the bindings' override reads: the subject, the sealed environment over the source's ports and faults,
+        the lane's sink and the holding cache; the caller owns the latches, which outlive a rebuilt layer */ ...;
 // @qadi/react: the provider's optional override, set only through the `#sandbox` seam; @qadi/effect-ui: `sandboxSeamOf(gates)`, the seam of the host's gate registry (undefined outside development)
 ```
 
@@ -874,6 +879,12 @@ REQUIREMENT: In `@qadi/react`, the provider MUST hold an optional override set o
 the host's own code and by `remoteEvaluation`, and would tear the dock down); `makeSubjectDecisions` (it runs on the live runtime through the
 real sink and cache); a `Live` sandbox source; a request to the decisions route while a sandbox is active.
 
+**As built (model).** `packages/devtools/test/model/Sandbox.test.ts` (a role subject on fixtures is allowed and its decision is in the lane,
+none in the host's sink), `packages/devtools/test/model/Sandbox.sealed.test.ts` (a session with a denial, a failing fault and a held question
+writes to none of the five host services, calls no live port and reaches the lane, with a twin for each probe) and the `sandbox` agreement member
+(`packages/devtools/test/agreement/Agreement.test.ts`, 59 comparisons, and its equality with `simulate`). The bindings' seams are built by the plans
+that name them.
+
 **Tests.** `@qadi/react` and `@qadi/effect-ui` seam tests (the override's layer, no host write, the live results unchanged on leaving, no
 re-ask), `@qadi/devtools` sandbox tests with a counting live port layer, the `sandbox` agreement member (a sandboxed decision equals
 `simulate` of the same input, faults and source), the per-feature seal test, and the Effect UI newsroom e2e that counts zero requests to the
@@ -888,7 +899,7 @@ decisions route while sandboxed. Specified in [ADR-QD-248](../decisions/248-expl
 > **Invariant:** [INV-QD-502](../invariants.md#inv-qd-502-the-sandbox-persists-nothing-never-writes-the-hosts-subject-or-setsubject-and-its-records-live-only-in-the-lane)
 
 ```ts
-// the sandbox's `subject` is `"Yourself"` unless view-as chose a CandidateSubject (BEH-QD-1041)
+// the sandbox's `asYourself` is true unless view-as chose a CandidateSubject (BEH-QD-1041); its `subject` is then the page's own subject as a `Typed` candidate, and the dock's phrase for it is `yourself ({id})`
 // React: the provider's `subject` prop. Effect UI: the shared subject value, where it holds the full subject
 ```
 
@@ -920,7 +931,7 @@ callers); a sandbox that starts with no subject; a banner that omits the source.
 > **Invariant:** [INV-QD-501](../invariants.md#inv-qd-501-the-sandbox-and-its-binding-seams-resolve-to-their-off-modules-under-every-non-development-condition-and-no-server-route-exists-for-them), [INV-QD-502](../invariants.md#inv-qd-502-the-sandbox-persists-nothing-never-writes-the-hosts-subject-or-setsubject-and-its-records-live-only-in-the-lane)
 
 ```ts
-// packages/devtools/src/model/Sandbox.ts, public from "@qadi/devtools"
+// packages/devtools/src/model/SandboxHolds.ts, public from "@qadi/devtools" (a leaf, so `Sandbox.ts` and `SandboxLane.ts` are not an import cycle)
 export type Hold = Data.TaggedEnum<{ Pending: {}; Rechecking: {} }>;
 export type Holds = HashMap.HashMap<string /* the question key: gateKeyOf's join of the policy reference identity and the resource's canonical key */, Hold>;
 ```
@@ -939,6 +950,12 @@ REQUIREMENT: No module MUST write an `AsyncResult`: the binding's own read produ
 REQUIREMENT: Every end of the sandbox (Reset, unmount, a `subjectKey` change, reload, the scope finalizer) MUST release every latch. A hold
              MUST change an answer only when it is applied, and a test MUST show the answer without it.
 ```
+
+**As built.** The latches belong to the caller (`latches` in `sandboxLayer`'s options), one closed latch per held key when the layer is built, so
+a rebuilt layer keeps the latch the viewer has not released; releasing is the caller opening it, and every end of the sandbox opens them all.
+`packages/devtools/test/model/Sandbox.test.ts` (a `Pending` hold never settles under any clock and settles with the sandbox's verdict on release;
+a `Rechecking` hold answers once and holds the second ask; a hold set from a `Ref` guard's key holds the question whose policy is that entry's
+body, because `gateKeyOf` joins a `Ref`'s hash and a body's hash to one value; holds are listed in registration order).
 
 **Reading of the requirement.** DVEXR-04 says forced states "run through `scriptedPort`". A question that reads no port (a pure role check)
 cannot be held by a port reply, so port faults run through `scriptedPort` and holds run through the sealed environment as a latch.
@@ -962,15 +979,18 @@ Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the
 
 ```ts
 // packages/devtools/src/model/SandboxLane.ts, public from "@qadi/devtools"
-export interface SandboxOrigin {
+export class SandboxOrigin extends Data.Class<{
   readonly subjectPhrase: string; // the candidate phrase of the subject the sandbox decided as
   readonly faults: FaultSet;
   readonly holds: Holds;
   readonly activatedAt: number;
   readonly operator: string; // the host's `subjectKey` id part when one is given, else "this page"
+}> {}
+export interface SandboxLaneEntry { readonly entry: TimelineEntry; readonly origin: SandboxOrigin } // the entry the timeline would build for the record
+export interface SandboxLane extends ReadableStore<ReadonlyArray<SandboxLaneEntry>> { // the `sandboxLane` store: a bounded `Ring` of 500, a ModelBounds row
+  readonly append: (row: SandboxLaneEntry) => void;
+  readonly clear: () => void;
 }
-export interface SandboxLaneEntry { readonly record: SinkRecord; readonly origin: SandboxOrigin }
-export type SandboxLane = /* a bounded `Ring` of SandboxLaneEntry: the `sandboxLane` store, 500 entries, a ModelBounds row */ ...;
 ```
 
 ```
@@ -990,6 +1010,12 @@ REQUIREMENT: Coverage, impact replay, the diff's recorded questions, the Changes
              sandbox session MUST leave coverage, replay's records, the diff's recorded questions and the timeline unchanged. The lane
              MUST NOT be sent to a server, a stream or storage, and the `SinkRecord` wire stays at version 4.
 ```
+
+**As built.** The lane sink is an object literal whose `record` appends to the lane, so `deliverRecord` stays the one caller of a sink's `record` and
+`SINK_DELIVER_BUDGET` does not move. `packages/devtools/test/model/SandboxLane.test.ts` (the ring's bound and eviction, `clear` notifying once, the origin
+each row was decided under kept after the sandbox changes, and the host timeline, coverage, the replay and diff drafts and the drop ledger unchanged,
+by identity, with no host store hearing a change, after a session with a denial, a fault and a hold) and `packages/devtools/test/model/ModelBounds.test.ts`
+(the row). The Log's segment and the inspector's origin line are built by the plans that name them.
 
 **Must not.** Mixing tagged entries into the host timeline and filtering everywhere (every consumer would have to remember, which is the
 defect this design removes); a wire field on `SinkRecord`; an untagged lane entry; a lane entry in an evidence consumer; a lane persisted

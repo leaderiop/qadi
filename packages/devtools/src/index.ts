@@ -296,6 +296,14 @@ export type {
 } from "./model/Replay.ts";
 export { ReplaySeed, UnreplayableReason, replaySeed } from "./model/ReplaySeed.ts";
 export { grantPath, roleSummary } from "./model/RoleTree.ts";
+export { sandboxLayer } from "./model/Sandbox.ts";
+export type { Sandbox, SandboxSource } from "./model/Sandbox.ts";
+export { Hold } from "./model/SandboxHolds.ts";
+export type { Holds } from "./model/SandboxHolds.ts";
+export { SandboxOrigin } from "./model/SandboxLane.ts";
+export type { SandboxLane, SandboxLaneEntry } from "./model/SandboxLane.ts";
+export { sandboxText } from "./model/SandboxText.ts";
+export type { SandboxText } from "./model/SandboxText.ts";
 export type { PolicyChoice, PolicyMenu, PolicyMenuOption } from "./model/SeededChoice.ts";
 export { Evicted, NoSelection, Selected, selectionOf } from "./model/Selection.ts";
 export type { Selection } from "./model/Selection.ts";

@@ -38,6 +38,8 @@ import {
   accessMatrix,
   applyFaults,
   faultsText,
+  sandboxLayer,
+  sandboxText,
   fetchGrant,
   gateDecisionLink,
   gateLinkReason,
@@ -169,6 +171,14 @@ import {
   type InjectedFault,
   type PortFault,
   type SlowNeedsAnAnswer,
+  type Hold,
+  type Holds,
+  type Sandbox,
+  type SandboxLane,
+  type SandboxLaneEntry,
+  type SandboxOrigin,
+  type SandboxSource,
+  type SandboxText,
   type CandidateSet,
   type CandidateSubject,
   type UnreplayableReason,
@@ -276,6 +286,8 @@ export type {
   HeldChoice,
   HeldChoiceSnapshot,
   HeldChoiceStore,
+  Hold,
+  Holds,
   HydrationActivity,
   HydrationDrops,
   HydrationDropsView,
@@ -375,6 +387,12 @@ export type {
   RevisionCoverage,
   RunKind,
   RunState,
+  Sandbox,
+  SandboxLane,
+  SandboxLaneEntry,
+  SandboxOrigin,
+  SandboxSource,
+  SandboxText,
   Selection,
   SequenceMessage,
   ServicesView,
@@ -748,6 +766,22 @@ test("a port fault is one of four, a set holds one per port, the model's store a
   expect<MeasuredUnder["faults"]>().type.toBe<FaultSet>();
   expect(faultsText).type.toBe<FaultsText>();
   expect<ReturnType<FaultsText["underFaults"]>>().type.toBe<string | undefined>();
+});
+
+test("the sandbox is decided from fixtures or a snapshot, holds one of two states, keeps its decisions in the model's lane and says its own words (ADR-QD-248)", () => {
+  expect<SandboxSource["_tag"]>().type.toBe<"Fixtures" | "Snapshot">();
+  expect<Hold["_tag"]>().type.toBe<"Pending" | "Rechecking">();
+  expect<Holds>().type.toBe<HashMap.HashMap<string, Hold>>();
+  expect<Sandbox["holds"]>().type.toBe<Holds>();
+  expect<Sandbox["faults"]>().type.toBe<FaultSet>();
+  expect<Parameters<typeof sandboxLayer>[0]>().type.toBe<Sandbox>();
+  expect<DockModel["sandboxLane"]>().type.toBe<SandboxLane>();
+  expect<keyof SandboxLane>().type.toBe<"subscribe" | "getSnapshot" | "append" | "clear">();
+  expect<SandboxLane>().type.toBeAssignableTo<ReadableStore<ReadonlyArray<SandboxLaneEntry>>>();
+  expect<SandboxLaneEntry["origin"]>().type.toBe<SandboxOrigin>();
+  expect<SandboxOrigin["faults"]>().type.toBe<FaultSet>();
+  expect<ReturnType<SandboxText["banner"]>>().type.toBe<{ readonly lead: string; readonly detail: string }>();
+  expect(sandboxText).type.toBe<SandboxText>();
 });
 
 test("who can is asked a question, answers three lists with limits it always carries, and is held by the model as a session (ADR-QD-248)", () => {

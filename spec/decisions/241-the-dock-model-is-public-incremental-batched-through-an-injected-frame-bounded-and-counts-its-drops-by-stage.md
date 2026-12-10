@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-241                                                       |
-> | Revision       | 1.8                                                                |
+> | Revision       | 1.9                                                                |
 > | Effective Date | 2026-12-05                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237; amended 2026-12-05 (ADR-QD-242: the model gains the `connection` and `explanation` stores); amended 2026-12-08 (ADR-QD-247: the pin, diff, replay and coverage stores); amended 2026-12-10 (ADR-QD-248: the matrix store, the who-can store, the faults store, the candidates accumulator and the subjects input) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237; amended 2026-12-05 (ADR-QD-242: the model gains the `connection` and `explanation` stores); amended 2026-12-08 (ADR-QD-247: the pin, diff, replay and coverage stores); amended 2026-12-10 (ADR-QD-248: the matrix store, the who-can store, the faults store, the sandbox lane store, the candidates accumulator and the subjects input) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.8 (2026-12-10): Note: amended by ADR-QD-248, the faults store and its bounds row (CCR-QD-568)<br>1.7 (2026-12-10): Note: amended by ADR-QD-248, the who-can store and its bounds row (CCR-QD-568)<br>1.6 (2026-12-10): Note: amended by ADR-QD-248, the matrix store, the candidates accumulator and the subjects input (CCR-QD-568)<br>1.5 (2026-12-08): Note: amended by ADR-QD-247, the pin, diff, replay and coverage stores and their bounds (CCR-QD-561)<br>1.4 (2026-12-05): Note: amended by ADR-QD-242 (CCR-QD-544)<br>1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
+> | Change History | 1.9 (2026-12-10): Note: amended by ADR-QD-248, the sandbox lane store and its bounds row (CCR-QD-568)<br>1.8 (2026-12-10): Note: amended by ADR-QD-248, the faults store and its bounds row (CCR-QD-568)<br>1.7 (2026-12-10): Note: amended by ADR-QD-248, the who-can store and its bounds row (CCR-QD-568)<br>1.6 (2026-12-10): Note: amended by ADR-QD-248, the matrix store, the candidates accumulator and the subjects input (CCR-QD-568)<br>1.5 (2026-12-08): Note: amended by ADR-QD-247, the pin, diff, replay and coverage stores and their bounds (CCR-QD-561)<br>1.4 (2026-12-05): Note: amended by ADR-QD-242 (CCR-QD-544)<br>1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
 
 ---
 
@@ -391,4 +391,11 @@ BEH-QD-932 and INV-QD-475 state what it decides.
 > `ModelBounds` thirty-one rows, `faults` after `whoCan`. The store persists nothing and empties when the model's scope closes.
 > `ModelStoreName` grows with it, so a store without a row is still a compile error, and BEH-QD-700's list is restated. The text above is
 > history and stays as written. See
+> [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+
+> **Note (2026-12-10, ADR-QD-248, CCR-QD-568).** The model gains a fourth store, `sandboxLane` (a `SandboxLane`), a `Ring` row of
+> `ModelBounds` of `SANDBOX_LANE_BOUND` (500 entries) over the decisions the sandbox made, oldest evicted first, so the model holds
+> twenty-five stores and `ModelBounds` thirty-two rows, `sandboxLane` after `faults`. It is the one store a sandbox record reaches, and no
+> traffic consumer reads it. `ModelStoreName` grows with it, so a store without a row is still a compile error, and BEH-QD-700's list is
+> restated. The text above is history and stays as written. See
 > [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).

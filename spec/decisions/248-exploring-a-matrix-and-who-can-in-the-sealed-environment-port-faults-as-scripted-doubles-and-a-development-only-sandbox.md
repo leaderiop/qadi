@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-248                                                       |
-> | Revision       | 1.5                                                                |
+> | Revision       | 1.6                                                                |
 > | Effective Date | 2026-12-09                                                         |
 > | Status         | Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-017, ADR-QD-050, ADR-QD-094, ADR-QD-217, ADR-QD-228, ADR-QD-234, ADR-QD-235, ADR-QD-239, ADR-QD-240 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.5 (2026-12-10): The Surface section adds WhoCanOptions, the type whoCan takes, and states 70 names added, 67 of them in @qadi/devtools (CCR-QD-568)<br>1.4 (2026-12-10): The Surface section adds `MeasuredSource` and `MatrixOptions`, two types the matrix plan needs, and states the counts the expected file holds: 69 added, 66 of them in `@qadi/devtools` (CCR-QD-568)<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
+> | Change History | 1.6 (2026-12-10): Module names add SandboxHolds.ts, the leaf that holds Hold and Holds so Sandbox.ts and SandboxLane.ts are not an import cycle (CCR-QD-568)<br>1.5 (2026-12-10): The Surface section adds WhoCanOptions, the type whoCan takes, and states 70 names added, 67 of them in @qadi/devtools (CCR-QD-568)<br>1.4 (2026-12-10): The Surface section adds `MeasuredSource` and `MatrixOptions`, two types the matrix plan needs, and states the counts the expected file holds: 69 added, 66 of them in `@qadi/devtools` (CCR-QD-568)<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
 
 ---
 
@@ -434,7 +434,7 @@ change; this was beyond the approved rename list, so the plan that changes them 
 - **The D-25 scan is the house rule `dock-panel-words`** (section i.).
 - **Module names.** In `@qadi/devtools`: `Grants.ts`, `MeasuredUnder.ts`, `Candidates.ts`, `Matrix.ts`, `MatrixSession.ts`,
   `MatrixText.ts`, `WhoCan.ts`, `WhoCanSession.ts`, `WhoCanText.ts`, `PortFaults.ts`, `FaultsSession.ts`, `FaultsText.ts`,
-  `Sandbox.ts`, `SandboxLane.ts` and `SandboxText.ts`. In `@qadi/devtools-ui`: `src/sandbox/SandboxLive.ts`, `SandboxOff.ts`,
+  `Sandbox.ts`, `SandboxHolds.ts`, `SandboxLane.ts` and `SandboxText.ts`. In `@qadi/devtools-ui`: `src/sandbox/SandboxLive.ts`, `SandboxOff.ts`,
   `SandboxController.ts`, `Sandbox.ts` and `src/banner/BannerHost.ts`. In `@qadi/react` and `@qadi/effect-ui`: `SandboxSeam.ts`,
   `SandboxSeamLive.ts` and `SandboxSeamOff.ts`.
 
