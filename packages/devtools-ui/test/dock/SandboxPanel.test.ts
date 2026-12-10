@@ -7,9 +7,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { makeSubject } from "@qadi/core";
 import { dockText, sandboxText } from "@qadi/devtools";
+import { pinOne } from "../support/pinFixtures.ts";
 import { politeLog } from "../support/politeLog.ts";
 import { openSandboxTab, startButton } from "../support/sandboxTab.ts";
 import { stubSeam } from "../support/stubSeam.ts";
+import { choose, found, optionsOf, pressAnother, sandboxNow, startSandbox, subjectSelect, viewAsDock } from "../support/subjectSelect.ts";
 import { inAct } from "./act.ts";
 
 describe("the Sandbox tab, started from its own button", () => {
@@ -75,5 +77,99 @@ describe("the Sandbox tab, started from its own button", () => {
     const { dock } = await openSandboxTab();
 
     expect(dock.root.querySelector("[data-testid=qadi-sandbox]")?.getAttribute("data-qd-sandbox-build")).toBe("qadi-sandbox-live");
+  });
+});
+
+describe("the Subject select's groups", () => {
+  it("lists the declared roles and `no role` first, then offers `Type a subject` last, and leaves every empty group out", async () => {
+    const { dock } = await viewAsDock();
+    await pressAnother(dock);
+
+    expect(optionsOf(dock)).toEqual([`[${dockText.sandbox.declaredRoles}]`, "any subject holding role editor", "any subject holding role reader", "a subject with no role", dockText.sandbox.typeSubject]);
+    expect(Array.from(subjectSelect(dock).children).at(-1)?.textContent).toBe(dockText.sandbox.typeSubject);
+  });
+
+  it("offers a subject typed in the shared card under `Typed subjects`, and decides as it once chosen", async () => {
+    const { dock, stub } = await viewAsDock();
+    await startSandbox(dock);
+    await pressAnother(dock);
+
+    await choose(dock, dockText.sandbox.typeSubject);
+    const id = found(dock, "qadi-sandbox-subject-id");
+    if (!(id instanceof HTMLInputElement)) throw new Error("the subject card has no id field");
+    expect(found(dock, "qadi-sandbox-subject-card")).not.toBeNull();
+    await inAct(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(id, "carol");
+      id.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    expect(optionsOf(dock)).toContain(`[${dockText.sandbox.typedSubjects}]`);
+    expect(optionsOf(dock)).toContain("carol (typed)");
+    // Typing the subject chose nothing: the sandbox still decides as the page's own subject.
+    expect(sandboxNow(dock)?.asYourself).toBe(true);
+    await choose(dock, "carol (typed)");
+    await inAct(() => vi.waitFor(() => expect(stub.entries.length).toBe(2)));
+    expect(stub.entries[1]?.subject.id).toBe("carol");
+    expect(sandboxNow(dock)?.subject._tag).toBe("Typed");
+  });
+
+  it("offers a pin's subject as `{id} (pin: {label})`, and the banner's detail says it the same way once chosen", async () => {
+    const { dock, stub } = await viewAsDock();
+    await inAct(() => pinOne(dock.model));
+    const [row] = dock.model.pins.getSnapshot().rows;
+    const label = row?.pin.label ?? "";
+    await startSandbox(dock);
+    await pressAnother(dock);
+
+    expect(optionsOf(dock)).toContain(`[${dockText.sandbox.pinnedSubjects}]`);
+    await choose(dock, dockText.sandbox.pinned("alice", label));
+    await inAct(() => vi.waitFor(() => expect(stub.entries.length).toBe(2)));
+
+    expect(sandboxNow(dock)?.pin).toBe(label);
+    expect(found(dock, "qadi-sandbox-detail")?.textContent).toBe(`As ${dockText.sandbox.pinned("alice", label)}, on fixtures`);
+  });
+});
+
+describe("a choice before a start", () => {
+  it("sets the start's subject without entering anything or saying anything, and the start decides as it", async () => {
+    const { dock, stub } = await viewAsDock();
+    const log = politeLog(dock);
+
+    await pressAnother(dock);
+    await choose(dock, "any subject holding role reader");
+
+    expect(stub.entries.length).toBe(0);
+    expect(log.said).toEqual([]);
+    expect(subjectSelect(dock).selectedOptions[0]?.textContent).toBe("any subject holding role reader");
+    await startSandbox(dock);
+
+    expect(stub.entries.length).toBe(1);
+    expect(stub.entries[0]?.subject.id).toBe("role:reader");
+    expect(log.said).toEqual(["Sandbox on: this page is decided by devtools as any subject holding role reader."]);
+    log.stop();
+  });
+
+  it("lets a page whose own subject is unknown start once a subject is chosen", async () => {
+    const { dock, stub } = await viewAsDock(stubSeam("KeyOnly"));
+    expect(startButton(dock).getAttribute("aria-disabled")).toBe("true");
+    expect(found(dock, "qadi-sandbox-subject")).not.toBeNull();
+
+    await choose(dock, "a subject with no role");
+    expect(startButton(dock).getAttribute("aria-disabled")).toBeNull();
+    await startSandbox(dock);
+
+    expect(stub.entries.length).toBe(1);
+    expect(sandboxNow(dock)?.subject._tag).toBe("NoRole");
+  });
+
+  it("returns to `Yourself` when pressed, forgetting the chosen subject", async () => {
+    const { dock, stub } = await viewAsDock();
+    await pressAnother(dock);
+    await choose(dock, "a subject with no role");
+    await inAct(() => dock.within.getByRole("button", dockText.sandbox.yourself).click());
+    await startSandbox(dock);
+
+    expect(sandboxNow(dock)?.asYourself).toBe(true);
+    expect(stub.entries[0]?.subject.id).toBe("u1");
   });
 });
