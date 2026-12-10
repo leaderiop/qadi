@@ -1,6 +1,6 @@
 /**
  * The sandbox lane keeps what the sandbox decided, bounded and apart from the host's traffic (ADR-QD-248, BEH-QD-1035,
- * INV-QD-505, T-126-80): after a sandbox session the host timeline, coverage, the replay's and the diff's recorded questions and
+ * INV-QD-502, T-126-80): after a sandbox session the host timeline, coverage, the replay's and the diff's recorded questions and
  * the drop ledger are what they were before it.
  */
 import { assert, describe, it } from "@effect/vitest";

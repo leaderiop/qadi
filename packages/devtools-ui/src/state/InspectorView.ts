@@ -51,7 +51,7 @@ const LANE_VIEWS: ReadonlyArray<SubView> = ORDER.filter((view) => view === "expl
  * The sub-views a sandbox lane entry has, in tab order: the readings of the record itself.
  *
  * `Why not`, `Test`, the replay, the pin and the page pause are absent rather than disabled: each takes a decision into
- * evidence or into a run, and the lane stays out of every evidence consumer (ADR-QD-248, INV-QD-505).
+ * evidence or into a run, and the lane stays out of every evidence consumer (ADR-QD-248, INV-QD-502).
  */
 export const laneSubViews = (): ReadonlyArray<SubView> => LANE_VIEWS;
 

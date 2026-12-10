@@ -126,7 +126,7 @@ describe("the Raw JSON words (DVEXP-07)", () => {
   });
 });
 
-describe("a sandbox lane entry's sub-views and origin line (BEH-QD-1035, INV-QD-505)", () => {
+describe("a sandbox lane entry's sub-views and origin line (BEH-QD-1035, INV-QD-502)", () => {
   it("has Explanation, Trace and Raw JSON only, opening on Explanation: no Why not and no Test, which take a decision into a run or into evidence", () => {
     expect(laneSubViews()).toEqual(["explanation", "trace", "rawJson"]);
     expect(defaultLaneSubView()).toBe("explanation");

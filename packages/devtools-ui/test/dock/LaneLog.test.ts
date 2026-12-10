@@ -1,6 +1,6 @@
 /**
  * The Log's sandbox lane, the Inspector's lane entry and the copied JSON of one, through the real renderer
- * (ADR-QD-248, BEH-QD-1035, INV-QD-480, INV-QD-487, INV-QD-505, DVEXR-04).
+ * (ADR-QD-248, BEH-QD-1035, INV-QD-480, INV-QD-487, INV-QD-502, DVEXR-04).
  *
  * The lane is the model's store, appended to the way the sandbox's sink appends. What is read is the DOM a viewer sees: the toolbar's
  * `Log source` segment, the grid's rows, the Inspector's header and its copied text.

@@ -1,6 +1,6 @@
 /**
  * The sandbox lane's view state: the Log's source segment, the lane's rows and entry lookup, its caption, its session, and what the
- * lens popover says and offers about a sandboxed guard (ADR-QD-248, BEH-QD-1035, INV-QD-480, INV-QD-505).
+ * lens popover says and offers about a sandboxed guard (ADR-QD-248, BEH-QD-1035, INV-QD-480, INV-QD-502).
  */
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

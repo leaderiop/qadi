@@ -19,7 +19,7 @@
  * (the lane is read in place of the page's timeline, matched by the guard's decision id), and offers the two holds, or the
  * one release of a held question. While it is off none of that is drawn: a hold acts only inside the sandbox, so its button
  * is absent rather than inert (ADR-QD-248, BEH-QD-1038). A guard linked into the lane has no `Pin question`: a pin
- * is evidence kept in the page's storage, and the lane is neither read by evidence nor written to storage (INV-QD-505).
+ * is evidence kept in the page's storage, and the lane is neither read by evidence nor written to storage (INV-QD-502).
  */
 import * as Effect from "effect/Effect";
 import { useLayoutEffect, useRef } from "react";

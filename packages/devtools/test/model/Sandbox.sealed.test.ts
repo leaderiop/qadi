@@ -1,5 +1,5 @@
 /**
- * The sandbox stays inside the seal (ADR-QD-248, INV-QD-505, BEH-QD-1033, BEH-QD-1036, T-126-79, T-126-80, T-126-81): a session with a
+ * The sandbox stays inside the seal (ADR-QD-248, INV-QD-502, BEH-QD-1033, BEH-QD-1036, T-126-79, T-126-80, T-126-81): a session with a
  * denial, a failing fault and a held question, in a scope that holds a real sink, cache, metric registry, tracer and logger and a live
  * port layer that counts its calls, writes to none of the five and calls no live port, while the lane holds what it decided.
  *

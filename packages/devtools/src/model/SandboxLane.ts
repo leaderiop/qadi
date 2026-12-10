@@ -2,7 +2,7 @@
  * The sandbox lane: the decisions the sandbox made, each with where it came from, kept apart from the host's own timeline.
  *
  * A sandbox decision is a decision the dock made under an assumed subject and assumed faults, and it must never read as one the
- * page made (ADR-QD-248, BEH-QD-1035, INV-QD-505). So its records reach this store only, through a sink the sandbox's layer
+ * page made (ADR-QD-248, BEH-QD-1035, INV-QD-502). So its records reach this store only, through a sink the sandbox's layer
  * installs in place of the host's, and the timeline, the coverage window, the replay's recorded questions, the diff's and the
  * drop ledger never hear of them. Each entry carries the {@link SandboxOrigin} it was decided under, so the lane never needs the
  * sandbox's current value to say what an older row was.

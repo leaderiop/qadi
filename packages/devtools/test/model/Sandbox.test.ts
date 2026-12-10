@@ -1,6 +1,6 @@
 /**
  * The sandbox decides a guard's question from fixtures, in a sealed environment, and the decision reaches the lane and nothing
- * else (ADR-QD-248, BEH-QD-1033 to BEH-QD-1035, INV-QD-505, T-126-80).
+ * else (ADR-QD-248, BEH-QD-1033 to BEH-QD-1035, INV-QD-502, T-126-80).
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";

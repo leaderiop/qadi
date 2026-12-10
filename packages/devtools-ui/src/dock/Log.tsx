@@ -15,7 +15,7 @@
  *
  * While the sandbox lane holds a decision the toolbar offers a `Log source` segment, `Page` or `Sandbox lane`. The lane is
  * drawn by this same grid over the lane's own session and rows, under its caption, and never through the page's rows, its
- * filters, its marked points or its counts: a lane row is not page traffic (ADR-QD-248, BEH-QD-1035, INV-QD-505).
+ * filters, its marked points or its counts: a lane row is not page traffic (ADR-QD-248, BEH-QD-1035, INV-QD-502).
  */
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactElement, ReactNode } from "react";

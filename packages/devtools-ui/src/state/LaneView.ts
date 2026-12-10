@@ -1,7 +1,7 @@
 /**
  * The sandbox lane as the dock reads it: the Log's source choice and the segment that offers it, the lane's rows and its own
  * grid session, how an entry is found by its key, and what the lens popover says and offers about a sandboxed guard
- * (ADR-QD-248, BEH-QD-1035, INV-QD-480, INV-QD-505).
+ * (ADR-QD-248, BEH-QD-1035, INV-QD-480, INV-QD-502).
  *
  * The lane is the model's `sandboxLane` store and nothing here copies it into the page's timeline: a lane row is shown only
  * through the Log's lane source, the Inspector's lane entry and the lens popover, each of which reads the lane by name. The
