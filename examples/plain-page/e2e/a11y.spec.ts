@@ -125,7 +125,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(await violationsIn(page, DOCK_ROOT)).toEqual([]);
     });
 
-    test("the open dock has no violation on any of its ten tabs", async ({ page }) => {
+    test("the open dock has no violation on any of its eleven tabs", async ({ page }) => {
       await page.goto("/");
       await openDock(page);
       await expect(grid(page)).toBeVisible();
@@ -135,8 +135,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await grid(page).locator('[role="row"]', { hasText: "long-resource-" }).first().focus();
       await page.keyboard.press("Enter");
       const tabs = dock(page).getByRole("tablist", { name: "Qadi devtools sections" }).getByRole("tab");
-      await expect(tabs).toHaveCount(10);
-      for (let index = 0; index < 10; index += 1) {
+      await expect(tabs).toHaveCount(11);
+      for (let index = 0; index < 11; index += 1) {
         const tab = tabs.nth(index);
         await tab.click();
         await expect(tab).toHaveAttribute("aria-selected", "true");
