@@ -111,6 +111,7 @@ export const dockRenderer: IslandRenderer = {
     );
     // After the first frame, so the polite region is in the page before its text changes, which is what a reader announces; forked,
     // so the dock is drawn at once.
-    if (sessions.sandboxEnded) yield* Effect.forkScoped(nextFrame.pipe(Effect.andThen(Effect.sync(() => announceInheritedEnd(announcer.announce)))));
+    const inherited = sessions.sandboxEnded;
+    if (inherited !== undefined) yield* Effect.forkScoped(nextFrame.pipe(Effect.andThen(Effect.sync(() => announceInheritedEnd(announcer.announce, inherited)))));
   }),
 };

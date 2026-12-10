@@ -50,5 +50,16 @@ export const makeSandboxAnnouncements = Effect.fn("qadi.devtoolsUi.makeSandboxAn
   );
 });
 
-/** Says that the sandbox ended because the page's subject changed, for a run that replaced one whose sandbox was still on. */
-export const announceInheritedEnd = (announce: (text: string) => void): void => announce(sandboxText.endedAnnounced);
+/** The two ends the binding or the dock makes that a rebuild can take away unheard: the page's own, and a withdrawn grant's. */
+export type InheritedEnd = "Ended" | "Withdrawn";
+
+/** The end an event is, when the next run owes it, else `undefined`: a reset, a hold and the rest are said where they happen. */
+export const inheritedEndOf = (event: SandboxEvent): InheritedEnd | undefined =>
+  event._tag === "Ended" || event._tag === "Withdrawn" ? event._tag : undefined;
+
+/**
+ * Says how the sandbox ended, for a run that replaced one whose end was not heard: the sentence the old run's region would
+ * have said, so a withdrawn grant is not told as a change of subject.
+ */
+export const announceInheritedEnd = (announce: (text: string) => void, end: InheritedEnd): void =>
+  announce(end === "Withdrawn" ? sandboxText.withdrawnAnnounced : sandboxText.endedAnnounced);

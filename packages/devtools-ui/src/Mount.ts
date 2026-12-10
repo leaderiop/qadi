@@ -44,6 +44,8 @@ import type { Preferences } from "./Preferences.ts";
 import { makePresetSource, pollReading, pollTargetOf, samePollTarget } from "./Preset.ts";
 import type { PollTarget } from "./Preset.ts";
 import { POLITE_INTERVAL } from "./state/Announcer.ts";
+import { inheritedEndOf } from "./state/SandboxAnnouncements.ts";
+import type { InheritedEnd } from "./state/SandboxAnnouncements.ts";
 import { heldSubjectKey, operatorOf } from "./state/HeldSubjectKey.ts";
 import { makePageSession } from "./state/PageSession.ts";
 import type { PageSession } from "./state/PageSession.ts";
@@ -81,8 +83,11 @@ export interface IslandSessions {
   readonly sandbox: SandboxController;
   /** Where the live sandbox controller finds the banner's content, which the renderer fills while the dock is drawn (BEH-QD-1038). */
   readonly banner: SandboxBannerSlot;
-  /** Whether the run this one replaced still had its sandbox on, which ended with it; the new dock says so once (BEH-QD-1038). */
-  readonly sandboxEnded: boolean;
+  /**
+   * How the sandbox of the run this one replaced ended, when that end was not heard: the new dock says that sentence once
+   * (BEH-QD-1038), the one the binding announced and not a generic one.
+   */
+  readonly sandboxEnded: InheritedEnd | undefined;
   /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
   readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
   /** The host's invalidate function as last handed; the Guards tab offers `invalidate all` while it is held. */
@@ -207,10 +212,10 @@ interface Run {
   /** The run's sandbox controller, which leaves its sandbox when the run's scope closes. */
   readonly sandbox: SandboxController;
   /**
-   * Whether the binding ended this run's sandbox and the region that said so has not stood for one polite interval, so that
-   * replacing the run now removes it unheard and the next run says the end (WR-B-01).
+   * How the binding ended this run's sandbox, while the region that said so has not stood for one polite interval, so that
+   * replacing the run now removes it unheard and the next run says that end (WR-B-01).
    */
-  endedUnheard: boolean;
+  endedUnheard: InheritedEnd | undefined;
   /** What the controller shows its banner from: the mount's page and host, and the content the run's renderer fills. */
   readonly banner: SandboxBannerSlot;
   readonly source: (options: IslandOptions) => Source | undefined;
@@ -227,8 +232,8 @@ interface Run {
 interface Carry {
   readonly tab: TabId;
   readonly focused: boolean;
-  /** Whether a replaced run's sandbox was still on, so its end is the new run's to announce. */
-  readonly sandboxEnded: boolean;
+  /** How a replaced run's sandbox ended unheard, or that it was still on (`Ended`): the end is the new run's to announce. */
+  readonly sandboxEnded: InheritedEnd | undefined;
 }
 
 /** What the mount keeps across runs: its scope, and how it draws a run with the shell and sessions it built once. */
@@ -361,9 +366,9 @@ export const mountIsland = (
       };
       const stop = self.sandbox.events((event) => {
         settle();
-        self.endedUnheard = event._tag === "Ended" || event._tag === "Withdrawn";
-        if (self.endedUnheard) {
-          timer = fork(Effect.sleep(POLITE_INTERVAL).pipe(Effect.andThen(Effect.sync(() => void (self.endedUnheard = false)))));
+        self.endedUnheard = inheritedEndOf(event);
+        if (self.endedUnheard !== undefined) {
+          timer = fork(Effect.sleep(POLITE_INTERVAL).pipe(Effect.andThen(Effect.sync(() => void (self.endedUnheard = undefined)))));
         }
       });
       yield* Effect.addFinalizer(() => Effect.sync(() => {
@@ -385,7 +390,7 @@ export const mountIsland = (
       };
       const sandbox = yield* sandboxController({ model, seam: sandboxSeam, banner, operator: operatorOf(next.subjectKey) });
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
-      const self: Run = { scope, model, page, sandbox, endedUnheard: false, banner, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
+      const self: Run = { scope, model, page, sandbox, endedUnheard: undefined, banner, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
       yield* watchEnds(self);
       yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
       yield* Effect.addFinalizer(() => Effect.sync(() => startPoll(self, undefined)));
@@ -411,7 +416,7 @@ export const mountIsland = (
       tab: carrying?.tab ?? (drawn ?? previous).model.dock.getSnapshot().tab,
       focused: carrying?.focused ?? root.activeElement !== null,
       // A rebuild in flight keeps what an earlier one found: the sandbox it saw on is gone with its run, however many runs ago.
-      sandboxEnded: carrying?.sandboxEnded === true || previous.endedUnheard || previous.sandbox.state.getSnapshot().sandbox !== undefined,
+      sandboxEnded: carrying?.sandboxEnded ?? previous.endedUnheard ?? (previous.sandbox.state.getSnapshot().sandbox !== undefined ? "Ended" : undefined),
     };
     rebuilding = Effect.runFork(
       Effect.gen(function* () {
@@ -483,7 +488,7 @@ export const mountIsland = (
       Effect.gen(function* () {
         if (carry !== undefined) self.model.dock.setTab(carry.tab);
         const lens = yield* makeLensDriver({ model: self.model, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
-        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox, banner: self.banner, sandboxEnded: carry?.sandboxEnded === true } });
+        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox, banner: self.banner, sandboxEnded: carry?.sandboxEnded } });
         drawn = self;
         if (carry?.focused !== true) return;
         yield* nextFrame;

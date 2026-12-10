@@ -106,6 +106,19 @@ describe("an end the binding made just before the page's subject changed (WR-B-0
     expect(said).toEqual([sandboxText.endedAnnounced]);
   });
 
+  it("says the end the binding announced, a withdrawn grant's sentence included, and not the generic one", async () => {
+    const { dock, stub } = await started();
+    dock.model.configure({ grants: grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted())) });
+    await inAct(() => Effect.runPromise(dock.sessions.sandbox.setSubject(CandidateSubject.Directory({ subject: makeSubject({ id: "dana" }), seenInLog: false }))));
+
+    // The grant goes, the controller ends the sandbox saying so, and the page's next subject rebuilds the dock before that is heard.
+    await inAct(() => dock.model.configure({}));
+    await inAct(() => dock.handle.configure({ subjectKey: "second", sandboxSeam: stub.seam }));
+    await inAct(() => vi.waitFor(() => expect(regionText(dock)).not.toBe("")));
+
+    expect(regionText(dock)).toBe(sandboxText.withdrawnAnnounced);
+  });
+
   it("is not carried once its sentence has stood for a polite interval: a later change of subject says nothing", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
