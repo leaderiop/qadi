@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 15
+current_plan: 16
 status: executing
-stopped_at: Completed 126-14-PLAN.md
-last_updated: "2026-12-10T01:24:49.935Z"
+stopped_at: Completed 126-15-PLAN.md
+last_updated: "2026-12-10T01:51:04.696Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: a6300f7449cb8d51e7c40b3c834822ffbc98052c
+state_head: c0762aa2daf583c5f489f73c431a4435d104f9e6
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 170
+  completed_plans: 171
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 15
+Current Plan: 16
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1229,6 +1229,7 @@ Progress: [███████░░░] 67%
 | Phase QD-126 P12 | about 60 min over two sessions | 3 tasks | 28 files |
 | Phase 126 P13 | 25 min | 3 tasks | 40 files |
 | Phase 126 P14 | 75 min | 3 tasks | 20 files |
+| Phase 126 P15 | about 1h30m | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2351,6 +2352,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 13 (autonomous): the Access panel's one decision, whether there is a policy to ask about, is state/AccessView.ts's accessLayout over MatrixSnapshot.policy, so the renderer decides nothing
 - [Phase 126]: Plan 13 (autonomous): dock-panel-words also reads a string behind a conditional or logical JSX child, a template with substitutions and an attribute written as an expression; a subjects that is no record with a list function is refused by name
 - [Phase 126]: Plan 14: the Matrix view's form lists and plan context live in the matrix snapshot (form, about) so the island adds no public name; Who can, directory and faults are left to plans 16 and 19; decided autonomously
+- [Phase 126]: Plan 15: seedFrom takes the cell's policy and candidate (resolved by the model's subjectOf) and drops any run, so Open in Simulator holds no result; the pane reuses the Simulator's resultBody and resultGrant; a Fields grid with no column says noFields or allFields (autonomous)
 
 ### Pending Todos
 
@@ -2483,8 +2485,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T01:24:41.151Z
-Stopped at: Completed 126-14-PLAN.md
+Last session: 2026-12-10T01:51:03.724Z
+Stopped at: Completed 126-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
