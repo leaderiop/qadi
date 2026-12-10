@@ -2,8 +2,11 @@
  * What the Access tab's panel, focus and style tests share: a catalogue of two roles and one policy, a dock open on the tab, and
  * the steps that write a question and press the run button over it.
  */
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { expect, vi } from "vitest";
-import { hasPermission, permission, role } from "@qadi/core";
+import { AttributeResolver, gte, hasAttribute, hasPermission, makeSubject, permission, portsLayer, role } from "@qadi/core";
 import { dockText } from "@qadi/devtools";
 import { inAct } from "../dock/act.ts";
 import { goTo, openDock } from "./fixtures.ts";
@@ -61,3 +64,26 @@ export const runMatrix = async (dock: MountedDock): Promise<void> => {
   await press(named(dock, dockText.matrix.run(false)));
   await inAct(() => vi.waitFor(() => expect(one(dock, "qadi-matrix-summary")).not.toBeNull()));
 };
+
+/** The policy `gatedCatalogue` asks about: it reads one attribute, which the gated port answers when the test opens it. */
+export const needsClearance = hasAttribute("clearance", gte(1));
+export const gatedCatalogue = { policies: { clearance: needsClearance } } as const;
+
+/**
+ * A host port whose one attribute read waits for `open()`, so a test holds a live run in flight and reads the dock while it is.
+ * The answer, 5, lets the one cell in.
+ */
+export const gatedPorts = () => {
+  const gate = Effect.runSync(Deferred.make<number>());
+  const ports = portsLayer({
+    AttributeResolver: Layer.succeed(AttributeResolver, { name: "gated", resolve: () => Deferred.await(gate) }),
+  });
+  return { ports, open: () => Effect.runSync(Deferred.succeed(gate, 5)) };
+};
+
+/** Writes the question that asks `read` of `doc-1` for one typed subject, through the model, so a test need not type it. */
+export const askReadOfDoc = (dock: MountedDock): Promise<void> =>
+  inAct(() => {
+    const { draft } = dock.model.matrix.getSnapshot();
+    dock.model.matrix.setQuestion({ ...draft, typed: [makeSubject({ id: "alice" })], actions: ["read"], resources: [{ id: "doc-1" }] });
+  });
