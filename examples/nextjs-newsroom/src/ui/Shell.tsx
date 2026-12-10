@@ -9,10 +9,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { AuthSubject } from "@qadi/core";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
 import type { DehydratedDecisions } from "@qadi/react";
 import { switchUser } from "../server/actions.ts";
+import { catalogue } from "../domain/policies.ts";
+import { allRoles } from "../domain/roles.ts";
 import { users } from "../domain/subjects.ts";
-import { Dock } from "../client/Dock.tsx";
 import { HydrationDrops } from "../client/HydrationDrops.tsx";
 import { Providers } from "../client/Providers.tsx";
 import { button, colors, h1, mono, muted, navLink, note, page } from "./theme.ts";
@@ -116,7 +118,7 @@ export const Shell = ({
         ? (
           <>
             <HydrationDrops />
-            <Dock />
+            <QadiDevtools url="/api" catalogue={{ policies: catalogue, roles: allRoles }} />
           </>
         )
         : null}
