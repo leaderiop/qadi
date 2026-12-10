@@ -11,7 +11,7 @@ import * as Stream from "effect/Stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_DROPS, PORT_NAMES, makeSubject, permission, permissionKey } from "@qadi/core";
 import type { PortName, StoredRecord } from "@qadi/core";
-import { PortFault, dockText, faultsText } from "@qadi/devtools";
+import { PortFault, dockText, faultsText, matrixText } from "@qadi/devtools";
 import type { Source } from "@qadi/devtools";
 import { accessDock, askEditOfDoc, askReadOfDoc, gatedCatalogue, gatedPorts, one as accessOne, press as pressElement, runMatrix } from "../support/accessFixtures.ts";
 import { grantedDock } from "../support/grants.ts";
@@ -363,5 +363,135 @@ describe("Slow under a Live source", () => {
     );
     expect(row.querySelector("[data-testid=qadi-fault-slow-live]")?.textContent).toBe(faultsText.slowLive);
     expect(armedTag(dock, "AttributeResolver")).toBe("Slow");
+  });
+});
+
+const resetButton = (dock: MountedDock): HTMLButtonElement => {
+  const found = dock.root.querySelector<HTMLButtonElement>("[data-testid=qadi-strip-reset-faults]");
+  if (found === null) throw new Error("no Reset faults button");
+  return found;
+};
+
+/** Every text the polite region takes from now on, in order, so a sentence said twice is seen twice. */
+const recordPolite = (dock: MountedDock): { readonly said: ReadonlyArray<string>; readonly stop: () => void } => {
+  const region = dock.root.querySelector("[role=status]");
+  if (region === null) throw new Error("no polite region");
+  const said: Array<string> = [];
+  const observer = new MutationObserver(() => said.push(region.textContent ?? ""));
+  observer.observe(region, { childList: true, characterData: true, subtree: true });
+  return { said, stop: () => observer.disconnect() };
+};
+
+describe("Reset faults (DVEXR-04, ADR-QD-248)", () => {
+  it("disarms all five faults in one press, with no confirmation, and the strip item leaves", async () => {
+    const dock = await openOn("log");
+    await inAct(() => {
+      for (const port of PORT_NAMES) dock.model.faults.arm(port, PortFault.Kill());
+    });
+    expect(HashMap.size(dock.model.faults.getSnapshot())).toBe(5);
+    expect(stripItem(dock)?.textContent).toContain("5 port faults");
+
+    await inAct(() => resetButton(dock).click());
+
+    expect(HashMap.size(dock.model.faults.getSnapshot())).toBe(0);
+    expect(stripItem(dock)).toBeUndefined();
+    expect(dock.root.querySelector("dialog, [role=alertdialog]")).toBeNull();
+  });
+
+  it("is a button named by the model's label, in the strip's faults item and nowhere else", async () => {
+    const dock = await openOn("log");
+    await inAct(() => dock.model.faults.arm("AttributeResolver", PortFault.Fail()));
+
+    expect(resetButton(dock).textContent).toBe("Reset faults");
+    expect(resetButton(dock).className).toContain("qd-strip-action");
+    expect(stripItem(dock)?.contains(resetButton(dock))).toBe(true);
+    expect(dock.root.querySelectorAll("[data-testid=qadi-strip-reset-faults]")).toHaveLength(1);
+  });
+
+  it("says the model's sentence exactly once in the mount's polite region, with the dock on another tab", async () => {
+    const dock = await openOn("log");
+    await inAct(() => dock.model.faults.arm("AttributeResolver", PortFault.Fail()));
+    const polite = recordPolite(dock);
+
+    await inAct(() => resetButton(dock).click());
+    // The region is read after the announcer's beat apart, so a second say would have shown by now.
+    await inAct(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    polite.stop();
+
+    expect(polite.said.filter((text) => text === faultsText.resetAnnounced)).toHaveLength(1);
+    expect(dock.root.querySelector("[role=status]")?.textContent).toBe("Port faults reset. Results measured under them are now stale.");
+    expect(dock.root.querySelector("[role=alert]")?.textContent).toBe("");
+  });
+
+  it("says nothing when arming or disarming one fault", async () => {
+    const dock = await openOn("simulator");
+    await inAct(() => one(dock, "qadi-faults-toggle").click());
+    const polite = recordPolite(dock);
+
+    await inAct(() => segment(rowOf(dock, "AttributeResolver"), "Fail").click());
+    await inAct(() => segment(rowOf(dock, "AttributeResolver"), "None").click());
+    polite.stop();
+
+    expect(polite.said).toEqual([]);
+  });
+
+  it("marks a held matrix stale, naming port faults, and leaves its Under faults line as it was measured", async () => {
+    const dock = await accessDock();
+    await askEditOfDoc(dock);
+    await inAct(() => dock.model.faults.arm("RelationshipResolver", PortFault.Kill()));
+    await runMatrix(dock);
+    expect(Array.from(dock.root.querySelectorAll("[data-testid=qadi-matrix-tag]")).map((tag) => tag.textContent)).toEqual([]);
+
+    await inAct(() => resetButton(dock).click());
+
+    expect(Array.from(dock.root.querySelectorAll("[data-testid=qadi-matrix-tag]")).map((tag) => tag.textContent)).toEqual([dockText.matrix.stale]);
+    const lines = Array.from(dock.root.querySelectorAll("[data-testid=qadi-matrix-line]")).map((line) => line.textContent);
+    expect(lines).toContain(matrixText.stale(["faults"]));
+    expect(matrixText.stale(["faults"])).toContain("port faults");
+    expect(lines[0]).toBe("Under faults: RelationshipResolver dies.");
+  });
+
+  it("moves focus to the current tabpanel when the pressed button leaves with the item", async () => {
+    const dock = await openOn("log");
+    await inAct(() => dock.model.faults.arm("AttributeResolver", PortFault.Fail()));
+    const button = resetButton(dock);
+    await inAct(() => button.focus());
+    expect(dock.root.activeElement).toBe(button);
+
+    await inAct(() => button.click());
+
+    expect(dock.root.contains(button)).toBe(false);
+    expect(dock.root.activeElement?.getAttribute("data-focus")).toBe("panel");
+    expect(dock.root.activeElement?.getAttribute("role")).toBe("tabpanel");
+  });
+
+  it("leaves a host input focused when the faults are reset from the model while the page holds focus", async () => {
+    const dock = await openOn("log");
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    try {
+      await inAct(() => dock.model.faults.arm("AttributeResolver", PortFault.Fail()));
+      input.focus();
+      expect(document.activeElement).toBe(input);
+
+      await inAct(() => dock.model.faults.reset());
+
+      expect(stripItem(dock)).toBeUndefined();
+      expect(document.activeElement).toBe(input);
+      expect(dock.root.activeElement).toBeNull();
+    } finally {
+      input.remove();
+    }
+  });
+
+  it("leaves focus where it was when the faults are reset from the model while another dock control holds it", async () => {
+    const dock = await openOn("log");
+    await inAct(() => dock.model.faults.arm("AttributeResolver", PortFault.Fail()));
+    const tab = dock.root.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    await inAct(() => tab?.focus());
+
+    await inAct(() => dock.model.faults.reset());
+
+    expect(dock.root.activeElement).toBe(tab);
   });
 });
