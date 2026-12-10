@@ -101,6 +101,7 @@ from it or speaks stdio to it reads the floor from `@effect/platform-node`'s `pa
 (parsing, projections, fencing, the toolkit through `McpTest`) need no Node server and run on every leg, and gate 14's `--help` check
 runs on every leg unless the 22.12 leg cannot load the bin, in which case it skips below the floor exactly as the end-to-end tests do,
 and the plan that writes it records which.
+(Gate 14 is `node scripts/check-package-install.mjs`.)
 
 Rejected: raising the workspace floor, which would move every published package's floor for one application.
 
@@ -115,6 +116,7 @@ sandbox, faults or a recorder, which is right for a dock reading a remote server
 the CLI's page has none. `island-dist/` is in `files`, and the root `build` runs `build:island` after `tsc -b tsconfig.build.json`, so
 `prepack` and gate 14 see it. Gate 14 asserts the asset is in the tarball, the served `index.html` names only files in `island-dist/`,
 and the sentinel check of Phase 126 finds no sandbox, fault or time-travel live module in it.
+(Gate 14 is `node scripts/check-package-install.mjs`.)
 
 ADR-QD-049 is amended to revision 1.1 in the plan that lands this decision: its deciding argument ("a CLI needs no bundler") is
 replaced by the bundle being one asset built by the CLI's own `build:island` step and verified in the packed artifact, and its "Not
@@ -510,6 +512,7 @@ injection corpus, the redaction sentinels, the token search, the proxy's refusal
 violation in the same run. Every "never, only, absent" claim has a negative assertion, and each row of the threat model's section 4 is
 one. Deadlines, backoff, rate and the grant probes per call are tested exactly under `it.effect` with `TestClock`, and property sweeps
 take the 60,000 ms timeout.
+(Gate 14 is `node scripts/check-package-install.mjs`.)
 
 **Mutation covers the CLI's pure modules.** `stryker.cli.mjs` covers the header parser and credential list, `terminalSafe`, the fence
 and `Untrusted`, the tool-grant table, the mode computation, the proxy's route table and Host and Origin checks and the exit-code
@@ -517,6 +520,7 @@ mapping, each held at break 80 on its own; the new devtools modules (`CatalogueW
 `stryker.devtools.mjs`.
 
 Rejected: mutation over the bin, which only composes layers and is covered by gate 14 and the end-to-end tests.
+(Gate 14 is `node scripts/check-package-install.mjs`.)
 
 **The order.** Spec first (this decision, ADR-QD-250, ADR-QD-049 revision 1.1, the behaviour document and the invariants, the surface
 snapshot and the expected surface; no `src` edit); then the server additions (the `whyNot` capability, the diagnostics `deployment`);
@@ -526,6 +530,7 @@ MCP tools, the draft toolkit and `--dev-writes`, and the bounds; end-to-end; the
 behaviour, invariant and CCR rewrites as built, `spec/overview.md`'s Commands and Tools tables, gate 12's retired claims, AGENTS.md
 sections 6, 13c and 16, READMEs with compiled examples, changesets, the surface compare, the Stryker scopes, a re-verify of Phases 120
 to 126 for every file this phase touches, and `pnpm check:pr` green after the review fixes).
+(Gate 12 is `node scripts/check-devtools-claims.mjs`; gate 14 is `node scripts/check-package-install.mjs`.)
 
 **Where each new public name lives.** `@qadi/core` changes nothing. `@qadi/http` (root) adds `whyNotRoute` and changes `DevtoolsRoute`
 (gains `"whyNot"`) and `DevtoolsRoutesOptions` (gains `whyNot`). `@qadi/devtools` (root) adds the values `CatalogueWire`,
@@ -568,6 +573,7 @@ that weakens nothing needs no further approval). The resolution is quoted:
 7. The agreement corpus gains its `mcp` member, covered by approval 8.
 8. The root `build` gains the island bundling step (Vite), with ADR-QD-049 amended in the same plan.
 9. The MCP's own redaction defaults to strict (resource ids only, subject attributes dropped).
+   (Gate 14 is `node scripts/check-package-install.mjs`.)
 
 Any pin change that is not purely additive, or any change to a test expectation that existed at the phase base, still goes to the
 owner before it is made. The base is the commit recorded in `127-01-base.sha`.
@@ -618,6 +624,7 @@ owner before it is made. The base is the commit recorded in `127-01-base.sha`.
   a self-test plant, so the bin-only package is not read as an empty library.
 - **The agreement member `mcp` is hosted in `packages/devtools/test/agreement/`,** importing the CLI's handlers relatively, because
   the corpus lives there and a library cannot import an application.
+  (Gate 13 is `node scripts/check-api-surface.mjs`; gate 14 is `node scripts/check-package-install.mjs`.)
 
 ## Surface
 
@@ -697,6 +704,7 @@ an upstream was rejected above because it changes evidence.
 `scripts/check-house-style.mjs` (each planting its own violations), `POLICY_WALK_BUDGET` extended to `packages/cli/src` with zero
 allowed, gate 12 for the retired claims, gate 13 for the Commands and Tools tables, gate 14's check 3l for the packed bin, the asset and
 the never-loaded `redis`, and the Phase 126 sentinel scan extended to `island-dist/` and to the `#joins` sentinel.
+(Gate 12 is `node scripts/check-devtools-claims.mjs`; gate 13 is `node scripts/check-api-surface.mjs`; gate 14 is `node scripts/check-package-install.mjs`.)
 
 ## Related
 

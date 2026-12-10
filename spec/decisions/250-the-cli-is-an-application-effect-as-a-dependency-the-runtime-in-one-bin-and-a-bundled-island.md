@@ -58,6 +58,7 @@ The library rules that read a package's `effect` as a `catalog:peer` peer get on
 directions, so the exception cannot grow to cover a library that forgot its peer: gate 14's packed-manifest reading is the one found
 when this was written, and any other gate the later plans find that requires the peer gets its row in the same plan. The CLI's
 `workspace:^` dependencies (`@qadi/core`, `@qadi/http`, `@qadi/devtools`) still pack to caret ranges, as every public package's do.
+(Gate 14 is `node scripts/check-package-install.mjs`.)
 
 Rejected: `effect` as a peer, because a global install has no host. A bundled copy inside the tarball: it would hide the dependency
 from the registry's audit and from `pnpm`'s single-instance resolution for no gain a tilde dependency does not give.
@@ -90,6 +91,7 @@ would move every published library's floor for one application. Tests that spawn
 read the floor from the platform package's manifest and skip below it with a stated reason; the pure `src` tests need no Node server
 and run on every leg. Gate 14's `--help` check runs on every leg and skips below the floor only if the 22.12 leg cannot load the bin,
 in which case the plan that writes it records which.
+(Gate 14 is `node scripts/check-package-install.mjs`.)
 
 Rejected: raising the workspace floor.
 
@@ -116,6 +118,7 @@ modules, so a page served against a remote server holds no sandbox, faults or re
 `build:island` script writes it, and the root `build` runs it after `tsc -b tsconfig.build.json`, so `prepack` and gate 14 both see
 it. Gate 14's check 3l asserts that `island-dist/index.html` and every file it names are in the tarball, and the Phase 126 sentinel
 scan finds no live sandbox, fault or time-travel module in them.
+(Gate 14 is `node scripts/check-package-install.mjs`.)
 
 Rejected: esbuild directly (an `onlyBuiltDependencies` entry and not a pinned dependency, where the repository's browser builds are
 Vite); a development-condition build (it would ship the sandbox seam and faults to a page served against production upstreams); a
